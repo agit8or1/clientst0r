@@ -146,11 +146,7 @@
             <textarea class="form-control form-control-sm font-monospace" id="public_key" name="public_key" rows="2" placeholder="ssh-ed25519 AAAAC3Nza… or a known_hosts line"></textarea>
             <button class="btn btn-sm btn-outline-secondary mt-1">Approve pasted key</button>
         </form>
-        <form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="hostkey_legacy">
-            <div class="form-check"><input class="form-check-input" type="checkbox" name="allow" value="1" id="legacy" {% if target.allow_legacy_ssh_rsa %}checked{% endif %}>
-                <label class="form-check-label small" for="legacy">Allow legacy SHA-1 <code>ssh-rsa</code> host-key signatures (only for old devices that support nothing newer)</label></div>
-            <button class="btn btn-sm btn-outline-secondary mt-1">Save</button>
-        </form>
+        <p class="small text-muted mt-3 mb-0">SHA-1 <code>ssh-rsa</code> host-key signatures are not accepted. A device that offers nothing newer needs a firmware update or a new RSA-SHA2, ECDSA or Ed25519 host key.</p>
         <p class="small text-muted mt-2 mb-0">Every approval, replacement and removal is recorded in the audit log with the old and new fingerprints.</p>
     </div>
 </div>

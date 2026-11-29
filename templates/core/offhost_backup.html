@@ -149,8 +149,6 @@
                     <div class="col-12"><label class="form-label small" for="sftp_private_key">Private key (OpenSSH, unencrypted) — or generate one below</label>
                         <textarea class="form-control form-control-sm font-monospace" id="sftp_private_key" name="sftp_private_key" rows="2" autocomplete="off"
                                   placeholder="{% if cfg.sftp_private_key %}Stored encrypted — leave blank to keep{% else %}-----BEGIN OPENSSH PRIVATE KEY-----{% endif %}"></textarea></div>
-                    <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="allow_legacy_ssh_rsa" id="allow_legacy_ssh_rsa" {% if cfg.allow_legacy_ssh_rsa %}checked{% endif %}>
-                        <label class="form-check-label small" for="allow_legacy_ssh_rsa">Allow legacy SHA-1 ssh-rsa host keys (old servers only)</label></div>
                 </div>
             </fieldset>
             <fieldset class="border rounded p-3 mb-3"><legend class="fs-6 w-auto px-1">Mounted directory</legend>

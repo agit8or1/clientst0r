@@ -205,8 +205,10 @@ modem, gateway, bridge or console server, and that you may view as assets.
 - **SSH host key.** No password is sent until the device has proved it holds a host key that you approved. Use
   **Fetch key from device**, compare the fingerprint with the one on the device itself, tick the box and approve
   it, or paste the public key you obtained another way. If the device later presents a different key, collection
-  stops and the new key waits for your decision. Changing the host or port removes the approved key. Older
-  devices that only offer SHA-1 RSA keys need that to be allowed explicitly.
+  stops and the new key waits for your decision. Changing the host or port removes the approved key. Host keys
+  signed only with SHA-1 (`ssh-rsa`) are not accepted. RSA keys work when the device signs with SHA-2
+  (`rsa-sha2-256` / `rsa-sha2-512`). A device that offers nothing newer needs a firmware update or a new ECDSA,
+  Ed25519 or RSA host key.
 - **Schedule.** Collection runs from the scheduler task *Network Device Config Backup*, which is enabled by
   default and looks every hour; each device is collected when its own interval (default every 24 hours, at least 1
   hour) has passed. **Include in scheduled collections** switches a device out. **Collect now** collects one

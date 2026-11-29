@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.803] - 2026-11-29
+
+### Fixed
+- **paramiko 5.1** (CVE-2026-44405 / GHSA-r374-rxx8-8654: RSA keys could sign with SHA-1). paramiko is used only for
+  outbound SSH to hosts an administrator adds: network device config collection and SFTP off-host backups, both with
+  host-key approval. The update installs paramiko 5.1.0 and its new dependency invoke 3.0.3.
+  - Host keys signed only with SHA-1 (`ssh-rsa`) are no longer accepted anywhere. RSA host keys keep working when
+    the server signs with SHA-2 (`rsa-sha2-256` / `rsa-sha2-512`), as every current SSH server does.
+  - The *Allow legacy SHA-1 ssh-rsa* switch is removed from network devices and from the SFTP off-host backup
+    destination; a stored setting is ignored. A device that offers nothing newer fails with an error saying why. It
+    needs a firmware update or a new ECDSA, Ed25519 or RSA host key.
+  - The CI security exception for this advisory is removed.
+
+### Changed
+- Config backups guide and SECURITY.md describe the SHA-1 rule.
+
 ## [3.17.802] - 2026-11-29
 
 ### Added

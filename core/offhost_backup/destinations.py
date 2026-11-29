@@ -154,7 +154,7 @@ def _resolve(host, port):
 def _transport(cfg, timeout=30):
     from netconfig import hostkeys
     ip = _resolve(cfg.sftp_host, cfg.sftp_port or 22)
-    proxy = types.SimpleNamespace(host=ip, port=cfg.sftp_port or 22, allow_legacy_ssh_rsa=cfg.allow_legacy_ssh_rsa)
+    proxy = types.SimpleNamespace(host=ip, port=cfg.sftp_port or 22)
     try:
         transport = hostkeys.open_transport(proxy, timeout=timeout, pinned_type=cfg.host_key_type)
     except hostkeys.HostKeyError as e:

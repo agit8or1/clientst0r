@@ -18,9 +18,11 @@ Now:
   not used).
 * Enrollment, approval, rotation and removal are written to the audit log
   with old and new fingerprints.
-* GHSA-r374-rxx8-8654 (Paramiko accepts SHA-1 RSA signatures, no fixed
-  release): ``ssh-rsa`` host-key signatures are disabled unless the target is
-  explicitly allowed legacy SHA-1 — RSA keys still work over rsa-sha2-256/512.
+* GHSA-r374-rxx8-8654 / CVE-2026-44405: SHA-1 ``ssh-rsa`` signatures are
+  never accepted. Paramiko 5 removed them; ``disabled_algorithms`` keeps them
+  off on an older Paramiko too. RSA keys still work over rsa-sha2-256/512.
+  The per-device "allow legacy SHA-1" switch (v3.17.629) was removed in
+  v3.17.803; its stored value is ignored.
 """
 from __future__ import annotations
 
@@ -40,9 +42,7 @@ def fingerprint(key_bytes: bytes) -> str:
     return 'SHA256:' + base64.b64encode(hashlib.sha256(key_bytes).digest()).decode().rstrip('=')
 
 
-def disabled_algorithms(target):
-    if getattr(target, 'allow_legacy_ssh_rsa', False):
-        return {}
+def disabled_algorithms(target=None):
     return {'keys': ['ssh-rsa'], 'pubkeys': ['ssh-rsa']}
 
 
@@ -71,9 +71,9 @@ def open_transport(target, *, timeout=30, pinned_type=''):
     except Exception as exc:  # noqa: BLE001 — negotiation can fail many ways
         transport.close()
         hint = ''
-        if 'ssh-rsa' not in getattr(transport, '_preferred_keys', ()) and not target.allow_legacy_ssh_rsa:
-            hint = (' If this device only offers SHA-1 "ssh-rsa" host keys, it can be allowed explicitly '
-                    'in its connection settings (legacy).')
+        if 'key' in str(exc).lower() or 'incompatible' in str(exc).lower():
+            hint = (' If this server signs its host key only with SHA-1 "ssh-rsa", Clientst0r no longer accepts it '
+                    '(CVE-2026-44405): update its SSH server, or give it an RSA-SHA2, ECDSA or Ed25519 host key.')
         raise HostKeyError(f'SSH negotiation failed: {exc}.{hint}') from exc
     return transport
 
@@ -177,15 +177,6 @@ def clear_host_key(target, user):
     target.save()
     _audit(user, target, 'update', f'SSH host key removed: {old or "none"}',
            {'event': 'host_key_removed', 'old_fingerprint': old})
-
-
-def set_legacy_rsa(target, user, allowed):
-    if bool(target.allow_legacy_ssh_rsa) == bool(allowed):
-        return
-    target.allow_legacy_ssh_rsa = bool(allowed)
-    target.save(update_fields=['allow_legacy_ssh_rsa', 'updated_at'])
-    _audit(user, target, 'update', f'Legacy SHA-1 ssh-rsa host keys {"allowed" if allowed else "disallowed"}',
-           {'event': 'legacy_ssh_rsa', 'allowed': bool(allowed)})
 
 
 def verified_transport(target, *, timeout=30):

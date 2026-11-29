@@ -1611,9 +1611,11 @@ installs (`install.sh`, `scripts/bootstrap_ubuntu.sh`, the Docker image) resolve
   not use oauthlib.
 - **Remediation.** Floors raised to `pyasn1>=0.6.5` and `oauthlib>=4.0.1`. Verified with `pip check` and `pip-audit`
   on a fresh install and on an upgrade of the current package set; rolling an update back does not downgrade them.
-- **Still open.** paramiko 3.5.1, PYSEC-2026-2858 / CVE-2026-44405 (RSA keys may sign with SHA-1), no fixed release
-  yet. paramiko is used only for outbound SSH to hosts an administrator adds: network-device configuration collection and
-  SFTP off-host backups (both with host-key approval). Clientst0r runs no SSH server.
+- **paramiko, PYSEC-2026-2858 / CVE-2026-44405** (RSA keys may sign with SHA-1). Fixed in v3.17.803 by moving to
+  paramiko 5.1, which no longer accepts SHA-1 `ssh-rsa` signatures. The per-device "allow legacy SHA-1" switch on
+  network devices and on the SFTP off-host backup destination was removed with it. paramiko is used only for outbound
+  SSH to hosts an administrator adds: network-device configuration collection and SFTP off-host backups (both with
+  host-key approval). Clientst0r runs no SSH server.
 
 ---
 

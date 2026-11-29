@@ -342,8 +342,6 @@ def _host_key_action(request, asset, target):
         elif action == 'hostkey_clear':
             hostkeys.clear_host_key(target, request.user)
             messages.info(request, 'Removed the approved host key. Collection stays blocked until a key is approved.')
-        elif action == 'hostkey_legacy':
-            hostkeys.set_legacy_rsa(target, request.user, request.POST.get('allow') == '1')
             messages.info(request, 'Legacy SHA-1 ssh-rsa setting saved.')
         else:
             messages.error(request, 'Unknown action.')

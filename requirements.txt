@@ -67,5 +67,5 @@ certifi>=2026.10.18       # via requests — CA bundle refresh
 anyio>=4.14.2             # via anthropic/httpx
 msgpack>=1.2.3            # via cachecontrol (pip-audit)
 filelock>=4.2.1           # via cachecontrol (pip-audit) — nine advisories against 3.x
-paramiko>=3.4,<4  # Phase 34.2 (v3.17.545) — SSH collection of network device configs
+paramiko>=5.1,<6  # SSH: network device config collection, SFTP off-host backups. 5.x: no SHA-1 ssh-rsa (CVE-2026-44405)
 PyYAML>=6.0,<7  # Phase 55 — reads the devicetype-library catalog (yaml.safe_load only)

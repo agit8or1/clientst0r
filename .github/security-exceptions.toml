@@ -9,10 +9,3 @@
 # Add an entry only when no fixed version exists or upgrading is not yet
 # possible, and the risk is mitigated in our code or configuration.
 
-[[exception]]
-id = "GHSA-r374-rxx8-8654"          # = PYSEC-2026-2858 / CVE-2026-44405
-package = "paramiko"
-reason = "Paramiko accepts SHA-1 RSA (ssh-rsa) signatures; no fixed release exists (3.x or 4.x)."
-mitigation = "netconfig disables ssh-rsa host-key/pubkey algorithms unless a device is explicitly allowed legacy SHA-1 (audited); host keys are pinned (v3.17.629)."
-owner = "netconfig maintainers"
-expires = 2027-02-01

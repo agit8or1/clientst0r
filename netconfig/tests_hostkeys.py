@@ -199,18 +199,18 @@ class HostKeyPinningTests(TestCase):
         with self.assertRaises(hostkeys.HostKeyError):
             hostkeys.approve_pasted(self.target, self.user, 'ssh-ed25519 not-base64!!')
 
-    def test_sha1_ssh_rsa_is_refused_unless_explicitly_allowed(self):
+    def test_sha1_ssh_rsa_is_refused_even_with_the_old_switch_set(self):
         rsa = paramiko.RSAKey.generate(2048)
         # A server that can only sign with SHA-1 "ssh-rsa".
         legacy = self._server(rsa, disabled_algorithms={'keys': ['rsa-sha2-256', 'rsa-sha2-512']})
         self.target.port = legacy.port
+        # The removed per-device switch (stored before v3.17.803) is ignored.
+        self.target.allow_legacy_ssh_rsa = True
         self.target.save()
-        with self.assertRaises(hostkeys.HostKeyError):
+        with self.assertRaises(hostkeys.HostKeyError) as ctx:
             hostkeys.fetch_host_key(self.target, user=self.user)
-        hostkeys.set_legacy_rsa(self.target, self.user, True)
-        self.assertTrue(AuditLog.objects.filter(extra_data__event='legacy_ssh_rsa').exists())
-        _, fp, _ = hostkeys.fetch_host_key(self.target, user=self.user)
-        self.assertEqual(fp, fp_of(rsa))
+        self.assertNotIn('allowed explicitly', str(ctx.exception))
+        self.assertEqual(hostkeys.disabled_algorithms(self.target), {'keys': ['ssh-rsa'], 'pubkeys': ['ssh-rsa']})
 
     def test_rsa_key_works_over_sha2_by_default(self):
         rsa = paramiko.RSAKey.generate(2048)

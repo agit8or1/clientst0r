@@ -134,8 +134,10 @@ class SummaryOutcomeTests(unittest.TestCase):
 
     def test_repository_exception_file_is_valid(self):
         repo = Path(__file__).resolve().parents[2]
+        # The file parses and holds no expired decision. It may be empty: the
+        # last entry (paramiko GHSA-r374-rxx8-8654) went with paramiko 5.1.
         active, expired = S.load_exceptions(repo / '.github' / 'security-exceptions.toml', TODAY)
-        self.assertTrue(active)
+        self.assertIsInstance(active, (list, dict, set, tuple))
         self.assertFalse(expired)
 
 

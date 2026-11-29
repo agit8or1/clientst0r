@@ -97,7 +97,6 @@ def _save_destination(request, cfg):
         cfg.sftp_host, cfg.sftp_port = host, port
         cfg.sftp_username = (request.POST.get('sftp_username') or '').strip()
         cfg.sftp_path = (request.POST.get('sftp_path') or '').strip()
-        cfg.allow_legacy_ssh_rsa = request.POST.get('allow_legacy_ssh_rsa') == 'on'
         password = request.POST.get('sftp_password') or ''
         changed_secrets = []
         if password:
