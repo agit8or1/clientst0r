@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.805] - 2026-11-29
+
+### Fixed
+- **Page cost tests no longer fail at random under load.** The tests that guard how many database queries the
+  busiest pages run sometimes failed during a long test run (My Work 66 against 63, the ticket page 105 against
+  104) and then passed on their own. Some per-page caches and stamps last a fixed time (the navigation decisions
+  30 seconds, others a minute or more). When one ran out between the warm-up visit and the measured visit, that
+  visit paid a one-off refill. The tests now take the lower of two consecutive measurements. A refill happens at
+  most once in that time, but a query per row happens on every visit, so a real slowdown still fails the tests.
+  Nothing changes in the application.
+- The Updates-page tests added in v3.17.804 now check only the status line. They used to check the whole page,
+  which also shows the installed version's release notes, so they failed as soon as those notes quoted the
+  sentences they look for.
+
 ## [3.17.804] - 2026-11-29
 
 ### Fixed

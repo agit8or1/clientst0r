@@ -416,6 +416,9 @@ class PageRenderNeverAsksGitHubTests(_PageBase):
     the explicit "Check for updates now" / Apply are the only callers that
     ask GitHub."""
     channel = 'stable'
+    # Assertions read the status summary only (self.strip): the page also
+    # shows the installed version's release notes, which can quote these
+    # very sentences (v3.17.804 does).
 
     def no_github(self):
         return mock.patch('core.upgrade.channels._fetch_remote_state',
@@ -425,7 +428,7 @@ class PageRenderNeverAsksGitHubTests(_PageBase):
         from core.upgrade import channels
         channels.clear_cache(last_good=True)
         with self.no_github():
-            html = self.client.get(reverse('core:system_updates')).content.decode()
+            html = self.strip(self.client.get(reverse('core:system_updates')).content.decode())
             self.assertIn('Not checked yet', html)
             r = self.client.get(reverse('core:update_status_api'))
             self.assertEqual(r.status_code, 200)
@@ -439,7 +442,7 @@ class PageRenderNeverAsksGitHubTests(_PageBase):
         state['fetched_at'] = time.time() - channels.CACHE_TTL - 60   # past the cache TTL
         channels._write_state(state)
         with self.no_github():
-            html = self.client.get(reverse('core:system_updates')).content.decode()
+            html = self.strip(self.client.get(reverse('core:system_updates')).content.decode())
         self.assertNotIn('Not checked yet', html)
         self.assertNotIn('more than an hour ago', html)
 
@@ -450,7 +453,7 @@ class PageRenderNeverAsksGitHubTests(_PageBase):
         state['fetched_at'] = time.time() - channels.SCHEDULED_STALE_AFTER - 60
         channels._write_state(state)
         with self.no_github():
-            html = self.client.get(reverse('core:system_updates')).content.decode()
+            html = self.strip(self.client.get(reverse('core:system_updates')).content.decode())
         self.assertIn('more than an hour ago', html)
         self.assertIn('Task Scheduler', html)
 

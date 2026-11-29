@@ -193,10 +193,21 @@ class PageBudgetBase(TestCase):
 
     def warm_count(self, path):
         """Queries of a repeat visit (the first one also fills per-process
-        caches and records the recent page)."""
+        caches and records the recent page).
+
+        Several of those caches and stamps live for a fixed time from when
+        they were filled (the navigation decisions 30 s, the recent-page and
+        activity stamps a minute or more). Under a loaded full-suite run a
+        lifetime can end between the warm visit and the counted one, and
+        that one request pays the refill (+1 to +3 queries): the flake seen
+        on /psa/my-work/ and the ticket page. A refill happens at most once
+        per lifetime, while a query per row is paid on every visit, so the
+        lower of two consecutive counts is the steady cost and still catches
+        every per-row regression."""
         self.client.get(path)
         response, n = _count(self.client, path)
-        return response, n
+        response2, n2 = _count(self.client, path)
+        return (response, n) if n <= n2 else (response2, n2)
 
 
 class PageQueryBudgetTests(PageBudgetBase):
