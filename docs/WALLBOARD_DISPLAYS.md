@@ -91,8 +91,25 @@ when it was last seen and from which address, its IP rule and its expiry.
 - **Rename** changes the label only.
 - Switching the board off (Edit → Active) or deleting it also stops its displays.
 
-Pairing, creating a link, renaming and revoking are written to the audit log (object type
-`wallboard_display`).
+Pairing, creating a link, renaming, revoking and every new credential are written to the audit log (object
+type `wallboard_display`).
+
+### New credentials without pairing again
+
+A paired TV's credential is replaced on its own every 30 days. The TV receives the new one with its next
+refresh; nobody has to touch it.
+
+- **Rotate credential** on the Displays page does the same at the TV's next refresh, for example after
+  someone may have copied the TV's browser data. The button shows *New credential pending* until the TV has
+  it.
+- The old credential keeps working only until the TV has used the new one, so a refresh that never arrives
+  does not lock the TV out. After 7 days it stops working anyway: a TV that was off longer shows **Display
+  revoked — pair again**.
+- If you think someone else is using the display, **Revoke** it and pair the TV again. A rotation alone ends
+  a copy only once the real TV has picked up its new credential.
+- **Replace link** (display links) creates a new link and shows it once. The old link, and every screen
+  opened with it, stop at their next refresh: open the new link on the screens that should keep showing the
+  board. A display link never changes by itself.
 
 ### Troubleshooting
 

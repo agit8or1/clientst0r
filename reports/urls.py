@@ -122,6 +122,10 @@ urlpatterns = [
          name='wallboard_display_link_create'),
     path('wallboards/<int:pk>/displays/<int:display_pk>/revoke/',
          display_views.wallboard_display_revoke, name='wallboard_display_revoke'),
+    path('wallboards/<int:pk>/displays/<int:display_pk>/rotate/',
+         display_views.wallboard_display_rotate, name='wallboard_display_rotate'),
+    path('wallboards/<int:pk>/displays/<int:display_pk>/replace-link/',
+         display_views.wallboard_display_link_replace, name='wallboard_display_link_replace'),
     path('wallboards/<int:pk>/displays/<int:display_pk>/rename/',
          display_views.wallboard_display_rename, name='wallboard_display_rename'),
     # v3.17.225 — Phase 36 Agreement Reconciliation

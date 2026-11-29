@@ -518,3 +518,145 @@ class DisplaySignedInBrowserTests(DisplayFixture, TestCase):
             self.assertEqual(c.get(DATA).status_code, 200)
             # The exemption covers the display paths only.
             self.assertIn(c.get(f'/reports/wallboards/{self.board_a.pk}/').status_code, (302, 403, 404))
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class DisplayRotationTests(DisplayFixture, TestCase):
+    """Credential rotation (83.6): a paired TV gets a new credential without
+    pairing again; the old one ends when the new one is used."""
+
+    def display(self):
+        from reports.models import WallboardDisplay
+        return WallboardDisplay.objects.get(kind='paired')
+
+    def cookie(self, tv):
+        from reports import displays as D
+        return tv.cookies[D.COOKIE_NAME].value
+
+    def test_requested_rotation_replaces_the_credential_and_ends_the_old_one(self):
+        from audit.models import AuditLog
+        from reports import displays as D
+        tv = self.paired_tv()
+        old = self.cookie(tv)
+        d = self.display()
+        self.assertIsNotNone(d.credential_issued_at)
+        r = self.staff_client(self.tech).post(
+            f'/reports/wallboards/{self.board_a.pk}/displays/{d.pk}/rotate/', follow=True)
+        self.assertIn('gets a new credential', ' '.join(self.msgs(r)))
+        self.assertContains(r, 'New credential pending')
+        # A copy of the old cookie, kept elsewhere.
+        copy = Client()
+        copy.cookies[D.COOKIE_NAME] = old
+        self.assertEqual(tv.get(DATA).status_code, 200)
+        new = self.cookie(tv)
+        self.assertNotEqual(new, old)
+        d.refresh_from_db()
+        self.assertEqual(d.credential_hash, D.hash_credential(new))
+        self.assertEqual(d.previous_credential_hash, D.hash_credential(old))
+        self.assertIsNone(d.rotate_requested_at)
+        # The TV uses the new one: the old credential stops working.
+        self.assertContains(tv.get(DISPLAY), 'A board')
+        d.refresh_from_db()
+        self.assertIsNone(d.previous_credential_hash)
+        self.assertEqual(copy.get(DATA).status_code, 403)
+        actions = list(AuditLog.objects.filter(object_type='wallboard_display', object_id=d.pk)
+                       .values_list('extra_data__action', flat=True))
+        self.assertIn('wallboard_display_rotation_requested', actions)
+        self.assertIn('wallboard_display_credential_rotated', actions)
+
+    def test_lost_response_does_not_lock_the_tv_out(self):
+        from reports import displays as D
+        tv = self.paired_tv()
+        old = self.cookie(tv)
+        d = self.display()
+        d.rotate_requested_at = timezone.now()
+        d.save()
+        # The rotation response never reaches the TV.
+        lost = Client()
+        lost.cookies[D.COOKIE_NAME] = old
+        self.assertEqual(lost.get(DATA).status_code, 200)
+        unreceived = self.cookie(lost)
+        # The TV comes back with its old credential: it still works and gets
+        # yet another one; the one it never received is dead.
+        self.assertEqual(tv.get(DATA).status_code, 200)
+        latest = self.cookie(tv)
+        self.assertNotIn(latest, (old, unreceived))
+        d.refresh_from_db()
+        self.assertEqual(d.credential_hash, D.hash_credential(latest))
+        self.assertEqual(tv.get(DATA).status_code, 200)
+        self.assertEqual(lost.get(DATA).status_code, 403)
+
+    def test_previous_credential_expires_after_the_grace(self):
+        from reports import displays as D
+        tv = self.paired_tv()
+        old = self.cookie(tv)
+        d = self.display()
+        d.rotate_requested_at = timezone.now()
+        d.save()
+        lost = Client()
+        lost.cookies[D.COOKIE_NAME] = old
+        lost.get(DATA)
+        d.refresh_from_db()
+        d.credential_issued_at = timezone.now() - D.ROTATION_GRACE - timedelta(minutes=1)
+        d.save()
+        self.assertEqual(tv.get(DATA).status_code, 403)
+
+    def test_automatic_rotation_after_thirty_days(self):
+        from reports import displays as D
+        tv = self.paired_tv()
+        old = self.cookie(tv)
+        self.assertEqual(tv.get(DATA).status_code, 200)
+        self.assertEqual(self.cookie(tv), old)  # not due yet
+        d = self.display()
+        d.credential_issued_at = timezone.now() - D.AUTO_ROTATE_AFTER
+        d.save()
+        self.assertContains(tv.get(DISPLAY), 'A board')
+        self.assertNotEqual(self.cookie(tv), old)
+
+    def test_revoked_display_is_not_rotated_back_to_life(self):
+        tv = self.paired_tv()
+        d = self.display()
+        self.staff_client(self.tech).post(f'/reports/wallboards/{self.board_a.pk}/displays/{d.pk}/revoke/')
+        r = self.staff_client(self.tech).post(
+            f'/reports/wallboards/{self.board_a.pk}/displays/{d.pk}/rotate/', follow=True)
+        self.assertIn('Only an active paired TV', ' '.join(self.msgs(r)))
+        self.assertEqual(tv.get(DATA).status_code, 403)
+
+    def test_rotation_needs_edit_rights_on_the_board(self):
+        self.paired_tv()
+        d = self.display()
+        r = self.staff_client(self.viewer_tech).post(
+            f'/reports/wallboards/{self.board_a.pk}/displays/{d.pk}/rotate/')
+        self.assertIn(r.status_code, (403, 404))
+        d.refresh_from_db()
+        self.assertIsNone(d.rotate_requested_at)
+        # Another board's URL cannot reach this display.
+        r = self.staff_client(self.admin).post(f'/reports/wallboards/{self.board_b.pk}/displays/{d.pk}/rotate/')
+        self.assertEqual(r.status_code, 404)
+
+    def test_replace_link_shows_a_new_link_once_and_ends_the_old(self):
+        from reports import displays as D
+        from reports.models import WallboardDisplay
+        c = self.staff_client(self.tech)
+        page = c.post(f'/reports/wallboards/{self.board_a.pk}/displays/link/', {'name': 'Lobby'})
+        old = re.search(r'/link/#([A-Za-z0-9_-]+)', page.content.decode()).group(1)
+        screen = Client()
+        self.assertEqual(screen.post(OPEN, {'token': old}).status_code, 200)
+        self.assertEqual(screen.get(DATA).status_code, 200)
+        d = WallboardDisplay.objects.get(kind='link')
+        page = c.post(f'/reports/wallboards/{self.board_a.pk}/displays/{d.pk}/replace-link/')
+        self.assertEqual(page['Cache-Control'], 'no-store')
+        new = re.search(r'/link/#([A-Za-z0-9_-]+)', page.content.decode()).group(1)
+        self.assertNotEqual(new, old)
+        self.assertEqual(screen.get(DATA).status_code, 403)
+        self.assertEqual(Client().post(OPEN, {'token': old}).status_code, 404)
+        fresh = Client()
+        self.assertEqual(fresh.post(OPEN, {'token': new}).status_code, 200)
+        self.assertEqual(fresh.get(DATA).status_code, 200)
+        # A link display's cookie is never rotated by itself (it is the link).
+        d.refresh_from_db()
+        d.credential_issued_at = timezone.now() - D.AUTO_ROTATE_AFTER * 2
+        d.save()
+        fresh.get(DATA)
+        d.refresh_from_db()
+        self.assertEqual(d.credential_hash, D.hash_credential(new))

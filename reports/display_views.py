@@ -138,8 +138,10 @@ def display_home(request):
             'refresh_seconds': _refresh_seconds(board),
             'data_url': reverse('reports:display_data'),
         })
-        # Keep the cookie alive for a display that keeps running.
-        D.set_display_cookie(resp, request, request.COOKIES[D.COOKIE_NAME], display)
+        # Keep the cookie alive for a display that keeps running; a new
+        # credential replaces it when rotation is due (83.6).
+        fresh = D.rotate_on_request(display)
+        D.set_display_cookie(resp, request, fresh or request.COOKIES[D.COOKIE_NAME], display)
         return _harden(resp)
     if state == D.DisplayState.NETWORK:
         return _wrong_network(request)
@@ -194,7 +196,7 @@ def display_pair_status(request):
     with transaction.atomic():
         claimed = WallboardDisplay.objects.filter(
             pk=pr.display_id, credential_hash__isnull=True, revoked_at__isnull=True,
-        ).update(credential_hash=D.hash_credential(raw))
+        ).update(credential_hash=D.hash_credential(raw), credential_issued_at=timezone.now())
         WallboardPairingRequest.objects.filter(pk=pr.pk).delete()
     resp = JsonResponse({'state': 'paired' if claimed else 'expired'})
     D.clear_pairing_cookie(resp)
@@ -217,13 +219,17 @@ def display_data(request):
         return _harden(JsonResponse({'state': 'revoked'}, status=403))
     D.touch(display, request)
     board = display.wallboard
-    return _harden(JsonResponse({
+    resp = JsonResponse({
         'state': 'ok',
         'layout_version': _layout_version(board),
         'refresh_seconds': _refresh_seconds(board),
         'generated_at': timezone.now().isoformat(),
         'widgets': _widget_payloads(display),
-    }))
+    })
+    fresh = D.rotate_on_request(display)
+    if fresh:
+        D.set_display_cookie(resp, request, fresh, display)
+    return _harden(resp)
 
 
 @require_GET
@@ -427,7 +433,7 @@ def wallboard_display_link_create(request, pk):
     raw = D.new_credential()
     display = WallboardDisplay.objects.create(
         wallboard=board, name=name, kind=WallboardDisplay.KIND_LINK,
-        credential_hash=D.hash_credential(raw), scope=scope,
+        credential_hash=D.hash_credential(raw), credential_issued_at=timezone.now(), scope=scope,
         allowed_networks=networks_text, expires_at=expires_at, created_by=request.user,
     )
     _audit(request, 'create', display,
@@ -462,6 +468,46 @@ def wallboard_display_revoke(request, pk, display_pk):
                {'action': 'wallboard_display_revoked'})
         messages.success(request, f'Revoked "{display.name}". It stops showing the board at its next refresh.')
     return redirect('reports:wallboard_displays', pk=display.wallboard_id)
+
+
+@login_required
+@require_POST
+def wallboard_display_rotate(request, pk, display_pk):
+    """Paired TV: a new credential at its next refresh, no pairing again."""
+    display = _display_for_manager(request, pk, display_pk)
+    if display.kind != WallboardDisplay.KIND_PAIRED or not display.is_usable or not display.credential_hash:
+        messages.error(request, 'Only an active paired TV can get a new credential.')
+    elif display.rotate_requested_at is None:
+        display.rotate_requested_at = timezone.now()
+        display.save(update_fields=['rotate_requested_at'])
+        _audit(request, 'update', display, f'Asked for a new credential for display "{display.name}"',
+               {'action': 'wallboard_display_rotation_requested'})
+        messages.success(request, f'"{display.name}" gets a new credential at its next refresh. Its current one '
+                                  'stops working as soon as the TV has used the new one.')
+    return redirect('reports:wallboard_displays', pk=display.wallboard_id)
+
+
+@login_required
+@require_POST
+def wallboard_display_link_replace(request, pk, display_pk):
+    """Display link: a new secret, shown once; the old link and every screen
+    opened with it stop at their next refresh."""
+    display = _display_for_manager(request, pk, display_pk)
+    board = display.wallboard
+    if display.kind != WallboardDisplay.KIND_LINK or not display.is_usable:
+        messages.error(request, 'Only an active display link can be replaced.')
+        return redirect('reports:wallboard_displays', pk=board.pk)
+    raw = D.new_credential()
+    display.credential_hash = D.hash_credential(raw)
+    display.previous_credential_hash = None
+    display.credential_issued_at = timezone.now()
+    display.save(update_fields=['credential_hash', 'previous_credential_hash', 'credential_issued_at'])
+    _audit(request, 'update', display, f'Replaced display link "{display.name}"',
+           {'action': 'wallboard_display_link_replaced'})
+    return _render_displays(request, board, new_link={
+        'name': display.name,
+        'url': request.build_absolute_uri(reverse('reports:display_link')) + '#' + raw,
+    })
 
 
 @login_required

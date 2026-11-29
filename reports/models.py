@@ -530,6 +530,14 @@ class WallboardDisplay(models.Model):
         help_text='HMAC-SHA256 of the display credential (paired) or link token '
                   '(link). Empty until a paired TV collects its credential.',
     )
+    # Credential rotation (83.6): a paired TV gets a new credential in its
+    # cookie on a request after rotation is due (automatically, or asked for
+    # on the Displays page). The previous one keeps working only until the
+    # TV has used the new one, and never longer than ROTATION_GRACE.
+    previous_credential_hash = models.CharField(
+        max_length=64, unique=True, null=True, blank=True, editable=False)
+    credential_issued_at = models.DateTimeField(null=True, blank=True, editable=False)
+    rotate_requested_at = models.DateTimeField(null=True, blank=True, editable=False)
     scope = models.JSONField(
         default=dict, blank=True, editable=False,
         help_text='Data scope fixed when the display was authorised: '

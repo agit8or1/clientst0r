@@ -589,6 +589,7 @@ HASHED_SECRET_FIELDS = [
     # Wallboard display credentials / link tokens and TV pairing codes and
     # secrets (reports.displays).
     ('reports', 'WallboardDisplay', 'credential_hash', 'hex64'),
+    ('reports', 'WallboardDisplay', 'previous_credential_hash', 'hex64'),  # rotation (83.6)
     ('reports', 'WallboardPairingRequest', 'code_hash', 'hex64'),
     ('reports', 'WallboardPairingRequest', 'secret_hash', 'hex64'),
 ]

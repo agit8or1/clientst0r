@@ -28,6 +28,7 @@ Security properties (see docs/WALLBOARD_DISPLAYS.md):
 * Optional IP / CIDR allowlist per display, checked against the client address
   from core.client_ip (trusted-proxy aware).
 """
+import logging
 import hashlib
 import hmac
 import ipaddress
@@ -35,6 +36,8 @@ import secrets
 from datetime import timedelta
 
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 DISPLAY_PATH = '/reports/wallboards/display/'
 COOKIE_NAME = 'wb_display'
@@ -52,6 +55,12 @@ COLLECT_TTL = timedelta(minutes=10)
 COOKIE_MAX_AGE = 400 * 24 * 3600
 # last_seen_* is written at most this often per display (SQLite write load).
 LAST_SEEN_INTERVAL = timedelta(seconds=60)
+# Credential rotation (roadmap 83.6), paired displays only: a credential
+# older than this is replaced on the TV's next request; the previous one
+# keeps working until the TV uses the new one, and at most ROTATION_GRACE
+# (a TV that was switched off comes back without pairing again).
+AUTO_ROTATE_AFTER = timedelta(days=30)
+ROTATION_GRACE = timedelta(days=7)
 
 # Unambiguous for reading across a room: no 0/O, 1/I/L.
 CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -250,8 +259,17 @@ def resolve(request):
     digest = hash_credential(raw)
     display = (WallboardDisplay.objects.select_related('wallboard')
                .filter(credential_hash=digest).first())
-    if display is None or not _same(display.credential_hash, digest):
-        return DisplayState.INVALID, None
+    if display is not None and _same(display.credential_hash, digest):
+        display.matched_previous = False
+    else:
+        display = (WallboardDisplay.objects.select_related('wallboard')
+                   .filter(previous_credential_hash=digest, kind=WallboardDisplay.KIND_PAIRED).first())
+        if display is None or not _same(display.previous_credential_hash, digest):
+            return DisplayState.INVALID, None
+        issued = display.credential_issued_at
+        if issued is None or timezone.now() - issued > ROTATION_GRACE:
+            return DisplayState.INVALID, None
+        display.matched_previous = True
     if not display.is_usable:
         return DisplayState.INVALID, display
     board = display.wallboard
@@ -260,6 +278,68 @@ def resolve(request):
     if not ip_allowed(display, client_ip(request)):
         return DisplayState.NETWORK, display
     return DisplayState.OK, display
+
+
+def rotation_due(display, now=None):
+    """A paired display's credential should be replaced on this request."""
+    from reports.models import WallboardDisplay
+    if display.kind != WallboardDisplay.KIND_PAIRED or not display.credential_hash:
+        return False
+    if display.rotate_requested_at is not None:
+        return True
+    issued = display.credential_issued_at or display.created_at
+    return issued is not None and (now or timezone.now()) - issued >= AUTO_ROTATE_AFTER
+
+
+def rotate_on_request(display):
+    """Called after resolve() returned OK. Returns the new raw credential to
+    set in the response's cookie, or None.
+
+    * The TV presented the previous credential: its last rotation's
+      response never arrived. A fresh credential replaces the unconfirmed
+      one (the previous stays as it was, still bounded by the grace).
+    * It presented the current one: the rotation is confirmed and the
+      previous credential stops working now; or a rotation is due and
+      starts here.
+    Every change is a conditional update on the hash the request matched,
+    so two requests racing each other cannot both rotate."""
+    from reports.models import WallboardDisplay
+    now = timezone.now()
+    qs = WallboardDisplay.objects.filter(pk=display.pk, revoked_at__isnull=True)
+    if getattr(display, 'matched_previous', False):
+        raw = new_credential()
+        n = qs.filter(previous_credential_hash=display.previous_credential_hash,
+                      credential_hash=display.credential_hash).update(
+            credential_hash=hash_credential(raw), credential_issued_at=now)
+        return raw if n else None
+    if display.previous_credential_hash:
+        qs.filter(credential_hash=display.credential_hash).update(previous_credential_hash=None)
+        display.previous_credential_hash = None
+        return None
+    if not rotation_due(display, now):
+        return None
+    raw = new_credential()
+    n = qs.filter(credential_hash=display.credential_hash, previous_credential_hash__isnull=True).update(
+        previous_credential_hash=display.credential_hash, credential_hash=hash_credential(raw),
+        credential_issued_at=now, rotate_requested_at=None)
+    if not n:
+        return None
+    _audit_rotation(display, requested=display.rotate_requested_at is not None)
+    return raw
+
+
+def _audit_rotation(display, requested):
+    try:
+        from audit.models import AuditLog
+        AuditLog.log(None, 'update', organization=display.wallboard.organization,
+                     object_type='wallboard_display', object_id=display.pk,
+                     object_repr=str(display)[:255],
+                     description=(f'Display "{display.name}" received a new credential '
+                                  f'({"asked for on the Displays page" if requested else "automatic, every 30 days"})'),
+                     extra_data={'wallboard_id': display.wallboard_id, 'kind': display.kind,
+                                 'action': 'wallboard_display_credential_rotated', 'requested': requested})
+    except Exception:
+        logger.warning('could not audit display credential rotation', exc_info=True)
 
 
 def touch(display, request):

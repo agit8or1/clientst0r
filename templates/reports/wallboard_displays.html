@@ -127,12 +127,23 @@
                     <td>{{ r.d.get_kind_display }}</td>
                     <td>{% if r.status == 'Active' %}<span class="badge bg-success">Active</span>{% elif r.status == 'Waiting for the TV' %}<span class="badge bg-info text-dark">{{ r.status }}</span>{% else %}<span class="badge bg-secondary">{{ r.status }}</span>{% endif %}</td>
                     <td class="small">{{ r.scope }}</td>
-                    <td class="small">{{ r.d.created_at|date:"Y-m-d H:i" }}<br><span class="text-muted">{{ r.d.created_by.username|default:"—" }}</span></td>
+                    <td class="small">{{ r.d.created_at|date:"Y-m-d H:i" }}<br><span class="text-muted">{{ r.d.created_by.username|default:"—" }}</span>{% if r.d.credential_issued_at and r.d.credential_issued_at != r.d.created_at %}<br><span class="text-muted">Credential {{ r.d.credential_issued_at|date:"Y-m-d" }}</span>{% endif %}</td>
                     <td class="small">{% if r.d.last_seen_at %}{{ r.d.last_seen_at|date:"Y-m-d H:i" }}<br><span class="text-muted">{{ r.d.last_seen_ip|default:"" }} · {{ r.device }}</span>{% else %}<span class="text-muted">never</span>{% endif %}</td>
                     <td class="small font-monospace">{% for n in r.networks %}{{ n }}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="text-muted">any</span>{% endfor %}</td>
                     <td class="small">{% if r.d.expires_at %}{{ r.d.expires_at|date:"Y-m-d" }}{% else %}<span class="text-muted">never</span>{% endif %}</td>
                     <td class="text-end">
                         {% if not r.d.revoked_at %}
+                        {% if r.status == 'Active' and r.d.kind == 'paired' %}
+                        <form method="post" action="{% url 'reports:wallboard_display_rotate' wallboard.pk r.d.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-secondary" type="submit"{% if r.d.rotate_requested_at %} disabled{% endif %} title="The TV gets a new credential at its next refresh; no pairing again"><i class="fas fa-rotate me-1"></i>{% if r.d.rotate_requested_at %}New credential pending{% else %}Rotate credential{% endif %}</button>
+                        </form>
+                        {% elif r.status == 'Active' and r.d.kind == 'link' %}
+                        <form method="post" action="{% url 'reports:wallboard_display_link_replace' wallboard.pk r.d.pk %}" class="d-inline" data-confirm="The current link, and every screen opened with it, stop working. Replace it?">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="fas fa-link me-1"></i>Replace link</button>
+                        </form>
+                        {% endif %}
                         <form method="post" action="{% url 'reports:wallboard_display_revoke' wallboard.pk r.d.pk %}" class="d-inline">
                             {% csrf_token %}
                             <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fas fa-ban me-1"></i>Revoke</button>

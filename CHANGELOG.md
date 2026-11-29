@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.802] - 2026-11-29
+
+### Added
+- **Wallboard displays: new credentials without pairing again** (roadmap 83.6).
+  - **Automatic:** a paired TV's credential is replaced every 30 days. The TV picks up the new one with its next
+    refresh, so nobody has to touch it.
+  - **Rotate credential** on a board's Displays page does the same at the TV's next refresh. The button shows *New
+    credential pending* until the TV has it.
+  - **Old credential:** it works only until the TV has used the new one, so a lost response never locks a TV
+    out. After 7 days it stops working anyway.
+  - **Replace link** creates a new display link and shows it once. The old link, and every screen opened with it,
+    stop at their next refresh.
+  - Each rotation request, each new credential and each replaced link is written to the audit log.
+
+### Changed
+- Wallboard displays guide: a section on new credentials, and when to revoke and pair again instead.
+- Roadmap: 83.6 secure display pairing shipped (v3.17.800–802).
+
 ## [3.17.801] - 2026-11-29
 
 ### Added
