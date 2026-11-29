@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.801] - 2026-11-29
+
+### Added
+- **Monitoring coverage for Rem0te alert feeds** (roadmap 82.21). Each paired Rem0te connection's alert feed is
+  now its own source on **Monitoring reliability**, listed as *Rem0te alert feed* apart from the connection's
+  computer sync.
+  - **Gaps:** every poll counts as a read. A failed read opens a coverage gap, and so does a pairing that can
+    no longer poll (for example a refused key); before, the feed just went quiet.
+  - **Delivered late:** a Rem0te alert raised during a gap is marked *Delivered late*, however it arrives
+    (Rem0te's push retry, the next poll or the backfill). The mark shows on the alert, the event timeline and
+    wallboards. Its ticket says when Rem0te raised it and how late it arrived.
+  - **Proof of completeness:** Rem0te numbers each customer's alert events with no gaps. After an outage,
+    Clientst0r marks the missed window **Recovered – Delivered Late** only when it holds every number up to
+    Rem0te's newest, nothing was rejected or left unapplied, and the outage is within the backfill lookback cap.
+    A hole in the numbers (events Rem0te no longer returns) is **Partial Recovery**.
+  - Uses the alert feed Rem0te already provides (`GET /alerts/events`); no change on Rem0te's side.
+
+### Changed
+- Roadmap: 82.14 is now *Security vendor probes and history*, planned with the Phase 84 vendor connectors (the
+  shipped security adapters still cannot return history). Phase 82's next items are 82.13 and 82.3.
+- Integration setup guide: the coverage section lists Rem0te alert feeds next to Proxmox Backup Server as
+  backfilled sources.
+
 ## [3.17.800] - 2026-11-28
 
 ### Added

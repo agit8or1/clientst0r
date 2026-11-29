@@ -568,14 +568,21 @@ happened?) in separate columns, each with an icon, a text label and a tooltip:
 
 - *Backfill.* After a recovery the scheduler asks the source for the window it missed, page by page, where the
   source supports it. Progress is saved after every page, so a restart continues where it stopped. Nothing runs
-  while a page loads. Today **Proxmox Backup Server** backup runs are backfilled (up to 7 days back). The shipped
-  security vendor adapters cannot return history yet, and RMM sync reads the current alert list only, so their gaps
-  end as Partial Recovery (what the first read after recovery returned) or Unrecoverable Gap.
+  while a page loads. Today two sources are backfilled:
+  - **Proxmox Backup Server** backup runs (up to 7 days back).
+  - **Rem0te alert feeds** of paired Rem0te connections. Rem0te numbers each customer's alert events with no gaps, so
+    Clientst0r proves the missed window is complete when it holds every number up to Rem0te's newest. If Rem0te no
+    longer returns part of the range, the hole in the numbers makes it Partial Recovery. The feed is listed as
+    *Rem0te alert feed* on the reliability page, apart from the connection's computer sync.
+
+  The shipped security vendor adapters cannot return history yet, and other RMM syncs read the current alert list
+  only, so their gaps end as Partial Recovery (what the first read after recovery returned) or Unrecoverable Gap.
 - *A 200 response is not proof.* A gap counts as fully recovered only when the provider declares how far back it
   keeps events, how results are ordered and how it signals the last page, **and** the retrieval reached that last
   page with nothing rejected and nothing older than the lookback.
 - *Delivered late.* Each alert keeps the vendor's own event time next to the time Clientst0r received it, and the
-  delay. Alerts first received after a gap carry a **Delivered late** badge on the security alert list and detail,
+  delay. A Rem0te alert raised during a gap of its feed is marked the same way, and its ticket says when Rem0te
+  raised it and how late it arrived. Alerts first received after a gap carry a **Delivered late** badge on the security alert list and detail,
   the incident, the event list and detail, and the reliability page (**Delayed alerts** filter); the alert lists
   have a *Delivered late only* filter.
 

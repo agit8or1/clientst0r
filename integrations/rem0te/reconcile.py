@@ -73,6 +73,11 @@ def reconcile(connection, force_check=False) -> dict:
                 out['events'] += alerts.reprocess_skipped(connection)
             out['events'] += alerts.poll(connection)
             out['proposals'] = actions.poll_open(connection=connection)
+        else:
+            # Switched on but unable to poll (refused key, contract mismatch):
+            # an alert feed that was being collected records a failed read
+            # rather than going quiet (monitoring coverage, 82.14).
+            alerts.feed_unavailable(connection)
     except Exception as e:  # pragma: no cover - defensive
         logger.exception('reconciling Rem0te connection %s failed', connection.pk)
         out['error'] = e.__class__.__name__

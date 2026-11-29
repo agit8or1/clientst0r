@@ -155,6 +155,10 @@ class Rem0teAdapter(Adapter):
             'raw': _cap_raw(r.patch_summary),
             'dedup_key': f'rem0te:{r.pk}',
             'correlation_group': _group(r.organization_id, r.computer_name),
+            # Coverage (82.14): Rem0te's raise time and late delivery.
+            'occurred_at': r.occurred_at,
+            'delivered_late': r.delivered_late,
+            'delivery_delay_seconds': r.delivery_delay_seconds,
         }
 
     def links(self, r):

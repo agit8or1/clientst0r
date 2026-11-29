@@ -672,6 +672,13 @@ class Rem0teAlertTicket(models.Model):
     # a REBOOT_PENDING alert (KB numbers, states, ages, labels only), as of
     # the latest event. Empty for other alerts and revision-1 peers.
     patch_summary = models.JSONField(default=dict, blank=True)
+    # Monitoring coverage (82.14): when Rem0te raised the alert (the signed
+    # event's occurred_at, validated) and whether it reached Clientst0r only
+    # after a coverage gap of this connection's alert feed.
+    occurred_at = models.DateTimeField(null=True, blank=True)
+    delivered_late = models.BooleanField(default=False)
+    delivery_delay_seconds = models.PositiveBigIntegerField(null=True, blank=True)
+    coverage_window_id = models.PositiveBigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

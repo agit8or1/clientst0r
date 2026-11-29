@@ -249,7 +249,7 @@ unchanged. Click a feature for its details.
 | 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item |
 | 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands |
 | 79 | [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | Rem0te contract | 79.26 suspended is not revoked; 79.23 reference-peer and TypeScript runs; then 79.24 security review |
-| 82 | [Shared operational event and alert foundation](#phase-82) | — | 🔵 In progress | 81 | 82.14 history retrieval in the security connectors; 82.13 health reports over Connect; 82.3 per-connection rate limits |
+| 82 | [Shared operational event and alert foundation](#phase-82) | — | 🔵 In progress | 81 | 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors |
 | 84 | [Security connector framework and vendor integrations](#phase-84) | P3\* | ⬜ Planned | 81, 82 | 84.1 connector SDK; vendor batches |
 | 85 | [Operations Center, alert triage and correlation](#phase-85) | P3\* | ⬜ Planned | 82, 84 | 85.1 Operations Center |
 | 86 | [SOAR Lite: approval-driven security automation](#phase-86) | P3\* | ⬜ Planned | 85, 51.20; Rem0te contract | 86.1 builder on the Phase 91 engine |
@@ -2909,9 +2909,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8
 <a id="phase-82"></a>
 
 ## Phase 82 — Shared operational event and alert foundation **(L · monitoring)** [in progress]
-<!-- phase: ws=D view=later deps=81 next="82.14 history retrieval in the security connectors; 82.13 health reports over Connect; 82.3 per-connection rate limits" -->
+<!-- phase: ws=D view=later deps=81 next="82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 81  
-**Next:** 82.14 history retrieval in the security connectors; 82.13 health reports over Connect; 82.3 per-connection rate limits
+**Next:** 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -2980,8 +2980,9 @@ the shared contract for Clientst0r and later MSPZero products.
 - **82.13 Health reports from other products** *(planned — needs a new Connect event type)* — products such as
   Rem0te report schema 1.0.0 records over Agit8or Connect (`events:publish`, granted customers only); a product
   that stops reporting shows stale. Specified in the standard, section 11.
-- **82.14 Security vendor probes** *(planned — with the Phase 84 connectors)* — each real vendor connector
-  implements its provider-specific bounded probe; until then vendor connections without an API adapter are
+- **82.14 Security vendor probes and history** *(planned — with the Phase 84 connectors)* — each real vendor
+  connector implements its provider-specific bounded probe and, where the vendor's API allows it, history retrieval
+  for the coverage backfill (82.17); until then vendor connections without an API adapter are
   push-only and shown as unverified when quiet.
 
 **Monitoring coverage: gaps, recovery and delivered-late alerts** — added 2026-11-26 from community feedback
@@ -3001,7 +3002,8 @@ Implements [Monitoring Health Standard 1.1.0](https://github.com/agit8or1/client
 - **82.17 Backfill with durable checkpoints** *(shipped v3.17.795)* — after recovery the scheduler retrieves the missed
   window where the source supports it: page checkpoints persisted in the database (a restart resumes), bounded
   pages and attempts, backoff, a lookback cap; never on page render. Proxmox Backup Server pages its task history;
-  security connectors opt in by declaring history support (none of the shipped adapters does yet, see 82.14).
+  Rem0te alert feeds by sequence (82.21); security connectors opt in by declaring history support (none of the
+  shipped adapters does yet; they come with the Phase 84 vendor connectors, see 82.14).
 - **82.18 Declared history capability and completeness** *(shipped v3.17.795)* — per provider: history support, maximum
   lookback, ordering and a pagination completeness signal. A window is fully recovered only when the declaration
   and the retrieval both establish it; a 200 response alone or an undeclared capability never is.
@@ -3014,6 +3016,13 @@ Implements [Monitoring Health Standard 1.1.0](https://github.com/agit8or1/client
   current health and coverage side by side plus a 30-day gap history with a delayed-alerts filter; the JSON feed
   carries the schema 1.1.0 `coverage` object; a wallboard widget shows current health, historical gaps and
   delayed alerts with icon, text and tooltip per state, outage duration, events delivered late and maximum delay.
+- **82.21 Rem0te alert feed coverage and history** *(shipped v3.17.801)* — each paired Rem0te connection's signed
+  alert feed is its own monitoring source: every poll is a collection, a failed read (or a pairing that can no longer
+  poll) opens a coverage gap, and alerts Rem0te raised inside the gap are marked delivered late on the alert, its
+  ticket and the event timeline, whether they arrive by push, poll or backfill. The missed window is proven complete
+  by Rem0te's gap-free sequence numbers: every number up to Rem0te's newest, nothing rejected or unapplied, nothing
+  older than the lookback cap; a hole in the numbers is Partial Recovery. Uses the existing contract feed
+  (`GET /alerts/events`), no protocol change.
 
 **Sizing:** **L** — envelope and links first, then queueing, retention and health.
 

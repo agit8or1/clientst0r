@@ -27,11 +27,15 @@ logger = logging.getLogger('events.source_health')
 # Kinds that are monitoring sources (shown on the reliability page, rolled up
 # per customer, notified). Inventory syncs (PSA, network controllers, M365)
 # keep their existing health page.
-MONITORING_KINDS = ('security', 'rmm', 'backup')
+MONITORING_KINDS = ('security', 'rmm', 'backup', 'rem0te_alerts')
 KIND_LABELS = {'security': 'Security connector', 'rmm': 'RMM', 'backup': 'Backup monitoring',
+               'rem0te_alerts': 'Rem0te alert feed',
                'monitor': 'Website monitor', 'push': 'Security webhook / SIEM', 'pipeline': 'Event pipeline'}
 # Default freshness thresholds (minutes) when a row sets none.
-KIND_STALE = {'security': 60, 'rmm': 180, 'backup': 180}
+KIND_STALE = {'security': 60, 'rmm': 180, 'backup': 180, 'rem0te_alerts': 15}
+# Kinds whose collector runs on its own schedule, not the connection's sync
+# interval (the Rem0te alert feed is polled every minute by reconcile).
+FIXED_STALE_KINDS = frozenset({'rem0te_alerts'})
 NOTIFY_WINDOW = timedelta(minutes=30)
 ALERTING = frozenset({sh.D_PERMISSION, sh.D_UNAVAILABLE, sh.D_INGESTION, sh.D_FAILED, sh.D_STALE})
 
@@ -55,6 +59,8 @@ def customer_of(conn):
 
 
 def default_stale_minutes(conn, kind):
+    if kind in FIXED_STALE_KINDS:
+        return KIND_STALE[kind]
     interval = getattr(conn, 'poll_interval_minutes', None) or getattr(conn, 'sync_interval_minutes', None)
     if interval:
         return max(sh.MIN_STALE_MINUTES, int(interval) * 3)

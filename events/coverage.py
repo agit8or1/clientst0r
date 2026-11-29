@@ -262,7 +262,8 @@ class BackfillAdapter:
 class SecurityBackfill(BackfillAdapter):
     """Polled security connectors (security_alerts.adapters). A provider opts
     in by declaring ``history_capability`` and implementing
-    ``fetch_history``; none of the shipped adapters does yet (82.14)."""
+    ``fetch_history``; none of the shipped adapters does yet (they arrive
+    with the Phase 84 vendor connectors)."""
     kind = 'security'
 
     def __init__(self, conn):
@@ -349,7 +350,46 @@ class RMMBackfill(BackfillAdapter):
         return NO_HISTORY
 
 
-ADAPTERS = {'security': SecurityBackfill, 'backup': BackupBackfill, 'rmm': RMMBackfill}
+class Rem0teAlertsBackfill(BackfillAdapter):
+    """A Rem0te connection's signed alert feed (contract ticket-rmm-v1,
+    GET /alerts/events). Events are numbered per organization from 1 with no
+    gaps and come oldest first, and every page says the newest number Rem0te
+    has sequenced, so the end of the missed window is proven by sequence:
+    the cursor reaching ``last_sequence``. A range Rem0te no longer returns
+    shows up as a hole in the numbers and never counts as complete.
+
+    The feed cannot be asked by time; ``max_lookback`` is Clientst0r's own
+    backfill cap (an outage longer than that resolves as partial recovery).
+    Every event goes through the normal path (signature, peer and
+    organization checks, schema, de-duplication, alert policy, tickets)."""
+    kind = 'rem0te_alerts'
+
+    @property
+    def capability(self):
+        from .models import EventSettings
+        hours = max(1, int(EventSettings.get().backfill_max_lookback_hours or 1))
+        return HistoryCapability(supports_history=True, max_lookback=timedelta(hours=hours),
+                                 ordering=ORDER_ASCENDING, pagination=PAGE_CURSOR, page_size=100)
+
+    def can_fetch(self):
+        from integrations.rem0te import pairing
+        return pairing.is_processor(self.conn) and 'alerts' in pairing.advertised(self.conn)
+
+    def fetch(self, start, end, token, limit):
+        from integrations.rem0te import alerts
+        try:
+            after = int(token) if token else alerts.cursor(self.conn)
+        except (TypeError, ValueError):
+            after = alerts.cursor(self.conn)
+        return alerts.history_page(self.conn, after)
+
+    def ingest(self, record, window, now):
+        from integrations.rem0te import alerts
+        return alerts.backfill_ingest(self.conn, record)
+
+
+ADAPTERS = {'security': SecurityBackfill, 'backup': BackupBackfill, 'rmm': RMMBackfill,
+            'rem0te_alerts': Rem0teAlertsBackfill}
 
 
 def adapter_for(row):
