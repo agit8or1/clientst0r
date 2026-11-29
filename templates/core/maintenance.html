@@ -115,7 +115,20 @@
                     </div>
                 </div>
 
-                <form method="post" class="row g-2 align-items-end" data-confirm="This will permanently delete old audit logs. Continue?">
+                <p class="small text-body-secondary mb-2">
+                    Deleting audit log entries takes a second administrator: this requests the clean-up, a different
+                    administrator approves it under <a href="{% url 'tech_access:index' %}#changes">Settings → Security → Technician Access</a>,
+                    and the entries are archived before they are deleted.
+                </p>
+                {% if pending_audit_prune %}
+                <div class="alert alert-warning small py-2" role="status">
+                    Clean-up request #{{ pending_audit_prune.pk }} is waiting for approval:
+                    {{ pending_audit_prune.summary }}, requested by {{ pending_audit_prune.requested_by.get_username|default:"someone" }}
+                    {{ pending_audit_prune.requested_at|timesince }} ago.
+                    <a href="{% url 'tech_access:index' %}#changes">Review it</a>.
+                </div>
+                {% else %}
+                <form method="post" class="row g-2 align-items-end" data-confirm="Request deleting old audit log entries? A second administrator must approve it.">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="cleanup_audit_logs">
                     <div class="col-md-4">
@@ -129,11 +142,12 @@
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <button type="submit" class="btn btn-danger btn-sm">
-                            <i class="fas fa-trash"></i> Clean Up Audit Logs
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-trash"></i> Request clean-up
                         </button>
                     </div>
                 </form>
+                {% endif %}
             </div>
         </div>
 

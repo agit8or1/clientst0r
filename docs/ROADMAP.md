@@ -113,7 +113,7 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 94 — [Evidence integrity and routine backups](#phase-94) | P0\* | 🔵 In progress | External append-only audit shipping (94.1); protected-change approval for audit pruning (94.2); S3 destination (94.3) | — |
+| 1 | 94 — [Evidence integrity and routine backups](#phase-94) | P0\* | 🔵 In progress | External append-only audit shipping (94.1) | — |
 | 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer integration ownership (remaining part of the platform-integrations item) | — |
 | 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
@@ -294,7 +294,7 @@ unchanged. Click a feature for its details.
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
 | 64 | [Roles, permission groups and access settings](#phase-64) | P0\* | 🔵 In progress | 57, 63 | 64.8 remaining enforcement call sites |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
-| 94 | [Evidence integrity and routine backups](#phase-94) | P0\* | 🔵 In progress | — | External append-only audit shipping (94.1); protected-change approval for audit pruning (94.2); S3 destination (94.3) |
+| 94 | [Evidence integrity and routine backups](#phase-94) | P0\* | 🔵 In progress | — | External append-only audit shipping (94.1) |
 | 111 | [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 57, 64, 80 | 111.1 passkeys; 111.3 one-action offboarding |
 
 <details markdown="1">
@@ -3407,18 +3407,18 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 <a id="phase-94"></a>
 
 ## Phase 94 — Evidence integrity and routine backups **(M · security)** [in progress]
-<!-- phase: ws=F stage=1 view=now order=1 deps="—" next="External append-only audit shipping (94.1); protected-change approval for audit pruning (94.2); S3 destination (94.3)" -->
+<!-- phase: ws=F stage=1 view=now order=1 deps="—" next="External append-only audit shipping (94.1)" -->
 **Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Depends on:** —  
-**Next:** External append-only audit shipping (94.1); protected-change approval for audit pruning (94.2); S3 destination (94.3)
+**Next:** External append-only audit shipping (94.1)
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
 - **94.1 Tamper-evident audit log** *(partial — shipped v3.17.736: HMAC hash chain sealed every 5 minutes by the scheduler, `audit_chain verify`/`export` commands, a critical system warning and an audit-page status when verification fails; shipping to an external append-only destination planned)* — hash-chained audit rows with a verification command and
   optional shipping to an external append-only destination.
-- **94.2 Audit retention** *(partial — shipped v3.17.736: cleanup prunes only the oldest sealed rows and archives them first, refuses when the archive cannot be written, and the admin site cannot delete audit rows; a protected-change approval for pruning planned)* — retention with export before pruning; deleting audit rows goes
+- **94.2 Audit retention** *(shipped v3.17.736 + v3.17.806 — cleanup prunes only the oldest sealed rows and archives them first, refuses when the archive cannot be written, and the admin site cannot delete audit rows; v3.17.806: the Maintenance clean-up is a protected change approved by a second administrator, with the cut-off fixed at request time; the host command is recorded and announced)* — retention with export before pruning; deleting audit rows goes
   through a protected change.
-- **94.3 Scheduled off-host backups** *(shipped v3.17.744 — SFTP with host-key approval or a mounted directory; AES-256-GCM with a separate backup key shown once; weekly restore verification; S3-compatible storage planned, needs an S3 client library)* — encrypted backups to an off-host destination with
+- **94.3 Scheduled off-host backups** *(shipped v3.17.744 — SFTP with host-key approval or a mounted directory; AES-256-GCM with a separate backup key shown once; weekly restore verification; S3-compatible storage is not planned — a bucket can be used through a mounted directory)* — encrypted backups to an off-host destination with
   periodic restore verification and key-escrow guidance.
 
 **Sizing:** **M**.

@@ -57,3 +57,33 @@ class Command(BaseCommand):
             except chain.PruneRefused as e:
                 raise CommandError(str(e))
             self.stdout.write(f'deleted {n} entries' + (f'; archive {path}' if path else ''))
+            if n:
+                _record_host_prune(n, opts['days'], path)
+                self.stdout.write(self.style.WARNING('Recorded in the audit log and announced to the other '
+                                                     'administrators and the recovery contact.'))
+
+
+def _record_host_prune(deleted, days, path):
+    """The Maintenance page asks a second administrator before audit entries
+    are deleted (94.2); on the host that cannot be enforced, so a clean-up
+    here is recorded and announced instead."""
+    from django.contrib.auth import get_user_model
+    from django.core.mail import send_mail
+    from audit.models import AuditLog
+    from tech_access.models import ProtectionSettings
+    AuditLog.log(user=None, action='delete', object_type='audit_log',
+                 description=f'Deleted {deleted} audit log entries older than {days} days on the host '
+                             '(manage.py audit_chain prune, no second administrator)',
+                 extra_data={'event': 'audit_log_cleanup', 'source': 'host command', 'days': days,
+                             'deleted': deleted, 'archive': path.name if path else ''})
+    recipients = {u.email for u in get_user_model().objects.filter(is_superuser=True, is_active=True) if u.email}
+    s = ProtectionSettings.load()
+    if s.recovery_email and s.recovery_verified_at:
+        recipients.add(s.recovery_email)
+    if recipients:
+        send_mail('[Clientst0r] Audit log entries deleted on the host',
+                  f'{deleted} audit log entries older than {days} days were deleted with manage.py audit_chain '
+                  'prune on the server, without a second administrator\'s approval. They were archived first'
+                  + (f' ({path.name}).' if path else '.') + ' If you did not expect this, review the audit log '
+                  'and who has access to the server.',
+                  None, sorted(recipients), fail_silently=True)

@@ -170,6 +170,8 @@ class AuditCleanupIsRecordedTests(TestCase):
         old = AuditLog.log(user=su, action='read', description='old entry')
         # Everything up to this entry ages: the chain's cleanup removes the oldest run.
         AuditLog.objects.filter(pk__lte=old.pk).update(timestamp=timezone.now() - timedelta(days=400))
+        other = User.objects.create_user('sf_purge2', 'p2@msp.test', 'pw-sf-456!', is_superuser=True,
+                                         is_staff=True)
         self.client.force_login(su)
         import tempfile
         from pathlib import Path
@@ -177,6 +179,11 @@ class AuditCleanupIsRecordedTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch('audit.chain.archive_dir', return_value=Path(tmp)):
             self.client.post(reverse('core:maintenance'), {'action': 'cleanup_audit_logs', 'days': '90'})
+            # A request only (94.2): a second administrator approves it.
+            self.assertTrue(AuditLog.objects.filter(pk=old.pk).exists())
+            from tech_access.services import pending_audit_prune
+            from tech_access.testing import approve_change
+            approve_change(pending_audit_prune(), su, 'pw-sf-123!', other, 'pw-sf-456!')
             self.assertEqual(len(list(Path(tmp).glob('audit-*.jsonl.gz'))), 1)
         self.assertFalse(AuditLog.objects.filter(pk=old.pk).exists())
         rec = AuditLog.objects.get(extra_data__event='audit_log_cleanup')

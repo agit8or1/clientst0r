@@ -223,6 +223,7 @@ class ProtectedChange(models.Model):
         ('global_role', 'Global role with an RMM tier'),
         ('rmm_tier', 'Role template RMM tier'),
         ('app_connection', 'Connected application: elevated permission'),
+        ('audit_prune', 'Audit log clean-up'),
     ]
     PENDING, APPLIED, REJECTED, CANCELLED, EXPIRED = 'pending', 'applied', 'rejected', 'cancelled', 'expired'
     STATUSES = [(s, s.title()) for s in (PENDING, APPLIED, REJECTED, CANCELLED, EXPIRED)]

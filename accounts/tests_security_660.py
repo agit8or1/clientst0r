@@ -223,7 +223,13 @@ class AuditPurgeBoundsTests(TestCase):
         # Cleanup removes the oldest run of entries (the audit chain keeps a
         # contiguous start), so everything written before this entry ages too.
         AuditLog.objects.filter(pk__lte=self.old.pk).update(timestamp=timezone.now() - timedelta(days=40))
+        User.objects.create_superuser('purge-su2', 'p2@x.example.com', 'pw-purge-661!')
         self.client.post(reverse('core:maintenance'), {'action': 'cleanup_audit_logs', 'days': '30'})
+        self.assertTrue(AuditLog.objects.filter(pk=self.old.pk).exists())   # a request (94.2)
+        from tech_access.services import pending_audit_prune
+        from tech_access.testing import approve_change
+        approve_change(pending_audit_prune(), self.su, 'pw-purge-660!',
+                       User.objects.get(username='purge-su2'), 'pw-purge-661!')
         self.assertFalse(AuditLog.objects.filter(pk=self.old.pk).exists())
 
 

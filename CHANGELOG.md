@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.806] - 2026-11-29
+
+### Changed
+- **Deleting audit log entries takes a second administrator** (roadmap 94.2).
+  - **On the Maintenance page:** *Clean Up Audit Logs* is now *Request clean-up*. It creates a protected change
+    and deletes nothing yet. The requester confirms with their password, and a different administrator approves
+    it under Settings → Security → Technician Access.
+  - **When approved:** the entries are archived first, then deleted. The cut-off is the one requested, so
+    entries that aged while the request waited are kept. If the audit chain doesn't verify or the archive can't
+    be written, nothing is deleted and the request stays pending.
+  - **Limits:** one request can wait at a time, and the Maintenance page shows it. An install with a single
+    administrator can't request it.
+  - **On the server:** `manage.py audit_chain prune --days N` still works. Each run is now recorded in the audit
+    log and e-mailed to the other administrators and the recovery contact.
+- Security Features and the data-protection limitations now describe the audit log as it is today: hash-chained,
+  undeletable from Django admin, and clean-up approved by a second administrator. Shipping it to an external
+  append-only store (94.1) is still planned.
+- Roadmap: an S3 destination for off-host backups (94.3) is no longer planned. SFTP and mounted directories stay
+  as they are.
+
 ## [3.17.805] - 2026-11-29
 
 ### Fixed

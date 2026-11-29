@@ -8,6 +8,7 @@ technician (or preset, or group) had before. Narrowing applies at once.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Dict, List, Optional
 
 from django.contrib.auth import get_user_model
@@ -852,3 +853,59 @@ def _apply_rmm_tier(change, reviewer):
            extra={'event': 'rmm_tier_template_approved', 'change': change.pk,
                   'requested_by': _name(change.requested_by), 'approved_by': _name(reviewer),
                   'template': template.name, 'outcome': 'applied'})
+
+
+# --- audit log clean-up (94.2) ----------------------------------------------
+#
+# Deleting audit entries removes evidence, so the Maintenance page only
+# requests it: a different approver re-authenticates and approves, like any
+# other protected change. The cut-off is fixed when the request is made, so
+# the approver approves exactly what was asked. `manage.py audit_chain prune`
+# on the host stays available (the host is outside the app) and is recorded
+# and announced instead (audit/management/commands/audit_chain.py).
+
+def pending_audit_prune():
+    from .models import ProtectedChange
+    return (ProtectedChange.objects.filter(kind='audit_prune', status=ProtectedChange.PENDING,
+                                           expires_at__gt=timezone.now())
+            .select_related('requested_by').first())
+
+
+def propose_audit_prune(by, days, request=None):
+    """Request deleting the sealed audit entries older than ``days`` days
+    (archived first, audit.chain.prune_before). Returns the pending change."""
+    from audit.models import AuditLog
+    from .protected import can_widen_at_all
+    existing = pending_audit_prune()
+    if existing is not None:
+        raise ValueError(f'Clean-up request #{existing.pk} is already waiting for approval. Approve, reject or '
+                         'cancel it under Settings → Security → Technician Access first.')
+    if not can_widen_at_all(by):
+        raise ValueError('Deleting audit log entries needs a second administrator to approve it, and no other '
+                         'eligible administrator exists. Nothing was deleted. On the host, '
+                         '`manage.py audit_chain prune --days N` does it and is recorded and announced.')
+    cutoff = timezone.now() - timedelta(days=days)
+    rows = AuditLog.objects.filter(timestamp__lt=cutoff).count()
+    return propose('audit_prune', f'Delete audit log entries older than {days} days (about {rows}, archived first)',
+                   {'days': days, 'cutoff': cutoff.isoformat(), 'rows_at_request': rows},
+                   [f'deletes audit log entries from before {cutoff:%Y-%m-%d %H:%M} UTC'], by, request=request)
+
+
+@applier('audit_prune')
+def _apply_audit_prune(change, reviewer):
+    from audit import chain as audit_chain
+    from .protected import ProtectedChangeError
+    cutoff = parse_datetime(change.payload['cutoff'])
+    try:
+        deleted, archive = audit_chain.prune_before(cutoff)
+    except audit_chain.PruneRefused as e:
+        raise ProtectedChangeError(str(e))
+    except OSError as e:
+        raise ProtectedChangeError(f'The audit archive could not be written ({e.__class__.__name__}); '
+                                   'nothing was deleted.')
+    days = change.payload.get('days')
+    _audit(reviewer, 'delete', 'audit_log', None,
+           f'Deleted {deleted} audit log entries older than {days} days (protected change #{change.pk})',
+           extra={'event': 'audit_log_cleanup', 'days': days, 'deleted': deleted,
+                  'archive': archive.name if archive else '', 'change': change.pk,
+                  'requested_by': _name(change.requested_by), 'approved_by': _name(reviewer)})

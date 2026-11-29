@@ -379,12 +379,15 @@ FEATURES = [
         'protects': 'Accountability: who did what, when, from where.',
         'default': 'On: sign-ins, record changes, reveals and access decisions are recorded per customer.',
         'prerequisites': 'None.',
-        'detail': 'Not tamper-proof: superusers can delete entries (Django admin, and the maintenance clean-up). '
-                  'Each deletion is itself recorded with a count. There is no automatic retention, and exports '
+        'detail': 'Hash-chained and sealed every 5 minutes; a chain that does not verify is a critical system '
+                  'warning. Django admin cannot delete entries. The Maintenance clean-up is a protected change '
+                  '(a second administrator approves it), archives the entries first and refuses while the chain '
+                  'does not verify; `manage.py audit_chain prune` on the host is recorded and announced. Not '
+                  'yet shipped to an external append-only store, there is no automatic retention, and exports '
                   'are not themselves recorded.',
         'link': 'audit:audit_log_list',
         'doc': 'docs/CLIENT_DATA_PROTECTION.md#limitations',
-        'tests': ['audit.tests'],
+        'tests': ['audit.tests', 'audit.tests_chain', 'tech_access.tests_audit_prune'],
     },
     {
         'key': 'reveal_audit',

@@ -187,6 +187,17 @@ affected technician.
 
 Narrowing — revoking, lowering, restricting, denying — applies at once and is audited.
 
+**Audit log clean-up.** Deleting old audit log entries (Settings → Maintenance → *Request clean-up*) removes evidence,
+so it is a protected change too, although it widens nobody's access:
+
+- The request fixes the cut-off ("older than 90 days" as of the moment it was made); approving later doesn't sweep in
+  entries that aged meanwhile. One request waits at a time, and the Maintenance page shows it.
+- When it's approved, the entries are archived (`audit-archive/` under the backup directory) and then deleted; if
+  the audit chain doesn't verify or the archive can't be written, nothing is deleted and the request stays pending.
+- An install with one administrator can't request it. On the server, `manage.py audit_chain prune --days N` does
+  the same clean-up without a second administrator; each run is recorded in the audit log and e-mailed to the other
+  administrators and the recovery contact.
+
 **Account e-mail addresses.** A superuser's, approver's or technician's address is where password resets, theft
 alerts and these notices go, so it can't be moved by one person:
 
