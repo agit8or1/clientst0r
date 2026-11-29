@@ -344,17 +344,30 @@ def _fresh(stamp, ttl, now):
         return False
 
 
-def resolve(*, force_refresh=False):
+# The scheduler's update check (ScheduledTask "update_check", every 15
+# minutes) keeps the answer fresh; a page that renders reads it with
+# fetch=False. An answer older than this is shown as stale.
+SCHEDULED_STALE_AFTER = 3600
+
+
+def resolve(*, force_refresh=False, fetch=True):
     """Channel state for Settings -> Updates, the badge and `upgrade_apply`.
 
     force_refresh asks GitHub now (Apply, "Check for updates now"); the answer
-    is then what every other process sees too."""
+    is then what every other process sees too.
+
+    fetch=False never contacts GitHub (page renders, JSON polling, system
+    warnings): it returns the stored answer, however old, with ``stale`` set
+    when it is older than SCHEDULED_STALE_AFTER or predates the last upgrade,
+    and ``never_checked`` when there is none yet."""
     inst = installed()
     channel = current_channel()
     now = time.time()
     state = _read_state()
     remote, error, stale, from_cache = None, None, False, False
     fetched = False
+    if not fetch and not force_refresh:
+        return _from_store(state, inst, channel, now)
     if not force_refresh and _upgraded_since(state):
         # An upgrade finished after this answer was fetched: it describes the
         # build that was installed before (it would still offer what is now
@@ -404,6 +417,32 @@ def resolve(*, force_refresh=False):
         'error': error,
         'stale': stale,
         'from_cache': from_cache,
+    }
+
+
+def _from_store(state, inst, channel, now):
+    """resolve() without any request: the stored answer (or the last good
+    one), never GitHub."""
+    remote, stale, error = state.get('remote'), False, None
+    fetched_at = state.get('fetched_at')
+    if remote is None and state.get('last_good'):
+        remote, fetched_at, stale = state['last_good'], state.get('last_good_at'), True
+    if state.get('error') and _fresh(state.get('error_at'), CACHE_TTL_ERROR * 30, now):
+        error = state['error']
+    never = remote is None
+    if never:
+        remote = {'stable': None, 'preview': None, 'checked_at': None}
+    elif not _fresh(fetched_at, SCHEDULED_STALE_AFTER, now) or _upgraded_since(state):
+        stale = True
+    target, relation = _decide(remote, inst, channel)
+    return {
+        'installed': inst, 'channel': channel,
+        'stable': remote.get('stable'), 'prerelease': remote.get('prerelease'),
+        'preview': remote.get('preview'), 'releases': remote.get('releases'),
+        'discovery': remote.get('discovery'), 'target': target,
+        'update_available': target is not None, 'relation_to_stable': relation,
+        'checked_at': remote.get('checked_at'), 'error': error, 'stale': stale,
+        'from_cache': True, 'never_checked': never,
     }
 
 

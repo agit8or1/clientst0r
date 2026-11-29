@@ -561,7 +561,11 @@ class UpdatesPageTests(_Base):
                                                      prerelease=True)])
 
     def page(self):
-        return self.run_patched(lambda: self.client.get(reverse('core:system_updates')).content.decode())
+        # The page renders the stored answer; the scheduler's check stores it.
+        def go():
+            channels.resolve(force_refresh=True)
+            return self.client.get(reverse('core:system_updates')).content.decode()
+        return self.run_patched(go)
 
     def apply(self, body):
         with mock.patch('core.updater.UpdateService.perform_update') as perform, \

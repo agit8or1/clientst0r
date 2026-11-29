@@ -79,7 +79,14 @@ class _PageBase(_Base):
             mock.patch('core.upgrade.discovery.remote_tags', side_effect=tags)]
 
     def page(self):
-        return self.run_patched(lambda: self.client.get(reverse('core:system_updates')).content.decode())
+        # The page renders the stored answer only; the scheduler's update
+        # check stores it (here: a check right before the page).
+        from core.upgrade import channels
+
+        def go():
+            channels.resolve(force_refresh=True)
+            return self.client.get(reverse('core:system_updates')).content.decode()
+        return self.run_patched(go)
 
     def strip(self, html):
         return html.split('id="updSummary"', 1)[1].split('id="updVersions"', 1)[0]
@@ -400,3 +407,57 @@ class SignedOutPollingTests(_PageBase):
         self.assertIn('Could not reach the server to refresh the update status', html)
         self.assertIn('id="updPollNotice"', html)
         self.assertIn('id="updateSignedOut"', html)
+
+
+class PageRenderNeverAsksGitHubTests(_PageBase):
+    """Settings -> Updates, the update-status JSON and the system warnings
+    render from the stored answer: a slow or unreachable GitHub never holds
+    up a page (CLAUDE.md fault isolation). The scheduler's update check and
+    the explicit "Check for updates now" / Apply are the only callers that
+    ask GitHub."""
+    channel = 'stable'
+
+    def no_github(self):
+        return mock.patch('core.upgrade.channels._fetch_remote_state',
+                          side_effect=AssertionError('GitHub asked during a page render'))
+
+    def test_never_checked_page_and_status_do_not_fetch(self):
+        from core.upgrade import channels
+        channels.clear_cache(last_good=True)
+        with self.no_github():
+            html = self.client.get(reverse('core:system_updates')).content.decode()
+            self.assertIn('Not checked yet', html)
+            r = self.client.get(reverse('core:update_status_api'))
+            self.assertEqual(r.status_code, 200)
+            from core.system_warnings import collect_system_warnings
+            collect_system_warnings()
+
+    def test_stored_answer_is_shown_without_fetching_even_when_expired(self):
+        from core.upgrade import channels
+        self.run_patched(lambda: channels.resolve(force_refresh=True))
+        state = channels._read_state()
+        state['fetched_at'] = time.time() - channels.CACHE_TTL - 60   # past the cache TTL
+        channels._write_state(state)
+        with self.no_github():
+            html = self.client.get(reverse('core:system_updates')).content.decode()
+        self.assertNotIn('Not checked yet', html)
+        self.assertNotIn('more than an hour ago', html)
+
+    def test_old_answer_says_so(self):
+        from core.upgrade import channels
+        self.run_patched(lambda: channels.resolve(force_refresh=True))
+        state = channels._read_state()
+        state['fetched_at'] = time.time() - channels.SCHEDULED_STALE_AFTER - 60
+        channels._write_state(state)
+        with self.no_github():
+            html = self.client.get(reverse('core:system_updates')).content.decode()
+        self.assertIn('more than an hour ago', html)
+        self.assertIn('Task Scheduler', html)
+
+    def test_check_now_still_asks_github(self):
+        from core.upgrade import channels
+        channels.clear_cache(last_good=True)
+        with mock.patch('core.upgrade.channels._fetch_remote_state',
+                        wraps=channels._fetch_remote_state) as fetch:
+            self.run_patched(lambda: self.client.post(reverse('core:check_updates_now')))
+        self.assertTrue(fetch.called)

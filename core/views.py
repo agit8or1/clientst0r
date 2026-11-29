@@ -390,6 +390,9 @@ def _update_status_line(state, rows, installed, upgrade_state=None):
         return 'running', f"Updating to {to} \u2014 {num}{p['label']}."
     if state.get('error') and not state.get('stale'):
         return 'error', f"Could not check for updates: {state['error']}"
+    if state.get('never_checked'):
+        return 'stale', ('Not checked yet. Clientst0r checks GitHub every 15 minutes in the background; '
+                         'press Check for updates now to check immediately.')
     target = state.get('target')
     from core.upgrade.channels import CHANNEL_LABELS, LEGACY_CHANNELS
     ch = state.get('channel') or 'stable'
@@ -411,6 +414,9 @@ def _update_status_line(state, rows, installed, upgrade_state=None):
         tone = 'ok'
     if state.get('error') and state.get('stale'):
         return 'stale', f"{line} The latest check failed: {state['error']}"
+    if state.get('stale'):
+        return 'stale', (f"{line} This is from the last check, more than an hour ago: the scheduled update check "
+                         'may not be running (Administration → Automation → Task Scheduler).')
 
     return tone, line
 
@@ -430,9 +436,9 @@ def system_updates(request):
     points and pre-upgrade backups. Superusers only."""
     updater = UpdateService()
 
-    # core.upgrade.channels caches the GitHub answer itself (and keeps the
-    # last good one for when GitHub is unreachable).
-    update_info = updater.check_for_updates()
+    # The scheduler's update check keeps the GitHub answer fresh; rendering
+    # this page never waits for GitHub ("Check for updates now" does).
+    update_info = updater.check_for_updates(fetch=False)
     state = update_info.get('channels') or {}
 
     git_status = updater.get_git_status()
@@ -1153,7 +1159,7 @@ def update_status_api(request):
     API endpoint for checking update status (for AJAX polling).
     Staff-only access.
     """
-    update_info = UpdateService().check_for_updates()
+    update_info = UpdateService().check_for_updates(fetch=False)   # polled: never GitHub
     out = {k: v for k, v in update_info.items() if k != 'channels'}
     out['upgrade_running'] = _upgrade_running()
     if update_info.get('target'):

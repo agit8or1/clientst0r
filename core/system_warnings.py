@@ -196,7 +196,7 @@ def _warnings_from_app_version():
 
     try:
         svc = UpdateService()
-        info = svc.check_for_updates()
+        info = svc.check_for_updates(fetch=False)   # stored answer; the scheduler refreshes it
     except Exception:
         return out
 

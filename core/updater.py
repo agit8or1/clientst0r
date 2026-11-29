@@ -176,7 +176,7 @@ class UpdateService:
         except Exception:
             logger.exception('could not record the latest release version')
 
-    def check_for_updates(self, *, force_refresh=False):
+    def check_for_updates(self, *, force_refresh=False, fetch=True):
         """What this instance's release channel offers.
 
         Since the install/upgrade hardening this asks core.upgrade.channels:
@@ -191,7 +191,8 @@ class UpdateService:
             'release_url', 'release_notes', 'target', 'channels', 'error'
         """
         from core.upgrade import channels
-        state = channels.resolve(force_refresh=force_refresh)
+        # fetch=False (page renders): the stored answer only, never GitHub.
+        state = channels.resolve(force_refresh=force_refresh, fetch=fetch)
         stable = state.get('stable') or {}
         target = state.get('target')
         if state['channel'] == 'preview' and state.get('preview'):

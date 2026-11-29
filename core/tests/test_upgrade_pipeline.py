@@ -1052,6 +1052,7 @@ class UpdatesViewTests(_TmpMixin, TestCase):
         with mock.patch.object(channels, 'installed', return_value=inst), \
                 mock.patch('core.upgrade.discovery.remote_tags', return_value={}), \
                 mock.patch.object(channels.requests, 'get', side_effect=_github()):
+            channels.resolve(force_refresh=True)   # the scheduler's check
             html = self.client.get(reverse('core:system_updates')).content.decode()
         self.assertIn('v3.17.640', html)
         self.assertIn(SHA1[:12], html)              # the sha Apply would install
@@ -1071,6 +1072,7 @@ class UpdatesViewTests(_TmpMixin, TestCase):
             raise requests.Timeout('slow')
         with mock.patch.object(channels.requests, 'get', side_effect=down), \
                 mock.patch('core.upgrade.discovery.remote_tags', return_value={}):
+            channels.resolve(force_refresh=True)   # the scheduler's check fails
             r = self.client.get(reverse('core:system_updates'))
         self.assertEqual(r.status_code, 200)
         self.assertIn('timeout', r.content.decode())

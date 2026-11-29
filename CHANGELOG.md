@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.804] - 2026-11-29
+
+### Fixed
+- **Pages no longer wait for GitHub.** Settings → Updates, the update-status feed it polls, and the system warnings
+  used to ask GitHub for releases while rendering, whenever the stored answer was older than 10 minutes. A slow or
+  unreachable GitHub then held up the page. They now show the stored answer.
+  - The scheduled update check (every 15 minutes) still asks GitHub, as do **Check for updates now** and Apply.
+  - If the stored answer is more than an hour old, Settings → Updates says so instead of claiming "Up to date",
+    and points to the Task Scheduler. Before the first check it says *Not checked yet*.
+  - Found by rendering every page with outbound requests blocked; no other page contacts GitHub.
+
 ## [3.17.803] - 2026-11-29
 
 ### Fixed
