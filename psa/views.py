@@ -12149,3 +12149,26 @@ def secure_reply_submit(request, token):
                         author=request.user, author_email=ticket.requester_email, in_reply_to=note,
                         ip_address=_client_ip(request), path=request.path)
     return render(request, 'psa/secure_reply_sent.html', {'ticket_number': ticket.ticket_number})
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['GET', 'POST'])
+def doc_view_notices(request):
+    """Quotes and invoices the signed-in user created that a customer has
+    opened (psa.DocumentViewNotice, written by psa.doc_views.notify_owner).
+    The bell counts the unread ones (cached for up to a minute); POST marks
+    them all read. Each row links
+    to the document's own page, which applies its usual access checks."""
+    if not _is_msp_staff(request):
+        raise PermissionDenied
+    from .models import DocumentViewNotice
+    mine = DocumentViewNotice.objects.filter(user=request.user)
+    if request.method == 'POST':
+        mine.filter(read_at__isnull=True).update(read_at=timezone.now())
+        return redirect('psa:doc_view_notices')
+    rows = list(mine.order_by('-created_at')[:100])
+    for n in rows:
+        n.url_name = 'psa:quote_detail' if n.doc_type == 'quote' else 'psa:invoice_detail'
+    return render(request, 'psa/doc_view_notices.html', {
+        'rows': rows, 'unread': sum(1 for n in rows if n.read_at is None)})

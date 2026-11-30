@@ -16,6 +16,8 @@ so a number never points at a page the user cannot open:
   on tickets they can still open; listed on My Work);
 * unread contract notifications (contracts.views.dashboard: MSP staff with
   contracts_view; only contracts the user may see);
+* the user's own quotes and invoices a customer opened for the first time
+  (psa.views.doc_view_notices: PSA on, MSP staff; psa.DocumentViewNotice);
 * connected applications that are Security Blocked, Offline or Degraded
   (connect.alerts.bell_count: Connect on, view_app_connections);
 * a newer release found by the scheduled update check (superusers).
@@ -100,6 +102,14 @@ def _ticket_reminders(user, ctx):
     return reminders_for(user, _scoped_ticket_qs(request)).filter(fired_at__isnull=False).count()
 
 
+def _doc_views(user, ctx):
+    from psa.visibility import is_msp_staff
+    if not (ctx.get('psa_enabled') and is_msp_staff(user)):
+        return None
+    from psa.models import DocumentViewNotice
+    return DocumentViewNotice.objects.filter(user=user, read_at__isnull=True).count()
+
+
 def _connected_apps(user, ctx):
     from connect.alerts import bell_count
     return bell_count(user, ctx)
@@ -114,6 +124,8 @@ SOURCES = (
     ('secure_notes', _('Unread secure notes'), 'fa-lock', 'core:secure_note_inbox', _secure_notes),
     ('ticket_reminders', _('Ticket reminders due'), 'fa-clock', 'psa:my_work', _ticket_reminders),
     ('contracts', _('Contract notifications'), 'fa-file-signature', 'contracts:dashboard', _contracts),
+    ('doc_views', _('Quotes and invoices opened by customers'), 'fa-envelope-open-text', 'psa:doc_view_notices',
+     _doc_views),
     ('connected_apps', _('Connected applications needing attention'), 'fa-link', 'connect:index',
      _connected_apps),
 )

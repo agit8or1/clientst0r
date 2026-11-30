@@ -156,14 +156,25 @@ def _announce(doc, doc_type, label, ip, first_for_doc):
 
 
 def notify_owner(doc, doc_type, label):
-    """E-mail the staff member who created the document, once (first view),
-    when their profile has e-mail notifications on and they are still active
-    MSP staff."""
+    """Tell the staff member who created the document, once (first view),
+    while they are still active MSP staff: an in-app notice for the top-bar
+    bell always, and an e-mail when their profile has e-mail notifications
+    on."""
     owner = getattr(doc, 'created_by', None)
-    if owner is None or not owner.is_active or not owner.email:
+    if owner is None or not owner.is_active:
         return False
     from psa.visibility import is_msp_staff
     if not is_msp_staff(owner):
+        return False
+    try:
+        from .models import DocumentViewNotice
+        DocumentViewNotice.objects.create(
+            user=owner, doc_type=doc_type, object_id=doc.pk, number=_number(doc, doc_type) or '',
+            title=(doc.title or '')[:255], client_name=(getattr(doc.client_org, 'name', '') or '')[:255],
+            viewer_label=(label or '')[:255])
+    except Exception:  # noqa: BLE001
+        logger.exception('in-app notice for %s view failed', doc_type)
+    if not owner.email:
         return False
     profile = getattr(owner, 'profile', None)
     try:

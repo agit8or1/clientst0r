@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.815] - 2026-11-30
+
+### Added
+- **Bell notification when a customer opens a quote or invoice (roadmap 65.15, part).** The first time a
+  customer opens a quote's sign link or an invoice in the portal, the staff member who created it now gets a
+  notification in the top-bar bell, **Quotes and invoices opened by customers**, as well as the e-mail sent
+  before. The bell opens a new **Opened documents** list (`/psa/opened-documents/`) with the document number,
+  title, customer and who opened it, each linking to the quote or invoice page, which checks access as usual.
+  **Mark all as read** clears the count, and opening the list on its own changes nothing. The notice is
+  created even when the person has e-mail notifications turned off. The list is for MSP staff only and shows
+  only the person's own notices.
+
 ## [3.17.814] - 2026-11-30
 
 ### Added

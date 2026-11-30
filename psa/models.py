@@ -5787,6 +5787,31 @@ class DocumentView(models.Model):
         return f'{self.doc_type} #{self.object_id} viewed by {self.viewer_label or self.viewer_key}'
 
 
+class DocumentViewNotice(models.Model):
+    """In-app notice for the staff member who created a quote or invoice:
+    the customer opened it for the first time (psa.doc_views.notify_owner).
+    Counted in the top-bar bell until the user opens the list
+    (psa:doc_view_notices), which marks them read."""
+    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name='doc_view_notices')
+    doc_type = models.CharField(max_length=10, choices=DocumentView.DOC_TYPES)
+    object_id = models.PositiveIntegerField()
+    number = models.CharField(max_length=50, blank=True)
+    title = models.CharField(max_length=255, blank=True)
+    client_name = models.CharField(max_length=255, blank=True)
+    viewer_label = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'psa_document_view_notices'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['user', 'read_at'])]
+
+    def __str__(self):
+        return f'{self.doc_type} {self.number} opened ({self.user_id})'
+
+
 class QuoteSignature(models.Model):
     """Customer signature record for a Quote. Signature drawn on the
     portal sign page is captured as a base64-encoded PNG.

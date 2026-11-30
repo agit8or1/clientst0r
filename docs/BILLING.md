@@ -170,8 +170,11 @@ registration numbers) at the foot of each invoice. Footer text is plain text.
   accepted for the customer. Changing the signed terms needs a new signature.
 - **Viewed tracking.** Quote, invoice and contract links record first view, last view and view count. Quote and
   invoice pages show Sent → Viewed → Signed / Accepted / Paid, and lists show a Viewed badge. The first view
-  writes an audit entry, fires a `quote.viewed`, `invoice.viewed` or `contract.viewed` webhook and emails the
-  person who created the document. Staff previews, email security scanners and bots are not counted. Invoice
+  writes an audit entry, fires a `quote.viewed`, `invoice.viewed` or `contract.viewed` webhook and tells the
+  person who created the document. For quotes and invoices that is a notification in the top-bar bell
+  (**Quotes and invoices opened by customers**, which opens the *Opened documents* list at
+  `/psa/opened-documents/`) until they mark it read, and an email when their profile has email notifications on
+  (part of their digest if they chose one). Staff previews, email security scanners and bots are not counted. Invoice
   emails include a link to view the invoice in the customer portal.
 
 ## Financial definitions

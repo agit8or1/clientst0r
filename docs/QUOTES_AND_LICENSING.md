@@ -122,7 +122,7 @@ reads the quote, types their name, email and optional title, draws a signature a
   signature exists; once one does, **Mark accepted** lets staff finish the acceptance, with the choice to
   create a ticket and a project.
 - Accepting a quote fires the standard events: the first view of the sign page also fires `quote.viewed`
-  and emails whoever created the quote (see [Billing](BILLING.md)).
+  and notifies whoever created the quote in the bell and by email (see [Billing](BILLING.md)).
 
 ## Licensing overview
 

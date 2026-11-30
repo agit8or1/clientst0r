@@ -301,6 +301,7 @@ urlpatterns = [
     path('catalog-changes/<int:pk>/decide/', views.catalog_change_decide, name='catalog_change_decide'),
     # Technician workspace: my tickets, timers, waiting queues, approvals.
     path('my-work/', views.my_work, name='my_work'),
+    path('opened-documents/', views.doc_view_notices, name='doc_view_notices'),
 
     # Ticket workspace — reply drafts, presence, closeout checklist, KB draft.
     path('t/<str:ticket_number>/draft/', views.ticket_draft, name='ticket_draft'),

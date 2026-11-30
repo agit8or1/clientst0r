@@ -23,6 +23,8 @@ BASE_HTML = {
     'core:search': 'the top-bar search form',
     'core:settings_home': 'the settings center: the pinned Administration link, the top-bar gear '
                           'and the account menu (navigation.settings_home_url())',
+    'psa:doc_view_notices': 'the top-bar notification bell (core.notifications SOURCES: Quotes and invoices '
+                            'opened by customers), shown to MSP staff when PSA is on',
 }
 
 ALLOWED_UNLINKED = {
