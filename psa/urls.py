@@ -139,6 +139,7 @@ urlpatterns = [
     path('quotes/', views.quote_list, name='quote_list'),
     path('quotes/new/', views.quote_form, name='quote_create'),
     path('quotes/<int:pk>/', views.quote_detail, name='quote_detail'),
+    path('quotes/<int:pk>/invoice/', views.quote_invoice, name='quote_invoice'),
     path('quotes/<int:pk>/edit/', views.quote_form, name='quote_edit'),
     path('quotes/<int:pk>/accept/', views.quote_accept, name='quote_accept'),
     path('quotes/<int:pk>/to-po/', views.quote_to_po, name='quote_to_po'),
@@ -328,7 +329,7 @@ gate_patterns(urlpatterns, 'projects_enabled', only={
     'project_task_dependency', 'project_task_to_ticket',
 })
 gate_patterns(urlpatterns, 'quotes_enabled', only={
-    'quote_list', 'quote_create', 'quote_detail', 'quote_edit', 'quote_accept', 'quote_to_po',
+    'quote_list', 'quote_create', 'quote_detail', 'quote_invoice', 'quote_edit', 'quote_accept', 'quote_to_po',
     'quote_send_for_approval', 'quote_pdf', 'quote_email', 'quote_signature_evidence',
 })
 gate_patterns(urlpatterns, 'change_management_enabled', only={

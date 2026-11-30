@@ -98,6 +98,20 @@ not bill it again. The draft opens for review.
 
 Voiding an invoice releases its ticket time and account charges to be billed again.
 
+## Invoicing an accepted quote
+
+An accepted quote that the customer signed can be billed from its one-off lines: open the quote and choose
+**Create invoice…** in the Invoice card (needs *Send invoices* for the customer).
+
+- The review page lists every line. One-off lines are ticked; untick the ones to bill later (for example hardware
+  not yet delivered). Lines for a recurring price-book item are never copied: recurring charges are billed through a
+  billing contract.
+- The invoice is a **draft** at the prices the customer accepted, with each line linked to its quote line and price-book
+  item. Approval, tax and sending work as for any other invoice.
+- A quote is invoiced once. Opening the page again (or a double click) goes to the invoice already made; voiding that
+  invoice lets you create a new one. To bill lines you left out, add them to the draft.
+- The quote must still match its signature; a quote changed after signing has to be signed again first.
+
 ## Prepaid-hour ledger
 
 Each contract with prepaid or rollover hours keeps a ledger of postings that cannot be edited or deleted:

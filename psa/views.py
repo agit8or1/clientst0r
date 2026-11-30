@@ -6850,8 +6850,10 @@ def quote_detail(request, pk):
     item = get_object_or_404(qs, pk=pk)
     sig = QuoteSignature.objects.filter(quote=item).first()
     from core import workflow_links
+    from .quote_invoicing import existing_invoice
     return render(request, 'psa/quote_detail.html', {
         'item': item,
+        'quote_invoice': existing_invoice(item) if item.status == 'accepted' else None,
         'client_url': workflow_links.client_url(request, item.client_org_id),
         'opportunity_links': workflow_links.opportunity_links(request, item),
         'line_items': item.line_items.all(),
@@ -12173,3 +12175,41 @@ def doc_view_notices(request):
         n.url_name = 'psa:quote_detail' if n.doc_type == 'quote' else 'psa:invoice_detail'
     return render(request, 'psa/doc_view_notices.html', {
         'rows': rows, 'unread': sum(1 for n in rows if n.read_at is None)})
+
+
+@login_required
+@require_write
+@require_psa_enabled
+@require_http_methods(['GET', 'POST'])
+def quote_invoice(request, pk):
+    """Roadmap 70.2: review and create a draft invoice from an accepted,
+    signed quote's one-off lines (psa.quote_invoicing). MSP staff with
+    billing_send_invoices for the customer; one invoice per quote."""
+    from accounts.permission_utils import has_perm_for_org
+    from . import quote_invoicing as qi
+    if not _is_msp_staff(request):
+        raise PermissionDenied
+    org = get_request_organization(request)
+    qs = Quote.objects.select_related('client_org', 'organization')
+    if org is not None:
+        qs = qs.filter(organization=org)
+    quote = get_object_or_404(qs, pk=pk)
+    if not has_perm_for_org(request.user, quote.client_org_id, 'billing_send_invoices'):
+        raise PermissionDenied("You don't have the 'billing_send_invoices' permission for this customer.")
+    prior = qi.existing_invoice(quote)
+    if prior is not None:
+        messages.info(request, f'Invoice {prior.invoice_number} was already created from this quote.')
+        return redirect('psa:invoice_detail', pk=prior.pk)
+    if request.method == 'POST':
+        try:
+            inv, created = qi.create_invoice(quote, request.user, request.POST.getlist('line'))
+        except qi.QuoteInvoiceError as exc:
+            messages.error(request, str(exc))
+            return redirect('psa:quote_invoice', pk=quote.pk)
+        if created:
+            messages.success(request, f'Draft invoice {inv.invoice_number} created from quote {quote.quote_number}. '
+                                      'Review it before sending.')
+        return redirect('psa:invoice_detail', pk=inv.pk)
+    return render(request, 'psa/quote_invoice.html', {
+        'quote': quote, 'rows': qi.line_rows(quote), 'refusal': qi.refusal(quote),
+        'page_title': f'Create an invoice from quote {quote.quote_number}'})

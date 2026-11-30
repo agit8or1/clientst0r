@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Invoice quote {{ quote.quote_number }}{% endblock %}
+{% block content %}
+{% page_header title=page_title icon="fas fa-file-invoice-dollar" %}
+{% ph_subtitle %}
+            {{ quote.title }} · {{ quote.client_org.name }}. The invoice is created as a draft at the accepted prices; review it before sending.
+{% end_ph_subtitle %}
+        <a class="btn btn-outline-secondary" href="{% url 'psa:quote_detail' quote.pk %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to quote</a>
+{% endpage_header %}
+{% if refusal %}
+<div class="alert alert-warning" role="alert">{{ refusal }}</div>
+{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+        <table class="table table-sm mb-0">
+            <thead><tr><th scope="col"><span class="visually-hidden">Include</span></th><th scope="col">Description</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col" class="text-end">Line total</th></tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr>
+                <td>{% if r.recurring %}<i class="fas fa-rotate text-body-secondary" title="Recurring" aria-hidden="true"></i>{% else %}<input type="checkbox" class="form-check-input" name="line" value="{{ r.line.pk }}" id="line-{{ r.line.pk }}" checked {% if refusal %}disabled{% endif %}>{% endif %}</td>
+                <td>{% if r.recurring %}{{ r.line.description }} <span class="badge bg-secondary">Recurring — billed through a contract</span>{% else %}<label for="line-{{ r.line.pk }}">{{ r.line.description }}</label>{% endif %}</td>
+                <td>{{ r.line.quantity }}</td>
+                <td>{{ r.line.unit_price }}</td>
+                <td class="text-end">{{ r.total }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-body-secondary">No line items.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-body-secondary">Untick lines to bill later (for example hardware not yet delivered). Each quote is invoiced once; to bill the remaining lines, add them to that draft invoice.</p>
+    {% if not refusal %}
+    <button type="submit" class="btn btn-primary"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Create draft invoice</button>
+    {% endif %}
+</form>
+{% endblock %}

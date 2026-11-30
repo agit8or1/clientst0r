@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="528" viewBox="0 0 840 528" role="img" aria-labelledby="ds-title ds-desc">
 <title id="ds-title">Clientst0r development status</title>
-<desc id="ds-desc">50.0% of 110 roadmap phases verified complete. Completed 55, Operational 0, In progress 26, Partial 4, Awaiting verification 2, Blocked 0, Planned 22, Deferred 1. Open phases: 8 active, 23 inactive, 22 not started. By area: PSA 10 of 13 (76.9%); Ticketing 8 of 10 (80.0%); Billing 5 of 15 (33.3%); CRM 2 of 7 (28.6%); Documentation 12 of 18 (66.7%); Security 9 of 19 (47.4%); Integrations 1 of 14 (7.1%); Reporting 4 of 9 (44.4%); Usability 4 of 8 (50.0%). Generated from docs/ROADMAP.md at v3.17.820.</desc>
+<desc id="ds-desc">50.0% of 110 roadmap phases verified complete. Completed 55, Operational 0, In progress 26, Partial 4, Awaiting verification 2, Blocked 0, Planned 22, Deferred 1. Open phases: 8 active, 23 inactive, 22 not started. By area: PSA 10 of 13 (76.9%); Ticketing 8 of 10 (80.0%); Billing 5 of 15 (33.3%); CRM 2 of 7 (28.6%); Documentation 12 of 18 (66.7%); Security 9 of 19 (47.4%); Integrations 1 of 14 (7.1%); Reporting 4 of 9 (44.4%); Usability 4 of 8 (50.0%). Generated from docs/ROADMAP.md at v3.17.821.</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.bg{fill:#FFFFFF}.edge{stroke:#D0D7DE}.tx{fill:#0F172A}.mu{fill:#475569}.track{fill:#E2E8F0}.c-completed{fill:#15803D}.c-operational{fill:#0D9488}.c-in-progress{fill:#2563EB}.c-partial{fill:#B45309}.c-awaiting-verification{fill:#7C3AED}.c-blocked{fill:#DC2626}.c-planned{fill:#64748B}.c-deferred{fill:#DB2777}@media (prefers-color-scheme:dark){.bg{fill:#0D1117}.edge{stroke:#30363D}.tx{fill:#E6EDF3}.mu{fill:#9198A1}.track{fill:#21262D}.c-completed{fill:#4ADE80}.c-operational{fill:#2DD4BF}.c-in-progress{fill:#60A5FA}.c-partial{fill:#FBBF24}.c-awaiting-verification{fill:#A78BFA}.c-blocked{fill:#F87171}.c-planned{fill:#94A3B8}.c-deferred{fill:#F472B6}}</style>
 <rect class="bg edge" x="0.5" y="0.5" width="839" height="527" rx="8"/>
 <text class="tx" x="24" y="38" font-size="18" font-weight="600">Development status</text>
-<text class="mu" x="816" y="38" font-size="12" text-anchor="end">from docs/ROADMAP.md · v3.17.820</text>
+<text class="mu" x="816" y="38" font-size="12" text-anchor="end">from docs/ROADMAP.md · v3.17.821</text>
 <text class="tx" x="24" y="86" font-size="34" font-weight="700">50.0%</text>
 <text class="mu" x="156" y="86" font-size="14">verified complete · 55 of 110 phases</text>
 <rect class="track" x="24" y="102" width="792" height="18" rx="3"/>
@@ -51,7 +51,7 @@
 <rect class="c-in-progress" x="305" y="332" width="225" height="12"><title>Billing: In progress 7</title></rect>
 <rect class="c-awaiting-verification" x="530" y="332" width="32" height="12"><title>Billing: Awaiting verification 1</title></rect>
 <rect class="c-planned" x="562" y="332" width="64" height="12"><title>Billing: Planned 2</title></rect>
-<text class="tx" x="816" y="343" font-size="13" text-anchor="end">5 / 15 · 33.3% · 3 active</text>
+<text class="tx" x="816" y="343" font-size="13" text-anchor="end">5 / 15 · 33.3% · 4 active</text>
 <text class="tx" x="24" y="369" font-size="13">CRM</text>
 <rect class="track" x="144" y="358" width="482" height="12" rx="3"/>
 <rect class="c-completed" x="144" y="358" width="138" height="12"><title>CRM: Completed 2</title></rect>
@@ -79,7 +79,7 @@
 <rect class="c-partial" x="351" y="436" width="34" height="12"><title>Integrations: Partial 1</title></rect>
 <rect class="c-planned" x="385" y="436" width="207" height="12"><title>Integrations: Planned 6</title></rect>
 <rect class="c-deferred" x="592" y="436" width="34" height="12"><title>Integrations: Deferred 1</title></rect>
-<text class="tx" x="816" y="447" font-size="13" text-anchor="end">1 / 14 · 7.1% · 1 active</text>
+<text class="tx" x="816" y="447" font-size="13" text-anchor="end">1 / 14 · 7.1% · 0 active</text>
 <text class="tx" x="24" y="473" font-size="13">Reporting</text>
 <rect class="track" x="144" y="462" width="482" height="12" rx="3"/>
 <rect class="c-completed" x="144" y="462" width="214" height="12"><title>Reporting: Completed 4</title></rect>

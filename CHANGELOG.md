@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.821] - 2026-11-30
+
+### Added
+- **Invoice an accepted quote** (roadmap 70.2). An accepted, signed quote has a *Create invoice…* button that copies
+  the chosen one-off lines to a draft invoice at the accepted prices, each line linked to its quote line and
+  price-book item. Recurring price-book lines are never billed up front. One invoice per quote: repeating the action
+  opens the existing invoice. Needs *Send invoices* for the customer; the creation is audit-logged. See
+  docs/BILLING.md, "Invoicing an accepted quote".
+
 ## [3.17.820] - 2026-11-30
 
 ### Added

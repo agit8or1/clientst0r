@@ -130,7 +130,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
 | 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 102.6 recurring billing gaps | 15, 36, 75, 92, 101 |
-| 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 quote to contract, 70.2 quote to invoice | 65, 68, 69 |
+| 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 quote to contract | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
 | 5 | 111 — [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 111.1 passkeys; 111.3 one-action offboarding | 57, 64, 80 |
@@ -187,7 +187,7 @@ unchanged. Click a feature for its details.
 | 65 | [Contract documents and digital signing](#phase-65) | — | 🔵 In progress | 15, 64 | 65.10 reviewed legal wording |
 | 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker |
 | 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4) |
-| 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 quote to contract, 70.2 quote to invoice |
+| 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 quote to contract |
 | 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.4–71.8 accounting completion; 71.11 sandbox verification |
 | 72 | [Payment processing and sales tax](#phase-72) | — | 🔵 In progress | 71 | Provider verification; payment posting to accounting |
 | 92 | [Verified usage and recurring billing](#phase-92) | — | ⬜ Planned | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
@@ -2376,9 +2376,9 @@ request catalog (`ServiceCatalogItem`).
 <a id="phase-70"></a>
 
 ## Phase 70 — Contracts, recurring billing and quote conversion **(M · P0 · billing)** [in progress]
-<!-- phase: ws=B stage=1 view=next order=3 deps="65, 68, 69" next="70.1 quote to contract, 70.2 quote to invoice" -->
+<!-- phase: ws=B stage=1 view=next order=3 deps="65, 68, 69" next="70.1 quote to contract" -->
 **Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 65, 68, 69  
-**Next:** 70.1 quote to contract, 70.2 quote to invoice
+**Next:** 70.1 quote to contract
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -2388,7 +2388,7 @@ request catalog (`ServiceCatalogItem`).
   overage rates, quantities, term, frequency, payment terms, effective dates, renewal and SLA carried across;
   idempotent (a retry or reopened quote never creates a second contract, invoice or project); the signed legal
   document (Phase 65) and the billing contract stay distinct and are linked.
-- **70.2 Quote to invoice** *(planned · P0)* — one-off lines copied to an invoice using the existing source link;
+- **70.2 Quote to invoice** *(shipped v3.17.821)* — one-off lines copied to an invoice using the existing source link;
   never the whole contract value up front unless agreed, no one-time charge for a recurring item, prices frozen at
   acceptance, lines reference the quote and catalog item.
 - **70.3 Signed document to billing contract** *(partial — a signed document creates a draft billing contract with the header fields; line items, hours and rates planned)* — carry line items, hours, rates and next billing
