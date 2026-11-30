@@ -22,7 +22,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **110** in total |
+| Verified complete | **50.0%** — 55 of 110 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 57 (of which 2 marked for verification) |
+| 🟢 Operational | 0 |
 | 🔵 In progress | 26 |
 | 🟡 Partial | 4 |
 | ⬜ Planned | 22 |
@@ -507,7 +509,7 @@ link to [ROADMAP_HISTORY.md](ROADMAP_HISTORY.md).
 
 ## Phase 1 — Contract / agreement engine deepening **(M · foundation)** [complete]
 <!-- phase: ws=B -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-1).
 
@@ -516,8 +518,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-2"></a>
 
 ## Phase 2 — Resource management foundation **(M · foundation)** [complete]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-2).
 
@@ -527,7 +529,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 
 ## Phase 3 — Financial reporting + BI **(L · keystone)** [complete]
 <!-- phase: ws=H -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-3).
 
@@ -537,7 +539,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 ## Phase 4 — Procurement workflow **(L)** **— shipped**
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-4).
 
@@ -547,7 +549,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 
 ## Phase 5 — CRM / sales pipeline **(L)** **— complete**
 <!-- phase: ws=E state=verify note="5.3 IMAP lead poller was stubbed and deferred to a 5.4 follow-up; confirm whether it now works" -->
-**Status:** ✅ Complete — verify · **Priority:** — · **Workstream:** E. Sales & CRM  
+**Status:** ✅ Complete — verify · **Priority:** — · **Workstream:** E. Sales & CRM · **Area:** CRM  
 **Note:** 5.3 IMAP lead poller was stubbed and deferred to a 5.4 follow-up; confirm whether it now works
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-5).
@@ -557,8 +559,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 <a id="phase-6"></a>
 
 ## Phase 6 — ITIL maturity **— complete**
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=ticketing -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 6](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-6).
 
@@ -568,7 +570,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 6
 
 ## Phase 7 — Outsourcing, integrations, polish **(continuous track)** [complete]
 <!-- phase: ws=D -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** D. RMM & Platform Integrations
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-7).
 
@@ -577,8 +579,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 <a id="phase-8"></a>
 
 ## Phase 8 — Native mobile apps (iOS + Android) with GPS auto-time + Timeclock **(L · keystone)** [shipped — v3.17.417]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-8).
 
@@ -587,8 +589,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8
 <a id="phase-9"></a>
 
 ## Phase 9 — Security alert ingestion: EDR / AV / Firewall on the dashboard **(M)** [in progress]
-<!-- phase: ws=D state=partial next="Real vendor API connectors (Phase 84); today every vendor is webhook-only" -->
-**Status:** 🟡 Partial · **Priority:** — · **Workstream:** D. RMM & Platform Integrations  
+<!-- phase: ws=D area=security,integrations state=partial next="Real vendor API connectors (Phase 84); today every vendor is webhook-only" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Area:** Security, Integrations  
 **Next:** Real vendor API connectors (Phase 84); today every vendor is webhook-only
 
 <details markdown="1">
@@ -640,8 +642,8 @@ MSPs run a stack of security tools that all alert independently — SentinelOne,
 <a id="phase-10"></a>
 
 ## Phase 10 — Advanced Email-to-Ticket Engine **(M)** [complete]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=ticketing -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 10](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-10).
 
@@ -650,8 +652,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-11"></a>
 
 ## Phase 11 — Advanced Dispatch & Technician Scheduling **(M)** [complete]
-<!-- phase: ws=A note="Geo-aware routing and travel time deferred (needs Phase 8 GPS data)" -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing  
+<!-- phase: ws=A area=psa note="Geo-aware routing and travel time deferred (needs Phase 8 GPS data)" -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
 **Note:** Geo-aware routing and travel time deferred (needs Phase 8 GPS data)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 11](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-11).
@@ -661,8 +663,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-12"></a>
 
 ## Phase 12 — Customer Communication Workflows **(M)** [complete]
-<!-- phase: ws=G -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications
+<!-- phase: ws=G area=ticketing -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications · **Area:** Ticketing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 12](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-12).
 
@@ -672,7 +674,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 
 ## Phase 13 — Procurement & Lifecycle Management **(M)** [shipped — v3.17.272]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 13](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-13).
 
@@ -681,8 +683,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-14"></a>
 
 ## Phase 14 — Visual Workflow Automation Engine **(L)** [in progress]
-<!-- phase: ws=A state=partial next="Time-based triggers, delays and escalation logic (91.6)" -->
-**Status:** 🟡 Partial · **Priority:** — · **Workstream:** A. Core PSA & Ticketing  
+<!-- phase: ws=A area=psa state=partial next="Time-based triggers, delays and escalation logic (91.6)" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
 **Next:** Time-based triggers, delays and escalation logic (91.6)
 
 <details markdown="1">
@@ -717,7 +719,7 @@ Planned capabilities:
 
 ## Phase 15 — Recurring Billing & Contract Management **(M)** [shipped — v3.17.299]
 <!-- phase: ws=B -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 15](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-15).
 
@@ -727,7 +729,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 
 ## Phase 16 — Documentation Relationship Mapping **(M)** [shipped — v3.17.303]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 16](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-16).
 
@@ -737,7 +739,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 
 ## Phase 17 — Advanced Asset Intelligence **(L)** [shipped — v3.17.310]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 17](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-17).
 
@@ -747,7 +749,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 
 ## Phase 18 — Multi-Location Client Hierarchy **(M)** [shipped — v3.17.283]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 18](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-18).
 
@@ -757,7 +759,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 
 ## Phase 19 — Advanced Reporting & Analytics **(continuous)** [shipped — v3.17.326]
 <!-- phase: ws=H -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 19](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-19).
 
@@ -766,8 +768,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-20"></a>
 
 ## Phase 20 — Approval & Change Management Workflows **(M)** [shipped — v3.17.277]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=ticketing -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 20](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-20).
 
@@ -776,8 +778,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 <a id="phase-21"></a>
 
 ## Phase 21 — Advanced Mobile Technician Workflows **(L)** [shipped — v3.17.318]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 21](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-21).
 
@@ -787,7 +789,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 
 ## Phase 22 — Knowledge Base & SOP Management **(M)** [complete]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 22](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-22).
 
@@ -796,8 +798,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 <a id="phase-23"></a>
 
 ## Phase 23 — Security Event & Incident Workflows **(L)** [in progress]
-<!-- phase: ws=D state=partial next="Approval-driven security automation (Phase 86); playbooks run only after approval since v3.17.737" -->
-**Status:** 🟡 Partial · **Priority:** — · **Workstream:** D. RMM & Platform Integrations  
+<!-- phase: ws=D area=security state=partial next="Approval-driven security automation (Phase 86); playbooks run only after approval since v3.17.737" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Area:** Security  
 **Next:** Approval-driven security automation (Phase 86); playbooks run only after approval since v3.17.737
 
 <details markdown="1">
@@ -842,8 +844,8 @@ Potential integrations:
 <a id="phase-25"></a>
 
 ## Phase 25 — Mature Timesheet Approval Workflows **(M)** [complete]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 25](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-25).
 
@@ -853,7 +855,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 
 ## Phase 26 — Custom Report Writer + Saved Queries **(L)** [complete]
 <!-- phase: ws=H note="JSON and Excel export deferred; auto-chart status to confirm" -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI  
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting  
 **Note:** JSON and Excel export deferred; auto-chart status to confirm
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 26](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-26).
@@ -864,7 +866,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 
 ## Phase 27 — Advanced Accounting Reconciliation **(M)** [shipped — v3.17.281]
 <!-- phase: ws=B -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 27](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-27).
 
@@ -874,7 +876,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 
 ## Phase 28 — Browser Extension + Offline Vault Access **(L)** [shipped — v3.17.331 — server-side API; extension binary out of scope]
 <!-- phase: ws=F note="Server-side API shipped; the browser extension binary is out of scope" -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration  
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security  
 **Note:** Server-side API shipped; the browser extension binary is out of scope
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 28](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-28).
@@ -885,7 +887,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 
 ## Phase 31 — Vault GeoIP / IP / Time Access Rules **(S)** [shipped — v3.17.163]
 <!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 31](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-31).
 
@@ -895,7 +897,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 ## Phase 32 — Remote Network Discovery Import **(M · future / late-stage)** [complete]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 32](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-32).
 
@@ -905,7 +907,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 ## Phase 33 — Network Discovery & Auto Documentation **(L)** [in progress]
 <!-- phase: ws=C state=partial view=later deps="32, 16" next="Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile" blocker="Topology and port maps need link-layer data nothing collects" unblock="Owner decision on SNMP/LLDP/CDP collection (previously declined)" -->
-**Status:** 🟡 Partial · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Depends on:** 32, 16  
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 32, 16  
 **Next:** Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile  
 **Blocked:** Topology and port maps need link-layer data nothing collects — *unblocks when:* Owner decision on SNMP/LLDP/CDP collection (previously declined)
 
@@ -951,7 +953,7 @@ Dependencies: Phase 32 (token + import models — extend rather than replace), P
 
 ## Phase 34 — Network Configuration Backup **(M)** [complete]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 34](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-34).
 
@@ -960,8 +962,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 <a id="phase-35"></a>
 
 ## Phase 35 — Advanced Project Management **(L)** [complete]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 35](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-35).
 
@@ -971,7 +973,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 ## Phase 36 — Agreement Reconciliation & Pre-Invoice Approval **(M)** [complete]
 <!-- phase: ws=B state=verify note="Agreement profitability reports and revenue-leakage expansion have no shipped marker (audit 2026-11-20)" -->
-**Status:** ✅ Complete — verify · **Priority:** — · **Workstream:** B. Billing & Financial Management  
+**Status:** ✅ Complete — verify · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
 **Note:** Agreement profitability reports and revenue-leakage expansion have no shipped marker (audit 2026-11-20)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 36](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-36).
@@ -982,7 +984,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 ## Phase 37 — Vault Approval & Break-Glass Workflow **(M)** [complete]
 <!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 37](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-37).
 
@@ -991,8 +993,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 <a id="phase-38"></a>
 
 ## Phase 38 — Client Onboarding / Offboarding Runbooks **(M)** [complete]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 38](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-38).
 
@@ -1002,7 +1004,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 ## Phase 39 — Compliance Evidence Packs **(M)** [complete]
 <!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 39](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-39).
 
@@ -1011,8 +1013,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 <a id="phase-40"></a>
 
 ## Phase 40 — Public / Client-Facing Status Page **(M)** [complete]
-<!-- phase: ws=G -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications
+<!-- phase: ws=G area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 40](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-40).
 
@@ -1022,7 +1024,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 
 ## Phase 41 — Compliance Frameworks & Recertification **(M)** [shipped — v3.17.444]
 <!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 41](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-41).
 
@@ -1031,8 +1033,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 <a id="phase-42"></a>
 
 ## Phase 42 — First-class Docker / containerized deployment **(S · packaging)** [shipped — v3.17.490]
-<!-- phase: ws=I -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability
+<!-- phase: ws=I area=usability -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 42](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-42).
 
@@ -1042,7 +1044,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 
 ## Phase 43 — Multi-Organization REST API Access **(S · integrations)** [shipped — v3.17.496]
 <!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 43](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-43).
 
@@ -1052,7 +1054,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 
 ## Phase 44 — Full Two-Way Accounting Sync **(L)** [shipped — v3.17.531]
 <!-- phase: ws=B -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 44](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-44).
 
@@ -1061,8 +1063,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 <a id="phase-45"></a>
 
 ## Phase 45 — System-wide Appearance Controls **(S)** [shipped — v3.17.527]
-<!-- phase: ws=I -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability
+<!-- phase: ws=I area=usability -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 45](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-45).
 
@@ -1071,8 +1073,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 <a id="phase-46"></a>
 
 ## Phase 46 — Job Kit: tools and materials on a ticket **(M)** [shipped — v3.17.533]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=ticketing -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 46](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-46).
 
@@ -1081,8 +1083,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 <a id="phase-47"></a>
 
 ## Phase 47 — Public scheduler wallboard **(S)** [shipped — v3.17.533]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 47](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-47).
 
@@ -1091,8 +1093,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 <a id="phase-48"></a>
 
 ## Phase 48 — Task warning windows **(S)** [shipped — v3.17.535]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=psa -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 48](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-48).
 
@@ -1102,7 +1104,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 
 ## Phase 49 — Interface consistency and tenant-boundary hardening **(M · quality)** [complete]
 <!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 49](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-49).
 
@@ -1111,8 +1113,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 4
 <a id="phase-50"></a>
 
 ## Phase 50 — "Help Us Grow" call to action **(S · growth)** [shipped — v3.17.586]
-<!-- phase: ws=I -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability
+<!-- phase: ws=I area=usability -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 50](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-50).
 
@@ -1122,7 +1124,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 
 ## Phase 51 — Reliability and customer-boundary hardening **(M · quality)** [in progress]
 <!-- phase: ws=F stage=1 view=now order=2 deps="—" next="Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing" -->
-**Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Depends on:** —  
+**Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** —  
 **Next:** Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing
 
 <details markdown="1">
@@ -1480,8 +1482,8 @@ are built on top of them.
 <a id="phase-52"></a>
 
 ## Phase 52 — Technician workspace **(L · P1)** [shipped — v3.17.812]
-<!-- phase: ws=A deps=51 -->
-**Status:** ✅ Complete · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Depends on:** 51
+<!-- phase: ws=A area=ticketing deps=51 -->
+**Status:** ✅ Complete · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** 51
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 52](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-52).
 
@@ -1491,7 +1493,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 
 ## Phase 53 — Documentation readiness and lifecycle **(L)** [shipped — v3.17.656]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 53](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-53).
 
@@ -1500,8 +1502,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 <a id="phase-54"></a>
 
 ## Phase 54 — Guided customer service requests **(L)** [shipped — v3.17.669]
-<!-- phase: ws=G -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications
+<!-- phase: ws=G area=ticketing -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications · **Area:** Ticketing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 54](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-54).
 
@@ -1511,7 +1513,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 
 ## Phase 55 — Hardware catalog and visual inventory **(L)** [shipped — v3.17.630]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 55](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-55).
 
@@ -1521,7 +1523,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 
 ## Phase 56 — Ticket AI Assist and RMM handoff **(L · OPTIONAL AI)** [in progress]
 <!-- phase: ws=D view=later deps="57; Rem0te ticket-rmm-v1" next="Remaining Rem0te-side items move with 63.11–63.16" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 57; Rem0te ticket-rmm-v1  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 57; Rem0te ticket-rmm-v1  
 **Next:** Remaining Rem0te-side items move with 63.11–63.16
 
 <details markdown="1">
@@ -1611,7 +1613,7 @@ v3.17.658; the RMM side waits on rem0te.
 
 ## Phase 57 — Technician security levels and abuse prevention **(L · security)** [in progress]
 <!-- phase: ws=F state=verify view=later deps="—" next="Confirm remaining items against 64 roles" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** F. Security & Administration · **Depends on:** —  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** —  
 **Next:** Confirm remaining items against 64 roles
 
 <details markdown="1">
@@ -1674,8 +1676,8 @@ v3.17.658; the RMM side waits on rem0te.
 <a id="phase-58"></a>
 
 ## Phase 58 — Condensed navigation **(M · UX)** [shipped — v3.17.647]
-<!-- phase: ws=I -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability
+<!-- phase: ws=I area=usability -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 58](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-58).
 
@@ -1684,8 +1686,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 <a id="phase-59"></a>
 
 ## Phase 59 — Verified installs and upgrades **(M · reliability)** [in progress]
-<!-- phase: ws=I stage=7 view=later deps="updater, root helper" next="59.7 LTS channel" blocker="LTS channel needs a published support policy" unblock="Owner publishes a support policy" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Depends on:** updater, root helper  
+<!-- phase: ws=I area=usability stage=7 view=later deps="updater, root helper" next="59.7 LTS channel" blocker="LTS channel needs a published support policy" unblock="Owner publishes a support policy" -->
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** updater, root helper  
 **Next:** 59.7 LTS channel  
 **Blocked:** LTS channel needs a published support policy — *unblocks when:* Owner publishes a support policy
 
@@ -1749,8 +1751,8 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
 <a id="phase-60"></a>
 
 ## Phase 60 — Optional ticket routing **(M · PSA)** [shipped — v3.17.664]
-<!-- phase: ws=A -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing
+<!-- phase: ws=A area=ticketing -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 60](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-60).
 
@@ -1760,7 +1762,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 6
 
 ## Phase 61 — One-customer migration rehearsals (IT Glue, Hudu) **(M · imports)** [shipped — v3.17.664]
 <!-- phase: ws=C -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 61](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-61).
 
@@ -1770,7 +1772,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 6
 
 ## Phase 62 — Pluggable document editors **(L · documents)** [in progress]
 <!-- phase: ws=C view=later deps=documents next="62.5 Google Docs connector; 62.6 portal editing permissions" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Depends on:** documents  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** documents  
 **Next:** 62.5 Google Docs connector; 62.6 portal editing permissions
 
 <details markdown="1">
@@ -1926,7 +1928,7 @@ Microsoft 365 and Google Docs 1–2 weeks each.
 
 ## Phase 63 — RMM integration and technician workspace **(XL · P0 · RMM)** [in progress]
 <!-- phase: ws=D stage=1 view=next order=4 deps="52, 56, 57; Rem0te contract" next="63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item" blocker="63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2)" unblock="Rem0te ships the items; two-application tests pass" -->
-**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 52, 56, 57; Rem0te contract  
+**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 52, 56, 57; Rem0te contract  
 **Next:** 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item  
 **Blocked:** 63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2) — *unblocks when:* Rem0te ships the items; two-application tests pass
 
@@ -2019,7 +2021,7 @@ applications have passed end to end.
 
 ## Phase 64 — Roles, permission groups and access settings **(L · security)** [in progress]
 <!-- phase: ws=F stage=1 view=later deps="57, 63" next="64.8 remaining enforcement call sites" -->
-**Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Depends on:** 57, 63  
+**Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 57, 63  
 **Next:** 64.8 remaining enforcement call sites
 
 <details markdown="1">
@@ -2086,7 +2088,7 @@ module.
 
 ## Phase 65 — Contract documents and digital signing **(L · sales)** [in progress]
 <!-- phase: ws=B view=later deps="15, 64" next="65.10 reviewed legal wording" blocker="Starter contract wording is sample text" unblock="Legal review of the wording" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 15, 64  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 15, 64  
 **Next:** 65.10 reviewed legal wording  
 **Blocked:** Starter contract wording is sample text — *unblocks when:* Legal review of the wording
 
@@ -2190,8 +2192,8 @@ mail settings and roles.
 <a id="phase-66"></a>
 
 ## Phase 66 — Client pulse checks **(M · client relationship)** [shipped — v3.17.808]
-<!-- phase: ws=G deps="portal, scheduler" -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications · **Depends on:** portal, scheduler
+<!-- phase: ws=G area=crm deps="portal, scheduler" -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications · **Area:** CRM · **Depends on:** portal, scheduler
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 66](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-66).
 
@@ -2200,8 +2202,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 6
 <a id="phase-67"></a>
 
 ## Phase 67 — Interface, navigation and dashboard redesign **(L · usability)** [in progress]
-<!-- phase: ws=I stage=7 view=later deps=64 next="67.8 validation and 67.16 follow-ups" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Depends on:** 64  
+<!-- phase: ws=I area=usability stage=7 view=later deps=64 next="67.8 validation and 67.16 follow-ups" -->
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 64  
 **Next:** 67.8 validation and 67.16 follow-ups
 
 <details markdown="1">
@@ -2319,7 +2321,7 @@ validation across roles and viewports.
 
 ## Phase 68 — Commercial price book and service plans **(L · sales)** [in progress]
 <!-- phase: ws=B view=later deps=15 next="68.1 staff screens; 68.2 plans on contracts; 68.3 item picker" note="Prerequisite of 103" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 15  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 15  
 **Next:** 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker  
 **Note:** Prerequisite of 103
 
@@ -2350,7 +2352,7 @@ request catalog (`ServiceCatalogItem`).
 
 ## Phase 69 — Labor rate cards and cost rates **(M · billing)** [in progress]
 <!-- phase: ws=B view=later deps="2, 68" next="69.1–69.3 rates used by invoicing (with 101.4)" note="Prerequisite of 101" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 2, 68  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 2, 68  
 **Next:** 69.1–69.3 rates used by invoicing (with 101.4)  
 **Note:** Prerequisite of 101
 
@@ -2375,7 +2377,7 @@ request catalog (`ServiceCatalogItem`).
 
 ## Phase 70 — Contracts, recurring billing and quote conversion **(M · P0 · billing)** [in progress]
 <!-- phase: ws=B stage=1 view=next order=3 deps="65, 68, 69" next="70.1 quote to contract, 70.2 quote to invoice" -->
-**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Depends on:** 65, 68, 69  
+**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 65, 68, 69  
 **Next:** 70.1 quote to contract, 70.2 quote to invoice
 
 <details markdown="1">
@@ -2404,7 +2406,7 @@ request catalog (`ServiceCatalogItem`).
 
 ## Phase 71 — Accounting sync completion **(L · accounting)** [in progress]
 <!-- phase: ws=B view=later deps=44 next="71.4–71.8 accounting completion; 71.11 sandbox verification" blocker="Provider capabilities verified only against mocks" unblock="QuickBooks Online and Xero sandbox accounts" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 44  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 44  
 **Next:** 71.4–71.8 accounting completion; 71.11 sandbox verification  
 **Blocked:** Provider capabilities verified only against mocks — *unblocks when:* QuickBooks Online and Xero sandbox accounts
 
@@ -2440,7 +2442,7 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 
 ## Phase 72 — Payment processing and sales tax **(L · payments)** [in progress]
 <!-- phase: ws=B view=later deps=71 next="Provider verification; payment posting to accounting" blocker="Payment providers verified only against mocks" unblock="Payment provider sandbox accounts" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 71  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 71  
 **Next:** Provider verification; payment posting to accounting  
 **Blocked:** Payment providers verified only against mocks — *unblocks when:* Payment provider sandbox accounts
 
@@ -2465,7 +2467,7 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 
 ## Phase 73 — Procurement, distributors, licensing and warranty lifecycle **(L · procurement)** [in progress]
 <!-- phase: ws=C view=later deps="4, 13, 68" next="73.2–73.5 ordering, receiving, warranty" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Depends on:** 4, 13, 68  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 4, 13, 68  
 **Next:** 73.2–73.5 ordering, receiving, warranty
 
 <details markdown="1">
@@ -2495,7 +2497,7 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 
 ## Phase 74 — Backup monitoring, backup management and endpoint health **(XL · P1 · backup)** [in progress]
 <!-- phase: ws=D stage=2 view=next order=8 deps="63, 82; St0r API (74.7)" next="74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands" blocker="74.7 needs St0r’s integration API (in development, St0r PR #54)" unblock="St0r ships /api/v1 with scoped tokens" -->
-**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 63, 82; St0r API (74.7)  
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 63, 82; St0r API (74.7)  
 **Next:** 74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands  
 **Blocked:** 74.7 needs St0r’s integration API (in development, St0r PR #54) — *unblocks when:* St0r ships /api/v1 with scoped tokens
 
@@ -2561,7 +2563,7 @@ Customer-portal backup status is 77.8; backup billing from verified counts is 92
 
 ## Phase 75 — Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard **(L · analytics)** [in progress]
 <!-- phase: ws=H stage=5 view=later deps="68–74" next="75.2 customer commercial portal; 75.5 permissions" -->
-**Status:** 🔵 In progress · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 68–74  
+**Status:** 🔵 In progress · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 68–74  
 **Next:** 75.2 customer commercial portal; 75.5 permissions
 
 <details markdown="1">
@@ -2591,7 +2593,7 @@ Customer-portal backup status is 77.8; backup billing from verified counts is 92
 
 ## Phase 76 — Profitability and pricing advisor **(L · OPTIONAL AI)** [shipped — v3.17.696]
 <!-- phase: ws=E -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** E. Sales & CRM
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** E. Sales & CRM · **Area:** CRM
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 76](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-76).
 
@@ -2600,8 +2602,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 <a id="phase-77"></a>
 
 ## Phase 77 — Customer command center portal **(XL · portal)** [planned]
-<!-- phase: ws=G stage=5 view=later deps="72, 73, 74" next="77.1 unified customer dashboard" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** G. Customer Portal & Communications · **Depends on:** 72, 73, 74  
+<!-- phase: ws=G area=psa stage=5 view=later deps="72, 73, 74" next="77.1 unified customer dashboard" -->
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** G. Customer Portal & Communications · **Area:** PSA · **Depends on:** 72, 73, 74  
 **Next:** 77.1 unified customer dashboard
 
 <details markdown="1">
@@ -2634,7 +2636,7 @@ Depends on Phases 72, 73 and 74.
 
 ## Phase 78 — Customer health score **(M)** [shipped — v3.17.814]
 <!-- phase: ws=H deps="66, 74, 75" -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 66, 74, 75
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 66, 74, 75
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 78](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-78).
 
@@ -2644,7 +2646,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 
 ## Phase 79 — Agit8or Connect: secure application-to-application integration **(XL · integrations)** [in progress]
 <!-- phase: ws=D view=next order=10 deps="Rem0te contract" next="79.26 suspended is not revoked; 79.23 reference-peer and TypeScript runs; then 79.24 security review" blocker="79.6 is Rem0te work; 79.7 would duplicate Phase 63 over a second channel" unblock="Decision on one Rem0te channel; Rem0te Stage 8" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Depends on:** Rem0te contract  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** Rem0te contract  
 **Next:** 79.26 suspended is not revoked; 79.23 reference-peer and TypeScript runs; then 79.24 security review  
 **Blocked:** 79.6 is Rem0te work; 79.7 would duplicate Phase 63 over a second channel — *unblocks when:* Decision on one Rem0te channel; Rem0te Stage 8
 
@@ -2707,7 +2709,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 
 ## Phase 80 — Agit8or Identity: single sign-on for people **(L · security)** [in progress]
 <!-- phase: ws=F view=later deps=Keycloak next="80.4 Keycloak deployment; 80.5; 80.6" blocker="80.4 Keycloak deployment requires approval" unblock="Owner approves a Keycloak deployment" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** F. Security & Administration · **Depends on:** Keycloak  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** Keycloak  
 **Next:** 80.4 Keycloak deployment; 80.5; 80.6  
 **Blocked:** 80.4 Keycloak deployment requires approval — *unblocks when:* Owner approves a Keycloak deployment
 
@@ -2738,7 +2740,7 @@ grants access to another. Kept separate from Agit8or Connect (separate keys, aud
 
 ## Phase 81 — API access control and network restrictions **(L · security)** [shipped — v3.17.718]
 <!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 81](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-81).
 
@@ -2748,7 +2750,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8
 
 ## Phase 82 — Shared operational event and alert foundation **(L · monitoring)** [in progress]
 <!-- phase: ws=D view=later deps=81 next="82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 81  
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 81  
 **Next:** 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors
 
 <details markdown="1">
@@ -2872,7 +2874,7 @@ Implements [Monitoring Health Standard 1.1.0](https://github.com/agit8or1/client
 
 ## Phase 83 — NOC/SOC wallboards and secure display pairing **(XL · monitoring)** [in progress]
 <!-- phase: ws=H stage=6 view=later deps=82 next="83.1 presentation mode" -->
-**Status:** 🔵 In progress · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 82  
+**Status:** 🔵 In progress · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 82  
 **Next:** 83.1 presentation mode
 
 <details markdown="1">
@@ -2928,8 +2930,8 @@ widget sources) into large-screen operations displays.
 <a id="phase-84"></a>
 
 ## Phase 84 — Security connector framework and vendor integrations **(XL · security)** [planned]
-<!-- phase: ws=D stage=6 view=later deps="81, 82" next="84.1 connector SDK; vendor batches" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 81, 82  
+<!-- phase: ws=D area=security,integrations stage=6 view=later deps="81, 82" next="84.1 connector SDK; vendor batches" -->
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Area:** Security, Integrations · **Depends on:** 81, 82  
 **Next:** 84.1 connector SDK; vendor batches
 
 <details markdown="1">
@@ -2971,8 +2973,8 @@ vendor's test environment.
 <a id="phase-85"></a>
 
 ## Phase 85 — Operations Center, alert triage and correlation **(L · security)** [planned]
-<!-- phase: ws=D stage=6 view=later deps="82, 84" next="85.1 Operations Center" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 82, 84  
+<!-- phase: ws=D area=security stage=6 view=later deps="82, 84" next="85.1 Operations Center" -->
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Area:** Security · **Depends on:** 82, 84  
 **Next:** 85.1 Operations Center
 
 <details markdown="1">
@@ -3000,8 +3002,8 @@ vendor's test environment.
 <a id="phase-86"></a>
 
 ## Phase 86 — SOAR Lite: approval-driven security automation **(L · security)** [planned]
-<!-- phase: ws=D stage=6 view=later deps="85, 51.20; Rem0te contract" next="86.1 builder on the Phase 91 engine" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 85, 51.20; Rem0te contract  
+<!-- phase: ws=D area=security stage=6 view=later deps="85, 51.20; Rem0te contract" next="86.1 builder on the Phase 91 engine" -->
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Area:** Security · **Depends on:** 85, 51.20; Rem0te contract  
 **Next:** 86.1 builder on the Phase 91 engine
 
 <details markdown="1">
@@ -3035,7 +3037,7 @@ because an event or a model said so.
 
 ## Phase 87 — Alert routing, on-call and escalation **(M · monitoring)** [planned]
 <!-- phase: ws=D stage=6 view=later deps="82, 85" next="87.1 notification routing" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 82, 85  
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 82, 85  
 **Next:** 87.1 notification routing
 
 <details markdown="1">
@@ -3062,7 +3064,7 @@ Extends on-call shifts, alert policies and maintenance windows to every alert so
 
 ## Phase 88 — Service dependency and impact mapping **(M · assets)** [planned]
 <!-- phase: ws=D stage=6 view=later deps="16, 82" next="88.2 impact analysis" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 16, 82  
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 16, 82  
 **Next:** 88.2 impact analysis
 
 <details markdown="1">
@@ -3086,7 +3088,7 @@ Extends asset relationships and the topology view.
 
 ## Phase 89 — Security posture scorecards and customer service reviews **(L · reporting)** [planned]
 <!-- phase: ws=H stage=5 view=later deps="78, 82, 84" next="89.1 posture scorecard" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 78, 82, 84  
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 78, 82, 84  
 **Next:** 89.1 posture scorecard
 
 <details markdown="1">
@@ -3114,7 +3116,7 @@ Extends the customer health score (Phase 78) and scheduled reports.
 
 ## Phase 90 — AI Operations Analyst **(L · OPTIONAL AI)** [planned]
 <!-- phase: ws=H stage=6 view=later deps="85, 56" next="90.1 alert analysis" -->
-**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 85, 56  
+**Status:** ⬜ Planned · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 85, 56  
 **Next:** 90.1 alert analysis
 
 <details markdown="1">
@@ -3143,8 +3145,8 @@ Extends the AI gateway (Phase 56), gated by `psa_ai_enabled` and the per-custome
 <a id="phase-91"></a>
 
 ## Phase 91 — Workflow automation safety **(M · P1 · PSA)** [in progress]
-<!-- phase: ws=A stage=1 view=next order=5 deps=14 next="91.6–91.9; approval or cap on charge amounts (91.4)" -->
-**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Depends on:** 14  
+<!-- phase: ws=A area=psa stage=1 view=next order=5 deps=14 next="91.6–91.9; approval or cap on charge amounts (91.4)" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 14  
 **Next:** 91.6–91.9; approval or cap on charge amounts (91.4)
 
 <details markdown="1">
@@ -3182,7 +3184,7 @@ Automation that can be inspected, tested before it runs and cannot run away. Ext
 
 ## Phase 92 — Verified usage and recurring billing **(M · billing)** [planned]
 <!-- phase: ws=B view=later deps="70; Rem0te counts (92.4)" next="92.1 recurring charge generation" note="Prerequisite of 102" -->
-**Status:** ⬜ Planned · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 70; Rem0te counts (92.4)  
+**Status:** ⬜ Planned · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 70; Rem0te counts (92.4)  
 **Next:** 92.1 recurring charge generation  
 **Note:** Prerequisite of 102
 
@@ -3219,8 +3221,8 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 <a id="phase-93"></a>
 
 ## Phase 93 — Business-hours SLA calendars **(M · PSA)** [planned]
-<!-- phase: ws=A view=later deps="—" next="93.1 calendars" note="Prerequisite of 101" -->
-**Status:** ⬜ Planned · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Depends on:** —  
+<!-- phase: ws=A area=ticketing view=later deps="—" next="93.1 calendars" note="Prerequisite of 101" -->
+**Status:** ⬜ Planned · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** —  
 **Next:** 93.1 calendars  
 **Note:** Prerequisite of 101
 
@@ -3246,7 +3248,7 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 
 ## Phase 94 — Evidence integrity and routine backups **(M · P0 · security)** [shipped — v3.17.807]
 <!-- phase: ws=F stage=1 deps="—" -->
-**Status:** ✅ Complete · **Priority:** P0 · **Workstream:** F. Security & Administration · **Depends on:** —
+**Status:** ✅ Complete · **Priority:** P0 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** —
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 94](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-94).
 
@@ -3256,7 +3258,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 9
 
 ## Phase 95 — PSA migration importers **(L · imports)** [planned]
 <!-- phase: ws=C view=later deps="61, 94.3" next="95.1 importer guarantees" -->
-**Status:** ⬜ Planned · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Depends on:** 61, 94.3  
+**Status:** ⬜ Planned · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 61, 94.3  
 **Next:** 95.1 importer guarantees
 
 <details markdown="1">
@@ -3281,8 +3283,8 @@ Extends the import framework (Phase 61).
 <a id="phase-96"></a>
 
 ## Phase 96 — First-install setup wizard and interactive onboarding **(L · P0 · UX)** [in progress]
-<!-- phase: ws=I stage=1 view=later deps="59, 64, 67" next="96.5 sample data" -->
-**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** I. Deployment, Updates & Reliability · **Depends on:** 59, 64, 67  
+<!-- phase: ws=I area=usability stage=1 view=later deps="59, 64, 67" next="96.5 sample data" -->
+**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 59, 64, 67  
 **Next:** 96.5 sample data
 
 <details markdown="1">
@@ -3332,7 +3334,7 @@ tested, healthy, documented — linked from the setup wizard and Settings.
 
 ## Phase 97 — Prospect IT assessment and CRM enhancements **(L · P1 · sales)** [planned]
 <!-- phase: ws=E stage=4 view=later deps="5, 64, 75.3" next="97.1 assessment templates" -->
-**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Depends on:** 5, 64, 75.3  
+**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Area:** CRM · **Depends on:** 5, 64, 75.3  
 **Next:** 97.1 assessment templates
 
 <details markdown="1">
@@ -3387,7 +3389,7 @@ Program link (2026-11-20): this phase carries the IT Discovery wizard of the
 
 ## Phase 98 — Service estimator and forecast accuracy **(L · P1 · sales)** [planned]
 <!-- phase: ws=E stage=4 view=later deps="97, 68–70, 75, 76, 92" next="98.1 estimation models" -->
-**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Depends on:** 97, 68–70, 75, 76, 92  
+**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Area:** CRM · **Depends on:** 97, 68–70, 75, 76, 92  
 **Next:** 98.1 estimation models
 
 <details markdown="1">
@@ -3438,8 +3440,8 @@ all of it works without AI.
 <a id="phase-99"></a>
 
 ## Phase 99 — Phone system integration and call-to-ticket **(XL · P2 · integrations)** [planned]
-<!-- phase: ws=G stage=6 view=later deps="64, 81, 82" next="99.1 adapter framework" -->
-**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** G. Customer Portal & Communications · **Depends on:** 64, 81, 82  
+<!-- phase: ws=G area=integrations,ticketing stage=6 view=later deps="64, 81, 82" next="99.1 adapter framework" -->
+**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** G. Customer Portal & Communications · **Area:** Ticketing, Integrations · **Depends on:** 64, 81, 82  
 **Next:** 99.1 adapter framework
 
 <details markdown="1">
@@ -3490,8 +3492,8 @@ Asterisk 22.
 <a id="phase-100"></a>
 
 ## Phase 100 — Optional simple PBX appliance **(XL · P4 · exploratory)** [planned]
-<!-- phase: ws=G state=deferred view=later deps=99 next="Go/no-go review after Phase 99 ships" blocker="Exploratory; not built until Phase 99 is proven" unblock="Go decision against the recorded criteria" -->
-**Status:** ⏸️ Deferred · **Priority:** P4 · **Workstream:** G. Customer Portal & Communications · **Depends on:** 99  
+<!-- phase: ws=G area=integrations state=deferred view=later deps=99 next="Go/no-go review after Phase 99 ships" blocker="Exploratory; not built until Phase 99 is proven" unblock="Go decision against the recorded criteria" -->
+**Status:** ⏸️ Deferred · **Priority:** P4 · **Workstream:** G. Customer Portal & Communications · **Area:** Integrations · **Depends on:** 99  
 **Next:** Go/no-go review after Phase 99 ships  
 **Blocked:** Exploratory; not built until Phase 99 is proven — *unblocks when:* Go decision against the recorded criteria
 
@@ -3529,7 +3531,7 @@ test route, update and restore rehearsals, load tests.
 
 ## Phase 101 — Ticket Time & Charges and prepaid-hour ledger **(XL · P0 · billing)** [shipped — v3.17.751]
 <!-- phase: ws=B stage=1 deps="1, 36, 69, 70, 73, 93" -->
-**Status:** ✅ Complete · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Depends on:** 1, 36, 69, 70, 73, 93
+**Status:** ✅ Complete · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 1, 36, 69, 70, 73, 93
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 101](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-101).
 
@@ -3539,7 +3541,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 
 ## Phase 102 — Ready for Billing queue and invoice integrity **(L · P0 · billing)** [in progress]
 <!-- phase: ws=B stage=1 view=next order=2 deps="15, 36, 75, 92, 101" next="102.6 recurring billing gaps" -->
-**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Depends on:** 15, 36, 75, 92, 101  
+**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 15, 36, 75, 92, 101  
 **Next:** 102.6 recurring billing gaps
 
 <details markdown="1">
@@ -3576,7 +3578,7 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
 
 ## Phase 103 — Quote builder, options and price-book selection **(L · P1 · sales)** [planned]
 <!-- phase: ws=E stage=4 view=later deps="65, 68, 70" next="103.1 price book in the editors" -->
-**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Depends on:** 65, 68, 70  
+**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** E. Sales & CRM · **Area:** CRM · **Depends on:** 65, 68, 70  
 **Next:** 103.1 price book in the editors
 
 <details markdown="1">
@@ -3612,7 +3614,7 @@ Priority P1 (§G). Extends the existing quotes and the Phase 65 signing; no seco
 
 ## Phase 104 — Customer approvals, deposits, change orders and portal billing **(L · P1 · billing)** [planned]
 <!-- phase: ws=B stage=4 view=later deps="72, 101, 103" next="104.1 out-of-scope approval" -->
-**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** B. Billing & Financial Management · **Depends on:** 72, 101, 103  
+**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 72, 101, 103  
 **Next:** 104.1 out-of-scope approval
 
 <details markdown="1">
@@ -3639,7 +3641,7 @@ Priority P1 (§B, §G, §J).
 
 ## Phase 105 — Market pricing research and AI proposals **(L · P3 · OPTIONAL AI)** [planned]
 <!-- phase: ws=E stage=6 view=later deps="76, 97, 98, 103, 56" next="105.1 research provider" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** E. Sales & CRM · **Depends on:** 76, 97, 98, 103, 56  
+**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** E. Sales & CRM · **Area:** CRM · **Depends on:** 76, 97, 98, 103, 56  
 **Next:** 105.1 research provider
 
 <details markdown="1">
@@ -3673,7 +3675,7 @@ quoting work fully without it.
 
 ## Phase 106 — Device management (MDM) integrations **(XL · P2 · devices)** [planned]
 <!-- phase: ws=D stage=3 view=next order=9 deps="64, 74.9, 82, 92" next="106.1 provider connections" blocker="Mosyle has no official API documentation found" unblock="Obtain official Mosyle API documentation (other providers unaffected)" -->
-**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 64, 74.9, 82, 92  
+**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 64, 74.9, 82, 92  
 **Next:** 106.1 provider connections  
 **Blocked:** Mosyle has no official API documentation found — *unblocks when:* Obtain official Mosyle API documentation (other providers unaffected)
 
@@ -3718,7 +3720,7 @@ the wipe permission is refused at the API.
 
 ## Phase 107 — Documentation search, attachments, sharing and asset history **(L · P3 · documentation)** [planned]
 <!-- phase: ws=C stage=4 view=later deps="16, 53" next="107.1 ranked search" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** C. Asset Management & Documentation · **Depends on:** 16, 53  
+**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 16, 53  
 **Next:** 107.1 ranked search
 
 <details markdown="1">
@@ -3740,7 +3742,7 @@ Reuses Phase 16 relationships, Phase 53 readiness and the vault's permission mod
 
 ## Phase 108 — Discovery scope approval and suggested-device staging **(M · P3 · network)** [planned]
 <!-- phase: ws=C stage=4 view=later deps="32, 33" next="108.1 approved scan ranges" blocker="108.4 SNMP/LLDP/CDP collection" unblock="Owner decision (previously declined)" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** C. Asset Management & Documentation · **Depends on:** 32, 33  
+**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 32, 33  
 **Next:** 108.1 approved scan ranges  
 **Blocked:** 108.4 SNMP/LLDP/CDP collection — *unblocks when:* Owner decision (previously declined)
 
@@ -3764,7 +3766,7 @@ Reuses Phase 16 relationships, Phase 53 readiness and the vault's permission mod
 
 ## Phase 109 — Microsoft 365 administration **(L · P3 · cloud)** [planned]
 <!-- phase: ws=D stage=6 view=later deps="64, 82" next="109.1 structured tenant models" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** D. RMM & Platform Integrations · **Depends on:** 64, 82  
+**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 64, 82  
 **Next:** 109.1 structured tenant models
 
 <details markdown="1">
@@ -3787,7 +3789,7 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 
 ## Phase 110 — Service-delivery reporting and one set of definitions **(L · P3 · reporting)** [planned]
 <!-- phase: ws=H stage=5 view=later deps="3, 75, 102" next="110.1 one calculation layer" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 3, 75, 102  
+**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 3, 75, 102  
 **Next:** 110.1 one calculation layer
 
 <details markdown="1">
@@ -3807,7 +3809,7 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 
 ## Phase 111 — Identity lifecycle and access reviews **(L · P1 · security)** [in progress]
 <!-- phase: ws=F stage=1 view=next order=7 deps="57, 64, 80" next="111.1 passkeys; 111.3 one-action offboarding" -->
-**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Depends on:** 57, 64, 80  
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 57, 64, 80  
 **Next:** 111.1 passkeys; 111.3 one-action offboarding
 
 <details markdown="1">
@@ -3833,8 +3835,8 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 <a id="phase-112"></a>
 
 ## Phase 112 — Complete user documentation with annotated screenshots **(L · P1 · docs)** [shipped — v3.17.798]
-<!-- phase: ws=I stage=7 deps=67 -->
-**Status:** ✅ Complete · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Depends on:** 67
+<!-- phase: ws=I area=documentation stage=7 deps=67 -->
+**Status:** ✅ Complete · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Documentation · **Depends on:** 67
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 112](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-112).
 
@@ -3843,8 +3845,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-113"></a>
 
 ## Phase 113 — One consistent interface, shared design system and standalone guarantees **(L · P1 · usability)** [in progress]
-<!-- phase: ws=I stage=7 view=now order=4 deps=67 next="113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards" -->
-**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Depends on:** 67  
+<!-- phase: ws=I area=usability stage=7 view=now order=4 deps=67 next="113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 67  
 **Next:** 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards
 
 
@@ -3930,13 +3932,50 @@ The **phase record** is the only place a status is written: the `## Phase N — 
 
 1. Header marker: `[planned]`, `[in progress]`, `[shipped — vX.Y.Z]` or `[complete]` — these feed
    `/core/roadmap.json` and the in-app roadmap page, so keep exactly these forms.
-2. Record line: `ws` (workstream A–I), `stage`, `state` (`partial`, `blocked`, `deferred`, `verify`), `view`
-   (`now`, `next`, `later`), `order`, `deps`, `next`, `blocker`, `unblock`, `note`. Use double quotes for values
-   with spaces; no double quotes or double hyphens inside values.
+2. Record line: `ws` (workstream A–I), `area`, `stage`, `state` (`partial`, `blocked`, `deferred`, `verify`,
+   `operational`), `view` (`now`, `next`, `later`), `order`, `deps`, `next`, `blocker`, `unblock`, `note`. Use double
+   quotes for values with spaces; no double quotes or double hyphens inside values. Any other key or value is an
+   error.
+   - `area` — one or more of `psa`, `ticketing`, `billing`, `crm`, `documentation`, `security`, `integrations`,
+     `reporting`, `usability`, comma-separated without spaces (`area=security,integrations`). Without it a phase
+     takes its workstream's area: B billing, C documentation, D integrations, E CRM, F security, H reporting.
+     Workstreams A, G and I span several areas, so their phases must name one. A phase counts toward more than one
+     area only when `area=` lists them.
+   - `state=operational` — shipped and in production use, with work still going on. Only with the `[in progress]`
+     header marker; a finished phase changes its header instead.
 3. When something ships: mark the sub-item in the phase's details `*(shipped vX.Y.Z)*`, update `next`, and when the
    whole phase is done change the header marker and move the phase's details to ROADMAP_HISTORY.md, leaving the
    link.
 4. New phase: add the anchor `<a id="phase-N"></a>`, the header, the record line and a `**Status:**` line, plus a
    Details block; new phases are `[planned]`.
-5. Run `python3 scripts/roadmap_dashboard.py` (rewrites the generated tables and status lines). The test suite runs
-   it with `--check` and fails when the page is out of date.
+5. Run `python3 scripts/roadmap_dashboard.py`. This one command rewrites the generated tables and status lines and
+   regenerates the development status graphic and data, [`docs/dev-status.svg`](dev-status.svg) and
+   [`docs/dev-status.json`](dev-status.json) (shown at the top of the README, on the in-app roadmap page and in
+   `/core/roadmap.json` under `dev_status`). `--check` fails when any of these files is out of date or a record is
+   invalid (duplicate or unparseable phase, unknown key, state, view or area, a phase with no area, a header and
+   state that contradict each other, counts that do not add up); the test suite and the Development status CI
+   workflow run it on every push, and the workflow commits regenerated files on `main`.
+
+### How the development status is counted
+
+Status comes only from the phase records above, never from commits or code. Each phase is in exactly one category:
+
+| Category | Header marker | `state=` |
+|---|---|---|
+| Completed | `[shipped — vX.Y.Z]`, `[complete]`, `**— shipped**`, `**— complete**` | none |
+| Awaiting verification | shipped / complete | `verify` |
+| Operational | `[in progress]` | `operational` |
+| In progress | `[in progress]` | none, or `verify` (verification applies to finished phases only) |
+| Partial | not shipped / complete | `partial` |
+| Blocked | not shipped / complete | `blocked` |
+| Deferred | not shipped / complete | `deferred` |
+| Planned | `[planned]` or none | none |
+
+- **Completion %** = completed phases ÷ all phases, rounded half up to one decimal (0.0 with no phases). Phases
+  awaiting verification are not counted as complete. The same formula is applied to each area's phases.
+- **Active / inactive.** For phases that are not completed or awaiting verification: *active* when the record has
+  `view=now`, or a sub-item in the phase section is annotated `*(shipped vX.Y.Z)*` or `*(partial … vX.Y.Z …)*` with a
+  version within the last 20 patch releases of `config/version.py`; *inactive* when not active but started (in
+  progress, operational, partial or blocked, or any shipped sub-item); otherwise *not started*. Because the window
+  follows `config/version.py`, run the generator in the release commit that bumps the version.
+- The method is also written out in `docs/dev-status.json` under `method`.

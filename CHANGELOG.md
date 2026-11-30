@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.820] - 2026-11-30
+
+### Added
+- **Development status dashboard.** `python3 scripts/roadmap_dashboard.py` now also generates `docs/dev-status.svg`
+  and `docs/dev-status.json` from the phase records in `docs/ROADMAP.md`: overall completion (verified complete
+  phases ÷ all phases), counts for completed, operational, in progress, partial, awaiting verification, blocked,
+  planned and deferred, active / inactive / not-started open phases, and progress for nine areas (PSA, ticketing,
+  billing, CRM, documentation, security, integrations, reporting, usability). Output is deterministic (no
+  timestamps). The graphic follows the light or dark theme and is shown near the top of the README, linked to the
+  roadmap.
+- The in-app roadmap page shows the same summary and a per-area table; `/core/roadmap.json` gains `dev_status` and
+  per-phase `category`, `areas` and `activity` (existing keys unchanged).
+- Phase records accept `area=` (required for workstreams A, G and I) and `state=operational`. `--check` now also
+  reports duplicate or unparseable phases, unknown keys, states, views or areas, phases with no area, contradictory
+  header/state pairs and stale status files. The counting rules are documented in "How to update this roadmap".
+- New CI workflow `Development status`: validates on every push; on `main` (and on demand) regenerates and commits
+  the status files when they changed, using a plain push with the built-in token.
+
 ## [3.17.819] - 2026-11-30
 
 ### Added

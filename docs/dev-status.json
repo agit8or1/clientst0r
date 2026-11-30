@@ -1,0 +1,1453 @@
+{
+  "areas": [
+    {
+      "active": 0,
+      "completed": 10,
+      "counts": {
+        "awaiting_verification": 0,
+        "blocked": 0,
+        "completed": 10,
+        "deferred": 0,
+        "in_progress": 1,
+        "operational": 0,
+        "partial": 1,
+        "planned": 1
+      },
+      "key": "psa",
+      "label": "PSA",
+      "percent_complete": 76.9,
+      "total": 13
+    },
+    {
+      "active": 0,
+      "completed": 8,
+      "counts": {
+        "awaiting_verification": 0,
+        "blocked": 0,
+        "completed": 8,
+        "deferred": 0,
+        "in_progress": 0,
+        "operational": 0,
+        "partial": 0,
+        "planned": 2
+      },
+      "key": "ticketing",
+      "label": "Ticketing",
+      "percent_complete": 80.0,
+      "total": 10
+    },
+    {
+      "active": 3,
+      "completed": 5,
+      "counts": {
+        "awaiting_verification": 1,
+        "blocked": 0,
+        "completed": 5,
+        "deferred": 0,
+        "in_progress": 7,
+        "operational": 0,
+        "partial": 0,
+        "planned": 2
+      },
+      "key": "billing",
+      "label": "Billing",
+      "percent_complete": 33.3,
+      "total": 15
+    },
+    {
+      "active": 0,
+      "completed": 2,
+      "counts": {
+        "awaiting_verification": 1,
+        "blocked": 0,
+        "completed": 2,
+        "deferred": 0,
+        "in_progress": 0,
+        "operational": 0,
+        "partial": 0,
+        "planned": 4
+      },
+      "key": "crm",
+      "label": "CRM",
+      "percent_complete": 28.6,
+      "total": 7
+    },
+    {
+      "active": 1,
+      "completed": 12,
+      "counts": {
+        "awaiting_verification": 0,
+        "blocked": 0,
+        "completed": 12,
+        "deferred": 0,
+        "in_progress": 2,
+        "operational": 0,
+        "partial": 1,
+        "planned": 3
+      },
+      "key": "documentation",
+      "label": "Documentation",
+      "percent_complete": 66.7,
+      "total": 18
+    },
+    {
+      "active": 1,
+      "completed": 9,
+      "counts": {
+        "awaiting_verification": 0,
+        "blocked": 0,
+        "completed": 9,
+        "deferred": 0,
+        "in_progress": 5,
+        "operational": 0,
+        "partial": 2,
+        "planned": 3
+      },
+      "key": "security",
+      "label": "Security",
+      "percent_complete": 47.4,
+      "total": 19
+    },
+    {
+      "active": 1,
+      "completed": 1,
+      "counts": {
+        "awaiting_verification": 0,
+        "blocked": 0,
+        "completed": 1,
+        "deferred": 1,
+        "in_progress": 5,
+        "operational": 0,
+        "partial": 1,
+        "planned": 6
+      },
+      "key": "integrations",
+      "label": "Integrations",
+      "percent_complete": 7.1,
+      "total": 14
+    },
+    {
+      "active": 1,
+      "completed": 4,
+      "counts": {
+        "awaiting_verification": 0,
+        "blocked": 0,
+        "completed": 4,
+        "deferred": 0,
+        "in_progress": 2,
+        "operational": 0,
+        "partial": 0,
+        "planned": 3
+      },
+      "key": "reporting",
+      "label": "Reporting",
+      "percent_complete": 44.4,
+      "total": 9
+    },
+    {
+      "active": 1,
+      "completed": 4,
+      "counts": {
+        "awaiting_verification": 0,
+        "blocked": 0,
+        "completed": 4,
+        "deferred": 0,
+        "in_progress": 4,
+        "operational": 0,
+        "partial": 0,
+        "planned": 0
+      },
+      "key": "usability",
+      "label": "Usability",
+      "percent_complete": 50.0,
+      "total": 8
+    }
+  ],
+  "categories": [
+    {
+      "key": "completed",
+      "label": "Completed"
+    },
+    {
+      "key": "operational",
+      "label": "Operational"
+    },
+    {
+      "key": "in_progress",
+      "label": "In progress"
+    },
+    {
+      "key": "partial",
+      "label": "Partial"
+    },
+    {
+      "key": "awaiting_verification",
+      "label": "Awaiting verification"
+    },
+    {
+      "key": "blocked",
+      "label": "Blocked"
+    },
+    {
+      "key": "planned",
+      "label": "Planned"
+    },
+    {
+      "key": "deferred",
+      "label": "Deferred"
+    }
+  ],
+  "method": {
+    "activity": "Open phases only (not completed or awaiting verification). active = view=now, or a sub-item annotated *(shipped vX.Y.Z)* or *(partial ... vX.Y.Z)* within the last 20 patch releases of the reference version (config/version.py); inactive = not active but started (in progress, operational, partial or blocked, or any shipped sub-item); not_started = the rest.",
+    "areas": "area= in the phase record (comma-separated; a phase counts toward every area it names), otherwise the workstream default: B billing, C documentation, D integrations, E CRM, F security, H reporting. Workstreams A, G and I need area=.",
+    "categories": {
+      "awaiting_verification": "Header shipped/complete with state=verify.",
+      "blocked": "Header not shipped/complete, state=blocked.",
+      "completed": "Header shipped/complete, no state= (or a state that does not apply to a finished phase).",
+      "deferred": "Header not shipped/complete, state=deferred.",
+      "in_progress": "Header [in progress] with no state=, or with state=verify (verify applies only to a finished phase).",
+      "operational": "Header [in progress] with state=operational: shipped and in production use, work ongoing.",
+      "partial": "Header not shipped/complete, state=partial.",
+      "planned": "Header [planned] or no marker, no state=."
+    },
+    "completion": "percent_complete = completed / total phases, rounded half up to one decimal (0.0 when there are no phases). completed = header marker [shipped — vX.Y.Z], [complete], **— shipped** or **— complete**, without state=verify. Statuses come only from the phase records in docs/ROADMAP.md, never from commits."
+  },
+  "overall": {
+    "activity": {
+      "active": 8,
+      "inactive": 23,
+      "not_started": 22
+    },
+    "completed": 55,
+    "counts": {
+      "awaiting_verification": 2,
+      "blocked": 0,
+      "completed": 55,
+      "deferred": 1,
+      "in_progress": 26,
+      "operational": 0,
+      "partial": 4,
+      "planned": 22
+    },
+    "percent_complete": 50.0,
+    "total": 110
+  },
+  "phases": [
+    {
+      "activity": "closed",
+      "areas": [
+        "billing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "1",
+      "title": "Contract / agreement engine deepening",
+      "workstream": "B"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "2",
+      "title": "Resource management foundation",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "reporting"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "3",
+      "title": "Financial reporting + BI",
+      "workstream": "H"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "4",
+      "title": "Procurement workflow",
+      "workstream": "C"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "crm"
+      ],
+      "category": "awaiting_verification",
+      "last_activity_version": null,
+      "number": "5",
+      "title": "CRM / sales pipeline",
+      "workstream": "E"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "6",
+      "title": "ITIL maturity",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "integrations"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "7",
+      "title": "Outsourcing, integrations, polish",
+      "workstream": "D"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "8",
+      "title": "Native mobile apps (iOS + Android) with GPS auto-time + Timeclock",
+      "workstream": "A"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "security",
+        "integrations"
+      ],
+      "category": "partial",
+      "last_activity_version": "3.17.664",
+      "number": "9",
+      "title": "Security alert ingestion: EDR / AV / Firewall on the dashboard",
+      "workstream": "D"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "10",
+      "title": "Advanced Email-to-Ticket Engine",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "11",
+      "title": "Advanced Dispatch & Technician Scheduling",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "12",
+      "title": "Customer Communication Workflows",
+      "workstream": "G"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "13",
+      "title": "Procurement & Lifecycle Management",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "psa"
+      ],
+      "category": "partial",
+      "last_activity_version": "3.17.664",
+      "number": "14",
+      "title": "Visual Workflow Automation Engine",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "billing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "15",
+      "title": "Recurring Billing & Contract Management",
+      "workstream": "B"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "16",
+      "title": "Documentation Relationship Mapping",
+      "workstream": "C"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "17",
+      "title": "Advanced Asset Intelligence",
+      "workstream": "C"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "18",
+      "title": "Multi-Location Client Hierarchy",
+      "workstream": "C"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "reporting"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "19",
+      "title": "Advanced Reporting & Analytics",
+      "workstream": "H"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "20",
+      "title": "Approval & Change Management Workflows",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "21",
+      "title": "Advanced Mobile Technician Workflows",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "22",
+      "title": "Knowledge Base & SOP Management",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "security"
+      ],
+      "category": "partial",
+      "last_activity_version": "3.17.362",
+      "number": "23",
+      "title": "Security Event & Incident Workflows",
+      "workstream": "D"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "25",
+      "title": "Mature Timesheet Approval Workflows",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "reporting"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "26",
+      "title": "Custom Report Writer + Saved Queries",
+      "workstream": "H"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "billing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "27",
+      "title": "Advanced Accounting Reconciliation",
+      "workstream": "B"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "28",
+      "title": "Browser Extension + Offline Vault Access",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "31",
+      "title": "Vault GeoIP / IP / Time Access Rules",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "32",
+      "title": "Remote Network Discovery Import",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "documentation"
+      ],
+      "category": "partial",
+      "last_activity_version": null,
+      "number": "33",
+      "title": "Network Discovery & Auto Documentation",
+      "workstream": "C"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "34",
+      "title": "Network Configuration Backup",
+      "workstream": "C"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "35",
+      "title": "Advanced Project Management",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "billing"
+      ],
+      "category": "awaiting_verification",
+      "last_activity_version": null,
+      "number": "36",
+      "title": "Agreement Reconciliation & Pre-Invoice Approval",
+      "workstream": "B"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "37",
+      "title": "Vault Approval & Break-Glass Workflow",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "38",
+      "title": "Client Onboarding / Offboarding Runbooks",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "39",
+      "title": "Compliance Evidence Packs",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "40",
+      "title": "Public / Client-Facing Status Page",
+      "workstream": "G"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "41",
+      "title": "Compliance Frameworks & Recertification",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "usability"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "42",
+      "title": "First-class Docker / containerized deployment",
+      "workstream": "I"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "43",
+      "title": "Multi-Organization REST API Access",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "billing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "44",
+      "title": "Full Two-Way Accounting Sync",
+      "workstream": "B"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "usability"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "45",
+      "title": "System-wide Appearance Controls",
+      "workstream": "I"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "46",
+      "title": "Job Kit: tools and materials on a ticket",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "47",
+      "title": "Public scheduler wallboard",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "psa"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "48",
+      "title": "Task warning windows",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "49",
+      "title": "Interface consistency and tenant-boundary hardening",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "usability"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "50",
+      "title": "\"Help Us Grow\" call to action",
+      "workstream": "I"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.764",
+      "number": "51",
+      "title": "Reliability and customer-boundary hardening",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "52",
+      "title": "Technician workspace",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "53",
+      "title": "Documentation readiness and lifecycle",
+      "workstream": "C"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "54",
+      "title": "Guided customer service requests",
+      "workstream": "G"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "55",
+      "title": "Hardware catalog and visual inventory",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "integrations"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.721",
+      "number": "56",
+      "title": "Ticket AI Assist and RMM handoff",
+      "workstream": "D"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.664",
+      "number": "57",
+      "title": "Technician security levels and abuse prevention",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "usability"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "58",
+      "title": "Condensed navigation",
+      "workstream": "I"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "usability"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.726",
+      "number": "59",
+      "title": "Verified installs and upgrades",
+      "workstream": "I"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "60",
+      "title": "Optional ticket routing",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "61",
+      "title": "One-customer migration rehearsals (IT Glue, Hudu)",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "documentation"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.687",
+      "number": "62",
+      "title": "Pluggable document editors",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "integrations"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.664",
+      "number": "63",
+      "title": "RMM integration and technician workspace",
+      "workstream": "D"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.669",
+      "number": "64",
+      "title": "Roles, permission groups and access settings",
+      "workstream": "F"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.819",
+      "number": "65",
+      "title": "Contract documents and digital signing",
+      "workstream": "B"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "crm"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "66",
+      "title": "Client pulse checks",
+      "workstream": "G"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "usability"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.772",
+      "number": "67",
+      "title": "Interface, navigation and dashboard redesign",
+      "workstream": "I"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.816",
+      "number": "68",
+      "title": "Commercial price book and service plans",
+      "workstream": "B"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.810",
+      "number": "69",
+      "title": "Labor rate cards and cost rates",
+      "workstream": "B"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.690",
+      "number": "70",
+      "title": "Contracts, recurring billing and quote conversion",
+      "workstream": "B"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.690",
+      "number": "71",
+      "title": "Accounting sync completion",
+      "workstream": "B"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.690",
+      "number": "72",
+      "title": "Payment processing and sales tax",
+      "workstream": "B"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "documentation"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.811",
+      "number": "73",
+      "title": "Procurement, distributors, licensing and warranty lifecycle",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "integrations"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.695",
+      "number": "74",
+      "title": "Backup monitoring, backup management and endpoint health",
+      "workstream": "D"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "reporting"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.768",
+      "number": "75",
+      "title": "Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard",
+      "workstream": "H"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "crm"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "76",
+      "title": "Profitability and pricing advisor",
+      "workstream": "E"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "psa"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "77",
+      "title": "Customer command center portal",
+      "workstream": "G"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "reporting"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "78",
+      "title": "Customer health score",
+      "workstream": "H"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "integrations"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.763",
+      "number": "79",
+      "title": "Agit8or Connect: secure application-to-application integration",
+      "workstream": "D"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.690",
+      "number": "80",
+      "title": "Agit8or Identity: single sign-on for people",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "81",
+      "title": "API access control and network restrictions",
+      "workstream": "F"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "integrations"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.801",
+      "number": "82",
+      "title": "Shared operational event and alert foundation",
+      "workstream": "D"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "reporting"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.802",
+      "number": "83",
+      "title": "NOC/SOC wallboards and secure display pairing",
+      "workstream": "H"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "security",
+        "integrations"
+      ],
+      "category": "planned",
+      "last_activity_version": "3.17.723",
+      "number": "84",
+      "title": "Security connector framework and vendor integrations",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "security"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "85",
+      "title": "Operations Center, alert triage and correlation",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "security"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "86",
+      "title": "SOAR Lite: approval-driven security automation",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "integrations"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "87",
+      "title": "Alert routing, on-call and escalation",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "integrations"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "88",
+      "title": "Service dependency and impact mapping",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "reporting"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "89",
+      "title": "Security posture scorecards and customer service reviews",
+      "workstream": "H"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "reporting"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "90",
+      "title": "AI Operations Analyst",
+      "workstream": "H"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "psa"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.741",
+      "number": "91",
+      "title": "Workflow automation safety",
+      "workstream": "A"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "billing"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "92",
+      "title": "Verified usage and recurring billing",
+      "workstream": "B"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "93",
+      "title": "Business-hours SLA calendars",
+      "workstream": "A"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "security"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "94",
+      "title": "Evidence integrity and routine backups",
+      "workstream": "F"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "documentation"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "95",
+      "title": "PSA migration importers",
+      "workstream": "C"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "usability"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.786",
+      "number": "96",
+      "title": "First-install setup wizard and interactive onboarding",
+      "workstream": "I"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "crm"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "97",
+      "title": "Prospect IT assessment and CRM enhancements",
+      "workstream": "E"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "crm"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "98",
+      "title": "Service estimator and forecast accuracy",
+      "workstream": "E"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "ticketing",
+        "integrations"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "99",
+      "title": "Phone system integration and call-to-ticket",
+      "workstream": "G"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "integrations"
+      ],
+      "category": "deferred",
+      "last_activity_version": null,
+      "number": "100",
+      "title": "Optional simple PBX appliance",
+      "workstream": "G"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "billing"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "101",
+      "title": "Ticket Time & Charges and prepaid-hour ledger",
+      "workstream": "B"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "billing"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.768",
+      "number": "102",
+      "title": "Ready for Billing queue and invoice integrity",
+      "workstream": "B"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "crm"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "103",
+      "title": "Quote builder, options and price-book selection",
+      "workstream": "E"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "billing"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "104",
+      "title": "Customer approvals, deposits, change orders and portal billing",
+      "workstream": "B"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "crm"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "105",
+      "title": "Market pricing research and AI proposals",
+      "workstream": "E"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "integrations"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "106",
+      "title": "Device management (MDM) integrations",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "documentation"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "107",
+      "title": "Documentation search, attachments, sharing and asset history",
+      "workstream": "C"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "documentation"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "108",
+      "title": "Discovery scope approval and suggested-device staging",
+      "workstream": "C"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "integrations"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "109",
+      "title": "Microsoft 365 administration",
+      "workstream": "D"
+    },
+    {
+      "activity": "not_started",
+      "areas": [
+        "reporting"
+      ],
+      "category": "planned",
+      "last_activity_version": null,
+      "number": "110",
+      "title": "Service-delivery reporting and one set of definitions",
+      "workstream": "H"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.777",
+      "number": "111",
+      "title": "Identity lifecycle and access reviews",
+      "workstream": "F"
+    },
+    {
+      "activity": "closed",
+      "areas": [
+        "documentation"
+      ],
+      "category": "completed",
+      "last_activity_version": null,
+      "number": "112",
+      "title": "Complete user documentation with annotated screenshots",
+      "workstream": "I"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "usability"
+      ],
+      "category": "in_progress",
+      "last_activity_version": "3.17.799",
+      "number": "113",
+      "title": "One consistent interface, shared design system and standalone guarantees",
+      "workstream": "I"
+    }
+  ],
+  "reference_version": "3.17.820",
+  "schema": 1,
+  "source": "docs/ROADMAP.md"
+}

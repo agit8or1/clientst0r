@@ -13,6 +13,8 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 [Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Quick start](#quick-start) · [Docs](#documentation) · [Roadmap](docs/ROADMAP.md) · [Comparison](COMPARISON.md)
 
+[![Development status: share of roadmap phases verified complete, with counts by status and progress by area. Generated from docs/ROADMAP.md; click for the detailed roadmap.](docs/dev-status.svg)](docs/ROADMAP.md)
+
 </div>
 
 ---

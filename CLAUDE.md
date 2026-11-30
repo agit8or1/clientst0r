@@ -6,6 +6,14 @@ This file is loaded automatically by AI assistants (Claude Code etc.) when worki
 
 **Every release that adds, extends, or completes a feature MUST update `docs/ROADMAP.md` in the same commit.**
 
+**Every development task that changes functionality MUST reconcile the roadmap in the same commit:** update the
+matching phase record / sub-bullet (or add a planned item), then run `python3 scripts/roadmap_dashboard.py` — the one
+command that regenerates the ROADMAP.md tables and the development status graphic and data (`docs/dev-status.svg`,
+`docs/dev-status.json`, shown at the top of the README, on `/core/roadmap/` and under `dev_status` in
+`/core/roadmap.json`). Never mark a phase complete because code was committed; status comes only from the records.
+CI (`.github/workflows/dev-status.yml`) and `core.tests.test_dev_status` fail when the generated files are stale or a
+record is invalid. Every phase needs an area (`area=` in the record, required for workstreams A, G and I).
+
 Why: the roadmap is the single source of truth for shipped + in-progress + planned features. It's published in **four** surfaces (in-app HTML at `/core/roadmap/`, About-page card, GitHub, and a polling-friendly JSON feed at `/core/roadmap.json`). If it gets stale, all four surfaces lie.
 
 How (manual sub-bullets):
@@ -29,6 +37,7 @@ How (phase-header status — required for the JSON feed):
 
 How (downstream consumers):
 - External dashboards / status pages can poll `GET /core/roadmap.json`. Cached server-side; light to call. Response shape: `{generated_at, current_version, phase_count, shipped_count, phases: [{number, title, size, status, version}, ...]}`. Status enum: `planned` / `in_progress` / `shipped` / `complete`.
+- Additive fields: `dev_status` (`overall`, `areas`, `categories`, `method`, `reference_version` — the same numbers as `docs/dev-status.json`) and per-phase `category`, `areas`, `activity`. Static copies: `docs/dev-status.json` and `docs/dev-status.svg` (no timestamps; regenerated, never hand-edited).
 
 ## Release pattern
 

@@ -70,6 +70,25 @@
     /* fall back to JS-driven hiding because pure CSS can't easily
        hide "everything until the next h2" — the toggle JS does it. */
 }
+/* Development status summary (scripts/roadmap_dashboard.py, same numbers as docs/dev-status.svg) */
+.dev-status-bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden;
+    background: var(--cs-color-bg-sunken, var(--bs-tertiary-bg)); }
+.dev-status-bar.dev-status-bar-sm { height: 10px; }
+.dev-status-bar > span { display: block; height: 100%; }
+.dev-status-swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem;
+    vertical-align: -1px; }
+.ds-completed { background: var(--cs-color-status-success-graphic); }
+.ds-operational { background: var(--cs-color-chart-2); }
+.ds-in_progress { background: var(--cs-color-chart-1); }
+.ds-partial { background: var(--cs-color-status-warning-graphic); }
+.ds-awaiting_verification { background: var(--cs-color-status-pending-graphic); }
+.ds-blocked { background: var(--cs-color-status-danger-graphic); }
+.ds-planned { background: var(--cs-color-status-neutral-graphic); }
+.ds-deferred { background: var(--cs-color-chart-5); }
+.dev-status-percent { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--cs-color-text-primary, inherit); }
+.dev-status-table td { vertical-align: middle; }
+.dev-status-table .dev-status-bar { min-width: 8rem; }
 .phase-toggle-bar {
     background: var(--bs-tertiary-bg, rgba(0,0,0,0.04));
     border-radius: 6px;
@@ -94,6 +113,50 @@
     <a href="https://github.com/agit8or1/clientst0r/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
     for what's already landed in your installed version.
 </div>
+
+{% if dev_status %}
+<section class="card roadmap-content mb-3" aria-labelledby="devStatusHeading">
+    <div class="card-body">
+        <h3 class="h6 mb-2" id="devStatusHeading"><i class="fas fa-chart-bar me-1" aria-hidden="true"></i>Development status</h3>
+        <p class="mb-2">
+            <span class="dev-status-percent">{{ dev_status.overall.percent_complete|floatformat:1 }}%</span>
+            <span class="text-muted ms-2">verified complete &middot; {{ dev_status.overall.completed }} of {{ dev_status.overall.total }} phases</span>
+        </p>
+        <div class="dev-status-bar mb-2" role="img" aria-label="{% for s in dev_status.segments %}{{ s.label }} {{ s.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+            {% for s in dev_status.segments %}{% if s.count %}<span class="ds-{{ s.key }}" style="width: {{ s.width }}%" title="{{ s.label }}: {{ s.count }}"></span>{% endif %}{% endfor %}
+        </div>
+        <ul class="list-inline small mb-2">
+            {% for s in dev_status.segments %}
+            <li class="list-inline-item me-3"><span class="dev-status-swatch ds-{{ s.key }}" aria-hidden="true"></span>{{ s.label }} <strong>{{ s.count }}</strong></li>
+            {% endfor %}
+        </ul>
+        <p class="small text-muted mb-3">
+            Open phases: {{ dev_status.overall.activity.active }} active &middot; {{ dev_status.overall.activity.inactive }} inactive &middot;
+            {{ dev_status.overall.activity.not_started }} not started.
+            Active means in the NOW list or with a sub-item shipped in the last {{ dev_status.recent_releases }} releases
+            (up to v{{ dev_status.reference_version }}). Completion counts only phases whose record says shipped or complete
+            and that are not awaiting verification; see <a href="#maintaining">How to update this roadmap</a>.
+        </p>
+        <div class="table-responsive">
+            <table class="table table-sm dev-status-table mb-0">
+                <caption class="visually-hidden">Development status by area</caption>
+                <thead><tr><th scope="col">Area</th><th scope="col">Progress</th><th scope="col" class="text-end">Complete</th><th scope="col" class="text-end">%</th><th scope="col" class="text-end">Active</th></tr></thead>
+                <tbody>
+                {% for a in dev_status.areas %}
+                <tr>
+                    <th scope="row" class="fw-normal">{{ a.label }}</th>
+                    <td><div class="dev-status-bar dev-status-bar-sm" role="img" aria-label="{{ a.label }}: {% for s in a.segments %}{{ s.label }} {{ s.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for s in a.segments %}{% if s.count %}<span class="ds-{{ s.key }}" style="width: {{ s.width }}%" title="{{ s.label }}: {{ s.count }}"></span>{% endif %}{% endfor %}</div></td>
+                    <td class="text-end">{{ a.completed }} / {{ a.total }}</td>
+                    <td class="text-end">{{ a.percent_complete|floatformat:1 }}%</td>
+                    <td class="text-end">{{ a.active }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
 
 <div class="phase-toggle-bar roadmap-content d-flex align-items-center gap-3">
     <span><i class="fas fa-filter me-1"></i> View:</span>

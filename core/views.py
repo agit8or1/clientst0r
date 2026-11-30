@@ -115,7 +115,31 @@ def roadmap(request):
     return render(request, 'core/roadmap.html', {
         'roadmap_html': html,
         'roadmap_source_url': 'https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP.md',
+        'dev_status': _dev_status_view(raw),
     })
+
+
+def _dev_status_view(raw):
+    """Development status (core/roadmap_stats.py) shaped for the template: bar segments with percentage widths."""
+    from .roadmap_stats import dashboard_module, dev_status
+    st = dev_status(raw)
+    if not st:
+        return None
+    labels = [(c['key'], c['label']) for c in st['categories']]
+
+    def segments(summary):
+        total = summary['total']
+        return [{'key': k, 'label': label, 'count': summary['counts'][k],
+                 'width': f"{summary['counts'][k] * 100 / total:.3f}" if total else '0'}
+                for k, label in labels]
+
+    return {
+        'overall': st['overall'],
+        'segments': segments(st['overall']),
+        'areas': [dict(a, segments=segments(a)) for a in st['areas']],
+        'reference_version': st['reference_version'],
+        'recent_releases': dashboard_module().RECENT_RELEASES,
+    }
 
 
 def roadmap_status_json(request):
@@ -209,7 +233,22 @@ def roadmap_status_json(request):
     except Exception:
         current_version = None
 
+    # Additive: the development status from scripts/roadmap_dashboard.py, also published as
+    # docs/dev-status.json. Per-phase category / areas / activity are merged into the phase rows by number.
+    from .roadmap_stats import dev_status as _dev_status
+    st = _dev_status(raw)
+    if st:
+        by_num = {r['number']: r for r in st['phases']}
+        for p in phases:
+            row = by_num.get(str(p['number']))
+            if row:
+                p.update({'category': row['category'], 'areas': row['areas'], 'activity': row['activity']})
+        dev = {k: st[k] for k in ('overall', 'areas', 'categories', 'method', 'reference_version')}
+    else:
+        dev = None
+
     return JsonResponse({
+        'dev_status': dev,
         'generated_at': timezone.now().isoformat(),
         'current_version': current_version,
         'roadmap_source_url': 'https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP.md',

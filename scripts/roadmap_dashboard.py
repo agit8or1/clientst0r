@@ -15,8 +15,12 @@ The canonical record for each phase is two lines in docs/ROADMAP.md:
 Everything between `<!-- generated:NAME -->` and `<!-- /generated:NAME -->`, and the `**Status:**` line under
 each phase record, is written by this script. Edit the records, then run:
 
-    python3 scripts/roadmap_dashboard.py          # rewrite docs/ROADMAP.md
-    python3 scripts/roadmap_dashboard.py --check  # exit 1 if the file is out of date (used by the test suite)
+    python3 scripts/roadmap_dashboard.py          # rewrite docs/ROADMAP.md, docs/dev-status.json, docs/dev-status.svg
+    python3 scripts/roadmap_dashboard.py --check  # exit 1 if any of them is out of date or a record is invalid
+
+The same parse feeds the development status (dev_status(): categories, completion %, areas, active/inactive),
+written to docs/dev-status.json and docs/dev-status.svg without timestamps, and imported by the in-app roadmap page
+and /core/roadmap.json through core/roadmap_stats.py. The counting rules are in "How to update this roadmap".
 
 Standard library only.
 """
@@ -66,8 +70,13 @@ STAGES = [
 ]
 ICON = {
     'complete': '✅ Complete', 'verify': '✅ Complete — verify', 'in_progress': '🔵 In progress',
-    'partial': '🟡 Partial', 'planned': '⬜ Planned', 'blocked': '🔴 Blocked', 'deferred': '⏸️ Deferred',
+    'operational': '🟢 Operational', 'partial': '🟡 Partial', 'planned': '⬜ Planned', 'blocked': '🔴 Blocked',
+    'deferred': '⏸️ Deferred',
 }
+# Record vocabulary. problems() reports anything outside it.
+RECORD_KEYS = ('ws', 'area', 'stage', 'state', 'view', 'order', 'deps', 'next', 'blocker', 'unblock', 'note')
+STATES = ('partial', 'blocked', 'deferred', 'verify', 'operational')
+VIEWS = ('now', 'next', 'later')
 
 
 def header_status(m: re.Match) -> str:
@@ -87,20 +96,23 @@ def parse(text: str) -> list[dict]:
         m = HEADER_RE.match(line)
         if not m:
             continue
-        meta = {}
+        meta, record = {}, None
         if i + 1 < len(lines):
             mm = META_RE.match(lines[i + 1])
             if mm:
-                for k, q, b in PAIR_RE.findall(mm.group('body')):
+                record = mm.group('body')
+                for k, q, b in PAIR_RE.findall(record):
                     meta[k] = q if q else b
         size = (m.group('size') or '').strip()
         pr = re.search(r'\bP([0-4])\b', size)
         base = header_status(m)
         state = meta.get('state', '')
-        if state in ('partial', 'blocked', 'deferred'):
+        if state in ('partial', 'blocked', 'deferred') and base != 'complete':
             shown = state
         elif state == 'verify' and base == 'complete':
             shown = 'verify'
+        elif state == 'operational' and base == 'in_progress':
+            shown = 'operational'
         else:
             shown = base
         stage = int(meta['stage']) if meta.get('stage', '').isdigit() else None
@@ -115,7 +127,7 @@ def parse(text: str) -> list[dict]:
             'num': m.group('num'), 'title': re.sub(r'\*\*', '', m.group('title')).strip(),
             'base': base, 'shown': shown, 'prio': prio, 'stage': stage, 'line': i,
             'version': version.group(1) if version else '', 'meta': meta,
-            'has_meta': bool(meta),
+            'has_meta': bool(meta), 'record': record,
         })
     return phases
 
@@ -144,7 +156,10 @@ def gen_counts(ph: list[dict], version: str) -> str:
         '| Last roadmap audit | 2026-11-20 |',
         f'| Active stage | {active} — core completion (P0) |',
         f'| Phases | **{len(ph)}** in total |',
+        f'| Verified complete | **{fmt_pct(c["complete"], len(ph))}%** — {c["complete"]} of {len(ph)} phases '
+        '([how this is counted](#maintaining)) |',
         f'| ✅ Complete | {done} (of which {c["verify"]} marked for verification) |',
+        f'| 🟢 Operational | {c["operational"]} |',
         f'| 🔵 In progress | {c["in_progress"]} |',
         f'| 🟡 Partial | {c["partial"]} |',
         f'| ⬜ Planned | {c["planned"]} |',
@@ -235,8 +250,11 @@ def gen_verify(ph: list[dict]) -> str:
 def status_line(p: dict) -> str:
     bits = [f'**Status:** {ICON[p["shown"]]}', f'**Priority:** {p["prio"]}']
     ws = p['meta'].get('ws')
-    if ws:
+    if ws in WORKSTREAMS:
         bits.append(f'**Workstream:** {ws}. {WORKSTREAMS[ws]}')
+    areas = phase_areas(p)
+    if areas:
+        bits.append('**Area:** ' + ', '.join(AREAS[a] for a in areas))
     if p['meta'].get('deps'):
         bits.append(f'**Depends on:** {p["meta"]["deps"]}')
     line = ' · '.join(bits)
@@ -278,35 +296,365 @@ def render(text: str, version: str) -> str:
     return '\n'.join(lines)
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Development status: docs/dev-status.json and docs/dev-status.svg, from the same parse as the tables above.
+# The in-app roadmap page and /core/roadmap.json import dev_status() from this file (core/roadmap_stats.py).
+# ---------------------------------------------------------------------------------------------------------------
+DEV_STATUS_JSON = ROOT / 'docs' / 'dev-status.json'
+DEV_STATUS_SVG = ROOT / 'docs' / 'dev-status.svg'
+
+# Areas, in display order. A phase belongs to the area(s) named by area= in its record; without area=, to its
+# workstream's area below. Workstreams A, G and I span several areas, so their phases must carry area=.
+AREAS = {
+    'psa': 'PSA', 'ticketing': 'Ticketing', 'billing': 'Billing', 'crm': 'CRM', 'documentation': 'Documentation',
+    'security': 'Security', 'integrations': 'Integrations', 'reporting': 'Reporting', 'usability': 'Usability',
+}
+WORKSTREAM_AREA = {
+    'B': 'billing', 'C': 'documentation', 'D': 'integrations', 'E': 'crm', 'F': 'security', 'H': 'reporting',
+}
+
+# Mutually exclusive categories, in display order: (key, label, parse()'s `shown` value).
+CATEGORIES = (
+    ('completed', 'Completed', 'complete'),
+    ('operational', 'Operational', 'operational'),
+    ('in_progress', 'In progress', 'in_progress'),
+    ('partial', 'Partial', 'partial'),
+    ('awaiting_verification', 'Awaiting verification', 'verify'),
+    ('blocked', 'Blocked', 'blocked'),
+    ('planned', 'Planned', 'planned'),
+    ('deferred', 'Deferred', 'deferred'),
+)
+CATEGORY_OF = {shown: key for key, _label, shown in CATEGORIES}
+CATEGORY_LABEL = {key: label for key, label, _shown in CATEGORIES}
+CLOSED_CATEGORIES = ('completed', 'awaiting_verification')
+
+# A phase counts as active when it is open and either sits in the NOW view or has a sub-item annotated
+# *(shipped vX.Y.Z)* / *(partial — … vX.Y.Z …)* within the last RECENT_RELEASES patch releases of config/version.py.
+RECENT_RELEASES = 20
+ANNOTATION_RE = re.compile(r'\*\((?:shipped|partial)\b(.*?)\)\*', re.S)  # annotations wrap across lines
+VERSION_RE = re.compile(r'\bv(\d+)\.(\d+)\.(\d+)\b')
+
+METHOD = {
+    'completion': 'percent_complete = completed / total phases, rounded half up to one decimal (0.0 when there are '
+                  'no phases). completed = header marker [shipped — vX.Y.Z], [complete], **— shipped** or '
+                  '**— complete**, without state=verify. Statuses come only from the phase records in '
+                  'docs/ROADMAP.md, never from commits.',
+    'categories': {
+        'completed': 'Header shipped/complete, no state= (or a state that does not apply to a finished phase).',
+        'operational': 'Header [in progress] with state=operational: shipped and in production use, work ongoing.',
+        'in_progress': 'Header [in progress] with no state=, or with state=verify (verify applies only to a '
+                       'finished phase).',
+        'partial': 'Header not shipped/complete, state=partial.',
+        'awaiting_verification': 'Header shipped/complete with state=verify.',
+        'blocked': 'Header not shipped/complete, state=blocked.',
+        'planned': 'Header [planned] or no marker, no state=.',
+        'deferred': 'Header not shipped/complete, state=deferred.',
+    },
+    'areas': 'area= in the phase record (comma-separated; a phase counts toward every area it names), otherwise '
+             'the workstream default: B billing, C documentation, D integrations, E CRM, F security, H reporting. '
+             'Workstreams A, G and I need area=.',
+    'activity': f'Open phases only (not completed or awaiting verification). active = view=now, or a sub-item '
+                f'annotated *(shipped vX.Y.Z)* or *(partial ... vX.Y.Z)* within the last {RECENT_RELEASES} patch '
+                f'releases of the reference version (config/version.py); inactive = not active but started '
+                f'(in progress, operational, partial or blocked, or any shipped sub-item); not_started = the rest.',
+}
+
+
+def vtuple(v: str) -> tuple:
+    m = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)', v or '')
+    return tuple(int(x) for x in m.groups()) if m else ()
+
+
+def fmt_pct(part: int, whole: int) -> str:
+    """Percentage rounded half up to one decimal, by integer arithmetic so every platform agrees."""
+    if whole <= 0:
+        return '0.0'
+    tenths = (part * 1000 * 2 + whole) // (whole * 2)
+    return f'{tenths // 10}.{tenths % 10}'
+
+
+def category(p: dict) -> str:
+    return CATEGORY_OF[p['shown']]
+
+
+def phase_areas(p: dict) -> list[str]:
+    raw = p['meta'].get('area', '')
+    if raw:
+        names = {a.strip() for a in raw.split(',') if a.strip()}
+    else:
+        default = WORKSTREAM_AREA.get(p['meta'].get('ws', ''))
+        names = {default} if default else set()
+    return [a for a in AREAS if a in names]
+
+
+def sections(text: str, ph: list[dict]) -> dict:
+    """Each phase's own lines: header to the next level-2 heading."""
+    lines = text.split('\n')
+    out = {}
+    for p in ph:
+        j = p['line'] + 1
+        while j < len(lines) and not lines[j].startswith('## '):
+            j += 1
+        out[p['line']] = '\n'.join(lines[p['line']:j])
+    return out
+
+
+def last_activity(section: str) -> tuple:
+    best = ()
+    for m in ANNOTATION_RE.finditer(section):
+        for v in VERSION_RE.findall(m.group(1)):
+            best = max(best, tuple(int(x) for x in v))
+    return best
+
+
+def activity(p: dict, last: tuple, ref: tuple) -> str:
+    if category(p) in CLOSED_CATEGORIES:
+        return 'closed'
+    recent = bool(last and ref and last[:2] == ref[:2] and last[2] > ref[2] - RECENT_RELEASES)
+    if p['meta'].get('view') == 'now' or recent:
+        return 'active'
+    if category(p) in ('in_progress', 'operational', 'partial', 'blocked') or last:
+        return 'inactive'
+    return 'not_started'
+
+
+def _summary(ph: list[dict]) -> dict:
+    counts = {key: 0 for key, _l, _s in CATEGORIES}
+    for p in ph:
+        counts[category(p)] += 1
+    return {'total': len(ph), 'completed': counts['completed'],
+            'percent_complete': float(fmt_pct(counts['completed'], len(ph))), 'counts': counts}
+
+
+def dev_status(text: str, version: str) -> dict:
+    """Everything the status graphic, the JSON file and the in-app page show. Deterministic: no clock, sorted."""
+    ph = sorted(parse(text), key=lambda p: (float(p['num']), p['line']))
+    ref = vtuple(version)
+    secs = sections(text, ph)
+    rows = []
+    for p in ph:
+        last = last_activity(secs[p['line']])
+        rows.append({
+            'number': p['num'], 'title': p['title'], 'category': category(p), 'areas': phase_areas(p),
+            'activity': activity(p, last, ref), 'last_activity_version': '.'.join(map(str, last)) or None,
+            'workstream': p['meta'].get('ws') or None,
+        })
+    overall = _summary(ph)
+    acts = {'active': 0, 'inactive': 0, 'not_started': 0}
+    for r in rows:
+        if r['activity'] in acts:
+            acts[r['activity']] += 1
+    overall['activity'] = acts
+    areas = []
+    for key, label in AREAS.items():
+        members = [p for p, r in zip(ph, rows) if key in r['areas']]
+        a = _summary(members)
+        a.update({'key': key, 'label': label,
+                  'active': sum(1 for r in rows if key in r['areas'] and r['activity'] == 'active')})
+        areas.append(a)
+    return {
+        'schema': 1,
+        'source': 'docs/ROADMAP.md',
+        'reference_version': version,
+        'categories': [{'key': k, 'label': l} for k, l, _s in CATEGORIES],
+        'overall': overall,
+        'areas': areas,
+        'phases': rows,
+        'method': METHOD,
+    }
+
+
+def render_json(st: dict) -> str:
+    import json
+    return json.dumps(st, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
+
+
+# Colours from docs/ux/SHARED_DESIGN_SYSTEM.md (status graphics and chart series), light / dark; every fill is at
+# least 3:1 against its background and text at least 4.5:1.
+SVG_COLOURS = {
+    'completed': ('#15803D', '#4ADE80'), 'operational': ('#0D9488', '#2DD4BF'),
+    'in_progress': ('#2563EB', '#60A5FA'), 'partial': ('#B45309', '#FBBF24'),
+    'awaiting_verification': ('#7C3AED', '#A78BFA'), 'blocked': ('#DC2626', '#F87171'),
+    'planned': ('#64748B', '#94A3B8'), 'deferred': ('#DB2777', '#F472B6'),
+}
+SVG_THEME = {  # class: (light, dark)
+    'bg': ('#FFFFFF', '#0D1117'), 'edge': ('#D0D7DE', '#30363D'), 'tx': ('#0F172A', '#E6EDF3'),
+    'mu': ('#475569', '#9198A1'), 'track': ('#E2E8F0', '#21262D'),
+}
+
+
+def allocate(counts: list[int], width: int) -> list[int]:
+    """Split `width` pixels in proportion to counts (largest remainder; ties go to the earlier category)."""
+    total = sum(counts)
+    if total <= 0:
+        return [0] * len(counts)
+    base = [c * width // total for c in counts]
+    rems = sorted(range(len(counts)), key=lambda i: (-(counts[i] * width % total), i))
+    for i in rems[:width - sum(base)]:
+        base[i] += 1
+    return base
+
+
+def _bar(x: int, y: int, w: int, h: int, counts: dict, label: str) -> list[str]:
+    keys = [k for k, _l, _s in CATEGORIES]
+    widths = allocate([counts[k] for k in keys], w)
+    out = [f'<rect class="track" x="{x}" y="{y}" width="{w}" height="{h}" rx="3"/>']
+    cx = x
+    for k, wd in zip(keys, widths):
+        if wd:
+            out.append(f'<rect class="c-{k.replace("_", "-")}" x="{cx}" y="{y}" width="{wd}" height="{h}">'
+                       f'<title>{label}: {CATEGORY_LABEL[k]} {counts[k]}</title></rect>')
+            cx += wd
+    return out
+
+
+def render_svg(st: dict) -> str:
+    from xml.sax.saxutils import escape
+    labels = CATEGORY_LABEL
+    o, W, pad = st['overall'], 840, 24
+    bw = W - 2 * pad
+    rows_y = 280
+    H = rows_y + 26 * len(st['areas']) + 14
+    counts_text = ', '.join(f'{labels[k]} {o["counts"][k]}' for k in labels)
+    desc = (f'{o["percent_complete"]:.1f}% of {o["total"]} roadmap phases verified complete. {counts_text}. '
+            f'Open phases: {o["activity"]["active"]} active, {o["activity"]["inactive"]} inactive, '
+            f'{o["activity"]["not_started"]} not started. By area: '
+            + '; '.join(f'{a["label"]} {a["completed"]} of {a["total"]} ({a["percent_complete"]:.1f}%)'
+                        for a in st['areas']) + f'. Generated from docs/ROADMAP.md at v{st["reference_version"]}.')
+    css = ['text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}']
+    dark = []
+    for cls, (lt, dk) in SVG_THEME.items():
+        prop = 'stroke' if cls == 'edge' else 'fill'
+        css.append(f'.{cls}{{{prop}:{lt}}}')
+        dark.append(f'.{cls}{{{prop}:{dk}}}')
+    for k, (lt, dk) in SVG_COLOURS.items():
+        cls = 'c-' + k.replace('_', '-')
+        css.append(f'.{cls}{{fill:{lt}}}')
+        dark.append(f'.{cls}{{fill:{dk}}}')
+    css.append('@media (prefers-color-scheme:dark){' + ''.join(dark) + '}')
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '
+        'aria-labelledby="ds-title ds-desc">',
+        '<title id="ds-title">Clientst0r development status</title>',
+        f'<desc id="ds-desc">{escape(desc)}</desc>',
+        '<style>' + ''.join(css) + '</style>',
+        f'<rect class="bg edge" x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="8"/>',
+        f'<text class="tx" x="{pad}" y="38" font-size="18" font-weight="600">Development status</text>',
+        f'<text class="mu" x="{W - pad}" y="38" font-size="12" text-anchor="end">from docs/ROADMAP.md · '
+        f'v{escape(st["reference_version"])}</text>',
+        f'<text class="tx" x="{pad}" y="86" font-size="34" font-weight="700">{o["percent_complete"]:.1f}%</text>',
+        f'<text class="mu" x="{pad + 132}" y="86" font-size="14">verified complete · {o["completed"]} of '
+        f'{o["total"]} phases</text>',
+    ]
+    out += _bar(pad, 102, bw, 18, o['counts'], 'All phases')
+    colw = bw // 4
+    for i, (k, l, _s) in enumerate(CATEGORIES):
+        x, y = pad + (i % 4) * colw, 148 + (i // 4) * 26
+        out.append(f'<rect class="c-{k.replace("_", "-")}" x="{x}" y="{y - 10}" width="11" height="11" rx="2"/>')
+        out.append(f'<text class="tx" x="{x + 17}" y="{y}" font-size="13">{l} '
+                   f'<tspan font-weight="700">{o["counts"][k]}</tspan></text>')
+    a = o['activity']
+    out.append(f'<text class="mu" x="{pad}" y="214" font-size="13">Open phases: {a["active"]} active · '
+               f'{a["inactive"]} inactive · {a["not_started"]} not started</text>')
+    out.append(f'<text class="tx" x="{pad}" y="254" font-size="14" font-weight="600">By area</text>')
+    out.append(f'<text class="mu" x="{W - pad}" y="254" font-size="12" text-anchor="end">'
+               'complete / phases · active</text>')
+    lx, bx, bwa = pad, pad + 120, bw - 120 - 190
+    for i, ar in enumerate(st['areas']):
+        y = rows_y + i * 26
+        out.append(f'<text class="tx" x="{lx}" y="{y + 11}" font-size="13">{escape(ar["label"])}</text>')
+        out += _bar(bx, y, bwa, 12, ar['counts'], ar['label'])
+        out.append(f'<text class="tx" x="{W - pad}" y="{y + 11}" font-size="13" text-anchor="end">'
+                   f'{ar["completed"]} / {ar["total"]} · {ar["percent_complete"]:.1f}% · '
+                   f'{ar["active"]} active</text>')
+    out.append('</svg>')
+    return '\n'.join(out) + '\n'
+
+
 def current_version() -> str:
     m = re.search(r"VERSION\s*=\s*'([^']+)'", (ROOT / 'config' / 'version.py').read_text())
     return m.group(1) if m else '?'
 
 
-def problems(text: str) -> list[str]:
+def problems(text: str, version: str = '') -> list[str]:
+    """Everything that makes the records unreadable or the counts untrustworthy. --check fails on any of these."""
     out = []
-    for p in parse(text):
+    ph = parse(text)
+    lines = text.split('\n')
+    headers = {p['line'] for p in ph}
+    for i, line in enumerate(lines):
+        if re.match(r'^##\s+Phase\b', line) and i not in headers:
+            out.append(f'line {i + 1}: phase header does not match "## Phase N — Title **(size)** [status]"')
+        if line.lstrip().startswith('<!-- phase:'):
+            if not META_RE.match(line):
+                out.append(f'line {i + 1}: malformed phase record (must be one line ending in -->)')
+            elif i - 1 not in headers:
+                out.append(f'line {i + 1}: phase record is not directly under a phase header')
+    seen = {}
+    for p in ph:
+        n, meta = p['num'], p['meta']
+        if n in seen:
+            out.append(f'Phase {n}: duplicate phase number (lines {seen[n] + 1} and {p["line"] + 1})')
+        seen.setdefault(n, p['line'])
         if not p['has_meta']:
-            out.append(f'Phase {p["num"]}: no <!-- phase: … --> record under the header')
-        elif p['meta'].get('ws') not in WORKSTREAMS:
-            out.append(f'Phase {p["num"]}: workstream must be one of {", ".join(WORKSTREAMS)}')
-        if f'<a id="phase-{p["num"]}"></a>' not in text:
-            out.append(f'Phase {p["num"]}: missing anchor <a id="phase-{p["num"]}"></a>')
+            out.append(f'Phase {n}: no <!-- phase: … --> record under the header')
+        elif meta.get('ws') not in WORKSTREAMS:
+            out.append(f'Phase {n}: workstream must be one of {", ".join(WORKSTREAMS)}')
+        if p['record'] is not None:
+            rest = PAIR_RE.sub('', p['record']).strip()
+            if rest:
+                out.append(f'Phase {n}: unreadable text in the record: {rest[:40]!r}')
+        for k in sorted(set(meta) - set(RECORD_KEYS)):
+            out.append(f'Phase {n}: unknown record key {k}= (allowed: {", ".join(RECORD_KEYS)})')
+        state = meta.get('state')
+        if state is not None and state not in STATES:
+            out.append(f'Phase {n}: unknown state={state} (allowed: {", ".join(STATES)})')
+        elif state in ('partial', 'blocked', 'deferred', 'operational') and p['base'] == 'complete':
+            out.append(f'Phase {n}: header says shipped/complete but state={state}; change one of them')
+        elif state == 'operational' and p['base'] != 'in_progress':
+            out.append(f'Phase {n}: state=operational needs the [in progress] header marker')
+        if meta.get('view') is not None and meta['view'] not in VIEWS:
+            out.append(f'Phase {n}: unknown view={meta["view"]} (allowed: {", ".join(VIEWS)})')
+        if 'area' in meta:
+            bad = sorted({a.strip() for a in meta['area'].split(',')} - set(AREAS))
+            if bad:
+                out.append(f'Phase {n}: unknown area {", ".join(bad)} (allowed: {", ".join(AREAS)})')
+        if not phase_areas(p):
+            out.append(f'Phase {n}: no area — add area= (one or more of {", ".join(AREAS)}) to the record')
+        if f'<a id="phase-{n}"></a>' not in text:
+            out.append(f'Phase {n}: missing anchor <a id="phase-{n}"></a>')
+    st = dev_status(text, version)
+    if sum(st['overall']['counts'].values()) != st['overall']['total'] or st['overall']['total'] != len(ph):
+        out.append('status counts do not add up to the number of phases')
+    for a in st['areas']:
+        if sum(a['counts'].values()) != a['total']:
+            out.append(f'area {a["key"]}: status counts do not add up to its phases')
     return out
+
+
+def outputs(text: str, version: str) -> dict:
+    """Every generated file, keyed by path: the rewritten roadmap plus the status JSON and graphic."""
+    new = render(text, version)
+    st = dev_status(new, version)
+    return {ROADMAP: new, DEV_STATUS_JSON: render_json(st), DEV_STATUS_SVG: render_svg(st)}
 
 
 def main(argv: list[str]) -> int:
     text = ROADMAP.read_text(encoding='utf-8')
-    new = render(text, current_version())
-    errs = problems(new)
+    version = current_version()
+    files = outputs(text, version)
+    errs = problems(files[ROADMAP], version)
     if '--check' in argv:
-        if new != text:
-            print('docs/ROADMAP.md dashboard is out of date: run python3 scripts/roadmap_dashboard.py')
-            return 1
+        stale = [path for path, body in files.items()
+                 if not path.exists() or path.read_text(encoding='utf-8') != body]
+        for path in stale:
+            print(f'{path.relative_to(ROOT)} is out of date: run python3 scripts/roadmap_dashboard.py')
         for e in errs:
             print(e)
-        return 1 if errs else 0
-    ROADMAP.write_text(new, encoding='utf-8')
+        return 1 if stale or errs else 0
+    for path, body in files.items():
+        if not path.exists() or path.read_text(encoding='utf-8') != body:
+            path.write_text(body, encoding='utf-8')
     for e in errs:
         print(e)
     return 1 if errs else 0

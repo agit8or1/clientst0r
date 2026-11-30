@@ -1,0 +1,61 @@
+name: Development status
+
+# Recalculates the development status from docs/ROADMAP.md (scripts/roadmap_dashboard.py, standard library only).
+# Every push: fail when the generated roadmap tables, docs/dev-status.svg or docs/dev-status.json are stale or a
+# phase record is invalid. Pushes to main and manual runs: regenerate and commit the files if they changed.
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: dev-status-validate-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Validate records and generated files
+        run: python scripts/roadmap_dashboard.py --check
+
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: dev-status-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Regenerate
+        # Invalid records fail here; nothing is committed.
+        run: python scripts/roadmap_dashboard.py
+      - name: Commit changed files
+        run: |
+          if git diff --quiet -- docs/ROADMAP.md docs/dev-status.svg docs/dev-status.json; then
+            echo "Generated files are current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ROADMAP.md docs/dev-status.svg docs/dev-status.json
+          git commit -m "docs: regenerate development status"
+          # Plain push: a rejection (branch protection, newer commits) fails the job instead of being worked around.
+          git push origin HEAD:main

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="528" viewBox="0 0 840 528" role="img" aria-labelledby="ds-title ds-desc">
+<title id="ds-title">Clientst0r development status</title>
+<desc id="ds-desc">50.0% of 110 roadmap phases verified complete. Completed 55, Operational 0, In progress 26, Partial 4, Awaiting verification 2, Blocked 0, Planned 22, Deferred 1. Open phases: 8 active, 23 inactive, 22 not started. By area: PSA 10 of 13 (76.9%); Ticketing 8 of 10 (80.0%); Billing 5 of 15 (33.3%); CRM 2 of 7 (28.6%); Documentation 12 of 18 (66.7%); Security 9 of 19 (47.4%); Integrations 1 of 14 (7.1%); Reporting 4 of 9 (44.4%); Usability 4 of 8 (50.0%). Generated from docs/ROADMAP.md at v3.17.820.</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.bg{fill:#FFFFFF}.edge{stroke:#D0D7DE}.tx{fill:#0F172A}.mu{fill:#475569}.track{fill:#E2E8F0}.c-completed{fill:#15803D}.c-operational{fill:#0D9488}.c-in-progress{fill:#2563EB}.c-partial{fill:#B45309}.c-awaiting-verification{fill:#7C3AED}.c-blocked{fill:#DC2626}.c-planned{fill:#64748B}.c-deferred{fill:#DB2777}@media (prefers-color-scheme:dark){.bg{fill:#0D1117}.edge{stroke:#30363D}.tx{fill:#E6EDF3}.mu{fill:#9198A1}.track{fill:#21262D}.c-completed{fill:#4ADE80}.c-operational{fill:#2DD4BF}.c-in-progress{fill:#60A5FA}.c-partial{fill:#FBBF24}.c-awaiting-verification{fill:#A78BFA}.c-blocked{fill:#F87171}.c-planned{fill:#94A3B8}.c-deferred{fill:#F472B6}}</style>
+<rect class="bg edge" x="0.5" y="0.5" width="839" height="527" rx="8"/>
+<text class="tx" x="24" y="38" font-size="18" font-weight="600">Development status</text>
+<text class="mu" x="816" y="38" font-size="12" text-anchor="end">from docs/ROADMAP.md · v3.17.820</text>
+<text class="tx" x="24" y="86" font-size="34" font-weight="700">50.0%</text>
+<text class="mu" x="156" y="86" font-size="14">verified complete · 55 of 110 phases</text>
+<rect class="track" x="24" y="102" width="792" height="18" rx="3"/>
+<rect class="c-completed" x="24" y="102" width="396" height="18"><title>All phases: Completed 55</title></rect>
+<rect class="c-in-progress" x="420" y="102" width="187" height="18"><title>All phases: In progress 26</title></rect>
+<rect class="c-partial" x="607" y="102" width="29" height="18"><title>All phases: Partial 4</title></rect>
+<rect class="c-awaiting-verification" x="636" y="102" width="15" height="18"><title>All phases: Awaiting verification 2</title></rect>
+<rect class="c-planned" x="651" y="102" width="158" height="18"><title>All phases: Planned 22</title></rect>
+<rect class="c-deferred" x="809" y="102" width="7" height="18"><title>All phases: Deferred 1</title></rect>
+<rect class="c-completed" x="24" y="138" width="11" height="11" rx="2"/>
+<text class="tx" x="41" y="148" font-size="13">Completed <tspan font-weight="700">55</tspan></text>
+<rect class="c-operational" x="222" y="138" width="11" height="11" rx="2"/>
+<text class="tx" x="239" y="148" font-size="13">Operational <tspan font-weight="700">0</tspan></text>
+<rect class="c-in-progress" x="420" y="138" width="11" height="11" rx="2"/>
+<text class="tx" x="437" y="148" font-size="13">In progress <tspan font-weight="700">26</tspan></text>
+<rect class="c-partial" x="618" y="138" width="11" height="11" rx="2"/>
+<text class="tx" x="635" y="148" font-size="13">Partial <tspan font-weight="700">4</tspan></text>
+<rect class="c-awaiting-verification" x="24" y="164" width="11" height="11" rx="2"/>
+<text class="tx" x="41" y="174" font-size="13">Awaiting verification <tspan font-weight="700">2</tspan></text>
+<rect class="c-blocked" x="222" y="164" width="11" height="11" rx="2"/>
+<text class="tx" x="239" y="174" font-size="13">Blocked <tspan font-weight="700">0</tspan></text>
+<rect class="c-planned" x="420" y="164" width="11" height="11" rx="2"/>
+<text class="tx" x="437" y="174" font-size="13">Planned <tspan font-weight="700">22</tspan></text>
+<rect class="c-deferred" x="618" y="164" width="11" height="11" rx="2"/>
+<text class="tx" x="635" y="174" font-size="13">Deferred <tspan font-weight="700">1</tspan></text>
+<text class="mu" x="24" y="214" font-size="13">Open phases: 8 active · 23 inactive · 22 not started</text>
+<text class="tx" x="24" y="254" font-size="14" font-weight="600">By area</text>
+<text class="mu" x="816" y="254" font-size="12" text-anchor="end">complete / phases · active</text>
+<text class="tx" x="24" y="291" font-size="13">PSA</text>
+<rect class="track" x="144" y="280" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="280" width="371" height="12"><title>PSA: Completed 10</title></rect>
+<rect class="c-in-progress" x="515" y="280" width="37" height="12"><title>PSA: In progress 1</title></rect>
+<rect class="c-partial" x="552" y="280" width="37" height="12"><title>PSA: Partial 1</title></rect>
+<rect class="c-planned" x="589" y="280" width="37" height="12"><title>PSA: Planned 1</title></rect>
+<text class="tx" x="816" y="291" font-size="13" text-anchor="end">10 / 13 · 76.9% · 0 active</text>
+<text class="tx" x="24" y="317" font-size="13">Ticketing</text>
+<rect class="track" x="144" y="306" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="306" width="386" height="12"><title>Ticketing: Completed 8</title></rect>
+<rect class="c-planned" x="530" y="306" width="96" height="12"><title>Ticketing: Planned 2</title></rect>
+<text class="tx" x="816" y="317" font-size="13" text-anchor="end">8 / 10 · 80.0% · 0 active</text>
+<text class="tx" x="24" y="343" font-size="13">Billing</text>
+<rect class="track" x="144" y="332" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="332" width="161" height="12"><title>Billing: Completed 5</title></rect>
+<rect class="c-in-progress" x="305" y="332" width="225" height="12"><title>Billing: In progress 7</title></rect>
+<rect class="c-awaiting-verification" x="530" y="332" width="32" height="12"><title>Billing: Awaiting verification 1</title></rect>
+<rect class="c-planned" x="562" y="332" width="64" height="12"><title>Billing: Planned 2</title></rect>
+<text class="tx" x="816" y="343" font-size="13" text-anchor="end">5 / 15 · 33.3% · 3 active</text>
+<text class="tx" x="24" y="369" font-size="13">CRM</text>
+<rect class="track" x="144" y="358" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="358" width="138" height="12"><title>CRM: Completed 2</title></rect>
+<rect class="c-awaiting-verification" x="282" y="358" width="69" height="12"><title>CRM: Awaiting verification 1</title></rect>
+<rect class="c-planned" x="351" y="358" width="275" height="12"><title>CRM: Planned 4</title></rect>
+<text class="tx" x="816" y="369" font-size="13" text-anchor="end">2 / 7 · 28.6% · 0 active</text>
+<text class="tx" x="24" y="395" font-size="13">Documentation</text>
+<rect class="track" x="144" y="384" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="384" width="321" height="12"><title>Documentation: Completed 12</title></rect>
+<rect class="c-in-progress" x="465" y="384" width="54" height="12"><title>Documentation: In progress 2</title></rect>
+<rect class="c-partial" x="519" y="384" width="27" height="12"><title>Documentation: Partial 1</title></rect>
+<rect class="c-planned" x="546" y="384" width="80" height="12"><title>Documentation: Planned 3</title></rect>
+<text class="tx" x="816" y="395" font-size="13" text-anchor="end">12 / 18 · 66.7% · 1 active</text>
+<text class="tx" x="24" y="421" font-size="13">Security</text>
+<rect class="track" x="144" y="410" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="410" width="228" height="12"><title>Security: Completed 9</title></rect>
+<rect class="c-in-progress" x="372" y="410" width="127" height="12"><title>Security: In progress 5</title></rect>
+<rect class="c-partial" x="499" y="410" width="51" height="12"><title>Security: Partial 2</title></rect>
+<rect class="c-planned" x="550" y="410" width="76" height="12"><title>Security: Planned 3</title></rect>
+<text class="tx" x="816" y="421" font-size="13" text-anchor="end">9 / 19 · 47.4% · 1 active</text>
+<text class="tx" x="24" y="447" font-size="13">Integrations</text>
+<rect class="track" x="144" y="436" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="436" width="35" height="12"><title>Integrations: Completed 1</title></rect>
+<rect class="c-in-progress" x="179" y="436" width="172" height="12"><title>Integrations: In progress 5</title></rect>
+<rect class="c-partial" x="351" y="436" width="34" height="12"><title>Integrations: Partial 1</title></rect>
+<rect class="c-planned" x="385" y="436" width="207" height="12"><title>Integrations: Planned 6</title></rect>
+<rect class="c-deferred" x="592" y="436" width="34" height="12"><title>Integrations: Deferred 1</title></rect>
+<text class="tx" x="816" y="447" font-size="13" text-anchor="end">1 / 14 · 7.1% · 1 active</text>
+<text class="tx" x="24" y="473" font-size="13">Reporting</text>
+<rect class="track" x="144" y="462" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="462" width="214" height="12"><title>Reporting: Completed 4</title></rect>
+<rect class="c-in-progress" x="358" y="462" width="107" height="12"><title>Reporting: In progress 2</title></rect>
+<rect class="c-planned" x="465" y="462" width="161" height="12"><title>Reporting: Planned 3</title></rect>
+<text class="tx" x="816" y="473" font-size="13" text-anchor="end">4 / 9 · 44.4% · 1 active</text>
+<text class="tx" x="24" y="499" font-size="13">Usability</text>
+<rect class="track" x="144" y="488" width="482" height="12" rx="3"/>
+<rect class="c-completed" x="144" y="488" width="241" height="12"><title>Usability: Completed 4</title></rect>
+<rect class="c-in-progress" x="385" y="488" width="241" height="12"><title>Usability: In progress 4</title></rect>
+<text class="tx" x="816" y="499" font-size="13" text-anchor="end">4 / 8 · 50.0% · 1 active</text>
+</svg>
