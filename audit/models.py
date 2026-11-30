@@ -1,9 +1,11 @@
 """
 Audit models - Comprehensive audit logging
 """
+from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import User
 from core.models import Organization, BaseModel
+from vault.secret_fields import EncryptedTextField
 
 
 class AuditLog(models.Model):
@@ -148,3 +150,50 @@ class AuditChainState(models.Model):
     def get(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+class AuditShipTarget(models.Model):
+    """An external copy of the audit chain (roadmap 94.1).
+
+    Every sealed entry is sent, in chain order and with its sequence number
+    and MAC, to a store Clientst0r can write to but not delete from: a syslog
+    collector over TLS or an HTTPS log endpoint. The receiver can see a gap
+    (a missing sequence number) and, with the chain key, check every MAC.
+    Shipping runs from the scheduler (audit.shipping.tick), never on a page
+    render; ``shipped_through_seq`` is the last sequence number the
+    destination accepted."""
+    SYSLOG, HTTPS = 'syslog_tls', 'https'
+    KINDS = [(SYSLOG, 'Syslog over TLS (RFC 5424 / 5425)'), (HTTPS, 'HTTPS endpoint')]
+    NDJSON, SPLUNK_HEC = 'ndjson', 'splunk_hec'
+    FORMATS = [(NDJSON, 'JSON lines, Authorization: Bearer'), (SPLUNK_HEC, 'Splunk HTTP Event Collector')]
+
+    name = models.CharField(max_length=100)
+    kind = models.CharField(max_length=20, choices=KINDS)
+    host = models.CharField(max_length=255, blank=True, help_text='Syslog collector host name')
+    port = models.PositiveIntegerField(default=6514)
+    url = models.URLField(max_length=500, blank=True, help_text='HTTPS endpoint')
+    http_format = models.CharField(max_length=20, choices=FORMATS, default=NDJSON)
+    token = EncryptedTextField(blank=True, default='', help_text='Bearer / HEC token (stored encrypted)')
+    ca_pem = models.TextField(blank=True, help_text='Extra CA certificate (PEM) for a private collector')
+    enabled = models.BooleanField(default=True)
+
+    shipped_through_seq = models.BigIntegerField(default=0)
+    last_ok_at = models.DateTimeField(null=True, blank=True)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=500, blank=True)
+    failures = models.PositiveIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'audit_ship_targets'
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def destination(self):
+        return f'{self.host}:{self.port}' if self.kind == self.SYSLOG else self.url

@@ -22,8 +22,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **110** in total |
-| ✅ Complete | 53 (of which 2 marked for verification) |
-| 🔵 In progress | 30 |
+| ✅ Complete | 54 (of which 2 marked for verification) |
+| 🔵 In progress | 29 |
 | 🟡 Partial | 4 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -113,9 +113,8 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 94 — [Evidence integrity and routine backups](#phase-94) | P0\* | 🔵 In progress | External append-only audit shipping (94.1) | — |
-| 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer integration ownership (remaining part of the platform-integrations item) | — |
-| 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
+| 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer integration ownership (remaining part of the platform-integrations item) | — |
+| 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
 <!-- /generated:now -->
 
@@ -294,11 +293,10 @@ unchanged. Click a feature for its details.
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
 | 64 | [Roles, permission groups and access settings](#phase-64) | P0\* | 🔵 In progress | 57, 63 | 64.8 remaining enforcement call sites |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
-| 94 | [Evidence integrity and routine backups](#phase-94) | P0\* | 🔵 In progress | — | External append-only audit shipping (94.1) |
 | 111 | [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 57, 64, 80 | 111.1 passkeys; 111.3 one-action offboarding |
 
 <details markdown="1">
-<summary>8 completed phases</summary>
+<summary>9 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
@@ -310,6 +308,7 @@ unchanged. Click a feature for its details.
 | 43 | [Multi-Organization REST API Access](#phase-43) | ✅ Complete | v3.17.496 | — |
 | 49 | [Interface consistency and tenant-boundary hardening](#phase-49) | ✅ Complete | — | — |
 | 81 | [API access control and network restrictions](#phase-81) | ✅ Complete | v3.17.718 | — |
+| 94 | [Evidence integrity and routine backups](#phase-94) | ✅ Complete | v3.17.807 | — |
 
 </details>
 
@@ -3406,24 +3405,11 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 
 <a id="phase-94"></a>
 
-## Phase 94 — Evidence integrity and routine backups **(M · security)** [in progress]
-<!-- phase: ws=F stage=1 view=now order=1 deps="—" next="External append-only audit shipping (94.1)" -->
-**Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Depends on:** —  
-**Next:** External append-only audit shipping (94.1)
+## Phase 94 — Evidence integrity and routine backups **(M · P0 · security)** [shipped — v3.17.807]
+<!-- phase: ws=F stage=1 deps="—" -->
+**Status:** ✅ Complete · **Priority:** P0 · **Workstream:** F. Security & Administration · **Depends on:** —
 
-<details markdown="1">
-<summary>Details, completed work and acceptance criteria</summary>
-
-- **94.1 Tamper-evident audit log** *(partial — shipped v3.17.736: HMAC hash chain sealed every 5 minutes by the scheduler, `audit_chain verify`/`export` commands, a critical system warning and an audit-page status when verification fails; shipping to an external append-only destination planned)* — hash-chained audit rows with a verification command and
-  optional shipping to an external append-only destination.
-- **94.2 Audit retention** *(shipped v3.17.736 + v3.17.806 — cleanup prunes only the oldest sealed rows and archives them first, refuses when the archive cannot be written, and the admin site cannot delete audit rows; v3.17.806: the Maintenance clean-up is a protected change approved by a second administrator, with the cut-off fixed at request time; the host command is recorded and announced)* — retention with export before pruning; deleting audit rows goes
-  through a protected change.
-- **94.3 Scheduled off-host backups** *(shipped v3.17.744 — SFTP with host-key approval or a mounted directory; AES-256-GCM with a separate backup key shown once; weekly restore verification; S3-compatible storage is not planned — a bucket can be used through a mounted directory)* — encrypted backups to an off-host destination with
-  periodic restore verification and key-escrow guidance.
-
-**Sizing:** **M**.
-
-</details>
+Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 94](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-94).
 
 ---
 

@@ -346,8 +346,11 @@ Known gaps, stated plainly:
 - **The audit log is tamper-evident, not tamper-proof.** Entries are
   hash-chained and sealed every 5 minutes, so an edit or a gap shows up as a
   critical system warning, but the chain lives in the same database: someone
-  with database access can still rewrite it. Shipping it to an external
-  append-only store is planned (roadmap 94.1). Django admin can't delete
+  holding the database and the key can still rewrite it there. An external
+  copy (Users & Access → External audit copy, docs/AUDIT_LOG_EXTERNAL_COPY.md)
+  sends every sealed entry to a syslog collector or HTTPS endpoint outside
+  the server, where a rewrite shows; without one configured, the server's
+  own copy is the only one. Django admin can't delete
   entries. The Maintenance clean-up is a protected change: one administrator
   requests it, a different one approves it under Technician Access, and the
   entries are archived before they are deleted. `manage.py audit_chain prune`

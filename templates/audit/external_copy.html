@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}External Audit Copy - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="row">
+<div class="col-12 col-xl-10">
+
+<h4 class="mb-3"><i class="fas fa-file-shield"></i> External audit copy</h4>
+<p class="text-body-secondary">
+    Every sealed audit log entry is also sent, in order and with its chain number and seal, to a destination
+    outside this server that Clientst0r can add to but not delete from. Someone who gains control of this server
+    can then no longer rewrite the history unnoticed: the copy shows a missing number or a changed entry.
+    The scheduler sends new entries every 5 minutes; a destination more than {{ lag_hours }} hour behind is a system
+    warning, and old entries are not cleaned up until every enabled copy has them.
+    See <code>docs/AUDIT_LOG_EXTERNAL_COPY.md</code> for collector set-up.
+</p>
+
+<div class="card mb-3">
+    <div class="card-header"><strong>Destinations</strong>
+        <span class="small text-body-secondary ms-2">Audit chain: entries #{{ state.base_seq|add:1 }}–#{{ state.head_seq }}</span>
+    </div>
+    <div class="card-body">
+        {% for row in rows %}{% with t=row.t %}
+        <div class="border rounded p-2 mb-2">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                    <strong>{{ t.name }}</strong>
+                    <span class="badge {% if not t.enabled %}text-bg-secondary{% elif row.late or t.last_error %}text-bg-warning{% else %}text-bg-success{% endif %}">
+                        {% if not t.enabled %}Disabled{% elif t.last_error %}Failing{% elif row.late %}Behind{% elif row.behind %}Sending{% else %}Up to date{% endif %}
+                    </span>
+                    <div class="small text-body-secondary">{{ t.get_kind_display }} · <code>{{ t.destination }}</code>{% if t.kind == 'https' %} · {{ t.get_http_format_display }}{% endif %}</div>
+                    <div class="small">
+                        Copied through entry #{{ t.shipped_through_seq }}{% if row.behind %}; {{ row.behind }} waiting{% if row.oldest %}, the oldest from {{ row.oldest|timesince }} ago{% endif %}{% endif %}.
+                        Last accepted: {% if t.last_ok_at %}{{ t.last_ok_at|timesince }} ago{% else %}never{% endif %}.
+                    </div>
+                    {% if t.last_error %}<div class="small text-danger" role="alert">Last error: {{ t.last_error }}{% if t.next_attempt_at %} — next try {{ t.next_attempt_at|timeuntil }} from now{% endif %}</div>{% endif %}
+                </div>
+                <div class="d-flex flex-wrap gap-1 align-items-start">
+                    <form method="post">{% csrf_token %}<input type="hidden" name="target" value="{{ t.pk }}">
+                        <button class="btn btn-sm btn-outline-primary" name="action" value="test">Test</button></form>
+                    <form method="post"{% if t.enabled %} data-confirm="Stop sending new audit entries to {{ t.name }}? The other administrators are told."{% endif %}>{% csrf_token %}<input type="hidden" name="target" value="{{ t.pk }}">
+                        <button class="btn btn-sm btn-outline-secondary" name="action" value="{% if t.enabled %}disable{% else %}enable{% endif %}">{% if t.enabled %}Disable{% else %}Enable{% endif %}</button></form>
+                    <form method="post" data-confirm="Remove {{ t.name }}? What was already sent stays there; the other administrators are told.">{% csrf_token %}<input type="hidden" name="target" value="{{ t.pk }}">
+                        <button class="btn btn-sm btn-outline-danger" name="action" value="delete">Remove</button></form>
+                </div>
+            </div>
+        </div>
+        {% endwith %}{% empty %}
+        <p class="mb-0 text-body-secondary">No external copy yet. The audit log is sealed and checked on this server
+            only.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><strong>Add a destination</strong></div>
+    <div class="card-body">
+        <form method="post" class="row g-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div class="col-md-4">
+                <label class="form-label small mb-1" for="ec-name">Name</label>
+                <input id="ec-name" name="name" class="form-control form-control-sm" maxlength="100" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small mb-1" for="ec-kind">Type</label>
+                <select id="ec-kind" name="kind" class="form-select form-select-sm">
+                    {% for k, label in kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <fieldset class="col-12 row g-2 m-0 p-0">
+                <legend class="small fw-semibold mb-0">Syslog over TLS</legend>
+                <div class="col-md-6"><label class="form-label small mb-1" for="ec-host">Collector host name</label>
+                    <input id="ec-host" name="host" class="form-control form-control-sm" placeholder="logs.example.com"></div>
+                <div class="col-md-2"><label class="form-label small mb-1" for="ec-port">Port</label>
+                    <input id="ec-port" name="port" type="number" min="1" max="65535" value="6514" class="form-control form-control-sm"></div>
+            </fieldset>
+            <fieldset class="col-12 row g-2 m-0 p-0">
+                <legend class="small fw-semibold mb-0">HTTPS endpoint</legend>
+                <div class="col-md-6"><label class="form-label small mb-1" for="ec-url">URL</label>
+                    <input id="ec-url" name="url" type="url" class="form-control form-control-sm" placeholder="https://collector.example.com/ingest"></div>
+                <div class="col-md-3"><label class="form-label small mb-1" for="ec-format">Format</label>
+                    <select id="ec-format" name="http_format" class="form-select form-select-sm">
+                        {% for k, label in formats %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+                    </select></div>
+                <div class="col-md-3"><label class="form-label small mb-1" for="ec-token">Token</label>
+                    <input id="ec-token" name="token" type="password" autocomplete="off" class="form-control form-control-sm"></div>
+            </fieldset>
+            <div class="col-12">
+                <label class="form-label small mb-1" for="ec-ca">Extra CA certificate (PEM, optional — for a collector with a private certificate)</label>
+                <textarea id="ec-ca" name="ca_pem" rows="3" class="form-control form-control-sm font-monospace"></textarea>
+            </div>
+            <div class="col-12">
+                <button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add destination</button>
+                <span class="small text-body-secondary ms-2">The whole retained audit log is sent first, then new entries.</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+</div>
+</div>
+{% endblock %}

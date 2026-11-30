@@ -23,8 +23,11 @@ Retention (``prune_before``) removes only sealed rows from the start of the
 chain, after writing them to a compressed archive; the chain then starts from
 the last removed row's MAC, so verification still covers what remains.
 
-What it does not do: stop someone holding both the database and the key
-from rewriting history. That needs an external append-only copy (planned).
+What it does not do on its own: stop someone holding both the database and
+the key from rewriting history. The external copy (audit.shipping, 94.1)
+covers that: every sealed entry is also sent to a syslog collector or HTTPS
+endpoint outside the server, and pruning waits until every enabled copy has
+accepted what it would delete.
 """
 from __future__ import annotations
 
@@ -193,9 +196,15 @@ def verify(record=True, max_problems=20):
 
 
 def tick():
-    """Scheduler entry: seal, and verify once a day."""
+    """Scheduler entry: seal, copy to the external destinations, and
+    verify once a day."""
     from .models import AuditChainState
     sealed = seal()
+    try:
+        from . import shipping
+        shipping.tick()
+    except Exception:  # the copy never stops sealing or verification
+        logger.exception('audit copy failed')
     state = AuditChainState.get()
     verified = None
     if state.verified_at is None or timezone.now() - state.verified_at >= VERIFY_EVERY:
@@ -260,6 +269,14 @@ def prune_before(cutoff):
     first_kept = (AuditLog.objects.filter(chain_seq__isnull=False, timestamp__gte=cutoff)
                   .order_by('chain_seq').values_list('chain_seq', flat=True).first())
     last_removed = (first_kept - 1) if first_kept is not None else state.head_seq
+    # Not before every enabled external copy has these entries (94.1).
+    from .shipping import min_shipped_seq
+    shipped = min_shipped_seq()
+    if shipped is not None and shipped < last_removed:
+        if shipped <= state.base_seq:
+            raise PruneRefused('Nothing was deleted: these entries have not been copied to every enabled '
+                               'external destination yet (Audit log → External copy).')
+        last_removed = shipped
     if last_removed <= state.base_seq:
         return 0, None
     doomed = AuditLog.objects.filter(chain_seq__gt=state.base_seq, chain_seq__lte=last_removed)

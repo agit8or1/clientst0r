@@ -1838,6 +1838,21 @@ dashboards.
 
 <a id="planning-notes"></a>
 
+<a id="phase-94"></a>
+
+### Phase 94 — Evidence integrity and routine backups
+
+Shipped v3.17.736 to v3.17.807 (94.1–94.3).
+
+- **94.1 Tamper-evident audit log** *(shipped v3.17.736 + v3.17.807 — HMAC hash chain sealed every 5 minutes by the scheduler, `audit_chain verify`/`export` commands, a critical system warning and an audit-page status when verification fails; v3.17.807: every sealed entry copied to syslog over TLS or an HTTPS endpoint (JSON lines or Splunk HEC) with its sequence number and seal, backed-off retries, a lag warning, and pruning that waits for every enabled copy — docs/AUDIT_LOG_EXTERNAL_COPY.md)* — hash-chained audit rows with a verification command and
+  optional shipping to an external append-only destination.
+- **94.2 Audit retention** *(shipped v3.17.736 + v3.17.806 — cleanup prunes only the oldest sealed rows and archives them first, refuses when the archive cannot be written, and the admin site cannot delete audit rows; v3.17.806: the Maintenance clean-up is a protected change approved by a second administrator, with the cut-off fixed at request time; the host command is recorded and announced)* — retention with export before pruning; deleting audit rows goes
+  through a protected change.
+- **94.3 Scheduled off-host backups** *(shipped v3.17.744 — SFTP with host-key approval or a mounted directory; AES-256-GCM with a separate backup key shown once; weekly restore verification; S3-compatible storage is not planned — a bucket can be used through a mounted directory)* — encrypted backups to an off-host destination with
+  periodic restore verification and key-escrow guidance.
+
+**Sizing:** **M**.
+
 <a id="phase-101"></a>
 
 ### Phase 101 — Ticket Time & Charges and prepaid-hour ledger

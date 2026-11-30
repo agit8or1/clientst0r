@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.807] - 2026-11-30
+
+### Added
+- **External audit copy** (roadmap 94.1, Settings → Users & Access → External audit copy). Every sealed audit log
+  entry is also sent, in order and with its sequence number and seal, to a destination outside the server. Someone
+  who takes over the server can no longer rewrite the audit history unnoticed: the copy shows a missing number or a
+  changed entry.
+  - **Destinations:** syslog over TLS (RFC 5424 messages, RFC 5425 framing; rsyslog, syslog-ng, Graylog, most SIEM
+    collectors), or HTTPS as JSON lines with a bearer token or in Splunk HTTP Event Collector format.
+  - **Connections:** TLS is always verified, and an extra CA can be added for a private collector. LAN addresses are
+    allowed, cloud metadata addresses are refused. The token is stored encrypted.
+  - **Sending:** the scheduler sends every 5 minutes, never during a page load. A new destination first receives the
+    whole retained log. A failing destination backs off (up to an hour) without holding up the others, and one more
+    than an hour behind is a system warning. **Test** sends one message outside the chain.
+  - **Clean-up waits for the copy:** audit log clean-up only deletes entries every enabled destination has
+    accepted.
+  - **Disabling or removing a destination** is recorded in the audit log and e-mailed to the other administrators
+    and the recovery contact.
+  - New guide: `docs/AUDIT_LOG_EXTERNAL_COPY.md`. It covers what is sent, how to keep the destination append-only,
+    and how to check the copy.
+
+### Changed
+- Roadmap: **Phase 94 (evidence integrity and routine backups) is complete**. Its details moved to
+  ROADMAP_HISTORY.md. Security Features and the data-protection limitations describe the external copy.
+
+
+### Fixed
+- Two timesheet test files no longer fail on Sunday evenings, when the UTC date is already the next week; they
+  now place their time entries on the local day.
+
 ## [3.17.806] - 2026-11-29
 
 ### Changed

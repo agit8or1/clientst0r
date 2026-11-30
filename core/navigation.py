@@ -935,6 +935,8 @@ SECTIONS = (
             also=('accounts:ldap_group_mapping_delete',)),
         Tab(_('Audit Log'), 'audit:audit_log_list', 'fa-clipboard-list', gate=_org_admin,
             keywords='activity history who'),
+        Tab(_('External audit copy'), 'audit:external_copy', 'fa-file-shield', gate=_superuser,
+            keywords='audit syslog siem splunk tamper append-only log shipping'),
         Tab(_('Role Dashboards'), 'core:dashboard_role_settings', 'fa-table-cells-large',
             gate=_view_check(lambda u, ctx: _can_manage_role_dashboards(u)),
             keywords='dashboard widgets landing page sidebar quick actions role defaults presets'),

@@ -382,12 +382,13 @@ FEATURES = [
         'detail': 'Hash-chained and sealed every 5 minutes; a chain that does not verify is a critical system '
                   'warning. Django admin cannot delete entries. The Maintenance clean-up is a protected change '
                   '(a second administrator approves it), archives the entries first and refuses while the chain '
-                  'does not verify; `manage.py audit_chain prune` on the host is recorded and announced. Not '
-                  'yet shipped to an external append-only store, there is no automatic retention, and exports '
+                  'does not verify; `manage.py audit_chain prune` on the host is recorded and announced. With an '
+                  'external copy (syslog over TLS or HTTPS) every sealed entry also leaves the server, and '
+                  'clean-up waits until each enabled copy has it. There is no automatic retention, and exports '
                   'are not themselves recorded.',
         'link': 'audit:audit_log_list',
         'doc': 'docs/CLIENT_DATA_PROTECTION.md#limitations',
-        'tests': ['audit.tests', 'audit.tests_chain', 'tech_access.tests_audit_prune'],
+        'tests': ['audit.tests', 'audit.tests_chain', 'audit.tests_shipping', 'tech_access.tests_audit_prune'],
     },
     {
         'key': 'reveal_audit',

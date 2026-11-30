@@ -64,6 +64,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_api_access())
     warnings.extend(_warnings_from_default_password())
     warnings.extend(_warnings_from_audit_chain())
+    warnings.extend(_warnings_from_audit_shipping())
     warnings.extend(_warnings_from_offhost_backup())
     warnings.extend(_warnings_from_prepaid_balances())
     warnings.extend(_warnings_from_connect())
@@ -278,6 +279,15 @@ def _warnings_from_audit_chain():
         'action_label': 'Open audit log',
         'source_date': state.verified_at,
     }]
+
+
+def _warnings_from_audit_shipping():
+    """An enabled external audit copy (94.1) has fallen behind."""
+    try:
+        from audit.shipping import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
 
 
 def _warnings_from_offhost_backup():

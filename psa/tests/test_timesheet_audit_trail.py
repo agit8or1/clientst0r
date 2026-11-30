@@ -29,7 +29,8 @@ class TimesheetAuditTrailTests(TestCase):
             organization=self.org, subject='Printer', description='x',
             queue=Queue.objects.first(), priority=TicketPriority.objects.first(),
             ticket_type=TicketType.objects.first(), status=TicketStatus.objects.first())
-        start = timezone.now().replace(hour=9, minute=0, second=0, microsecond=0)
+        # The local day: in the evening the UTC date is already tomorrow (next week on a Sunday).
+        start = timezone.localtime().replace(hour=9, minute=0, second=0, microsecond=0)
         self.e1 = TicketTimeEntry.objects.create(ticket=self.ticket, user=self.tech, started_at=start,
                                                  ended_at=start + timedelta(minutes=30), notes='first')
         self.e2 = TicketTimeEntry.objects.create(ticket=self.ticket, user=self.tech,
