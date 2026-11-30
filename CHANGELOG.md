@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.819] - 2026-11-30
+
+### Added
+- **Invoice links that open without signing in (roadmap 65.15).** The invoice e-mail form has a new option,
+  **Include a link that opens the invoice without signing in**, for recipients who have no portal account, such
+  as a lead. It is off unless you tick it. The recipient gets a link of their own to a read-only page with the
+  invoice, its lines and totals and a PDF. The page has no payment form, receipts or other invoices, and the
+  browser is told not to cache it or pass the link on. The link works for 60 days and stops when the invoice is
+  voided. Views are recorded as *Link sent to …*. Only a keyed hash of each link is stored, and a link is cancelled
+  again when the e-mail fails to send. With the amendment links (3.17.817) and per-recipient quote links (3.17.818),
+  this completes the contract follow-ups in 65.15.
+
 ## [3.17.818] - 2026-11-30
 
 ### Added

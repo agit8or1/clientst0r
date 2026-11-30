@@ -5860,6 +5860,61 @@ class QuoteRecipientLink(models.Model):
                 .select_related('quote').first())
 
 
+class InvoiceViewLink(models.Model):
+    """A link that opens one invoice without signing in, for a recipient
+    who has no portal account (roadmap 65.15). Issued only when staff tick
+    it on the e-mail form; one per recipient; only an HMAC of the token is
+    stored (vault.secret_fields). Read-only: the page shows the invoice and
+    its PDF, never payments or anything else. Expires after LIFETIME_DAYS,
+    and stops working when revoked or the invoice is void."""
+    TOKEN_PURPOSE = 'psa.invoice.view_link'
+    LIFETIME_DAYS = 60
+
+    invoice = models.ForeignKey('Invoice', on_delete=models.CASCADE, related_name='view_links')
+    email = models.EmailField(max_length=254)
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                   blank=True, related_name='+')
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'psa_invoice_view_links'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.invoice_id} → {self.email}'
+
+    @classmethod
+    def hash_token(cls, raw: str) -> str:
+        from vault.secret_fields import hash_token
+        return hash_token(raw, cls.TOKEN_PURPOSE)
+
+    @classmethod
+    def issue(cls, invoice, email, by=None):
+        """(link, raw token). The raw token is not stored."""
+        import secrets as _secrets
+        from datetime import timedelta as _td
+        raw = _secrets.token_urlsafe(32)
+        now = timezone.now()
+        link = cls.objects.create(invoice=invoice, email=email[:254], token_hash=cls.hash_token(raw),
+                                  created_by=by if getattr(by, 'is_authenticated', False) else None,
+                                  created_at=now, expires_at=now + _td(days=cls.LIFETIME_DAYS))
+        return link, raw
+
+    @classmethod
+    def resolve(cls, raw: str):
+        """The live link for a raw token (not revoked, not expired, invoice
+        not void or a draft), or None."""
+        if not raw:
+            return None
+        return (cls.objects.filter(token_hash=cls.hash_token(raw), revoked_at__isnull=True,
+                                   expires_at__gt=timezone.now())
+                .exclude(invoice__status__in=('void', 'draft'))
+                .select_related('invoice', 'invoice__client_org', 'invoice__organization').first())
+
+
 class QuoteSignature(models.Model):
     """Customer signature record for a Quote. Signature drawn on the
     portal sign page is captured as a base64-encoded PNG.

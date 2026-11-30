@@ -37,6 +37,9 @@ urlpatterns = [
     # Customer-facing quote signing — public, opaque token, no login required.
     path('quote/<str:token>/sign/', views.quote_sign, name='quote_sign'),
     path('quote/<str:token>/seen/', views.quote_seen, name='quote_seen'),
+    path('invoice/<str:token>/', views.invoice_public, name='invoice_public'),
+    path('invoice/<str:token>/pdf/', views.invoice_public_pdf, name='invoice_public_pdf'),
+    path('invoice/<str:token>/seen/', views.invoice_public_seen, name='invoice_public_seen'),
     # Knowledge base for portal users
     path('kb/', views.kb_list, name='kb_list'),
     path('kb/<slug:slug>/', views.kb_detail, name='kb_detail'),

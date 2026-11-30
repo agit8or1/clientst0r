@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}{% load static %}
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+{% block content %}
+{% comment %}
+An invoice opened from a no-sign-in link (portal.views.invoice_public). Read-only:
+no payment form, no receipts, no link to other portal pages.
+{% endcomment %}
+{% if view_nonce %}<div hidden data-doc-view-url="{% url 'portal:invoice_public_seen' view_token %}" data-doc-view-nonce="{{ view_nonce }}" data-doc-view-csrf="{{ csrf_token }}"></div>{% endif %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <h4 class="mb-0 me-auto">Invoice {{ invoice.invoice_number }}</h4>
+    <span class="badge {% if invoice.status == 'paid' %}bg-success{% elif invoice.status == 'overdue' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ invoice.get_status_display }}</span>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:invoice_public_pdf' view_token %}"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF</a>
+</div>
+<p class="text-muted small mb-3">{{ invoice.title }} · dated {{ invoice.invoice_date|date:"Y-m-d" }}{% if invoice.due_date %} · due {{ invoice.due_date|date:"Y-m-d" }}{% endif %}</p>
+{% if invoice.description %}<p>{{ invoice.description|linebreaksbr }}</p>{% endif %}
+
+<div class="card mb-3"><div class="card-body pb-0">{% include "psa/_invoice_brand.html" with part="head" %}</div>
+{% include "psa/_invoice_lines.html" with show_source=False totals="full" %}
+<div class="card-body pt-0">{% include "psa/_invoice_brand.html" with part="foot" %}</div></div>
+
+<p class="small text-body-secondary">This link was sent to {{ link.email }} and works until {{ link.expires_at|date:"Y-m-d" }}. To pay online or see your other invoices, ask {{ invoice.organization.name }} for a customer portal account.</p>
+{% endblock %}
+{% block extra_js %}{% if view_nonce %}<script src="{% static 'js/doc-view-beacon.js' %}"></script>{% endif %}{% endblock %}

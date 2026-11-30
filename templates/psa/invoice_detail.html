@@ -213,6 +213,11 @@ Re-push anyway?">
                         <label class="form-label">Body (optional)</label>
                         <textarea name="body" rows="4" class="form-control"></textarea>
                     </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="public_link" id="invoice-public-link">
+                        <label class="form-check-label" for="invoice-public-link">Include a link that opens the invoice without signing in</label>
+                        <div class="form-text">For a recipient with no portal account. Anyone with the link can read this invoice for 60 days; it cannot pay or see anything else.</div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

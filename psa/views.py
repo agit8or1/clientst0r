@@ -6814,7 +6814,8 @@ def invoice_email(request, pk):
             return redirect('psa:invoice_detail', pk=invoice.pk)
         invoice.refresh_from_db()
     try:
-        ok = email_invoice(invoice, recipient=recipient, subject=subject, body=body, request=request)
+        ok = email_invoice(invoice, recipient=recipient, subject=subject, body=body, request=request,
+                           public_link=request.POST.get('public_link') == 'on')
     except Exception as exc:
         messages.error(request, f'Email failed: {exc}')
         return redirect('psa:invoice_detail', pk=invoice.pk)

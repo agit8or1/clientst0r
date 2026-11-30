@@ -511,10 +511,35 @@ def _send_quote_email(quote, *, recipient, subject, body, sign_url) -> bool:
     return e.send(fail_silently=False) > 0
 
 
-def email_invoice(invoice, *, recipient: str, subject: str = '', body: str = '', request=None) -> bool:
+def email_invoice(invoice, *, recipient: str, subject: str = '', body: str = '', request=None,
+                  public_link: bool = False) -> bool:
     """Email an invoice PDF to the recipient, with a link to the invoice in
     the customer portal (where opening it is recorded as viewed for the
-    customer's billing contacts; psa.doc_views)."""
+    customer's billing contacts; psa.doc_views).
+
+    `public_link`: also issue a link that opens the invoice without signing
+    in (psa.InvoiceViewLink, for a recipient with no portal account). It is
+    revoked again when the e-mail is not sent."""
+    link = None
+    public_url = ''
+    if public_link and request is not None:
+        from core.portal_surface import portal_absolute_url
+        from .models import InvoiceViewLink
+        link, raw = InvoiceViewLink.issue(invoice, recipient, getattr(request, 'user', None))
+        public_url = portal_absolute_url(f'/portal/invoice/{raw}/', request)
+    try:
+        sent = _send_invoice_email(invoice, recipient=recipient, subject=subject, body=body, request=request,
+                                   public_url=public_url, public_until=link.expires_at if link else None)
+    except Exception:
+        if link is not None:
+            type(link).objects.filter(pk=link.pk).update(revoked_at=timezone.now())
+        raise
+    if not sent and link is not None:
+        type(link).objects.filter(pk=link.pk).update(revoked_at=timezone.now())
+    return sent
+
+
+def _send_invoice_email(invoice, *, recipient, subject, body, request, public_url, public_until) -> bool:
     from django.core.mail import EmailMessage
     from django.urls import reverse
     from core.portal_surface import portal_absolute_url
@@ -528,9 +553,14 @@ def email_invoice(invoice, *, recipient: str, subject: str = '', body: str = '',
         f'Total: {invoice.total:,.2f} {invoice.currency}\n'
         f'Balance due: {invoice.balance:,.2f} {invoice.currency}\n'
         + (f'Due date: {invoice.due_date:%Y-%m-%d}\n' if invoice.due_date else '')
-        + (f'\nView it online (customer portal sign-in): {view_url}\n' if view_url.startswith('http') else '')
+        + (f'\nView it online (customer portal sign-in): {view_url}\n'
+           if view_url.startswith('http') and not public_url else '')
+        + (f'\nView it online (no sign-in needed; the link works until {timezone.localtime(public_until):%Y-%m-%d}): '
+           f'{public_url}\n' if public_url else '')
         + f'\nThank you,\n{invoice.organization.name}'
     )
+    if body and public_url:
+        msg_body = f'{body}\n\nView it online (no sign-in needed): {public_url}\n'
 
     e = EmailMessage(
         subject=subj, body=msg_body,

@@ -581,6 +581,7 @@ HASHED_SECRET_FIELDS = [
     ('scheduling', 'SchedulerWallboard', 'token_hash', 'hex64'),
     ('psa', 'Quote', 'customer_token_hash', 'hex64'),
     ('psa', 'QuoteRecipientLink', 'token_hash', 'hex64'),  # per-recipient quote sign links (65.15)
+    ('psa', 'InvoiceViewLink', 'token_hash', 'hex64'),  # no-sign-in invoice links (65.15)
     ('otp_static', 'StaticToken', 'token', 'otp_static'),
     # Office edit-session access tokens (office.tokens, purpose office.access).
     ('office', 'AccessToken', 'token_hash', 'hex64'),

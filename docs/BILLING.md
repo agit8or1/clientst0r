@@ -182,6 +182,12 @@ registration numbers) at the foot of each invoice. Footer text is plain text.
   `/psa/opened-documents/`) until they mark it read, and an email when their profile has email notifications on
   (part of their digest if they chose one). Staff previews, email security scanners and bots are not counted. Invoice
   emails include a link to view the invoice in the customer portal.
+- **No-sign-in invoice links.** For a recipient without a portal account (a lead, for example), tick *Include a
+  link that opens the invoice without signing in* on the e-mail form. That recipient gets a link of their own that
+  shows the invoice, its lines and totals and a PDF, and nothing else: no payment, receipts or other invoices.
+  The link works for 60 days, and stops when the invoice is voided. Views are recorded as *Link sent to …*. Only a
+  keyed hash of the link is stored. A link is cancelled again when the e-mail fails. The option is off unless you
+  tick it, so normal invoice e-mails still point to the portal sign-in.
 
 ## Financial definitions
 

@@ -792,6 +792,72 @@ def quote_seen(request, token):
     return HttpResponse(status=204)
 
 
+def _public_invoice_headers(resp):
+    resp['Cache-Control'] = 'no-store, private'
+    resp['Referrer-Policy'] = 'no-referrer'
+    resp['X-Robots-Tag'] = 'noindex, nofollow'
+    return resp
+
+
+@require_http_methods(['GET'])
+def invoice_public(request, token):
+    """An invoice opened from a no-sign-in link (psa.InvoiceViewLink, roadmap
+    65.15). Read-only: the invoice, its lines and totals and a PDF link;
+    no payments, no other invoices, no portal navigation of the customer."""
+    from core.public_throttle import limited, too_many_response
+    from psa import doc_views
+    from psa.billing import presentation
+    from psa.models import InvoiceViewLink
+    if limited(request, 'portal.invoice_public', '60/m', token, '120/h'):
+        return too_many_response()
+    link = InvoiceViewLink.resolve(token)
+    if link is None:
+        raise Http404
+    invoice = link.invoice
+    resp = render(request, 'portal/invoice_public.html', {
+        'invoice': invoice, 'lines': invoice.line_items.all(), 'organization': invoice.client_org,
+        'present': presentation.build(invoice, detail=True), 'brand': presentation.branding(invoice),
+        'link': link, 'view_token': token, 'view_nonce': doc_views.nonce('invoice', invoice.pk),
+    })
+    return _public_invoice_headers(resp)
+
+
+@require_http_methods(['GET'])
+def invoice_public_pdf(request, token):
+    from django.http import HttpResponse
+    from core.public_throttle import limited, too_many_response
+    from psa.models import InvoiceViewLink
+    from psa.pdf import render_invoice_pdf
+    if limited(request, 'portal.invoice_public_pdf', '20/m', token, '60/h'):
+        return too_many_response()
+    link = InvoiceViewLink.resolve(token)
+    if link is None:
+        raise Http404
+    resp = HttpResponse(render_invoice_pdf(link.invoice), content_type='application/pdf')
+    resp['Content-Disposition'] = f'inline; filename="{link.invoice.invoice_number}.pdf"'
+    return _public_invoice_headers(resp)
+
+
+@require_http_methods(['POST'])
+def invoice_public_seen(request, token):
+    """View beacon of the no-sign-in invoice page. Always 204."""
+    from django.http import HttpResponse
+    from core.public_throttle import limited
+    from psa import doc_views
+    from psa.models import InvoiceViewLink
+    if limited(request, 'portal.invoice_public_seen', '30/m', token, '60/h'):
+        return HttpResponse(status=204)
+    if doc_views.ignore_reason(request):
+        return HttpResponse(status=204)
+    link = InvoiceViewLink.resolve(token)
+    if link is not None:
+        try:
+            doc_views.record(link.invoice, 'invoice', request, recipient_link=link)
+        except Exception:  # noqa: BLE001 — tracking never breaks the page
+            logger.exception('invoice link view tracking failed')
+    return HttpResponse(status=204)
+
+
 # ---------------------------------------------------------------------------
 # Customer portal KB — articles staff have marked is_client_visible=True
 # ---------------------------------------------------------------------------
