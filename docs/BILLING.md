@@ -168,6 +168,12 @@ registration numbers) at the foot of each invoice. Footer text is plain text.
 - **E-signature before it takes effect.** Every quote, and every contract that is not month-to-month, needs the
   customer's e-signature before it can be accepted, converted, activated or billed. Staff cannot mark it
   accepted for the customer. Changing the signed terms needs a new signature.
+- **Amendments to a billed agreement.** A signed contract document can create a draft billing contract, or be linked
+  to an existing draft or active billing contract of the same customer (*Link to an existing billing contract* on
+  the signed document's page). The billing contract of the agreement an amendment or renewal came from is offered
+  first. Linking changes neither record: the billing contract counts the new signature only while its terms match
+  what was signed, and the page says when they differ. A document links to one billing contract, and the link is
+  recorded in the document's history.
 - **Viewed tracking.** Quote, invoice and contract links record first view, last view and view count. Quote and
   invoice pages show Sent → Viewed → Signed / Accepted / Paid, and lists show a Viewed badge. The first view
   writes an audit entry, fires a `quote.viewed`, `invoice.viewed` or `contract.viewed` webhook and tells the

@@ -45,7 +45,21 @@
 </div>
 
 {% if c.status == 'voided' %}<div class="alert alert-dark">Voided {{ c.voided_at|date:"Y-m-d H:i" }}{% if c.voided_by %} by {{ c.voided_by.get_full_name|default:c.voided_by.username }}{% endif %}: {{ c.void_reason }}</div>{% endif %}
-{% if c.billing_contract_id %}<div class="alert alert-info py-2">{% if billing_contract_url %}<a href="{{ billing_contract_url }}">Billing contract #{{ c.billing_contract_id }}</a>{% else %}Billing contract #{{ c.billing_contract_id }}{% endif %} was created from this contract (PSA → Contracts).</div>{% endif %}
+{% if c.billing_contract_id %}<div class="alert alert-info py-2">{% if billing_contract_url %}<a href="{{ billing_contract_url }}">Billing contract #{{ c.billing_contract_id }}</a>{% else %}Billing contract #{{ c.billing_contract_id }}{% endif %} is linked to this contract (PSA → Contracts).</div>{% endif %}
+{% if billing_candidates %}
+<form method="post" action="{% url 'contracts:billing_link' c.pk %}" class="card card-body py-2 mb-3" id="billing-link-form">{% csrf_token %}
+    <div class="d-flex flex-wrap align-items-end gap-2">
+        <div>
+            <label for="billing-link-select" class="form-label small mb-1">Link to an existing billing contract</label>
+            <select name="billing_contract" id="billing-link-select" class="form-select form-select-sm">
+                {% for bc in billing_candidates %}<option value="{{ bc.pk }}">#{{ bc.pk }} {{ bc.name }} ({{ bc.get_status_display }})</option>{% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Link</button>
+    </div>
+    <div class="form-text">For an amendment or renewal of an agreement that is already billed. Linking changes neither record; the billing contract counts this signature only while its terms match what was signed.</div>
+</form>
+{% endif %}
 {% if c.status == 'draft' and issue_errors %}
 <div class="alert alert-warning"><strong>Before this can be issued:</strong><ul class="mb-0">{% for e in issue_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
 {% endif %}

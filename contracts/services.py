@@ -753,3 +753,49 @@ def create_billing_contract(contract, by, request=None):
     events.record(contract, 'billing_linked', actor=by, request=request,
                   message=f'Draft PSA billing contract #{bc.pk} created (review it before activating)')
     return bc
+
+
+LINKABLE_BILLING_STATUSES = ('draft', 'active')
+
+
+def billing_link_candidates(contract):
+    """Billing contracts a signed document can be linked to: the same
+    customer's draft or active ones. The billing contract of the document
+    it amends, renews or replaces comes first when there is one."""
+    from psa.models import Contract
+    if contract.organization_id is None:
+        return []
+    rows = list(Contract.objects.filter(client_org_id=contract.organization_id,
+                                        status__in=LINKABLE_BILLING_STATUSES).order_by('-status', 'name', 'pk'))
+    prior = getattr(contract.related_contract, 'billing_contract_id', None) if contract.related_contract_id else None
+    rows.sort(key=lambda bc: 0 if bc.pk == prior else 1)
+    return rows
+
+
+def link_billing_contract(contract, billing_contract_id, by, request=None):
+    """Link a signed contract document (typically an amendment) to an
+    existing PSA billing contract of the same customer. The link changes
+    neither record: the billing contract counts the document as signed only
+    while its terms match the signed version (psa.Contract.esign_status)."""
+    perms.require(by, perms.EDIT, contract.organization_id)
+    if contract.status != D.SIGNED:
+        raise ContractError('Only a signed contract can be linked to a billing contract.')
+    if contract.billing_contract_id:
+        raise ContractError(f'This contract is already linked to billing contract #{contract.billing_contract_id}.')
+    try:
+        pk = int(billing_contract_id)
+    except (TypeError, ValueError):
+        raise ContractError('Choose a billing contract.')
+    bc = next((b for b in billing_link_candidates(contract) if b.pk == pk), None)
+    if bc is None:
+        raise ContractError('That billing contract is not a draft or active contract of this customer.')
+    updated = ContractDocument.objects.filter(pk=contract.pk, billing_contract__isnull=True).update(billing_contract=bc)
+    if not updated:
+        raise ContractError('This contract was linked to a billing contract meanwhile.')
+    contract.billing_contract = bc
+    diff = bc.document_mismatch(contract)
+    events.record(contract, 'billing_linked', actor=by, request=request,
+                  message=(f'Linked to existing PSA billing contract #{bc.pk} "{bc.name[:120]}"; '
+                           + (f'its terms differ ({diff}), so this signature does not cover them yet.' if diff
+                              else 'its terms match this signed version.'))[:450])
+    return bc, diff

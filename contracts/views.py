@@ -244,6 +244,8 @@ def contract_detail(request, pk):
         'attachments': c.attachments.filter(removed_at__isnull=True),
         'related_from': c.related_from.all()[:20], 'today': timezone.localdate(),
         'billing_contract_url': _billing_contract_url(request, c),
+        'billing_candidates': (services.billing_link_candidates(c)
+                               if c.status == D.SIGNED and not c.billing_contract_id and flags.get(perms.EDIT) else []),
     })
 
 
@@ -489,6 +491,24 @@ def contract_billing(request, pk):
         _err(request, exc)
         return redirect('contracts:detail', pk=c.pk)
     messages.success(request, f'Draft billing contract created. Review it in PSA → Contracts (#{bc.pk}).')
+    return redirect('contracts:detail', pk=c.pk)
+
+
+@staff_required
+@require_POST
+def contract_link_billing(request, pk):
+    c = _contract(request, pk, perms.EDIT)
+    try:
+        bc, diff = services.link_billing_contract(c, request.POST.get('billing_contract'), request.user,
+                                                  request=request)
+    except ContractError as exc:
+        _err(request, exc)
+        return redirect('contracts:detail', pk=c.pk)
+    if diff:
+        messages.warning(request, f'Linked to billing contract #{bc.pk}. Its terms differ from what was signed '
+                                  f'({diff}); update them to match before it can be activated or billed.')
+    else:
+        messages.success(request, f'Linked to billing contract #{bc.pk}; its terms match what was signed.')
     return redirect('contracts:detail', pk=c.pk)
 
 

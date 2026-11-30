@@ -2174,7 +2174,7 @@ agreements and quote acceptance. Items 65.1–65.9 **shipped v3.17.669**.
   view count per recipient (staff previews, email scanners and bots are not counted), shown as Sent → Viewed →
   Signed / Accepted / Paid with an audit entry, a webhook and an email to the owner.
 - **65.15 Contract follow-ups** *(partial — in-app notifications for quote and invoice views shipped v3.17.815;
-  the rest planned)* — link a signed amendment to an existing billing contract; a no-sign-in invoice link for
+  linking a signed amendment to an existing billing contract shipped v3.17.817; the rest planned)* — link a signed amendment to an existing billing contract; a no-sign-in invoice link for
   leads; separate links per recipient for quotes; in-app notifications for quote and invoice views.
 
 **Sizing:** **L** — a new app with its own models, background jobs, PDFs and

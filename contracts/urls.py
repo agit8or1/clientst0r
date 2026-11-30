@@ -21,6 +21,7 @@ urlpatterns = [
     path('<int:pk>/void/', views.contract_void, name='void'),
     path('<int:pk>/delete/', views.contract_delete, name='delete'),
     path('<int:pk>/billing/', views.contract_billing, name='billing'),
+    path('<int:pk>/billing/link/', views.contract_link_billing, name='billing_link'),
     path('<int:pk>/attachments/', views.attachment_upload, name='attachment_upload'),
     path('<int:pk>/<str:how>/', views.contract_derive, name='derive'),
     path('attachments/<int:pk>/', views.attachment_download, name='attachment_download'),

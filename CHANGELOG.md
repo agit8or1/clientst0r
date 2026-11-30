@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.817] - 2026-11-30
+
+### Added
+- **Link a signed amendment to an existing billing contract (roadmap 65.15, part).** A signed contract document
+  that is not linked yet now has **Link to an existing billing contract** on its page, next to creating a new
+  draft. You pick from the same customer's draft and active billing contracts. The billing contract of the agreement
+  the amendment or renewal came from is listed first. Linking changes neither record. The billing contract counts
+  the new signature only while its terms match what was signed, so an amendment whose terms are not on the billing
+  contract yet says so, and activating or billing stays blocked until they match. Another customer's billing
+  contract, a cancelled or expired one, an unsigned document or a document that is already linked is refused.
+  Linking needs permission to edit contract drafts, and the link is recorded in the document's history.
+
 ## [3.17.816] - 2026-11-30
 
 ### Added
