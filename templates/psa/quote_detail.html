@@ -168,13 +168,20 @@
         {% endif %}
         {% if item.status == 'accepted' %}
         <div class="card mt-3" id="quote-invoice-card">
-            <div class="card-header"><strong>Invoice</strong></div>
+            <div class="card-header"><strong>Billing</strong></div>
             <div class="card-body">
                 {% if quote_invoice %}
                 <p class="small mb-0"><a href="{% url 'psa:invoice_detail' quote_invoice.pk %}">{{ quote_invoice.invoice_number }}</a> was created from this quote ({{ quote_invoice.get_status_display }}).</p>
                 {% else %}
                 <p class="small">Bill the one-off lines the customer accepted. Recurring lines are billed through a contract.</p>
                 <a class="btn btn-sm btn-outline-primary" href="{% url 'psa:quote_invoice' item.pk %}"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Create invoice…</a>
+                {% endif %}
+                <hr>
+                {% if quote_contract %}
+                <p class="small mb-0">Billing contract <a href="{% url 'psa:contract_detail' quote_contract.pk %}">{{ quote_contract.name }}</a> was created from this quote ({{ quote_contract.get_status_display }}).</p>
+                {% else %}
+                <p class="small">Bill the recurring lines through a billing contract.</p>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'psa:quote_contract' item.pk %}"><i class="fas fa-file-contract" aria-hidden="true"></i> Create billing contract…</a>
                 {% endif %}
             </div>
         </div>

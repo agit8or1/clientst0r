@@ -112,6 +112,22 @@ An accepted quote that the customer signed can be billed from its one-off lines:
   invoice lets you create a new one. To bill lines you left out, add them to the draft.
 - The quote must still match its signature; a quote changed after signing has to be signed again first.
 
+## Billing contract from an accepted quote
+
+The same Billing card on an accepted, signed quote has **Create billing contract…** (needs *Send invoices* for the
+customer). The review page lists the quote's lines:
+
+- Lines for a recurring price-book item billed monthly, quarterly or yearly can be chosen; they must share one
+  frequency, because a billing contract bills at one frequency. Their total at the accepted prices becomes the
+  contract's per-period amount. One-off lines are invoiced from the quote instead; other frequencies are shown but
+  cannot be chosen.
+- You set the contract name, start date, term and automatic renewal. The contract notes list the lines it came from.
+- The contract is created as a **draft** and linked to the quote. Activating it follows the usual e-signature rule:
+  the signed contract document stays separate and is linked to the billing contract.
+- A quote creates one billing contract; opening the page again goes to it. Cancelling that contract lets you create
+  a new one.
+- Included hours, overage rates, payment terms and SLA are not taken from the quote yet; set them on the contract.
+
 ## Prepaid-hour ledger
 
 Each contract with prepaid or rollover hours keeps a ledger of postings that cannot be edited or deleted:

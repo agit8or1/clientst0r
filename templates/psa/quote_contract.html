@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Billing contract from quote {{ quote.quote_number }}{% endblock %}
+{% block content %}
+{% page_header title=page_title icon="fas fa-file-contract" %}
+{% ph_subtitle %}
+            {{ quote.title }} · {{ quote.client_org.name }}. The billing contract is created as a draft; activating it needs the signed contract document.
+{% end_ph_subtitle %}
+        <a class="btn btn-outline-secondary" href="{% url 'psa:quote_detail' quote.pk %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to quote</a>
+{% endpage_header %}
+{% if refusal %}
+<div class="alert alert-warning" role="alert">{{ refusal }}</div>
+{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+        <table class="table table-sm mb-0">
+            <thead><tr><th scope="col"><span class="visually-hidden">Include</span></th><th scope="col">Description</th><th scope="col">Billed</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col" class="text-end">Per period</th></tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr>
+                <td>{% if r.supported %}<input type="checkbox" class="form-check-input" name="line" value="{{ r.line.pk }}" id="line-{{ r.line.pk }}" checked {% if refusal %}disabled{% endif %}>{% endif %}</td>
+                <td>{% if r.supported %}<label for="line-{{ r.line.pk }}">{{ r.line.description }}</label>{% else %}{{ r.line.description }}{% endif %}</td>
+                <td>{% if r.recurring %}{{ r.frequency_label }}{% if not r.supported %} <span class="badge bg-secondary">Not supported on a billing contract</span>{% endif %}{% else %}<span class="badge bg-secondary">One-off — invoiced from the quote</span>{% endif %}</td>
+                <td>{{ r.line.quantity }}</td>
+                <td>{{ r.line.unit_price }}</td>
+                <td class="text-end">{{ r.total }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-body-secondary">No line items.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if not refusal %}
+    <div class="row g-3 mb-3">
+        <div class="col-md-6"><label class="form-label" for="qc-name">Contract name</label>
+            <input class="form-control" id="qc-name" name="name" maxlength="200" value="{{ quote.title }}"></div>
+        <div class="col-md-3"><label class="form-label" for="qc-start">Start date</label>
+            <input class="form-control" type="date" id="qc-start" name="start_date" value="{{ today|date:'Y-m-d' }}" required></div>
+        <div class="col-md-3"><label class="form-label" for="qc-term">Term</label>
+            <select class="form-select" id="qc-term" name="term_type">{% for k, label in term_types %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-md-3"><label class="form-label" for="qc-months">Term length (months)</label>
+            <input class="form-control" type="number" min="1" max="120" id="qc-months" name="term_months"></div>
+        <div class="col-md-3 d-flex align-items-end"><div class="form-check">
+            <input class="form-check-input" type="checkbox" id="qc-renew" name="auto_renew">
+            <label class="form-check-label" for="qc-renew">Renews automatically</label></div></div>
+    </div>
+    <p class="small text-body-secondary">The chosen lines must share one billing frequency; their total becomes the contract's per-period amount at the accepted prices. Each quote creates one billing contract.</p>
+    <button type="submit" class="btn btn-primary"><i class="fas fa-file-contract" aria-hidden="true"></i> Create draft billing contract</button>
+    {% endif %}
+</form>
+{% endblock %}

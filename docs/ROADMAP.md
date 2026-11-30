@@ -130,7 +130,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
 | 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 102.6 recurring billing gaps | 15, 36, 75, 92, 101 |
-| 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 quote to contract | 65, 68, 69 |
+| 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
 | 5 | 111 — [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 111.1 passkeys; 111.3 one-action offboarding | 57, 64, 80 |
@@ -187,7 +187,7 @@ unchanged. Click a feature for its details.
 | 65 | [Contract documents and digital signing](#phase-65) | — | 🔵 In progress | 15, 64 | 65.10 reviewed legal wording |
 | 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker |
 | 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4) |
-| 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 quote to contract |
+| 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 hours, rates and SLA with 70.4 contract line items |
 | 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.4–71.8 accounting completion; 71.11 sandbox verification |
 | 72 | [Payment processing and sales tax](#phase-72) | — | 🔵 In progress | 71 | Provider verification; payment posting to accounting |
 | 92 | [Verified usage and recurring billing](#phase-92) | — | ⬜ Planned | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
@@ -1474,6 +1474,10 @@ are built on top of them.
 - **51.22 Throttling on public quote-signing and satisfaction-survey endpoints** *(shipped v3.17.737)*.
 - **51.23 Workflow rule visibility by customer scope** *(shipped v3.17.738 — rules and the flow pages follow the technician's customer scope; editing needs `psa_manage_workflow_rules`; rules for every customer are read-only to restricted technicians)* — technicians restricted to some customers
   see and edit only those customers' rules; rule editing checks the roles registry (64.8).
+- **51.24 Concurrent ticket routing on SQLite** *(planned)* — two workers routing tickets at the same moment can
+  fail with "database table is locked" instead of waiting (seen once in
+  `psa.routing.tests.ConcurrencyTests` during a heavily loaded test run on 2026-11-30; passes alone). Routing should
+  retry on a lock, and the test should not depend on machine load.
 
 </details>
 
@@ -2376,14 +2380,16 @@ request catalog (`ServiceCatalogItem`).
 <a id="phase-70"></a>
 
 ## Phase 70 — Contracts, recurring billing and quote conversion **(M · P0 · billing)** [in progress]
-<!-- phase: ws=B stage=1 view=next order=3 deps="65, 68, 69" next="70.1 quote to contract" -->
+<!-- phase: ws=B stage=1 view=next order=3 deps="65, 68, 69" next="70.1 hours, rates and SLA with 70.4 contract line items" -->
 **Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 65, 68, 69  
-**Next:** 70.1 quote to contract
+**Next:** 70.1 hours, rates and SLA with 70.4 contract line items
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **70.1 Quote to contract** *(planned · P0)* — accepting a quote can create a billing contract after a conversion
+- **70.1 Quote to contract** *(partial — an accepted, signed quote's recurring lines (one billing frequency) create
+  a linked draft billing contract once, with term, start date and renewal, shipped v3.17.822; inclusions, hours,
+  overage rates, payment terms and SLA follow contract line items in 70.4)* — accepting a quote can create a billing contract after a conversion
   review: selected package, inclusions and exclusions, recurring and one-time charges, included and block hours,
   overage rates, quantities, term, frequency, payment terms, effective dates, renewal and SLA carried across;
   idempotent (a retry or reopened quote never creates a second contract, invoice or project); the signed legal

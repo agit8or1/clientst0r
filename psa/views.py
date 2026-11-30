@@ -6851,9 +6851,11 @@ def quote_detail(request, pk):
     sig = QuoteSignature.objects.filter(quote=item).first()
     from core import workflow_links
     from .quote_invoicing import existing_invoice
+    from .quote_contracting import existing_contract
     return render(request, 'psa/quote_detail.html', {
         'item': item,
         'quote_invoice': existing_invoice(item) if item.status == 'accepted' else None,
+        'quote_contract': existing_contract(item) if item.status == 'accepted' else None,
         'client_url': workflow_links.client_url(request, item.client_org_id),
         'opportunity_links': workflow_links.opportunity_links(request, item),
         'line_items': item.line_items.all(),
@@ -12213,3 +12215,51 @@ def quote_invoice(request, pk):
     return render(request, 'psa/quote_invoice.html', {
         'quote': quote, 'rows': qi.line_rows(quote), 'refusal': qi.refusal(quote),
         'page_title': f'Create an invoice from quote {quote.quote_number}'})
+
+
+@login_required
+@require_write
+@require_psa_enabled
+@require_http_methods(['GET', 'POST'])
+def quote_contract(request, pk):
+    """Roadmap 70.1: review and create a draft billing contract from an
+    accepted, signed quote's recurring lines (psa.quote_contracting). MSP
+    staff with billing_send_invoices for the customer; one per quote."""
+    from datetime import date as _date
+    from accounts.permission_utils import has_perm_for_org
+    from .contract_terms import TERM_TYPES
+    from . import quote_contracting as qc
+    if not _is_msp_staff(request):
+        raise PermissionDenied
+    org = get_request_organization(request)
+    qs = Quote.objects.select_related('client_org', 'organization')
+    if org is not None:
+        qs = qs.filter(organization=org)
+    quote = get_object_or_404(qs, pk=pk)
+    if not has_perm_for_org(request.user, quote.client_org_id, 'billing_send_invoices'):
+        raise PermissionDenied("You don't have the 'billing_send_invoices' permission for this customer.")
+    prior = qc.existing_contract(quote)
+    if prior is not None:
+        messages.info(request, f'Billing contract "{prior.name}" was already created from this quote.')
+        return redirect('psa:contract_detail', pk=prior.pk)
+    if request.method == 'POST':
+        try:
+            start = _date.fromisoformat(request.POST.get('start_date') or '')
+        except ValueError:
+            messages.error(request, 'Enter a start date.')
+            return redirect('psa:quote_contract', pk=quote.pk)
+        try:
+            bc, created = qc.create_contract(
+                quote, request.user, request.POST.getlist('line'), start_date=start,
+                term_type=request.POST.get('term_type', ''), term_months=request.POST.get('term_months'),
+                auto_renew=request.POST.get('auto_renew') == 'on', name=request.POST.get('name', ''))
+        except qc.QuoteContractError as exc:
+            messages.error(request, str(exc))
+            return redirect('psa:quote_contract', pk=quote.pk)
+        if created:
+            messages.success(request, f'Draft billing contract "{bc.name}" created from quote {quote.quote_number}. '
+                                      'Review it; activating it needs the signed contract document.')
+        return redirect('psa:contract_detail', pk=bc.pk)
+    return render(request, 'psa/quote_contract.html', {
+        'quote': quote, 'rows': qc.line_rows(quote), 'refusal': qc.refusal(quote), 'term_types': TERM_TYPES,
+        'today': timezone.localdate(), 'page_title': f'Create a billing contract from quote {quote.quote_number}'})

@@ -2446,6 +2446,11 @@ class Contract(models.Model):
         null=True, blank=True,
         help_text='Date of the most recent recurring-invoice generation.',
     )
+    # Roadmap 70.1: the accepted quote whose recurring lines this draft was
+    # created from (psa.quote_contracting). One billing contract per quote.
+    source_quote = models.ForeignKey(
+        'Quote', on_delete=models.SET_NULL, null=True, blank=True, related_name='billing_contracts',
+        help_text='Accepted quote this contract was created from, if any.')
 
     # Phase 15 v13 (v3.17.298) — subscription lifecycle. `paused_at` /
     # `paused_until` are non-null when the contract is paused; the

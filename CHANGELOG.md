@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.822] - 2026-11-30
+
+### Added
+- **Billing contract from an accepted quote** (roadmap 70.1, first part). An accepted, signed quote has a *Create
+  billing contract…* button: the recurring price-book lines you choose (one billing frequency: monthly, quarterly or
+  yearly) become a draft billing contract at the accepted prices, with the name, start date, term and renewal you
+  set, linked to the quote (`psa.Contract.source_quote`, migration psa 0104). One contract per quote; activating it
+  still needs the signed contract document. Needs *Send invoices* for the customer; audit-logged. Included hours,
+  overage rates, payment terms and SLA come with contract line items (70.4). See docs/BILLING.md.
+
+### Changed
+- Roadmap: 51.24 records a ticket-routing lock error seen under load (planned).
+
 ## [3.17.821] - 2026-11-30
 
 ### Added

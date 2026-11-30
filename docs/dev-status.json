@@ -127,7 +127,7 @@
       "total": 14
     },
     {
-      "active": 1,
+      "active": 0,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -214,8 +214,8 @@
   },
   "overall": {
     "activity": {
-      "active": 8,
-      "inactive": 23,
+      "active": 7,
+      "inactive": 24,
       "not_started": 22
     },
     "completed": 55,
@@ -966,7 +966,7 @@
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.821",
+      "last_activity_version": "3.17.822",
       "number": "70",
       "title": "Contracts, recurring billing and quote conversion",
       "workstream": "B"
@@ -1104,7 +1104,7 @@
       "workstream": "D"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "reporting"
       ],
@@ -1447,7 +1447,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.821",
+  "reference_version": "3.17.822",
   "schema": 1,
   "source": "docs/ROADMAP.md"
 }
