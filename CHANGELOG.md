@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.811] - 2026-11-30
+
+### Added
+- **Asset purchase cost and replacement history (roadmap 73.6).** The asset form's lifespan section now
+  records the purchase cost, who it was bought from and the purchase order or invoice number. An old asset
+  can be marked **Replaced by** a newer asset of the same customer, with the date; the old asset's page links
+  forward and the new one lists what it replaces. Another customer's asset, the asset itself, or a loop
+  (an asset that already replaces this one) is refused. The API's asset fields are unchanged.
+
 ## [3.17.810] - 2026-11-30
 
 ### Added

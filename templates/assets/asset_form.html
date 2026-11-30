@@ -333,6 +333,41 @@
                 </div>
 
                 <div class="col-md-3">
+                    <label class="form-label" for="{{ form.purchase_cost.id_for_label }}">{{ form.purchase_cost.label }}</label>
+                    {{ form.purchase_cost }}
+                    <small class="form-text text-muted d-block">{{ form.purchase_cost.help_text }}</small>
+                    {% if form.purchase_cost.errors %}<div class="text-danger small">{{ form.purchase_cost.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.purchased_from.id_for_label }}">{{ form.purchased_from.label }}</label>
+                    {{ form.purchased_from }}
+                    <small class="form-text text-muted d-block">{{ form.purchased_from.help_text }}</small>
+                    {% if form.purchased_from.errors %}<div class="text-danger small">{{ form.purchased_from.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.purchase_reference.id_for_label }}">{{ form.purchase_reference.label }}</label>
+                    {{ form.purchase_reference }}
+                    <small class="form-text text-muted d-block">{{ form.purchase_reference.help_text }}</small>
+                    {% if form.purchase_reference.errors %}<div class="text-danger small">{{ form.purchase_reference.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="{{ form.replaced_by.id_for_label }}">{{ form.replaced_by.label }}</label>
+                    {{ form.replaced_by }}
+                    <small class="form-text text-muted d-block">{{ form.replaced_by.help_text }}</small>
+                    {% if form.replaced_by.errors %}<div class="text-danger small">{{ form.replaced_by.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.replaced_on.id_for_label }}">{{ form.replaced_on.label }}</label>
+                    {{ form.replaced_on }}
+                    <small class="form-text text-muted d-block">{{ form.replaced_on.help_text }}</small>
+                    {% if form.replaced_on.errors %}<div class="text-danger small">{{ form.replaced_on.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-3">
                     <label class="form-label" for="{{ form.lifespan_years.id_for_label }}">{{ form.lifespan_years.label }}</label>
                     {{ form.lifespan_years }}
                     <small class="form-text text-muted d-block">{{ form.lifespan_years.help_text }}</small>

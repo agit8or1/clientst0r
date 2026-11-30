@@ -210,6 +210,11 @@
                         <h6 class="text-muted text-uppercase small mb-2"><i class="fas fa-calendar-alt me-1"></i>Lifecycle</h6>
                         <dl class="row mb-0">
                             <dt class="col-sm-4">Purchase Date</dt><dd class="col-sm-8">{{ asset.purchase_date|default:"<span class='text-muted'>—</span>" }}</dd>
+                            {% if asset.purchase_cost is not None %}<dt class="col-sm-4">Purchase Cost</dt><dd class="col-sm-8">{{ asset.purchase_cost|floatformat:2 }}</dd>{% endif %}
+                            {% if asset.purchased_from %}<dt class="col-sm-4">Bought From</dt><dd class="col-sm-8">{{ asset.purchased_from }}</dd>{% endif %}
+                            {% if asset.purchase_reference %}<dt class="col-sm-4">PO / Invoice</dt><dd class="col-sm-8">{{ asset.purchase_reference }}</dd>{% endif %}
+                            {% if asset.replaced_by %}<dt class="col-sm-4">Replaced By</dt><dd class="col-sm-8"><a href="{% url 'assets:asset_detail' asset.replaced_by.pk %}">{{ asset.replaced_by.name }}</a>{% if asset.replaced_on %} <span class="text-muted small">on {{ asset.replaced_on|date:"Y-m-d" }}</span>{% endif %}</dd>{% endif %}
+                            {% if replaces %}<dt class="col-sm-4">Replaces</dt><dd class="col-sm-8">{% for old in replaces %}<a href="{% url 'assets:asset_detail' old.pk %}">{{ old.name }}</a>{% if old.replaced_on %} <span class="text-muted small">({{ old.replaced_on|date:"Y-m-d" }})</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
                             <dt class="col-sm-4">Lifespan</dt><dd class="col-sm-8">{% if asset.lifespan_years %}{{ asset.lifespan_years }} years{% else %}<span class="text-muted">—</span>{% endif %}</dd>
                             {% with eol=asset.get_end_of_life_date %}
                             <dt class="col-sm-4">End of Life</dt>

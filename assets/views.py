@@ -293,6 +293,7 @@ def asset_detail(request, pk):
         'device_url': device_url,
         'search_q': f'{asset.manufacturer} {asset.model}'.strip(),
         'asset': asset,
+        'replaces': list(asset.replaces.filter(organization=asset.organization).order_by('-replaced_on', 'name')[:20]),
         'custom_field_rows': display_rows(asset),
         'relationships': relationships,
         'asset_images': asset_images,

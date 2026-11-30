@@ -25,6 +25,7 @@ class AssetForm(forms.ModelForm):
                   'is_rackmount', 'rack_units',
                   'port_count',
                   'purchase_date', 'lifespan_years', 'lifespan_reminder_enabled', 'lifespan_reminder_months',
+                  'purchase_cost', 'purchased_from', 'purchase_reference', 'replaced_by', 'replaced_on',
                   'firmware_version', 'warranty_expiry', 'warranty_status',
                   'primary_contact', 'tags', 'notes',
                   'image_source', 'photo', 'artwork_model', 'artwork_face']
@@ -53,6 +54,11 @@ class AssetForm(forms.ModelForm):
             'rack_units': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '42', 'id': 'id_rack_units'}),
             'port_count': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '256', 'id': 'id_port_count', 'placeholder': 'e.g., 24, 48'}),
             'purchase_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'purchase_cost': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'}),
+            'purchased_from': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., distributor or reseller'}),
+            'purchase_reference': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'PO or invoice number'}),
+            'replaced_by': forms.Select(attrs={'class': 'form-select'}),
+            'replaced_on': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'lifespan_years': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '20', 'placeholder': 'e.g., 3, 5, 7'}),
             'lifespan_reminder_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input', 'id': 'id_lifespan_reminder_enabled'}),
             'lifespan_reminder_months': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '24', 'placeholder': 'e.g., 3, 6, 12'}),
@@ -96,6 +102,17 @@ class AssetForm(forms.ModelForm):
             from core.models import Tag
             self.fields['tags'].queryset = Tag.objects.none()
             self.fields['primary_contact'].queryset = Contact.objects.none()
+
+        # Replacement (73.6): only another asset of the same customer.
+        replacement_qs = (Asset.objects.filter(organization=self.organization)
+                          if self.organization else Asset.objects.none())
+        if self.instance and self.instance.pk:
+            replacement_qs = replacement_qs.exclude(pk=self.instance.pk)
+        self.fields['replaced_by'].queryset = replacement_qs.order_by('name')
+        self.fields['replaced_by'].required = False
+        self.fields['replaced_by'].empty_label = 'Not replaced'
+        self.fields['replaced_by'].label = 'Replaced by'
+        self.fields['purchase_cost'].label = 'Purchase cost'
 
         # Built-in plus custom asset types (v3.17.621).
         from .custom_types import FIELD_PREFIX, active_custom_fields, asset_type_choices, form_field_for
@@ -188,6 +205,22 @@ class AssetForm(forms.ModelForm):
     def clean(self):
         """Remove equipment_vendor from cleaned_data as it's just a UI helper."""
         cleaned_data = super().clean()
+        replaced_by = cleaned_data.get('replaced_by')
+        if replaced_by and self.instance and self.instance.pk:
+            # Refuse a loop: the newer asset (or anything after it) cannot be
+            # replaced by this one.
+            seen, cur = set(), replaced_by
+            while cur is not None and cur.pk not in seen:
+                if cur.pk == self.instance.pk:
+                    self.add_error('replaced_by', 'That asset is already listed as replacing this one.')
+                    break
+                seen.add(cur.pk)
+                cur = cur.replaced_by
+        if cleaned_data.get('replaced_on') and not replaced_by:
+            self.add_error('replaced_on', 'Choose the asset that replaced it, or clear the date.')
+        cost = cleaned_data.get('purchase_cost')
+        if cost is not None and cost < 0:
+            self.add_error('purchase_cost', 'Cost cannot be negative.')
         source = (cleaned_data.get('image_source')
                   or (self.instance.image_source if self.instance and self.instance.pk else '')
                   or Asset.IMAGE_NONE)

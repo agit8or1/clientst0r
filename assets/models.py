@@ -226,6 +226,25 @@ class Asset(BaseModel):
     # Physical reorder flag (can be toggled from browser extension)
     needs_reorder = models.BooleanField(default=False, help_text='Flag asset as needing physical reorder/replacement')
 
+    # Phase 73.6 — what it cost and what it replaced. Cost is optional and
+    # recorded in the install's currency; replacement is a link to the newer
+    # asset, so the older one keeps its history instead of being edited over.
+    purchase_cost = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        help_text='What the asset cost to acquire')
+    purchased_from = models.CharField(
+        max_length=200, blank=True,
+        help_text='Who it was bought from (distributor, reseller or the customer)')
+    purchase_reference = models.CharField(
+        max_length=100, blank=True,
+        help_text='Purchase order or invoice number')
+    replaced_by = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='replaces',
+        help_text='The newer asset that took over from this one')
+    replaced_on = models.DateField(
+        null=True, blank=True, help_text='When it was replaced')
+
     # Phase 13 v1 (v3.17.254) — warranty alert deduplication.
     # Stamped by the `assets_warranty_alerts` management command after
     # a digest is sent. Prevents the same alert from going out daily

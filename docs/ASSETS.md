@@ -143,6 +143,12 @@ Click an asset's name. The page holds everything recorded about the device.
 address, operating system, CPU, RAM, storage, rack mounting, port count, purchase date and lifespan (with an
 optional reminder), firmware, warranty, primary contact, tags and notes.
 
+**Purchase and replacement.** The lifespan section also records what the asset cost, who it was bought from
+and the purchase order or invoice number. When a device is swapped out, set **Replaced by** on the old asset
+to the new one (only assets of the same customer are offered) and the date it was replaced. The old asset keeps
+its history; its page links forward to the replacement and the new asset's page lists what it replaces. An
+asset can't be set to replace something that already replaces it.
+
 The **picture** is one of *No image*, *Photo* (an upload; it is re-encoded and its location data removed) or
 *Hardware artwork* (a catalog model, front or rear). With no photo or artwork, the asset shows a stock image
 for its type.

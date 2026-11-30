@@ -213,7 +213,7 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 33 | [Network Discovery & Auto Documentation](#phase-33) | — | 🟡 Partial | 32, 16 | Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile |
 | 62 | [Pluggable document editors](#phase-62) | — | 🔵 In progress | documents | 62.5 Google Docs connector; 62.6 portal editing permissions |
-| 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.2–73.6 ordering, receiving, warranty |
+| 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.2–73.5 ordering, receiving, warranty |
 | 95 | [PSA migration importers](#phase-95) | — | ⬜ Planned | 61, 94.3 | 95.1 importer guarantees |
 | 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
 | 108 | [Discovery scope approval and suggested-device staging](#phase-108) | P3 | ⬜ Planned | 32, 33 | 108.1 approved scan ranges |
@@ -2574,9 +2574,9 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 <a id="phase-73"></a>
 
 ## Phase 73 — Procurement, distributors, licensing and warranty lifecycle **(L · procurement)** [in progress]
-<!-- phase: ws=C view=later deps="4, 13, 68" next="73.2–73.6 ordering, receiving, warranty" -->
+<!-- phase: ws=C view=later deps="4, 13, 68" next="73.2–73.5 ordering, receiving, warranty" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Depends on:** 4, 13, 68  
-**Next:** 73.2–73.6 ordering, receiving, warranty
+**Next:** 73.2–73.5 ordering, receiving, warranty
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -2590,7 +2590,9 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 - **73.4 Receiving to inventory and assets** *(planned)* — stock movements, complete asset records, no
   swallowed errors.
 - **73.5 Warranty consolidation** *(planned)* — one warranty lookup path and credential store.
-- **73.6 Asset acquisition cost and replacement history** *(planned)*.
+- **73.6 Asset acquisition cost and replacement history** *(shipped v3.17.811)* — purchase cost, supplier
+  and PO/invoice number on the asset; "replaced by" link to the newer asset (same customer, no loops) with
+  the replacement date, shown in both directions on the asset page.
 - **73.7 Vendor bills** *(planned)*.
 
 **Sizing:** **L** — licensing first, then procurement wiring.
