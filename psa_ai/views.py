@@ -426,3 +426,28 @@ def ai_inbox(request):
         'suggestions': pending,
         'filter_state': filter_state,
     })
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def generate_handoff(request, ticket_number):
+    """OPTIONAL AI (52.22): word the handoff summary for the next technician.
+    Advisory text for staff only; it is not sent or applied anywhere."""
+    from .services.handoff_generator import generate_handoff_wording
+    if not _ai_on(request):
+        raise Http404('AI Assist is not enabled.')
+    ticket = _ticket_for(request, ticket_number, 'analyze')
+    url = reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}) + '#handoffBody'
+    try:
+        s = generate_handoff_wording(ticket, user=request.user, request=request)
+    except SafetyFailure as exc:
+        messages.warning(request, f'AI handoff wording skipped: {exc}')
+        return redirect(url)
+    if s.review_state == 'blocked':
+        messages.warning(request, 'The AI handoff wording was blocked by the safety filter.')
+    elif s.review_state == 'failed':
+        messages.error(request, 'The AI handoff wording failed (see audit log). Try again in a moment.')
+    else:
+        messages.success(request, 'AI handoff wording ready. Check it against the summary before you use it.')
+    return redirect(url)

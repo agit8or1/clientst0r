@@ -4,8 +4,9 @@
 already on the ticket: status, priority, assignee, age, SLA state, the last
 few actions, open checklist items and the devices the ticket is about.
 ``render_text(summary)`` turns it into compact plain text for pasting into a
-shift-change message. The dict is the input an optional AI wording can use
-later; nothing here calls an AI.
+shift-change message. Nothing here calls an AI; the OPTIONAL AI wording
+(psa_ai/services/handoff_generator.py) starts from this dict and leaves out
+every row marked ``withhold``.
 
 Technicians only: it includes internal notes, so ``build_handoff`` returns
 None for anyone who is not MSP staff. It never reads vault entries or any
@@ -52,11 +53,14 @@ def _actions(ticket, limit):
         else:
             kind = 'reply'
         rows.append({'at': c.created_at, 'kind': kind, 'by': _name(c.author, c.author_name),
-                     'text': _snippet(c.body)})
+                     'text': _snippet(c.body),
+                     # 52.22: never sent to an AI (internal notes, device output).
+                     'withhold': bool(c.is_internal) or getattr(c, 'source', '') == 'rmm'})
     for t in ticket.time_entries.select_related('user').order_by('-started_at', '-pk')[:limit]:
         mins = t.duration_minutes
         text = f'{mins} min' + (f': {_snippet(t.notes)}' if t.notes else '')
-        rows.append({'at': t.ended_at or t.started_at, 'kind': 'time entry', 'by': _name(t.user), 'text': text})
+        rows.append({'at': t.ended_at or t.started_at, 'kind': 'time entry', 'by': _name(t.user), 'text': text,
+                     'withhold': bool(t.notes)})
     rows.sort(key=lambda r: r['at'], reverse=True)
     return rows[:limit]
 

@@ -495,7 +495,7 @@ def ticket_detail(request, ticket_number):
             ai_can_compare = has_capability(request.user, ticket.organization, 'compare', ticket=ticket)
             ai_suggestions = list(
                 AISuggestion.objects
-                .filter(native_ticket=ticket)
+                .filter(native_ticket=ticket).exclude(kind='handoff')
                 .order_by('-created_at')[:10]
             )
             ai_suggestions_json = [
@@ -649,6 +649,10 @@ def ticket_detail(request, ticket_number):
         _handoff = build_handoff(ticket, request.user)
         context['handoff'] = _handoff
         context['handoff_text'] = render_text(_handoff) if _handoff else ''
+        # OPTIONAL AI (52.22): the latest AI wording, only while AI is on.
+        if _handoff and context.get('ai_enabled'):
+            from psa_ai.services.handoff_generator import latest_for
+            context['handoff_ai'] = latest_for(ticket)
     if not workspace['is_msp_staff']:
         # A customer user reaching the staff ticket page gets the portal's
         # view of the ticket: the shared conversation and their own

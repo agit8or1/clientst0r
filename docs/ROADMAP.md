@@ -131,7 +131,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 quote to contract, 70.2 quote to invoice | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
-| 5 | 52 — [Technician workspace](#phase-52) | P1 | 🔵 In progress | 52.22 OPTIONAL AI wording | 51 |
+| 5 | 52 — [Technician workspace](#phase-52) | P1 | 🔵 In progress | 52.25 e-mail digests | 51 |
 | 6 | 111 — [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 111.1 passkeys; 111.3 one-action offboarding | 57, 64, 80 |
 | 7 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 8 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | ⬜ Planned | 106.1 provider connections | 64, 74.9, 82, 92 |
@@ -153,7 +153,7 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Time-based triggers, delays and escalation logic (91.6) |
-| 52 | [Technician workspace](#phase-52) | P1 | 🔵 In progress | 51 | 52.22 OPTIONAL AI wording |
+| 52 | [Technician workspace](#phase-52) | P1 | 🔵 In progress | 51 | 52.25 e-mail digests |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
 
@@ -1481,9 +1481,9 @@ are built on top of them.
 <a id="phase-52"></a>
 
 ## Phase 52 — Technician workspace **(L · P1)** [in progress]
-<!-- phase: ws=A stage=1 view=next order=6 deps=51 next="52.22 OPTIONAL AI wording" -->
+<!-- phase: ws=A stage=1 view=next order=6 deps=51 next="52.25 e-mail digests" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Depends on:** 51  
-**Next:** 52.22 OPTIONAL AI wording
+**Next:** 52.25 e-mail digests
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -1587,7 +1587,7 @@ someone else.
 - **52.20 Drop files on the ticket composer** *(shipped v3.17.737 — several files per upload)* — through the existing upload rules
   (`psa/attachment_rules.py`), rejecting a mismatched type.
 - **52.21 Ticket reminders** *(shipped v3.17.739 — private per-ticket reminders, the top-bar bell when due, a Reminders card on My Work)* — per-ticket reminders on the scheduler, shown in My Work.
-- **52.22 Technician handoff summary** *(partial — the non-AI summary with a Copy button shipped v3.17.739; the OPTIONAL AI wording planned)* — a non-AI summary (status, last actions, open tasks,
+- **52.22 Technician handoff summary** *(shipped v3.17.739 + v3.17.809 — the non-AI summary with a Copy button (739); the OPTIONAL AI wording behind `psa_ai_enabled` and the customer's AI sharing rules, internal notes, device output and time notes withheld (809))* — a non-AI summary (status, last actions, open tasks,
   devices) for shift or technician changes; an AI wording is OPTIONAL AI behind `psa_ai_enabled`.
 - **52.23 Knowledge suggestions without AI** *(shipped v3.17.739 — matched by alert kind, ticket tags and asset type with a reason for each; documents have no asset-type or alert-kind field, so matches use tags and category names)* — articles and runbooks matched by category, alert kind
   or asset type.

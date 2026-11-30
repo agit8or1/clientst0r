@@ -9,6 +9,7 @@ urlpatterns = [
     path('generate-reply/<str:ticket_number>/', views.generate_reply, name='generate_reply'),
     path('generate-actions/<str:ticket_number>/', views.generate_actions, name='generate_actions'),
     path('triage/<str:ticket_number>/', views.generate_triage, name='generate_triage'),
+    path('handoff/<str:ticket_number>/', views.generate_handoff, name='generate_handoff'),
     path('suggestion/<int:pk>/', views.suggestion_detail, name='suggestion_detail'),
     path('suggestion/<int:pk>/reject/', views.suggestion_reject, name='suggestion_reject'),
     path('suggestion/<int:pk>/triage-feedback/', views.triage_feedback, name='triage_feedback'),

@@ -18,6 +18,7 @@ KIND_CHOICES = [
     ('reply', 'Reply'),
     ('action', 'Action'),
     ('triage', 'Triage Guidance'),
+    ('handoff', 'Handoff wording'),
 ]
 REVIEW_STATES = [
     ('draft', 'Drafted by AI — awaiting tech review'),

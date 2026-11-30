@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.809] - 2026-11-30
+
+### Added
+- **AI wording for the handoff summary** (roadmap 52.22, OPTIONAL AI). On a ticket's Handoff summary, **Word it with
+  AI** turns the summary into a short note for the next technician. It appears only while PSA AI Assist is on
+  (`psa_ai_enabled`), only for technicians, and goes through the same guardrails as the other ticket AI features:
+  the customer's AI policy, model and budget, the rate and token limits, and the output filter.
+  - **What is sent:** the ticket's status, priority, age, SLA, public replies and updates, open tasks and, where the
+    customer's sharing rules allow it, device names and hostnames.
+  - **What is never sent:** internal notes, device output and time-entry notes; the AI only sees that they exist.
+  - **Where it goes:** each wording is kept with the ticket and recorded in the audit log. Nothing is sent to the
+    customer.
+  - The AI settings guide lists what this feature sends.
+
 ## [3.17.808] - 2026-11-30
 
 ### Added

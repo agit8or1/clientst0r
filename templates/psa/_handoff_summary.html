@@ -9,6 +9,24 @@
         <button type="button" class="btn btn-sm btn-primary" data-handoff-copy>Copy</button>
         <span class="small text-muted ms-2" data-handoff-status role="status"></span>
         <div class="small text-muted mt-2">Includes internal notes. Technicians only; do not paste into customer messages.</div>
+        {% if ai_enabled %}{# OPTIONAL AI — only while psa_ai_enabled is on #}
+        <hr>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <strong class="small"><i class="fas fa-wand-magic-sparkles"></i> AI wording</strong>
+            <form method="post" action="{% url 'psa_ai:generate_handoff' ticket.ticket_number %}">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-primary">{% if handoff_ai %}Word it again{% else %}Word it with AI{% endif %}</button></form>
+        </div>
+        {% if handoff_ai %}
+            {% if handoff_ai.review_state == 'draft' %}
+            <pre class="small mb-1" style="white-space:pre-wrap;">{{ handoff_ai.suggested_body }}</pre>
+            {% else %}
+            <p class="small text-muted mb-1">The last attempt {% if handoff_ai.review_state == 'blocked' %}was blocked by the safety filter{% else %}failed{% endif %}.</p>
+            {% endif %}
+            <div class="small text-muted">{{ handoff_ai.created_at|date:"Y-m-d H:i" }}{% if handoff_ai.requested_by %} · {{ handoff_ai.requested_by.get_username }}{% endif %}. Internal notes, device output and time notes are not sent to the AI; the customer's AI sharing rules apply. Check it against the summary above.</div>
+        {% else %}
+            <p class="small text-muted mb-0">Optional: a short AI-written note for the next technician, from the summary above without internal notes, device output or time notes.</p>
+        {% endif %}
+        {% endif %}
     </div>
 </div>
 {% endif %}
