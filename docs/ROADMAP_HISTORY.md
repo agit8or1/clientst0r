@@ -1927,6 +1927,27 @@ Depends on Phases 68, 69 and 75 (profitability).
 
 **Sizing:** **L** — deterministic calculations and detection first, then recommendations, then the optional AI narrative.
 
+<a id="phase-78"></a>
+
+### Phase 78 — Customer health score
+
+Shipped v3.17.695 to v3.17.814 (78.2 contract hours utilization completed the phase).
+
+- **78.1 Health dimensions** *(shipped v3.17.695)* — technical, security, backup, service delivery, commercial and
+  satisfaction. Satisfaction reuses the client pulse checks from Phase 66.
+- **78.2 Signals** *(shipped v3.17.695; contract hours utilization v3.17.814)* — RMM devices, security alerts and
+  incidents, backup jobs, alerts and restore tests, SLA, ticket volume, reopen rate, overdue invoices, renewals,
+  payment failures, profitability, pulse checks, and hours used against block-of-hours and retainer allowances.
+- **78.3 Configurable weights** *(shipped v3.17.695)* — per-signal weights and status thresholds.
+- **78.4 Explanations** *(shipped v3.17.695)* — each change is explained with the contributing records.
+- **78.5 Unknown is not healthy** *(shipped v3.17.695)* — unknown or stale data is shown as unknown, never as healthy.
+
+- **78.6 Customer portal display** *(shipped v3.17.813)* — off by default (Settings → Portal → Health summary);
+  technical, security, backup and service delivery only, recomputed without billing or profitability signals,
+  no signal names or records, stale snapshots marked.
+
+**Sizing:** **M** — scoring model and explanations first, then dashboard and portal display.
+
 <a id="phase-81"></a>
 
 ### Phase 81 — API access control and network restrictions

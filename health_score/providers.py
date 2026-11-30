@@ -399,6 +399,51 @@ def payment_failures(ctx: Context):
                   else 'No failed payments on unpaid invoices.')
 
 
+UTIL_OVER = 1.0          # used more than the allowance
+UTIL_PACE = 1.25         # on course to use 125% of it by the end date
+UTIL_LOW = 0.25          # used under a quarter of what the elapsed time would suggest
+UTIL_LOW_AFTER = 0.5     # ... once half the term has passed
+
+
+@signal('commercial', 'utilization', 'Contract hours utilization', weight=1, requires='billing',
+        description='Hours used on active block-of-hours and retainer contracts against their allowance: '
+                    'over the allowance, on course to run out before the end date, or barely used late '
+                    'in the term.')
+def utilization(ctx: Context):
+    from psa.models import Contract
+    src = 'Contracts'
+    contracts = [c for c in Contract.objects.filter(Q(organization=ctx.client) | Q(client_org=ctx.client),
+                                                    status='active').order_by('name')
+                 if c.effective_total_minutes() > 0]
+    if not contracts:
+        return unknown('No active contract with an hours allowance exists for this client.', src)
+    today = ctx.today
+    penalty, flagged = 0.0, []
+    for c in contracts:
+        allowance = c.effective_total_minutes()
+        used = c.hours_used_minutes or 0
+        share = used / allowance
+        elapsed = None
+        if c.end_date and c.start_date and c.end_date > c.start_date:
+            elapsed = min(1.0, max(0.0, (today - c.start_date).days / (c.end_date - c.start_date).days))
+        pct = f'{used / 60:.1f} of {allowance / 60:.1f} h'
+        if share > UTIL_OVER:
+            penalty += 40
+            flagged.append((c, f'{c.name}: {pct} used, over the allowance'))
+        elif elapsed and share / elapsed > UTIL_PACE:
+            penalty += 20
+            flagged.append((c, f'{c.name}: {pct} used with {elapsed:.0%} of the term gone'))
+        elif elapsed is not None and elapsed >= UTIL_LOW_AFTER and share < UTIL_LOW * elapsed:
+            penalty += 15
+            flagged.append((c, f'{c.name}: only {pct} used with {elapsed:.0%} of the term gone'))
+    value = max(0.0, 100.0 - penalty)
+    return result(value, ctx.grade(value), _latest(*[c.updated_at for c in contracts]), src,
+                  [ref(c, label, _url('psa:contract_detail', c.pk)) for c, label in flagged][:MAX_LIST],
+                  (f'{len(flagged)} of {len(contracts)} contract(s) with an hours allowance are over, '
+                   f'running ahead or barely used.' if flagged
+                   else f'{len(contracts)} contract(s) with an hours allowance are on track.'))
+
+
 PROFIT_WINDOW_DAYS = 90
 
 

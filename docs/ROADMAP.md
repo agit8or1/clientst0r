@@ -22,8 +22,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **110** in total |
-| ✅ Complete | 56 (of which 2 marked for verification) |
-| 🔵 In progress | 27 |
+| ✅ Complete | 57 (of which 2 marked for verification) |
+| 🔵 In progress | 26 |
 | 🟡 Partial | 4 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -335,20 +335,20 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 75 | [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) | P3\* | 🔵 In progress | 68–74 | 75.2 customer commercial portal; 75.5 permissions |
-| 78 | [Customer health score](#phase-78) | P3\* | 🔵 In progress | 66, 74, 75 | 78.2 utilization signal |
 | 83 | [NOC/SOC wallboards and secure display pairing](#phase-83) | P3\* | 🔵 In progress | 82 | 83.1 presentation mode |
 | 89 | [Security posture scorecards and customer service reviews](#phase-89) | P3\* | ⬜ Planned | 78, 82, 84 | 89.1 posture scorecard |
 | 90 | [AI Operations Analyst](#phase-90) | P3\* | ⬜ Planned | 85, 56 | 90.1 alert analysis |
 | 110 | [Service-delivery reporting and one set of definitions](#phase-110) | P3 | ⬜ Planned | 3, 75, 102 | 110.1 one calculation layer |
 
 <details markdown="1">
-<summary>3 completed phases</summary>
+<summary>4 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
 | 3 | [Financial reporting + BI](#phase-3) | ✅ Complete | — | — |
 | 19 | [Advanced Reporting & Analytics](#phase-19) | ✅ Complete | v3.17.326 | — |
 | 26 | [Custom Report Writer + Saved Queries](#phase-26) | ✅ Complete | — | JSON and Excel export deferred; auto-chart status to confirm |
+| 78 | [Customer health score](#phase-78) | ✅ Complete | v3.17.814 | — |
 
 </details>
 
@@ -448,7 +448,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 64 [Roles, permission groups and access settings](#phase-64) (P0\*), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
 - **G. Customer Portal & Communications:** 77 [Customer command center portal](#phase-77) (P3\*), 99 [Phone system integration and call-to-ticket](#phase-99) (P2), 100 [Optional simple PBX appliance](#phase-100) (P4)
-- **H. Reporting, Analytics & Optional AI:** 75 [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) (P3\*), 78 [Customer health score](#phase-78) (P3\*), 83 [NOC/SOC wallboards and secure display pairing](#phase-83) (P3\*), 89 [Security posture scorecards and customer service reviews](#phase-89) (P3\*), 90 [AI Operations Analyst](#phase-90) (P3\*), 110 [Service-delivery reporting and one set of definitions](#phase-110) (P3)
+- **H. Reporting, Analytics & Optional AI:** 75 [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) (P3\*), 83 [NOC/SOC wallboards and secure display pairing](#phase-83) (P3\*), 89 [Security posture scorecards and customer service reviews](#phase-89) (P3\*), 90 [AI Operations Analyst](#phase-90) (P3\*), 110 [Service-delivery reporting and one set of definitions](#phase-110) (P3)
 - **I. Deployment, Updates & Reliability:** 59 [Verified installs and upgrades](#phase-59) (—), 67 [Interface, navigation and dashboard redesign](#phase-67) (—), 96 [First-install setup wizard and interactive onboarding](#phase-96) (P0)
 
 <!-- /generated:later -->
@@ -463,7 +463,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 | 2 | Backup management: St0r/UrBackup, Comet, one overview, alerts, reports, billing | P1 | [74](#phase-74) |
 | 3 | Device management: MDM, compliance, Linux/macOS visibility, one device record | P2 | [106](#phase-106) |
 | 4 | Sales and documentation: CRM discovery, estimator, quotes, documentation, discovery staging | P3 | [97](#phase-97), [98](#phase-98), [103](#phase-103), [104](#phase-104), [107](#phase-107), [108](#phase-108) |
-| 5 | Reporting and customer portal | P3 | [75](#phase-75), [77](#phase-77), [78](#phase-78), [89](#phase-89), [110](#phase-110) |
+| 5 | Reporting and customer portal | P3 | [75](#phase-75), [77](#phase-77), [89](#phase-89), [110](#phase-110) |
 | 6 | Advanced integrations and optional AI | P3 | [83](#phase-83), [84](#phase-84), [85](#phase-85), [86](#phase-86), [87](#phase-87), [88](#phase-88), [90](#phase-90), [99](#phase-99), [105](#phase-105), [109](#phase-109) |
 | 7 | Polish, regression coverage, documentation, completion checklist | — | [59](#phase-59), [67](#phase-67), [112](#phase-112), [113](#phase-113) |
 | 8 | Rem0te functional expansion (separate backlog) | after Stage 7 | [Rem0te backlog](plans/platform-program/REM0TE_FEATURE_EXPANSION_ROADMAP.md) |
@@ -2627,30 +2627,11 @@ Depends on Phases 72, 73 and 74.
 
 <a id="phase-78"></a>
 
-## Phase 78 — Customer health score **(M)** [in progress]
-<!-- phase: ws=H stage=5 view=later deps="66, 74, 75" next="78.2 utilization signal" -->
-**Status:** 🔵 In progress · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 66, 74, 75  
-**Next:** 78.2 utilization signal
+## Phase 78 — Customer health score **(M)** [shipped — v3.17.814]
+<!-- phase: ws=H deps="66, 74, 75" -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 66, 74, 75
 
-<details markdown="1">
-<summary>Details, completed work and acceptance criteria</summary>
-
-- **78.1 Health dimensions** *(shipped v3.17.695)* — technical, security, backup, service delivery, commercial and
-  satisfaction. Satisfaction reuses the client pulse checks from Phase 66.
-- **78.2 Signals** *(partial — RMM devices, security alerts and incidents, backup jobs, alerts and restore
-  tests, SLA, ticket volume, reopen rate, overdue invoices, renewals, payment failures, profitability and
-  pulse checks shipped v3.17.695; utilization planned)*.
-- **78.3 Configurable weights** *(shipped v3.17.695)* — per-signal weights and status thresholds.
-- **78.4 Explanations** *(shipped v3.17.695)* — each change is explained with the contributing records.
-- **78.5 Unknown is not healthy** *(shipped v3.17.695)* — unknown or stale data is shown as unknown, never as healthy.
-
-- **78.6 Customer portal display** *(shipped v3.17.813)* — off by default (Settings → Portal → Health summary);
-  technical, security, backup and service delivery only, recomputed without billing or profitability signals,
-  no signal names or records, stale snapshots marked.
-
-**Sizing:** **M** — scoring model and explanations first, then dashboard and portal display.
-
-</details>
+Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 78](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-78).
 
 ---
 

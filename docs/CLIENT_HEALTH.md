@@ -73,9 +73,10 @@ Each needs at least three tickets in its window; fewer is Unknown.
 | Overdue invoices | 2 | 100 minus 10 for each unpaid invoice up to 30 days late, 25 for 31 to 60 days and 40 for more. |
 | Contract renewals | 1 | 100 minus 40 for each active contract that ends within 60 days, is not set to renew automatically and has no renewal draft. |
 | Failed payments (90 days) | 1 | 100 minus 25 for each failed card or bank attempt in 90 days on an invoice that is still unpaid. Unknown if no online payment was ever attempted. |
+| Contract hours utilization | 1 | Active block-of-hours and retainer contracts with an hours allowance. 100 minus 40 for each contract over its allowance, 20 for one on course to use more than 125% of it by its end date, and 15 for one that has used less than a quarter of what the time gone would suggest once half its term has passed. Contracts with no end date are checked for overage only. Unknown when no active contract has an allowance. |
 | Profitability margin (90 days) | 2 | The client's margin over 90 days, where a 40% margin is full marks. Unknown when there is no revenue or any cost is unknown. |
 
-Overdue invoices, contract renewals and failed payments are billing signals; profitability needs its own
+Overdue invoices, contract renewals, failed payments and contract hours utilization are billing signals; profitability needs its own
 permission (see [Who sees what](#who-sees-what)).
 
 ### Satisfaction (10)
@@ -182,7 +183,7 @@ permission is checked at that client; for the default it is checked install-wide
 ## Who sees what
 
 - Only MSP staff open these pages, and only for clients they can reach.
-- The billing signals (overdue invoices, contract renewals, failed payments) are shown only to people who can
+- The billing signals (overdue invoices, contract renewals, failed payments, contract hours utilization) are shown only to people who can
   view invoices or financial reports for that client. The profitability signal needs the MSP-wide *view
   profitability* permission.
 - Hidden signals are left out and the dimension, overall score and coverage are recalculated from what you can

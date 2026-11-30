@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.814] - 2026-11-30
+
+### Added
+- **Contract hours utilization in customer health (roadmap 78.2).** A new Commercial signal, **Contract hours
+  utilization** (weight 1), looks at active block-of-hours and retainer contracts that have an hours allowance.
+  It takes 40 off for each contract over its allowance, 20 for one on course to use more than 125% of it by the
+  end date, and 15 for one that has used under a quarter of what the time gone would suggest once half the term
+  has passed. Contracts with no end date are checked for overage only. Each flagged contract is listed with its
+  hours. Like the other billing signals, it is shown only to people who can see that client's invoices or
+  financial reports, and never in the customer portal. The weight can be changed in Customer Health settings.
+  This completes Phase 78 (customer health score).
+
 ## [3.17.813] - 2026-11-30
 
 ### Added

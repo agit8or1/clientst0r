@@ -346,6 +346,51 @@ class CommercialTests(_Base):
     def test_no_active_contract_unknown(self):
         self.assertEqual(providers.contract_renewals(self.ctx(self.a))['status'], 'unknown')
 
+    def _util(self, used_hours, total=Decimal('100'), start_ago=300, end_in=65, **kw):
+        today = timezone.localdate(NOW)
+        return Contract.objects.create(
+            organization=self.a, client_org=self.a, name='Block', status='active', total_hours=total,
+            hours_used_minutes=int(used_hours * 60), start_date=today - timedelta(days=start_ago),
+            end_date=(today + timedelta(days=end_in)) if end_in is not None else None, **kw)
+
+    def test_utilization_without_allowance_unknown(self):
+        self._util(10, total=Decimal('0'))
+        self.assertEqual(providers.utilization(self.ctx(self.a))['status'], 'unknown')
+
+    def test_utilization_on_track(self):
+        self._util(70)          # ~82% of the term gone, 70% used
+        r = providers.utilization(self.ctx(self.a))
+        self.assertEqual(r['value'], 100.0)
+        self.assertEqual(r['refs'], [])
+
+    def test_utilization_over_allowance(self):
+        c = self._util(120)
+        r = providers.utilization(self.ctx(self.a))
+        self.assertEqual(r['value'], 60.0)
+        self.assertEqual(r['refs'][0]['pk'], c.pk)
+        self.assertIn('over the allowance', r['refs'][0]['label'])
+
+    def test_utilization_running_ahead(self):
+        self._util(60, start_ago=100, end_in=265)     # 60% used, ~27% of the term gone
+        r = providers.utilization(self.ctx(self.a))
+        self.assertEqual(r['value'], 80.0)
+        self.assertIn('of the term gone', r['refs'][0]['label'])
+
+    def test_utilization_barely_used(self):
+        self._util(5)
+        r = providers.utilization(self.ctx(self.a))
+        self.assertEqual(r['value'], 85.0)
+        self.assertIn('only', r['refs'][0]['label'])
+
+    def test_utilization_open_ended_only_checks_overage(self):
+        self._util(5, end_in=None)
+        self.assertEqual(providers.utilization(self.ctx(self.a))['value'], 100.0)
+
+    def test_utilization_needs_billing_permission(self):
+        from health_score.registry import all_signals
+        sig = next(s for s in all_signals() if s.key == 'utilization')
+        self.assertEqual((sig.dimension, sig.requires), ('commercial', 'billing'))
+
     def _row(self, **kw):
         base = dict(client_id=self.a.pk, client_name='Alpha Co', revenue=1000.0, cost=700.0, margin=300.0,
                     margin_pct=30.0, hours=10.0, unknown_cost_hours=0.0, unknown_cost_entries=0, is_complete=True)
