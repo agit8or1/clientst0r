@@ -185,7 +185,7 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 65 | [Contract documents and digital signing](#phase-65) | — | 🔵 In progress | 15, 64 | 65.10 reviewed legal wording |
 | 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.4 distributor price |
-| 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4); 69.4 |
+| 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4) |
 | 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 quote to contract, 70.2 quote to invoice |
 | 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.4–71.8 accounting completion; 71.11 sandbox verification |
 | 72 | [Payment processing and sales tax](#phase-72) | — | 🔵 In progress | 71 | Provider verification; payment posting to accounting |
@@ -2459,9 +2459,9 @@ request catalog (`ServiceCatalogItem`).
 <a id="phase-69"></a>
 
 ## Phase 69 — Labor rate cards and cost rates **(M · billing)** [in progress]
-<!-- phase: ws=B view=later deps="2, 68" next="69.1–69.3 rates used by invoicing (with 101.4); 69.4" note="Prerequisite of 101" -->
+<!-- phase: ws=B view=later deps="2, 68" next="69.1–69.3 rates used by invoicing (with 101.4)" note="Prerequisite of 101" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 2, 68  
-**Next:** 69.1–69.3 rates used by invoicing (with 101.4); 69.4  
+**Next:** 69.1–69.3 rates used by invoicing (with 101.4)  
 **Note:** Prerequisite of 101
 
 <details markdown="1">
@@ -2473,7 +2473,7 @@ request catalog (`ServiceCatalogItem`).
   each entry so history does not drift.
 - **69.3 Remove placeholder rates** *(shipped v3.17.692 + v3.17.808 — profitability and reports v3.17.692; v3.17.808: the $60 loaded-rate fallback removed from resourcing, an unset rate shows as not set)* — replace the 60% cost assumption and the fixed fallback
   rates in profitability and reports with real rate lookups.
-- **69.4 Effective-dated billable targets** *(planned)*.
+- **69.4 Effective-dated billable targets** *(shipped v3.17.810 — each change has an effective date and a history; utilization and capacity reports use the target in effect on each day)*.
 
 **Sizing:** **M** — rate models, time-entry snapshot, then report changes.
 

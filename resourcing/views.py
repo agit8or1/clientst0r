@@ -629,6 +629,9 @@ def my_billable_target(request):
     else:
         target = request.user
     bt = BillableTarget.objects.filter(user=target).first()
+    from .models import BillableTargetChange
+    history = list(BillableTargetChange.objects.filter(user=target).select_related('changed_by')
+                   .order_by('-effective_from', '-created_at')[:20])
     # v3.17.169 — billable targets are now manager/admin-only. Even the target
     # user themselves cannot self-edit; this avoids mixed signals about whether
     # a tech is meeting their own self-set target.
@@ -636,6 +639,7 @@ def my_billable_target(request):
     return render(request, 'resourcing/billable_target_form.html', {
         'target': target,
         'billable_target': bt,
+        'target_history': history,
         'can_edit': can_edit,
         'view_only': True,
     })
@@ -653,8 +657,11 @@ def billable_target_edit(request, user_id):
     if request.method == 'POST':
         form = BillableTargetForm(request.POST, instance=bt)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Billable target updated.')
+            from .models import record_billable_target
+            cd = form.cleaned_data
+            record_billable_target(target, cd['target_hours_per_week'], effective_from=cd['effective_from'],
+                                   is_active=cd['is_active'], notes=cd.get('notes') or '', by=request.user)
+            messages.success(request, f'Billable target updated from {cd["effective_from"]:%Y-%m-%d}.')
             if request.user.id == target.id:
                 return redirect('resourcing:my_billable_target')
             return redirect(reverse('resourcing:my_billable_target') + f'?user={target.id}')
@@ -713,8 +720,13 @@ def capacity_report(request):
     total_actual = Decimal('0')
     for tech in techs:
         # Target hours = BillableTarget.target_hours_per_week × weeks
+        # 69.4: the target in effect on each day of the window.
         bt = getattr(tech, 'resourcing_billable_target', None)
-        target_hours = (bt.target_hours_per_week if bt and bt.is_active else Decimal('32')) * Decimal(weeks)
+        from .models import billable_targets_by_day
+        _days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+        _by_day = billable_targets_by_day(tech, _days)
+        target_hours = sum(((v if v is not None else Decimal('32')) for v in _by_day.values()),
+                           Decimal('0')) / Decimal('7')
 
         # Scheduled hours = sum of WorkingHours over working days in period
         whs = WorkingHours.objects.filter(user=tech, is_active=True)

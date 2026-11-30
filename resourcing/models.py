@@ -285,6 +285,83 @@ class BillableTarget(models.Model):
         return f'{self.user.username}: {self.target_hours_per_week}h/wk'
 
 
+class BillableTargetChange(models.Model):
+    """Roadmap 69.4: the dated history of a technician's billable target.
+    Reports over a past window use the target that applied on each day, so
+    changing a target today no longer rewrites last quarter's utilization.
+    `target_hours_per_week` None = no active target from that day.
+    BillableTarget stays the current value (latest change effective today)."""
+    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name='resourcing_billable_target_changes')
+    effective_from = models.DateField()
+    target_hours_per_week = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    notes = models.CharField(max_length=200, blank=True)
+    changed_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                   blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'resourcing_billable_target_changes'
+        ordering = ['effective_from', 'created_at', 'pk']
+        indexes = [models.Index(fields=['user', 'effective_from'])]
+
+    def __str__(self):
+        return f'{self.user_id}: {self.target_hours_per_week}h/wk from {self.effective_from}'
+
+
+def billable_targets_by_day(user, days):
+    """{day: weekly target hours (Decimal) or None} for each of `days`.
+
+    The change in effect on a day is the latest one with effective_from on
+    or before it. Days before the first recorded change use the earliest
+    change (what reports did before history existed); without any history
+    the current BillableTarget applies to every day."""
+    from decimal import Decimal
+    changes = list(BillableTargetChange.objects.filter(user=user))
+    if not changes:
+        bt = BillableTarget.objects.filter(user=user, is_active=True).first()
+        value = Decimal(str(bt.target_hours_per_week)) if bt and bt.target_hours_per_week else None
+        return {d: value for d in days}
+    out = {}
+    for d in days:
+        current = changes[0]
+        for c in changes:
+            if c.effective_from <= d:
+                current = c
+            else:
+                break
+        out[d] = current.target_hours_per_week or None
+    return out
+
+
+def record_billable_target(user, hours, *, effective_from, is_active=True, notes='', by=None):
+    """Record a target change and refresh the current BillableTarget to the
+    change in effect today. Returns the change."""
+    from django.db import transaction
+    from django.utils import timezone
+    with transaction.atomic():
+        if not BillableTargetChange.objects.filter(user=user).exists():
+            # Keep what applied before history existed.
+            old = BillableTarget.objects.filter(user=user).first()
+            if old is not None and effective_from > old.created_at.date():
+                BillableTargetChange.objects.create(
+                    user=user, effective_from=old.created_at.date(), notes=old.notes,
+                    target_hours_per_week=old.target_hours_per_week if old.is_active else None)
+        change = BillableTargetChange.objects.create(
+            user=user, effective_from=effective_from, notes=notes[:200], changed_by=by,
+            target_hours_per_week=hours if is_active else None)
+        today_value = billable_targets_by_day(user, [timezone.localdate()])[timezone.localdate()]
+        bt, _ = BillableTarget.objects.get_or_create(user=user)
+        latest = BillableTargetChange.objects.filter(user=user, effective_from__lte=timezone.localdate()).last()
+        bt.is_active = today_value is not None
+        if today_value is not None:
+            bt.target_hours_per_week = today_value
+        if latest is not None:
+            bt.notes = latest.notes
+        bt.save()
+    return change
+
+
 class TechCostRate(models.Model):
     """
     Loaded cost rate per tech ($/hr) used by Phase 3 profitability

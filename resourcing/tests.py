@@ -666,3 +666,74 @@ class LocalDayTests(TestCase):
             resp = self.client.get(reverse('resourcing:my_leave'))
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.context['upcoming']), 1)
+
+
+class EffectiveDatedBillableTargetTests(TestCase):
+    """69.4: a target change applies from its date; earlier days keep the old target."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.tech = User.objects.create_user('dated-bt', 'd@x.com', 'pw')
+        self.admin = User.objects.create_user('dated-admin', 'da@x.com', 'pw', is_staff=True, is_superuser=True)
+
+    def test_history_splits_a_window(self):
+        from decimal import Decimal
+        from reports.queries import available_hours
+        from resourcing.models import BillableTarget, record_billable_target
+        today = timezone.localdate()
+        record_billable_target(self.tech, Decimal('35'), effective_from=today - timedelta(days=28))
+        record_billable_target(self.tech, Decimal('21'), effective_from=today - timedelta(days=13), by=self.admin)
+        # 14 days at 35/wk + 14 days at 21/wk.
+        hours, basis = available_hours(self.tech, today - timedelta(days=27), today)
+        self.assertEqual(basis, 'billable_target')
+        self.assertEqual(hours, Decimal('70') + Decimal('42'))
+        self.assertEqual(BillableTarget.objects.get(user=self.tech).target_hours_per_week, Decimal('21'))
+
+    def test_turning_a_target_off_only_affects_later_days(self):
+        from decimal import Decimal
+        from reports.queries import available_hours
+        from resourcing.models import BillableTarget, record_billable_target
+        today = timezone.localdate()
+        record_billable_target(self.tech, Decimal('28'), effective_from=today - timedelta(days=13))
+        record_billable_target(self.tech, Decimal('28'), effective_from=today - timedelta(days=6), is_active=False)
+        hours, _ = available_hours(self.tech, today - timedelta(days=13), today)
+        self.assertEqual(hours, Decimal('28'))
+        self.assertFalse(BillableTarget.objects.get(user=self.tech).is_active)
+
+    def test_existing_target_is_kept_for_earlier_days(self):
+        from decimal import Decimal
+        from resourcing.models import BillableTarget, BillableTargetChange, billable_targets_by_day, \
+            record_billable_target
+        today = timezone.localdate()
+        bt = BillableTarget.objects.create(user=self.tech, target_hours_per_week=30)
+        BillableTarget.objects.filter(pk=bt.pk).update(created_at=timezone.now() - timedelta(days=60))
+        # No history yet: the current target applies to every day.
+        self.assertEqual(billable_targets_by_day(self.tech, [today - timedelta(days=40)]),
+                         {today - timedelta(days=40): Decimal('30')})
+        record_billable_target(self.tech, Decimal('20'), effective_from=today)
+        self.assertEqual(BillableTargetChange.objects.filter(user=self.tech).count(), 2)
+        days = billable_targets_by_day(self.tech, [today - timedelta(days=1), today])
+        self.assertEqual(days[today - timedelta(days=1)], Decimal('30'))
+        self.assertEqual(days[today], Decimal('20'))
+
+    def test_edit_form_records_the_date_and_refuses_the_future(self):
+        from psa.tests._base import TEST_MIDDLEWARE
+        with self.settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False):
+            self._edit_form_checks()
+
+    def _edit_form_checks(self):
+        from resourcing.models import BillableTargetChange
+        self.client.force_login(self.admin)
+        s = self.client.session; s['2fa_prompted'] = True; s.save()
+        url = reverse('resourcing:billable_target_edit', args=[self.tech.id])
+        future = (timezone.localdate() + timedelta(days=3)).isoformat()
+        r = self.client.post(url, {'target_hours_per_week': '30', 'is_active': 'on', 'effective_from': future})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(BillableTargetChange.objects.exists())
+        past = (timezone.localdate() - timedelta(days=10)).isoformat()
+        r = self.client.post(url, {'target_hours_per_week': '30', 'is_active': 'on', 'effective_from': past},
+                             follow=True)
+        self.assertContains(r, 'History')
+        c = BillableTargetChange.objects.get(user=self.tech)
+        self.assertEqual(c.effective_from.isoformat(), past)
+        self.assertEqual(c.changed_by, self.admin)

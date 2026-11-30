@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.810] - 2026-11-30
+
+### Added
+- **Effective-dated billable targets** (roadmap 69.4). A billable target change now has an *Effective from* date
+  (today or earlier), and the target page lists the history with who made each change. Technician utilization
+  and the capacity report use the target that applied on each day of the period, so changing a target no longer
+  rewrites last month's numbers. Until a technician's target is first changed, the current target applies to
+  every day, as before.
+
 ## [3.17.809] - 2026-11-30
 
 ### Added

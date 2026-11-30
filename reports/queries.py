@@ -470,10 +470,11 @@ def available_hours(user, start_date, end_date):
                       if by_weekday.get(d.weekday()) and not _skip(d))
         return Decimal(minutes) / Decimal('60'), 'working_hours'
 
-    bt = BillableTarget.objects.filter(user=user, is_active=True).first()
-    if bt and bt.target_hours_per_week:
-        weeks = Decimal(len(days)) / Decimal('7')
-        return Decimal(str(bt.target_hours_per_week)) * weeks, 'billable_target'
+    # 69.4: the weekly target in effect on each day, pro-rated per day.
+    from resourcing.models import billable_targets_by_day
+    by_day = billable_targets_by_day(user, days)
+    if any(v for v in by_day.values()):
+        return sum((v for v in by_day.values() if v), Decimal('0')) / Decimal('7'), 'billable_target'
     return None, None
 
 

@@ -199,6 +199,10 @@ expected to log, whether the target is active, and any note. With no target set,
 week. Only MSP technicians with the cost-rate permission can set or change a target, including their own;
 everyone else sees it read-only.
 
+A change takes an **Effective from** date (today or earlier). Utilization and capacity reports use the target that
+applied on each day of the period, so changing a target does not rewrite earlier periods. The page lists the
+history: each target, the date it applied from, and who set it.
+
 ## Scheduling: All Tasks, My Tasks and Calendar
 
 **Service Desk → Scheduling** holds recurring and one-off jobs for the customer selected in the client

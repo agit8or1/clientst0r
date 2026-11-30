@@ -160,6 +160,23 @@ class LeaveRequestForm(forms.ModelForm):
 
 
 class BillableTargetForm(forms.ModelForm):
+    effective_from = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={**_BS_CTRL, 'type': 'date'}),
+        help_text='Reports for days from this date use the new target; earlier days keep the old one.')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from django.utils import timezone
+        self.fields['effective_from'].initial = timezone.localdate()
+
+    def clean_effective_from(self):
+        from django.utils import timezone
+        d = self.cleaned_data.get('effective_from') or timezone.localdate()
+        if d > timezone.localdate():
+            raise forms.ValidationError('Pick today or an earlier date.')
+        return d
+
     class Meta:
         model = BillableTarget
         fields = ['target_hours_per_week', 'is_active', 'notes']
