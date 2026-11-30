@@ -1747,6 +1747,13 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   window and a backport policy for security fixes. Until then there is no
   LTS.
 - **Security update label for critical fixes only** *(shipped v3.17.726)* — the update badge turns red only for a release explicitly marked as a critical security fix; routine hardening shows as an ordinary update.
+- **59.8 Development status dashboard** *(shipped v3.17.820)* — completion and status counts generated from the
+  phase records (`docs/dev-status.svg`, `docs/dev-status.json`, README, in-app roadmap page, `/core/roadmap.json`),
+  recalculated by CI on every push.
+- **59.9 Roadmap reconciliation on every push** *(shipped v3.17.823)* — the pre-push hook and CI check the pushed
+  commit: generated statistics current, records valid, and nothing removed against the base (phases, sub-items,
+  history); a phase cannot count as complete while it lists planned or partial items. Failures are reported as CI
+  annotations and in the job summary.
 
 </details>
 
@@ -3959,8 +3966,15 @@ The **phase record** is the only place a status is written: the `## Phase N — 
    [`docs/dev-status.json`](dev-status.json) (shown at the top of the README, on the in-app roadmap page and in
    `/core/roadmap.json` under `dev_status`). `--check` fails when any of these files is out of date or a record is
    invalid (duplicate or unparseable phase, unknown key, state, view or area, a phase with no area, a header and
-   state that contradict each other, counts that do not add up); the test suite and the Development status CI
-   workflow run it on every push, and the workflow commits regenerated files on `main`.
+   state that contradict each other, counts that do not add up, a phase counted complete that still lists planned
+   or partial items); the test suite and the Development status CI workflow run it on every push, and the workflow
+   commits regenerated files on `main`. Commit the regenerated files in the same commit as the change.
+6. Reconciliation: `--compare REF` (run by the pre-push hook against what the remote had, and by CI against the
+   push's base) also fails when, compared with REF, a phase or a ROADMAP_HISTORY.md entry disappeared, a sub-item
+   number (`N.M`) is gone from both files, or a phase newly counted complete has planned or partial items in its
+   history section. Items change status or move to the history file; they are never deleted. Mark a withdrawn item
+   `*(dropped — reason)*` and a withdrawn phase `state=deferred`. Install the hook once per clone with
+   `scripts/git-hooks/install-pre-push.sh`.
 
 ### How the development status is counted
 

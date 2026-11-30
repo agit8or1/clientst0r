@@ -17,6 +17,13 @@ each phase record, is written by this script. Edit the records, then run:
 
     python3 scripts/roadmap_dashboard.py          # rewrite docs/ROADMAP.md, docs/dev-status.json, docs/dev-status.svg
     python3 scripts/roadmap_dashboard.py --check  # exit 1 if any of them is out of date or a record is invalid
+    python3 scripts/roadmap_dashboard.py --check --compare origin/main   # also reconcile against a git ref
+    python3 scripts/roadmap_dashboard.py --check --ref HEAD --compare origin/main   # check a commit, not the files
+
+--compare REF (reconciliation) fails when, against REF, a phase or a history entry disappeared, a sub-item number
+(N.M) is gone from both docs/ROADMAP.md and docs/ROADMAP_HISTORY.md, or a phase newly counted complete still has
+planned or partial items in its history section. Unfinished work is never removed to raise the percentage: mark an
+item *(dropped — reason)* or a phase state=deferred instead.
 
 The same parse feeds the development status (dev_status(): categories, completion %, areas, active/inactive),
 written to docs/dev-status.json and docs/dev-status.svg without timestamps, and imported by the in-app roadmap page
@@ -26,12 +33,15 @@ Standard library only.
 """
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ROADMAP = ROOT / 'docs' / 'ROADMAP.md'
+ROADMAP_HISTORY = ROOT / 'docs' / 'ROADMAP_HISTORY.md'
 HISTORY_URL = 'https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md'
 
 # Same pattern as core.views.roadmap_status_json.
@@ -623,6 +633,13 @@ def problems(text: str, version: str = '') -> list[str]:
             out.append(f'Phase {n}: no area — add area= (one or more of {", ".join(AREAS)}) to the record')
         if f'<a id="phase-{n}"></a>' not in text:
             out.append(f'Phase {n}: missing anchor <a id="phase-{n}"></a>')
+    sec = sections(text, ph)
+    for p in ph:
+        if category(p) in CLOSED_CATEGORIES:
+            left = UNFINISHED_RE.findall(sec[p['line']])
+            if left:
+                out.append(f'Phase {p["num"]}: counted complete but still lists {len(left)} planned or partial '
+                           'item(s); finish them, move them to another phase, or keep the phase open')
     st = dev_status(text, version)
     if sum(st['overall']['counts'].values()) != st['overall']['total'] or st['overall']['total'] != len(ph):
         out.append('status counts do not add up to the number of phases')
@@ -632,6 +649,61 @@ def problems(text: str, version: str = '') -> list[str]:
     return out
 
 
+UNFINISHED_RE = re.compile(r'\*\((?:planned|partial)\b')
+SUBITEM_RE = re.compile(r'\*\*(\d+\.\d+[a-z]?)\s|^#{2,4}\s+Sub-phase\s+(\d+\.\d+[a-z]?)\b', re.M)
+HISTORY_PHASE_RE = re.compile(r'^###\s+Phase\s+(\d+)\b', re.M)
+
+
+def subitem_ids(*texts: str) -> set:
+    return {a or b for t in texts for a, b in SUBITEM_RE.findall(t)}
+
+
+def history_sections(history: str) -> dict:
+    parts = HISTORY_PHASE_RE.split(history)
+    out = {}
+    for i in range(1, len(parts), 2):
+        out[parts[i]] = out.get(parts[i], '') + parts[i + 1]
+    return out
+
+
+def reconcile(base_roadmap: str, base_history: str, roadmap: str, history: str) -> list[str]:
+    """What changed between a base (e.g. origin/main or the previous push) and now that would make the roadmap or
+    its percentages untrustworthy. Items may change status or move to the history file; they may not vanish."""
+    out = []
+    old_ph, new_ph = parse(base_roadmap), parse(roadmap)
+    new_nums = {p['num'] for p in new_ph}
+    for p in old_ph:
+        if p['num'] not in new_nums:
+            out.append(f'Phase {p["num"]} ({p["title"]}) was removed from docs/ROADMAP.md; phases are never '
+                       'deleted (use state=deferred, or keep a completed phase\'s header and link)')
+    gone = subitem_ids(base_roadmap, base_history) - subitem_ids(roadmap, history)
+    for n in sorted(gone, key=lambda x: [int(y) if y.isdigit() else y for y in re.split(r'[.]', x)]):
+        out.append(f'Sub-item {n} disappeared from both docs/ROADMAP.md and docs/ROADMAP_HISTORY.md; mark it '
+                   '*(dropped — reason)* instead of deleting it')
+    old_hist = set(HISTORY_PHASE_RE.findall(base_history))
+    for n in sorted(old_hist - set(HISTORY_PHASE_RE.findall(history)), key=int):
+        out.append(f'Phase {n} was removed from docs/ROADMAP_HISTORY.md; history is never deleted')
+    was_closed = {p['num'] for p in old_ph if category(p) in CLOSED_CATEGORIES}
+    hist = history_sections(history)
+    for p in new_ph:
+        if category(p) == 'completed' and p['num'] not in was_closed:
+            left = UNFINISHED_RE.findall(hist.get(p['num'], ''))
+            if left:
+                out.append(f'Phase {p["num"]}: newly marked complete, but its history section lists {len(left)} '
+                           'planned or partial item(s)')
+    return out
+
+
+def git_show(ref: str, path: Path) -> str | None:
+    """The file at a git ref, or None when the ref or file does not exist."""
+    try:
+        r = subprocess.run(['git', 'show', f'{ref}:{path.relative_to(ROOT).as_posix()}'], cwd=ROOT,
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
 def outputs(text: str, version: str) -> dict:
     """Every generated file, keyed by path: the rewritten roadmap plus the status JSON and graphic."""
     new = render(text, version)
@@ -639,24 +711,63 @@ def outputs(text: str, version: str) -> dict:
     return {ROADMAP: new, DEV_STATUS_JSON: render_json(st), DEV_STATUS_SVG: render_svg(st)}
 
 
+def _arg(argv: list[str], name: str) -> str | None:
+    if name in argv:
+        i = argv.index(name)
+        if i + 1 >= len(argv):
+            raise SystemExit(f'{name} needs a git ref')
+        return argv[i + 1]
+    return None
+
+
+def report(lines: list[str]) -> None:
+    """Print failures; under GitHub Actions also as error annotations and in the job summary."""
+    gha = os.environ.get('GITHUB_ACTIONS') == 'true'
+    for line in lines:
+        print(f'::error title=Roadmap reconciliation::{line}' if gha else line)
+    summary = os.environ.get('GITHUB_STEP_SUMMARY')
+    if gha and summary and lines:
+        with open(summary, 'a', encoding='utf-8') as fh:
+            fh.write('### Roadmap reconciliation failed\n\n' + ''.join(f'- {x}\n' for x in lines)
+                     + '\nFix the records in docs/ROADMAP.md, then run `python3 scripts/roadmap_dashboard.py` '
+                       'and commit the generated files with the change.\n')
+
+
 def main(argv: list[str]) -> int:
-    text = ROADMAP.read_text(encoding='utf-8')
-    version = current_version()
+    ref, base = _arg(argv, '--ref'), _arg(argv, '--compare')
+    if ref is not None:
+        def read(path):
+            body = git_show(ref, path)
+            if body is None and path in (ROADMAP, ROOT / 'config' / 'version.py'):
+                raise SystemExit(f'{path.relative_to(ROOT)} not found at {ref}')
+            return body
+        text = read(ROADMAP)
+        m = re.search(r"VERSION\s*=\s*'([^']+)'", read(ROOT / 'config' / 'version.py'))
+        version = m.group(1) if m else '?'
+        history = read(ROADMAP_HISTORY) or ''
+    else:
+        def read(path):
+            return path.read_text(encoding='utf-8') if path.exists() else None
+        text = read(ROADMAP)
+        version = current_version()
+        history = read(ROADMAP_HISTORY) or ''
     files = outputs(text, version)
     errs = problems(files[ROADMAP], version)
-    if '--check' in argv:
-        stale = [path for path, body in files.items()
-                 if not path.exists() or path.read_text(encoding='utf-8') != body]
-        for path in stale:
-            print(f'{path.relative_to(ROOT)} is out of date: run python3 scripts/roadmap_dashboard.py')
-        for e in errs:
-            print(e)
+    if base is not None:
+        base_roadmap = git_show(base, ROADMAP)
+        if base_roadmap is None:
+            print(f'note: no docs/ROADMAP.md at {base}; reconciliation skipped')
+        else:
+            errs += reconcile(base_roadmap, git_show(base, ROADMAP_HISTORY) or '', text, history)
+    if '--check' in argv or ref is not None:
+        stale = [f'{path.relative_to(ROOT)} is out of date: run python3 scripts/roadmap_dashboard.py and commit it'
+                 for path, body in files.items() if read(path) != body]
+        report(stale + errs)
         return 1 if stale or errs else 0
     for path, body in files.items():
         if not path.exists() or path.read_text(encoding='utf-8') != body:
             path.write_text(body, encoding='utf-8')
-    for e in errs:
-        print(e)
+    report(errs)
     return 1 if errs else 0
 
 

@@ -1,8 +1,10 @@
 name: Development status
 
 # Recalculates the development status from docs/ROADMAP.md (scripts/roadmap_dashboard.py, standard library only).
-# Every push: fail when the generated roadmap tables, docs/dev-status.svg or docs/dev-status.json are stale or a
-# phase record is invalid. Pushes to main and manual runs: regenerate and commit the files if they changed.
+# Every push: fail when the generated roadmap tables, docs/dev-status.svg or docs/dev-status.json are stale, a
+# phase record is invalid, or the roadmap does not reconcile with the push's base (a phase, sub-item or history
+# entry removed; a phase counted complete with unfinished items). Failures are reported as error annotations and
+# in the job summary. Pushes to main and manual runs: regenerate and commit the files if they changed.
 
 on:
   push:
@@ -23,11 +25,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Validate records and generated files
-        run: python scripts/roadmap_dashboard.py --check
+      - name: Validate records, generated files and reconciliation
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Base: the commit this push replaced; for a new branch, where it left main.
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+             && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BASE="$BEFORE"
+          else
+            BASE="$(git merge-base HEAD origin/main 2>/dev/null || true)"
+          fi
+          if [ -n "$BASE" ]; then
+            python scripts/roadmap_dashboard.py --check --compare "$BASE"
+          else
+            python scripts/roadmap_dashboard.py --check
+          fi
 
   publish:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

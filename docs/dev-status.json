@@ -145,7 +145,7 @@
       "total": 9
     },
     {
-      "active": 1,
+      "active": 2,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -214,8 +214,8 @@
   },
   "overall": {
     "activity": {
-      "active": 7,
-      "inactive": 24,
+      "active": 8,
+      "inactive": 23,
       "not_started": 22
     },
     "completed": 55,
@@ -840,12 +840,12 @@
       "workstream": "I"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.726",
+      "last_activity_version": "3.17.823",
       "number": "59",
       "title": "Verified installs and upgrades",
       "workstream": "I"
@@ -1447,7 +1447,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.822",
+  "reference_version": "3.17.823",
   "schema": 1,
   "source": "docs/ROADMAP.md"
 }

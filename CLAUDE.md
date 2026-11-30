@@ -14,6 +14,32 @@ command that regenerates the ROADMAP.md tables and the development status graphi
 CI (`.github/workflows/dev-status.yml`) and `core.tests.test_dev_status` fail when the generated files are stale or a
 record is invalid. Every phase needs an area (`area=` in the record, required for workstreams A, G and I).
 
+### Roadmap reconciliation before every push (permanent)
+
+These apply to every development session and every change — features, bug fixes, security fixes, documentation
+and releases. **No task is complete until the roadmap and development statistics are reconciled and the applicable
+CI checks pass.**
+
+1. Before every GitHub push, reconcile all changes against `docs/ROADMAP.md` (the authoritative roadmap).
+2. Add newly identified features, deficiencies and outstanding work to the roadmap as planned items.
+3. Update existing items whenever their implementation or verification status changes (shipped, partial, verify).
+4. Run `python3 scripts/roadmap_dashboard.py` before committing; it regenerates every statistic, progress bar,
+   badge and generated roadmap table (`docs/ROADMAP.md` tables, `docs/dev-status.svg`, `docs/dev-status.json`).
+5. Commit the generated files in the same commit as the change they describe.
+6. Never inflate completion: a phase is complete only when its header and record say so and nothing in it is
+   planned or partial; unverified work is `state=verify`, never complete.
+7. Never delete to move the percentage: phases, sub-items and `docs/ROADMAP_HISTORY.md` entries change status or
+   move to the history file, never vanish. Withdrawn items are marked `*(dropped — reason)*`, withdrawn phases
+   `state=deferred`.
+
+Enforcement (do not bypass, never `git push --no-verify` for a change):
+- Pre-push hook (`scripts/git-hooks/pre-push-roadmap.sh`, installed by `scripts/git-hooks/install-pre-push.sh`)
+  runs `roadmap_dashboard.py --ref <pushed commit> --compare <remote's commit or origin/main>` and blocks the push.
+- `.github/workflows/dev-status.yml` recalculates everything independently on every push of every branch and fails
+  when generated files are stale, a record is invalid, or reconciliation against the push's base fails; failures
+  appear as error annotations and in the job summary. `core.tests.test_dev_status` covers the rules.
+- Agents other than Claude Code follow the same rules from `AGENTS.md`.
+
 Why: the roadmap is the single source of truth for shipped + in-progress + planned features. It's published in **four** surfaces (in-app HTML at `/core/roadmap/`, About-page card, GitHub, and a polling-friendly JSON feed at `/core/roadmap.json`). If it gets stale, all four surfaces lie.
 
 How (manual sub-bullets):

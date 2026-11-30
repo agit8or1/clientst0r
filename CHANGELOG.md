@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.823] - 2026-11-30
+
+### Added
+- **Roadmap reconciliation on every push** (roadmap 59.9). `scripts/roadmap_dashboard.py --compare REF` checks the
+  roadmap against a base commit: no phase, sub-item number or `docs/ROADMAP_HISTORY.md` entry may disappear (items
+  change status or move to the history file), and a phase newly counted complete may not list planned or partial
+  items in its history section. `--check` now also fails when a phase counted complete still lists planned or partial
+  items. `--ref COMMIT` checks a commit instead of the working tree.
+- The Development status workflow reconciles every push against the commit it replaced (or where a new branch left
+  `main`) and reports failures as error annotations and in the job summary.
+- A pre-push check, `scripts/git-hooks/pre-push-roadmap.sh` (installed with `scripts/git-hooks/install-pre-push.sh`),
+  runs the same checks on the commit being pushed and blocks the push on failure.
+- `AGENTS.md` and `CLAUDE.md` make roadmap reconciliation a permanent requirement for every change: reconcile before
+  every push, add new work and deficiencies, update statuses, regenerate the statistics in the same commit, never
+  inflate or delete to move a percentage.
+- The development status dashboard from 3.17.820 is now on the roadmap (59.8).
+
 ## [3.17.822] - 2026-11-30
 
 ### Added

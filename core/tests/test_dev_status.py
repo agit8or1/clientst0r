@@ -162,6 +162,11 @@ class ValidationTests(SimpleTestCase):
         self.assertIn('unreadable text in the record', self.errs(junk))
         self.assertIn('phase header does not match', self.errs(doc(phase(1)) + '\n## Phase X: nope\n'))
 
+    def test_complete_phase_with_unfinished_items(self):
+        self.assertIn('counted complete but still lists 1 planned',
+                      self.errs(doc(phase(1, '[complete]', body='- **1.1 A** *(shipped v3.17.9)*\n- **1.2 B** *(planned)*'))))
+        self.assertEqual(self.errs(doc(phase(1, '[in progress]', body='- **1.2 B** *(planned)*'))), '')
+
     def test_check_mode_fails_on_invalid_or_stale(self):
         r = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'roadmap_dashboard.py'), '--check'],
                            capture_output=True, text=True, cwd=ROOT)
@@ -241,3 +246,58 @@ class FeedAndPageTests(TestCase):
         self.assertIn('Development status by area', body)
         for a in committed['areas']:
             self.assertIn(a['label'], body)
+
+
+class ReconcileTests(SimpleTestCase):
+    """--compare: nothing unfinished disappears to lift the percentage; history is kept."""
+    BASE = doc(phase(1, '[in progress]', body='- **1.1 Done** *(shipped v3.17.9)*\n- **1.2 Todo** *(planned)*'),
+               phase(2, '[planned]', body='- **2.1 Later** *(planned)*'))
+    HIST = '# History\n\n### Phase 0 — Old\n- **0.1 x** *(shipped v3.17.1)*\n'
+
+    def rec(self, roadmap, history=HIST):
+        return '\n'.join(rd.reconcile(self.BASE, self.HIST, roadmap, history))
+
+    def test_unchanged_and_status_changes_pass(self):
+        self.assertEqual(self.rec(self.BASE), '')
+        moved = self.BASE.replace('*(planned)*\n', '*(shipped v3.17.10)*\n', 1)
+        self.assertEqual(self.rec(moved), '')
+        dropped = self.BASE.replace('**1.2 Todo** *(planned)*', '**1.2 Todo** *(dropped — owner decision)*')
+        self.assertEqual(self.rec(dropped), '')
+
+    def test_removed_phase(self):
+        only_one = doc(phase(1, '[in progress]', body='- **1.1 Done** *(shipped v3.17.9)*\n- **1.2 Todo** *(planned)*'))
+        out = self.rec(only_one)
+        self.assertIn('Phase 2 (Phase 2 title) was removed', out)
+        self.assertIn('Sub-item 2.1 disappeared', out)
+
+    def test_removed_subitem_unless_moved_to_history(self):
+        cut = self.BASE.replace('- **1.2 Todo** *(planned)*', '')
+        self.assertIn('Sub-item 1.2 disappeared', self.rec(cut))
+        hist = self.HIST + '\n### Phase 1 — Phase 1 title\n- **1.2 Todo** *(shipped v3.17.11)*\n'
+        self.assertEqual(self.rec(cut, hist), '')
+
+    def test_removed_history(self):
+        self.assertIn('Phase 0 was removed from docs/ROADMAP_HISTORY.md', self.rec(self.BASE, '# History\n'))
+        self.assertIn('Sub-item 0.1 disappeared', self.rec(self.BASE, '# History\n'))
+
+    def test_newly_complete_with_unfinished_history(self):
+        done = self.BASE.replace('## Phase 1 — Phase 1 title **(M)** [in progress]',
+                                 '## Phase 1 — Phase 1 title **(M)** [complete]').replace(
+                                 '- **1.2 Todo** *(planned)*', '')
+        hist = self.HIST + '\n### Phase 1 — Phase 1 title\n- **1.2 Todo** *(planned)*\n'
+        self.assertIn('Phase 1: newly marked complete', self.rec(done, hist))
+
+    def test_cli_compare_and_ref(self):
+        r = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'roadmap_dashboard.py'), '--ref', 'HEAD',
+                            '--compare', 'HEAD'], capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_github_annotations(self):
+        import io
+        from contextlib import redirect_stdout
+        from unittest import mock
+        buf = io.StringIO()
+        with mock.patch.dict('os.environ', {'GITHUB_ACTIONS': 'true', 'GITHUB_STEP_SUMMARY': ''}), \
+                redirect_stdout(buf):
+            rd.report(['Phase 9 was removed'])
+        self.assertIn('::error title=Roadmap reconciliation::Phase 9 was removed', buf.getvalue())
