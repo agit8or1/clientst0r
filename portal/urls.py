@@ -9,6 +9,7 @@ app_name = 'portal'
 # `statuspage` with the models it reads; `portal_required` is applied here so
 # it inherits the portal's rules rather than reimplementing them.
 from statuspage.views import portal_status as _status_view  # noqa: E402
+from health_score.portal_views import portal_health as _health_view  # noqa: E402
 from . import request_views as _request_views  # noqa: E402
 from . import agreement_views as _agreement_views  # noqa: E402
 # Pulse checks (service-feedback surveys). Each view 404s while they are off.
@@ -19,6 +20,8 @@ from payments import portal_views as _billing_views  # noqa: E402
 urlpatterns = [
     path('', views.ticket_list, name='ticket_list'),
     path('status/', views.portal_required(_status_view), name='status'),
+    # Roadmap 78.6: the customer's own health summary (404 unless switched on).
+    path('health/', views.portal_required(_health_view), name='health'),
     # v3.17.232 — Phase 12 portal announcements (per-session dismissal).
     path('announcement/<int:pk>/dismiss/',
          views.announcement_dismiss, name='announcement_dismiss'),
@@ -91,3 +94,4 @@ urlpatterns = [
 from core.feature_gates import gate_patterns  # noqa: E402
 
 gate_patterns(urlpatterns, 'status_pages_enabled', only={'status'})
+gate_patterns(urlpatterns, 'client_health_enabled', only={'health'})

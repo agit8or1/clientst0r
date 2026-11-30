@@ -1,5 +1,6 @@
-"""Who sees what. The score is for MSP staff only (customers never see it,
-in the portal or anywhere else) and only for clients the user can reach.
+"""Who sees what. The full score is for MSP staff only, and only for clients
+the user can reach. Customers see a reduced summary in the portal only when
+an administrator turns it on (portal_views.py, roadmap 78.6).
 Money signals need the billing / financial permission and margin needs
 `view_profitability` (see `hidden_requirements`). Changing weights needs
 `manage_health_score_settings`."""

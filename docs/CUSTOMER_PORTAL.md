@@ -105,7 +105,7 @@ holds everything about the portal. What each setting changes:
 3. Country policy: shown here, set on the firewall page.
 <!-- /guide-figure -->
 
-- **Features** (only while the Service Desk is on). Four switches, all off until you turn them on:
+- **Features** (only while the Service Desk is on). Five switches, all off until you turn them on:
 
   | Switch | What it turns on |
   |---|---|
@@ -113,6 +113,7 @@ holds everything about the portal. What each setting changes:
   | "I'm affected too" votes | The **I'm affected** button on a ticket |
   | Escalation | **Escalate this ticket** on an open ticket |
   | Customer approvals | The **Approvals** menu item and the approval pages |
+  | Health summary | The **Health** menu item: the customer's technical, security, backup and service-delivery health (needs Customer Health on; see [CLIENT_HEALTH.md](CLIENT_HEALTH.md#customers-in-the-portal)) |
 
   When a switch is off, the page behind it answers 404 and the button is not drawn.
 - **Customers.** The portal on or off for each customer, in bulk. A customer with the portal off has no portal

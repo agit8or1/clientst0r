@@ -24,6 +24,7 @@ def organization_context(request):
             'psa_portal_escalation_enabled': getattr(settings, 'psa_portal_escalation_enabled', False),
             'psa_portal_customer_approvals_enabled': getattr(settings, 'psa_portal_customer_approvals_enabled', False),
             'psa_csat_enabled': getattr(settings, 'psa_csat_enabled', False),
+            'portal_health_enabled': getattr(settings, 'portal_health_enabled', False),
         })
         system_settings = settings
     except Exception:

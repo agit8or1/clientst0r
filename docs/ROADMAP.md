@@ -335,7 +335,7 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 75 | [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) | P3\* | 🔵 In progress | 68–74 | 75.2 customer commercial portal; 75.5 permissions |
-| 78 | [Customer health score](#phase-78) | P3\* | 🔵 In progress | 66, 74, 75 | 78.6 portal display |
+| 78 | [Customer health score](#phase-78) | P3\* | 🔵 In progress | 66, 74, 75 | 78.2 utilization signal |
 | 83 | [NOC/SOC wallboards and secure display pairing](#phase-83) | P3\* | 🔵 In progress | 82 | 83.1 presentation mode |
 | 89 | [Security posture scorecards and customer service reviews](#phase-89) | P3\* | ⬜ Planned | 78, 82, 84 | 89.1 posture scorecard |
 | 90 | [AI Operations Analyst](#phase-90) | P3\* | ⬜ Planned | 85, 56 | 90.1 alert analysis |
@@ -2628,9 +2628,9 @@ Depends on Phases 72, 73 and 74.
 <a id="phase-78"></a>
 
 ## Phase 78 — Customer health score **(M)** [in progress]
-<!-- phase: ws=H stage=5 view=later deps="66, 74, 75" next="78.6 portal display" -->
+<!-- phase: ws=H stage=5 view=later deps="66, 74, 75" next="78.2 utilization signal" -->
 **Status:** 🔵 In progress · **Priority:** P3\* · **Workstream:** H. Reporting, Analytics & Optional AI · **Depends on:** 66, 74, 75  
-**Next:** 78.6 portal display
+**Next:** 78.2 utilization signal
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -2644,7 +2644,9 @@ Depends on Phases 72, 73 and 74.
 - **78.4 Explanations** *(shipped v3.17.695)* — each change is explained with the contributing records.
 - **78.5 Unknown is not healthy** *(shipped v3.17.695)* — unknown or stale data is shown as unknown, never as healthy.
 
-- **78.6 Customer portal display** *(planned)* — staff-only today.
+- **78.6 Customer portal display** *(shipped v3.17.813)* — off by default (Settings → Portal → Health summary);
+  technical, security, backup and service delivery only, recomputed without billing or profitability signals,
+  no signal names or records, stale snapshots marked.
 
 **Sizing:** **M** — scoring model and explanations first, then dashboard and portal display.
 

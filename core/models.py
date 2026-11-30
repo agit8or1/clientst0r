@@ -1061,6 +1061,12 @@ class SystemSetting(models.Model):
         help_text='Render portal announcements on the customer portal home '
                   'and expose the dismiss endpoint.',
     )
+    # Roadmap 78.6: customers see their own health summary in the portal
+    # (technical, security, backup and service delivery only). Off by default.
+    portal_health_enabled = models.BooleanField(
+        default=False,
+        help_text='Show customers their health summary in the portal (needs Customer health on).',
+    )
     psa_portal_voting_enabled = models.BooleanField(
         default=False,
         help_text='Let portal users "I\'m affected too" vote on tickets they '

@@ -53,6 +53,9 @@
                 {% if status_pages_enabled %}
                 <a href="{% url 'portal:status' %}" {% if current == 'status' %}aria-current="page"{% endif %}><i class="fas fa-heart-pulse" aria-hidden="true"></i> Service Status</a>
                 {% endif %}
+                {% if client_health_enabled and portal_health_enabled %}
+                <a href="{% url 'portal:health' %}" {% if current == 'health' %}aria-current="page"{% endif %}><i class="fas fa-heart-circle-check" aria-hidden="true"></i> Health</a>
+                {% endif %}
                 {% if pulse_enabled %}
                 <a href="{% url 'portal:pulse_feedback' %}" {% if current == 'pulse_feedback' or current == 'pulse_answer' %}aria-current="page"{% endif %}><i class="fas fa-comment-dots" aria-hidden="true"></i> Feedback</a>
                 {% endif %}

@@ -135,8 +135,9 @@ fields that changed.
    the sign-in pages.
 2. **Features** (all off by default, and shown only while the Service Desk is on): *Announcements* (a panel on the portal home
    page), *"I'm affected too" votes* (portal users mark a ticket they can see as affecting them too),
-   *Escalation* (portal users escalate one of their tickets) and *Customer approvals* (approvals flagged for the
-   customer appear in the portal menu). Without the Service Desk the page says so and leaves them unchanged.
+   *Escalation* (portal users escalate one of their tickets), *Customer approvals* (approvals flagged for the
+   customer appear in the portal menu) and *Health summary* (customers see a reduced health summary; needs
+   Customer Health on). Without the Service Desk the page says so and leaves them unchanged.
 3. **Customers**: a switch per customer for whether the portal is on for them (off until turned on; shown only
    while the Service Desk is on). It is the same switch as on each customer's per-customer Service Desk settings. Each row links to the
    customer's own portal colour and logo.

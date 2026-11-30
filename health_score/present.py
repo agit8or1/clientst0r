@@ -8,10 +8,7 @@ from . import permissions, registry, scoring
 from .models import HealthScoreConfig
 from .registry import SCORED
 
-STATUS_BADGE = {'ok': 'success', 'warn': 'warning', 'critical': 'danger',
-                'unknown': 'secondary', 'stale': 'secondary'}
-STATUS_LABEL = {'ok': 'Healthy', 'warn': 'Needs attention', 'critical': 'At risk',
-                'unknown': 'Unknown', 'stale': 'Stale'}
+from .presentation_labels import BADGE as STATUS_BADGE, LABEL as STATUS_LABEL  # noqa: E402
 
 
 def restrict(dimensions, config, hidden_requires):

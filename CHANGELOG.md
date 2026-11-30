@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.813] - 2026-11-30
+
+### Added
+- **Customer health in the portal (roadmap 78.6).** A new portal switch, **Settings → Portal → Features → Health
+  summary** (off by default; also needs Customer Health on), adds **Health** to the portal menu. Customers see
+  their own latest snapshot: Technical, Security, Backup and Service delivery only, each recalculated without
+  billing or profitability signals, with the overall figure taken from those areas alone. Commercial and
+  Satisfaction, signal names and the records behind a score stay staff-only. Areas with no data show Unknown,
+  and a snapshot more than two days old is marked as possibly out of date.
+
 ## [3.17.812] - 2026-11-30
 
 ### Added

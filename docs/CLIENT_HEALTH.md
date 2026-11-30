@@ -2,7 +2,8 @@
 
 A single 0 to 100 score for each client, built from the data Clientst0r already holds: devices, security
 alerts, backups, tickets, invoices and pulse check answers. It lives in the sidebar under **Business →
-Customer Health** and is for MSP staff only. Customers never see it, in the portal or anywhere else. The numbers
+Customer Health** and is for MSP staff. Customers see none of it unless an administrator turns on the portal's
+*Health summary* switch (see [Customers in the portal](#customers-in-the-portal)). The numbers
 in each screenshot match the list under it. Every screenshot is a capture of the application against a demo
 database; the customers and people in it are invented.
 
@@ -194,3 +195,15 @@ permission is checked at that client; for the default it is checked install-wide
   shows those dimensions as Unknown, not as healthy.
 - Ticket signals need at least three tickets in their window.
 - History is one snapshot per client per day; the page compares only with the previous snapshot.
+
+## Customers in the portal
+
+Off by default. **Settings → Portal → Features → Health summary** (it also needs Customer Health on in
+Administration → Modules) adds **Health** to the portal menu. A customer sees only its own latest snapshot,
+reduced to what is safe to share:
+
+- Only the Technical, Security, Backup and Service delivery areas. Commercial and Satisfaction are never shown.
+- Billing and profitability signals are removed and each area is recalculated without them. The overall figure
+  is worked out from the areas shown, so nothing hidden can be inferred from it.
+- One score and status per area. The signals and the records behind them stay staff-only.
+- An area with no data shows *Unknown*. A snapshot more than two days old is marked as possibly out of date.

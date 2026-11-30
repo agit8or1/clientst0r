@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Membership, Role, RoleTemplate, UserProfile, UserType
-from core.models import Organization, ScheduledTask
+from core.models import Organization, ScheduledTask, SystemSetting
 from health_score import permissions, providers, registry, scoring
 from health_score.models import CustomerHealthSnapshot, HealthScoreConfig
 from integrations.models import RMMAlert, RMMConnection, RMMDevice
@@ -617,11 +617,11 @@ class ViewTests(_Base):
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, 'id="client-health"')
         self.assertNotContains(page, 'Customer health')
+        # The portal summary (78.6) is off by default: no link, and a 404.
         import pathlib
-        for path in pathlib.Path(django_settings.BASE_DIR, 'portal').rglob('*.py'):
-            self.assertNotIn('health_score', path.read_text(), str(path))
         for path in pathlib.Path(django_settings.BASE_DIR, 'templates', 'portal').rglob('*.html'):
             self.assertNotIn('health_score', path.read_text(), str(path))
+        self.assertFalse(SystemSetting.get_settings().portal_health_enabled)
 
     def test_anonymous_redirected(self):
         self.assertEqual(Client().get(reverse('health_score:list')).status_code, 302)

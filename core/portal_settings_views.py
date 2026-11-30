@@ -49,6 +49,10 @@ FEATURE_FIELDS = (
      'Portal users can escalate one of their tickets.'),
     ('psa_portal_customer_approvals_enabled', 'Customer approvals',
      'Approvals flagged for the customer appear in the portal menu for portal users to decide.'),
+    ('portal_health_enabled', 'Health summary',
+     'Customers see their technical, security, backup and service-delivery health in the portal. '
+     'Commercial and satisfaction figures, and the records behind a score, are never shown. '
+     'Needs Customer health on.'),
 )
 
 BRANDING_FIELDS = (
@@ -97,6 +101,7 @@ class PortalSettingsForm(forms.Form):
     psa_portal_voting_enabled = forms.BooleanField(required=False)
     psa_portal_escalation_enabled = forms.BooleanField(required=False)
     psa_portal_customer_approvals_enabled = forms.BooleanField(required=False)
+    portal_health_enabled = forms.BooleanField(required=False)
 
     def __init__(self, *args, instance, request, **kwargs):
         self.instance = instance

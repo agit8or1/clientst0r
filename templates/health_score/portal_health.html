@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% block title %}Health{% endblock %}
+{% block content %}
+<h1 class="mb-3"><i class="fas fa-heart-circle-check me-2" aria-hidden="true"></i>Health</h1>
+{% if not summary %}
+<div class="card"><div class="card-body text-center py-5">
+  <h2 class="h5">No health summary for {{ organization.name }} yet</h2>
+  <p class="text-muted mb-0">Your support team's daily health check hasn't run for you yet. Check back tomorrow.</p>
+</div></div>
+{% else %}
+{% if summary.stale %}
+<div class="alert alert-warning" role="status">This summary is from {{ summary.computed_at|date:"Y-m-d H:i" }} and may be out of date.</div>
+{% endif %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+  <div class="display-6">{% if summary.overall is not None %}{{ summary.overall|floatformat:0 }}<span class="fs-6 text-muted">/100</span>{% else %}—{% endif %}</div>
+  <div>
+    <span class="badge bg-{{ summary.badge }}">{{ summary.status_label }}</span>
+    <div class="small text-muted mt-1">Based on {{ summary.known }} of {{ summary.total }} areas with data · checked {{ summary.computed_at|date:"Y-m-d H:i" }}</div>
+  </div>
+</div></div>
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Area</th><th class="text-end">Score</th><th>Status</th></tr></thead>
+  <tbody>{% for r in summary.rows %}
+  <tr><td>{{ r.label }}</td>
+      <td class="text-end">{% if r.value is not None %}{{ r.value|floatformat:0 }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      <td><span class="badge bg-{{ r.badge }}">{{ r.status_label }}</span></td></tr>
+  {% endfor %}</tbody>
+</table></div></div>
+<p class="small text-muted mt-2">An area with no data is shown as Unknown, never as healthy. Questions about a score? Open a ticket and your support team will go through it with you.</p>
+{% endif %}
+{% endblock %}
