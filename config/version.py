@@ -2,11 +2,11 @@
 Version information for Clientst0r
 """
 
-VERSION = '3.17.823'
+VERSION = '3.17.824'
 VERSION_INFO = {
     'major': 3,
     'minor': 17,
-    'patch': 823,
+    'patch': 824,
     'status': 'stable',  # alpha, beta, rc, stable
 }
 

@@ -7,7 +7,7 @@ calls are wrapped in `captureOnCommitCallbacks(execute=True)`.
 """
 import threading
 from datetime import timedelta
-from unittest import mock, skipIf
+from unittest import mock
 
 from django.contrib.auth.models import Group, User
 from django.core import mail
@@ -780,15 +780,24 @@ class SafetyTests(TestCase):
             self.assertFalse([i for i in imports if needle in i and i not in allowed], needle)
 
 
-def _file_db():
+def _shared_cache_db():
+    """The default SQLite test database is in memory with a shared cache. Read at
+    run time: at import time settings still name the real database file."""
     name = str(connection.settings_dict.get('NAME') or '')
-    return not (connection.vendor == 'sqlite' and (':memory:' in name or 'mode=memory' in name))
+    return connection.vendor == 'sqlite' and (':memory:' in name or 'mode=memory' in name)
 
 
-@skipIf(not _file_db(), 'needs a file-backed or server database for real concurrency')
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class ConcurrencyTests(RoutingFixture, TransactionTestCase):
-    """Two tickets routed at the same moment by two workers."""
+    """Two tickets routed at the same moment by two workers.
+
+    On a shared-cache in-memory SQLite database (the default test database) a
+    conflicting writer gets "database table is locked" at once, with no busy
+    wait, so routing's short lock retries can run out on a loaded machine
+    (roadmap 51.24). A file-backed database waits instead (BEGIN IMMEDIATE and
+    a busy timeout, config/settings.py). The test allows more retries there so
+    it checks what matters - no ticket is assigned twice - not machine speed.
+    """
 
     # Restore migration-seeded rows (e.g. built-in access presets) after the
     # flush, so suites that run later still find them.
@@ -820,10 +829,12 @@ class ConcurrencyTests(RoutingFixture, TransactionTestCase):
 
         # Each ticket delivered twice, all four at once.
         threads = [threading.Thread(target=work, args=(t.pk,)) for t in tickets for _ in range(2)]
-        for th in threads:
-            th.start()
-        for th in threads:
-            th.join(30)
+        retries = 40 if _shared_cache_db() else service.LOCK_RETRIES
+        with mock.patch.object(service, 'LOCK_RETRIES', retries):
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join(60)
         self.assertEqual(errors, [])
         assigned = [Ticket.objects.get(pk=t.pk).assigned_to_id for t in tickets]
         self.assertEqual(sorted(assigned), sorted([self.tech1.pk, self.tech2.pk]))

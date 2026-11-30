@@ -1474,10 +1474,11 @@ are built on top of them.
 - **51.22 Throttling on public quote-signing and satisfaction-survey endpoints** *(shipped v3.17.737)*.
 - **51.23 Workflow rule visibility by customer scope** *(shipped v3.17.738 — rules and the flow pages follow the technician's customer scope; editing needs `psa_manage_workflow_rules`; rules for every customer are read-only to restricted technicians)* — technicians restricted to some customers
   see and edit only those customers' rules; rule editing checks the roles registry (64.8).
-- **51.24 Concurrent ticket routing on SQLite** *(planned)* — two workers routing tickets at the same moment can
-  fail with "database table is locked" instead of waiting (seen once in
-  `psa.routing.tests.ConcurrencyTests` during a heavily loaded test run on 2026-11-30; passes alone). Routing should
-  retry on a lock, and the test should not depend on machine load.
+- **51.24 Concurrent ticket routing on SQLite** *(shipped v3.17.824)* — a routing concurrency test failed once with
+  "database table is locked" on a loaded machine. Cause: the default test database is in-memory with a shared cache,
+  where a conflicting writer fails at once instead of waiting; the test's skip check read the setting before the test
+  database existed. A file-backed database queues writers (BEGIN IMMEDIATE, busy timeout), so production routing is
+  unaffected. The test now decides at run time and allows enough lock retries on the shared-cache database.
 
 </details>
 

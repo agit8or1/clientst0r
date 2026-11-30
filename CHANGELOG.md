@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.824] - 2026-11-30
+
+### Fixed
+- **Routing concurrency test no longer depends on machine load** (roadmap 51.24). The test that routes two tickets
+  from four workers at once could fail with "database table is locked" on a busy machine: the default test database
+  is in-memory with a shared cache, where a conflicting writer fails at once instead of waiting, and the test's skip
+  check read the database setting before the test database existed. The test now checks at run time and allows
+  enough lock retries there; it still verifies that no ticket is assigned twice. Production routing is unchanged: a
+  file-backed SQLite database queues writers (BEGIN IMMEDIATE with a busy timeout).
+
 ## [3.17.823] - 2026-11-30
 
 ### Added
