@@ -79,7 +79,7 @@ def _client_ip(request):
         return None
 
 
-def record(doc, doc_type, request, *, user=None, now=None):
+def record(doc, doc_type, request, *, user=None, recipient_link=None, now=None):
     """Record one view of `doc` (a Quote or Invoice). Returns the
     DocumentView row, or None when the page view was already counted."""
     from .models import DocumentView, Invoice, Quote
@@ -92,6 +92,9 @@ def record(doc, doc_type, request, *, user=None, now=None):
         label = (user.get_full_name() or user.username)
         if user.email:
             label = f'{label} <{user.email}>'
+    elif recipient_link is not None:
+        key = f'recipient:{recipient_link.pk}'
+        label = f'Link sent to {recipient_link.email} (identity not verified)'
     else:
         key, label = 'link', 'Link holder (identity not verified)'
     ip = _client_ip(request)

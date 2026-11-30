@@ -5753,9 +5753,10 @@ class DocumentView(models.Model):
     Written only by the page's interaction beacon (a same-origin POST after
     a person scrolled, clicked or typed), never by the bare page load, so
     link scanners and prefetchers are not counted; staff and automated
-    clients are ignored. A quote has one shared sign link, so its viewer is
-    "the link holder"; an invoice is opened by a signed-in portal user, so
-    each user is a recipient. Recording a view changes nothing else.
+    clients are ignored. A quote's shared sign link has one viewer, "the
+    link holder"; each per-recipient link (QuoteRecipientLink) is a viewer
+    of its own; an invoice is opened by a signed-in portal user, so each
+    user is a recipient. Recording a view changes nothing else.
     """
     QUOTE, INVOICE = 'quote', 'invoice'
     DOC_TYPES = [(QUOTE, 'Quote'), (INVOICE, 'Invoice')]
@@ -5812,6 +5813,53 @@ class DocumentViewNotice(models.Model):
         return f'{self.doc_type} {self.number} opened ({self.user_id})'
 
 
+class QuoteRecipientLink(models.Model):
+    """A sign link of its own for one e-mail recipient of a quote (roadmap
+    65.15), issued when the quote is e-mailed. Only an HMAC of the token is
+    stored (vault.secret_fields); the e-mail carries the token. It opens the
+    same sign page as the shared link, and views and the signature are
+    recorded against the recipient it was sent to. The address is the one
+    the link was sent to, not a verified identity."""
+    TOKEN_PURPOSE = 'psa.quote.recipient_sign'
+
+    quote = models.ForeignKey('Quote', on_delete=models.CASCADE, related_name='recipient_links')
+    email = models.EmailField(max_length=254)
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                   blank=True, related_name='+')
+    created_at = models.DateTimeField(default=timezone.now)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'psa_quote_recipient_links'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.quote_id} → {self.email}'
+
+    @classmethod
+    def hash_token(cls, raw: str) -> str:
+        from vault.secret_fields import hash_token
+        return hash_token(raw, cls.TOKEN_PURPOSE)
+
+    @classmethod
+    def issue(cls, quote, email, by=None):
+        """(link, raw token). The raw token is not stored."""
+        import secrets as _secrets
+        raw = _secrets.token_urlsafe(32)
+        link = cls.objects.create(quote=quote, email=email[:254], token_hash=cls.hash_token(raw),
+                                  created_by=by if getattr(by, 'is_authenticated', False) else None)
+        return link, raw
+
+    @classmethod
+    def resolve(cls, raw: str):
+        """The live link for a raw token, or None."""
+        if not raw:
+            return None
+        return (cls.objects.filter(token_hash=cls.hash_token(raw), revoked_at__isnull=True)
+                .select_related('quote').first())
+
+
 class QuoteSignature(models.Model):
     """Customer signature record for a Quote. Signature drawn on the
     portal sign page is captured as a base64-encoded PNG.
@@ -5836,6 +5884,10 @@ class QuoteSignature(models.Model):
         help_text='Canonical JSON of the quote as signed (number, client, lines, tax, totals)')
     pdf = models.BinaryField(null=True, blank=True, help_text='The quote PDF as the customer saw it')
     pdf_hash = models.CharField(max_length=64, blank=True)
+    recipient_link = models.ForeignKey('QuoteRecipientLink', on_delete=models.SET_NULL, null=True, blank=True,
+                                       related_name='+',
+                                       help_text='The per-recipient link the signature came through; '
+                                                 'blank for the shared sign link.')
     evidence_hash = models.CharField(max_length=64, blank=True,
         help_text='SHA-256 of evidence.json')
 

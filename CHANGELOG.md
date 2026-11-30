@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.818] - 2026-11-30
+
+### Added
+- **A quote sign link for each recipient (roadmap 65.15, part).** E-mailing a quote now gives each recipient a sign
+  link of their own instead of the quote's shared link. Views on the quote page show *Link sent to …* for that
+  address. The address is where the link went, not a verified identity. The signature records which link it came
+  through, and so does the audit entry. The sign page opened from a personal link never contains the shared link.
+  Only a keyed hash of each link is stored. A link is cancelled again when the e-mail fails to send, and no link is
+  sent for a quote that is already accepted or rejected. **Copy sign link** and the PDF download still use the
+  shared link, which keeps working as before.
+
 ## [3.17.817] - 2026-11-30
 
 ### Added

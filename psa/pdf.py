@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from django.conf import settings as django_settings
 from django.core.files.storage import default_storage
+from django.utils import timezone
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -464,14 +465,32 @@ def render_invoice_pdf(invoice, *, layout=None, detail: bool = False) -> bytes:
 
 def email_quote(quote, *, recipient: str, subject: str = '', body: str = '',
                 request=None) -> bool:
-    """Email a quote PDF + signing link to the recipient."""
+    """Email a quote PDF + signing link to the recipient.
+
+    Each recipient gets a sign link of their own (psa.QuoteRecipientLink,
+    roadmap 65.15), so views and the signature show which address the link
+    was sent to. The link is revoked again when the e-mail is not sent."""
     from django.core.mail import EmailMessage
     sign_url = ''
-    if request and quote.customer_token:
+    link = None
+    if request and quote.customer_token and quote.status not in ('accepted', 'rejected'):
         from core.portal_surface import portal_absolute_url
-        sign_url = portal_absolute_url(
-            f'/portal/quote/{quote.customer_token}/sign/', request
-        )
+        from .models import QuoteRecipientLink
+        link, raw = QuoteRecipientLink.issue(quote, recipient, getattr(request, 'user', None))
+        sign_url = portal_absolute_url(f'/portal/quote/{raw}/sign/', request)
+    try:
+        sent = _send_quote_email(quote, recipient=recipient, subject=subject, body=body, sign_url=sign_url)
+    except Exception:
+        if link is not None:
+            type(link).objects.filter(pk=link.pk).update(revoked_at=timezone.now())
+        raise
+    if not sent and link is not None:
+        type(link).objects.filter(pk=link.pk).update(revoked_at=timezone.now())
+    return sent
+
+
+def _send_quote_email(quote, *, recipient, subject, body, sign_url) -> bool:
+    from django.core.mail import EmailMessage
     pdf_bytes = render_quote_pdf(quote, sign_url=sign_url)
 
     subj = subject or f'Quote {quote.quote_number} from {quote.organization.name}'

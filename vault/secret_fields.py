@@ -580,6 +580,7 @@ HASHED_SECRET_FIELDS = [
     ('statuspage', 'StatusPage', 'token_hash', 'hex64'),
     ('scheduling', 'SchedulerWallboard', 'token_hash', 'hex64'),
     ('psa', 'Quote', 'customer_token_hash', 'hex64'),
+    ('psa', 'QuoteRecipientLink', 'token_hash', 'hex64'),  # per-recipient quote sign links (65.15)
     ('otp_static', 'StaticToken', 'token', 'otp_static'),
     # Office edit-session access tokens (office.tokens, purpose office.access).
     ('office', 'AccessToken', 'token_hash', 'hex64'),

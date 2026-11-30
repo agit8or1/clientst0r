@@ -108,6 +108,11 @@ Click a quote number (`/psa/quotes/<id>/`).
 Every quote is accepted by the customer's e-signature and by nothing else. The customer opens the sign link,
 reads the quote, types their name, email and optional title, draws a signature and submits.
 
+- **Email** sends each recipient a sign link of their own. Views on the quote page then show *Link sent to
+  pat@example.com* for that person (the address the link went to, not a verified identity), and the signature
+  records which link it came through. Only a keyed hash of each link is stored. A link is cancelled again when
+  the e-mail fails, and no link is sent for a quote that is already accepted or rejected. **Copy sign link** and
+  the PDF still carry the quote's shared link, which keeps working.
 - The sign page is public (no login), rate limited per address and per link, and refuses to sign when the
   quote has expired (status Expired, or **Valid until** has passed) or when an approval chain is open or
   denied.

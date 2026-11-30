@@ -616,6 +616,21 @@ def _quote_sign_refusal(quote):
     return ''
 
 
+def _quote_for_token(token):
+    """(quote, recipient link or None) for a sign-page token: the quote's
+    shared link, or a live per-recipient link (psa.QuoteRecipientLink).
+    (None, None) when neither matches."""
+    from psa.models import Quote, QuoteRecipientLink
+    quote = Quote.lookup_by_customer_token(token).select_related('client_org', 'organization').first()
+    if quote is not None:
+        return quote, None
+    link = QuoteRecipientLink.resolve(token)
+    if link is None:
+        return None, None
+    quote = Quote.objects.select_related('client_org', 'organization').filter(pk=link.quote_id).first()
+    return (quote, link) if quote is not None else (None, None)
+
+
 @require_http_methods(['GET', 'POST'])
 def quote_sign(request, token):
     """
@@ -641,8 +656,9 @@ def quote_sign(request, token):
     if over:
         return too_many_response()
 
-    quote = get_object_or_404(
-        Quote.lookup_by_customer_token(token).select_related('client_org'))
+    quote, recipient_link = _quote_for_token(token)
+    if quote is None:
+        raise Http404
 
     if request.method == 'POST':
         if quote.status in ('accepted', 'rejected'):
@@ -700,6 +716,7 @@ def quote_sign(request, token):
                 user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:400],
                 content_hash=content_hash,
                 content_json=content_json.decode('utf-8'),
+                recipient_link=recipient_link,
                 pdf=pdf,
                 pdf_hash=hashlib.sha256(pdf).hexdigest() if pdf else '',
             )
@@ -730,7 +747,8 @@ def quote_sign(request, token):
                 path=request.path,
                 extra_data={'signed_by_email': signed_by_email,
                             'signed_by_name': signed_by_name,
-                            'content_hash': content_hash},
+                            'content_hash': content_hash,
+                            'link_sent_to': recipient_link.email if recipient_link else ''},
             )
         except Exception:
             pass
@@ -748,6 +766,7 @@ def quote_sign(request, token):
         'line_items': quote.line_items.all(),
         'content_hash': quote.content_hash(),
         'view_nonce': doc_views.nonce('quote', quote.pk),
+        'sign_token': token,
     })
 
 
@@ -764,10 +783,10 @@ def quote_seen(request, token):
         return HttpResponse(status=204)
     if doc_views.ignore_reason(request):
         return HttpResponse(status=204)
-    quote = Quote.lookup_by_customer_token(token).select_related('client_org', 'organization').first()
+    quote, recipient_link = _quote_for_token(token)
     if quote is not None:
         try:
-            doc_views.record(quote, 'quote', request)
+            doc_views.record(quote, 'quote', request, recipient_link=recipient_link)
         except Exception:  # noqa: BLE001 — tracking never breaks the page
             logger.exception('quote view tracking failed')
     return HttpResponse(status=204)
