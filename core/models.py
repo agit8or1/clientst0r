@@ -1423,6 +1423,7 @@ class ScheduledTask(models.Model):
         # host, plus weekly restore verification. Does nothing until a
         # destination and backup key are set up in Settings -> Off-host Backups.
         ('offhost_backup', 'Off-host Backup and Restore Verification'),
+        ('send_email_digests', 'Notification E-mail Digests'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2155,6 +2156,12 @@ class ScheduledTask(models.Model):
                            'and periodic restore verification (does nothing until set up in Settings -> '
                            'Off-host Backups)',
             'interval_minutes': 15,
+            'enabled': True,
+        },
+        {
+            'task_type': 'send_email_digests',
+            'description': 'Send the hourly, daily and weekly notification digests people chose on their profile',
+            'interval_minutes': 5,
             'enabled': True,
         },
     ]

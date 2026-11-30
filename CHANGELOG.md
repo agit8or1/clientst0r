@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.812] - 2026-11-30
+
+### Added
+- **E-mail digests (roadmap 52.25) — Phase 52 complete.** The profile's **Notification Frequency** is back
+  and now works: *Real-time* (the default) sends each e-mail as it happens; *Hourly*, *Daily* or *Weekly
+  Digest* collects the e-mails about tickets assigned to you, tickets scheduled for you and quotes or invoices
+  opened by a customer into one e-mail. A digest goes out once its oldest item is a full period old. Approval
+  requests are never held. Switching back to real-time sends anything held within a few minutes; turning
+  e-mail notifications off discards held items. A failed digest keeps its items and is retried. New
+  scheduled task: *Notification E-mail Digests* (every 5 minutes).
+
 ## [3.17.811] - 2026-11-30
 
 ### Added

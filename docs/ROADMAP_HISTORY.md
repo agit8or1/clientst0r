@@ -1489,6 +1489,121 @@ needed.
 section, one script, 45 tests. No migrations, no new dependencies, no new
 views or URLs.
 
+<a id="phase-52"></a>
+
+### Phase 52 — Technician workspace
+
+Shipped v3.17.604 to v3.17.812 (52.25 e-mail digests completed the phase).
+
+Day-to-day ticket work in fewer steps, without losing work or replying over
+someone else.
+
+- **My Work page** *(shipped v3.17.604)* — assigned tickets by SLA, running
+  timers, customer-replied, waiting-on-customer / waiting-on-us queues,
+  approvals and appointments.
+- **Reply drafts, collision warnings, explicit public/internal composer,
+  keyboard shortcuts** *(shipped v3.17.604)*.
+- **Unified closeout with checklist and sign-off** *(shipped v3.17.604)*.
+- **Draft KB article from a resolution, reviewed before publication**
+  *(shipped v3.17.604)*.
+- **Closeout checks on every closing path** *(shipped v3.17.626)* — the
+  mobile app, AI-suggested status changes, change-request verification and
+  ticket merge run the same resolution, checklist, sign-off and time rules
+  as the Close button (merge skips the time rule); partner status updates
+  no longer close or reopen local tickets.
+- **Tickets read as a conversation** *(shipped v3.17.641)* — staff and portal
+  pages share one thread: customer messages on the left, technician replies on
+  the right, internal notes in amber marked staff only, and system events as
+  compact rows. The sender's role comes from how the entry was recorded, not
+  from its visibility; the portal never receives internal notes, internal
+  attachments or private reply previews.
+- **Ticket asset with RMM status** *(shipped v3.17.643)* — pick the
+  customer's asset when creating a ticket, or change it on the ticket. The
+  list holds that customer's assets only, and the server checks it again. Technicians
+  see which RMM manages the asset, its last reported status (stale data is
+  marked separately from offline), its last check-in, and an "Open in" link
+  where the RMM documents one. RMM alerts open a prefilled ticket. Customers
+  see none of the RMM details.
+- **Connect with Rem0te from the asset or ticket** *(shipped v3.17.644)* — a
+  Rem0te connection (one per customer, since a Rem0te key covers one business)
+  syncs that business's computers and links them to the customer's assets by
+  the same matching rules as the RMMs. Technicians get a Connect with Rem0te
+  button that opens the computer in Rem0te under their own sign-in; no
+  remote access credential is stored. A key for a different business stops
+  the sync instead of filing its computers under the wrong customer.
+- **Cc, secure messages, last activity and "Next"** *(shipped v3.17.654)* —
+  a ticket keeps a Cc list (filled from the Cc of the opening e-mail, edited
+  on the ticket) that e-mailed replies copy; a reply can carry a secure
+  message, encrypted and sent to the requester as a one-time link that opens
+  behind a button, with the ticket showing only whether it was opened. The
+  ticket list and page show the last activity (reply, note, file, update; who
+  and when) and whose move it is: needs reply, waiting on customer, follow up
+  after 3 days, waiting on vendor. `psa_seed_sample_conversations` adds demo
+  customer people and sample tickets showing all of it.
+- **Sample data for every module** *(shipped v3.17.655)* —
+  `manage.py seed_module_samples` fills the modules the other demo seeders
+  leave empty (CRM, changes, problems, purchasing, inventory, scheduling,
+  resourcing, vehicles, field ops, status pages, security incidents and
+  playbooks, portal announcements, asset services, groups and
+  vulnerabilities), for the demo customers only. It adds three demo
+  technicians who can't sign in and is safe to re-run.
+- **Customer operations page** *(shipped v3.17.664)* —
+  one page per customer (`/core/customers/<id>/operations/`, from the
+  customer page and the client switcher) listing SLA risks, uptime
+  incidents (down monitors, recent outages, status-page incidents),
+  contract renewals, overdue invoices and aging assets, each with a link to
+  the page where the work is done (open ticket, renew contract, send
+  reminder, open asset, plan replacement). Every section and total follows
+  the user's role for that customer; customer users see only their own
+  customer and only what their role allows.
+  Uptime also lists WAN connections that are down or failed recent checks,
+  active RMM alerts on the customer's devices (for roles with integrations
+  access) and SSL certificates and domains that have expired or are about
+  to; "Send reminder" on an overdue invoice emails the invoice PDF to the
+  customer's contact in one click (needs the send-invoices permission for
+  that customer; audit-logged; a second click within 10 minutes is
+  refused); and MSP technicians can open any customer page instead of being
+  sent back to the list.
+  *(shipped v3.17.664)*
+- **Invoice and client account pages need the view-invoices permission** —
+  the invoice page, its PDF and the client account summary are refused to
+  roles without it (customer editors and read-only users, technicians whose
+  global role leaves billing out); customer users only reach invoices billed
+  to their own customers, in every view mode.
+  *(shipped v3.17.664)*
+- **Optional modules settings page** *(shipped v3.17.664)* — Settings → System → Optional Modules lists every optional
+  module with whether it is on, what it needs (Ticket AI, portal, routing
+  and CSAT need PSA; status pages need monitoring), what people see when it
+  is on and a link to its settings. Turning a module on while what it needs
+  is off is refused; turning a dependency off says which modules stop
+  working. No default changes. Ticket AI is listed as **OPTIONAL AI**.
+  The six PSA settings switches that were saved but never read (client
+  portal, anonymous ticket form, email to ticket, SMS to staff, desktop
+  alerts, external alert ingest) are removed; the portal, mailboxes and SMS
+  keep their own settings. Reports & Analytics and Secure Notes (Settings →
+  Features) now switch their module off: menus, pages and scheduled reports
+  (secure-note links already sent keep working). Both stay on after an
+  upgrade. *(shipped v3.17.664)*
+- **Every optional module can be switched off** *(shipped v3.17.780)* — Administration → Modules lists a switch for
+  each optional module (15 new: projects, quotes, change management, procurement, security alerts, client health,
+  contracts, licensing, status pages, configuration backups, backup monitoring, field ops, onboarding, diagrams,
+  documentation readiness). Off removes the module's links, pages (404) and scheduled jobs; no data is deleted.
+  Every switch is on for a new install; upgrades keep each install's current settings.
+**Added 2026-11-20 (platform audit, area E; planned, P1):**
+
+- **52.20 Drop files on the ticket composer** *(shipped v3.17.737 — several files per upload)* — through the existing upload rules
+  (`psa/attachment_rules.py`), rejecting a mismatched type.
+- **52.21 Ticket reminders** *(shipped v3.17.739 — private per-ticket reminders, the top-bar bell when due, a Reminders card on My Work)* — per-ticket reminders on the scheduler, shown in My Work.
+- **52.22 Technician handoff summary** *(shipped v3.17.739 + v3.17.809 — the non-AI summary with a Copy button (739); the OPTIONAL AI wording behind `psa_ai_enabled` and the customer's AI sharing rules, internal notes, device output and time notes withheld (809))* — a non-AI summary (status, last actions, open tasks,
+  devices) for shift or technician changes; an AI wording is OPTIONAL AI behind `psa_ai_enabled`.
+- **52.23 Knowledge suggestions without AI** *(shipped v3.17.739 — matched by alert kind, ticket tags and asset type with a reason for each; documents have no asset-type or alert-kind field, so matches use tags and category names)* — articles and runbooks matched by category, alert kind
+  or asset type.
+- **52.24 Customer follow-up and confirm-or-close** *(shipped v3.17.760)* — automatic follow-up when a ticket waits on the
+  customer, closing after a configurable silence with a recorded reason.
+- **52.25 Email digests (hourly/daily/weekly)** *(shipped v3.17.812)* — the profile's Notification Frequency
+  collects ticket assigned, ticket scheduled and quote/invoice opened e-mails into an hourly, daily or weekly
+  digest (scheduler task `send_email_digests`); approvals are never held.
+
 <a id="phase-53"></a>
 
 ### Phase 53 — Documentation readiness and lifecycle

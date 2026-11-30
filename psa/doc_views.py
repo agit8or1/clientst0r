@@ -180,7 +180,7 @@ def notify_owner(doc, doc_type, label):
     base = (getattr(dj, 'SITE_URL', '') or '').rstrip('/')
     ok, _err = _send_email(owner, f'[{number}] {what} opened by the customer',
                            f'{what} {number} "{doc.title}" for {doc.client_org.name} was opened: {label}.\n\n'
-                           f'{base}{path}\n')
+                           f'{base}{path}\n', digest=True)
     return ok
 
 

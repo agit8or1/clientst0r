@@ -34,9 +34,16 @@ def _user_profile(user):
     return getattr(user, 'profile', None)
 
 
-def _send_email(user, subject, body):
+def _send_email(user, subject, body, *, digest=False):
+    """digest=True: an FYI e-mail that may wait for the person's hourly,
+    daily or weekly digest (roadmap 52.25). Leave it False for anything
+    the person must act on promptly (approvals)."""
     if not user.email:
         return False, 'no email on user'
+    if digest:
+        from accounts.digests import hold_for_digest
+        if hold_for_digest(user, subject, body):
+            return True, 'held for digest'
     try:
         send_mail(
             subject=subject,
@@ -109,7 +116,7 @@ def notify_tech_assigned(ticket, *, by_user=None):
 
     out = {'email': None, 'sms': None}
     if profile.notify_assigned_email:
-        ok, err = _send_email(user, subject, body_email)
+        ok, err = _send_email(user, subject, body_email, digest=True)
         out['email'] = 'sent' if ok else f'fail: {err}'
     if profile.notify_assigned_sms and _sms_globally_enabled():
         ok, err = _send_sms(user, body_sms)
@@ -148,7 +155,7 @@ def notify_tech_scheduled(ticket, *, by_user=None, prior_due_date=None):
 
     out = {'email': None, 'sms': None}
     if profile.notify_scheduled_email:
-        ok, err = _send_email(user, subject, body_email)
+        ok, err = _send_email(user, subject, body_email, digest=True)
         out['email'] = 'sent' if ok else f'fail: {err}'
     if profile.notify_scheduled_sms and _sms_globally_enabled():
         ok, err = _send_sms(user, body_sms)

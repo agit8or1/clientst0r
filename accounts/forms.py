@@ -293,7 +293,7 @@ class UserProfileForm(forms.ModelForm):
 
     class Meta:
         model = UserProfile
-        fields = ['phone', 'title', 'department', 'timezone', 'time_format', 'locale', 'theme', 'ui_density', 'workspace_level', 'background_mode', 'background_color', 'preset_background', 'background_image', 'email_notifications', 'notify_assigned_email', 'notify_assigned_sms', 'notify_scheduled_email', 'notify_scheduled_sms', 'tooltips_enabled', 'preferred_organization']
+        fields = ['phone', 'title', 'department', 'timezone', 'time_format', 'locale', 'theme', 'ui_density', 'workspace_level', 'background_mode', 'background_color', 'preset_background', 'background_image', 'email_notifications', 'notification_frequency', 'notify_assigned_email', 'notify_assigned_sms', 'notify_scheduled_email', 'notify_scheduled_sms', 'tooltips_enabled', 'preferred_organization']
         widgets = {
             'phone': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -355,6 +355,7 @@ class UserProfileForm(forms.ModelForm):
                 'class': 'form-check-input',
                 'autocomplete': 'off'
             }),
+            'notification_frequency': forms.Select(attrs={'class': 'form-select'}),
             'notify_assigned_email': forms.CheckboxInput(attrs={
                 'class': 'form-check-input',
                 'autocomplete': 'off'
@@ -387,6 +388,8 @@ class UserProfileForm(forms.ModelForm):
 
         self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
+        if 'notification_frequency' in self.fields:
+            self.fields['notification_frequency'].required = False
 
         # Add timezone choices
         common_timezones = [
@@ -460,6 +463,14 @@ class UserProfileForm(forms.ModelForm):
         value = self.cleaned_data.get('workspace_level')
         if not value:
             return getattr(self.instance, 'workspace_level', None) or 'standard'
+        return value
+
+    def clean_notification_frequency(self):
+        # Optional in the post (older forms and API clients leave it out):
+        # keep what the profile has.
+        value = self.cleaned_data.get('notification_frequency')
+        if not value:
+            return getattr(self.instance, 'notification_frequency', None) or 'realtime'
         return value
 
     def clean_ui_density(self):

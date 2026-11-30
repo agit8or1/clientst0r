@@ -69,8 +69,12 @@ change it.
 
 - **Enable Email Notifications** is your switch for e-mail the application sends about you in general. It is
   honoured by ticket follow-ups, document and contract notices; turn it off and those stop.
-- E-mail is sent as things happen. There are no hourly, daily or weekly digests yet (planned); the old
-  *Notification Frequency* choice is no longer shown because nothing read it.
+- **Notification Frequency** decides when those e-mails arrive. *Real-time* (the default) sends each one as it
+  happens. *Hourly*, *Daily* or *Weekly Digest* collects the e-mails about tickets assigned to you, tickets
+  scheduled for you and quotes or invoices opened by a customer into one e-mail. A digest goes out once the
+  oldest item in it is a full hour, day or week old. Approval requests are always sent straight away.
+  Switch back to real-time and anything held goes out within a few minutes; turn e-mail notifications off and
+  held items are discarded.
 - **Ticket notifications** are separate and are acted on. Choose email and/or text for two events: *a ticket
   is assigned to me*, and *an assigned ticket gets a due date*. Email is on by default, text is off. Text
   needs a phone number on your profile and text messaging switched on by an administrator (Settings → SMS);

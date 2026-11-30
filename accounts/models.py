@@ -634,8 +634,9 @@ class UserProfile(BaseModel):
     
     # Notifications
     email_notifications = models.BooleanField(default=True)
-    # Stored but not read by anything: e-mail goes out as it happens. Hidden
-    # from the profile form until digests exist (roadmap: "Email digests").
+    # Roadmap 52.25: realtime sends each notification e-mail as it happens;
+    # hourly/daily/weekly queue them as EmailDigestItem rows that the
+    # send_email_digests task sends as one e-mail (accounts/digests.py).
     notification_frequency = models.CharField(max_length=20, choices=[
         ('daily', 'Daily Digest'),
         ('hourly', 'Hourly Digest'),
@@ -2763,3 +2764,20 @@ class AuthzGeneration(models.Model):
     class Meta:
         db_table = 'accounts_authz_generation'
         verbose_name = 'Authorization generation'
+
+
+class EmailDigestItem(models.Model):
+    """Roadmap 52.25: one notification e-mail held for a person's digest.
+
+    Rows are deleted once the digest carrying them is sent, or when the
+    person turns e-mail notifications off."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_digest_items')
+    subject = models.CharField(max_length=255)
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'{self.user_id}: {self.subject}'

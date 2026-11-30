@@ -84,6 +84,8 @@ COMMAND_TASKS = {
     'vehicles_service_alerts': ('vehicles_service_alerts', []),
     # Phase 94.3 / SR-17: does nothing until set up in Settings -> Off-host Backups.
     'offhost_backup': ('offhost_backup', ['tick']),
+    # Roadmap 52.25: hourly/daily/weekly notification digests.
+    'send_email_digests': ('send_email_digests', []),
 }
 
 
