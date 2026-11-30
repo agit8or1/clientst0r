@@ -551,8 +551,8 @@ class CostRateTests(Base):
         r = services.resolve_cost_rate(self.tech, TODAY)
         self.assertTrue(r.unknown)
         self.assertIsNone(r.rate)
-        # Legacy behaviour unchanged for existing callers.
-        self.assertEqual(TechCostRate.rate_for(self.tech, TODAY), D('60'))
+        # No placeholder anywhere (69.3).
+        self.assertIsNone(TechCostRate.rate_for(self.tech, TODAY))
 
     def test_burdened(self):
         row = TechCostRate.objects.create(user=self.tech, effective_from=TODAY - timedelta(days=1),

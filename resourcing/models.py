@@ -349,21 +349,13 @@ class TechCostRate(models.Model):
 
     @classmethod
     def rate_for(cls, user, target_date):
-        """Best-matching rate for `user` on `target_date`. Returns Decimal
-        (or DEFAULT_LOADED_RATE if no rate is configured).
-
-        Legacy behaviour kept for the existing reports. New callers should use
-        `pricing.services.resolve_cost_rate`, which reports an unknown rate
-        instead of assuming the $60 default."""
-        from decimal import Decimal
+        """Best-matching rate for `user` on `target_date` (Decimal), or None
+        when no rate is configured for that day. There is no default rate
+        (69.3): an unset rate is shown as "not set" and costed as unknown."""
         row = cls.objects.filter(
             user=user, effective_from__lte=target_date
         ).order_by('-effective_from').first()
-        if row:
-            return row.rate_per_hour
-        # Fallback to canonical default; import locally to dodge cycle
-        from reports.queries import DEFAULT_LOADED_RATE
-        return Decimal(str(DEFAULT_LOADED_RATE))
+        return row.rate_per_hour if row else None
 
 
 # ---------------------------------------------------------------------------

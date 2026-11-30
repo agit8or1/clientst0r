@@ -3,11 +3,9 @@ Price, labor-rate and cost-rate resolution.
 
 Every resolver returns a result object. When nothing applies it returns
 `missing=True` (or `unknown=True` for cost) with a human-readable `reason`;
-it NEVER substitutes a made-up number. The legacy fallbacks elsewhere
-(reports.queries DEFAULT_LOADED_RATE = 60, DEFAULT_BILL_RATE = 150, the 60%
-placeholder in psa.Contract.profitability_snapshot, and
-resourcing.TechCostRate.rate_for) are left as they are for their existing
-callers; new code should use these resolvers instead.
+it NEVER substitutes a made-up number, and neither does anything else: the
+old placeholders (a $60 loaded rate, a $150 bill rate, a 60% cost share)
+are gone (69.3, v3.17.692 and v3.17.808).
 
 Precedence
 
@@ -446,10 +444,8 @@ class BillingRuleBook:
 def resolve_cost_rate(technician, on_date=None):
     """Loaded (fully burdened when burden fields are set) cost per hour.
 
-    Unlike the legacy `resourcing.TechCostRate.rate_for`, which falls back to
-    reports.queries.DEFAULT_LOADED_RATE ($60) and is left that way for its
-    existing callers, this returns `unknown=True, rate=None` when no rate is
-    configured."""
+    Returns `unknown=True, rate=None` when no rate is configured (as
+    `resourcing.TechCostRate.rate_for` returns None)."""
     from resourcing.models import TechCostRate
     d = _as_date(on_date)
     if technician is None:

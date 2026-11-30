@@ -201,6 +201,9 @@ class PulseResponse(models.Model):
     responded_at = models.DateTimeField(null=True, blank=True)
     responded_via = models.CharField(max_length=10, blank=True)
     responded_ip = models.GenericIPAddressField(null=True, blank=True)
+    # 66.5: the one reminder this person was sent (with a new link; the
+    # earlier link stops working then).
+    reminded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'pulse_responses'

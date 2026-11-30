@@ -155,6 +155,19 @@ Only MSP staff see results. Staff limited to some clients see only those
 clients' answers, cannot edit or send a pulse check that reaches other
 clients, and cannot use *All clients*.
 
+## Export and reminders
+
+- **Export CSV** (on the pulse check page and on each send) downloads one row per recipient: send date, client,
+  name, e-mail, status (*Answered*, *Open* or *Expired*), when and how they answered, when they were reminded,
+  and a column per question. Yes / no answers read *Yes* or *No*. Questions with the same text line up across
+  sends. The export follows the organization filter and your client scope, values that would start a
+  spreadsheet formula are neutralised, and each export is recorded in the audit log.
+- **Remind N who have not answered** (on a send that is still open) e-mails everyone who hasn't answered, hasn't
+  opted out and hasn't been reminded, once. Links are stored only in a form that can't be read back, so the
+  reminder carries a **new link** and the one in the first e-mail stops working. If a reminder e-mail fails, that
+  person keeps their old link and can be reminded later. It needs outgoing e-mail (Settings → Email); staff
+  limited to some clients remind only those clients' people, and only on a pulse check they may send.
+
 ## Reference
 
 | What | Where |

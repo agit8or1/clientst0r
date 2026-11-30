@@ -809,11 +809,9 @@ def tech_cost_rate_list(request):
             'history_count': history_count,
             'is_default': current_row is None,
         })
-    from reports.queries import DEFAULT_LOADED_RATE
     return render(request, 'resourcing/tech_cost_rate_list.html', {
         'rows': rows,
         'today': today,
-        'default_rate': DEFAULT_LOADED_RATE,
     })
 
 
@@ -845,14 +843,12 @@ def tech_cost_rate_edit(request, user_id):
     has_explicit = TechCostRate.objects.filter(
         user=target, effective_from__lte=today,
     ).exists()
-    from reports.queries import DEFAULT_LOADED_RATE
     return render(request, 'resourcing/tech_cost_rate_edit.html', {
         'target': target,
         'history': history,
         'form': form,
         'current_rate': current_rate,
         'has_explicit_cost_rate': has_explicit,
-        'default_rate': DEFAULT_LOADED_RATE,
         'today': today,
     })
 

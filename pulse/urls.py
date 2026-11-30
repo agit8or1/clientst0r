@@ -17,4 +17,7 @@ urlpatterns = gate_patterns([
     path('<int:pk>/send/', views.check_send, name='check_send'),
     path('<int:pk>/toggle/', views.check_toggle, name='check_toggle'),
     path('sends/<int:pk>/', views.send_detail, name='send_detail'),
+    path('sends/<int:pk>/export.csv', views.send_export, name='send_export'),
+    path('sends/<int:pk>/remind/', views.send_remind, name='send_remind'),
+    path('<int:pk>/export.csv', views.check_export, name='check_export'),
 ], 'pulse_enabled')

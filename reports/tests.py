@@ -120,14 +120,12 @@ class ProfitabilityReportViewTests(TestCase):
 # ---------------------------------------------------------------------------
 
 class TechCostRateTests(TestCase):
-    def test_rate_for_returns_default_when_no_rows(self):
+    def test_rate_for_is_none_when_no_rows(self):
         from datetime import date
         from django.contrib.auth.models import User
         from resourcing.models import TechCostRate
-        from reports.queries import DEFAULT_LOADED_RATE
         u = User.objects.create_user('alice', 'a@x.com', 'pw')
-        self.assertEqual(TechCostRate.rate_for(u, date.today()),
-                         DEFAULT_LOADED_RATE)
+        self.assertIsNone(TechCostRate.rate_for(u, date.today()))
 
     def test_rate_for_picks_most_recent_effective(self):
         from datetime import date
@@ -149,13 +147,11 @@ class TechCostRateTests(TestCase):
         from decimal import Decimal
         from django.contrib.auth.models import User
         from resourcing.models import TechCostRate
-        from reports.queries import DEFAULT_LOADED_RATE
         u = User.objects.create_user('alice', 'a@x.com', 'pw')
         TechCostRate.objects.create(user=u, rate_per_hour=Decimal('99'),
                                     effective_from=date(2030, 1, 1))
-        # Today < 2030, so falls back to default
-        self.assertEqual(TechCostRate.rate_for(u, date(2026, 1, 1)),
-                         DEFAULT_LOADED_RATE)
+        # Not in effect yet: no rate on that day.
+        self.assertIsNone(TechCostRate.rate_for(u, date(2026, 1, 1)))
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

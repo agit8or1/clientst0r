@@ -14,7 +14,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Max
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -25,7 +25,7 @@ from core.models import Organization
 from . import audience, results
 from .forms import PulseCheckForm, parse_questions, question_rows
 from .models import PulseCheck, PulseOptOut, PulseQuestion, PulseResponse, PulseSend
-from .sending import send_check
+from .sending import reminder_candidates, send_check, send_reminders
 
 
 def staff_required(view):
@@ -221,6 +221,7 @@ def send_detail(request, pk):
     responses = list(qs.select_related('send', 'organization', 'user', 'contact'))
     org_ids = set(_scoped_responses(send.responses.all(), allowed).values_list('organization_id', flat=True))
     return render(request, 'pulse/send_detail.html', {
+        'remind_count': len(reminder_candidates(send, allowed)) if can_manage(check, allowed) else 0,
         'check': check, 'send': send, 'summary': results.summarize(responses),
         'responses': responses, 'org': org,
         'org_choices': Organization.objects.filter(pk__in=org_ids).order_by('name'),
@@ -290,3 +291,89 @@ def opt_out_list(request):
         rows = rows.filter(email__in=emails)
     return render(request, 'pulse/opt_outs.html', {'rows': rows})
 
+
+
+# --- 66.5: CSV export and reminders ------------------------------------------
+
+def _csv_value(kind, value):
+    if value is None or value == '':
+        return ''
+    if kind == PulseQuestion.KIND_YES_NO:
+        return 'Yes' if value else 'No'
+    return value
+
+
+def _csv_response(filename, sends, responses):
+    """One row per recipient; a column per question (by its text, in the
+    order first asked), so several sends of a check line up."""
+    from core import csv_safe
+    columns, seen = [], {}
+    for s in sends:
+        for q in s.questions:
+            key = q.get('text') or ''
+            if key not in seen:
+                seen[key] = len(columns)
+                columns.append(key)
+    resp = HttpResponse(content_type='text/csv; charset=utf-8')
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    w = csv_safe.writer(resp)
+    w.writerow(['Sent', 'Client', 'Name', 'E-mail', 'Status', 'Answered at', 'Answered via', 'Reminded at']
+               + columns)
+    for r in responses:
+        row = [''] * len(columns)
+        for q in r.send.questions:
+            row[seen[q.get('text') or '']] = _csv_value(q.get('kind'), (r.answers or {}).get(str(q.get('id'))))
+        w.writerow([f'{r.send.created_at:%Y-%m-%d}', r.organization.name, r.name, r.email,
+                    'Answered' if r.responded_at else ('Expired' if not r.send.is_open else 'Open'),
+                    f'{r.responded_at:%Y-%m-%d %H:%M}' if r.responded_at else '', r.responded_via,
+                    f'{r.reminded_at:%Y-%m-%d %H:%M}' if r.reminded_at else ''] + row)
+    return resp
+
+
+def _export_audit(request, check, what, n):
+    _audit(request, 'export', check, f'Exported {n} pulse check answer row(s) ({what})', rows=n)
+
+
+@staff_required
+def check_export(request, pk):
+    check, allowed = _get_visible(request, pk)
+    qs = _scoped_responses(PulseResponse.objects.filter(send__pulse_check=check), allowed)
+    qs, _org = _org_filter(request, qs, allowed)
+    responses = list(qs.select_related('send', 'organization').order_by('send__created_at', 'organization__name',
+                                                                        'email'))
+    _export_audit(request, check, 'all sends', len(responses))
+    return _csv_response(f'pulse-{check.pk}.csv', list(check.sends.order_by('created_at')), responses)
+
+
+@staff_required
+def send_export(request, pk):
+    send = get_object_or_404(PulseSend.objects.select_related('pulse_check'), pk=pk)
+    check, allowed = _get_visible(request, send.pulse_check_id)
+    qs = _scoped_responses(send.responses.all(), allowed)
+    qs, _org = _org_filter(request, qs, allowed)
+    responses = list(qs.select_related('send', 'organization').order_by('organization__name', 'email'))
+    _export_audit(request, check, f'send {send.pk}', len(responses))
+    return _csv_response(f'pulse-{check.pk}-send-{send.pk}.csv', [send], responses)
+
+
+@staff_required
+@require_http_methods(['POST'])
+def send_remind(request, pk):
+    send = get_object_or_404(PulseSend.objects.select_related('pulse_check'), pk=pk)
+    check, allowed = _get_visible(request, send.pulse_check_id)
+    if not can_manage(check, allowed):
+        raise PermissionDenied('This pulse check includes clients outside your reach.')
+    if not send.is_open:
+        messages.error(request, 'This send has closed; its links no longer work.')
+        return redirect('pulse:send_detail', pk=send.pk)
+    if not reminder_candidates(send, allowed):
+        messages.info(request, 'Nobody to remind: everyone answered, opted out or was reminded already.')
+        return redirect('pulse:send_detail', pk=send.pk)
+    reminded, failed = send_reminders(send, by=request.user, allowed=allowed, request=request)
+    if not reminded and not failed:
+        messages.error(request, 'Outgoing e-mail is not set up (Settings → Email), so no reminder was sent.')
+    elif failed:
+        messages.warning(request, f'Reminded {reminded}; {failed} e-mail(s) failed and can be retried.')
+    else:
+        messages.success(request, f'Reminded {reminded} people. Their earlier links no longer work.')
+    return redirect('pulse:send_detail', pk=send.pk)

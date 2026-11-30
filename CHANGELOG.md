@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.808] - 2026-11-30
+
+### Added
+- **Pulse check export and reminders** (roadmap 66.5; Phase 66 complete).
+  - **Export CSV** on a pulse check and on each send: one row per recipient with status, answer time, reminder
+    time and a column per question. It follows the organization filter and your client scope, neutralises values
+    that would start a spreadsheet formula, and is recorded in the audit log.
+  - **Remind N who have not answered** on an open send e-mails each person who hasn't answered or opted out, once,
+    with a new link; the earlier link stops working. If the e-mail fails, that person keeps the old link and can be
+    reminded later.
+
+### Changed
+- **No $60 placeholder cost rate anywhere** (roadmap 69.3). Resourcing used to fall back to $60 an hour for a
+  technician without a cost rate. It now shows *Not set*, the same way profitability and reports already treat
+  the cost as unknown.
+- Roadmap: platform UniFi, Omada and Grandstream controllers already deliver each customer's network devices
+  through the site mapping (since v3.17.667). Phase 51 now lists only what is still open: per-customer Microsoft 365
+  document locations on a platform connection, and ticket pairing for multi-customer RMM connections.
+
 ## [3.17.807] - 2026-11-30
 
 ### Added

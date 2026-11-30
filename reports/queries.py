@@ -273,11 +273,6 @@ def revenue_by_project(start_date, end_date, organization=None):
 # `unknown_cost_entries` and `is_complete`; `margin` / `margin_pct` are None
 # whenever any part of the cost (or attributed revenue) is unknown.
 
-# Legacy constant kept only because `resourcing.TechCostRate.rate_for`
-# imports it for its own display fallback. No report uses it: an hour with
-# no configured cost rate is reported as unknown, never costed at $60.
-DEFAULT_LOADED_RATE = Decimal('60')
-
 
 def cost_for_period(user, minutes, on_date):
     """

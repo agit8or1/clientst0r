@@ -123,6 +123,70 @@ def send_check(check, *, by=None, trigger=PulseSend.TRIGGER_MANUAL, period_key=N
     return send
 
 
+def reminder_candidates(send, allowed=None):
+    """Who a reminder would go to: not answered, link still open, not
+    reminded before, not opted out; within `allowed` organizations (None =
+    every client)."""
+    from .models import PulseOptOut
+    if not send.is_open:
+        return []
+    qs = send.responses.filter(responded_at__isnull=True, reminded_at__isnull=True).select_related(
+        'organization', 'send', 'send__pulse_check')
+    if allowed is not None:
+        qs = qs.filter(organization_id__in=allowed)
+    opted = set(PulseOptOut.objects.values_list('email', flat=True))
+    return [r for r in qs if (r.email or '').strip().lower() not in opted]
+
+
+def _render_reminder(response, raw_token, *, brand, base):
+    subject, body, unsub = _render_email(response, raw_token, brand=brand, base=base)
+    body = body.replace('\n', '\n\nA reminder: we have not had your answers yet. This link replaces the '
+                               'one in our earlier e-mail.\n', 1)
+    return f'Reminder: {subject}', body, unsub
+
+
+def send_reminders(send, *, by=None, allowed=None, connection=None, request=None):
+    """E-mail each reminder candidate once, with a new single-use link (the
+    old one is only stored as a hash, so it cannot be sent again). A person
+    whose e-mail fails keeps the old link and can be reminded later.
+    Returns (reminded, failed). Without outgoing e-mail: (0, 0)."""
+    from core.models import SystemSetting
+    people = reminder_candidates(send, allowed)
+    if not people:
+        return 0, 0
+    ss = SystemSetting.get_settings()
+    connection = connection or get_smtp_connection(ss)
+    if connection is None:
+        return 0, 0
+    brand, base, from_email = brand_name(ss), _base_url(ss), default_from_email(ss)
+    reminded = failed = 0
+    for resp in people:
+        old_hash = resp.token_hash
+        raw = resp.issue_token()
+        subject, body, unsub = _render_reminder(resp, raw, brand=brand, base=base)
+        msg = EmailMessage(subject=subject, body=body, from_email=from_email, to=[resp.email],
+                           connection=connection, headers={'List-Unsubscribe': f'<{unsub}>'})
+        try:
+            msg.send(fail_silently=False)
+        except Exception as exc:
+            logger.warning('pulse reminder to %s failed: %s', resp.email, exc)
+            resp.token_hash = old_hash
+            failed += 1
+            continue
+        resp.reminded_at = timezone.now()
+        resp.save(update_fields=['token_hash', 'reminded_at'])
+        reminded += 1
+    from audit.models import AuditLog
+    AuditLog.log(user=by, action='update', object_type='pulse_send', object_id=send.pk,
+                 object_repr=send.pulse_check.name[:255],
+                 description=f'Sent {reminded} pulse check reminder(s) for "{send.pulse_check.name}"'
+                             + (f'; {failed} failed' if failed else ''),
+                 ip_address=request.META.get('REMOTE_ADDR') if request else None,
+                 extra_data={'event': 'pulse_reminders', 'send': send.pk, 'reminded': reminded,
+                             'failed': failed})
+    return reminded, failed
+
+
 def _audit_send(send, responses, *, by=None, request=None):
     from audit.models import AuditLog
     per_org = {}

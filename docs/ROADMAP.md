@@ -22,8 +22,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **110** in total |
-| ✅ Complete | 54 (of which 2 marked for verification) |
-| 🔵 In progress | 29 |
+| ✅ Complete | 55 (of which 2 marked for verification) |
+| 🔵 In progress | 28 |
 | 🟡 Partial | 4 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -85,7 +85,6 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 - 59 — [Verified installs and upgrades](#phase-59) (🔵 In progress)
 - 62 — [Pluggable document editors](#phase-62) (🔵 In progress)
 - 65 — [Contract documents and digital signing](#phase-65) (🔵 In progress)
-- 66 — [Client pulse checks](#phase-66) (🔵 In progress)
 - 67 — [Interface, navigation and dashboard redesign](#phase-67) (🔵 In progress)
 - 68 — [Commercial price book and service plans](#phase-68) (🔵 In progress)
 - 69 — [Labor rate cards and cost rates](#phase-69) (🔵 In progress)
@@ -113,7 +112,7 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer integration ownership (remaining part of the platform-integrations item) | — |
+| 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
 <!-- /generated:now -->
@@ -289,7 +288,7 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
-| 51 | [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | — | Per-customer integration ownership (remaining part of the platform-integrations item) |
+| 51 | [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | — | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing |
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
 | 64 | [Roles, permission groups and access settings](#phase-64) | P0\* | 🔵 In progress | 57, 63 | 64.8 remaining enforcement call sites |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
@@ -316,19 +315,19 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
-| 66 | [Client pulse checks](#phase-66) | — | 🔵 In progress | portal, scheduler | 66.5 export and reminders |
 | 77 | [Customer command center portal](#phase-77) | P3\* | ⬜ Planned | 72, 73, 74 | 77.1 unified customer dashboard |
 | 99 | [Phone system integration and call-to-ticket](#phase-99) | P2 | ⬜ Planned | 64, 81, 82 | 99.1 adapter framework |
 | 100 | [Optional simple PBX appliance](#phase-100) | P4 | ⏸️ Deferred | 99 | Go/no-go review after Phase 99 ships |
 
 <details markdown="1">
-<summary>3 completed phases</summary>
+<summary>4 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
 | 12 | [Customer Communication Workflows](#phase-12) | ✅ Complete | — | — |
 | 40 | [Public / Client-Facing Status Page](#phase-40) | ✅ Complete | — | — |
 | 54 | [Guided customer service requests](#phase-54) | ✅ Complete | v3.17.669 | — |
+| 66 | [Client pulse checks](#phase-66) | ✅ Complete | v3.17.808 | — |
 
 </details>
 
@@ -449,7 +448,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 64 [Roles, permission groups and access settings](#phase-64) (P0\*), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
-- **G. Customer Portal & Communications:** 66 [Client pulse checks](#phase-66) (—), 77 [Customer command center portal](#phase-77) (P3\*), 99 [Phone system integration and call-to-ticket](#phase-99) (P2), 100 [Optional simple PBX appliance](#phase-100) (P4)
+- **G. Customer Portal & Communications:** 77 [Customer command center portal](#phase-77) (P3\*), 99 [Phone system integration and call-to-ticket](#phase-99) (P2), 100 [Optional simple PBX appliance](#phase-100) (P4)
 - **H. Reporting, Analytics & Optional AI:** 75 [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) (P3\*), 78 [Customer health score](#phase-78) (P3\*), 83 [NOC/SOC wallboards and secure display pairing](#phase-83) (P3\*), 89 [Security posture scorecards and customer service reviews](#phase-89) (P3\*), 90 [AI Operations Analyst](#phase-90) (P3\*), 110 [Service-delivery reporting and one set of definitions](#phase-110) (P3)
 - **I. Deployment, Updates & Reliability:** 59 [Verified installs and upgrades](#phase-59) (—), 67 [Interface, navigation and dashboard redesign](#phase-67) (—), 96 [First-install setup wizard and interactive onboarding](#phase-96) (P0)
 
@@ -1123,9 +1122,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 <a id="phase-51"></a>
 
 ## Phase 51 — Reliability and customer-boundary hardening **(M · quality)** [in progress]
-<!-- phase: ws=F stage=1 view=now order=2 deps="—" next="Per-customer integration ownership (remaining part of the platform-integrations item)" -->
+<!-- phase: ws=F stage=1 view=now order=2 deps="—" next="Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing" -->
 **Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Depends on:** —  
-**Next:** Per-customer integration ownership (remaining part of the platform-integrations item)
+**Next:** Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -1329,7 +1328,7 @@ are built on top of them.
   upgrade, needs two eligible administrators, switching it off is a protected
   change) makes a superuser grant wait for a different administrator; grants
   made on the host are recorded and announced.
-- **Integrations belong to the platform** *(partial — platform ownership, global-view management and mapping-only data shipped v3.17.667; per-customer docs from platform controllers and multi-customer RMM ticket pairing planned)*: connections are
+- **Integrations belong to the platform** *(partial — platform ownership, global-view management and mapping-only data shipped v3.17.667, including per-customer network devices from platform UniFi, Omada and Grandstream controllers by site mapping; per-customer Microsoft 365 document locations and multi-customer RMM ticket pairing planned)*: connections are
   platform-owned by default and added from global view, with an optional
   owner of one customer (its own Microsoft 365 tenant or on-site controller).
   Data from a platform connection reaches a customer only through the
@@ -1341,9 +1340,9 @@ are built on top of them.
   Existing connections keep their customer until a platform administrator
   uses the audited "Make platform-owned" action (or
   `manage.py integrations_ownership`). Extends integrations from global view
-  (shipped v3.17.662). Planned: per-customer documentation from platform
-  UniFi and Microsoft 365 connections, and ticket pairing for multi-customer
-  platform RMM connections.
+  (shipped v3.17.662). Planned: per-customer document locations on a platform
+  Microsoft 365 connection (the MSP's own tenant), and ticket pairing for
+  multi-customer platform RMM connections.
 - **Pre-upgrade backups that look after themselves** *(shipped v3.17.667)*:
   every update trims old backups before and after it runs, keeping the
   newest verified one and anything a recovery needs; Settings → Updates
@@ -2302,46 +2301,11 @@ mail settings and roles.
 
 <a id="phase-66"></a>
 
-## Phase 66 — Client pulse checks **(M · client relationship)** [in progress]
-<!-- phase: ws=G view=later deps="portal, scheduler" next="66.5 export and reminders" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** G. Customer Portal & Communications · **Depends on:** portal, scheduler  
-**Next:** 66.5 export and reminders
+## Phase 66 — Client pulse checks **(M · client relationship)** [shipped — v3.17.808]
+<!-- phase: ws=G deps="portal, scheduler" -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** G. Customer Portal & Communications · **Depends on:** portal, scheduler
 
-<details markdown="1">
-<summary>Details, completed work and acceptance criteria</summary>
-
-Short, periodic service-feedback surveys the MSP sends to people at its
-client organizations, about the relationship as a whole. Separate from the
-per-ticket satisfaction survey (Phase 12). An optional module, off by
-default (Settings → System → Optional modules → Pulse checks). Setup and use:
-[docs/PULSE_CHECKS.md](PULSE_CHECKS.md).
-
-- **66.1 Pulse check templates** *(shipped v3.17.673)* — name, intro text and
-  up to twelve questions (1–5 rating, 0–10 likelihood to recommend, yes / no,
-  free text), managed by MSP staff; each send keeps a copy of the questions it
-  asked.
-- **66.2 Audience** *(shipped v3.17.673)* — all active clients or chosen
-  organizations; everyone with a portal account (optionally plus contacts
-  with an e-mail address), people with chosen roles (owners, managers /
-  administrators, editors, read-only, or named roles held as primary or
-  additional role), or chosen users and contacts. MSP staff are never
-  recipients.
-- **66.3 Sending** *(shipped v3.17.673)* — send now with a recipient preview,
-  or monthly / quarterly from the scheduler (once per period, safe to rerun);
-  one single-use link per person that needs no sign-in and closes after a set
-  number of days; portal users can also answer from a Feedback page; opt-out
-  from the e-mail or the portal; audit log entries for create, edit and send.
-- **66.4 Results** *(shipped v3.17.673)* — response rate, average rating,
-  NPS, yes / no share and comments per pulse check and per send, filterable
-  by organization; a per-client trend card on the client record for MSP
-  staff. Staff limited to some clients see only those clients' answers.
-- **66.5 Reports export and reminders** *(planned)* — CSV export of answers
-  and a reminder to people who have not answered.
-
-**Sizing:** **M** — a new app (`pulse`) with its own models, staff pages,
-portal pages, one scheduled task and an optional-module switch.
-
-</details>
+Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 66](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-66).
 
 ---
 
@@ -2507,7 +2471,7 @@ request catalog (`ServiceCatalogItem`).
   effective dates.
 - **69.2 Rate snapshots on time entries** *(partial — snapshots stored v3.17.692; not yet used by invoicing, and the time screens never set after-hours or holiday rate types)* — bill and cost rate stored on
   each entry so history does not drift.
-- **69.3 Remove placeholder rates** *(partial — profitability and reports v3.17.692; the $60 loaded-rate fallback is still used in resourcing)* — replace the 60% cost assumption and the fixed fallback
+- **69.3 Remove placeholder rates** *(shipped v3.17.692 + v3.17.808 — profitability and reports v3.17.692; v3.17.808: the $60 loaded-rate fallback removed from resourcing, an unset rate shows as not set)* — replace the 60% cost assumption and the fixed fallback
   rates in profitability and reports with real rate lookups.
 - **69.4 Effective-dated billable targets** *(planned)*.
 

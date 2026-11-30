@@ -534,3 +534,101 @@ class StaffViewTests(_Base):
         self.assertEqual(check.name, 'Renamed')
         self.assertTrue(AuditLog.objects.filter(object_type='pulse.PulseCheck', object_id=check.pk,
                                                 action='update').exists())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ExportAndReminderTests(_Base):
+    """66.5: CSV export of answers and one reminder to people who have not answered."""
+
+    def setUp(self):
+        super().setUp()
+        self.check = self.make_check(orgs=[self.acme, self.beta], audience='roles', audience_roles=['owners'])
+        self.sent = self.send(self.check)
+        self.q = {x['text']: str(x['id']) for x in self.sent.questions}
+        self.answered = self.sent.responses.get(email__iexact='owner@acme.example')
+        self.answered.answers = {self.q['Overall?']: 4, self.q['On time?']: True, self.q['Better?']: '=cmd|x'}
+        self.answered.responded_at = timezone.now()
+        self.answered.responded_via = 'link'
+        self.answered.save()
+
+    def csv_rows(self, r):
+        import csv
+        import io
+        return list(csv.reader(io.StringIO(r.content.decode())))
+
+    def test_send_export_has_a_column_per_question_and_is_formula_safe(self):
+        r = _login(self.su).get(reverse('pulse:send_export', args=[self.sent.pk]))
+        self.assertEqual(r['Content-Type'], 'text/csv; charset=utf-8')
+        rows = self.csv_rows(r)
+        self.assertEqual(rows[0][:5], ['Sent', 'Client', 'Name', 'E-mail', 'Status'])
+        self.assertEqual(rows[0][8:], ['Overall?', 'Recommend?', 'On time?', 'Better?'])
+        mine = next(x for x in rows[1:] if x[3].lower() == 'owner@acme.example')
+        self.assertEqual((mine[4], mine[8], mine[10]), ('Answered', '4', 'Yes'))
+        self.assertFalse(mine[11].startswith('='))           # csv_safe neutralises formulas
+        self.assertTrue(any(x[4] == 'Open' for x in rows[1:]))
+        self.assertTrue(AuditLog.objects.filter(extra_data__event='pulse_check_export').exists())
+
+    def test_check_export_follows_the_technicians_client_scope(self):
+        tech = _make_msp_tech(User.objects.create_user('scoped', 'scoped@msp.example', 'pw'))
+        Membership.objects.create(user=tech, organization=self.acme, role=Role.ADMIN)
+        with mock.patch('pulse.views._allowed', return_value=[self.acme.pk]):
+            rows = self.csv_rows(_login(tech).get(reverse('pulse:check_export', args=[self.check.pk])))
+        self.assertTrue(rows[1:])
+        self.assertEqual({x[1] for x in rows[1:]}, {'Acme'})
+
+    def test_remind_once_with_a_new_link(self):
+        open_resp = self.sent.responses.get(email__iexact='bowner@beta.example')
+        old_hash = open_resp.token_hash
+        mail.outbox.clear()
+        with mock.patch('pulse.sending.get_smtp_connection', return_value=_locmem()):
+            r = _login(self.su).post(reverse('pulse:send_remind', args=[self.sent.pk]), follow=True)
+        self.assertContains(r, 'Reminded')
+        to = [m.to[0].lower() for m in mail.outbox]
+        self.assertIn('bowner@beta.example', to)
+        self.assertNotIn('owner@acme.example', to)           # answered
+        self.assertTrue(all(m.subject.startswith('Reminder:') for m in mail.outbox))
+        open_resp.refresh_from_db()
+        self.assertIsNotNone(open_resp.reminded_at)
+        self.assertNotEqual(open_resp.token_hash, old_hash)  # the earlier link stops working
+        raw = next(m for m in mail.outbox if m.to[0].lower() == 'bowner@beta.example').body \
+            .split('/feedback/r/')[1].split('/')[0]
+        self.assertEqual(PulseResponse.lookup(raw).pk, open_resp.pk)
+        # Never twice.
+        mail.outbox.clear()
+        with mock.patch('pulse.sending.get_smtp_connection', return_value=_locmem()):
+            r = _login(self.su).post(reverse('pulse:send_remind', args=[self.sent.pk]), follow=True)
+        self.assertContains(r, 'Nobody to remind')
+        self.assertEqual(mail.outbox, [])
+
+    def test_opted_out_and_closed_sends_are_not_reminded(self):
+        PulseOptOut.objects.create(email='bowner@beta.example')
+        self.assertNotIn('bowner@beta.example',
+                         [r.email.lower() for r in sending.reminder_candidates(self.sent)])
+        PulseSend.objects.filter(pk=self.sent.pk).update(expires_at=timezone.now() - timedelta(minutes=1))
+        self.sent.refresh_from_db()
+        self.assertEqual(sending.reminder_candidates(self.sent), [])
+
+    def test_a_failed_email_keeps_the_old_link(self):
+        open_resp = self.sent.responses.get(email__iexact='bowner@beta.example')
+        old_hash = open_resp.token_hash
+        with mock.patch('django.core.mail.EmailMessage.send', side_effect=OSError('smtp down')):
+            reminded, failed = sending.send_reminders(self.sent, connection=_locmem())
+        self.assertEqual(reminded, 0)
+        self.assertGreaterEqual(failed, 1)
+        open_resp.refresh_from_db()
+        self.assertEqual(open_resp.token_hash, old_hash)
+        self.assertIsNone(open_resp.reminded_at)
+
+    def test_without_email_nothing_changes(self):
+        with mock.patch('pulse.sending.get_smtp_connection', return_value=None):
+            r = _login(self.su).post(reverse('pulse:send_remind', args=[self.sent.pk]), follow=True)
+        self.assertContains(r, 'Outgoing e-mail is not set up')
+        self.assertFalse(PulseResponse.objects.filter(reminded_at__isnull=False).exists())
+
+    def test_customer_users_cannot_export_or_remind(self):
+        c = _login(self.owner)
+        for url in (reverse('pulse:send_export', args=[self.sent.pk]),
+                    reverse('pulse:check_export', args=[self.check.pk])):
+            self.assertIn(c.get(url).status_code, (302, 403, 404))
+        c.post(reverse('pulse:send_remind', args=[self.sent.pk]))
+        self.assertFalse(PulseResponse.objects.filter(reminded_at__isnull=False).exists())

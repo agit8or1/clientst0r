@@ -4,6 +4,13 @@
 <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'pulse:check_list' %}">Pulse checks</a></li><li class="breadcrumb-item"><a href="{% url 'pulse:check_detail' check.pk %}">{{ check.name }}</a></li><li class="breadcrumb-item active">{{ send.created_at|date:"Y-m-d" }}</li></ol></nav>
 <h2 class="h4">{{ check.name }} <span class="text-body-secondary fs-6">sent {{ send.created_at|date:"Y-m-d H:i" }}</span></h2>
 <p class="small text-body-secondary">{{ send.get_trigger_display }}{% if send.sent_by %} by {{ send.sent_by.get_full_name|default:send.sent_by.username }}{% endif %} · {{ send.recipient_count }} recipient{{ send.recipient_count|pluralize }}, {{ send.emailed_count }} e-mailed{% if send.opted_out_count %}, {{ send.opted_out_count }} left out (opted out){% endif %} · {% if send.is_open %}open until {{ send.expires_at|date:"Y-m-d" }}{% else %}closed {{ send.expires_at|date:"Y-m-d" }}{% endif %}</p>
+<div class="d-flex flex-wrap gap-2 mb-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'pulse:send_export' send.pk %}{% if org %}?org={{ org.pk }}{% endif %}"><i class="fas fa-file-csv"></i> Export CSV</a>
+    {% if remind_count %}
+    <form method="post" action="{% url 'pulse:send_remind' send.pk %}" data-confirm="E-mail a reminder with a new link to {{ remind_count }} people who have not answered? Their earlier links stop working.">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-primary"><i class="fas fa-bell"></i> Remind {{ remind_count }} who have not answered</button></form>
+    {% endif %}
+</div>
 {% include "pulse/_org_filter.html" %}
 {% if org %}<p class="small">Showing <strong>{{ org.name }}</strong> only. <a href="?">Show all</a></p>{% endif %}
 {% include "pulse/_summary.html" %}

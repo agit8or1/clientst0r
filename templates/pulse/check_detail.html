@@ -7,6 +7,7 @@
         <h2 class="h4 mb-1">{{ check.name }} {% if check.is_active %}<span class="badge text-bg-success">On</span>{% else %}<span class="badge text-bg-secondary">Off</span>{% endif %}</h2>
         <div class="small text-body-secondary">{{ check.get_audience_display }} · {% if check.all_organizations %}all clients{% else %}{{ check.organizations.count }} organization{{ check.organizations.count|pluralize }}{% endif %} · {{ check.get_schedule_display }}{% if check.is_recurring %} (day {{ check.send_day }}, from {{ check.starts_on|date:"Y-m-d" }}){% endif %} · {{ question_count }} question{{ question_count|pluralize }}</div>
     </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'pulse:check_export' check.pk %}{% if org %}?org={{ org.pk }}{% endif %}"><i class="fas fa-file-csv"></i> Export CSV</a>
     {% if can_manage %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'pulse:check_edit' check.pk %}"><i class="fas fa-pen"></i> Edit</a>
     <form method="post" action="{% url 'pulse:check_toggle' check.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if check.is_active %}Turn off{% else %}Turn on{% endif %}</button></form>
