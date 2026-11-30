@@ -239,6 +239,22 @@ These labels are for your own reference. Procurement does not look up prices or 
 orders with one, or fill in a SKU for you. Distributor connections for catalogue and pricing are set up
 separately under their own integration pages.
 
+### Distributor prices in the price book
+
+A price book item can carry a distributor and a vendor SKU (in the admin price book, which shows these fields only
+to people who can view internal costs). To copy the distributor's current price into the item's cost, select the
+items in the price book item list and run **Refresh cost from distributor** (up to 25 at a time).
+
+- The price is looked up through the active distributor connection of that type: the price book's own customer
+  first, then an install-wide one. Pax8, Ingram Micro Xvantage and TD Synnex have a price lookup.
+- Only the internal **cost** changes. The sell price, minimum price and target margin stay as they are, so review
+  them after a cost change.
+- Each change is recorded in the item's price history with the source *distributor*, the connection and SKU, and
+  the date the price is valid until when the distributor gives one. It is also written to the audit log.
+- Nothing changes when the distributor returns no price (or a price of 0), returns an error, or prices the SKU in a
+  different currency from the item. Each item's result is shown after the run.
+- The action needs permission to manage price books and to view internal cost rates for that item.
+
 ## Other ways to start an order
 
 - **From a quote.** On an accepted quote, **Convert to PO** makes a draft order with the quote's lines and

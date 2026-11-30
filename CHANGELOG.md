@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.816] - 2026-11-30
+
+### Added
+- **Distributor prices into the price book (roadmap 68.4, part).** The price book item list in the admin has a new
+  action, **Refresh cost from distributor**. For each selected item with a distributor and a vendor SKU (up to 25
+  at a time), it looks up the current price through the matching active distributor connection: the price book's
+  own customer first, then an install-wide connection. Pax8, Ingram Micro Xvantage and TD Synnex are supported.
+  The price is copied into the item's internal cost only; sell price, minimum price and target margin are left
+  for you to review. Each change goes into the item's price history (source *distributor*, with the connection,
+  SKU and the date the price is valid until) and into the audit log. Nothing changes when the distributor returns
+  no price, a price of 0, an error or a different currency. The action needs permission to manage price books
+  and to view internal costs. The lookup runs only when someone starts it, never while a page loads. Looking prices
+  up while quoting will follow once quotes can pick price book items (68.3).
+
 ## [3.17.815] - 2026-11-30
 
 ### Added

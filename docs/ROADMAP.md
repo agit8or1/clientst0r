@@ -183,7 +183,7 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 65 | [Contract documents and digital signing](#phase-65) | — | 🔵 In progress | 15, 64 | 65.10 reviewed legal wording |
-| 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.4 distributor price |
+| 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker |
 | 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4) |
 | 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 quote to contract, 70.2 quote to invoice |
 | 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.4–71.8 accounting completion; 71.11 sandbox verification |
@@ -2316,9 +2316,9 @@ validation across roles and viewports.
 <a id="phase-68"></a>
 
 ## Phase 68 — Commercial price book and service plans **(L · sales)** [in progress]
-<!-- phase: ws=B view=later deps=15 next="68.1 staff screens; 68.2 plans on contracts; 68.4 distributor price" note="Prerequisite of 103" -->
+<!-- phase: ws=B view=later deps=15 next="68.1 staff screens; 68.2 plans on contracts; 68.3 item picker" note="Prerequisite of 103" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Depends on:** 15  
-**Next:** 68.1 staff screens; 68.2 plans on contracts; 68.4 distributor price  
+**Next:** 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker  
 **Note:** Prerequisite of 103
 
 <details markdown="1">
@@ -2334,7 +2334,9 @@ request catalog (`ServiceCatalogItem`).
   items) that a contract can reference.
 - **68.3 Catalog links on quote, invoice and contract lines** *(partial — line fields and price snapshot shipped v3.17.692; picking items in the quote and invoice editors planned)* — optional product reference on
   each line type.
-- **68.4 Distributor price into the price book** *(planned)* — copy distributor pricing at quote time.
+- **68.4 Distributor price into the price book** *(partial — cost refreshed from a distributor connection on
+  request, with price history, shipped v3.17.816; a lookup at quote time follows the quote editor's item picker
+  in 68.3)* — copy distributor pricing at quote time.
 
 **Sizing:** **L** — models and admin, then line-level integration across quotes, contracts and invoices.
 

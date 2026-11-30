@@ -706,3 +706,122 @@ class PermissionTests(Base):
         self.assertEqual({o.client_org_id for o in ovs}, {self.client_org.pk})
         self.assertFalse(dj_admin.site._registry[CustomerPriceOverride].has_change_permission(req, ov_b))
         self.assertTrue(dj_admin.site._registry[PriceBook].has_change_permission(req, self.book))
+
+
+# ---------------------------------------------------------------------------
+# 68.4 Distributor price into the price book
+# ---------------------------------------------------------------------------
+
+class _FakeProvider:
+    def __init__(self, answer):
+        self.answer = answer
+        self.calls = []
+
+    def get_pricing(self, sku, qty=1):
+        self.calls.append(sku)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+class DistributorPriceTests(Base):
+    def setUp(self):
+        super().setUp()
+        from accounts.models import RoleTemplate
+        self.editor = _staff(User.objects.create_user('dp-ed'), RoleTemplate.objects.create(
+            name='DP editor', organization=None, pricing_manage_price_books=True))
+        self.costs = _staff(User.objects.create_user('dp-costs'), RoleTemplate.objects.create(
+            name='DP costs', organization=None, pricing_manage_price_books=True,
+            pricing_view_internal_cost_rates=True))
+        from integrations.models import DistributorConnection
+        self.conn = DistributorConnection.objects.create(provider_type='pax8', name='Pax8 main')
+        self.item.distributor = 'pax8'
+        self.item.vendor_sku = 'PX-AV'
+        self.item.save()
+
+    def refresh(self, answer, item=None):
+        from pricing import distributor_prices as dp
+        fake = _FakeProvider(answer)
+        res = dp.refresh_cost(item or self.item, self.costs, provider_for=lambda conn: fake)
+        return res, fake
+
+    def test_updates_cost_only_and_records_history(self):
+        res, fake = self.refresh({'unit_price': 4.25, 'currency': 'USD', 'valid_until': '2026-12-31'})
+        self.assertEqual(res['status'], 'updated')
+        self.assertEqual(fake.calls, ['PX-AV'])
+        self.item.refresh_from_db()
+        self.assertEqual((self.item.cost, self.item.default_price, self.item.minimum_price),
+                         (D('4.25'), D('8.00'), D('6.00')))
+        h = PriceChangeHistory.objects.filter(price_book_item=self.item, field='cost').order_by('-pk').first()
+        self.assertEqual((h.old_value, h.new_value, h.source, h.changed_by), (D('3.00'), D('4.25'), 'distributor',
+                                                                              self.costs))
+        self.assertIn('Pax8 main', h.note)
+        self.assertIn('valid until 2026-12-31', h.note)
+
+    def test_unchanged_writes_no_history(self):
+        before = PriceChangeHistory.objects.count()
+        res, _f = self.refresh({'unit_price': '3.00', 'currency': 'USD'})
+        self.assertEqual(res['status'], 'unchanged')
+        self.assertEqual(PriceChangeHistory.objects.count(), before)
+
+    def test_missing_zero_error_and_currency_never_change_cost(self):
+        for answer in ({'unit_price': 0, 'currency': 'USD'}, {'error': 'HTTP 404'}, RuntimeError('boom'),
+                       {'unit_price': 'n/a'}, {'unit_price': 5, 'currency': 'EUR'}):
+            with self.subTest(answer=answer):
+                res, _f = self.refresh(answer)
+                self.assertIn(res['status'], ('skipped', 'error'))
+                self.item.refresh_from_db()
+                self.assertEqual(self.item.cost, D('3.00'))
+
+    def test_skips_without_sku_distributor_or_connection(self):
+        from pricing import distributor_prices as dp
+        self.item.vendor_sku = ''
+        self.assertEqual(self.refresh({'unit_price': 9})[0]['status'], 'skipped')
+        self.item.vendor_sku = 'PX-AV'
+        self.item.distributor = 'other'
+        self.assertEqual(self.refresh({'unit_price': 9})[0]['status'], 'skipped')
+        self.item.distributor = 'pax8'
+        self.conn.is_active = False
+        self.conn.save()
+        self.assertIsNone(dp.connection_for(self.item))
+        self.assertEqual(self.refresh({'unit_price': 9})[0]['status'], 'skipped')
+
+    def test_customer_connection_wins_over_install_wide(self):
+        from integrations.models import DistributorConnection
+        from pricing import distributor_prices as dp
+        own = DistributorConnection.objects.create(provider_type='pax8', name='Pax8 A',
+                                                   organization=self.client_org)
+        self.book.organization = self.client_org
+        self.book.save()
+        self.assertEqual(dp.connection_for(self.item), own)
+        self.book.organization = self.client_b
+        self.book.save()
+        self.item.price_book.refresh_from_db()
+        self.assertEqual(dp.connection_for(self.item), self.conn)
+
+    def test_admin_action_needs_cost_visibility(self):
+        from django.contrib import admin as dj_admin
+        model_admin = dj_admin.site._registry[PriceBookItem]
+        rf = RequestFactory()
+        req = rf.get('/admin/pricing/pricebookitem/')
+        req.user = self.editor
+        self.assertNotIn('refresh_cost_from_distributor', model_admin.get_actions(req))
+        req.user = self.costs
+        self.assertIn('refresh_cost_from_distributor', model_admin.get_actions(req))
+
+    def test_admin_action_updates_and_reports(self):
+        from unittest import mock
+        from django.contrib import admin as dj_admin
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        model_admin = dj_admin.site._registry[PriceBookItem]
+        req = RequestFactory().post('/admin/pricing/pricebookitem/')
+        req.user = self.costs
+        req.session = {}
+        req._messages = FallbackStorage(req)
+        fake = _FakeProvider({'unit_price': 5, 'currency': 'USD'})
+        with mock.patch('integrations.providers.distributors.get_distributor_provider', lambda conn: fake):
+            model_admin.refresh_cost_from_distributor(req, PriceBookItem.objects.filter(pk=self.item.pk))
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.cost, D('5.00'))
+        texts = [str(m) for m in req._messages]
+        self.assertTrue(any('1 updated' in t for t in texts), texts)

@@ -203,6 +203,40 @@ class PriceBookItemAdmin(PricingAdminMixin, admin.ModelAdmin):
     list_filter = ('item_type', 'pricing_model', 'is_active', 'is_recurring', 'customer_visible')
     search_fields = ('sku', 'name', 'description', 'vendor_sku')
     inlines = [PriceTierInline]
+    actions = ['refresh_cost_from_distributor']
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if not self._sees_costs(request):
+            actions.pop('refresh_cost_from_distributor', None)
+        return actions
+
+    @admin.action(description='Refresh cost from distributor')
+    def refresh_cost_from_distributor(self, request, queryset):
+        """Copy each selected item's distributor price into its cost
+        (pricing.distributor_prices). Needs change permission and cost
+        visibility on every item; at most MAX_ITEMS per run."""
+        from django.contrib import messages
+        from . import distributor_prices as dp
+        items = list(queryset.select_related('price_book')[:dp.MAX_ITEMS + 1])
+        if len(items) > dp.MAX_ITEMS:
+            self.message_user(request, f'Select at most {dp.MAX_ITEMS} items at a time.', messages.ERROR)
+            return
+        counts = {}
+        for item in items:
+            if not (self._may(request, item) and self._sees_costs(request, item)):
+                res = {'status': 'skipped', 'message': 'You cannot change this item\'s cost.'}
+            else:
+                res = dp.refresh_cost(item, request.user)
+            counts[res['status']] = counts.get(res['status'], 0) + 1
+            if res['status'] == 'updated':
+                _audit(request, item, 'update', f'Cost refreshed from distributor on "{item}"',
+                       {'price_changes': {'cost': {'from': str(res['old']), 'to': str(res['new'])}}})
+            if res['status'] != 'unchanged':
+                level = {'updated': messages.SUCCESS, 'error': messages.ERROR}.get(res['status'], messages.WARNING)
+                self.message_user(request, f'{item.sku}: {res["message"]}', level)
+        summary = ', '.join(f'{n} {s}' for s, n in sorted(counts.items()))
+        self.message_user(request, f'Distributor prices checked: {summary}.', messages.INFO)
 
 
 @admin.register(CustomerPriceOverride)
