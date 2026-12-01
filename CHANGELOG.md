@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.825] - 2026-12-01
+
+### Changed
+- Development status is now measured per feature, with three separate indicators for the current release scope:
+  development completion (complete 100%, substantial 75%, partial 50%, early 25%, not started 0%), testing &
+  validation (features with test evidence) and production readiness (complete, tested, no known gap). Future and
+  withdrawn features are excluded. Shown in the README, the roadmap overview, the status graphic and JSON, the in-app
+  roadmap page and `/core/roadmap.json` (`dev_status.features`). Method: `docs/DEVELOPMENT_STATUS.md` (roadmap 59.11).
+- New machine-readable feature inventory, `docs/feature-inventory.json`: one entry per roadmap feature (986 features
+  plus this one) with implementation level and evidence, test evidence, readiness and scope. Every push checks that
+  each roadmap feature has an entry, that cited test classes and files exist, that the inventory agrees with the
+  roadmap annotation, and that no phase is recorded complete while it holds unfinished features.
+- Roadmap reassessed against the code (2026-11-30): 41 annotations corrected. Twelve items recorded as partial are
+  complete (for example technician shift schedules, two-way secure messaging, serial lifecycle, rate cards on
+  invoices); sixteen planned items already have a first slice; fourteen items recorded as shipped are incomplete,
+  mainly the mobile field workflows of Phase 21 (signature pad, site check-in, mileage, GPS capture, push, voice,
+  offline sync are data models without a user interface, NFC is not started). Phases 1, 8, 21, 36 and 81 are
+  reopened as partial.
+- Unnumbered roadmap items carry a permanent feature id (`<!-- f:N.M -->`, invisible when rendered); the
+  reconciliation check protects them like numbered items.
+- CLAUDE.md and AGENTS.md describe the methodology as a permanent rule.
+
+### Fixed
+- The procurement forecasting report grouped purchase orders by UTC month while its window used the local date,
+  so orders created in the evening hours before a month change (local time) fell outside the window and lowered
+  the 3-month average. Both now use local time.
+
 ## [3.17.824] - 2026-11-30
 
 ### Fixed

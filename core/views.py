@@ -139,6 +139,7 @@ def _dev_status_view(raw):
         'areas': [dict(a, segments=segments(a)) for a in st['areas']],
         'reference_version': st['reference_version'],
         'recent_releases': dashboard_module().RECENT_RELEASES,
+        'features': st.get('features'),
     }
 
 
@@ -244,6 +245,8 @@ def roadmap_status_json(request):
             if row:
                 p.update({'category': row['category'], 'areas': row['areas'], 'activity': row['activity']})
         dev = {k: st[k] for k in ('overall', 'areas', 'categories', 'method', 'reference_version')}
+        if st.get('features'):
+            dev['features'] = st['features']
     else:
         dev = None
 

@@ -24,10 +24,12 @@ CI checks pass.**
 2. Add newly identified features, deficiencies and outstanding work to the roadmap as planned items.
 3. Update existing items whenever their implementation or verification status changes (shipped, partial, verify).
 4. Run `python3 scripts/roadmap_dashboard.py` before committing; it regenerates every statistic, progress bar,
-   badge and generated roadmap table (`docs/ROADMAP.md` tables, `docs/dev-status.svg`, `docs/dev-status.json`).
+   badge and generated roadmap table (`docs/ROADMAP.md` tables and Progress block, the README Development status
+   block, `docs/dev-status.svg`, `docs/dev-status.json`) from the roadmap and `docs/feature-inventory.json`.
 5. Commit the generated files in the same commit as the change they describe.
-6. Never inflate completion: a phase is complete only when its header and record say so and nothing in it is
-   planned or partial; unverified work is `state=verify`, never complete.
+6. Never inflate completion: a phase is complete only when its header and record say so and no current feature in
+   it is unfinished; implementation and verification are recorded separately (see "Progress methodology" below):
+   untested but working code is implemented and awaits testing; unverified work is never marked tested or ready.
 7. Never delete to move the percentage: phases, sub-items and `docs/ROADMAP_HISTORY.md` entries change status or
    move to the history file, never vanish. Withdrawn items are marked `*(dropped — reason)*`, withdrawn phases
    `state=deferred`.
@@ -39,6 +41,27 @@ Enforcement (do not bypass, never `git push --no-verify` for a change):
   when generated files are stale, a record is invalid, or reconciliation against the push's base fails; failures
   appear as error annotations and in the job summary. `core.tests.test_dev_status` covers the rules.
 - Agents other than Claude Code follow the same rules from `AGENTS.md`.
+
+## Progress methodology (permanent)
+
+Progress is measured per feature for the current release scope, with three indicators that are never combined
+(full method: `docs/DEVELOPMENT_STATUS.md`):
+
+- **Development completion** — implementation credit: complete 100%, substantial 75%, partial 50%, early 25%, not
+  started 0%. Complete means it works as described, even untested or with minor bugs; missing testing, QA or
+  acceptance never makes a feature incomplete. Stubs, placeholders, mock implementations and models without a
+  caller are not implemented (early at most).
+- **Testing & validation** — features with evidence: existing test classes (`path::Class`, checked by the generator)
+  or a recorded manual verification (date, by, note). Never mark anything tested or validated without evidence.
+- **Production readiness** — complete, tested and without a known gap (`readiness_gap` otherwise).
+- Only `scope: current` counts; future (optional, aspirational, long-term, conditional) and withdrawn features are
+  excluded with a reason. Count each feature once; a gap tracked by another item is counted there.
+- The single source of truth is `docs/feature-inventory.json`, one entry per roadmap feature (ids `N.M`, or
+  `<!-- f:N.M -->` markers from `scripts/feature_extract.py`). Every change that alters a feature's implementation,
+  tests or readiness updates its entry from the code, with evidence, in the same commit as its roadmap annotation.
+  The annotation and the inventory must agree; a phase recorded complete may not hold unfinished features.
+- Classify from the code (models, views, APIs, migrations, integrations, tests), not from commit messages or
+  roadmap prose; when they disagree, correct the roadmap annotation with a dated audit note.
 
 Why: the roadmap is the single source of truth for shipped + in-progress + planned features. It's published in **four** surfaces (in-app HTML at `/core/roadmap/`, About-page card, GitHub, and a polling-friendly JSON feed at `/core/roadmap.json`). If it gets stale, all four surfaces lie.
 
@@ -63,7 +86,7 @@ How (phase-header status — required for the JSON feed):
 
 How (downstream consumers):
 - External dashboards / status pages can poll `GET /core/roadmap.json`. Cached server-side; light to call. Response shape: `{generated_at, current_version, phase_count, shipped_count, phases: [{number, title, size, status, version}, ...]}`. Status enum: `planned` / `in_progress` / `shipped` / `complete`.
-- Additive fields: `dev_status` (`overall`, `areas`, `categories`, `method`, `reference_version` — the same numbers as `docs/dev-status.json`) and per-phase `category`, `areas`, `activity`. Static copies: `docs/dev-status.json` and `docs/dev-status.svg` (no timestamps; regenerated, never hand-edited).
+- Additive fields: `dev_status` (`overall`, `areas`, `categories`, `method`, `reference_version`, `features` — the three feature indicators overall and per area — the same numbers as `docs/dev-status.json`) and per-phase `category`, `areas`, `activity`. Static copies: `docs/dev-status.json` and `docs/dev-status.svg` (no timestamps; regenerated, never hand-edited).
 
 ## Release pattern
 

@@ -4022,7 +4022,9 @@ def procurement_forecasting(request):
         raise Http404('Procurement reports are staff-only')
 
     # 12 months back so we have enough data for a 3-month MA per vendor.
-    cutoff = _date.today() - _td(days=365)
+    from django.utils import timezone as _tz
+    local_today = _tz.localdate()
+    cutoff = local_today - _td(days=365)
     qs = (PurchaseOrder.objects
           .filter(created_at__date__gte=cutoff)
           .exclude(status__in=['draft', 'cancelled', 'void']))
@@ -4032,13 +4034,14 @@ def procurement_forecasting(request):
     overall_monthly = defaultdict(float)
     for po in qs.values('vendor_name', 'created_at', 'total'):
         vendor = po['vendor_name'] or '—'
-        key = po['created_at'].strftime('%Y-%m')
+        # Bucket by the local month, the same calendar the window below uses.
+        key = _tz.localtime(po['created_at']).strftime('%Y-%m')
         amt = float(po['total'] or 0)
         monthly_by_vendor[vendor][key] += amt
         overall_monthly[key] += amt
 
     # Last 6 months of keys, in chronological order
-    today = _date.today().replace(day=1)
+    today = local_today.replace(day=1)
     history_keys = []
     cur = today - _rd(months=5)
     for _ in range(6):

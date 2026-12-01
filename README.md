@@ -13,7 +13,7 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 [Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Quick start](#quick-start) · [Docs](#documentation) · [Roadmap](docs/ROADMAP.md) · [Comparison](COMPARISON.md)
 
-[![Development status: share of roadmap phases verified complete, with counts by status and progress by area. Generated from docs/ROADMAP.md; click for the detailed roadmap.](docs/dev-status.svg)](docs/ROADMAP.md)
+[![Development status: development completion, testing and validation, and production readiness of the current feature scope, with phase counts and progress by area. Generated from docs/ROADMAP.md; click for the detailed roadmap.](docs/dev-status.svg)](docs/ROADMAP.md)
 
 </div>
 
@@ -22,6 +22,32 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 [![The Clientst0r dashboard in the Professional Dark theme with a client selected: the ten-section sidebar, the top bar with Go to (Ctrl K), Favorites, Recent and the customer switcher, quick actions, a KPI row of open, at-risk, overdue and unassigned tickets, pending approvals, work due today and RMM alerts, then the ticket queue, SLA overview, technician workload, upcoming tasks and system status](docs/images/github/client-dashboard-dark.png)](docs/screenshots.md)
 
 <sub>Dashboard in the Professional Dark theme (the default). Click for the full screenshot gallery.</sub>
+
+## Development status
+
+<!-- generated:progress -->
+
+| Indicator | Current scope | |
+|---|---|---|
+| **Development completion** | **94.4%** | 765 complete, 29 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **91.7%** | 776 of 846 features with test evidence; 36 implemented features awaiting tests |
+| **Production readiness** | **80.7%** | 683 of 846 features implemented, tested and without a known gap |
+
+846 current features counted; 138 future and 3 withdrawn features are excluded (987 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+
+| Area | Features | Development | Testing | Readiness |
+|---|---:|---:|---:|---:|
+| PSA | 136 | 93.9% | 91.2% | 85.3% |
+| Ticketing | 85 | 100.0% | 94.1% | 94.1% |
+| Billing | 98 | 87.0% | 94.9% | 64.3% |
+| CRM | 17 | 100.0% | 100.0% | 58.8% |
+| Documentation | 136 | 98.0% | 96.3% | 83.1% |
+| Security | 183 | 96.7% | 92.9% | 89.1% |
+| Integrations | 84 | 81.8% | 79.8% | 66.7% |
+| Reporting | 36 | 97.2% | 100.0% | 94.4% |
+| Usability | 76 | 97.7% | 82.9% | 67.1% |
+
+<!-- /generated:progress -->
 
 ## Why Clientst0r?
 

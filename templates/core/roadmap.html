@@ -118,9 +118,38 @@
 <section class="card roadmap-content mb-3" aria-labelledby="devStatusHeading">
     <div class="card-body">
         <h3 class="h6 mb-2" id="devStatusHeading"><i class="fas fa-chart-bar me-1" aria-hidden="true"></i>Development status</h3>
+        {% with f=dev_status.features %}{% if f %}
+        <div class="table-responsive">
+            <table class="table table-sm dev-status-table mb-1">
+                <caption class="visually-hidden">Progress of the current feature scope</caption>
+                <thead><tr><th scope="col">Indicator</th><th scope="col">Progress</th><th scope="col" class="text-end">%</th></tr></thead>
+                <tbody>
+                <tr><th scope="row" class="fw-normal">Development completion</th>
+                    <td><div class="dev-status-bar dev-status-bar-sm" role="img" aria-label="Development completion {{ f.overall.development_pct|floatformat:1 }}%"><span class="ds-completed" style="width: {{ f.overall.development_pct|stringformat:'.1f' }}%"></span></div></td>
+                    <td class="text-end"><strong>{{ f.overall.development_pct|floatformat:1 }}%</strong></td></tr>
+                <tr><th scope="row" class="fw-normal">Testing &amp; validation</th>
+                    <td><div class="dev-status-bar dev-status-bar-sm" role="img" aria-label="Testing and validation {{ f.overall.testing_pct|floatformat:1 }}%"><span class="ds-in_progress" style="width: {{ f.overall.testing_pct|stringformat:'.1f' }}%"></span></div></td>
+                    <td class="text-end"><strong>{{ f.overall.testing_pct|floatformat:1 }}%</strong></td></tr>
+                <tr><th scope="row" class="fw-normal">Production readiness</th>
+                    <td><div class="dev-status-bar dev-status-bar-sm" role="img" aria-label="Production readiness {{ f.overall.readiness_pct|floatformat:1 }}%"><span class="ds-operational" style="width: {{ f.overall.readiness_pct|stringformat:'.1f' }}%"></span></div></td>
+                    <td class="text-end"><strong>{{ f.overall.readiness_pct|floatformat:1 }}%</strong></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-muted mb-3">
+            {{ f.overall.features }} current features: {{ f.overall.implementation.complete }} complete,
+            {{ f.overall.implementation.substantial }} substantial, {{ f.overall.implementation.partial }} partial,
+            {{ f.overall.implementation.early }} early, {{ f.overall.implementation.not_started }} not started;
+            {{ f.overall.implemented_untested }} implemented features are awaiting tests.
+            {{ f.overall.scope.future }} future and {{ f.overall.scope.withdrawn }} withdrawn features are not counted.
+            The three measures are separate: development credits complete 100%, substantial 75%, partial 50%, early 25%;
+            testing counts features with recorded test evidence; readiness counts features that are complete, tested and without a known gap.
+        </p>
+        <h4 class="h6 mb-2">Phases</h4>
+        {% endif %}{% endwith %}
         <p class="mb-2">
             <span class="dev-status-percent">{{ dev_status.overall.percent_complete|floatformat:1 }}%</span>
-            <span class="text-muted ms-2">verified complete &middot; {{ dev_status.overall.completed }} of {{ dev_status.overall.total }} phases</span>
+            <span class="text-muted ms-2">of phases complete per their records &middot; {{ dev_status.overall.completed }} of {{ dev_status.overall.total }}</span>
         </p>
         <div class="dev-status-bar mb-2" role="img" aria-label="{% for s in dev_status.segments %}{{ s.label }} {{ s.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
             {% for s in dev_status.segments %}{% if s.count %}<span class="ds-{{ s.key }}" style="width: {{ s.width }}%" title="{{ s.label }}: {{ s.count }}"></span>{% endif %}{% endfor %}

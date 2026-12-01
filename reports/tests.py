@@ -2036,8 +2036,12 @@ class ProcurementForecastingTests(TestCase):
                 vendor_name='ForecastCorp', title=f'Order {n}',
                 status='sent', total=_D('1000'),
             )
-            # Push created_at backward to span 3 distinct months
-            po.created_at = po.created_at - timedelta(days=30 * n)
+            # Mid-month in each of the last 3 local months (30-day steps skip a month near month ends)
+            from django.utils import timezone as _tz
+            from dateutil.relativedelta import relativedelta as _rd
+            from datetime import datetime as _dt
+            mid = _tz.localdate().replace(day=15) - _rd(months=n)
+            po.created_at = _tz.make_aware(_dt(mid.year, mid.month, 15, 12))
             po.save(update_fields=['created_at'])
 
         # Draft PO — should NOT factor into forecast.

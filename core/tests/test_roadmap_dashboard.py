@@ -50,4 +50,5 @@ class RoadmapDashboardTests(SimpleTestCase):
         running = re.search(r'^## Phase (\d+) — .*\[in progress\]\s*$', text, re.M)
         self.assertEqual(by_num[int(planned.group(1))]['status'], 'planned')
         self.assertEqual(by_num[int(running.group(1))]['status'], 'in_progress')
-        self.assertEqual(by_num[1]['status'], 'complete')
+        done = re.search(r'^## Phase (\d+) — .*\[complete\]\s*$', text, re.M)
+        self.assertEqual(by_num[int(done.group(1))]['status'], 'complete')

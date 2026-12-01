@@ -42,6 +42,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ROADMAP = ROOT / 'docs' / 'ROADMAP.md'
 ROADMAP_HISTORY = ROOT / 'docs' / 'ROADMAP_HISTORY.md'
+INVENTORY = ROOT / 'docs' / 'feature-inventory.json'
+README = ROOT / 'README.md'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import feature_extract as fx  # noqa: E402  (sibling modules, standard library only)
+import feature_status as fs  # noqa: E402
 HISTORY_URL = 'https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md'
 
 # Same pattern as core.views.roadmap_status_json.
@@ -166,7 +171,7 @@ def gen_counts(ph: list[dict], version: str) -> str:
         '| Last roadmap audit | 2026-11-20 |',
         f'| Active stage | {active} — core completion (P0) |',
         f'| Phases | **{len(ph)}** in total |',
-        f'| Verified complete | **{fmt_pct(c["complete"], len(ph))}%** — {c["complete"]} of {len(ph)} phases '
+        f'| Phases complete (records) | **{fmt_pct(c["complete"], len(ph))}%** — {c["complete"]} of {len(ph)} phases '
         '([how this is counted](#maintaining)) |',
         f'| ✅ Complete | {done} (of which {c["verify"]} marked for verification) |',
         f'| 🟢 Operational | {c["operational"]} |',
@@ -436,8 +441,14 @@ def _summary(ph: list[dict]) -> dict:
             'percent_complete': float(fmt_pct(counts['completed'], len(ph))), 'counts': counts}
 
 
-def dev_status(text: str, version: str) -> dict:
-    """Everything the status graphic, the JSON file and the in-app page show. Deterministic: no clock, sorted."""
+def phases_without_features(text: str, history: str) -> list[str]:
+    have = {f['phase'] for f in fx.all_features(text, history)}
+    return [p['num'] for p in parse(text) if p['num'] not in have]
+
+
+def dev_status(text: str, version: str, history: str | None = None, inventory: dict | None = None) -> dict:
+    """Everything the status graphic, the JSON file and the in-app page show. Deterministic: no clock, sorted.
+    With the feature inventory, also the three progress indicators (scripts/feature_status.py)."""
     ph = sorted(parse(text), key=lambda p: (float(p['num']), p['line']))
     ref = vtuple(version)
     secs = sections(text, ph)
@@ -462,7 +473,7 @@ def dev_status(text: str, version: str) -> dict:
         a.update({'key': key, 'label': label,
                   'active': sum(1 for r in rows if key in r['areas'] and r['activity'] == 'active')})
         areas.append(a)
-    return {
+    out = {
         'schema': 1,
         'source': 'docs/ROADMAP.md',
         'reference_version': version,
@@ -472,6 +483,66 @@ def dev_status(text: str, version: str) -> dict:
         'phases': rows,
         'method': METHOD,
     }
+    if inventory is not None:
+        f = fs.metrics(inventory, {p['num']: phase_areas(p) for p in ph}, AREAS)
+        f['method'] = fs.METHOD
+        f['source'] = 'docs/feature-inventory.json'
+        out['features'] = f
+        out['schema'] = 2
+    return out
+
+
+def closed_phase_problems(text: str, inventory: dict) -> list[str]:
+    """A phase recorded complete (or awaiting verification) must not hold a current feature that is not complete."""
+    out = []
+    feats = inventory.get('features', {})
+    for p in parse(text):
+        if category(p) not in CLOSED_CATEGORIES:
+            continue
+        open_ = sorted((k for k, e in feats.items() if e.get('phase') == p['num'] and e.get('scope') == 'current'
+                        and e.get('implementation') != 'complete'), key=fs._key)
+        if open_:
+            out.append(f'Phase {p["num"]} is recorded complete but features {", ".join(open_)} are not; reopen the '
+                       f'phase (state=partial) or finish them')
+    return out
+
+
+def gen_progress(st: dict) -> str:
+    """Markdown for the generated progress blocks in docs/ROADMAP.md and README.md."""
+    f = st.get('features')
+    if not f:
+        return '_The feature inventory (docs/feature-inventory.json) is missing._'
+    o = f['overall']
+    im = o['implementation']
+    lines = [
+        '| Indicator | Current scope | |',
+        '|---|---|---|',
+        f'| **Development completion** | **{o["development_pct"]:.1f}%** | {im["complete"]} complete, '
+        f'{im["substantial"]} substantial, {im["partial"]} partial, {im["early"]} early, {im["not_started"]} not '
+        f'started (credit 100/75/50/25/0) |',
+        f'| **Testing & validation** | **{o["testing_pct"]:.1f}%** | {o["tested"]} of {o["features"]} features '
+        f'with test evidence; {o["implemented_untested"]} implemented features awaiting tests |',
+        f'| **Production readiness** | **{o["readiness_pct"]:.1f}%** | {o["ready"]} of {o["features"]} features '
+        f'implemented, tested and without a known gap |',
+        '',
+        f'{o["features"]} current features counted; {o["scope"]["future"]} future and {o["scope"]["withdrawn"]} '
+        f'withdrawn features are excluded ({o["total"]} in the inventory). Development completion, testing and '
+        f'readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).',
+        '',
+        '| Area | Features | Development | Testing | Readiness |',
+        '|---|---:|---:|---:|---:|',
+    ]
+    for a in f['areas']:
+        lines.append(f'| {a["label"]} | {a["features"]} | {a["development_pct"]:.1f}% | {a["testing_pct"]:.1f}% | '
+                     f'{a["readiness_pct"]:.1f}% |')
+    return '\n'.join(lines)
+
+
+def _replace_block(text: str, name: str, body: str, where: str) -> str:
+    pat = re.compile(r'(<!-- generated:%s -->)\n.*?(<!-- /generated:%s -->)' % (name, name), re.S)
+    if not pat.search(text):
+        raise SystemExit(f'{where}: markers for generated block "{name}" are missing')
+    return pat.sub(lambda m: m.group(1) + '\n\n' + body + '\n\n' + m.group(2), text)
 
 
 def render_json(st: dict) -> str:
@@ -518,19 +589,30 @@ def _bar(x: int, y: int, w: int, h: int, counts: dict, label: str) -> list[str]:
     return out
 
 
+INDICATORS = (  # (key in features.overall, label, colour class)
+    ('development_pct', 'Development completion', 'c-completed'),
+    ('testing_pct', 'Testing & validation', 'c-in-progress'),
+    ('readiness_pct', 'Production readiness', 'c-operational'),
+)
+
+
+def _gauge(x: int, y: int, w: int, h: int, pct: float, cls: str, label: str) -> list[str]:
+    fill = int(round(w * max(0.0, min(pct, 100.0)) / 100))
+    out = [f'<rect class="track" x="{x}" y="{y}" width="{w}" height="{h}" rx="3"/>']
+    if fill:
+        out.append(f'<rect class="{cls}" x="{x}" y="{y}" width="{fill}" height="{h}" rx="3">'
+                   f'<title>{label}: {pct:.1f}%</title></rect>')
+    return out
+
+
 def render_svg(st: dict) -> str:
     from xml.sax.saxutils import escape
     labels = CATEGORY_LABEL
     o, W, pad = st['overall'], 840, 24
     bw = W - 2 * pad
-    rows_y = 280
-    H = rows_y + 26 * len(st['areas']) + 14
-    counts_text = ', '.join(f'{labels[k]} {o["counts"][k]}' for k in labels)
-    desc = (f'{o["percent_complete"]:.1f}% of {o["total"]} roadmap phases verified complete. {counts_text}. '
-            f'Open phases: {o["activity"]["active"]} active, {o["activity"]["inactive"]} inactive, '
-            f'{o["activity"]["not_started"]} not started. By area: '
-            + '; '.join(f'{a["label"]} {a["completed"]} of {a["total"]} ({a["percent_complete"]:.1f}%)'
-                        for a in st['areas']) + f'. Generated from docs/ROADMAP.md at v{st["reference_version"]}.')
+    f = st.get('features')
+    top = 60
+    parts_desc = []
     css = ['text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}']
     dark = []
     for cls, (lt, dk) in SVG_THEME.items():
@@ -542,43 +624,85 @@ def render_svg(st: dict) -> str:
         css.append(f'.{cls}{{fill:{lt}}}')
         dark.append(f'.{cls}{{fill:{dk}}}')
     css.append('@media (prefers-color-scheme:dark){' + ''.join(dark) + '}')
-    out = [
+    body = []
+    y = top
+    if f:
+        fo = f['overall']
+        for key, label, cls in INDICATORS:
+            body.append(f'<text class="tx" x="{pad}" y="{y + 14}" font-size="14">{escape(label)}</text>')
+            body.append(f'<text class="tx" x="{W - pad}" y="{y + 14}" font-size="16" font-weight="700" '
+                        f'text-anchor="end">{fo[key]:.1f}%</text>')
+            body += _gauge(pad + 200, y + 3, bw - 200 - 80, 14, fo[key], cls, escape(label))
+            y += 30
+        im = fo['implementation']
+        body.append(f'<text class="mu" x="{pad}" y="{y + 10}" font-size="12">{fo["features"]} current features: '
+                    f'{im["complete"]} complete, {im["substantial"]} substantial, {im["partial"]} partial, '
+                    f'{im["early"]} early, {im["not_started"]} not started (credit 100/75/50/25/0)</text>')
+        body.append(f'<text class="mu" x="{pad}" y="{y + 28}" font-size="12">{fo["implemented_untested"]} '
+                    f'implemented features awaiting tests · {fo["scope"]["future"]} future and '
+                    f'{fo["scope"]["withdrawn"]} withdrawn features not counted</text>')
+        y += 52
+        parts_desc.append(f'Development completion {fo["development_pct"]:.1f}%, testing and validation '
+                          f'{fo["testing_pct"]:.1f}%, production readiness {fo["readiness_pct"]:.1f}% of '
+                          f'{fo["features"]} current features.')
+    body.append(f'<text class="tx" x="{pad}" y="{y + 12}" font-size="14" font-weight="600">Phase status</text>')
+    body.append(f'<text class="mu" x="{W - pad}" y="{y + 12}" font-size="12" text-anchor="end">{o["completed"]} of '
+                f'{o["total"]} phases complete per their records ({o["percent_complete"]:.1f}%)</text>')
+    y += 20
+    body += _bar(pad, y, bw, 14, o['counts'], 'All phases')
+    y += 34
+    colw = bw // 4
+    for i, (k, l, _s) in enumerate(CATEGORIES):
+        x, yy = pad + (i % 4) * colw, y + (i // 4) * 22
+        body.append(f'<rect class="c-{k.replace("_", "-")}" x="{x}" y="{yy - 10}" width="11" height="11" rx="2"/>')
+        body.append(f'<text class="tx" x="{x + 17}" y="{yy}" font-size="13">{l} '
+                    f'<tspan font-weight="700">{o["counts"][k]}</tspan></text>')
+    y += 44
+    a = o['activity']
+    body.append(f'<text class="mu" x="{pad}" y="{y}" font-size="13">Open phases: {a["active"]} active · '
+                f'{a["inactive"]} inactive · {a["not_started"]} not started</text>')
+    y += 34
+    body.append(f'<text class="tx" x="{pad}" y="{y}" font-size="14" font-weight="600">By area</text>')
+    body.append(f'<text class="mu" x="{W - pad}" y="{y}" font-size="12" text-anchor="end">'
+                + ('development · testing · readiness' if f else 'complete / phases · active') + '</text>')
+    y += 14
+    lx, bx, bwa = pad, pad + 120, bw - 120 - 230
+    fareas = {x['key']: x for x in f['areas']} if f else {}
+    for i, ar in enumerate(st['areas']):
+        yy = y + i * 26
+        body.append(f'<text class="tx" x="{lx}" y="{yy + 11}" font-size="13">{escape(ar["label"])}</text>')
+        if f:
+            fa = fareas[ar['key']]
+            body += _gauge(bx, yy, bwa, 12, fa['development_pct'], 'c-completed', escape(ar['label']) + ' development')
+            body.append(f'<text class="tx" x="{W - pad}" y="{yy + 11}" font-size="13" text-anchor="end">'
+                        f'{fa["development_pct"]:.1f}% · {fa["testing_pct"]:.1f}% · {fa["readiness_pct"]:.1f}% '
+                        f'({fa["features"]})</text>')
+        else:
+            body += _bar(bx, yy, bwa, 12, ar['counts'], ar['label'])
+            body.append(f'<text class="tx" x="{W - pad}" y="{yy + 11}" font-size="13" text-anchor="end">'
+                        f'{ar["completed"]} / {ar["total"]} · {ar["percent_complete"]:.1f}% · '
+                        f'{ar["active"]} active</text>')
+    H = y + 26 * len(st['areas']) + 14
+    counts_text = ', '.join(f'{labels[k]} {o["counts"][k]}' for k in labels)
+    parts_desc.append(f'Phases: {o["completed"]} of {o["total"]} complete per their records. {counts_text}. '
+                      f'Open phases: {a["active"]} active, {a["inactive"]} inactive, {a["not_started"]} not started.')
+    if f:
+        parts_desc.append('By area (development, testing, readiness): ' + '; '.join(
+            f'{x["label"]} {x["development_pct"]:.1f}%, {x["testing_pct"]:.1f}%, {x["readiness_pct"]:.1f}%'
+            for x in f['areas']) + '.')
+    parts_desc.append(f'Generated from docs/ROADMAP.md and docs/feature-inventory.json at v{st["reference_version"]}.')
+    head = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '
         'aria-labelledby="ds-title ds-desc">',
         '<title id="ds-title">Clientst0r development status</title>',
-        f'<desc id="ds-desc">{escape(desc)}</desc>',
+        f'<desc id="ds-desc">{escape(" ".join(parts_desc))}</desc>',
         '<style>' + ''.join(css) + '</style>',
         f'<rect class="bg edge" x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="8"/>',
         f'<text class="tx" x="{pad}" y="38" font-size="18" font-weight="600">Development status</text>',
-        f'<text class="mu" x="{W - pad}" y="38" font-size="12" text-anchor="end">from docs/ROADMAP.md · '
+        f'<text class="mu" x="{W - pad}" y="38" font-size="12" text-anchor="end">current release scope · '
         f'v{escape(st["reference_version"])}</text>',
-        f'<text class="tx" x="{pad}" y="86" font-size="34" font-weight="700">{o["percent_complete"]:.1f}%</text>',
-        f'<text class="mu" x="{pad + 132}" y="86" font-size="14">verified complete · {o["completed"]} of '
-        f'{o["total"]} phases</text>',
     ]
-    out += _bar(pad, 102, bw, 18, o['counts'], 'All phases')
-    colw = bw // 4
-    for i, (k, l, _s) in enumerate(CATEGORIES):
-        x, y = pad + (i % 4) * colw, 148 + (i // 4) * 26
-        out.append(f'<rect class="c-{k.replace("_", "-")}" x="{x}" y="{y - 10}" width="11" height="11" rx="2"/>')
-        out.append(f'<text class="tx" x="{x + 17}" y="{y}" font-size="13">{l} '
-                   f'<tspan font-weight="700">{o["counts"][k]}</tspan></text>')
-    a = o['activity']
-    out.append(f'<text class="mu" x="{pad}" y="214" font-size="13">Open phases: {a["active"]} active · '
-               f'{a["inactive"]} inactive · {a["not_started"]} not started</text>')
-    out.append(f'<text class="tx" x="{pad}" y="254" font-size="14" font-weight="600">By area</text>')
-    out.append(f'<text class="mu" x="{W - pad}" y="254" font-size="12" text-anchor="end">'
-               'complete / phases · active</text>')
-    lx, bx, bwa = pad, pad + 120, bw - 120 - 190
-    for i, ar in enumerate(st['areas']):
-        y = rows_y + i * 26
-        out.append(f'<text class="tx" x="{lx}" y="{y + 11}" font-size="13">{escape(ar["label"])}</text>')
-        out += _bar(bx, y, bwa, 12, ar['counts'], ar['label'])
-        out.append(f'<text class="tx" x="{W - pad}" y="{y + 11}" font-size="13" text-anchor="end">'
-                   f'{ar["completed"]} / {ar["total"]} · {ar["percent_complete"]:.1f}% · '
-                   f'{ar["active"]} active</text>')
-    out.append('</svg>')
-    return '\n'.join(out) + '\n'
+    return '\n'.join(head + body + ['</svg>']) + '\n'
 
 
 def current_version() -> str:
@@ -650,12 +774,13 @@ def problems(text: str, version: str = '') -> list[str]:
 
 
 UNFINISHED_RE = re.compile(r'\*\((?:planned|partial)\b')
-SUBITEM_RE = re.compile(r'\*\*(\d+\.\d+[a-z]?)\s|^#{2,4}\s+Sub-phase\s+(\d+\.\d+[a-z]?)\b', re.M)
+SUBITEM_RE = re.compile(r'\*\*(\d+\.\d+[a-z]?)\s|^#{2,4}\s+Sub-phase\s+(\d+\.\d+[a-z]?)\b'
+                        r'|<!-- f:(\d+\.\d+[a-z]?) -->', re.M)
 HISTORY_PHASE_RE = re.compile(r'^###\s+Phase\s+(\d+)\b', re.M)
 
 
 def subitem_ids(*texts: str) -> set:
-    return {a or b for t in texts for a, b in SUBITEM_RE.findall(t)}
+    return {a or b or c for t in texts for a, b, c in SUBITEM_RE.findall(t)}
 
 
 def history_sections(history: str) -> dict:
@@ -704,11 +829,20 @@ def git_show(ref: str, path: Path) -> str | None:
     return r.stdout if r.returncode == 0 else None
 
 
-def outputs(text: str, version: str) -> dict:
-    """Every generated file, keyed by path: the rewritten roadmap plus the status JSON and graphic."""
+def outputs(text: str, version: str, history: str = '', inventory: dict | None = None,
+            readme: str | None = None) -> dict:
+    """Every generated file, keyed by path: the rewritten roadmap (and README) plus the status JSON and graphic."""
     new = render(text, version)
-    st = dev_status(new, version)
-    return {ROADMAP: new, DEV_STATUS_JSON: render_json(st), DEV_STATUS_SVG: render_svg(st)}
+    st = dev_status(new, version, history, inventory)
+    files = {}
+    if inventory is not None:
+        block = gen_progress(st)
+        new = _replace_block(new, 'progress', block, 'docs/ROADMAP.md')
+        if readme is not None:
+            files[README] = _replace_block(readme, 'progress', block.replace('](DEVELOPMENT_STATUS.md)',
+                                                                         '](docs/DEVELOPMENT_STATUS.md)'), 'README.md')
+    files.update({ROADMAP: new, DEV_STATUS_JSON: render_json(st), DEV_STATUS_SVG: render_svg(st)})
+    return files
 
 
 def _arg(argv: list[str], name: str) -> str | None:
@@ -745,14 +879,35 @@ def main(argv: list[str]) -> int:
         m = re.search(r"VERSION\s*=\s*'([^']+)'", read(ROOT / 'config' / 'version.py'))
         version = m.group(1) if m else '?'
         history = read(ROADMAP_HISTORY) or ''
+
+        def exists(rel):
+            return git_show(ref, ROOT / rel) is not None
+
+        def read_rel(rel):
+            return git_show(ref, ROOT / rel)
     else:
         def read(path):
             return path.read_text(encoding='utf-8') if path.exists() else None
         text = read(ROADMAP)
         version = current_version()
         history = read(ROADMAP_HISTORY) or ''
-    files = outputs(text, version)
+
+        def exists(rel):
+            return (ROOT / rel).exists()
+
+        def read_rel(rel):
+            p = ROOT / rel
+            return p.read_text(encoding='utf-8', errors='replace') if p.is_file() else None
+    inv_text = read(INVENTORY)
+    inventory = __import__('json').loads(inv_text) if inv_text else None
+    files = outputs(text, version, history, inventory, read(README))
     errs = problems(files[ROADMAP], version)
+    if inventory is None:
+        errs.append('docs/feature-inventory.json is missing')
+    else:
+        expected = fs.expected_ids(fx.all_features(text, history), phases_without_features(text, history))
+        errs += fs.validate(inventory, expected, exists, read_rel)
+        errs += closed_phase_problems(files[ROADMAP], inventory)
     if base is not None:
         base_roadmap = git_show(base, ROADMAP)
         if base_roadmap is None:

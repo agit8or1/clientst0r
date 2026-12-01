@@ -1,8 +1,11 @@
 name: Development status
 
-# Recalculates the development status from docs/ROADMAP.md (scripts/roadmap_dashboard.py, standard library only).
-# Every push: fail when the generated roadmap tables, docs/dev-status.svg or docs/dev-status.json are stale, a
-# phase record is invalid, or the roadmap does not reconcile with the push's base (a phase, sub-item or history
+# Recalculates the development status from docs/ROADMAP.md, docs/ROADMAP_HISTORY.md and the feature inventory
+# docs/feature-inventory.json (scripts/roadmap_dashboard.py, standard library only; method in
+# docs/DEVELOPMENT_STATUS.md). Every push: fail when the generated roadmap tables, README progress block,
+# docs/dev-status.svg or docs/dev-status.json are stale, a phase record or inventory entry is invalid (missing
+# feature, cited test class or file that does not exist, status that contradicts the roadmap, phase closed with
+# unfinished features), or the roadmap does not reconcile with the push's base (a phase, sub-item or history
 # entry removed; a phase counted complete with unfinished items). Failures are reported as error annotations and
 # in the job summary. Pushes to main and manual runs: regenerate and commit the files if they changed.
 
@@ -66,13 +69,13 @@ jobs:
         run: python scripts/roadmap_dashboard.py
       - name: Commit changed files
         run: |
-          if git diff --quiet -- docs/ROADMAP.md docs/dev-status.svg docs/dev-status.json; then
+          if git diff --quiet -- docs/ROADMAP.md README.md docs/dev-status.svg docs/dev-status.json; then
             echo "Generated files are current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/ROADMAP.md docs/dev-status.svg docs/dev-status.json
+          git add docs/ROADMAP.md README.md docs/dev-status.svg docs/dev-status.json
           git commit -m "docs: regenerate development status"
           # Plain push: a rejection (branch protection, newer commits) fails the job instead of being worked around.
           git push origin HEAD:main

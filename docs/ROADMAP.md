@@ -14,6 +14,34 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 ## Overview
 
+### Progress
+
+<!-- generated:progress -->
+
+| Indicator | Current scope | |
+|---|---|---|
+| **Development completion** | **94.4%** | 765 complete, 29 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **91.7%** | 776 of 846 features with test evidence; 36 implemented features awaiting tests |
+| **Production readiness** | **80.7%** | 683 of 846 features implemented, tested and without a known gap |
+
+846 current features counted; 138 future and 3 withdrawn features are excluded (987 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+
+| Area | Features | Development | Testing | Readiness |
+|---|---:|---:|---:|---:|
+| PSA | 136 | 93.9% | 91.2% | 85.3% |
+| Ticketing | 85 | 100.0% | 94.1% | 94.1% |
+| Billing | 98 | 87.0% | 94.9% | 64.3% |
+| CRM | 17 | 100.0% | 100.0% | 58.8% |
+| Documentation | 136 | 98.0% | 96.3% | 83.1% |
+| Security | 183 | 96.7% | 92.9% | 89.1% |
+| Integrations | 84 | 81.8% | 79.8% | 66.7% |
+| Reporting | 36 | 97.2% | 100.0% | 94.4% |
+| Usability | 76 | 97.7% | 82.9% | 67.1% |
+
+<!-- /generated:progress -->
+
+### Phases
+
 <!-- generated:counts -->
 
 | | |
@@ -22,11 +50,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **110** in total |
-| Verified complete | **50.0%** — 55 of 110 phases ([how this is counted](#maintaining)) |
-| ✅ Complete | 57 (of which 2 marked for verification) |
+| Phases complete (records) | **46.4%** — 51 of 110 phases ([how this is counted](#maintaining)) |
+| ✅ Complete | 52 (of which 1 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 26 |
-| 🟡 Partial | 4 |
+| 🟡 Partial | 9 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
@@ -78,10 +106,14 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 
 <!-- generated:unprioritized -->
 
+- 1 — [Contract / agreement engine deepening](#phase-1) (🟡 Partial)
+- 8 — [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) (🟡 Partial)
 - 9 — [Security alert ingestion: EDR / AV / Firewall on the dashboard](#phase-9) (🟡 Partial)
 - 14 — [Visual Workflow Automation Engine](#phase-14) (🟡 Partial)
+- 21 — [Advanced Mobile Technician Workflows](#phase-21) (🟡 Partial)
 - 23 — [Security Event & Incident Workflows](#phase-23) (🟡 Partial)
 - 33 — [Network Discovery & Auto Documentation](#phase-33) (🟡 Partial)
+- 36 — [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) (🟡 Partial)
 - 56 — [Ticket AI Assist and RMM handoff](#phase-56) (🔵 In progress)
 - 57 — [Technician security levels and abuse prevention](#phase-57) (🔵 In progress)
 - 59 — [Verified installs and upgrades](#phase-59) (🔵 In progress)
@@ -95,6 +127,7 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 - 73 — [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (🔵 In progress)
 - 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) (🔵 In progress)
 - 80 — [Agit8or Identity: single sign-on for people](#phase-80) (🔵 In progress)
+- 81 — [API access control and network restrictions](#phase-81) (🟡 Partial)
 - 82 — [Shared operational event and alert foundation](#phase-82) (🔵 In progress)
 - 92 — [Verified usage and recurring billing](#phase-92) (⬜ Planned)
 - 93 — [Business-hours SLA calendars](#phase-93) (⬜ Planned)
@@ -153,22 +186,22 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
+| 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | — | 🟡 Partial | — | 8.17 remaining mobile write flows |
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Time-based triggers, delays and escalation logic (91.6) |
+| 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
 
 <details markdown="1">
-<summary>15 completed phases</summary>
+<summary>13 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
 | 2 | [Resource management foundation](#phase-2) | ✅ Complete | — | — |
 | 6 | [ITIL maturity](#phase-6) | ✅ Complete | — | — |
-| 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | ✅ Complete | v3.17.417 | — |
 | 10 | [Advanced Email-to-Ticket Engine](#phase-10) | ✅ Complete | — | — |
 | 11 | [Advanced Dispatch & Technician Scheduling](#phase-11) | ✅ Complete | — | Geo-aware routing and travel time deferred (needs Phase 8 GPS data) |
 | 20 | [Approval & Change Management Workflows](#phase-20) | ✅ Complete | v3.17.277 | — |
-| 21 | [Advanced Mobile Technician Workflows](#phase-21) | ✅ Complete | v3.17.318 | — |
 | 25 | [Mature Timesheet Approval Workflows](#phase-25) | ✅ Complete | — | — |
 | 35 | [Advanced Project Management](#phase-35) | ✅ Complete | — | — |
 | 38 | [Client Onboarding / Offboarding Runbooks](#phase-38) | ✅ Complete | — | — |
@@ -184,6 +217,8 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
+| 1 | [Contract / agreement engine deepening](#phase-1) | — | 🟡 Partial | — | 1.3 per-cycle reset (Phase 101 ledger) and 1.5 proration at contract end |
+| 36 | [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) | — | 🟡 Partial | — | 36.3 multi-month pattern alerts, 36.4 agreement P&L view, 36.6 leakage expansion |
 | 65 | [Contract documents and digital signing](#phase-65) | — | 🔵 In progress | 15, 64 | 65.10 reviewed legal wording |
 | 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker |
 | 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4) |
@@ -195,14 +230,12 @@ unchanged. Click a feature for its details.
 | 104 | [Customer approvals, deposits, change orders and portal billing](#phase-104) | P1 | ⬜ Planned | 72, 101, 103 | 104.1 out-of-scope approval |
 
 <details markdown="1">
-<summary>6 completed phases</summary>
+<summary>4 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
-| 1 | [Contract / agreement engine deepening](#phase-1) | ✅ Complete | — | — |
 | 15 | [Recurring Billing & Contract Management](#phase-15) | ✅ Complete | v3.17.299 | — |
 | 27 | [Advanced Accounting Reconciliation](#phase-27) | ✅ Complete | v3.17.281 | — |
-| 36 | [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) | ✅ Complete — verify | — | Agreement profitability reports and revenue-leakage expansion have no shipped marker (audit 2026-11-20) |
 | 44 | [Full Two-Way Accounting Sync](#phase-44) | ✅ Complete | v3.17.531 | — |
 | 101 | [Ticket Time & Charges and prepaid-hour ledger](#phase-101) | ✅ Complete | v3.17.751 | — |
 
@@ -293,10 +326,11 @@ unchanged. Click a feature for its details.
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
 | 64 | [Roles, permission groups and access settings](#phase-64) | P0\* | 🔵 In progress | 57, 63 | 64.8 remaining enforcement call sites |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
+| 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
 | 111 | [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 57, 64, 80 | 111.1 passkeys; 111.3 one-action offboarding |
 
 <details markdown="1">
-<summary>9 completed phases</summary>
+<summary>8 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
@@ -307,7 +341,6 @@ unchanged. Click a feature for its details.
 | 41 | [Compliance Frameworks & Recertification](#phase-41) | ✅ Complete | v3.17.444 | — |
 | 43 | [Multi-Organization REST API Access](#phase-43) | ✅ Complete | v3.17.496 | — |
 | 49 | [Interface consistency and tenant-boundary hardening](#phase-49) | ✅ Complete | — | — |
-| 81 | [API access control and network restrictions](#phase-81) | ✅ Complete | v3.17.718 | — |
 | 94 | [Evidence integrity and routine backups](#phase-94) | ✅ Complete | v3.17.807 | — |
 
 </details>
@@ -430,7 +463,6 @@ original descriptions, sub-items and release versions of completed phases are in
 | Phase | What to verify |
 |---|---|
 | 5 — [CRM / sales pipeline](#phase-5) | 5.3 IMAP lead poller was stubbed and deferred to a 5.4 follow-up; confirm whether it now works |
-| 36 — [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) | Agreement profitability reports and revenue-leakage expansion have no shipped marker (audit 2026-11-20) |
 | 57 — [Technician security levels and abuse prevention](#phase-57) | Confirm remaining items against 64 roles |
 
 <!-- /generated:verify -->
@@ -507,9 +539,11 @@ link to [ROADMAP_HISTORY.md](ROADMAP_HISTORY.md).
 
 <a id="phase-1"></a>
 
-## Phase 1 — Contract / agreement engine deepening **(M · foundation)** [complete]
-<!-- phase: ws=B -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing
+## Phase 1 — Contract / agreement engine deepening **(M · foundation)** [in progress]
+<!-- phase: ws=B state=partial next="1.3 per-cycle reset (Phase 101 ledger) and 1.5 proration at contract end" note="Reopened by the 2026-11-30 code audit: 1.3 and 1.5 are only partly built (details in ROADMAP_HISTORY.md)" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
+**Next:** 1.3 per-cycle reset (Phase 101 ledger) and 1.5 proration at contract end  
+**Note:** Reopened by the 2026-11-30 code audit: 1.3 and 1.5 are only partly built (details in ROADMAP_HISTORY.md)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-1).
 
@@ -578,9 +612,11 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 
 <a id="phase-8"></a>
 
-## Phase 8 — Native mobile apps (iOS + Android) with GPS auto-time + Timeclock **(L · keystone)** [shipped — v3.17.417]
-<!-- phase: ws=A area=psa -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
+## Phase 8 — Native mobile apps (iOS + Android) with GPS auto-time + Timeclock **(L · keystone)** [in progress]
+<!-- phase: ws=A area=psa state=partial next="8.17 remaining mobile write flows" note="Reopened by the 2026-11-30 code audit: the mobile app covers the read-heavy field slice (8.17)" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
+**Next:** 8.17 remaining mobile write flows  
+**Note:** Reopened by the 2026-11-30 code audit: the mobile app covers the read-heavy field slice (8.17)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-8).
 
@@ -625,7 +661,7 @@ MSPs run a stack of security tools that all alert independently — SentinelOne,
 
 - "Mean time to acknowledge" metric per client / per vendor
 - Suppression rules (don't auto-ticket from this vendor between 22:00–06:00 etc.)
-- Weekly digest email to client of unresolved alerts (opt-in) *(shipped v3.17.664)* — `security_alerts.SecurityDigestSubscription` holds a per-contact opt-in per customer (off by default). Portal users switch it on or off in portal preferences; staff add customer contacts and switch them at `/security/digest/`, with a preview of this week's digest. `send_security_digests` runs weekly from the in-app scheduler, mails only customers with unresolved (new / acknowledged) alerts, and lists severity, title, device, first-seen date and open / being-investigated only — no description, vendor payload, connection, rule, ticket or acknowledger. Each digest carries a signed unsubscribe link (GET confirms, POST unsubscribes, RFC 8058 one-click supported) that works without signing in; a contact mailed in the last six days is skipped. Optional per-customer "all clear" e-mail *(shipped v3.17.664)*: off by default; when switched on at `/security/digest/`, opted-in contacts get a short "no unresolved alerts" note in weeks with nothing open
+- Weekly digest email to client of unresolved alerts (opt-in) *(shipped v3.17.664)* — `security_alerts.SecurityDigestSubscription` holds a per-contact opt-in per customer (off by default). Portal users switch it on or off in portal preferences; staff add customer contacts and switch them at `/security/digest/`, with a preview of this week's digest. `send_security_digests` runs weekly from the in-app scheduler, mails only customers with unresolved (new / acknowledged) alerts, and lists severity, title, device, first-seen date and open / being-investigated only — no description, vendor payload, connection, rule, ticket or acknowledger. Each digest carries a signed unsubscribe link (GET confirms, POST unsubscribes, RFC 8058 one-click supported) that works without signing in; a contact mailed in the last six days is skipped. Optional per-customer "all clear" e-mail *(shipped v3.17.664)*: off by default; when switched on at `/security/digest/`, opted-in contacts get a short "no unresolved alerts" note in weeks with nothing open <!-- f:9.5 -->
 
 > **Status note (audit 2026-11-20):** ingestion, normalization and the dashboard shipped as described, but
 > no vendor has a working API connector: every vendor listed above reaches Clientst0r as a signed or token
@@ -695,19 +731,19 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 **Roadmap item:** Visual Workflow & Operational Automation Engine. Extends the workflow rules engine (v3.17.111) + visual rule builder (v3.17.112).
 
 Planned capabilities:
-- Visual workflow builder *(partial — visual rule builder shipped v3.17.112)* *(shipped v3.17.664: the builder edits both branches of a rule (then / otherwise), chains rules with "Run another rule" steps and sets the once-per-ticket guard; a flow view per rule and a flow map of every rule draw trigger → condition → branches with chained rules inline; definitions are checked before saving (action types, required settings, missing chained rules, loops) and the engine refuses chain loops at run time; raw JSON editing stays available and the stored shape is unchanged)*
-- Conditional workflow routing (branching based on ticket fields) *(shipped v3.17.285 — `WorkflowRule.else_actions` JSONField runs when `conditions` evaluate false; engine picks branch and counts both as fires)*
-- SLA-driven automation *(shipped v3.17.286 — `sla_threshold_crossed` trigger + `sla_pct_at_least` condition + `WorkflowRule.fire_once_per_ticket` guard via `WorkflowRuleFiring` join table; `psa_sla_workflow_tick` cron evaluates open tickets every 5 min)*
-- Ticket orchestration (multi-step automated sequences) *(shipped v3.17.285 — new `fire_rule` action type chains by name within the same org / MSP-wide scope; sub-rule's else_actions also honored)*
+- Visual workflow builder *(partial — visual rule builder shipped v3.17.112)* *(shipped v3.17.664: the builder edits both branches of a rule (then / otherwise), chains rules with "Run another rule" steps and sets the once-per-ticket guard; a flow view per rule and a flow map of every rule draw trigger → condition → branches with chained rules inline; definitions are checked before saving (action types, required settings, missing chained rules, loops) and the engine refuses chain loops at run time; raw JSON editing stays available and the stored shape is unchanged)* <!-- f:14.1 -->
+- Conditional workflow routing (branching based on ticket fields) *(shipped v3.17.285 — `WorkflowRule.else_actions` JSONField runs when `conditions` evaluate false; engine picks branch and counts both as fires)* <!-- f:14.2 -->
+- SLA-driven automation *(shipped v3.17.286 — `sla_threshold_crossed` trigger + `sla_pct_at_least` condition + `WorkflowRule.fire_once_per_ticket` guard via `WorkflowRuleFiring` join table; `psa_sla_workflow_tick` cron evaluates open tickets every 5 min)* <!-- f:14.3 -->
+- Ticket orchestration (multi-step automated sequences) *(shipped v3.17.285 — new `fire_rule` action type chains by name within the same org / MSP-wide scope; sub-rule's else_actions also honored)* <!-- f:14.4 -->
 - Approval chains (extends Phase 6.1 CAB pattern)
 - Trigger / action workflows
 - Escalation logic (auto-escalate after N hours unanswered)
 - Scheduled automations
-- State-based workflows *(shipped — already covered by `status_changed` trigger + `status` condition; v3.17.289 confirmation)*
-- Dynamic technician assignment (round-robin, skill-match, load-balanced) *(shipped v3.17.287 — 3 new action types: `assign_round_robin` (oldest-assigned wins), `assign_skill_match` (Django Group lookup, load-tiebreak), `assign_load_balanced` (lowest open-ticket count); all skip inactive users)*
-- Workflow templates *(shipped v3.17.288 — `WorkflowRuleTemplate` model + `instantiate(organization, name_override)` clone method; UI at `/psa/rules/templates/` with per-template "Use Template" button)*
-- Cross-module workflow integration (PSA ↔ procurement ↔ CRM) *(shipped v3.17.289 — `create_charge` action type lets workflow rules add billing rows; future actions for procurement/CRM cross-module land as the need arises)*
-- AI-assisted workflow suggestions (**OPTIONAL AI**) *(shipped v3.17.290 — `WorkflowSuggestion` model + `psa_generate_workflow_suggestions` heuristic command (LLM-swap-in later) gated by `psa_ai_enabled`; review/accept/dismiss UI at `/psa/rules/suggestions/`)*
+- State-based workflows *(shipped — already covered by `status_changed` trigger + `status` condition; v3.17.289 confirmation)* <!-- f:14.5 -->
+- Dynamic technician assignment (round-robin, skill-match, load-balanced) *(shipped v3.17.287 — 3 new action types: `assign_round_robin` (oldest-assigned wins), `assign_skill_match` (Django Group lookup, load-tiebreak), `assign_load_balanced` (lowest open-ticket count); all skip inactive users)* <!-- f:14.6 -->
+- Workflow templates *(shipped v3.17.288 — `WorkflowRuleTemplate` model + `instantiate(organization, name_override)` clone method; UI at `/psa/rules/templates/` with per-template "Use Template" button)* <!-- f:14.7 -->
+- Cross-module workflow integration (PSA ↔ procurement ↔ CRM) *(shipped v3.17.289 — `create_charge` action type lets workflow rules add billing rows; future actions for procurement/CRM cross-module land as the need arises)* <!-- f:14.8 -->
+- AI-assisted workflow suggestions (**OPTIONAL AI**) *(shipped v3.17.290 — `WorkflowSuggestion` model + `psa_generate_workflow_suggestions` heuristic command (LLM-swap-in later) gated by `psa_ai_enabled`; review/accept/dismiss UI at `/psa/rules/suggestions/`)* <!-- f:14.9 -->
 
 **Goal:** Reduce repetitive operational tasks while improving workflow consistency.
 
@@ -777,9 +813,11 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 
 <a id="phase-21"></a>
 
-## Phase 21 — Advanced Mobile Technician Workflows **(L)** [shipped — v3.17.318]
-<!-- phase: ws=A area=psa -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA
+## Phase 21 — Advanced Mobile Technician Workflows **(L)** [in progress]
+<!-- phase: ws=A area=psa state=partial next="21.7 signature pad, 21.13 site check-in, 21.6 GPS capture" note="Reopened by the 2026-11-30 code audit: most items are data models without a user interface (details in ROADMAP_HISTORY.md)" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
+**Next:** 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture  
+**Note:** Reopened by the 2026-11-30 code audit: most items are data models without a user interface (details in ROADMAP_HISTORY.md)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 21](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-21).
 
@@ -810,18 +848,18 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 **Roadmap item:** Security Event Correlation & Incident Operations. Extends Phase 9 (security alert ingestion) — these are the next-tier incident workflows on top of the basic alert dashboard.
 
 Planned capabilities:
-- Security event ingestion *(shipped v3.17.168 via Phase 9.1+9.2 — SecurityVendorConnection + SecurityAlert + pollers + webhook)*
-- SIEM integrations *(shipped v3.17.337 — generic CEF/JSON/Syslog inbound endpoint with HMAC auth at /security/siem/webhook/)*
-- Vulnerability correlation (CVE → affected assets → exposure) *(shipped v3.17.306–307 via Phase 17 v6+v8 — Vulnerability + affected_assets + ticket linking)*
-- CVE-to-ticket workflows *(shipped v3.17.307 via Phase 17 v8 — vuln-to-ticket linking)*
-- Security incident timelines *(shipped v3.17.338 — SecurityIncident + SecurityIncidentEvent + auto-correlation by asset+severity window + `/security/incidents/`)*
-- Exposure scoring *(shipped v3.17.339 — Organization.exposure_score cached + `recompute_exposure_scores` mgmt cmd + org-detail badge)*
-- Incident SLA tracking *(shipped v3.17.355 — SecurityIncidentSLAPolicy + `check_incident_sla_breaches` mgmt cmd + idempotent timeline events)*
-- Automated remediation workflows *(shipped v3.17.358 — RemediationPlaybook + RemediationPlaybookStep engine; auto-fires on incident open; step types create_ticket / send_email / quarantine_asset_flag / run_workflow_rule)*
-- Security dashboarding *(shipped v3.17.168 via Phase 9.3 — `/security/alerts/`)*
-- Threat visibility *(shipped v3.17.361 — `/security/threat-overview/` single-pane dashboard with severity rollups, top-exposed orgs, playbook activity, week-over-week trend)*
-- Security event reporting *(shipped v3.17.168 via Phase 9.4 — MTTA + suppression + digest framework)*
-- AI-assisted incident summarization (**OPTIONAL AI**) *(shipped v3.17.362 — gated by `psa_ai_enabled`; pluggable provider; POST `/security/incidents/<id>/ai-summarize/` writes summary as timeline note)*
+- Security event ingestion *(shipped v3.17.168 via Phase 9.1+9.2 — SecurityVendorConnection + SecurityAlert + pollers + webhook)* <!-- f:23.1 -->
+- SIEM integrations *(shipped v3.17.337 — generic CEF/JSON/Syslog inbound endpoint with HMAC auth at /security/siem/webhook/)* <!-- f:23.2 -->
+- Vulnerability correlation (CVE → affected assets → exposure) *(shipped v3.17.306–307 via Phase 17 v6+v8 — Vulnerability + affected_assets + ticket linking)* <!-- f:23.3 -->
+- CVE-to-ticket workflows *(shipped v3.17.307 via Phase 17 v8 — vuln-to-ticket linking)* <!-- f:23.4 -->
+- Security incident timelines *(shipped v3.17.338 — SecurityIncident + SecurityIncidentEvent + auto-correlation by asset+severity window + `/security/incidents/`)* <!-- f:23.5 -->
+- Exposure scoring *(shipped v3.17.339 — Organization.exposure_score cached + `recompute_exposure_scores` mgmt cmd + org-detail badge)* <!-- f:23.6 -->
+- Incident SLA tracking *(shipped v3.17.355 — SecurityIncidentSLAPolicy + `check_incident_sla_breaches` mgmt cmd + idempotent timeline events)* <!-- f:23.7 -->
+- Automated remediation workflows *(shipped v3.17.358 — RemediationPlaybook + RemediationPlaybookStep engine; auto-fires on incident open; step types create_ticket / send_email / quarantine_asset_flag / run_workflow_rule)* <!-- f:23.8 -->
+- Security dashboarding *(shipped v3.17.168 via Phase 9.3 — `/security/alerts/`)* <!-- f:23.9 -->
+- Threat visibility *(shipped v3.17.361 — `/security/threat-overview/` single-pane dashboard with severity rollups, top-exposed orgs, playbook activity, week-over-week trend)* <!-- f:23.10 -->
+- Security event reporting *(shipped v3.17.168 via Phase 9.4 — MTTA + suppression + digest framework)* <!-- f:23.11 -->
+- AI-assisted incident summarization (**OPTIONAL AI**) *(shipped v3.17.362 — gated by `psa_ai_enabled`; pluggable provider; POST `/security/incidents/<id>/ai-summarize/` writes summary as timeline note)* <!-- f:23.12 -->
 
 Potential integrations:
 - Huntress
@@ -971,10 +1009,11 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 <a id="phase-36"></a>
 
-## Phase 36 — Agreement Reconciliation & Pre-Invoice Approval **(M)** [complete]
-<!-- phase: ws=B state=verify note="Agreement profitability reports and revenue-leakage expansion have no shipped marker (audit 2026-11-20)" -->
-**Status:** ✅ Complete — verify · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
-**Note:** Agreement profitability reports and revenue-leakage expansion have no shipped marker (audit 2026-11-20)
+## Phase 36 — Agreement Reconciliation & Pre-Invoice Approval **(M)** [in progress]
+<!-- phase: ws=B state=partial next="36.3 multi-month pattern alerts, 36.4 agreement P&L view, 36.6 leakage expansion" note="Reopened by the 2026-11-30 code audit: 36.3, 36.4 and 36.6 are partly built" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
+**Next:** 36.3 multi-month pattern alerts, 36.4 agreement P&L view, 36.6 leakage expansion  
+**Note:** Reopened by the 2026-11-30 code audit: 36.3, 36.4 and 36.6 are partly built
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 36](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-36).
 
@@ -1136,20 +1175,20 @@ let a customer's own users reach other customers' records, and role switches
 that were stored but never checked. This phase fixes those before new features
 are built on top of them.
 
-- **Customer boundaries on PSA forms** *(shipped v3.17.599)* — customer users
+- **Customer boundaries on PSA forms** *(shipped v3.17.599)* — customer users <!-- f:51.25 -->
   can no longer open, edit or create contracts, invoices, projects, quotes,
   recurring schedules, requisitions, purchase orders, email configs or canned
   replies for a customer they don't belong to, by URL or by form field. The
   client account, charge and portal-invite pages are scoped the same way. MSP
   staff still work across every customer.
-- **Shared templates and roles** *(shipped v3.17.599)* — only MSP staff can edit
+- **Shared templates and roles** *(shipped v3.17.599)* — only MSP staff can edit <!-- f:51.26 -->
   or delete global document templates; role assignment accepts only system
   roles or the customer's own custom roles.
-- **Access ends with the account** *(shipped v3.17.599)* — API keys and browser
+- **Access ends with the account** *(shipped v3.17.599)* — API keys and browser <!-- f:51.27 -->
   extension tokens stop working when their user is deactivated, a customer
   user's key stops working when they leave that customer, and an extension
   token pinned to a customer can't be pointed at another one.
-- **Every periodic job runs from the scheduler** *(shipped v3.17.599)* —
+- **Every periodic job runs from the scheduler** *(shipped v3.17.599)* — <!-- f:51.28 -->
   recurring invoices, SLA workflow ticks, KB review reminders, approval
   escalation and more than twenty other jobs that no timer or cron entry ran
   are now scheduler tasks, visible with their last result on Settings →
@@ -1157,7 +1196,7 @@ are built on top of them.
   invoicing bills only the current period: a contract more than one period
   behind is reported, never back-billed. Late fees are scheduled but off by
   default.
-- **Role view permissions enforced** *(shipped v3.17.600)* — `vault_view`,
+- **Role view permissions enforced** *(shipped v3.17.600)* — `vault_view`, <!-- f:51.29 -->
   `docs_view` and `assets_view` are checked on every page, in search, the REST
   and GraphQL APIs, the mobile API and the browser extension; the ticket
   sidebar's credential card follows the same rule. `files_view`,
@@ -1171,22 +1210,22 @@ are built on top of them.
   and ticket pages follows `integrations_view` (or RMM device access);
   upgrading switches upload and delete on for every role that has `files_view`
   *(shipped v3.17.664)*.
-- **Protected file downloads** *(shipped v3.17.600)* — every uploaded file is
+- **Protected file downloads** *(shipped v3.17.600)* — every uploaded file is <!-- f:51.30 -->
   served through an authenticated view that checks the record it belongs to,
   so native installs can download attachments and Docker installs no longer
   serve uploads publicly.
-- **Import correctness** *(shipped v3.17.603)* — imports land in the right
+- **Import correctness** *(shipped v3.17.603)* — imports land in the right <!-- f:51.31 -->
   customer, report real outcomes, never write during dry runs, roll back
   safely and don't duplicate CSV rows on re-run.
-- **Secrets encrypted at rest, key rotation** *(shipped v3.17.607)* — every
+- **Secrets encrypted at rest, key rotation** *(shipped v3.17.607)* — every <!-- f:51.32 -->
   stored secret encrypted or hashed, forms never echo secrets,
   `rotate_encryption_key` and `check_secrets_storage` commands.
-- **LDAP / Active Directory sign-in** *(shipped v3.17.608)* — optional, with
+- **LDAP / Active Directory sign-in** *(shipped v3.17.608)* — optional, with <!-- f:51.33 -->
   test connection, required and staff groups; mapping directory groups to
   customer memberships, applied at sign-in and re-checked by a throttled
   background sync (removal without signing in again, sessions trimmed, skips
   and reports when the directory is unreachable) *(shipped v3.17.664)*.
-- **Website-down alerts, complete webhook events, receipt AI gate**
+- **Website-down alerts, complete webhook events, receipt AI gate** <!-- f:51.34 -->
   *(shipped v3.17.609)*; ticket, contact and invoice webhook events
   (`ticket.created` / `ticket.updated` / `ticket.status_changed`,
   `contact.created` / `contact.updated`, `invoice.created` (issued) /
@@ -1194,82 +1233,82 @@ are built on top of them.
   delivery, send metadata only (no descriptions, comments or line items) and
   go only to the record's own customer; tickets only when shared with the
   customer, invoices only once issued *(shipped v3.17.664)*.
-- **Monitoring docs match the product** *(shipped v3.17.616)* — the
+- **Monitoring docs match the product** *(shipped v3.17.616)* — the <!-- f:51.35 -->
   monitoring guide and help page rewritten from the code; the Monitor Uptime
   report computes uptime from check history.
-- **Scheduled WAN connection checks with alerts** *(shipped v3.17.617)* — each
+- **Scheduled WAN connection checks with alerts** *(shipped v3.17.617)* — each <!-- f:51.36 -->
   monitored WAN is pinged at its own interval; down after 2 failed checks in a
   row and recovery send one email each and `wan.down` / `wan.up` webhooks
   (`wan.check_failed` per failure); check history and 30-day uptime; WANs set
   Inactive, Planned or Under Maintenance are paused; `ping` added to the
   Docker image.
-- **Drafts for editors only** *(shipped v3.17.620)* — drafts and documents
+- **Drafts for editors only** *(shipped v3.17.620)* — drafts and documents <!-- f:51.37 -->
   pending review open (web page, export, versions, GraphQL) only for users who
   can edit or publish them; GraphQL `createDocument` saves a draft without the
   publish permission.
-- **Internal approvals staff only** *(shipped v3.17.627)* — `/psa/approvals/`
+- **Internal approvals staff only** *(shipped v3.17.627)* — `/psa/approvals/` <!-- f:51.38 -->
   (list, decide, history) is MSP staff only; customer sign-offs are decided
   only by the customer in the portal.
-- **Global KB staff only** *(shipped v3.17.625)* — `/psa/kb/` and the global
+- **Global KB staff only** *(shipped v3.17.625)* — `/psa/kb/` and the global <!-- f:51.39 -->
   KB edit, move and category permissions limited to MSP staff; drafts listed
   only for KB editors.
-- **CRM and Security Alerts staff only** *(shipped v3.17.619)* — `/crm/` and
+- **CRM and Security Alerts staff only** *(shipped v3.17.619)* — `/crm/` and <!-- f:51.40 -->
   `/security/` are MSP staff only (lead capture and vendor/SIEM webhooks
   unaffected); Security Alerts scopes staff by global role; CRM activity
   logging scoped to the current organization.
-- **API key permission levels and reports access** *(shipped v3.17.618)* —
+- **API key permission levels and reports access** *(shipped v3.17.618)* — <!-- f:51.41 -->
   an API key's Read-Only / Editor / Admin / Owner level is enforced (it was
   stored but never checked); REST writes check the create, edit, delete and
   publish permissions; `/reports/` is MSP staff only; report template and
   scheduled-report pages work; scheduled reports use the SMTP settings; API,
   GraphQL and reports guides rewritten from the code.
-- **Live security settings and Content-Security-Policy** *(shipped
+- **Live security settings and Content-Security-Policy** *(shipped <!-- f:51.42 -->
   v3.17.610)* — saved Security settings apply (environment overrides win); CSP
   with nonces in report-only mode. Inline event handlers removed and blocked
   by `script-src-attr 'none'` *(shipped v3.17.614)*; inline styles remain
   allowed.
-- **Accurate documentation and capability labels** *(shipped v3.17.611)* —
+- **Accurate documentation and capability labels** *(shipped v3.17.611)* — <!-- f:51.43 -->
   README, FEATURES, SECURITY and guides corrected; screenshot gallery
   recaptured.
-- **Tokens, share links and 2FA keys protected at rest** *(shipped v3.17.612)*
+- **Tokens, share links and 2FA keys protected at rest** *(shipped v3.17.612)* <!-- f:51.44 -->
   — per-device hashed mobile sign-in tokens with sign-out-everywhere, hashed or
   encrypted share links, encrypted authenticator seeds and hashed backup codes,
   license keys behind the reveal gate, partner secret removed from ticket-share
   requests.
-- **Dispatch and assignment limited to MSP technicians** *(shipped v3.17.613)*
+- **Dispatch and assignment limited to MSP technicians** *(shipped v3.17.613)* <!-- f:51.45 -->
   — board rows, heatmap, suggestions and every assignee picker list
   technicians only; leftover assignments to non-technicians are flagged; the
   server rejects non-technician assignees on web and mobile.
-- **Staff technicians as first-class users** *(shipped v3.17.602)* — Staff
+- **Staff technicians as first-class users** *(shipped v3.17.602)* — Staff <!-- f:51.46 -->
   user-type techs are assignable on any customer's work, and their global role
   applies to membership-checked permissions.
-- **Billing correctness** *(shipped v3.17.601)* — renewed contracts keep
+- **Billing correctness** *(shipped v3.17.601)* — renewed contracts keep <!-- f:51.47 -->
   billing; contract hours are computed from billable, in-window, role-eligible
   time; cancel-at-period-end contracts stop billing and get cancelled; ticket
   invoices never re-bill time and respect prepaid and flat-fee coverage; the
   invoice approval gate can't be bypassed; editing an invoice keeps each
   line's source.
-- **Customer users see what the portal shows them** *(shipped v3.17.600)* —
+- **Customer users see what the portal shows them** *(shipped v3.17.600)* — <!-- f:51.48 -->
   shared tickets only, no internal comments or attachments, on the staff UI and
   the mobile API; cross-customer ticket reach is an MSP-staff capability.
-- **Readable links in the dark themes** *(shipped v3.17.634)* — Dark, Dracula
+- **Readable links in the dark themes** *(shipped v3.17.634)* — Dark, Dracula <!-- f:51.49 -->
   and Monokai used their button colour for link text, which fell to about 2:1
   on cards in Dark, and hover went darker. Those themes now have their own link
   colour, at least 4.5:1 on every page and card surface, lighter on hover; a
   test checks the ratios. The light themes followed *(shipped v3.17.635)*:
   Sunset and Gruvbox were about 2.5:1, Solarized and Nord under 4.5:1; every
   theme now passes, and the test covers all of them.
-- **Dependency floors that actually take effect** *(shipped v3.17.640)* — the
+- **Dependency floors that actually take effect** *(shipped v3.17.640)* — the <!-- f:51.50 -->
   update flow never upgrades a package that still meets its range, so installs
   drifted to 115 advisories. Minimum versions are raised for Django, DRF,
   urllib3 and the indirect packages with advisories, so the next update brings
   any install up to date; Authlib and nltk, kept only for an unused scanner,
   are gone.
-- **Bootstrap served locally** *(shipped v3.17.642)* — every page loaded
+- **Bootstrap served locally** *(shipped v3.17.642)* — every page loaded <!-- f:51.51 -->
   Bootstrap from a CDN, so a blocked or failing CDN left the app unstyled. The
   unmodified 5.3.0 release now ships in `static/vendor/bootstrap/`, and a test
   fails if a template or view links the CDN copy again.
-- **RMM devices stay with their own customer** *(shipped v3.17.643)* — every
+- **RMM devices stay with their own customer** *(shipped v3.17.643)* — every <!-- f:51.52 -->
   RMM integration (NinjaOne, Datto RMM, Atera, ConnectWise Automate, Tactical
   RMM) settles each device's customer from the RMM's own customer ID before
   anything is linked or shown. Connections are single- or multiple-customer.
@@ -1279,11 +1318,11 @@ are built on top of them.
   to review with the candidates. Technician decisions and edits are kept.
   Alerts and software follow their device's customer. `rmm_reconcile`
   previews and applies the fix-up for existing data.
-- **Updates page checks the root helper** *(shipped v3.17.645)* — Settings →
+- **Updates page checks the root helper** *(shipped v3.17.645)* — Settings → <!-- f:51.53 -->
   Updates and the Apply pre-check ask whether the app may run the root helper,
   which every update uses, instead of probing old `sudo systemctl` rules. A
   failed old probe no longer shows a setup banner asking for NOPASSWD rules.
-- **Updates page: every version, channel as policy, review before install** *(shipped v3.17.697)* —
+- **Updates page: every version, channel as policy, review before install** *(shipped v3.17.697)* — <!-- f:51.54 -->
   Settings → Updates lists every published stable release and prerelease (all pages of the GitHub
   Releases API, drafts excluded) and the development build from main, whatever the channel. The
   channel (Stable, Prerelease, Preview) only sets what is recommended, notified and auto-installed.
@@ -1293,7 +1332,7 @@ are built on top of them.
   app-install banner.
   Compact layout (status strip, collapsed version list and sections) *(shipped v3.17.698)*.
   Two channels only, Official release and Preview / testing *(shipped v3.17.701)*.
-- **Customer users on technician pages, reveal defaults, password hashing**
+- **Customer users on technician pages, reveal defaults, password hashing** <!-- f:51.55 -->
   *(shipped v3.17.650)* — a customer user who opened a shared ticket's staff
   page saw time entries, expenses, kit, workflows, similar tickets and
   contract data, and could post to merge, quick-action, expense, kit, KB-link
@@ -1302,7 +1341,7 @@ are built on top of them.
   New custom roles no longer reveal credential values unless the box is
   ticked. Argon2 is now the active password hasher (the setting had the wrong
   name, so PBKDF2 was used); existing hashes upgrade at next sign-in.
-- **Security Features: what ships, and what is on at each customer**
+- **Security Features: what ships, and what is on at each customer** <!-- f:51.56 -->
   *(shipped v3.17.651)* — the catalog is grouped into Sign-in, Client access,
   Vault and secrets, Tickets and AI, and Audit, and each entry states what it
   protects, its default, what it needs and where it is configured. The About
@@ -1313,12 +1352,12 @@ are built on top of them.
   a 1-hour lockout, a fixed "2FA enabled" badge) are gone.
   `docs/CLIENT_DATA_PROTECTION.md` explains who sees what, vault reveals,
   ticket AI, RMM enforcement and known limitations.
-- **Vault and audit follow-ups** *(shipped v3.17.652)* — browser-extension
+- **Vault and audit follow-ups** *(shipped v3.17.652)* — browser-extension <!-- f:51.57 -->
   reveals are audited as reveals and share the web vault's 30/hour limit
   (they had none); the extension's offline cache leaves out entries that need
   approval; deleting audit entries (Maintenance clean-up or Django admin) is
   itself recorded.
-- **Vault titles inside assigned customers, online-only restricted entries,
+- **Vault titles inside assigned customers, online-only restricted entries, <!-- f:51.58 -->
   Superuser Approval** *(shipped v3.17.653)* — a technician sees a customer's
   vault entries (titles, usernames, counts, search, APIs, extension, pickers,
   reports) only where a membership or an explicit global role grants "view
@@ -1329,7 +1368,7 @@ are built on top of them.
   upgrade, needs two eligible administrators, switching it off is a protected
   change) makes a superuser grant wait for a different administrator; grants
   made on the host are recorded and announced.
-- **Integrations belong to the platform** *(partial — platform ownership, global-view management and mapping-only data shipped v3.17.667, including per-customer network devices from platform UniFi, Omada and Grandstream controllers by site mapping; per-customer Microsoft 365 document locations and multi-customer RMM ticket pairing planned)*: connections are
+- **Integrations belong to the platform** *(partial — platform ownership, global-view management and mapping-only data shipped v3.17.667, including per-customer network devices from platform UniFi, Omada and Grandstream controllers by site mapping; per-customer Microsoft 365 document locations and multi-customer RMM ticket pairing planned)*: connections are <!-- f:51.59 -->
   platform-owned by default and added from global view, with an optional
   owner of one customer (its own Microsoft 365 tenant or on-site controller).
   Data from a platform connection reaches a customer only through the
@@ -1344,35 +1383,35 @@ are built on top of them.
   (shipped v3.17.662). Planned: per-customer document locations on a platform
   Microsoft 365 connection (the MSP's own tenant), and ticket pairing for
   multi-customer platform RMM connections.
-- **Pre-upgrade backups that look after themselves** *(shipped v3.17.667)*:
+- **Pre-upgrade backups that look after themselves** *(shipped v3.17.667)*: <!-- f:51.60 -->
   every update trims old backups before and after it runs, keeping the
   newest verified one and anything a recovery needs; Settings → Updates
   lists them with sizes, retention settings, Delete and Clean up now, and
   the backup step shows its parts, elapsed and expected time.
-- **Snyk CLI update alerts** *(shipped v3.17.667)*: a daily check e-mails
+- **Snyk CLI update alerts** *(shipped v3.17.667)*: a daily check e-mails <!-- f:51.61 -->
   superusers once per new CLI version; upgrading stays a manual,
   exact-version install.
-- **Local days everywhere "today" matters** *(shipped v3.17.666)*: reports,
+- **Local days everywhere "today" matters** *(shipped v3.17.666)*: reports, <!-- f:51.62 -->
   PSA contracts and invoices, vehicles, resourcing, runbooks, payroll export,
   the mobile calendar, notifications and AI triage limits use the
   installation's time zone, so evening dates no longer roll over to tomorrow.
-- **Local days on the wall display and Schedule panel** *(shipped v3.17.665)*:
+- **Local days on the wall display and Schedule panel** *(shipped v3.17.665)*: <!-- f:51.63 -->
   both use the installation's time zone for "today", so the evening's tasks
   no longer disappear once the UTC date rolls over.
-- **RMM software sync for every provider** *(shipped v3.17.663)*: NinjaOne,
+- **RMM software sync for every provider** *(shipped v3.17.663)*: NinjaOne, <!-- f:51.64 -->
   Datto RMM, Atera and ConnectWise Automate software inventory syncs, Datto
   uses its documented device and software routes, and a failed read keeps
   the stored list instead of clearing it.
-- **Integrations from global view** *(shipped v3.17.662)*: in global view the
+- **Integrations from global view** *(shipped v3.17.662)*: in global view the <!-- f:51.65 -->
   Integrations page explains that connections belong to an organization and
   offers an organization picker, so the RMM, UniFi, Microsoft 365, Omada and
   Grandstream Add buttons no longer bounce back.
-- **RMM page and invoice scoping** *(shipped v3.17.661)*: RMM pages are
+- **RMM page and invoice scoping** *(shipped v3.17.661)*: RMM pages are <!-- f:51.66 -->
   for MSP technicians only, deleting an RMM device is limited to the selected
   customer, admin-only and audited, and invoices, invoice PDFs and the client
   account page need `billing_view_invoices` for the billed customer, including
   when no customer is selected.
-- **Reveal, sign-in and audit-retention hardening** *(shipped v3.17.660)* — the
+- **Reveal, sign-in and audit-retention hardening** *(shipped v3.17.660)* — the <!-- f:51.67 -->
   customer portal's password reveal honours the approval requirement, access
   rules and the shared reveal rate limit, and shows nothing when its audit
   entry can't be written (mobile reveals and portal access changes likewise).
@@ -1380,7 +1419,7 @@ are built on top of them.
   operator sets `AZURE_SSO_TRUSTED_AS_2FA`; otherwise the user enters their
   authenticator code. Audit clean-up keeps at least 30 days, and new installs
   no longer write `REQUIRE_2FA=False`.
-- **Microsoft sign-in matched on identity, not e-mail** *(shipped v3.17.688)* —
+- **Microsoft sign-in matched on identity, not e-mail** *(shipped v3.17.688)* — <!-- f:51.68 -->
   a Microsoft sign-in finds an account only by the verified tenant and object
   ID it is linked to. Existing accounts are linked by their owner after
   re-authenticating, or by an administrator confirming a recorded request;
@@ -1389,7 +1428,7 @@ are built on top of them.
   access. An unlinked sign-in is matched to an account for a link request by
   the mailbox address or the sign-in name (UPN), which often differ
   *(shipped v3.17.764)*.
-- **Scheduled UniFi asset sync places and types devices correctly**
+- **Scheduled UniFi asset sync places and types devices correctly** <!-- f:51.69 -->
   *(shipped v3.17.664)* — the scheduled `sync_network_assets` run and the manual
   Import to Assets page share one implementation
   (`integrations/network_assets.py`): device type from the controller's
@@ -1404,7 +1443,7 @@ are built on top of them.
   them is a separate, confirmed action that records each asset's previous
   values in the audit log. Existing assets are left as they are until an
   admin applies a correction.
-- **Standard integration sync health** *(shipped v3.17.664)* — PSA, RMM, Microsoft
+- **Standard integration sync health** *(shipped v3.17.664)* — PSA, RMM, Microsoft <!-- f:51.70 -->
   365, UniFi, Omada and Grandstream connections record last attempt, last
   successful sync, created / updated / skipped / failed counts, affected
   customers and sites, and a specific next step (re-enter credentials, check
@@ -1414,7 +1453,7 @@ are built on top of them.
   errors saved before this change. Shown on Integrations and on each
   connection's page. Distributor and accounting connections show their
   existing status fields (redacted) until they adopt the same recorder.
-- **Edit forms keep what they don't submit** *(shipped v3.17.664)* — extends the bundled-services fix (shipped v3.17.584, #147).
+- **Edit forms keep what they don't submit** *(shipped v3.17.664)* — extends the bundled-services fix (shipped v3.17.584, #147). <!-- f:51.71 -->
   Contract, invoice and quote edits keep a field the submission does not carry
   or carries malformed (reported, never a 500); a blank value, an unticked
   checkbox or a removed row still clears. A contract saved before its bundle
@@ -1424,7 +1463,7 @@ are built on top of them.
   form left open while another tab switched client is refused instead of
   being saved under the other client. Browser checks:
   `scripts/browser_tests/form_friction.py`.
-- **Separate customer portal sign-in and country policy** *(shipped v3.17.669)* — customers sign in at
+- **Separate customer portal sign-in and country policy** *(shipped v3.17.669)* — customers sign in at <!-- f:51.72 -->
   `/portal/login/` with their own password reset, two-factor enrolment and
   lockout pages; the staff sign-in refuses customer portal accounts and the
   portal sign-in refuses staff and superusers. Customer users who open a
@@ -1437,32 +1476,32 @@ are built on top of them.
   customer links on their own host, with staff pages there returning 404.
   The portal and its sign-in pages have their own look with the customer's
   logo and colour, light and dark.
-- **Security review fixes, first wave** *(shipped v3.17.724)* — invoice approval needs MSP staff and,
+- **Security review fixes, first wave** *(shipped v3.17.724)* — invoice approval needs MSP staff and, <!-- f:51.73 -->
   while another staff member exists, someone other than the invoice's creator (refusals audited); files
   stored as documents are checked (executable, script and HTML types refused, 50MB limit, content must
   match the extension, stored type taken from the file name); security-vendor webhook severities are mapped
   onto the known levels with unknown values logged; the asset edit endpoint used by rack and closet pages
   no longer skips CSRF protection. Each finding has a reproducing test.
-- **Security review fixes, second wave** *(shipped v3.17.725)* — rate limits count each visitor behind the
+- **Security review fixes, second wave** *(shipped v3.17.725)* — rate limits count each visitor behind the <!-- f:51.74 -->
   trusted proxies instead of one shared bucket (public lead form and every per-address limit); public
   survey and unsubscribe links are throttled per address and per link; a satisfaction survey says when it
   was already answered and limits changes; ticket attachments (uploads and inbound e-mail) take their type
   from the extension, must match it in content and may not hide an executable or HTML in the name.
-- **Security review fixes, third wave** *(shipped v3.17.727)* — a re-delivered alert never lowers its
+- **Security review fixes, third wave** *(shipped v3.17.727)* — a re-delivered alert never lowers its <!-- f:51.75 -->
   severity; security auto-tickets join an open ticket for the same customer, device and title and are
   capped per source per hour; unsigned webhooks are listed on the Security Overview; workflow assign and
   watcher actions apply the routing engine's customer authorization; creating from Global View uses the
   picked customer and only reachable ones; website monitors show their customer, are scoped on the detail
   page, and report failed checks in plain words.
-- **Technician write access and backup server addresses** *(shipped v3.17.728)* — technicians without the
+- **Technician write access and backup server addresses** *(shipped v3.17.728)* — technicians without the <!-- f:51.76 -->
   administrator staff flag write by their global role within their customer scope (Global View create
   works); backup server requests go through the outbound-address guard, with a staff-only, audited
   per-connection opt-in for private addresses.
-- **Security review fixes, fourth wave** *(shipped v3.17.729)* — process detail in Global View and dashboard
+- **Security review fixes, fourth wave** *(shipped v3.17.729)* — process detail in Global View and dashboard <!-- f:51.77 -->
   widget changes check the record's customer; the asset API stays in reach without a selected customer;
   the legacy importer's requests are address-guarded; bulk upload logs counts only; CORS limited to the
   API and off in production.
-- **Workflow re-entry and charge limits** *(shipped v3.17.732)* — a running rule is not started again by its
+- **Workflow re-entry and charge limits** *(shipped v3.17.732)* — a running rule is not started again by its <!-- f:51.78 -->
   own ticket save, one ticket event runs at most 50 actions, and `create_charge` bills a ticket once per rule.
 **Added 2026-11-20 (platform audit; P0 unless noted):**
 
@@ -1637,7 +1676,7 @@ v3.17.658; the RMM side waits on rem0te.
   *(shipped v3.17.646)*
 - **57.3 Vault isolation for AI** — provider keys sealed to an X25519 gateway
   key; a restricted worker without the vault master key; destination allowlist,
-  no redirects, metadata and DNS-rebinding blocked. *(partial — shipped
+  no redirects, metadata and DNS-rebinding blocked. *(shipped — audit 2026-11-30: complete; first — shipped
   v3.17.646; worker runs as the same OS user, a separate user is a deployment
   step)* The worker as its own OS user (`clientst0r-ai`) that can't read
   `.env`: set up by `bash install.sh` on MariaDB/MySQL installs and by
@@ -1747,7 +1786,7 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
 - **59.7 LTS channel** *(planned)*: only once there is a published support
   window and a backport policy for security fixes. Until then there is no
   LTS.
-- **Security update label for critical fixes only** *(shipped v3.17.726)* — the update badge turns red only for a release explicitly marked as a critical security fix; routine hardening shows as an ordinary update.
+- **Security update label for critical fixes only** *(shipped v3.17.726)* — the update badge turns red only for a release explicitly marked as a critical security fix; routine hardening shows as an ordinary update. <!-- f:59.10 -->
 - **59.8 Development status dashboard** *(shipped v3.17.820)* — completion and status counts generated from the
   phase records (`docs/dev-status.svg`, `docs/dev-status.json`, README, in-app roadmap page, `/core/roadmap.json`),
   recalculated by CI on every push.
@@ -1755,6 +1794,12 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   commit: generated statistics current, records valid, and nothing removed against the base (phases, sub-items,
   history); a phase cannot count as complete while it lists planned or partial items. Failures are reported as CI
   annotations and in the job summary.
+- **59.11 Feature-level progress indicators** *(shipped v3.17.825)* — machine-readable feature inventory
+  (`docs/feature-inventory.json`, 986 features) with separate implementation, testing, readiness and scope; three
+  indicators — development completion (credit 100/75/50/25/0), testing & validation and production readiness —
+  over the current scope only, in the README, roadmap overview, status graphic and JSON, in-app page and
+  `/core/roadmap.json`. Evidence checked on every push; reassessed against the code 2026-11-30
+  ([method](DEVELOPMENT_STATUS.md)).
 
 </details>
 
@@ -2371,9 +2416,9 @@ request catalog (`ServiceCatalogItem`).
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **69.1 Rate cards** *(partial — shipped v3.17.692 for reporting; invoicing still prices ticket time at the contract rate, or $0 without a contract — fixed in Phase 101)* — bill rates by role, client and ticket type, with
+- **69.1 Rate cards** *(shipped — audit 2026-11-30: complete; first — shipped v3.17.692 for reporting; invoicing still prices ticket time at the contract rate, or $0 without a contract — fixed in Phase 101)* — bill rates by role, client and ticket type, with
   effective dates.
-- **69.2 Rate snapshots on time entries** *(partial — snapshots stored v3.17.692; not yet used by invoicing, and the time screens never set after-hours or holiday rate types)* — bill and cost rate stored on
+- **69.2 Rate snapshots on time entries** *(shipped — audit 2026-11-30: complete; first — snapshots stored v3.17.692; not yet used by invoicing, and the time screens never set after-hours or holiday rate types)* — bill and cost rate stored on
   each entry so history does not drift.
 - **69.3 Remove placeholder rates** *(shipped v3.17.692 + v3.17.808 — profitability and reports v3.17.692; v3.17.808: the $60 loaded-rate fallback removed from resourcing, an unset rate shows as not set)* — replace the 60% cost assumption and the fixed fallback
   rates in profitability and reports with real rate lookups.
@@ -2433,13 +2478,13 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
   timeout, idempotency keys, row lock on push.
 - **71.2 QuickBooks Online mapping fixes** *(shipped v3.17.690 — GL code to Item mapping)* — correct item and account references.
 - **71.3 Xero payment account setting** *(shipped v3.17.690)* — replace the bank account placeholder.
-- **71.4 Invoice update, credit memos, refunds and voids** *(planned)*.
-- **71.5 Tax-code mapping** *(planned)*.
+- **71.4 Invoice update, credit memos, refunds and voids** *(partial — audit 2026-11-30: local credit memos exist; provider update, refund and void sync not built; planned)*.
+- **71.5 Tax-code mapping** *(partial — audit 2026-11-30: mapping helper exists; no provider push uses it; planned)*.
 - **71.6 Payment posting to the provider** *(partial — QuickBooks Online and Xero adapters exist, nothing calls them yet)*.
 - **71.11 Sandbox verification** *(planned)* — every QuickBooks Online and Xero capability exercised against a
   real sandbox company before it is called production ready; today all provider tests use mocked HTTP.
 - **71.7 Webhooks with signature checks** *(planned)*.
-- **71.8 Retry queue and error review** *(planned)*.
+- **71.8 Retry queue and error review** *(partial — audit 2026-11-30: push attempts recorded; no retry queue or error review page; planned)*.
 - **71.9 Other providers** *(planned)* — after QuickBooks Online and Xero, additional accounting providers
   as demand and real-provider testing allow.
 - **71.10 Billing-event integrity** *(partial — one invoice per contract period shipped v3.17.690)* — stable internal billing-event
@@ -2487,13 +2532,13 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **73.1 Software licensing** *(shipped v3.17.699 — Google Workspace planned)* — license subscriptions,
+- **73.1 Software licensing** *(partial — audit 2026-11-30: Google Workspace sync not built; shipped v3.17.699 — Google Workspace planned)* — license subscriptions,
   seat assignments, renewals and utilization alerts; Microsoft 365 and Pax8 sync; per-customer monthly
   license cost feeds the Pricing Advisor (a subscription without a unit cost leaves the cost unknown).
-- **73.2 Distributor ordering** *(planned)* — submit purchase orders to distributors, order status.
+- **73.2 Distributor ordering** *(partial — audit 2026-11-30: provider place_order methods exist, unused; no PO submission; planned)* — submit purchase orders to distributors, order status.
 - **73.3 Distributor adapters** *(planned)* — production endpoints, TD SYNNEX catalog, further
   distributors.
-- **73.4 Receiving to inventory and assets** *(planned)* — stock movements, complete asset records, no
+- **73.4 Receiving to inventory and assets** *(partial — audit 2026-11-30: receiving creates receipts, back-orders and assets; no stock movements; planned)* — stock movements, complete asset records, no
   swallowed errors.
 - **73.5 Warranty consolidation** *(planned)* — one warranty lookup path and credential store.
 - **73.6 Asset acquisition cost and replacement history** *(shipped v3.17.811)* — purchase cost, supplier
@@ -2545,14 +2590,14 @@ keeps that. Specification: `docs/plans/backup-integrations/README.md`.
   restore activity and licensing counts through the documented admin API, using an administrator account
   limited to the needed permissions. Devices map to existing assets by stable provider identifiers; no
   duplicate inventory records. Deep links to the Comet console for devices, protected items and history.
-- **74.9 Backup overview and protection coverage** *(planned)* — one page across all providers: customer, site,
+- **74.9 Backup overview and protection coverage** *(partial — audit 2026-11-30: per-customer backup dashboard exists; cross-provider coverage not built; planned)* — one page across all providers: customer, site,
   device, provider, protection status, last success, backup age against the RPO, replication, restore
   verification, storage, open alerts and related tickets, filterable. Coverage compares the asset inventory
   with provider inventories: verified, failed, overdue, not protected, unknown. A device whose backup identity
   is not yet matched is **unknown**, never "unprotected"; uncertain matches wait in a review queue. Backup
   success, replication success, restore verification and recoverability are separate states; none is
   inferred from another.
-- **74.10 Backup alerts on the event layer** *(planned)* — failed, missed and overdue-against-RPO backups,
+- **74.10 Backup alerts on the event layer** *(partial — audit 2026-11-30: backup alerts reach the event layer with dedup and tickets; RPO, replication, unprotected-device and restore-failure kinds not built; planned)* — failed, missed and overdue-against-RPO backups,
   unprotected devices, storage near capacity, replication failure and lag, failed restore tests, server
   offline; deduplicated by provider event identity so repeated delivery never opens a second ticket; flows
   into the existing alert-to-ticket policy and the Phase 82 event layer. A ticket closes only after a later
@@ -2585,7 +2630,7 @@ Customer-portal backup status is 77.8; backup billing from verified counts is 92
 
 - **75.1 Profitability analytics** *(shipped v3.17.692; audit 2026-11-20: reports use three revenue definitions — one includes tax, one counts unbilled bundles, one uses contract terms — unified in Phase 102.7, shipped v3.17.768)* — margin by client, contract, plan and service line from
   rate snapshots.
-- **75.2 Customer commercial portal** *(planned)* — plans, invoices, device health and backup status.
+- **75.2 Customer commercial portal** *(partial — audit 2026-11-30: portal invoices and payment exist; plans, device health and backup status not shown; planned)* — plans, invoices, device health and backup status.
 - **75.3 Commercial onboarding wizard** *(shipped v3.17.700)* — new-customer onboarding (customer, locations,
   quantities, service plan and add-ons from the price book, contract template, SLA, billing, accounting mapping,
   payment, RMM, backup, warranty, draft quote or agreement, approval, activation) and lifecycle changes (plan
@@ -2676,7 +2721,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.2 Pairing and credentials** *(shipped v3.17.692)* — single-use, short-lived pairing
   codes with administrator approval on the receiving side; a key pair per connection; short-lived access
   tokens; no long-lived shared API keys.
-- **79.3 Permissions and customer grants** *(partial — framework and three read/publish scopes shipped v3.17.692)* — human-readable scopes in
+- **79.3 Permissions and customer grants** *(shipped — audit 2026-11-30: complete; first — framework and three read/publish scopes shipped v3.17.692)* — human-readable scopes in
   risk tiers; explicit per-customer grants; per-grant revocation and an emergency disconnect.
 - **79.4 Signed events and webhooks** *(shipped v3.17.692 — incoming events are stored; acting on them is planned)* — signed, replay-protected
   delivery with retries and a failed-delivery queue.
@@ -2701,9 +2746,9 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.19 Connection alerts** *(shipped — email, system warnings and the bell v3.17.752; event layer, webhook, muting and a ticket per incident v3.17.754)* — status changes go through the shared event layer and existing notification channels, with deduplication, rate limits, muting and recovery notices; an optional ticket per incident, never one per check.
 - **79.20 Connection diagnostics** *(shipped — fifteen checks v3.17.752; history tab, redacted export, diagnostics in the activation gate and a full run every 15 minutes v3.17.754)* — fifteen independent checks from DNS to reverse connectivity, each with a result, explanation, next step, error code and time, a run history, and a redacted export.
 - **79.21 Public Agit8or Connect standard** *(partial — public repository published at github.com/agit8or1/agit8or-connect on 2026-11-21 with its hardening work merged; pinning Clientst0r to a released version of it is still to do)* — a public repository with the specification, OpenAPI, message schemas, test vectors, conformance tests, a reference peer, examples and an integration guide; this repository keeps a pinned copy.
-- **79.22 SDK updates for protocol revision 1.1** *(partial — specification, OpenAPI, test vectors and Python/TypeScript SDK support shipped v3.17.747; publishing in the public repository is 79.21)* — Python and TypeScript support for the optional bootstrap, source-binding and diagnostics extensions with new test vectors; version 1 messages and vectors unchanged, so version 1 peers keep working.
+- **79.22 SDK updates for protocol revision 1.1** *(shipped — audit 2026-11-30: complete; first — specification, OpenAPI, test vectors and Python/TypeScript SDK support shipped v3.17.747; publishing in the public repository is 79.21)* — Python and TypeScript support for the optional bootstrap, source-binding and diagnostics extensions with new test vectors; version 1 messages and vectors unchanged, so version 1 peers keep working.
 - **79.23 Independent interoperability testing** *(partial — Clientst0r↔Clientst0r on one host over real HTTPS with a per-run test CA shipped v3.17.763, 31 of 32 steps passing; reference-peer and TypeScript runs against an installation still planned)* — Clientst0r and the reference peer connect over real HTTPS on one host, covering both pairing flows, address and certificate changes, outages and recovery, without changes to host firewalls, DNS or proxies.
-- **79.24 Security review of Quick Connect** *(planned)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
+- **79.24 Security review of Quick Connect** *(partial — audit 2026-11-30: limitations document exists; independent review and owner sign-off outstanding; planned)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
 - **79.25 Quick Connect wizard** *(shipped — wizard v3.17.748, connection test before Connected v3.17.750; automatic retests follow with 79.16–79.18)* — enter a host name or address (HTTPS on 443 by default), check the network and certificate, authorise in the other application, compare the code, choose permissions and customers, allow the other side's address, watch the tests, and only then see Connected.
 - **79.26 Suspended is not revoked** *(planned)* — a suspended connection answers with its own protocol error, so
   suspend → resume and a kill-switch release recover without pairing again (today the other side treats suspension
@@ -2752,9 +2797,10 @@ grants access to another. Kept separate from Agit8or Connect (separate keys, aud
 
 <a id="phase-81"></a>
 
-## Phase 81 — API access control and network restrictions **(L · security)** [shipped — v3.17.718]
-<!-- phase: ws=F -->
-**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security
+## Phase 81 — API access control and network restrictions **(L · security)** [in progress]
+<!-- phase: ws=F state=partial next="81.4 per-key concurrency limits" -->
+**Status:** 🟡 Partial · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security  
+**Next:** 81.4 per-key concurrency limits
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 81](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-81).
 
@@ -3833,7 +3879,7 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 - **111.2 Periodic access reviews** with attestation per customer *(planned)*.
 - **111.3 One-action technician offboarding** — sessions, keys and assignments revoked, tickets reassigned,
   shared vault entries queued for rotation *(planned)*.
-- **111.4 Break-glass account** documented, alerting on every use *(planned)*.
+- **111.4 Break-glass account** documented, alerting on every use *(partial — audit 2026-11-30: local superuser fallback documented; no break-glass account type or alerting; planned)*.
 - **111.5 Live verification of OIDC sign-in** against a real Keycloak (Phase 80) *(planned)*.
 - **111.6 Access groups** *(shipped v3.17.742)* — named groups of staff (L1/L2/L3 Tech, Managers, Sales, Sales
   Managers, Owners, Administrators, Billing, Auditors) that carry a role and a customer scope; adding a person
@@ -3892,7 +3938,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.6 Standalone hardening** *(shipped v3.17.783 — the two GitHub update checks that still run while a page loads are noted for a later release)* — no-network smoke test over every page, peer-unreachable fixture, RMM-only
   navigation, widgets and tabs hidden when no RMM is connected, timeout lint, safe removal of an RMM connection,
   restore-without-peer test.
-- **113.7 Page performance** *(shipped v3.17.788 — Ctrl+K fully opened is 25 queries against a target of 10; ticket detail time target not met under load; concurrent and MariaDB runs to follow)* — ticket detail, dispatch board, My Work, client workspace and palette within
+- **113.7 Page performance** *(partial — audit 2026-11-30: Ctrl+K and ticket detail targets not met; shipped v3.17.788 — Ctrl+K fully opened is 25 queries against a target of 10; ticket detail time target not met under load; concurrent and MariaDB runs to follow)* — ticket detail, dispatch board, My Work, client workspace and palette within
   query budgets; synthetic 10/100, 60/1,200 and 200/5,000 datasets.
 - **113.8 Shell and page headers** *(shipped v3.17.790 — page header used on 27 main pages; the rest move to it as they are touched; the guide screenshots it changed were retaken v3.17.799)* — one page-header component, section tabs only when the sidebar is collapsed
   or on phones, "Service Desk" and "Customer" used consistently, less space above content.
@@ -3976,8 +4022,19 @@ The **phase record** is the only place a status is written: the `## Phase N — 
    history section. Items change status or move to the history file; they are never deleted. Mark a withdrawn item
    `*(dropped — reason)*` and a withdrawn phase `state=deferred`. Install the hook once per clone with
    `scripts/git-hooks/install-pre-push.sh`.
+7. Feature inventory: every item with a status annotation is a feature with an entry in
+   [`docs/feature-inventory.json`](feature-inventory.json) — implementation level, test evidence, readiness and
+   scope, kept separately. When an item's status changes, update its entry in the same commit; give a new
+   unnumbered item an id with `python3 scripts/feature_extract.py`. `--check` fails when the inventory misses a
+   feature, cites a test class or file that does not exist, contradicts the item's annotation, or when a phase
+   recorded complete still holds unfinished features. The Progress block at the top and in the README comes from
+   it; the method is in [Development status](DEVELOPMENT_STATUS.md).
 
 ### How the development status is counted
+
+The three **progress indicators** (development completion, testing & validation, production readiness) are counted
+per feature from the inventory — see [Development status](DEVELOPMENT_STATUS.md). The phase categories below
+describe phases and are shown alongside, not used for those percentages.
 
 Status comes only from the phase records above, never from commits or code. Each phase is in exactly one category:
 

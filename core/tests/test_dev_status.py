@@ -29,6 +29,13 @@ def doc(*phases):
     return '# Roadmap\n\n' + '\n'.join(phases) + '\n## After\n\ntext *(shipped v3.17.99)*\n'
 
 
+def real_outputs():
+    def read(name):
+        return (ROOT / name).read_text(encoding='utf-8')
+    return rd.outputs(read('docs/ROADMAP.md'), rd.current_version(), read('docs/ROADMAP_HISTORY.md'),
+                      json.loads(read('docs/feature-inventory.json')), read('README.md'))
+
+
 def status(text, version='3.17.100'):
     return rd.dev_status(text, version)
 
@@ -175,18 +182,15 @@ class ValidationTests(SimpleTestCase):
 
 class OutputTests(SimpleTestCase):
     def test_deterministic(self):
-        text = (ROOT / 'docs' / 'ROADMAP.md').read_text(encoding='utf-8')
-        v = rd.current_version()
-        a, b = rd.outputs(text, v), rd.outputs(text, v)
+        a, b = real_outputs(), real_outputs()
         self.assertEqual(a, b)
         js = a[rd.DEV_STATUS_JSON]
         self.assertNotRegex(js, r'\d{4}-\d{2}-\d{2}T\d{2}:')  # no timestamps
         self.assertEqual(js, json.dumps(json.loads(js), indent=2, sort_keys=True, ensure_ascii=False) + '\n')
 
     def test_committed_files_are_current(self):
-        text = (ROOT / 'docs' / 'ROADMAP.md').read_text(encoding='utf-8')
-        files = rd.outputs(text, rd.current_version())
-        for path in (rd.DEV_STATUS_JSON, rd.DEV_STATUS_SVG):
+        files = real_outputs()
+        for path in (rd.DEV_STATUS_JSON, rd.DEV_STATUS_SVG, rd.README, rd.ROADMAP):
             self.assertEqual(path.read_text(encoding='utf-8'), files[path],
                              f'{path.name} is stale: run python3 scripts/roadmap_dashboard.py')
 
@@ -207,6 +211,8 @@ class OutputTests(SimpleTestCase):
         self.assertIn('<title id="ds-title">', svg)
         self.assertIn('<desc id="ds-desc">', svg)
         self.assertIn('prefers-color-scheme:dark', svg)
+        import xml.etree.ElementTree as ET
+        ET.fromstring(svg)  # well-formed XML (an unescaped & breaks the image on GitHub)
 
     def test_allocate_fills_width_exactly(self):
         self.assertEqual(sum(rd.allocate([1, 1, 1], 100)), 100)
@@ -227,6 +233,7 @@ class FeedAndPageTests(TestCase):
         committed = json.loads((ROOT / 'docs' / 'dev-status.json').read_text(encoding='utf-8'))
         self.assertEqual(data['dev_status']['overall'], committed['overall'])
         self.assertEqual(data['dev_status']['areas'], committed['areas'])
+        self.assertEqual(data['dev_status']['features'], committed['features'])
         row = data['phases'][0]
         self.assertTrue({'number', 'title', 'size', 'status', 'version', 'category', 'areas', 'activity'} <= set(row))
 
@@ -244,6 +251,11 @@ class FeedAndPageTests(TestCase):
         self.assertIn('Development status', body)
         self.assertIn(f'{committed["overall"]["percent_complete"]:.1f}%', body)
         self.assertIn('Development status by area', body)
+        f = committed['features']['overall']
+        for label, key in (('Development completion', 'development_pct'), ('Testing &amp; validation', 'testing_pct'),
+                           ('Production readiness', 'readiness_pct')):
+            self.assertIn(label, body)
+            self.assertIn(f'{f[key]:.1f}%', body)
         for a in committed['areas']:
             self.assertIn(a['label'], body)
 

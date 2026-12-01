@@ -2,20 +2,20 @@
   "areas": [
     {
       "active": 0,
-      "completed": 10,
+      "completed": 8,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 10,
+        "completed": 8,
         "deferred": 0,
         "in_progress": 1,
         "operational": 0,
-        "partial": 1,
+        "partial": 3,
         "planned": 1
       },
       "key": "psa",
       "label": "PSA",
-      "percent_complete": 76.9,
+      "percent_complete": 61.5,
       "total": 13
     },
     {
@@ -38,20 +38,20 @@
     },
     {
       "active": 4,
-      "completed": 5,
+      "completed": 4,
       "counts": {
-        "awaiting_verification": 1,
+        "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 5,
+        "completed": 4,
         "deferred": 0,
         "in_progress": 7,
         "operational": 0,
-        "partial": 0,
+        "partial": 2,
         "planned": 2
       },
       "key": "billing",
       "label": "Billing",
-      "percent_complete": 33.3,
+      "percent_complete": 26.7,
       "total": 15
     },
     {
@@ -92,20 +92,20 @@
     },
     {
       "active": 1,
-      "completed": 9,
+      "completed": 8,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 9,
+        "completed": 8,
         "deferred": 0,
         "in_progress": 5,
         "operational": 0,
-        "partial": 2,
+        "partial": 3,
         "planned": 3
       },
       "key": "security",
       "label": "Security",
-      "percent_complete": 47.4,
+      "percent_complete": 42.1,
       "total": 19
     },
     {
@@ -197,6 +197,213 @@
       "label": "Deferred"
     }
   ],
+  "features": {
+    "areas": [
+      {
+        "development_pct": 93.9,
+        "features": 136,
+        "implementation": {
+          "complete": 121,
+          "early": 6,
+          "not_started": 1,
+          "partial": 3,
+          "substantial": 5
+        },
+        "implemented_untested": 4,
+        "key": "psa",
+        "label": "PSA",
+        "readiness_pct": 85.3,
+        "ready": 116,
+        "tested": 124,
+        "tested_share_of_implemented_pct": 96.7,
+        "testing_pct": 91.2
+      },
+      {
+        "development_pct": 100.0,
+        "features": 85,
+        "implementation": {
+          "complete": 85,
+          "early": 0,
+          "not_started": 0,
+          "partial": 0,
+          "substantial": 0
+        },
+        "implemented_untested": 5,
+        "key": "ticketing",
+        "label": "Ticketing",
+        "readiness_pct": 94.1,
+        "ready": 80,
+        "tested": 80,
+        "tested_share_of_implemented_pct": 94.1,
+        "testing_pct": 94.1
+      },
+      {
+        "development_pct": 87.0,
+        "features": 98,
+        "implementation": {
+          "complete": 76,
+          "early": 5,
+          "not_started": 4,
+          "partial": 7,
+          "substantial": 6
+        },
+        "implemented_untested": 1,
+        "key": "billing",
+        "label": "Billing",
+        "readiness_pct": 64.3,
+        "ready": 63,
+        "tested": 93,
+        "tested_share_of_implemented_pct": 98.7,
+        "testing_pct": 94.9
+      },
+      {
+        "development_pct": 100.0,
+        "features": 17,
+        "implementation": {
+          "complete": 17,
+          "early": 0,
+          "not_started": 0,
+          "partial": 0,
+          "substantial": 0
+        },
+        "implemented_untested": 0,
+        "key": "crm",
+        "label": "CRM",
+        "readiness_pct": 58.8,
+        "ready": 10,
+        "tested": 17,
+        "tested_share_of_implemented_pct": 100.0,
+        "testing_pct": 100.0
+      },
+      {
+        "development_pct": 98.0,
+        "features": 136,
+        "implementation": {
+          "complete": 131,
+          "early": 1,
+          "not_started": 1,
+          "partial": 1,
+          "substantial": 2
+        },
+        "implemented_untested": 3,
+        "key": "documentation",
+        "label": "Documentation",
+        "readiness_pct": 83.1,
+        "ready": 113,
+        "tested": 131,
+        "tested_share_of_implemented_pct": 97.7,
+        "testing_pct": 96.3
+      },
+      {
+        "development_pct": 96.7,
+        "features": 183,
+        "implementation": {
+          "complete": 173,
+          "early": 1,
+          "not_started": 4,
+          "partial": 0,
+          "substantial": 5
+        },
+        "implemented_untested": 7,
+        "key": "security",
+        "label": "Security",
+        "readiness_pct": 89.1,
+        "ready": 163,
+        "tested": 170,
+        "tested_share_of_implemented_pct": 96.0,
+        "testing_pct": 92.9
+      },
+      {
+        "development_pct": 81.8,
+        "features": 84,
+        "implementation": {
+          "complete": 62,
+          "early": 2,
+          "not_started": 11,
+          "partial": 2,
+          "substantial": 7
+        },
+        "implemented_untested": 3,
+        "key": "integrations",
+        "label": "Integrations",
+        "readiness_pct": 66.7,
+        "ready": 56,
+        "tested": 67,
+        "tested_share_of_implemented_pct": 95.2,
+        "testing_pct": 79.8
+      },
+      {
+        "development_pct": 97.2,
+        "features": 36,
+        "implementation": {
+          "complete": 34,
+          "early": 0,
+          "not_started": 0,
+          "partial": 2,
+          "substantial": 0
+        },
+        "implemented_untested": 0,
+        "key": "reporting",
+        "label": "Reporting",
+        "readiness_pct": 94.4,
+        "ready": 34,
+        "tested": 36,
+        "tested_share_of_implemented_pct": 100.0,
+        "testing_pct": 100.0
+      },
+      {
+        "development_pct": 97.7,
+        "features": 76,
+        "implementation": {
+          "complete": 71,
+          "early": 1,
+          "not_started": 0,
+          "partial": 0,
+          "substantial": 4
+        },
+        "implemented_untested": 13,
+        "key": "usability",
+        "label": "Usability",
+        "readiness_pct": 67.1,
+        "ready": 51,
+        "tested": 63,
+        "tested_share_of_implemented_pct": 81.7,
+        "testing_pct": 82.9
+      }
+    ],
+    "method": {
+      "development": "Development completion = sum of implementation credit / (current features x 100): complete 100 (working; minor bugs or missing tests do not reduce it), substantial 75, partial 50, early 25, not started 0. Stubs, placeholders and mock implementations are not implemented.",
+      "readiness": "Production readiness = current features marked ready / current features. ready needs complete implementation, test evidence and no known gap (unverified provider, sandbox only, owner decision, known defect).",
+      "rounding": "Percentages are rounded half up to one decimal.",
+      "scope": "Only scope=current features count. future = optional, aspirational or long-term (including not-started phases scheduled for later), withdrawn = dropped, moved or re-scoped; both need a scope_reason.",
+      "testing": "Testing & validation = current features with evidence / current features. automated = named test classes that exist in the repository; manual = a recorded verification (date, by, note). The generator checks that every cited test class and file exists.",
+      "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
+    },
+    "overall": {
+      "development_pct": 94.4,
+      "features": 846,
+      "implementation": {
+        "complete": 765,
+        "early": 16,
+        "not_started": 21,
+        "partial": 15,
+        "substantial": 29
+      },
+      "implemented_untested": 36,
+      "readiness_pct": 80.7,
+      "ready": 683,
+      "scope": {
+        "current": 846,
+        "future": 138,
+        "withdrawn": 3
+      },
+      "tested": 776,
+      "tested_share_of_implemented_pct": 95.3,
+      "testing_pct": 91.7,
+      "total": 987
+    },
+    "source": "docs/feature-inventory.json"
+  },
   "method": {
     "activity": "Open phases only (not completed or awaiting verification). active = view=now, or a sub-item annotated *(shipped vX.Y.Z)* or *(partial ... vX.Y.Z)* within the last 20 patch releases of the reference version (config/version.py); inactive = not active but started (in progress, operational, partial or blocked, or any shipped sub-item); not_started = the rest.",
     "areas": "area= in the phase record (comma-separated; a phase counts toward every area it names), otherwise the workstream default: B billing, C documentation, D integrations, E CRM, F security, H reporting. Workstreams A, G and I need area=.",
@@ -215,30 +422,30 @@
   "overall": {
     "activity": {
       "active": 8,
-      "inactive": 23,
+      "inactive": 28,
       "not_started": 22
     },
-    "completed": 55,
+    "completed": 51,
     "counts": {
-      "awaiting_verification": 2,
+      "awaiting_verification": 1,
       "blocked": 0,
-      "completed": 55,
+      "completed": 51,
       "deferred": 1,
       "in_progress": 26,
       "operational": 0,
-      "partial": 4,
+      "partial": 9,
       "planned": 22
     },
-    "percent_complete": 50.0,
+    "percent_complete": 46.4,
     "total": 110
   },
   "phases": [
     {
-      "activity": "closed",
+      "activity": "inactive",
       "areas": [
         "billing"
       ],
-      "category": "completed",
+      "category": "partial",
       "last_activity_version": null,
       "number": "1",
       "title": "Contract / agreement engine deepening",
@@ -311,11 +518,11 @@
       "workstream": "D"
     },
     {
-      "activity": "closed",
+      "activity": "inactive",
       "areas": [
         "psa"
       ],
-      "category": "completed",
+      "category": "partial",
       "last_activity_version": null,
       "number": "8",
       "title": "Native mobile apps (iOS + Android) with GPS auto-time + Timeclock",
@@ -455,11 +662,11 @@
       "workstream": "A"
     },
     {
-      "activity": "closed",
+      "activity": "inactive",
       "areas": [
         "psa"
       ],
-      "category": "completed",
+      "category": "partial",
       "last_activity_version": null,
       "number": "21",
       "title": "Advanced Mobile Technician Workflows",
@@ -587,11 +794,11 @@
       "workstream": "A"
     },
     {
-      "activity": "closed",
+      "activity": "inactive",
       "areas": [
         "billing"
       ],
-      "category": "awaiting_verification",
+      "category": "partial",
       "last_activity_version": null,
       "number": "36",
       "title": "Agreement Reconciliation & Pre-Invoice Approval",
@@ -845,7 +1052,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.823",
+      "last_activity_version": "3.17.825",
       "number": "59",
       "title": "Verified installs and upgrades",
       "workstream": "I"
@@ -1082,11 +1289,11 @@
       "workstream": "F"
     },
     {
-      "activity": "closed",
+      "activity": "inactive",
       "areas": [
         "security"
       ],
-      "category": "completed",
+      "category": "partial",
       "last_activity_version": null,
       "number": "81",
       "title": "API access control and network restrictions",
@@ -1447,7 +1654,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.824",
-  "schema": 1,
+  "reference_version": "3.17.825",
+  "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -16,15 +16,37 @@ checks pass.
    `*(shipped vX.Y.Z)*` or `*(partial — … vX.Y.Z …)*`; a phase's status lives only in its header marker and its
    `<!-- phase: … -->` record (see "How to update this roadmap" at the end of `docs/ROADMAP.md`).
 4. **Regenerate** all development statistics, progress bars, badges and generated roadmap documentation before
-   committing: `python3 scripts/roadmap_dashboard.py` (writes the `docs/ROADMAP.md` tables,
-   `docs/dev-status.svg` and `docs/dev-status.json`). Never hand-edit generated output.
+   committing: `python3 scripts/roadmap_dashboard.py` (writes the `docs/ROADMAP.md` tables and Progress block, the
+   README Development status block, `docs/dev-status.svg` and `docs/dev-status.json`, from the roadmap and
+   `docs/feature-inventory.json`). Never hand-edit generated output.
 5. **Same commit:** generated updates go in the same commit as the development change they describe.
-6. **No inflation:** never raise a completion percentage artificially or mark unverified functionality complete.
-   Status comes from the phase records, never from commits; unverified finished work is `state=verify`; a phase
-   that still lists planned or partial items is not complete.
+6. **No inflation:** never raise a percentage artificially. Status comes from the code and the records, never from
+   commits; working but untested code is implemented and awaiting tests, never "tested" or "ready"; a phase that
+   still holds unfinished current features is not complete.
 7. **No removal:** preserve completed history and never remove unfinished items to change a percentage. Phases,
    sub-items and `docs/ROADMAP_HISTORY.md` entries change status or move to the history file; withdrawn items are
    marked `*(dropped — reason)*`, withdrawn phases `state=deferred`.
+
+## Progress methodology
+
+Progress is measured per feature for the current release scope, with three indicators that are never combined
+(full method: `docs/DEVELOPMENT_STATUS.md`):
+
+- **Development completion** — implementation credit: complete 100%, substantial 75%, partial 50%, early 25%, not
+  started 0%. Complete means it works as described, even untested or with minor bugs; missing testing, QA or
+  acceptance never makes a feature incomplete. Stubs, placeholders, mock implementations and models without a
+  caller are not implemented (early at most).
+- **Testing & validation** — features with evidence: existing test classes (`path::Class`, checked by the generator)
+  or a recorded manual verification (date, by, note). Never mark anything tested or validated without evidence.
+- **Production readiness** — complete, tested and without a known gap (`readiness_gap` otherwise).
+- Only `scope: current` counts; future (optional, aspirational, long-term, conditional) and withdrawn features are
+  excluded with a reason. Count each feature once; a gap tracked by another item is counted there.
+- The single source of truth is `docs/feature-inventory.json`, one entry per roadmap feature (ids `N.M`, or
+  `<!-- f:N.M -->` markers from `scripts/feature_extract.py`). Every change that alters a feature's implementation,
+  tests or readiness updates its entry from the code, with evidence, in the same commit as its roadmap annotation.
+  The annotation and the inventory must agree; a phase recorded complete may not hold unfinished features.
+- Classify from the code (models, views, APIs, migrations, integrations, tests), not from commit messages or
+  roadmap prose; when they disagree, correct the roadmap annotation with a dated audit note.
 
 ## Enforcement
 
@@ -36,4 +58,7 @@ checks pass.
 - CI: `.github/workflows/dev-status.yml` recalculates and validates everything independently on every push of every
   branch, reports failures as error annotations and in the job summary, and on `main` commits regenerated files
   with a plain push (no force-push, branch protections respected).
-- Tests: `core.tests.test_dev_status` (classification, percentages, duplicates, invalid data, reconciliation).
+- `--check` also validates the inventory: every feature present, evidence files and test classes exist, annotation
+  and implementation agree, no closed phase with unfinished features.
+- Tests: `core.tests.test_dev_status` (classification, percentages, duplicates, invalid data, reconciliation) and
+  `core.tests.test_feature_status` (credit, scope, evidence, consistency, the committed inventory).
