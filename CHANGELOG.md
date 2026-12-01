@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.827] - 2026-12-01
+
+### Changed
+- Test evidence for 19 features that were implemented but recorded untested (testing & validation 91.7% → 94.0%,
+  production readiness 80.7% → 82.6%):
+  - existing tests mapped: branded portals (12.2), change advisory votes (20.2), secure notes (37.5), accounting
+    invoice and payment pull (44.2), guided-request KB suggestions, availability and approvers (54.10–54.12),
+    AI model comparison (56.3);
+  - new tests: asset relationships and the relationship map (16.1, 16.2), asset lookup and quick edit over the API
+    (21.12, 21.15), vault access-rule pages, access-denied page and the "rules apply" badge (31.3, 31.4), and the
+    `/health/` endpoint (42.5);
+  - recorded CI verification for the Docker image, compose stack, entrypoint and image workflow (42.1, 42.2, 42.4,
+    42.6).
+
 ## [3.17.826] - 2026-12-01
 
 ### Fixed

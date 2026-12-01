@@ -209,14 +209,14 @@
           "partial": 3,
           "substantial": 5
         },
-        "implemented_untested": 4,
+        "implemented_untested": 2,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 85.3,
-        "ready": 116,
-        "tested": 124,
-        "tested_share_of_implemented_pct": 96.7,
-        "testing_pct": 91.2
+        "readiness_pct": 86.0,
+        "ready": 117,
+        "tested": 126,
+        "tested_share_of_implemented_pct": 98.3,
+        "testing_pct": 92.6
       },
       {
         "development_pct": 100.0,
@@ -228,14 +228,14 @@
           "partial": 0,
           "substantial": 0
         },
-        "implemented_untested": 5,
+        "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 94.1,
-        "ready": 80,
-        "tested": 80,
-        "tested_share_of_implemented_pct": 94.1,
-        "testing_pct": 94.1
+        "readiness_pct": 100.0,
+        "ready": 85,
+        "tested": 85,
+        "tested_share_of_implemented_pct": 100.0,
+        "testing_pct": 100.0
       },
       {
         "development_pct": 87.0,
@@ -247,14 +247,14 @@
           "partial": 7,
           "substantial": 6
         },
-        "implemented_untested": 1,
+        "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
         "readiness_pct": 64.3,
         "ready": 63,
-        "tested": 93,
-        "tested_share_of_implemented_pct": 98.7,
-        "testing_pct": 94.9
+        "tested": 94,
+        "tested_share_of_implemented_pct": 100.0,
+        "testing_pct": 95.9
       },
       {
         "development_pct": 100.0,
@@ -285,14 +285,14 @@
           "partial": 1,
           "substantial": 2
         },
-        "implemented_untested": 3,
+        "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 83.1,
-        "ready": 113,
-        "tested": 131,
-        "tested_share_of_implemented_pct": 97.7,
-        "testing_pct": 96.3
+        "readiness_pct": 84.6,
+        "ready": 115,
+        "tested": 133,
+        "tested_share_of_implemented_pct": 99.2,
+        "testing_pct": 97.8
       },
       {
         "development_pct": 96.7,
@@ -304,14 +304,14 @@
           "partial": 0,
           "substantial": 5
         },
-        "implemented_untested": 7,
+        "implemented_untested": 4,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 89.1,
-        "ready": 163,
-        "tested": 170,
-        "tested_share_of_implemented_pct": 96.0,
-        "testing_pct": 92.9
+        "readiness_pct": 90.7,
+        "ready": 166,
+        "tested": 173,
+        "tested_share_of_implemented_pct": 97.7,
+        "testing_pct": 94.5
       },
       {
         "development_pct": 81.8,
@@ -323,14 +323,14 @@
           "partial": 2,
           "substantial": 7
         },
-        "implemented_untested": 3,
+        "implemented_untested": 2,
         "key": "integrations",
         "label": "Integrations",
         "readiness_pct": 66.7,
         "ready": 56,
-        "tested": 67,
-        "tested_share_of_implemented_pct": 95.2,
-        "testing_pct": 79.8
+        "tested": 68,
+        "tested_share_of_implemented_pct": 96.8,
+        "testing_pct": 81.0
       },
       {
         "development_pct": 97.2,
@@ -361,14 +361,14 @@
           "partial": 0,
           "substantial": 4
         },
-        "implemented_untested": 13,
+        "implemented_untested": 8,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 67.1,
-        "ready": 51,
-        "tested": 63,
-        "tested_share_of_implemented_pct": 81.7,
-        "testing_pct": 82.9
+        "readiness_pct": 73.7,
+        "ready": 56,
+        "tested": 68,
+        "tested_share_of_implemented_pct": 88.7,
+        "testing_pct": 89.5
       }
     ],
     "method": {
@@ -389,17 +389,17 @@
         "partial": 15,
         "substantial": 29
       },
-      "implemented_untested": 36,
-      "readiness_pct": 80.7,
-      "ready": 683,
+      "implemented_untested": 17,
+      "readiness_pct": 82.6,
+      "ready": 699,
       "scope": {
         "current": 846,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 776,
-      "tested_share_of_implemented_pct": 95.3,
-      "testing_pct": 91.7,
+      "tested": 795,
+      "tested_share_of_implemented_pct": 97.8,
+      "testing_pct": 94.0,
       "total": 987
     },
     "source": "docs/feature-inventory.json"
@@ -1654,7 +1654,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.826",
+  "reference_version": "3.17.827",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

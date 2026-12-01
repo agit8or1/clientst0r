@@ -2187,12 +2187,15 @@
    ],
    "implementation_note": "Portal primary color.",
    "phase": "12",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_settings_portal.py::PortalRenderingTests",
+    "core/tests/test_settings_portal.py::OrganizationPortalColourFormTests"
+   ],
+   "testing": "automated",
    "title": "Branded client portals"
   },
   "12.3": {
@@ -2938,12 +2941,14 @@
    ],
    "implementation_note": "Relationship model with relation types exists.",
    "phase": "16",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "assets/tests_relationships.py::RelationshipModelTests"
+   ],
+   "testing": "automated",
    "title": "Asset relationship mapping (parent / child / depends-on)"
   },
   "16.10": {
@@ -2971,12 +2976,14 @@
    ],
    "implementation_note": "relationship_map view and template exist.",
    "phase": "16",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "assets/tests_relationships.py::RelationshipMapTests"
+   ],
+   "testing": "automated",
    "title": "Visual dependency graphs (DAG renders)"
   },
   "16.3": {
@@ -3753,12 +3760,14 @@
    ],
    "implementation_note": "CABVote and ChangeRequest CAB workflow exist.",
    "phase": "20",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_procurement_itil.py::ChangeRequestModelTests"
+   ],
+   "testing": "automated",
    "title": "Change advisory workflows"
   },
   "20.3": {
@@ -3940,12 +3949,14 @@
    ],
    "implementation_note": "Existing /api/assets/ REST endpoint serves lookup.",
    "phase": "21",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "api/tests.py::AssetLookupAndQuickEditAPITests"
+   ],
+   "testing": "automated",
    "title": "Mobile asset lookup"
   },
   "21.13": {
@@ -3990,11 +4001,13 @@
    "implementation_note": "PATCH on /api/assets/ exists; no dedicated mobile quick-edit UI.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness_gap": "The API PATCH is tested; no dedicated quick-edit screen in the mobile app has been verified.",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "api/tests.py::AssetLookupAndQuickEditAPITests"
+   ],
+   "testing": "automated",
    "title": "Quick asset edit from phone"
   },
   "21.2": {
@@ -5203,12 +5216,14 @@
    ],
    "implementation_note": "CRUD views/urls exist; only a page-reachability test, no behaviour test found.",
    "phase": "31",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_access_rule_ui.py::AccessRuleUITests"
+   ],
+   "testing": "automated",
    "title": "CRUD UI under /vault/access-rules/ + access-denied page"
   },
   "31.4": {
@@ -5219,12 +5234,14 @@
    ],
    "implementation_note": "Models, views and logic named in the bullet exist in code.",
    "phase": "31",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_access_rule_ui.py::AccessRuleUITests"
+   ],
+   "testing": "automated",
    "title": "Detail-view badge: \"N access rules apply\""
   },
   "31.5": {
@@ -6447,12 +6464,14 @@
    ],
    "implementation_note": "Secure notes with reveal gating present in code; no dedicated test class located.",
    "phase": "37",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_secure_notes.py::SecureNotesTests"
+   ],
+   "testing": "automated",
    "title": "Encrypted secure notes, always-visible notes and 2FA"
   },
   "38.1": {
@@ -7330,13 +7349,18 @@
    ],
    "implementation_note": "Dockerfile present.",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 CI evidence",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "Multi-stage Dockerfile (Python 3.12 slim + venv) running as non-root clientst0r (uid 1000)"
+   "testing": "manual",
+   "title": "Multi-stage Dockerfile (Python 3.12 slim + venv) running as non-root clientst0r (uid 1000)",
+   "verification": {
+    "by": "GitHub Actions CI (checked by Claude Code)",
+    "date": "2026-12-01",
+    "note": "GitHub Actions run 46562182792 (Install and upgrade, commit 18aad15b4, 2026-12-01), job docker-fresh: the image built from the Dockerfile by docker compose up --build ran migrations, served /health/ and the two-factor login; Dockerfile ends with USER clientst0r. Job docker-image run 46562182848 built the image."
+   }
   },
   "42.2": {
    "implementation": "complete",
@@ -7345,13 +7369,18 @@
    ],
    "implementation_note": "Compose file with db and optional profiles present.",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 CI evidence",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "docker-compose.yml with app + db (MariaDB 10.11) as defaults; optional Nginx (--profile proxy) and Redis (--profile cache) services"
+   "testing": "manual",
+   "title": "docker-compose.yml with app + db (MariaDB 10.11) as defaults; optional Nginx (--profile proxy) and Redis (--profile cache) services",
+   "verification": {
+    "by": "GitHub Actions CI (checked by Claude Code)",
+    "date": "2026-12-01",
+    "note": "GitHub Actions run 46562182792 (commit 18aad15b4, 2026-12-01), jobs docker-fresh and docker-upgrade: docker compose up -d with the app and MariaDB services, seeded data, migrate --check clean, HTTP smoke (health, version, 2FA login) passed."
+   }
   },
   "42.3": {
    "implementation": "complete",
@@ -7375,13 +7404,18 @@
    ],
    "implementation_note": "Entrypoint script present.",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 CI evidence",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "docker-entrypoint.sh — DB readiness wait, migrate, collectstatic, optional DJANGO_SUPERUSER_* bootstrap"
+   "testing": "manual",
+   "title": "docker-entrypoint.sh — DB readiness wait, migrate, collectstatic, optional DJANGO_SUPERUSER_* bootstrap",
+   "verification": {
+    "by": "GitHub Actions CI (checked by Claude Code)",
+    "date": "2026-12-01",
+    "note": "GitHub Actions run 46562182792 (commit 18aad15b4, 2026-12-01), job docker-fresh: the entrypoint waited for MariaDB and migrated (manage.py migrate --check and showmigrations show nothing unapplied); static pages served by the HTTP smoke."
+   }
   },
   "42.5": {
    "implementation": "complete",
@@ -7390,12 +7424,14 @@
    ],
    "implementation_note": "health() endpoint present.",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_health_endpoint.py::HealthEndpointTests"
+   ],
+   "testing": "automated",
    "title": "Dedicated /health/ endpoint for HEALTHCHECK"
   },
   "42.6": {
@@ -7405,13 +7441,18 @@
    ],
    "implementation_note": "Workflow present.",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 CI evidence",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "GitHub Actions workflow (docker-image.yml) — builds on PR, publishes ghcr.io/agit8or1/clientst0r:latest + semver tags on push to main / v*"
+   "testing": "manual",
+   "title": "GitHub Actions workflow (docker-image.yml) — builds on PR, publishes ghcr.io/agit8or1/clientst0r:latest + semver tags on push to main / v*",
+   "verification": {
+    "by": "GitHub Actions CI (checked by Claude Code)",
+    "date": "2026-12-01",
+    "note": "GitHub Actions run 46562182848 (docker-image workflow, commit 18aad15b4, 2026-12-01) succeeded: build and publish on main."
+   }
   },
   "42.7": {
    "implementation": "complete",
@@ -7571,11 +7612,15 @@
    "implementation_note": "Invoice and payment pull actions exist in accounting providers.",
    "phase": "44",
    "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness_gap": "Invoice and payment pulls are tested only against mocked accounting-provider responses; not yet run against a real account.",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_xero_pull.py::XeroPaymentSyncTests",
+    "integrations/tests_xero_pull.py::XeroInvoiceAndCustomerPullTests",
+    "integrations/tests_phase44.py::PaymentPullTests"
+   ],
+   "testing": "automated",
    "title": "Real invoice and payment pull"
   },
   "44.3": {
@@ -10108,12 +10153,15 @@
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "54",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_guided_requests.py::KBSuggestionTests",
+    "portal/tests_guided_requests.py::ProgressPhraseTests"
+   ],
+   "testing": "automated",
    "title": "KB suggestions before submitting, plain-language progress"
   },
   "54.11": {
@@ -10123,12 +10171,15 @@
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "54",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_guided_requests.py::AvailabilityTests",
+    "portal/tests_guided_requests.py::OptOutAndSwitcherTests"
+   ],
+   "testing": "automated",
    "title": "Per-customer catalog availability, PSA opt-out, customer switcher"
   },
   "54.12": {
@@ -10138,12 +10189,14 @@
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "54",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness": "ready",
+   "readiness_gap": "",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "portal/tests_guided_requests.py::SubmissionTests"
+   ],
+   "testing": "automated",
    "title": "Named approvers per request type"
   },
   "54.7": {
@@ -10424,11 +10477,14 @@
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "56",
    "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
+   "readiness_gap": "Model comparison is tested only with mocked AI providers; not yet run against real provider accounts.",
    "reviewed": "2026-11-30 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_assist.py::PreviewAndEvidenceTests",
+    "psa_ai/tests_assist.py::GatewayTests"
+   ],
+   "testing": "automated",
    "title": "Compare models"
   },
   "56.4": {

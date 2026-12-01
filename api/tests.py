@@ -522,3 +522,56 @@ class APIKeyPrefixTests(TestCase):
         self.assertTrue(plaintext.startswith('cst_live_'))
         self.assertEqual(self._get(plaintext).status_code, 200)
         self.assertEqual(self._get(legacy).status_code, 200)  # grace period
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class AssetLookupAndQuickEditAPITests(TestCase):
+    """21.12 mobile asset lookup (list/search) and 21.15 quick edit (PATCH)
+    on /api/assets/."""
+
+    def setUp(self):
+        self.org = Organization.objects.create(name='AssetApi A', slug='assetapi-a')
+        self.other = Organization.objects.create(name='AssetApi B', slug='assetapi-b')
+        self.user = User.objects.create_user('assetapi-user', password='pw', email='aa@x.com')
+        Membership.objects.create(user=self.user, organization=self.org, role=Role.OWNER, is_active=True)
+        self.a1 = Asset.objects.create(organization=self.org, name='Reception PC', serial_number='SN-FIND-ME',
+                                       mac_address='AA:BB:CC:DD:EE:01')
+        self.a2 = Asset.objects.create(organization=self.org, name='Back office PC', serial_number='SN-OTHER')
+        self.foreign = Asset.objects.create(organization=self.other, name='Foreign PC', serial_number='SN-FIND-ME')
+        self.client = Client()
+        _login_in_org(self.client, self.user, self.org)
+
+    def _results(self, resp):
+        data = resp.json()
+        return data['results'] if isinstance(data, dict) else data
+
+    def test_list_returns_only_own_customer_assets(self):
+        resp = self.client.get('/api/assets/')
+        self.assertEqual(resp.status_code, 200)
+        names = {a['name'] for a in self._results(resp)}
+        self.assertEqual(names, {'Reception PC', 'Back office PC'})
+
+    def test_search_by_serial_and_mac_finds_the_scanned_asset(self):
+        for term in ('SN-FIND-ME', 'AA:BB:CC:DD:EE:01'):
+            resp = self.client.get('/api/assets/', {'search': term})
+            self.assertEqual([a['name'] for a in self._results(resp)], ['Reception PC'], term)
+
+    def test_patch_updates_only_sent_fields(self):
+        resp = self.client.patch(f'/api/assets/{self.a1.pk}/', {'serial_number': 'SN-NEW'},
+                                 content_type='application/json')
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.a1.refresh_from_db()
+        self.assertEqual(self.a1.serial_number, 'SN-NEW')
+        self.assertEqual(self.a1.name, 'Reception PC')
+
+    def test_patch_of_another_customers_asset_is_404(self):
+        resp = self.client.patch(f'/api/assets/{self.foreign.pk}/', {'serial_number': 'HACK'},
+                                 content_type='application/json')
+        self.assertEqual(resp.status_code, 404)
+        self.foreign.refresh_from_db()
+        self.assertEqual(self.foreign.serial_number, 'SN-FIND-ME')
+
+    def test_anonymous_cannot_patch(self):
+        resp = Client().patch(f'/api/assets/{self.a1.pk}/', {'serial_number': 'X'},
+                              content_type='application/json')
+        self.assertIn(resp.status_code, (401, 403))
