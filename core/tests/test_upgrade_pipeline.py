@@ -21,6 +21,7 @@ import shutil
 import sqlite3
 import stat
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from unittest import mock
@@ -318,6 +319,19 @@ class SnapshotTests(_TmpMixin, SimpleTestCase):
         con = sqlite3.connect(f'file:{aside}?mode=ro', uri=True)
         try:
             self.assertIn(('only in the wal',), con.execute('SELECT subject FROM tickets').fetchall())
+        finally:
+            con.close()
+
+    def test_restore_works_after_the_code_is_put_back_to_an_older_revision(self):
+        """A rollback puts the older code on disk before it copies the database; modules the older revision lacks
+        (core.sqlite_copy arrived in v3.17.745) must already be loaded, not imported mid-restore."""
+        snap, _ = self._snap()
+        with mock.patch.dict(sys.modules, {'core.sqlite_copy': None}), \
+                mock.patch('django.db.connections.close_all'):
+            snapshot.restore(snap, code=False)
+        con = sqlite3.connect(str(self.db))
+        try:
+            self.assertEqual(con.execute('SELECT subject FROM tickets').fetchall(), [('before upgrade',)])
         finally:
             con.close()
 

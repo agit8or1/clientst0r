@@ -10869,17 +10869,19 @@
   "59.5": {
    "implementation": "complete",
    "implementation_evidence": [
+    "core/upgrade/doctor.py",
     "core/upgrade/journal.py",
-    "core/upgrade/doctor.py"
+    "core/upgrade/snapshot.py"
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "59",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-01 restore fix",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_upgrade_pipeline.py::MigrationDoctorTests"
+    "core/tests/test_upgrade_pipeline.py::MigrationDoctorTests",
+    "core/tests/test_upgrade_pipeline.py::SnapshotTests"
    ],
    "testing": "automated",
    "title": "Interrupted-upgrade recovery"

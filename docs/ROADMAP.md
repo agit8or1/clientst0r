@@ -1775,6 +1775,8 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   button finishes an unfinished upgrade with a newer build that contains the
   stuck revision (`upgrade_apply --resume --sha`), and **Resume** re-runs the
   same revision, both reusing the verified pre-upgrade backup.
+  Restoring a SQLite backup taken on a release older than v3.17.745 failed after the older code was put
+  back (a module it lacks was imported mid-restore) *(fixed v3.17.826 — found by the CI rehearsal)*.
 - **59.6 Install and upgrade rehearsals in CI** *(shipped v3.17.664)*:
   fresh native and Docker installs; a multi-release upgrade with
   representative data; a killed upgrade recovered by restore and by resume;

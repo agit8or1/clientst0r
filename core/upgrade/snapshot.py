@@ -45,6 +45,9 @@ from django.conf import settings
 from django.utils import timezone
 
 from . import journal
+# Imported now, not inside the restore functions: a restore puts an older code revision back on disk before it
+# copies the database, and that revision may not have this module (it was added in v3.17.745).
+from core import sqlite_copy
 
 FORMAT = 1
 REQUIRED_KEYS = ('SECRET_KEY', 'APP_MASTER_KEY', 'API_KEY_SECRET')
@@ -342,8 +345,7 @@ def create(*, reason='', target=None, out=None, code_sha=None, code_version=None
             src_path = str(_db()['NAME'])
             dst_path = snap / 'database.sqlite3'
             # Backup API: WAL contents included, one self-contained file.
-            from core.sqlite_copy import copy_database
-            copy_database(src_path, dst_path)
+            sqlite_copy.copy_database(src_path, dst_path)
             _private_file(dst_path)
             con = sqlite3.connect(f'file:{dst_path}?mode=ro', uri=True)
             try:
@@ -884,16 +886,14 @@ def _restore_sqlite(snap, manifest, stamp, out):
     live = Path(str(_db()['NAME']))
     if live.exists():
         aside = live.with_name(f'{live.name}.before-restore-{stamp}')
-        from core.sqlite_copy import copy_database
-        copy_database(live, aside)
+        sqlite_copy.copy_database(live, aside)
         os.chmod(aside, 0o600)
         _out(out, f'Current database kept as {aside}')
     from django.db import connections
     connections.close_all()
     # Page-level copy over the live file through SQLite, safe with other
     # readers and with the live file's -wal / -shm (WAL mode).
-    from core.sqlite_copy import restore_database
-    restore_database(snap / manifest['db']['file'], live)
+    sqlite_copy.restore_database(snap / manifest['db']['file'], live)
     _out(out, 'Database restored.')
 
 

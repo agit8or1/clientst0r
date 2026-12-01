@@ -251,7 +251,11 @@ class SearchScopingTests(PaletteBase):
 
     def test_rate_limited(self):
         c = self.c(self.tech)
-        with mock.patch('core.palette_views.SEARCH_RATE', '3/m'):
+        # Fixed clock for the limiter: its windows are aligned to wall time, so four requests could otherwise
+        # straddle a window boundary and the fourth would start a new window.
+        frozen = mock.Mock(time=mock.Mock(return_value=1_800_000_030.0))
+        with mock.patch('core.palette_views.SEARCH_RATE', '3/m'), \
+                mock.patch('django_ratelimit.core.time', frozen):
             codes = [c.get(reverse('core:palette_search'), HTTP_X_PALETTE_QUERY='zz').status_code
                      for _ in range(4)]
         self.assertEqual(codes[:3], [200, 200, 200])

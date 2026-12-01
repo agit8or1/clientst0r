@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.826] - 2026-12-01
+
+### Fixed
+- Rolling back an upgrade on a SQLite install to a backup taken on a release older than v3.17.745 stopped with
+  "No module named 'core.sqlite_copy'": the restore put the older code back first and then imported a module that
+  release does not have. The module is now loaded before the code is put back. Found by the install-and-upgrade
+  rehearsal in CI, which had failed on this since v3.17.745 (2026-11-21; roadmap 59.5).
+- The command-palette rate-limit test no longer fails when its requests straddle a limiter window (test only).
+
 ## [3.17.825] - 2026-12-01
 
 ### Changed
