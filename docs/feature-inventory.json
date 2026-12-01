@@ -71,17 +71,18 @@
    "title": "Auto-renewal"
   },
   "1.5": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/models.py"
    ],
-   "implementation_note": "Start proration implemented; contract ending mid-period still bills full period.",
+   "implementation_note": "Contract._proration_factor prorates a mid-period start (first invoice) and an end date inside the period (through the end date, 0 after it); shared by generate_invoice and consolidated invoices.",
    "phase": "1",
    "readiness": "not_ready",
-   "readiness_gap": "Contract ending mid-period bills full period.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "An end date set after a period was already billed in full is not credited automatically (a credit memo is needed).",
+   "reviewed": "2026-12-01 v3.17.829",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_workflow_kb_contracts.py::EndProrationTests",
     "psa/tests/test_workflow_kb_contracts.py::ProrationTests"
    ],
    "testing": "automated",
@@ -4013,18 +4014,22 @@
    "title": "Quick asset edit from phone"
   },
   "21.2": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "templates/psa/ticket_detail.html",
+    "psa/views.py",
+    "psa/attachment_rules.py"
    ],
-   "implementation_note": "TicketAttachment upload accepts images; no PWA camera-capture input found in templates.",
+   "implementation_note": "Take photo form on the ticket page: file input with capture=\"environment\" and image types, posting to psa:ticket_attach (attachment rules, internal flag for staff only).",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No camera capture control found; relies on generic file input.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not yet tried on a physical phone (camera opening depends on the mobile browser).",
+   "reviewed": "2026-12-01 v3.17.829",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_ticket_camera_upload.py::TicketCameraUploadTests"
+   ],
+   "testing": "automated",
    "title": "Camera uploads (photo upload from the phone, attached to the ticket)"
   },
   "21.3": {

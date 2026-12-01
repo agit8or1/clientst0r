@@ -393,6 +393,17 @@
                     <button type="submit" class="btn btn-sm btn-outline-primary">Upload</button>
                     <small class="text-muted w-100">Max {{ attachment_max_mb }} MB. PDFs, Office docs, images, txt/csv/json/zip only.</small>
                 </form>
+                {# 21.2 — on a phone this opens the rear camera; elsewhere it picks an image. #}
+                <form method="post" id="attachPhotoForm" action="{% url 'psa:ticket_attach' ticket.ticket_number %}" enctype="multipart/form-data" class="d-flex gap-2 align-items-center flex-wrap mt-2">
+                    {% csrf_token %}
+                    <label class="btn btn-sm btn-outline-secondary mb-0" for="attachPhotoInput"><i class="fas fa-camera me-1"></i>Take photo</label>
+                    <input type="file" name="file" id="attachPhotoInput" class="form-control form-control-sm w-auto" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Photo from the camera" required>
+                    {% if is_msp_staff %}<div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="attach_photo_is_internal" name="is_internal" value="1">
+                        <label class="form-check-label small" for="attach_photo_is_internal">internal</label>
+                    </div>{% endif %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Upload photo</button>
+                </form>
             </div>
             {% endif %}
         </div>

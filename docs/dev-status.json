@@ -200,23 +200,23 @@
   "features": {
     "areas": [
       {
-        "development_pct": 93.9,
+        "development_pct": 94.1,
         "features": 136,
         "implementation": {
-          "complete": 121,
+          "complete": 122,
           "early": 6,
           "not_started": 1,
           "partial": 3,
-          "substantial": 5
+          "substantial": 4
         },
         "implemented_untested": 2,
         "key": "psa",
         "label": "PSA",
         "readiness_pct": 86.0,
         "ready": 117,
-        "tested": 126,
-        "tested_share_of_implemented_pct": 98.3,
-        "testing_pct": 92.6
+        "tested": 127,
+        "tested_share_of_implemented_pct": 98.4,
+        "testing_pct": 93.4
       },
       {
         "development_pct": 100.0,
@@ -238,14 +238,14 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 87.0,
+        "development_pct": 87.2,
         "features": 98,
         "implementation": {
-          "complete": 76,
+          "complete": 77,
           "early": 5,
           "not_started": 4,
           "partial": 7,
-          "substantial": 6
+          "substantial": 5
         },
         "implemented_untested": 0,
         "key": "billing",
@@ -383,11 +383,11 @@
       "development_pct": 94.4,
       "features": 846,
       "implementation": {
-        "complete": 765,
+        "complete": 767,
         "early": 16,
         "not_started": 21,
         "partial": 15,
-        "substantial": 29
+        "substantial": 27
       },
       "implemented_untested": 17,
       "readiness_pct": 82.6,
@@ -397,9 +397,9 @@
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 795,
+      "tested": 796,
       "tested_share_of_implemented_pct": 97.8,
-      "testing_pct": 94.0,
+      "testing_pct": 94.1,
       "total": 987
     },
     "source": "docs/feature-inventory.json"
@@ -1654,7 +1654,7 @@
       "workstream": "I"
     }
   ],
-  "reference_version": "3.17.828",
+  "reference_version": "3.17.829",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

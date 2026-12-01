@@ -2724,19 +2724,27 @@ class Contract(models.Model):
         return None  # 'none' — billing disabled
 
     def _proration_factor(self, period_start, frequency: str):
-        """Phase 15 v4 (v3.17.293): when `proration_enabled=True` AND
-        this is the first invoice (last_billed_at is None) AND the
-        contract started mid-period, compute the proration factor
-        (days_active_in_period / days_in_period). Returns 1.0 in all
-        other cases — full period billing.
+        """Share of the billing period starting `period_start` that the
+        contract is active, when `proration_enabled=True`; 1.0 otherwise.
+
+        - Start (Phase 15 v4, v3.17.293): on the first invoice
+          (last_billed_at is None) of a contract that started mid-period,
+          the period counts from `start_date`.
+        - End (1.5, v3.17.828): a contract whose `end_date` falls inside the
+          period counts up to and including `end_date` (the contract is
+          active on its end date, as the recurring generator's
+          `end_date >= today` filter has it). A period that starts after
+          `end_date` gets 0.
+
+        Factor = active days / days in the period, between 0 and 1. An
+        `end_date` set after a period was already billed in full is not
+        credited here.
         """
         from datetime import timedelta as _td
         from dateutil.relativedelta import relativedelta as _rd
-        if not self.proration_enabled or self.last_billed_at:
+        if not self.proration_enabled:
             return 1.0
-        if not self.start_date or self.start_date <= period_start:
-            return 1.0
-        # The active period is [period_start, period_end)
+        # The period is [period_start, period_end)
         if frequency == 'monthly':
             period_end = period_start + _rd(months=1)
         elif frequency == 'quarterly':
@@ -2745,12 +2753,17 @@ class Contract(models.Model):
             period_end = period_start + _rd(years=1)
         else:
             return 1.0
-        # Effective period for THIS contract starts at start_date
-        active_start = max(self.start_date, period_start)
+        active_start, active_end = period_start, period_end
+        if not self.last_billed_at and self.start_date and self.start_date > period_start:
+            active_start = self.start_date
+        if self.end_date and self.end_date + _td(days=1) < period_end:
+            active_end = max(period_start, self.end_date + _td(days=1))
+        if (active_start, active_end) == (period_start, period_end):
+            return 1.0
         total_days = (period_end - period_start).days
-        active_days = (period_end - active_start).days
         if total_days <= 0:
             return 1.0
+        active_days = (active_end - active_start).days
         return max(0.0, min(1.0, active_days / total_days))
 
     def generate_invoice(self, *, on_date=None, user=None):

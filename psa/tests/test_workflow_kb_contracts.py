@@ -1192,6 +1192,61 @@ class ProrationTests(TestCase):
         self.assertIn('prorated', line.description)
 
 
+class EndProrationTests(TestCase):
+    """1.5 (v3.17.828): a contract ending mid-period bills only up to and including its end date."""
+
+    def setUp(self):
+        from datetime import date
+        from decimal import Decimal as _D
+        from psa.models import Contract
+        _setup_seed()
+        self.msp = Organization.objects.create(name='EndMsp', slug='end-msp')
+        self.client_org = Organization.objects.create(name='EndClient', slug='end-client')
+        self.contract = Contract.objects.create(
+            organization=self.msp, client_org=self.client_org, name='Ends mid-March',
+            contract_type='retainer', status='active',
+            start_date=date(2026, 1, 1), end_date=date(2026, 3, 10),
+            recurring_amount=_D('310.00'), billing_frequency='monthly',
+            next_billing_date=date(2026, 3, 1), proration_enabled=True,
+            last_billed_at=date(2026, 2, 1),
+        )
+
+    def test_factor_counts_through_the_end_date(self):
+        from datetime import date
+        # March has 31 days; active March 1–10 inclusive = 10 days.
+        self.assertAlmostEqual(self.contract._proration_factor(date(2026, 3, 1), 'monthly'), 10 / 31, places=6)
+
+    def test_earlier_period_and_end_on_last_day_bill_in_full(self):
+        from datetime import date
+        self.assertEqual(self.contract._proration_factor(date(2026, 2, 1), 'monthly'), 1.0)
+        self.contract.end_date = date(2026, 3, 31)
+        self.assertEqual(self.contract._proration_factor(date(2026, 3, 1), 'monthly'), 1.0)
+
+    def test_period_after_the_end_gets_nothing(self):
+        from datetime import date
+        self.assertEqual(self.contract._proration_factor(date(2026, 4, 1), 'monthly'), 0.0)
+
+    def test_start_and_end_in_the_same_period(self):
+        from datetime import date
+        self.contract.last_billed_at = None
+        self.contract.start_date = date(2026, 3, 5)
+        # March 5–10 inclusive = 6 days of 31.
+        self.assertAlmostEqual(self.contract._proration_factor(date(2026, 3, 1), 'monthly'), 6 / 31, places=6)
+
+    def test_disabled_bills_in_full(self):
+        from datetime import date
+        self.contract.proration_enabled = False
+        self.assertEqual(self.contract._proration_factor(date(2026, 3, 1), 'monthly'), 1.0)
+
+    def test_final_invoice_is_prorated(self):
+        from datetime import date
+        from decimal import Decimal as _D
+        inv = self.contract.generate_invoice(on_date=date(2026, 3, 1))
+        line = inv.line_items.get()
+        self.assertEqual(line.unit_price, _D('100.00'))  # 310 × 10/31
+        self.assertIn('prorated', line.description)
+
+
 class LateFeeTests(TestCase):
     """Phase 15 v7 (v3.17.294): late fee automation cron."""
 

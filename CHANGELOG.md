@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.829] - 2026-12-01
+
+### Added
+- **Take photo** on the ticket page: on a phone it opens the rear camera and attaches the picture to the ticket
+  through the usual attachment rules (JPEG, PNG or WebP); technicians can mark it internal (roadmap 21.2).
+
+### Changed
+- Proration at the end of a contract: with proration on, a contract whose end date falls inside a billing period is
+  billed up to and including its end date instead of for the whole period, and nothing is billed for a period after
+  it. A contract that starts and ends inside one period is prorated for just those days. A period already billed in
+  full before the end date was set is not credited automatically (roadmap 1.5).
+
 ## [3.17.828] - 2026-12-01
 
 ### Changed
