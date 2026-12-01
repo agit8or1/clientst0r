@@ -190,8 +190,11 @@ class DispatchTechnicianTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, '>Service Desk</a>')
         self.assertNotContains(r, '>PSA</a>')
-        self.assertContains(r, 'dispatch-other-col')
-        self.assertContains(r, '.dispatch-grid { min-width: 64rem; }')
+        # Phase 114: the queue replaced the Other column; the grid keeps a minimum
+        # width per day (static/css/dispatch_board.css) and scrolls inside its panel.
+        self.assertNotContains(r, 'dispatch-other-col')
+        self.assertContains(r, 'class="dispatch-scroll"')
+        self.assertContains(r, 'css/dispatch_board.css')
         self.assertNotContains(r, '<span class="text-muted">·</span>')
 
     def test_workflow_template_empty_state_is_accurate(self):

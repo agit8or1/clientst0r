@@ -7816,6 +7816,72 @@ class TicketKitItem(models.Model):
         super().save(*args, **kwargs)
 
 
+class TicketAppointment(models.Model):
+    """Phase 114.1: a ticket's scheduled time with a technician.
+
+    Separate from the ticket's due dates (its SLA deadlines): a ticket with a
+    due date is not scheduled until it has an appointment. A ticket may have
+    several (a second visit). Created and changed only through
+    psa.dispatch (permissions, conflicts, concurrency, audit); the dispatch
+    board shows them. `version` goes up on every change so a dispatcher
+    working from an older copy is told instead of overwriting; returning a
+    ticket to the queue sets status=cancelled rather than deleting the row,
+    so other open boards see the change and undo can restore it.
+    """
+    STATUS_SCHEDULED = 'scheduled'
+    STATUS_COMPLETED = 'completed'
+    STATUS_CANCELLED = 'cancelled'
+    STATUS_CHOICES = [
+        (STATUS_SCHEDULED, 'Scheduled'),
+        (STATUS_COMPLETED, 'Completed'),
+        (STATUS_CANCELLED, 'Returned to the queue'),
+    ]
+    MODE_CHOICES = [('remote', 'Remote'), ('onsite', 'Onsite')]
+
+    organization = models.ForeignKey(
+        'core.Organization', on_delete=models.CASCADE, related_name='psa_ticket_appointments')
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name='appointments')
+    technician = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='psa_ticket_appointments')
+    start = models.DateTimeField()
+    end = models.DateTimeField()
+    mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='remote')
+    site = models.ForeignKey(
+        'locations.Location', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='psa_ticket_appointments', help_text='Where an onsite visit takes place')
+    notes = models.TextField(blank=True, max_length=2000, help_text='Dispatch notes for the technician')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_SCHEDULED)
+    version = models.PositiveIntegerField(default=1)
+    created_by = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    updated_by = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_ticket_appointments'
+        ordering = ['start']
+        indexes = [
+            models.Index(fields=['technician', 'start']),
+            models.Index(fields=['start', 'end']),
+            models.Index(fields=['ticket', 'status']),
+            models.Index(fields=['updated_at']),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(end__gt=models.F('start')),
+                                   name='psa_appt_end_after_start'),
+        ]
+
+    def __str__(self):
+        return f'{self.ticket_id} {self.technician_id} {self.start:%Y-%m-%d %H:%M}'
+
+    @property
+    def duration_minutes(self):
+        return int((self.end - self.start).total_seconds() // 60)
+
+
 class SiteVisit(models.Model):
     """A tech's "I have arrived / I have left" record against an active
     ticket. Distinct from the generic Timeclock because it captures

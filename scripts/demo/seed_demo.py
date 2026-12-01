@@ -905,6 +905,65 @@ def seed_dispatch():
     Ticket.objects.filter(ticket_number='PSA-2026-000001').update(
         first_response_due_at=now - timedelta(hours=4),
         resolution_due_at=now + timedelta(hours=5, minutes=20))
+    seed_dispatch_schedule()
+
+
+def seed_dispatch_schedule():
+    """Phase 114: working hours, a day of leave, and appointments over two
+    weeks, so the Day, Week and Two weeks views show a real schedule."""
+    from datetime import datetime, time as dtime
+    from psa.models import Ticket, TicketAppointment
+    from resourcing.models import LeaveRequest, WorkingHours
+    techs = [user(u) for u in ('demo.tech', 'demo.ipatel', 'demo.mokafor', 'demo.lchen')]
+    for u in techs:
+        for wd in range(5):
+            WorkingHours.objects.get_or_create(user=u, weekday=wd,
+                                               defaults=dict(start_time=dtime(8), end_time=dtime(17)))
+    today = timezone.localdate()
+    monday = today - timedelta(days=today.weekday())
+    LeaveRequest.objects.get_or_create(user=techs[3], start_date=monday + timedelta(days=3),
+                                       end_date=monday + timedelta(days=3),
+                                       defaults=dict(status='approved', leave_type='vacation'))
+    tickets = list(Ticket.objects.filter(status__is_terminal=False, organization=org('Northwind Logistics'))
+                   .select_related('organization', 'site')
+                   .order_by('ticket_number')[:24])
+    if not tickets:
+        return
+    TicketAppointment.objects.filter(notes__startswith='[demo]').delete()
+    # Two tickets stay off the schedule: one unassigned (the queue) and one
+    # assigned with only a due date (a due flag on the board).
+    *tickets, due_only, unassigned = tickets if len(tickets) > 2 else (tickets + [None, None])[:len(tickets)]
+    if unassigned is not None:
+        TicketAppointment.objects.filter(ticket=unassigned).delete()
+        Ticket.objects.filter(pk=unassigned.pk).update(
+            assigned_to=None, resolution_due_at=now + timedelta(days=1, hours=2))
+    if due_only is not None:
+        TicketAppointment.objects.filter(ticket=due_only).delete()
+        Ticket.objects.filter(pk=due_only.pk).update(
+            assigned_to=techs[1], resolution_due_at=timezone.make_aware(
+                datetime.combine(today + timedelta(days=1), dtime(14))))
+    tz = timezone.get_current_timezone()
+    plan = [  # (tech index, day offset from Monday, hour, minutes, mode)
+        (0, 0, 9, 90, 'onsite'), (0, 0, 13, 60, 'remote'), (1, 0, 8, 120, 'remote'), (2, 0, 10, 240, 'onsite'),
+        (3, 0, 14, 60, 'remote'), (0, 1, 10, 120, 'remote'), (1, 1, 9, 60, 'onsite'), (1, 1, 13, 180, 'remote'),
+        (2, 1, 8, 60, 'remote'), (0, 2, 8, 60, 'remote'), (2, 2, 9, 120, 'onsite'), (2, 2, 10, 60, 'remote'),
+        (3, 2, 11, 90, 'onsite'), (1, 3, 14, 120, 'remote'), (0, 4, 9, 300, 'onsite'), (2, 4, 13, 60, 'remote'),
+        (1, 7, 9, 120, 'onsite'), (0, 8, 10, 60, 'remote'), (3, 8, 13, 120, 'remote'), (2, 9, 9, 60, 'remote'),
+        (1, 10, 15, 90, 'onsite'), (0, 11, 8, 240, 'onsite'),
+    ]
+    # Today's view gets its own spread whatever day the demo is rebuilt on.
+    offset_today = (today - monday).days
+    plan += [(0, offset_today, 15, 60, 'remote'), (3, offset_today, 9, 120, 'onsite')]
+    for i, (ti, day, hour, minutes, mode) in enumerate(plan):
+        t = tickets[i % len(tickets)]
+        start = datetime.combine(monday + timedelta(days=day), dtime(hour)).replace(tzinfo=tz)
+        TicketAppointment.objects.create(
+            organization=t.organization, ticket=t, technician=techs[ti], start=start,
+            end=start + timedelta(minutes=minutes), mode=mode, site=t.site if mode == 'onsite' else None,
+            notes='[demo] ' + ('Bring the replacement unit.' if mode == 'onsite' else 'Remote session booked.'))
+        if not t.assigned_to_id:
+            Ticket.objects.filter(pk=t.pk).update(assigned_to=techs[ti])
+    print('  dispatch: appointments', TicketAppointment.objects.count())
 
 
 # ---------------------------------------------------------------------------

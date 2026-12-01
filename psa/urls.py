@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing_queue_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
+from . import billing_queue_views, dispatch_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 
 app_name = 'psa'
@@ -173,6 +173,14 @@ urlpatterns = [
     # Dispatch board
     path('dispatch/', views.dispatch_board, name='dispatch_board'),
     path('dispatch/assign/', views.dispatch_assign, name='dispatch_assign'),
+    path('dispatch/appointments/', dispatch_views.appointment_create, name='dispatch_appointment_create'),
+    path('dispatch/appointments/<int:pk>/', dispatch_views.appointment_update, name='dispatch_appointment_update'),
+    path('dispatch/appointments/<int:pk>/unschedule/', dispatch_views.appointment_unschedule,
+         name='dispatch_appointment_unschedule'),
+    path('dispatch/appointments/<int:pk>/undo/', dispatch_views.appointment_undo,
+         name='dispatch_appointment_undo'),
+    path('dispatch/changes/', views.dispatch_changes, name='dispatch_changes'),
+    path('dispatch/prefs/', views.dispatch_prefs, name='dispatch_prefs'),
     path('dispatch/heatmap/', views.dispatch_heatmap, name='dispatch_heatmap'),
     path('dispatch/travel/<str:ticket_number>/', views.dispatch_travel, name='dispatch_travel'),
     # Invoices + payments (Workstream 5 billing)

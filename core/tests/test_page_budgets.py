@@ -52,7 +52,11 @@ BUDGETS = {
     'core:settings_home': (19, 22),
     'psa:my_work': (64, 65),
     'accounts:organization_detail': (67, 68),
-    'psa:dispatch_board': (35, 40),
+    # Phase 114 (v3.17.830): +3 fixed lookups — priority and status lists for the
+    # filters, and the customers' sites for the scheduling dialog. Still
+    # independent of technicians and appointments (NewBudgetPagesScaleTests,
+    # psa.tests.test_dispatch_console).
+    'psa:dispatch_board': (38, 43),
     'core:palette_home': (22, 27),
     'core:palette_home#starred': (9, 9),
     'core:search': (38, 42),

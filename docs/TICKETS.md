@@ -200,42 +200,111 @@ The **Configure** menu on the Tickets tabs holds Recurring Tickets, Canned Repli
 
 ## Dispatch Board
 
-**Service Desk → Dispatch Board** (`/psa/dispatch/`). The week ahead as a grid: one row per technician,
-one column per day for the next 7 days, and an *Other* column. It shows the tickets of the customer in the
-customer switcher, or every customer in Global View. MSP staff only.
+**Service Desk → Dispatch Board** (`/psa/dispatch/`). Technicians against a date range: who is working,
+what is booked, what is due and what is still waiting. It shows the customers in the customer switcher, or
+every customer you hold *view tickets* for in Global View. MSP staff only; scheduling needs the *assign
+tickets* permission for the ticket's customer.
 
 <!-- guide-figure: guide-dispatch-board -->
-![The Dispatch Board with numbered callouts on the Unassigned queue link, the Unassigned row, a technician row, the Other column and an assignment picker](images/guides/guide-dispatch-board.png "Service Desk → Dispatch Board.")
+![The dispatch console in Week view with numbered callouts on the view buttons, the summary strip, a technician row, an appointment, a due-date marker, the queue tabs and a queue card](images/guides/guide-dispatch-board.png "Service Desk → Dispatch Board, Week view.")
 
-1. Open unassigned tickets for the selected customer, in the ticket list.
-2. Unassigned tickets, by due day.
-3. One row per technician; the envelope means they are emailed on assignment.
-4. Other: no due date, or due outside the 7 days shown.
-5. Assign from the card, or drag the card to a technician's row. The bulb lists suggested technicians.
+1. Day, Work week, Week, Two weeks, Month and Agenda. Previous, Today and Next step by the view; Go to jumps to a week, a date or a custom range.
+2. Unassigned, not scheduled, scheduled today, overdue, SLA at risk, available and overbooked technicians, and scheduled capacity. Click one to open that part of the queue.
+3. One row per technician: availability now, team, scheduled and remaining hours, open tickets and utilization.
+4. An appointment: a scheduled time with the technician. Drag it to another technician or day, or open it with Enter.
+5. A due date (the deadline), shown as a flag. It is not a booking until the ticket is scheduled.
+6. The queue: unassigned, assigned but not scheduled, overdue, due today, upcoming, SLA at risk and scheduled outside these dates.
+7. Drag a ticket onto a technician's day to schedule it, or press Enter on it for the quick view.
 <!-- /guide-figure -->
 
-- A ticket sits on the day it is due (its resolution deadline, or the first-response deadline if there is
-  no resolution deadline). Tickets with no deadline, or due beyond the 7 days, go in *Other*. Closed tickets
-  stay on the board, with a grey priority badge, so you can see what was finished.
-- **Overdue** lists open tickets whose due day has passed. **SLA at risk** (when there are any) lists open
-  tickets due within the next 4 hours.
-- **Reassign** by dragging a card to another technician's row, or with the picker on an unassigned card.
-  This needs the *assign tickets* permission for the ticket's customer, and only MSP technicians can receive
-  work. Rows of people who are not technicians (or are deactivated) are marked and cannot receive cards.
-  Every move is written to the audit log.
-- **Warnings, not blocks.** If the technician is on leave or has a calendar clash, the move still happens and
-  the warning is shown.
-- **Suggested technicians** (the bulb on a card) ranks up to five technicians by skills and availability,
-  each with **Assign**.
-- **Shifts.** Technicians with a shift schedule show their shift today and per day, and leave clashes, from
-  **Shifts & Locations → Shift Schedule**.
-- **Travel estimates.** When technicians share their location (each one opts in under Shifts & Locations →
-  Location Sharing), unassigned cards show the nearest technician by straight-line distance. It is an
-  estimate.
-- The board reads the 1,000 most recent tickets in scope.
+### Due dates and appointments
 
-People who may assign see every technician as a row, even one with no tickets, so work can be dropped on
-them. Others see only technicians who already have tickets on the board.
+A ticket's **due date** is its deadline (the resolution deadline, or the first-response deadline when there is
+none). It shows as a dashed flag on the assigned technician's day and in the queue. An **appointment** is a
+time booked with a technician: start, end, remote or onsite, the site, and notes for the technician. It shows
+as a block. A ticket can have several appointments (a return visit). Scheduling a ticket also assigns it to
+that technician; changing a due date never moves an appointment.
+
+### Views and navigation
+
+- **Day** puts the hours on a line, **Work week** shows Monday to Friday, **Week** and **Two weeks** start on a
+  Monday, **Month** is a calendar of all appointments and **Agenda** lists two weeks day by day.
+- **Previous**, **Today** and **Next** step by the view (Alt+← and Alt+→ do the same). **Go to** jumps to the
+  previous, this or next week, to a date, or shows a custom range of up to 62 days. Click a day's heading to
+  open it in Day view.
+- **Refresh** (or R) reloads the board. It also reloads by itself, within about 30 seconds, when another
+  dispatcher changes an appointment or a ticket in view, but not while you have a dialog open.
+- **Full screen** (or F) folds the navigation away.
+- The board remembers your view, filters, density, card fields and queue width for your account. **Reset all**
+  under Filters goes back to the defaults.
+
+<!-- guide-figure: guide-dispatch-day -->
+![The dispatch console in Day view: technicians against an hour axis, with working hours, appointments and a resize handle](images/guides/guide-dispatch-day.png "Service Desk → Dispatch Board, Day view.")
+
+1. Hours of the day. White is the technician's working time; hatched is outside it, on leave or a holiday.
+2. Drag an appointment along the line to move it; drag its right edge to change how long it takes.
+3. Full screen folds the navigation away. Refresh reloads the board; it also reloads by itself when another dispatcher changes something.
+<!-- /guide-figure -->
+
+### Technician rows
+
+Each row shows availability now (green dot), team, scheduled and remaining hours for the range, open tickets
+assigned and a utilization bar. Hours come from the technician's shifts (**Shifts & Locations → Shift
+Schedule**); without shifts, from their working hours; without either, 08:00–17:00 on weekdays is assumed.
+Approved leave and holidays take the day out. A hatched cell is time off; a red outline is a day booked beyond
+the hours available; a red mark on an appointment means it overlaps another. Rows can be collapsed or hidden
+(only in your browser), grouped by team and filtered by technician or team. There is no record of breaks, so
+lunch is not shown.
+
+People who are not technicians (or are deactivated) keep a marked row when tickets are still assigned to them,
+and cannot receive work.
+
+### The queue
+
+The queue on the right replaces the old *Other* column. Its tabs: **Unassigned**, **Assigned, not scheduled**
+(no upcoming appointment), **Overdue**, **Due today**, **Upcoming** (due within 7 days), **SLA at risk** (due
+within 4 hours) and **Scheduled outside this range**, each with a count. Search filters the cards as you type;
+the list can be sorted by priority and due date, due date, age or customer. Drag the separator to widen it, or
+fold it away with the arrow. Up to 400 tickets per tab are listed.
+
+### Scheduling
+
+- **Drag** a queue card or a due flag onto a technician's day (on the Day view, onto the hour). The scheduling
+  dialog opens with the technician, date, start (the first free time on that day), duration, remote or
+  onsite, site and notes. **Schedule** saves it; **Assign only** assigns without booking a time.
+- **Move** an appointment by dragging it to another technician or day; the dialog opens with the new values.
+  **Resize** on the Day view by dragging its right edge. **Return to queue**: drop it on the queue, or use the
+  button in the dialog or the quick view.
+- **Without a mouse**: every card can be reached with Tab; Enter opens the **quick view** with the ticket's
+  details, suggested technicians and the same actions (Schedule, Change appointment, Return to queue).
+- **Conflicts** — another appointment at that time, approved leave, a holiday, or a time outside the
+  technician's shifts or working hours — are listed in the dialog; saving again schedules it anyway, and the
+  audit log records that they were accepted. The same appointment twice is refused.
+- If someone else changed the appointment since your board was drawn, nothing is overwritten: the board says so
+  and reloads.
+- **Undo** in the confirmation puts the previous state back, through the same checks.
+- Every change is checked on the server (permission, the ticket's customer, an MSP technician, a site of that
+  customer) and written to the audit log.
+
+### Cards, filters and suggestions
+
+- **Density**: compact, comfortable or detailed. **Filters → Card fields** chooses what a card shows. Hover a
+  card for its full text.
+- **Filters**: search, technicians, teams, customers, priorities, statuses, remote or onsite, SLA (at risk,
+  breached or overdue, no due date), group by team, hide technicians without work, weekends and completed
+  appointments.
+- **Suggested technicians** (the bulb on a queue card, the dialog and the quick view) ranks technicians by
+  skills, availability and workload; with travel estimates on, the nearest technician by straight-line
+  distance is shown too. Suggestions never assign or reschedule anything.
+- **Travel estimates.** When technicians share their location (each one opts in under Shifts & Locations →
+  Location Sharing), technician rows show how old their position is.
+
+<!-- guide-figure: guide-dispatch-twoweeks -->
+![The dispatch console in Two weeks view, compact density, dark theme](images/guides/guide-dispatch-twoweeks.png "Service Desk → Dispatch Board, Two weeks view, dark theme.")
+
+1. Compact, comfortable or detailed cards; the fields on a card are chosen under Filters.
+2. Drag to widen or narrow the queue; the arrow in the queue's header folds it away.
+<!-- /guide-figure -->
 
 ### Routing Triage
 

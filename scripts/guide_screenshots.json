@@ -609,33 +609,83 @@
     {
       "name": "guide-dispatch-board",
       "guide": "docs/TICKETS.md",
-      "route": "/psa/dispatch/",
+      "route": "/psa/dispatch/?view=week&density=comfortable",
       "theme": "light",
-      "max_h": 1200,
-      "alt": "The Dispatch Board with numbered callouts on the Unassigned queue link, the Unassigned row, a technician row, the Other column and an assignment picker",
+      "max_h": 1000,
+      "alt": "The dispatch console in Week view with numbered callouts on the view buttons, the summary strip, a technician row, an appointment, a due-date marker, the queue tabs and a queue card",
       "annotate": [
         {
-          "selector": "a[data-unassigned-link]",
-          "note": "Open unassigned tickets for the selected customer, in the ticket list."
+          "selector": ".dispatch-toolbar [aria-label=\"View\"]",
+          "note": "Day, Work week, Week, Two weeks, Month and Agenda. Previous, Today and Next step by the view; Go to jumps to a week, a date or a custom range."
         },
         {
-          "selector": "tr[data-tech=\"unassigned\"] td.dispatch-row-label",
-          "note": "Unassigned tickets, by due day."
+          "selector": ".dispatch-summary",
+          "note": "Unassigned, not scheduled, scheduled today, overdue, SLA at risk, available and overbooked technicians, and scheduled capacity. Click one to open that part of the queue."
         },
         {
-          "selector": "tbody tr:nth-child(2) td.dispatch-row-label",
-          "note": "One row per technician; the envelope means they are emailed on assignment."
+          "selector": "tr[data-tech-row] >> nth=0 >> th.dispatch-row-label",
+          "note": "One row per technician: availability now, team, scheduled and remaining hours, open tickets and utilization."
         },
         {
-          "selector": "thead th:has-text(\"Other\")",
-          "note": "Other: no due date, or due outside the 7 days shown."
+          "selector": ".dispatch-calendar .dispatch-appt >> nth=0",
+          "note": "An appointment: a scheduled time with the technician. Drag it to another technician or day, or open it with Enter."
         },
         {
-          "selector": ".dispatch-card .tw-assign >> nth=0",
-          "note": "Assign from the card, or drag the card to a technician's row. The bulb lists suggested technicians."
+          "selector": ".dispatch-calendar .dispatch-due >> nth=0",
+          "note": "A due date (the deadline), shown as a flag. It is not a booking until the ticket is scheduled."
+        },
+        {
+          "selector": ".dq-tabs",
+          "note": "The queue: unassigned, assigned but not scheduled, overdue, due today, upcoming, SLA at risk and scheduled outside these dates."
+        },
+        {
+          "selector": ".dq-list .dispatch-ticket:visible >> nth=0",
+          "note": "Drag a ticket onto a technician's day to schedule it, or press Enter on it for the quick view."
         }
       ],
-      "caption": "Service Desk → Dispatch Board."
+      "caption": "Service Desk → Dispatch Board, Week view."
+    },
+    {
+      "name": "guide-dispatch-day",
+      "guide": "docs/TICKETS.md",
+      "route": "/psa/dispatch/?view=day&density=comfortable",
+      "theme": "light",
+      "max_h": 900,
+      "alt": "The dispatch console in Day view: technicians against an hour axis, with working hours, appointments and a resize handle",
+      "annotate": [
+        {
+          "selector": ".dispatch-axis",
+          "note": "Hours of the day. White is the technician's working time; hatched is outside it, on leave or a holiday."
+        },
+        {
+          "selector": ".dispatch-calendar .dt-block >> nth=0",
+          "note": "Drag an appointment along the line to move it; drag its right edge to change how long it takes."
+        },
+        {
+          "selector": "[data-fullscreen]",
+          "note": "Full screen folds the navigation away. Refresh reloads the board; it also reloads by itself when another dispatcher changes something."
+        }
+      ],
+      "caption": "Service Desk → Dispatch Board, Day view."
+    },
+    {
+      "name": "guide-dispatch-twoweeks",
+      "guide": "docs/TICKETS.md",
+      "route": "/psa/dispatch/?view=twoweeks&density=compact",
+      "theme": "dark",
+      "max_h": 900,
+      "alt": "The dispatch console in Two weeks view, compact density, dark theme",
+      "annotate": [
+        {
+          "selector": ".dispatch-toolbar #dt-density",
+          "note": "Compact, comfortable or detailed cards; the fields on a card are chosen under Filters."
+        },
+        {
+          "selector": ".dispatch-queue-resizer",
+          "note": "Drag to widen or narrow the queue; the arrow in the queue's header folds it away."
+        }
+      ],
+      "caption": "Service Desk → Dispatch Board, Two weeks view, dark theme."
     },
     {
       "name": "guide-project",

@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.4%** | 767 complete, 27 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.1%** | 796 of 846 features with test evidence; 17 implemented features awaiting tests |
-| **Production readiness** | **82.6%** | 699 of 846 features implemented, tested and without a known gap |
+| **Development completion** | **94.3%** | 773 complete, 31 substantial, 16 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.9%** | 805 of 857 features with test evidence; 17 implemented features awaiting tests |
+| **Production readiness** | **81.6%** | 699 of 857 features implemented, tested and without a known gap |
 
-846 current features counted; 138 future and 3 withdrawn features are excluded (987 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+857 current features counted; 138 future and 3 withdrawn features are excluded (998 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 136 | 94.1% | 93.4% | 86.0% |
+| PSA | 147 | 93.5% | 92.5% | 79.6% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **110** in total |
-| Phases complete (records) | **46.4%** — 51 of 110 phases ([how this is counted](#maintaining)) |
+| Phases | **111** in total |
+| Phases complete (records) | **45.9%** — 51 of 111 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 52 (of which 1 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 26 |
+| 🔵 In progress | 27 |
 | 🟡 Partial | 9 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -147,8 +147,9 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
-| 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
+| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths | 11 |
+| 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
+| 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
 <!-- /generated:now -->
 
@@ -191,6 +192,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
+| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths |
 
 <details markdown="1">
 <summary>13 completed phases</summary>
@@ -493,7 +495,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 
 | Stage | Content | Priority | Phases |
 |---|---|---|---|
-| 1 | Core completion: PSA/RMM workflow, quote conversion, billing correctness, security, ticket workflow, setup | P0 | [51](#phase-51), [63](#phase-63), [64](#phase-64), [70](#phase-70), [91](#phase-91), [94](#phase-94), [96](#phase-96), [101](#phase-101), [102](#phase-102), [111](#phase-111) |
+| 1 | Core completion: PSA/RMM workflow, quote conversion, billing correctness, security, ticket workflow, setup | P0 | [51](#phase-51), [63](#phase-63), [64](#phase-64), [70](#phase-70), [91](#phase-91), [94](#phase-94), [96](#phase-96), [101](#phase-101), [102](#phase-102), [111](#phase-111), [114](#phase-114) |
 | 2 | Backup management: St0r/UrBackup, Comet, one overview, alerts, reports, billing | P1 | [74](#phase-74) |
 | 3 | Device management: MDM, compliance, Linux/macOS visibility, one device record | P2 | [106](#phase-106) |
 | 4 | Sales and documentation: CRM discovery, estimator, quotes, documentation, discovery staging | P3 | [97](#phase-97), [98](#phase-98), [103](#phase-103), [104](#phase-104), [107](#phase-107), [108](#phase-108) |
@@ -3953,6 +3955,66 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 
 Acceptance: see [UX_ACCEPTANCE_CRITERIA](ux/UX_ACCEPTANCE_CRITERIA.md). Usability targets are measured, not claimed;
 security steps are counted separately and never removed to save a click.
+
+</details>
+
+---
+
+<a id="phase-114"></a>
+
+## Phase 114 — Dispatch console **(L · P1 · dispatch)** [in progress]
+<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11  
+**Next:** 114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths
+
+
+Turns the dispatch board (`/psa/dispatch/`, Phase 11) into a full-width dispatch and scheduling console. Builds on
+the shift schedules, working hours, holidays, approved leave, skills and teams of the resourcing app, the skill
+ranking, the geo-aware dispatch of Phase 11 and the audit log; one new record, the technician appointment, because a
+ticket's due date is not a scheduled visit and nothing recorded planned technician time before.
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+- **114.1 Technician appointments** *(shipped v3.17.830 — psa.TicketAppointment and psa/dispatch.py; endpoints under /psa/dispatch/appointments/)* — a ticket's scheduled time with a technician (start, end, remote or
+  onsite, site, dispatch notes), separate from its due date and SLA deadline; several per ticket. Scheduling,
+  moving, resizing and returning to the queue go through one service that checks permissions and the customer
+  boundary on the server, the technician's eligibility, overlapping appointments, working hours, shifts, approved
+  leave and holidays (conflicts need an explicit confirmation), refuses exact duplicates, detects a concurrent change
+  by another dispatcher, and writes every change to the audit log. Undo replays the inverse change through the same
+  checks.
+- **114.2 Full-width board** *(shipped v3.17.830)* — no maximum-width container, the whole space between the sidebar and the
+  window edge, sticky technician names and date headers, calendar and queue scrolling independently, rows of bounded
+  height, a full-screen mode that collapses the navigation, all themes, compact typography.
+- **114.3 Calendar views and navigation** *(shipped v3.17.830 — preferences on the user profile)* — Day (hours), Work Week, Week, Two Weeks, Month and Agenda;
+  previous, next, today, this week, next week, previous week, date picker, custom range and refresh, stepping by
+  the selected view; the visible range shown and today highlighted; each user's view, filters and display settings
+  remembered.
+- **114.4 Ticket queue** *(shipped v3.17.830)* — replaces the "Other" column with a collapsible, resizable queue on the right:
+  unassigned, assigned but unscheduled, overdue, due today, upcoming, SLA at risk and scheduled outside the visible
+  range, each with a count; search, filters, sorting and dragging onto the calendar. Due dates and appointments are
+  shown as different things.
+- **114.5 Technician rows** *(partial — shipped v3.17.830 except breaks: the app records no breaks, so lunch cannot be shown; holidays and leave block the day)* — name and avatar, availability now, working hours, scheduled and remaining
+  hours, ticket count, utilization, team, leave; filter, group by team, collapse, hide; non-working time, breaks,
+  leave, holidays, conflicting appointments and overbooked technicians visibly distinct.
+- **114.6 Ticket cards** *(partial — shipped v3.17.830; the quick view opens the ticket and schedules, but does not yet change status or priority itself)* — compact, comfortable and detailed densities with chosen fields (number,
+  subject, customer, priority, status, technician, start and end, duration, SLA deadline, remote or onsite, site);
+  details on hover; a quick-view drawer with the common ticket actions; nothing truncated without a way to read it.
+- **114.7 Drag-and-drop dispatching** *(shipped v3.17.830 — resizing on the Day view; in other views the duration is set in the dialog)* — assign, schedule, move between technicians and dates, change the
+  start time, resize to change the duration and return to the queue, with a scheduling dialog to confirm or change
+  technician, date, start, duration, remote or onsite, site and notes; the same actions from the keyboard; undo.
+- **114.8 Toolbar, filters and summary strip** *(shipped v3.17.830)* — technician, team, customer, priority, status, site,
+  remote or onsite, SLA, search, hide technicians without work, weekends, completed appointments, density,
+  full screen and reset, the less used ones in a popover; a compact strip with unassigned, unscheduled, scheduled
+  today, overdue, SLA at risk, available and overbooked technicians and scheduled capacity, which filters the board
+  when clicked.
+- **114.9 Dispatch recommendations** *(partial — v3.17.830 shows the existing skill and availability ranking and the nearest technician in the queue, dialog and quick view; customer preferences and SLA weighting are not yet in the ranking)* — advisory technician suggestions from availability, workload,
+  skills, customer preferences, location, priority and SLA; never assigns or reschedules by itself.
+- **114.10 Concurrency and scale** *(partial — v3.17.830: only the visible range is read, a fixed number of queries whatever the number of appointments (tested), compare-and-set versions refuse stale changes; other dispatchers' changes reload the board body within 30 s rather than patching single cards)* — only the visible range is loaded, a bounded number of queries
+  whatever the number of technicians and tickets, incremental updates of what other dispatchers changed, clear
+  conflict messages.
+- **114.11 Documentation and acceptance** *(partial — v3.17.830: guide section and Day, Week and Two weeks screenshots in docs/TICKETS.md; acceptance across all themes and screen widths not yet recorded)* — dispatch guide, screenshots of the Day, Week and Two Weeks
+  views, acceptance checks across views, themes and screen widths.
 
 </details>
 

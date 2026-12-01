@@ -1,0 +1,159 @@
+{% load docs_extras %}
+{% comment %}Phase 114 — the part of the dispatch board that reloads by itself
+(?partial=1) when something changes: summary strip, calendar, queue and the
+board's data for the scheduling dialog and drawer.{% endcomment %}
+<div class="dispatch-summary" role="group" aria-label="Summary">
+    <button type="button" class="ds-item{% if summary.unassigned %} is-warn{% endif %}" data-queue-tab="unassigned"><strong>{{ summary.unassigned }}</strong> unassigned</button>
+    <button type="button" class="ds-item" data-queue-tab="unscheduled"><strong>{{ summary.unscheduled }}</strong> not scheduled</button>
+    <a class="ds-item" href="?view=day&amp;date={{ board.today|date:'Y-m-d' }}"><strong>{{ summary.scheduled_today }}</strong> scheduled today</a>
+    <button type="button" class="ds-item{% if summary.overdue %} is-bad{% endif %}" data-queue-tab="overdue"><strong>{{ summary.overdue }}</strong> overdue</button>
+    <button type="button" class="ds-item{% if summary.sla_risk %} is-warn{% endif %}" data-queue-tab="sla_risk"><strong>{{ summary.sla_risk }}</strong> SLA at risk</button>
+    <span class="ds-item ds-static"><strong>{{ summary.available }}</strong> of {{ summary.technicians }} available now</span>
+    <button type="button" class="ds-item{% if summary.overbooked %} is-bad{% endif %}" data-show-overbooked{% if not summary.overbooked %} disabled{% endif %}><strong>{{ summary.overbooked }}</strong> overbooked</button>
+    <span class="ds-item ds-static" title="Scheduled hours of the technicians' working hours in this range"><strong>{{ summary.capacity_pct }}%</strong> capacity scheduled ({{ summary.scheduled_hours }} of {{ summary.capacity_hours }} h)</span>
+</div>
+
+<div class="dispatch-layout{% if not prefs.queue_open %} queue-collapsed{% endif %}" style="--queue-width: {{ prefs.queue_width }}px">
+<section class="dispatch-calendar" aria-label="Schedule, {{ range.label }}">
+{% if range.view == 'month' %}
+    <table class="dispatch-month">
+        <thead><tr>{% for c in month_weeks.0 %}<th scope="col">{{ c.day|date:'D' }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for week in month_weeks %}
+            <tr>{% for c in week %}
+                <td class="dm-day{% if not c.in_month %} is-outside{% endif %}{% if c.day == board.today %} is-today{% endif %}" data-day="{{ c.day|date:'Y-m-d' }}" data-month-cell>
+                    <a class="dm-date" href="?view=day&amp;date={{ c.day|date:'Y-m-d' }}" aria-label="Open {{ c.day|date:'l F j' }}">{{ c.day|date:'j' }}</a>
+                    {% for a in c.appointments|slice:":6" %}{% include "psa/_dispatch_card.html" with a=a t=a.ticket %}{% endfor %}
+                    {% if c.appointments|length > 6 %}<a class="dm-more" href="?view=day&amp;date={{ c.day|date:'Y-m-d' }}">+{{ c.appointments|length|add:"-6" }} more</a>{% endif %}
+                </td>
+            {% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% elif range.view == 'agenda' %}
+    <div class="dispatch-agenda">
+    {% for d in agenda %}
+        <section class="da-day{% if d.day == board.today %} is-today{% endif %}" data-day="{{ d.day|date:'Y-m-d' }}">
+            <h3 class="da-head">{{ d.day|date:'l, F j' }}</h3>
+            {% for a in d.appointments %}
+            <div class="da-row">
+                <span class="da-tech">{{ a.technician.username|default:'—' }}</span>
+                {% include "psa/_dispatch_card.html" with a=a t=a.ticket %}
+            </div>
+            {% endfor %}
+            {% for t in d.due %}
+            <div class="da-row da-due"><span class="da-tech">{{ t.assigned_to.username }}</span>
+                <span class="dispatch-due" draggable="{% if can_assign %}true{% else %}false{% endif %}" tabindex="0" role="button" data-ticket="{{ t.ticket_number }}" title="Due date (deadline), no appointment yet"><i class="fas fa-flag" aria-hidden="true"></i> {{ t.ticket_number }} due {{ t.resolution_due_at|default:t.first_response_due_at|date:'H:i' }} · {{ t.subject|truncatechars:60 }}</span></div>
+            {% endfor %}
+            {% if not d.appointments and not d.due %}<p class="da-empty">Nothing scheduled.</p>{% endif %}
+        </section>
+    {% endfor %}
+    </div>
+{% else %}
+    <div class="dispatch-scroll">
+    <table class="dispatch-grid view-{{ range.view }}{% if range.view == 'day' %} is-timeline{% endif %}">
+        <thead>
+            <tr>
+                <th scope="col" class="dispatch-tech-col">Technician</th>
+                {% if range.view == 'day' %}
+                <th scope="col" class="dispatch-axis-head"><div class="dispatch-axis">{% for h in axis_hours %}<span style="left: calc(100% * {{ forloop.counter0 }} / {{ axis_hours|length }})">{{ h|stringformat:"02d" }}:00</span>{% endfor %}</div></th>
+                {% else %}
+                {% for d in range.days %}<th scope="col" class="dispatch-day-head{% if d == board.today %} is-today{% endif %}{% if d.weekday >= 5 %} is-weekend{% endif %}"><a href="?view=day&amp;date={{ d|date:'Y-m-d' }}">{{ d|date:'D' }} <span>{{ d|date:'M j' }}</span></a></th>{% endfor %}
+                {% endif %}
+            </tr>
+        </thead>
+        {% for g in groups %}
+        <tbody data-group="{{ g.name }}">
+            {% if g.name %}<tr class="dispatch-group-row"><th scope="rowgroup" colspan="{{ range.days|length|add:1 }}"><button type="button" class="btn btn-link btn-sm p-0" data-collapse-group aria-expanded="true"><i class="fas fa-chevron-down" aria-hidden="true"></i> {{ g.name }} ({{ g.rows|length }})</button></th></tr>{% endif %}
+            {% for row in g.rows %}
+            <tr data-tech-row="{{ row.tech.id }}" class="{% if row.overbooked %}is-overbooked{% endif %}{% if not row.is_tech %} is-locked{% endif %}">
+                <th scope="row" class="dispatch-row-label">
+                    <div class="dr-head">
+                        {% if row.avatar %}<img class="dr-avatar" src="{{ row.avatar }}" alt="" width="28" height="28">{% else %}<span class="dr-avatar" aria-hidden="true">{{ row.initials }}</span>{% endif %}
+                        <span class="dr-name" title="{{ row.name }}"><span class="dr-dot{% if row.available_now %} is-on{% endif %}" title="{% if row.available_now %}Available now{% else %}Not available now{% endif %}"></span><strong>{{ row.tech.username }}</strong>
+                            <span class="visually-hidden">{% if row.available_now %}available now{% else %}not available now{% endif %}</span></span>
+                        <span class="dr-tools">
+                            <button type="button" class="btn btn-link btn-sm p-0" data-collapse-row aria-expanded="true" aria-label="Collapse {{ row.tech.username }}"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-link btn-sm p-0" data-hide-tech="{{ row.tech.id }}" aria-label="Hide {{ row.tech.username }}"><i class="fas fa-eye-slash" aria-hidden="true"></i></button>
+                        </span>
+                    </div>
+                    {% if not row.is_tech %}<div><span class="badge text-bg-warning" title="This user isn't an MSP technician (User Type Staff) or is deactivated. Schedule or reassign their tickets to a technician.">Not a technician</span></div>{% endif %}
+                    <div class="dr-stats">
+                        {% if row.teams %}<span title="Team">{{ row.teams|join:", " }}</span>{% endif %}
+                        <span title="Scheduled of working hours in this range">{{ row.scheduled_h }}/{{ row.capacity_h }} h</span>
+                        <span title="Remaining working hours"{% if row.remaining < 0 %} class="text-danger"{% endif %}>{{ row.remaining_h }} h left</span>
+                        <span title="Open tickets assigned">{{ row.open_tickets }} tickets</span>
+                    </div>
+                    <div class="dr-util" title="Utilization {{ row.utilization }}%"><span style="width: {% if row.utilization > 100 %}100{% else %}{{ row.utilization }}{% endif %}%" class="{% if row.utilization > 100 %}is-over{% elif row.utilization >= 85 %}is-high{% endif %}"></span></div>
+                    {% if row.shift_now %}<div><span class="badge text-bg-success" title="On shift now (Resourcing → Shift schedule)"><i class="fas fa-user-clock me-1" aria-hidden="true"></i>{{ row.shift_now }}</span></div>{% endif %}
+                    {% if row.leave_days %}<div><span class="badge text-bg-secondary"><i class="fas fa-umbrella-beach me-1" aria-hidden="true"></i>Leave {{ row.leave_days|length }} day{{ row.leave_days|length|pluralize }}</span></div>{% endif %}
+                    {% if row.position %}<div class="small text-muted dispatch-position" title="Last shared position, {{ row.position.source_label }}"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>{{ row.position.age_minutes }} min ago</div>{% endif %}
+                    {% if row.tech.profile.notify_assigned_email %}<i class="fas fa-envelope text-muted" title="Emailed on assignment" aria-hidden="true"></i>{% endif %}
+                    {% if row.tech.profile.notify_assigned_sms and row.tech.profile.phone %}<i class="fas fa-mobile-alt text-muted" title="Texted on assignment" aria-hidden="true"></i>{% endif %}
+                </th>
+                {% if range.view == 'day' %}
+                {% with c=row.cells.0 %}
+                <td class="dispatch-cell{% if not row.is_tech %} dispatch-cell-locked{% endif %}{% if c.nonworking %} is-off{% endif %}{% if c.overbooked %} is-over{% endif %}"{% if row.is_tech %} data-tech="{{ row.tech.id }}" data-day="{{ c.day|date:'Y-m-d' }}" data-timeline{% endif %}>
+                    <div class="dispatch-timeline" style="--hours: {{ axis_hours|length }}">
+                        {% for w in c.free %}<span class="dt-free" style="left: {{ w.left }}%; width: {{ w.width }}%"></span>{% endfor %}
+                        {% if c.leave or c.holiday %}<span class="dt-label">{% if c.holiday %}<i class="fas fa-calendar-xmark" aria-hidden="true"></i> {{ c.holiday }}{% else %}<i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.leave }}{% endif %}</span>{% endif %}
+                        {% for b in c.blocks %}<div class="dt-block" style="left: {{ b.left }}%; width: {{ b.width }}%">{% include "psa/_dispatch_card.html" with a=b.a t=b.a.ticket %}</div>{% endfor %}
+                    </div>
+                    {% if c.shifts or c.conflict or c.due %}<div class="dt-notes">
+                        {% for s in c.shifts %}<span class="dispatch-shift"><i class="fas fa-user-clock" aria-hidden="true"></i> {{ s }}</span>{% endfor %}
+                        {% if c.conflict %}<span class="dispatch-shift-conflict text-danger"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.conflict }}</span>{% endif %}
+                        {% for t in c.due %}<span class="dispatch-due" draggable="{% if can_assign %}true{% else %}false{% endif %}" tabindex="0" role="button" data-ticket="{{ t.ticket_number }}" title="{{ t.subject }} — due date (deadline), no appointment yet"><i class="fas fa-flag" aria-hidden="true"></i> {{ t.ticket_number }} due {{ t.resolution_due_at|default:t.first_response_due_at|date:'H:i' }}</span>{% endfor %}
+                    </div>{% endif %}
+                </td>
+                {% endwith %}
+                {% else %}
+                {% for c in row.cells %}
+                <td class="dispatch-cell{% if not row.is_tech %} dispatch-cell-locked{% endif %}{% if c.nonworking %} is-off{% endif %}{% if c.overbooked %} is-over{% endif %}{% if c.day == board.today %} is-today{% endif %}"{% if row.is_tech %} data-tech="{{ row.tech.id }}" data-day="{{ c.day|date:'Y-m-d' }}"{% endif %}>
+                    {% if c.holiday %}<div class="dc-flag"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> {{ c.holiday }}</div>{% elif c.leave %}<div class="dc-flag"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.leave }}</div>{% endif %}
+                    {% if prefs.density != 'compact' %}{% for s in c.shifts %}<div class="dispatch-shift"><i class="fas fa-user-clock" aria-hidden="true"></i> {{ s }}</div>{% endfor %}{% endif %}
+                    {% if c.conflict %}<div class="dispatch-shift-conflict text-danger"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.conflict }}</div>{% endif %}
+                    {% for a in c.appointments %}{% include "psa/_dispatch_card.html" with a=a t=a.ticket %}{% endfor %}
+                    {% for t in c.due %}<div class="dispatch-due" draggable="{% if can_assign %}true{% else %}false{% endif %}" tabindex="0" role="button" data-ticket="{{ t.ticket_number }}" title="{{ t.subject }} — due date (deadline), no appointment yet"><i class="fas fa-flag" aria-hidden="true"></i> {{ t.ticket_number }} <span>due {{ t.resolution_due_at|default:t.first_response_due_at|date:'H:i' }}</span>{% if prefs.density != 'compact' %}<div class="dc-subject">{{ t.subject }}</div>{% endif %}</div>{% endfor %}
+                    {% if row.is_tech and c.capacity %}<div class="dc-load" title="{{ c.scheduled_h }} of {{ c.capacity_h }} h scheduled"><span style="width: {{ c.load_pct }}%"{% if c.overbooked %} class="is-over"{% endif %}></span></div>{% endif %}
+                </td>
+                {% endfor %}
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% empty %}
+        <tbody><tr><td colspan="{{ range.days|length|add:1 }}" class="text-center text-muted py-3">No technicians match these filters.</td></tr></tbody>
+        {% endfor %}
+    </table>
+    </div>
+    <div class="dispatch-hidden-note" hidden><span></span> <button type="button" class="btn btn-link btn-sm p-0" data-show-hidden>Show all technicians</button></div>
+{% endif %}
+</section>
+
+<div class="dispatch-queue-resizer" role="separator" aria-orientation="vertical" aria-label="Resize the ticket queue" tabindex="0" aria-valuemin="240" aria-valuemax="640" aria-valuenow="{{ prefs.queue_width }}"></div>
+
+<aside class="dispatch-queue" id="dispatchQueue" aria-label="Ticket queue" data-queue-drop>
+    <div class="dq-head">
+        <strong>Queue</strong>
+        <a href="{{ unassigned_url }}" class="dq-link" data-unassigned-link title="Open the Unassigned view of the ticket list">Unassigned queue ({{ unassigned_open_count }})</a>
+        <button type="button" class="btn btn-link btn-sm p-0 ms-auto" data-toggle-queue aria-expanded="{% if prefs.queue_open %}true{% else %}false{% endif %}" aria-controls="dispatchQueue" aria-label="Collapse the queue"><i class="fas fa-angles-right" aria-hidden="true"></i></button>
+    </div>
+    <div class="dq-tabs" role="tablist" aria-label="Queue">
+        {% for tab in queue_tabs %}<button type="button" role="tab" class="dq-tab" data-queue-tab="{{ tab.key }}" aria-selected="{% if tab.key == prefs.queue %}true{% else %}false{% endif %}">{{ tab.label }} <span class="badge rounded-pill">{{ tab.count }}</span></button>{% endfor %}
+    </div>
+    <div class="dq-tools">
+        <input type="search" class="form-control form-control-sm" placeholder="Search the queue" aria-label="Search the queue" data-queue-search>
+        <form method="get" class="d-flex gap-1" data-autosubmit>
+            <input type="hidden" name="date" value="{{ range.anchor|date:'Y-m-d' }}">
+            <label class="visually-hidden" for="dq-sort">Sort</label>
+            <select id="dq-sort" name="queue_sort" class="form-select form-select-sm">{% for k, lbl in queue_sorts %}<option value="{{ k }}"{% if k == prefs.queue_sort %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+        </form>
+    </div>
+    <p class="dq-hint">{% if can_assign %}Drag a ticket onto a technician and day to schedule it, or press Enter on it. Drop an appointment here to return it to the queue.{% else %}You can view the schedule; scheduling needs the assign permission.{% endif %}</p>
+    <div class="dq-list" data-active-tab="{{ prefs.queue }}">
+        {% for t in queue_tickets %}{% include "psa/_dispatch_card.html" with a=None t=t %}{% endfor %}
+        <p class="dq-empty" hidden>No tickets here.</p>
+    </div>
+</aside>
+</div>
+{{ board_json|json_script:"dispatch-data" }}

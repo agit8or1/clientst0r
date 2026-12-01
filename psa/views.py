@@ -5467,29 +5467,6 @@ def _dispatch_geo(rows, open_unassigned):
         return {}, False
 
 
-def _dispatch_shift_info(users, days):
-    """{user_id: {'now': label or '', 'days': [[labels]], 'conflicts': [str]}}
-    from the weekly shift schedule. Never raises."""
-    out = {}
-    try:
-        from resourcing.shifts import ShiftBook, week_grid
-        techs = [u for u in users if u.is_active]
-        book = ShiftBook(techs)  # every technician's rows in a fixed number of queries
-        for row in week_grid(techs, days[0], len(days), book=book):
-            u = row['user']
-            if not any(c['shifts'] for c in row['cells']):
-                continue
-            current = book.shift_at(u)
-            out[u.id] = {
-                'now': current.label if current else '',
-                'days': [[s.label for s in c['shifts']] for c in row['cells']],
-                'conflicts': [c['conflict'] for c in row['cells']],
-            }
-    except Exception:  # noqa: BLE001 — resourcing may be absent
-        logger.exception('dispatch shift lookup failed')
-    return out
-
-
 @login_required
 @require_psa_enabled
 def dispatch_travel(request, ticket_number):
@@ -5534,190 +5511,249 @@ def dispatch_travel(request, ticket_number):
 @require_psa_enabled
 def dispatch_board(request):
     """
-    Dispatch board: 7-day grid + an Other column for tickets outside the
-    window or without a due date. Shows ALL tickets (open + closed) so
-    nothing is hidden — closed/resolved still appear so you can see what
-    a tech wrapped up. Unassigned tickets get their own row at the top.
-    Overdue open tickets surface in a separate panel above the grid.
+    Dispatch console (Phase 114): technicians against a date range in Day, Work
+    week, Week, Two weeks, Month or Agenda view, appointments as blocks, due
+    dates as markers, and a ticket queue on the right (unassigned, assigned
+    but unscheduled, overdue, due today, upcoming, SLA at risk, scheduled
+    outside the range). Data: psa.dispatch_board.build; changes go through
+    psa.dispatch (scheduling) and psa:dispatch_assign (assignment only).
 
-    Phase 11.1 additions:
-      - "SLA at risk" panel: open tickets due within the next 4 hours but
-        not yet overdue. Surfaced above the grid alongside `overdue`.
-      - All cells (assigned, unassigned-by-day, overdue, sla_burn) are
-        sorted by priority + SLA proximity instead of creation order.
-
-    Technicians only: it lists every ticket of the customer (internal ones
-    too) and the technicians' workload.
+    Technicians only: it lists every ticket of the customers the viewer holds
+    tickets_view for (internal ones too) and the technicians' workload.
+    Context kept from the earlier board: rows (tech, is_tech), overdue,
+    sla_burn, unassigned_by_day (one lane: the unassigned queue),
+    unassigned_open_count, skill_rankings, nearest_by_ticket, geo_enabled.
     """
     _staff_or_403(request)
-    from datetime import date, timedelta
-
-    org = get_request_organization(request)
-    # Only the customers where this technician holds tickets_view, bounded by
-    # their customer scope (the board is staff-only, so the staff rule of
-    # _scoped_ticket_qs applies to everyone who reaches it). Before, with no
-    # customer selected, the grid listed the newest tickets of every customer
-    # regardless of the technician's customer scope.
-    from accounts.permission_utils import filter_by_org_perm
-    qs = filter_by_org_perm(
-        Ticket.objects.select_related('assigned_to', 'assigned_to__profile', 'priority', 'status', 'organization'),
-        request.user, 'tickets_view')
-    if org is not None:
-        qs = qs.filter(organization=org)
-
-    days = []
-    today = date.today()
-    for i in range(7):
-        d = today + timedelta(days=i)
-        days.append(d)
-
-    # Phase 11.1: 4-hour SLA-burn window. Open tickets due inside this
-    # window but not yet overdue surface in a dedicated panel.
-    now = timezone.now()
-    sla_burn_cutoff = now + timedelta(hours=4)
-
-    # Cells use day-key for the 7 columns + the literal string 'other' for
-    # tickets without a due date OR with a due date outside the window.
-    OTHER = 'other'
-    cells = {}
-    techs = {}
-    unassigned_by_day = {d: [] for d in days}
-    unassigned_by_day[OTHER] = []
-    overdue = []
-    sla_burn = []
-
-    for t in qs.order_by('-created_at')[:1000]:
-        due = t.resolution_due_at or t.first_response_due_at
-        is_open = not (t.status_id and t.status.is_terminal)
-        bucket = OTHER  # default for no-due-date or outside window
-        if due:
-            d_local = timezone.localtime(due).date() if hasattr(due, 'date') else due
-            if d_local < today and is_open:
-                overdue.append(t)
-                continue
-            # Phase 11.1: SLA-at-risk surfacing — tickets whose due time
-            # is within the next 4 hours but not already overdue. They
-            # still appear in the grid below; this is an added view.
-            if is_open and now <= due <= sla_burn_cutoff:
-                sla_burn.append(t)
-            if today <= d_local <= today + timedelta(days=6):
-                bucket = d_local
-        if t.assigned_to_id:
-            techs[t.assigned_to_id] = t.assigned_to
-            cells.setdefault((t.assigned_to_id, bucket), []).append(t)
-        else:
-            unassigned_by_day[bucket].append(t)
-
-    # Phase 11.1: sort every list of tickets by priority + SLA proximity
-    # so the most urgent surfaces at the top of each lane.
-    overdue.sort(key=_dispatch_priority_key)
-    sla_burn.sort(key=_dispatch_priority_key)
-    for bucket_list in unassigned_by_day.values():
-        bucket_list.sort(key=_dispatch_priority_key)
-    for cell_list in cells.values():
-        cell_list.sort(key=_dispatch_priority_key)
-
-    # Admins see ALL eligible techs (org members + staff/superusers) as rows
-    # so they can drag a card to a tech who currently has zero tickets.
-    # Non-admins still only see techs who have tickets in the visible scope.
-    can_assign = _can_assign(request, org)
-    if can_assign:
-        for u in _eligible_assignees(org).select_related('profile'):
-            techs.setdefault(u.id, u)
-
-    # A ticket assigned to someone who isn't an MSP technician (a customer
-    # user, or a deactivated account) keeps its row so nothing is hidden, but
-    # the row is flagged and can't receive drops.
-    from psa.visibility import is_msp_staff
-    techs_sorted = sorted(techs.values(), key=lambda u: (u.username or '').lower())
-    shift_info = _dispatch_shift_info(techs_sorted, days)
-    rows = []
-    for u in techs_sorted:
-        info = shift_info.get(u.id, {})
-        rows.append({
-            'tech': u,
-            'is_tech': bool(u.is_active and is_msp_staff(u)),
-            'cells': [cells.get((u.id, d), []) for d in days],
-            'other': cells.get((u.id, OTHER), []),
-            # Phase 11 — shift schedule: today's shift(s), per-day labels and
-            # PTO clashes. Empty for technicians without a schedule.
-            'shift_now': info.get('now'),
-            'day_cells': list(zip(
-                [cells.get((u.id, d), []) for d in days],
-                info.get('days', [[] for _ in days]),
-                info.get('conflicts', ['' for _ in days]))),
-        })
-    rows.sort(key=lambda r: (not r['is_tech'], (r['tech'].username or '').lower()))
-
-    # Geo-aware dispatch (opt-in per technician, off unless switched on):
-    # last shared position per tech row and, on open unassigned tickets, the
-    # nearest technician by straight-line estimate. No network call here.
-    nearest_by_ticket = {}
-    geo_enabled = False
-    if can_assign:
-        nearest_by_ticket, geo_enabled = _dispatch_geo(rows, [
-            t for lane in list(unassigned_by_day.values()) + [overdue]
-            for t in lane if not t.assigned_to_id and not (t.status_id and t.status.is_terminal)])
-
-    # Phase 2.3 — skill ranking. For each ticket card, top 5 candidates
-    # by skill+availability score. Only computed for admins who can assign.
-    skill_rankings = {}
-    if can_assign:
-        try:
-            from resourcing.views import rank_techs_for_ticket
-            seen = set()
-            all_tickets_in_view = []
-            for bucket_list in cells.values():
-                for t in bucket_list:
-                    if t.pk not in seen:
-                        seen.add(t.pk); all_tickets_in_view.append(t)
-            for bucket_list in unassigned_by_day.values():
-                for t in bucket_list:
-                    if t.pk not in seen:
-                        seen.add(t.pk); all_tickets_in_view.append(t)
-            for t in overdue:
-                if t.pk not in seen:
-                    seen.add(t.pk); all_tickets_in_view.append(t)
-            from resourcing.views import RankingFacts
-            facts = RankingFacts() if all_tickets_in_view else None
-            skill_rankings = {
-                t.pk: rank_techs_for_ticket(t, facts=facts)[:5]
-                for t in all_tickets_in_view
-            }
-        except Exception:
-            skill_rankings = {}
-
-    # Workflow: Dispatch Board → unassigned work → assignment. Unassigned
-    # open cards get the ticket workspace's assignment picker (the same
-    # psa:dispatch_assign endpoint drag-and-drop uses; shown only where it
-    # would accept), and the header links to the Unassigned view of the
-    # ticket list with a count from that list's own scope.
+    from datetime import timedelta
+    from django.db.models import Q
+    from core.models import Organization
+    from . import dispatch_board as db
     from . import ticket_workspace as tw
     from .my_work import open_q
-    open_unassigned = [t for lane in list(unassigned_by_day.values())
-                       for t in lane if not (t.status_id and t.status.is_terminal)]
-    technicians = tw.decorate_assign(request, open_unassigned) if can_assign else []
+
+    org = get_request_organization(request)
+    can_assign = _can_assign(request, org)
+    prefs = db.params_from_request(request)
+    board = db.build(request, prefs, can_assign=can_assign, org=org)
+    rows = board['rows']
+    queue = board['queue']
+    queue_tickets = []
+    seen = set()
+    tabs_of = {}
+    for key, _label in db.QUEUE_TABS:
+        for t in queue[key]:
+            tabs_of.setdefault(t.pk, []).append(key)
+            if t.pk not in seen:
+                seen.add(t.pk)
+                queue_tickets.append(t)
+    for t in queue_tickets:
+        t.queue_tabs = ' '.join(tabs_of[t.pk])
+        t.next_appointment = board['next_appt'].get(t.pk)
+
+    # Geo-aware dispatch (opt-in per technician, off unless switched on).
+    nearest_by_ticket, geo_enabled = {}, False
+    if can_assign:
+        nearest_by_ticket, geo_enabled = _dispatch_geo(rows, [t for t in queue['unassigned']])
+
+    # Phase 2.3 — skill ranking for the queue's cards (advisory).
+    skill_rankings = {}
+    if can_assign and queue_tickets:
+        try:
+            from resourcing.views import RankingFacts, rank_techs_for_ticket
+            facts = RankingFacts()
+            skill_rankings = {t.pk: rank_techs_for_ticket(t, facts=facts)[:5] for t in queue_tickets[:200]}
+        except Exception:  # noqa: BLE001 — advisory
+            skill_rankings = {}
+
+    technicians = tw.decorate_assign(request, queue['unassigned']) if can_assign else []
     unassigned_qs = _scoped_ticket_qs(request).filter(open_q(), assigned_to__isnull=True)
     unassigned_url = reverse('psa:ticket_list') + '?view=unassigned'
     if org is not None:
         unassigned_qs = unassigned_qs.filter(organization=org)
         unassigned_url += f'&client={org.pk}'
 
-    return render(request, 'psa/dispatch_board.html', {
-        'technicians': technicians,
-        'unassigned_open_count': unassigned_qs.count(),
-        'unassigned_url': unassigned_url,
-        'days': days,
-        'rows': rows,
-        'unassigned_by_day': [unassigned_by_day[d] for d in days],
-        'unassigned_other': unassigned_by_day[OTHER],
-        'overdue': overdue,
-        'sla_burn': sla_burn,  # Phase 11.1
-        'can_assign': can_assign,
-        'skill_rankings': skill_rankings,
-        'nearest_by_ticket': nearest_by_ticket,
-        'geo_enabled': geo_enabled,
-    })
+    rng = board['range']
+    axis = board['axis']
+    if rng.view == 'day':
+        for r in rows:
+            for c in r['cells']:
+                c.blocks = []
+                for a in c.appointments:
+                    pos = db.place_in_axis(a.start, a.end, c.day, axis)
+                    if pos:
+                        c.blocks.append({'a': a, 'left': pos[0], 'width': pos[1]})
+                c.free = []
+                for w0, w1 in c.windows:
+                    pos = db.place_in_axis(w0, w1, c.day, axis)
+                    if pos:
+                        c.free.append({'left': pos[0], 'width': pos[1]})
+    month_weeks = []
+    if rng.view == 'month':
+        by_day = {}
+        for a in board['appointments']:
+            by_day.setdefault(timezone.localtime(a.start).date(), []).append(a)
+        start = rng.start - timedelta(days=rng.start.weekday())
+        d = start
+        while d <= rng.end or d.weekday() != 0:
+            if d.weekday() == 0:
+                month_weeks.append([])
+            if prefs['weekends'] or d.weekday() < 5:
+                month_weeks[-1].append({'day': d, 'in_month': d.month == rng.start.month,
+                                        'appointments': by_day.get(d, [])})
+            d += timedelta(days=1)
+    agenda = []
+    if rng.view == 'agenda':
+        by_day = {}
+        for a in board['appointments']:
+            by_day.setdefault(timezone.localtime(a.start).date(), []).append(a)
+        due_by_day = {}
+        for r in rows:
+            for c in r['cells']:
+                for t in c.due:
+                    due_by_day.setdefault(c.day, []).append(t)
+        agenda = [{'day': d, 'appointments': by_day.get(d, []), 'due': due_by_day.get(d, [])}
+                  for d in rng.days]
+
+    # Data for the scheduling dialog and the quick-view drawer.
+    tickets_json = {}
+    for t in queue_tickets + [a.ticket for a in board['appointments']]:
+        if t.ticket_number in tickets_json:
+            continue
+        due = t.resolution_due_at or t.first_response_due_at
+        tickets_json[t.ticket_number] = {
+            'number': t.ticket_number, 'subject': t.subject, 'customer': t.organization.name,
+            'org': t.organization_id,
+            'priority': t.priority.code if t.priority_id else '', 'status': t.status.name if t.status_id else '',
+            'assignee': t.assigned_to_id or 0, 'site': t.site_id or 0,
+            'site_name': t.site.name if t.site_id else '',
+            'due': due.isoformat() if due else '', 'url': reverse('psa:ticket_detail', args=[t.ticket_number]),
+            'description': (t.description or '')[:400],
+            'suggest': [{'id': r['user'].pk, 'name': r['user'].username, 'score': r['score'],
+                         'reasons': list(r.get('reasons', []))[:3]}
+                        for r in skill_rankings.get(t.pk, [])] if can_assign else [],
+            'nearest': nearest_by_ticket.get(t.pk, ''),
+        }
+    appts_json = {a.pk: {'id': a.pk, 'ticket': a.ticket.ticket_number, 'technician': a.technician_id or 0,
+                         'start': timezone.localtime(a.start).isoformat(),
+                         'end': timezone.localtime(a.end).isoformat(), 'mode': a.mode, 'site': a.site_id or 0,
+                         'notes': a.notes, 'version': a.version, 'status': a.status}
+                  for a in board['appointments']}
+    sites = {}
+    org_ids = {t.organization_id for t in queue_tickets} | {a.organization_id for a in board['appointments']}
+    if org_ids:
+        from locations.models import Location
+        for loc in (Location.objects.filter(Q(organization_id__in=org_ids) | Q(organization__isnull=True))
+                    .only('id', 'name', 'organization_id').order_by('name')[:1000]):
+            sites.setdefault(loc.organization_id or 0, []).append({'id': loc.pk, 'name': loc.name})
+    board_json = {
+        'tickets': tickets_json, 'appointments': appts_json, 'sites': sites,
+        'technicians': [{'id': r['tech'].pk, 'name': r['name'], 'is_tech': r['is_tech']} for r in rows],
+        'view': rng.view, 'axis': list(axis), 'start': rng.start.isoformat(), 'end': rng.end.isoformat(),
+        'can_assign': can_assign, 'stamp': timezone.now().isoformat(),
+        'urls': {
+            'create': reverse('psa:dispatch_appointment_create'),
+            'update': reverse('psa:dispatch_appointment_update', args=[0]),
+            'unschedule': reverse('psa:dispatch_appointment_unschedule', args=[0]),
+            'undo': reverse('psa:dispatch_appointment_undo', args=[0]),
+            'assign': reverse('psa:dispatch_assign'), 'changes': reverse('psa:dispatch_changes'),
+            'prefs': reverse('psa:dispatch_prefs'),
+        },
+        'prefs': {'queue_width': prefs['queue_width'], 'queue_open': prefs['queue_open']},
+    }
+
+    from django.http import QueryDict
+    base_q = QueryDict(mutable=True)
+    for key in ('view', 'start', 'end'):
+        if request.GET.get(key) and (key == 'view' or rng.view == 'custom'):
+            base_q[key] = request.GET[key]
+    if prefs['q']:
+        base_q['q'] = prefs['q']
+
+    def nav_url(d):
+        q = base_q.copy()
+        q['date'] = d.isoformat()
+        if rng.view == 'custom':
+            span = rng.span
+            q['start'] = d.isoformat()
+            q['end'] = (d + timedelta(days=span - 1)).isoformat()
+        return '?' + q.urlencode()
+
+    # Customer filter choices: the customers already on the board (no query),
+    # plus any still selected in the filter.
+    seen_orgs = {t.organization_id: t.organization for t in queue_tickets}
+    seen_orgs.update({a.organization_id: a.ticket.organization for a in board['appointments']})
+    missing = set(prefs['client']) - set(seen_orgs)
+    if missing:
+        seen_orgs.update({o.pk: o for o in Organization.objects.filter(pk__in=missing)})
+    clients = sorted(seen_orgs.values(), key=lambda o: o.name.lower())
+
+    today = board['today']
+    monday = today - timedelta(days=today.weekday())
+    from .models import TicketPriority, TicketStatus
+    filters_active = any(prefs[k] for k in ('tech', 'team', 'client', 'priority', 'status', 'mode', 'sla')) \
+        or bool(prefs['q']) or bool(prefs.get('site')) or prefs['hide_idle']
+    ctx = {
+        'board': board, 'range': rng, 'prefs': prefs, 'views': db.VIEWS, 'queue_tabs': [
+            {'key': k, 'label': lbl, 'count': len(queue[k])} for k, lbl in db.QUEUE_TABS],
+        'queue_tickets': queue_tickets, 'queue_sorts': db.QUEUE_SORTS, 'card_fields': db.CARD_FIELDS,
+        'densities': db.DENSITIES, 'summary': board['summary'], 'groups': board['groups'],
+        'teams': board['teams'], 'overlapping': board['overlapping'], 'axis_hours': list(range(axis[0], axis[1])),
+        'month_weeks': month_weeks, 'agenda': agenda, 'filters_active': filters_active,
+        'nav': {'prev': nav_url(rng.prev), 'next': nav_url(rng.next), 'today': nav_url(today),
+                'this_week': f'?view=week&date={monday.isoformat()}',
+                'next_week': f'?view=week&date={(monday + timedelta(days=7)).isoformat()}',
+                'prev_week': f'?view=week&date={(monday - timedelta(days=7)).isoformat()}'},
+        'priorities': TicketPriority.objects.order_by('sort_order'),
+        'statuses': TicketStatus.objects.filter(is_terminal=False).order_by('name'),
+        'clients': clients,
+        'board_json': board_json,
+        # Kept from the earlier board (tests, other callers).
+        'technicians': technicians, 'unassigned_open_count': unassigned_qs.count(),
+        'unassigned_url': unassigned_url, 'days': rng.days, 'rows': rows,
+        'unassigned_by_day': [queue['unassigned']], 'unassigned_other': [],
+        'overdue': queue['overdue'], 'sla_burn': queue['sla_risk'], 'can_assign': can_assign,
+        'skill_rankings': skill_rankings, 'nearest_by_ticket': nearest_by_ticket, 'geo_enabled': geo_enabled,
+    }
+    template = 'psa/_dispatch_board_body.html' if request.GET.get('partial') == '1' else 'psa/dispatch_board.html'
+    return render(request, template, ctx)
+
+
+@login_required
+@require_psa_enabled
+def dispatch_changes(request):
+    """Whether anything on the board changed since `since` (ISO time): an
+    appointment or a ticket in the viewer's scope. The board polls this and
+    reloads only its body when something did."""
+    _staff_or_403(request)
+    from datetime import datetime as _dt
+    from accounts.permission_utils import filter_by_org_perm
+    from .models import TicketAppointment
+    try:
+        since = _dt.fromisoformat(request.GET.get('since', ''))
+    except ValueError:
+        return JsonResponse({'changed': True, 'stamp': timezone.now().isoformat()})
+    if timezone.is_naive(since):
+        since = timezone.make_aware(since)
+    tickets = filter_by_org_perm(Ticket.objects.all(), request.user, 'tickets_view')
+    org = get_request_organization(request)
+    if org is not None:
+        tickets = tickets.filter(organization=org)
+    changed = (TicketAppointment.objects.filter(updated_at__gt=since, ticket__in=tickets).exists()
+               or tickets.filter(updated_at__gt=since).exists())
+    return JsonResponse({'changed': changed, 'stamp': timezone.now().isoformat()})
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def dispatch_prefs(request):
+    """Save the viewer's own board display settings (queue width, queue open)."""
+    _staff_or_403(request)
+    from . import dispatch_board as db
+    db.save_prefs(request.user, {k: request.POST[k] for k in ('queue_width', 'queue_open', 'queue', 'density')
+                                 if k in request.POST})
+    return JsonResponse({'ok': True})
 
 
 # ---------------------------------------------------------------------------

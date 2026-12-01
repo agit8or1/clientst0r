@@ -1,0 +1,63 @@
+{% comment %}Phase 114.6 — one card on the dispatch board. `a`: an appointment
+(TicketAppointment) or None; `t`: the ticket. Fields shown follow the viewer's
+chosen card fields (prefs.fields) and density; everything shortened is in the
+title and in the quick-view drawer.{% endcomment %}
+{% load docs_extras %}{% with f=prefs.fields %}
+{% if a %}
+<div class="dispatch-appt dispatch-card mode-{{ a.mode }}{% if a.status == 'completed' %} is-done{% endif %}{% if a.pk in overlapping %} is-conflict{% endif %}{% if t.priority.sort_order == 0 %} is-p1{% endif %}"
+     draggable="{% if can_assign and a.status == 'scheduled' %}true{% else %}false{% endif %}" tabindex="0" role="button"
+     data-appt="{{ a.pk }}" data-ticket="{{ t.ticket_number }}"
+     aria-label="{{ t.ticket_number }} {{ t.subject }}, {{ a.start|date:'D H:i' }} to {{ a.end|date:'H:i' }}, {{ a.get_mode_display }}{% if a.technician %}, {{ a.technician.username }}{% endif %}{% if a.pk in overlapping %}, overlaps another appointment{% endif %}"
+     title="{{ t.ticket_number }} · {{ t.subject }}&#10;{{ t.organization.name }}&#10;{{ a.start|date:'D M j H:i' }}–{{ a.end|date:'H:i' }} ({{ a.duration_minutes }} min, {{ a.get_mode_display|lower }}){% if a.site %}&#10;{{ a.site.name }}{% endif %}{% if a.pk in overlapping %}&#10;Overlaps another appointment{% endif %}{% if a.notes %}&#10;{{ a.notes|truncatechars:120 }}{% endif %}">
+    <div class="dc-line">
+        {% if 'time' in f %}<span class="dc-time">{{ a.start|date:'H:i' }}–{{ a.end|date:'H:i' }}</span>{% endif %}
+        {% if 'priority' in f and t.priority_id %}<span class="badge dc-pri">{{ t.priority.code }}</span>{% endif %}
+        {% if 'mode' in f %}<i class="fas {% if a.mode == 'onsite' %}fa-building{% else %}fa-headset{% endif %} dc-mode" aria-hidden="true"></i>{% endif %}
+        {% if 'number' in f %}<a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="dc-num" draggable="false">{{ t.ticket_number }}</a>{% endif %}
+        {% if a.pk in overlapping %}<i class="fas fa-triangle-exclamation dc-warn" aria-hidden="true"></i>{% endif %}
+    </div>
+    {% if prefs.density != 'compact' %}
+    {% if 'subject' in f %}<div class="dc-subject">{{ t.subject }}</div>{% endif %}
+    {% if 'customer' in f %}<div class="dc-meta">{{ t.organization.name }}</div>{% endif %}
+    {% endif %}
+    {% if prefs.density == 'detailed' %}
+    <div class="dc-meta">
+        {% if 'status' in f and t.status_id %}<span>{{ t.status.name }}</span>{% endif %}
+        {% if 'technician' in f and a.technician %}<span><i class="fas fa-user" aria-hidden="true"></i> {{ a.technician.username }}</span>{% endif %}
+        {% if 'duration' in f %}<span>{{ a.duration_minutes }} min</span>{% endif %}
+        {% if 'site' in f and a.site %}<span><i class="fas fa-location-dot" aria-hidden="true"></i> {{ a.site.name }}</span>{% endif %}
+        {% if 'sla' in f %}{% with due=t.resolution_due_at|default:t.first_response_due_at %}{% if due %}<span class="dc-sla"><i class="fas fa-flag" aria-hidden="true"></i> due {{ due|date:'M j H:i' }}</span>{% endif %}{% endwith %}{% endif %}
+    </div>
+    {% endif %}
+    {% if can_assign and a.status == 'scheduled' and range.view == 'day' %}<span class="dispatch-resize" aria-hidden="true" title="Drag to change the duration"></span>{% endif %}
+</div>
+{% else %}
+{% with due=t.resolution_due_at|default:t.first_response_due_at %}
+<div class="dispatch-ticket dispatch-card{% if t.priority.sort_order == 0 %} is-p1{% endif %}{% if due and due < board.now %} is-overdue{% endif %}"
+     draggable="{% if can_assign %}true{% else %}false{% endif %}" tabindex="0" role="button" data-ticket="{{ t.ticket_number }}"
+     {% if t.queue_tabs %}data-tabs="{{ t.queue_tabs }}"{% endif %}
+     data-search="{{ t.ticket_number|lower }} {{ t.subject|lower }} {{ t.organization.name|lower }}"
+     aria-label="{{ t.ticket_number }} {{ t.subject }}, {{ t.organization.name }}{% if due %}, due {{ due|date:'M j H:i' }}{% endif %}{% if not t.assigned_to %}, unassigned{% endif %}"
+     title="{{ t.ticket_number }} · {{ t.subject }}&#10;{{ t.organization.name }}{% if due %}&#10;Due {{ due|date:'D M j H:i' }} (deadline, not an appointment){% endif %}{% if t.assigned_to %}&#10;Assigned to {{ t.assigned_to.username }}{% else %}&#10;Unassigned{% endif %}">
+    <div class="dc-line">
+        {% if 'priority' in f and t.priority_id %}<span class="badge dc-pri">{{ t.priority.code }}</span>{% endif %}
+        {% if 'number' in f %}<a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="dc-num" draggable="false">{{ t.ticket_number }}</a>{% endif %}
+        {% if due %}<span class="dc-due{% if due < board.now %} text-danger{% endif %}" title="Due date (deadline)"><i class="fas fa-flag" aria-hidden="true"></i> {{ due|date:'M j H:i' }}</span>{% endif %}
+        {% if can_assign and skill_rankings %}{% include "psa/_dispatch_suggest_btn.html" with t=t ranking=skill_rankings|get_item:t.pk %}{% endif %}
+    </div>
+    {% if 'subject' in f or prefs.density != 'compact' %}<div class="dc-subject">{{ t.subject }}</div>{% endif %}
+    {% if prefs.density != 'compact' %}
+    <div class="dc-meta">
+        {% if 'customer' in f %}<span>{{ t.organization.name }}</span>{% endif %}
+        {% if t.assigned_to %}<span><i class="fas fa-user" aria-hidden="true"></i> {{ t.assigned_to.username }}</span>{% endif %}
+        {% if t.next_appointment %}<span class="dc-next" title="Next appointment"><i class="fas fa-calendar-check" aria-hidden="true"></i> {{ t.next_appointment|date:'M j H:i' }}</span>{% endif %}
+        {% if prefs.density == 'detailed' and 'status' in f and t.status_id %}<span>{{ t.status.name }}</span>{% endif %}
+        {% if prefs.density == 'detailed' and 'site' in f and t.site_id %}<span><i class="fas fa-location-dot" aria-hidden="true"></i> {{ t.site.name }}</span>{% endif %}
+    </div>
+    {% endif %}
+    {% with near=nearest_by_ticket|get_item:t.pk %}{% if near %}<div class="dispatch-nearest dc-meta" title="Nearest technician by last shared position (straight-line estimate)"><i class="fas fa-route me-1" aria-hidden="true"></i>{{ near }}</div>{% endif %}{% endwith %}
+    {% if t.can_assign %}<div class="dispatch-assign">{% include "psa/_assign_picker.html" with compact=True picker_suffix="-db" %}</div>{% endif %}
+</div>
+{% endwith %}
+{% endif %}
+{% endwith %}

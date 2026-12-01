@@ -62,6 +62,7 @@ ALLOWED_UNLINKED = {
     'docs:document_import': 'reached from docs:document_list',
     'docs:template_list': 'reached from docs:document_list',
     'field_ops:my_location_history': 'reached from field_ops:dispatch_sharing',
+    'psa:dispatch_changes': 'JSON polled by the dispatch board (psa:dispatch_board) for changes by other dispatchers',
     'hardware:coverage': 'reached from hardware:catalog',
     'hardware:import_jobs': 'reached from hardware:catalog',
     'hardware:model_requests': 'reached from hardware:catalog',

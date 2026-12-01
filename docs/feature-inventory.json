@@ -2080,6 +2080,205 @@
    "testing": "automated",
    "title": "Technician speed"
   },
+  "114.1": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/dispatch.py",
+    "psa/dispatch_views.py",
+    "psa/migrations/0105_ticket_appointments.py"
+   ],
+   "implementation_note": "shipped v3.17.830 — psa.TicketAppointment and psa/dispatch.py; endpoints under /psa/dispatch/appointments/",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet used against the live database by dispatchers.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_appointments.py::AppointmentTests"
+   ],
+   "testing": "automated",
+   "title": "Technician appointments"
+  },
+  "114.10": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "psa/dispatch_board.py",
+    "psa/views.py",
+    "psa/dispatch.py"
+   ],
+   "implementation_note": "partial — v3.17.830: only the visible range is read, a fixed number of queries whatever the number of appointments (tested), compare-and-set versions refuse stale changes; other dispatchers' changes reload the board body within 30 s rather than patching single cards",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Changes by others reload the whole board body, not single cards.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_console.py::ConsolePageTests",
+    "psa/tests/test_dispatch_appointments.py::AppointmentTests"
+   ],
+   "testing": "automated",
+   "title": "Concurrency and scale"
+  },
+  "114.11": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "docs/TICKETS.md",
+    "scripts/guide_screenshots.json"
+   ],
+   "implementation_note": "partial — v3.17.830: guide section and Day, Week and Two weeks screenshots in docs/TICKETS.md; acceptance across all themes and screen widths not yet recorded",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Acceptance across all themes and screen widths not recorded.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Documentation and acceptance"
+  },
+  "114.2": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/psa/dispatch_board.html",
+    "static/css/dispatch_board.css"
+   ],
+   "implementation_note": "shipped v3.17.830",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Layout checked in screenshots at 1440 px in light and dark only.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+   ],
+   "testing": "automated",
+   "title": "Full-width board"
+  },
+  "114.3": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/dispatch_board.py",
+    "psa/views.py"
+   ],
+   "implementation_note": "shipped v3.17.830 — preferences on the user profile",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet used by dispatchers.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_console.py::RangeTests",
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+   ],
+   "testing": "automated",
+   "title": "Calendar views and navigation"
+  },
+  "114.4": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/dispatch_board.py",
+    "templates/psa/_dispatch_board_body.html"
+   ],
+   "implementation_note": "shipped v3.17.830",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Queue limited to 400 tickets per tab.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+   ],
+   "testing": "automated",
+   "title": "Ticket queue"
+  },
+  "114.5": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "psa/dispatch_board.py",
+    "templates/psa/_dispatch_board_body.html"
+   ],
+   "implementation_note": "partial — shipped v3.17.830 except breaks: the app records no breaks, so lunch cannot be shown; holidays and leave block the day",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Breaks are not recorded anywhere, so lunch is not shown.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+   ],
+   "testing": "automated",
+   "title": "Technician rows"
+  },
+  "114.6": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "templates/psa/_dispatch_card.html",
+    "static/js/dispatch_board.js"
+   ],
+   "implementation_note": "partial — shipped v3.17.830; the quick view opens the ticket and schedules, but does not yet change status or priority itself",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Quick view has no status or priority change.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+   ],
+   "testing": "automated",
+   "title": "Ticket cards"
+  },
+  "114.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/js/dispatch_board.js",
+    "psa/dispatch.py"
+   ],
+   "implementation_note": "shipped v3.17.830 — resizing on the Day view; in other views the duration is set in the dialog",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Drag-and-drop and keyboard flows in the browser are not covered by automated tests.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_appointments.py::AppointmentTests"
+   ],
+   "testing": "automated",
+   "title": "Drag-and-drop dispatching"
+  },
+  "114.8": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/psa/dispatch_board.html",
+    "psa/dispatch_board.py"
+   ],
+   "implementation_note": "shipped v3.17.830",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet used by dispatchers.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+   ],
+   "testing": "automated",
+   "title": "Toolbar, filters and summary strip"
+  },
+  "114.9": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/views.py",
+    "static/js/dispatch_board.js"
+   ],
+   "implementation_note": "partial — v3.17.830 shows the existing skill and availability ranking and the nearest technician in the queue, dialog and quick view; customer preferences and SLA weighting are not yet in the ranking",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Ranking does not weigh customer preferences or SLA.",
+   "reviewed": "2026-12-01 v3.17.830",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Dispatch recommendations"
+  },
   "12.1": {
    "implementation": "complete",
    "implementation_evidence": [

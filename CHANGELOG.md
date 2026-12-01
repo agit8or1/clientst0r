@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.830] - 2026-12-01
+
+### Added
+- **Dispatch console** (Service Desk → Dispatch Board, roadmap Phase 114). The board now uses the full width of the
+  window and has Day (hours on a line), Work week, Week, Two weeks, Month and Agenda views, previous / today / next,
+  jump to a week or date, a custom range of up to 62 days, refresh and full screen. Your view, filters, density,
+  card fields and queue width are remembered for your account.
+- **Appointments.** A ticket can now be scheduled with a technician: start, end, remote or onsite, site and notes
+  for the technician, and more than one visit per ticket. Due dates (deadlines) and appointments are shown
+  differently: a due date is a dashed flag, an appointment a block. Scheduling a ticket also assigns it to that
+  technician.
+- **Ticket queue** on the right instead of the *Other* column: Unassigned, Assigned but not scheduled, Overdue, Due
+  today, Upcoming, SLA at risk and Scheduled outside the dates shown, each with a count, search and sort. It can be
+  resized and folded away.
+- **Drag and drop** a ticket onto a technician's day (or an hour on the Day view) to schedule it, an appointment onto
+  another technician or day to move it, its right edge on the Day view to change its length, or onto the queue to
+  return it there. A dialog confirms technician, date, start, duration, remote or onsite, site and notes; Undo puts
+  the previous state back. Every card can be reached with the keyboard and opened with Enter in a quick view with
+  the same actions.
+- **Technician rows** show availability now, team, scheduled and remaining hours, open tickets and utilization, from
+  their shifts, working hours, approved leave and holidays; time off is hatched and overbooked days are outlined.
+  Rows can be grouped by team, collapsed, hidden and filtered.
+- A summary strip (unassigned, not scheduled, scheduled today, overdue, SLA at risk, available and overbooked
+  technicians, scheduled capacity) and filters for technicians, teams, customers, priorities, statuses, remote or
+  onsite and SLA.
+- The board reloads by itself within about 30 seconds when another dispatcher changes something.
+
+### Changed
+- Scheduling is checked on the server: the assign permission for the ticket's customer, an MSP technician, a site of
+  that customer, and conflicts (another appointment, approved leave, a holiday, outside shifts or working hours),
+  which must be confirmed and are recorded as accepted in the audit log. The same appointment twice is refused, and a
+  change made from an out-of-date board is refused instead of overwriting another dispatcher's change. Every change
+  is written to the audit log.
+- Not yet included: breaks (the app records none, so lunch is not shown), status and priority changes from the quick
+  view, and customer preferences and SLA in the suggested-technician ranking.
+
+### Upgrade notes
+- Two new migrations (`psa.0105`, `accounts.0071`) add the appointment table and a per-user settings field; nothing
+  existing changes. Update from **Settings → Updates** as usual.
+
 ## [3.17.829] - 2026-12-01
 
 ### Added

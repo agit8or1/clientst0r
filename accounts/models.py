@@ -703,6 +703,13 @@ class UserProfile(BaseModel):
         help_text='Up to three shortcut-strip keys. Unset = defaults; empty list = none.',
     )
 
+    # Phase 114: the dispatch board's view, filters and display settings
+    # (psa.dispatch_board.PREF_KEYS), validated whenever read or written.
+    dispatch_preferences = models.JSONField(
+        default=dict, blank=True,
+        help_text='Dispatch board view, filters and display settings.',
+    )
+
     # v3.17.677 — interface density and the dashboard (core/dashboard_widgets.py).
     UI_DENSITY_CHOICES = [('compact', 'Compact'), ('comfortable', 'Comfortable')]
     ui_density = models.CharField(

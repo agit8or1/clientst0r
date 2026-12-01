@@ -1,327 +1,144 @@
 {% extends "base.html" %}
 {% load static docs_extras %}
 {% block title %}Dispatch Board{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/ticket_workspace.css' %}">{% endblock %}
+{% block main_class %}container-fluid dispatch-main{% endblock %}
+{% block body_class %}dispatch-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/ticket_workspace.css' %}"><link rel="stylesheet" href="{% static 'css/dispatch_board.css' %}">{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb mb-2">
-        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
-        <li class="breadcrumb-item active">Dispatch Board</li>
-    </ol>
-</nav>
+<div class="dispatch-console density-{{ prefs.density }}" id="dispatchConsole">
+<header class="dispatch-toolbar">
+    <h1 class="dispatch-title"><i class="fas fa-table-list" aria-hidden="true"></i> Dispatch</h1>
+    <nav class="dt-group" aria-label="Date">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ nav.prev }}" aria-label="Previous" title="Previous (Alt+←)" data-nav-prev><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ nav.today }}" data-nav-today>Today</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ nav.next }}" aria-label="Next" title="Next (Alt+→)" data-nav-next><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+        <span class="dispatch-range" aria-live="polite">{{ range.label }}</span>
+    </nav>
+    <div class="dt-group" role="group" aria-label="View">
+        {% for k, lbl in views %}<a class="btn btn-sm {% if range.view == k %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?view={{ k }}&amp;date={{ range.anchor|date:'Y-m-d' }}"{% if range.view == k %} aria-current="page"{% endif %}>{{ lbl }}</a>{% endfor %}
+    </div>
+    <div class="dt-group">
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><i class="fas fa-calendar-day" aria-hidden="true"></i> Go to</button>
+            <div class="dropdown-menu p-2 dispatch-jump">
+                <a class="dropdown-item" href="{{ nav.prev_week }}">Previous week</a>
+                <a class="dropdown-item" href="{{ nav.this_week }}">This week</a>
+                <a class="dropdown-item" href="{{ nav.next_week }}">Next week</a>
+                <hr class="dropdown-divider">
+                <form method="get" class="mb-2">
+                    <input type="hidden" name="view" value="{% if range.view == 'custom' %}week{% else %}{{ range.view }}{% endif %}">
+                    <label class="form-label small mb-1" for="dj-date">Jump to date</label>
+                    <div class="d-flex gap-1"><input id="dj-date" type="date" name="date" class="form-control form-control-sm" value="{{ range.anchor|date:'Y-m-d' }}" required><button class="btn btn-sm btn-primary">Go</button></div>
+                </form>
+                <form method="get">
+                    <input type="hidden" name="view" value="custom">
+                    <span class="form-label small mb-1 d-block">Custom range (up to 62 days)</span>
+                    <div class="d-flex gap-1"><label class="visually-hidden" for="dj-start">From</label><input id="dj-start" type="date" name="start" class="form-control form-control-sm" value="{{ range.start|date:'Y-m-d' }}" required>
+                    <label class="visually-hidden" for="dj-end">To</label><input id="dj-end" type="date" name="end" class="form-control form-control-sm" value="{{ range.end|date:'Y-m-d' }}" required><button class="btn btn-sm btn-primary">Show</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="dropdown">
+            <button class="btn btn-sm {% if filters_active %}btn-warning{% else %}btn-outline-secondary{% endif %} dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><i class="fas fa-filter" aria-hidden="true"></i> Filters{% if filters_active %} (on){% endif %}</button>
+            <form method="get" class="dropdown-menu p-3 dispatch-filters">
+                <input type="hidden" name="date" value="{{ range.anchor|date:'Y-m-d' }}">
+                <input type="hidden" name="tech" value=""><input type="hidden" name="team" value=""><input type="hidden" name="client" value="">
+                <input type="hidden" name="priority" value=""><input type="hidden" name="status" value="">
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label small" for="df-q">Search</label><input id="df-q" type="search" name="q" value="{{ prefs.q }}" class="form-control form-control-sm" placeholder="Number, subject or customer"></div>
+                    <div class="col-6"><label class="form-label small" for="df-tech">Technicians</label><select id="df-tech" name="tech" multiple class="form-select form-select-sm" size="4">{% for t in board_json.technicians %}{% if t.is_tech %}<option value="{{ t.id }}"{% if t.id in prefs.tech %} selected{% endif %}>{{ t.name }}</option>{% endif %}{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label small" for="df-team">Teams</label><select id="df-team" name="team" multiple class="form-select form-select-sm" size="4">{% for gid, gname in teams %}<option value="{{ gid }}"{% if gid in prefs.team %} selected{% endif %}>{{ gname }}</option>{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label small" for="df-client">Customers</label><select id="df-client" name="client" multiple class="form-select form-select-sm" size="4">{% for c in clients %}<option value="{{ c.pk }}"{% if c.pk in prefs.client %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label small" for="df-pri">Priorities</label><select id="df-pri" name="priority" multiple class="form-select form-select-sm" size="4">{% for p in priorities %}<option value="{{ p.pk }}"{% if p.pk in prefs.priority %} selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label small" for="df-status">Statuses</label><select id="df-status" name="status" multiple class="form-select form-select-sm" size="4">{% for s in statuses %}<option value="{{ s.pk }}"{% if s.pk in prefs.status %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+                    <div class="col-6">
+                        <label class="form-label small" for="df-mode">Remote or onsite</label>
+                        <select id="df-mode" name="mode" class="form-select form-select-sm"><option value="">Both</option><option value="remote"{% if prefs.mode == 'remote' %} selected{% endif %}>Remote</option><option value="onsite"{% if prefs.mode == 'onsite' %} selected{% endif %}>Onsite</option></select>
+                        <label class="form-label small mt-2" for="df-sla">SLA</label>
+                        <select id="df-sla" name="sla" class="form-select form-select-sm"><option value="">Any</option><option value="at_risk"{% if prefs.sla == 'at_risk' %} selected{% endif %}>At risk (4 hours)</option><option value="breached"{% if prefs.sla == 'breached' %} selected{% endif %}>Breached or overdue</option><option value="none"{% if prefs.sla == 'none' %} selected{% endif %}>No due date</option></select>
+                    </div>
+                    <div class="col-6"><label class="form-label small" for="df-group">Group technicians</label><select id="df-group" name="group" class="form-select form-select-sm"><option value="">No grouping</option><option value="team"{% if prefs.group == 'team' %} selected{% endif %}>By team</option></select></div>
+                    <div class="col-6 small">
+                        <input type="hidden" name="hide_idle" value="0"><div class="form-check"><input class="form-check-input" type="checkbox" id="df-idle" name="hide_idle" value="1"{% if prefs.hide_idle %} checked{% endif %}><label class="form-check-label" for="df-idle">Hide technicians without work</label></div>
+                        <input type="hidden" name="weekends" value="0"><div class="form-check"><input class="form-check-input" type="checkbox" id="df-we" name="weekends" value="1"{% if prefs.weekends %} checked{% endif %}><label class="form-check-label" for="df-we">Show weekends</label></div>
+                        <input type="hidden" name="completed" value="0"><div class="form-check"><input class="form-check-input" type="checkbox" id="df-done" name="completed" value="1"{% if prefs.completed %} checked{% endif %}><label class="form-check-label" for="df-done">Show completed appointments</label></div>
+                    </div>
+                    <div class="col-12">
+                        <span class="form-label small d-block">Card fields</span>
+                        <input type="hidden" name="fields" value="" data-fields-out>
+                        <div class="d-flex flex-wrap gap-2 small">{% for k, lbl in card_fields %}<div class="form-check form-check-inline m-0"><input class="form-check-input" type="checkbox" id="dff-{{ k }}" value="{{ k }}" data-field-choice{% if k in prefs.fields %} checked{% endif %}><label class="form-check-label" for="dff-{{ k }}">{{ lbl }}</label></div>{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-3"><button class="btn btn-sm btn-primary">Apply</button><a class="btn btn-sm btn-outline-secondary" href="?reset=1">Reset all</a></div>
+            </form>
+        </div>
+        <form method="get" class="d-inline" data-autosubmit>
+            <input type="hidden" name="date" value="{{ range.anchor|date:'Y-m-d' }}">
+            <label class="visually-hidden" for="dt-density">Card density</label>
+            <select id="dt-density" name="density" class="form-select form-select-sm">{% for d in densities %}<option value="{{ d }}"{% if d == prefs.density %} selected{% endif %}>{{ d|capfirst }}</option>{% endfor %}</select>
+        </form>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-refresh title="Refresh (R)" aria-label="Refresh"><i class="fas fa-rotate" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-fullscreen aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><i class="fas fa-expand" aria-hidden="true"></i></button>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'resourcing:shift_schedule' %}"><i class="fas fa-user-clock me-1" aria-hidden="true"></i>Shift schedule</a></li>
+                <li><a class="dropdown-item" href="{% url 'psa:dispatch_heatmap' %}"><i class="fas fa-fire me-1" aria-hidden="true"></i>Workload heatmap</a></li>
+                {% if request.user.is_superuser %}<li><a class="dropdown-item" href="{% url 'field_ops:dispatch_geo_settings' %}"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>Dispatch locations</a></li>{% endif %}
+                <li><a class="dropdown-item" href="{% url 'core:guide' 'tickets' %}#dispatch-board"><i class="fas fa-circle-question me-1" aria-hidden="true"></i>Dispatch guide</a></li>
+            </ul>
+        </div>
+    </div>
+    {% if geo_enabled %}<span class="dispatch-geo small text-muted" title="Distances use technicians' last shared positions (opt-in) and are estimates"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>Travel estimates on</span>{% endif %}
+</header>
 
-<div class="dispatch-head mb-2">
-    <h4 class="mb-0 text-nowrap"><i class="fas fa-table-list me-2"></i>Dispatch Board</h4>
-    <small class="text-muted dispatch-help"><a href="{{ unassigned_url }}" class="me-1" data-unassigned-link><i class="fas fa-user-plus me-1"></i>Unassigned queue ({{ unassigned_open_count }})</a>
-        · <i class="fas fa-arrows-alt me-1"></i>Drag a ticket card to a tech row{% if technicians %}, or pick a technician on an unassigned card,{% endif %} to reassign
-        · <a href="{% url 'resourcing:shift_schedule' %}"><i class="fas fa-user-clock me-1"></i>Shift schedule</a>
-        {% if geo_enabled %}· <span title="Distances use technicians' last shared positions (opt-in) and are estimates"><i class="fas fa-location-dot me-1"></i>Travel estimates on</span>{% endif %}
-        {% if request.user.is_superuser %}· <a href="{% url 'field_ops:dispatch_geo_settings' %}">Dispatch locations</a>{% endif %}</small>
+<div id="dispatchBody" data-body-url="{{ request.path }}">
+{% include "psa/_dispatch_board_body.html" %}
+</div>
 </div>
 
-{% if overdue %}
-<div class="alert alert-danger py-2 px-3 mb-2">
-    <strong class="small"><i class="fas fa-exclamation-triangle me-1"></i>Overdue ({{ overdue|length }})</strong>
-    <ul class="mb-0 mt-1 small" style="font-size:.8rem;">
-        {% for t in overdue %}
-        <li>
-            <a href="{% url 'psa:ticket_detail' t.ticket_number %}"><code>{{ t.ticket_number }}</code></a>
-            <span class="badge text-bg-danger">{{ t.priority.code }}</span>
-            {{ t.subject|truncatechars:60 }}
-            {% if t.assigned_to %}<span class="text-muted">— {{ t.assigned_to.username }}{% if t.assigned_to.profile.notify_assigned_email %}<i class="fas fa-envelope text-muted ms-1" title="Tech will be emailed on assignment" data-bs-toggle="tooltip"></i>{% endif %}{% if t.assigned_to.profile.notify_assigned_sms and t.assigned_to.profile.phone %}<i class="fas fa-mobile-alt text-muted ms-1" title="Tech will be texted on assignment" data-bs-toggle="tooltip"></i>{% endif %}</span>{% else %}<span class="text-warning">— unassigned</span>{% endif %}
-        </li>
-        {% endfor %}
-    </ul>
-</div>
-{% endif %}
-
-{# Phase 11.1 — SLA at risk: open tickets due within the next 4 hours #}
-{% if sla_burn %}
-<div class="alert alert-warning py-2 px-3 mb-2">
-    <strong class="small"><i class="fas fa-fire me-1"></i>SLA at risk — due within 4 hours ({{ sla_burn|length }})</strong>
-    <ul class="mb-0 mt-1 small" style="font-size:.8rem;">
-        {% for t in sla_burn %}
-        <li>
-            <a href="{% url 'psa:ticket_detail' t.ticket_number %}"><code>{{ t.ticket_number }}</code></a>
-            <span class="badge text-bg-warning text-dark">{{ t.priority.code }}</span>
-            {{ t.subject|truncatechars:60 }}
-            <span class="text-muted">— due {{ t.resolution_due_at|default:t.first_response_due_at|timeuntil }}</span>
-            {% if t.assigned_to %}<span class="text-muted">→ {{ t.assigned_to.username }}</span>{% else %}<span class="text-danger">→ unassigned</span>{% endif %}
-        </li>
-        {% endfor %}
-    </ul>
-</div>
-{% endif %}
-
-<div class="table-responsive">
-    <table class="table table-sm table-bordered align-top mb-0 dispatch-grid">
-        <thead>
-            <tr>
-                <th class="dispatch-tech-col dispatch-sticky">Tech</th>
-                {% for d in days %}
-                <th class="text-center">
-                    {{ d|date:'D' }} <small class="text-muted">{{ d|date:'M j' }}</small>
-                </th>
-                {% endfor %}
-                <th class="text-center dispatch-other-col">Other<br><small class="text-muted">no due date or outside these days</small></th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr data-tech="unassigned">
-                <td class="dispatch-row-label">
-                    <span class="badge text-bg-warning">Unassigned</span>
-                </td>
-                {% for day_tickets in unassigned_by_day %}
-                <td class="dispatch-cell" data-tech="unassigned">
-                    {% for t in day_tickets %}
-                    <div class="dispatch-card" draggable="true" data-ticket="{{ t.ticket_number }}">
-                        <span class="badge text-bg-secondary">{{ t.priority.code }}</span>
-                        <a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="dispatch-card-link">{{ t.ticket_number }}</a>
-                        {% if can_assign %}{% include "psa/_dispatch_suggest_btn.html" with t=t ranking=skill_rankings|get_item:t.pk %}{% endif %}
-                        <div class="dispatch-card-subject">{{ t.subject|truncatechars:35 }}</div>
-                        {% with near=nearest_by_ticket|get_item:t.pk %}{% if near %}<div class="dispatch-nearest small text-muted" title="Nearest technician by last shared position (straight-line estimate)"><i class="fas fa-route me-1"></i>{{ near }}</div>{% endif %}{% endwith %}
-                        {% if t.can_assign %}<div class="dispatch-assign">{% include "psa/_assign_picker.html" with compact=True picker_suffix="-db" %}</div>{% endif %}
-                    </div>
-                    {% empty %}
-                    
-                    {% endfor %}
-                </td>
-                {% endfor %}
-                <td class="dispatch-cell" data-tech="unassigned">
-                    {% for t in unassigned_other %}
-                    <div class="dispatch-card" draggable="true" data-ticket="{{ t.ticket_number }}">
-                        <span class="badge text-bg-secondary">{{ t.priority.code }}</span>
-                        <a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="dispatch-card-link">{{ t.ticket_number }}</a>
-                        {% if can_assign %}{% include "psa/_dispatch_suggest_btn.html" with t=t ranking=skill_rankings|get_item:t.pk %}{% endif %}
-                        <div class="dispatch-card-subject">{{ t.subject|truncatechars:35 }}</div>
-                        {% with near=nearest_by_ticket|get_item:t.pk %}{% if near %}<div class="dispatch-nearest small text-muted" title="Nearest technician by last shared position (straight-line estimate)"><i class="fas fa-route me-1"></i>{{ near }}</div>{% endif %}{% endwith %}
-                        {% if t.can_assign %}<div class="dispatch-assign">{% include "psa/_assign_picker.html" with compact=True picker_suffix="-db" %}</div>{% endif %}
-                    </div>
-                    {% empty %}
-                    
-                    {% endfor %}
-                </td>
-            </tr>
-            {% for row in rows %}
-            <tr data-tech="{{ row.tech.id }}">
-                <td class="dispatch-row-label">
-                    <strong>{{ row.tech.username }}</strong>
-                    {% if not row.is_tech %}
-                    <div><span class="badge text-bg-warning" title="This user isn't an MSP technician (User Type Staff) or is deactivated. Drag these tickets to a technician to reassign them.">Not a technician</span></div>
-                    {% endif %}
-                    {# Notification status icons - visual confirmation that the tech will be reachable #}
-                    {% if row.tech.profile.notify_assigned_email %}
-                    <i class="fas fa-envelope text-muted ms-1" title="Tech will be emailed on assignment" data-bs-toggle="tooltip"></i>
-                    {% endif %}
-                    {% if row.tech.profile.notify_assigned_sms and row.tech.profile.phone %}
-                    <i class="fas fa-mobile-alt text-muted ms-1" title="Tech will be texted on assignment" data-bs-toggle="tooltip"></i>
-                    {% endif %}
-                    {% if row.shift_now %}<div><span class="badge text-bg-success" title="On shift now (Resourcing → Shift schedule)"><i class="fas fa-user-clock me-1"></i>{{ row.shift_now }}</span></div>{% endif %}
-                    {% if row.position %}<div class="small text-muted dispatch-position" title="Last shared position, {{ row.position.source_label }}"><i class="fas fa-location-dot me-1"></i>{{ row.position.age_minutes }} min ago</div>{% endif %}
-                </td>
-                {% for cell, shifts, conflict in row.day_cells %}
-                <td class="dispatch-cell{% if not row.is_tech %} dispatch-cell-locked{% endif %}"{% if row.is_tech %} data-tech="{{ row.tech.id }}"{% endif %}>
-                    {% for s in shifts %}<div class="dispatch-shift small text-muted"><i class="fas fa-user-clock me-1"></i>{{ s }}</div>{% endfor %}
-                    {% if conflict %}<div class="dispatch-shift-conflict small text-danger"><i class="fas fa-umbrella-beach me-1"></i>{{ conflict }}</div>{% endif %}
-                    {% for t in cell %}
-                    <div class="dispatch-card" draggable="true" data-ticket="{{ t.ticket_number }}">
-                        <span class="badge {% if t.status.is_terminal %}text-bg-secondary{% else %}text-bg-info{% endif %}">{{ t.priority.code }}</span>
-                        <a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="dispatch-card-link">{{ t.ticket_number }}</a>
-                        {% if can_assign %}{% include "psa/_dispatch_suggest_btn.html" with t=t ranking=skill_rankings|get_item:t.pk %}{% endif %}
-                        <div class="dispatch-card-subject">{{ t.subject|truncatechars:35 }}</div>
-                        {% with near=nearest_by_ticket|get_item:t.pk %}{% if near %}<div class="dispatch-nearest small text-muted" title="Nearest technician by last shared position (straight-line estimate)"><i class="fas fa-route me-1"></i>{{ near }}</div>{% endif %}{% endwith %}
-                    </div>
-                    {% empty %}
-                    
-                    {% endfor %}
-                </td>
-                {% endfor %}
-                <td class="dispatch-cell{% if not row.is_tech %} dispatch-cell-locked{% endif %}"{% if row.is_tech %} data-tech="{{ row.tech.id }}"{% endif %}>
-                    {% for t in row.other %}
-                    <div class="dispatch-card" draggable="true" data-ticket="{{ t.ticket_number }}">
-                        <span class="badge {% if t.status.is_terminal %}text-bg-secondary{% else %}text-bg-info{% endif %}">{{ t.priority.code }}</span>
-                        <a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="dispatch-card-link">{{ t.ticket_number }}</a>
-                        {% if can_assign %}{% include "psa/_dispatch_suggest_btn.html" with t=t ranking=skill_rankings|get_item:t.pk %}{% endif %}
-                        <div class="dispatch-card-subject">{{ t.subject|truncatechars:35 }}</div>
-                        {% with near=nearest_by_ticket|get_item:t.pk %}{% if near %}<div class="dispatch-nearest small text-muted" title="Nearest technician by last shared position (straight-line estimate)"><i class="fas fa-route me-1"></i>{{ near }}</div>{% endif %}{% endwith %}
-                    </div>
-                    {% empty %}
-                    
-                    {% endfor %}
-                </td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="{{ days|length|add:2 }}" class="text-center text-muted py-3 small">No assigned tickets.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+{# Scheduling dialog (114.7): every drop and the keyboard path open it. #}
+<div class="modal fade" id="dispatchDialog" tabindex="-1" aria-labelledby="dispatchDialogTitle" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" id="dispatchForm" novalidate>
+      <div class="modal-header py-2">
+        <h2 class="modal-title fs-6" id="dispatchDialogTitle">Schedule</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small mb-2" id="dfTicket"></p>
+        <div class="row g-2">
+          <div class="col-12"><label class="form-label small" for="dfTech">Technician</label><select id="dfTech" class="form-select form-select-sm" required></select><div class="form-text" id="dfSuggest"></div></div>
+          <div class="col-5"><label class="form-label small" for="dfDate">Date</label><input id="dfDate" type="date" class="form-control form-control-sm" required></div>
+          <div class="col-3"><label class="form-label small" for="dfStart">Start</label><input id="dfStart" type="time" step="300" class="form-control form-control-sm" required></div>
+          <div class="col-4"><label class="form-label small" for="dfDur">Duration (minutes)</label><input id="dfDur" type="number" min="5" max="1440" step="5" class="form-control form-control-sm" list="dfDurList" required><datalist id="dfDurList"><option value="15"><option value="30"><option value="60"><option value="90"><option value="120"><option value="240"><option value="480"></datalist></div>
+          <div class="col-12"><fieldset><legend class="form-label small mb-1">Where</legend>
+            <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="dfMode" id="dfRemote" value="remote" checked><label class="form-check-label" for="dfRemote">Remote</label></div>
+            <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="dfMode" id="dfOnsite" value="onsite"><label class="form-check-label" for="dfOnsite">Onsite</label></div></fieldset></div>
+          <div class="col-12" id="dfSiteWrap"><label class="form-label small" for="dfSite">Site</label><select id="dfSite" class="form-select form-select-sm"></select></div>
+          <div class="col-12"><label class="form-label small" for="dfNotes">Dispatch notes</label><textarea id="dfNotes" rows="2" maxlength="2000" class="form-control form-control-sm"></textarea></div>
+        </div>
+        <div class="alert alert-warning small mt-2 mb-0" id="dfWarnings" role="alert" hidden></div>
+        <div class="alert alert-danger small mt-2 mb-0" id="dfError" role="alert" hidden></div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-outline-danger me-auto" id="dfUnschedule" hidden>Return to queue</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="dfAssignOnly" title="Assign the ticket without scheduling it">Assign only</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary" id="dfSave">Schedule</button>
+      </div>
+    </form>
+  </div>
 </div>
 
-<div class="dispatch-toast" id="dispatch-toast" role="status"></div>
+{# Quick view (114.6) #}
+<div class="offcanvas offcanvas-end dispatch-drawer" tabindex="-1" id="dispatchDrawer" aria-labelledby="dispatchDrawerTitle">
+  <div class="offcanvas-header py-2"><h2 class="offcanvas-title fs-6" id="dispatchDrawerTitle"></h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+  <div class="offcanvas-body small" id="dispatchDrawerBody"></div>
+</div>
+
+<div class="dispatch-toast" id="dispatch-toast" role="status" aria-live="polite"><span data-toast-text></span> <button type="button" class="btn btn-sm btn-light py-0 ms-2" data-toast-undo hidden>Undo</button></div>
+{% csrf_token %}
 {% if technicians %}{% include "psa/_assign_js.html" %}{% endif %}
-
-<style>
-.dispatch-grid { font-size: .8rem; table-layout: fixed; }
-.dispatch-grid thead th {
-    font-size: .8rem; padding: .35rem .4rem;
-    background: var(--bs-tertiary-bg); border-color: var(--bs-border-color);
-}
-.dispatch-grid td {
-    padding: .25rem .35rem; vertical-align: top;
-    border-color: var(--bs-border-color);
-}
-.dispatch-head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; }
-.dispatch-help { flex: 1 1 100%; }
-/* Fixed columns that never squeeze below a readable width: on a narrow screen
-   the grid scrolls sideways inside .table-responsive with the Tech column
-   pinned, instead of crushing nine columns into the window. */
-.dispatch-grid { min-width: 64rem; }
-.dispatch-tech-col { width: 9rem; }
-.dispatch-other-col { width: 17rem; }
-.dispatch-sticky, .dispatch-row-label { position: sticky; left: 0; z-index: 1; }
-.dispatch-row-label { vertical-align: top !important; }
-.dispatch-card-link { white-space: nowrap; }
-.dispatch-card { overflow: hidden; }
-.dispatch-cell-locked { background: var(--bs-warning-bg-subtle); }
-.dispatch-row-label { background: var(--bs-tertiary-bg); font-size: .8rem; }
-.dispatch-cell { min-height: 36px; transition: background 120ms; }
-.dispatch-cell.drop-target {
-    background: rgba(13, 110, 253, .12);
-    outline: 2px dashed var(--bs-primary);
-    outline-offset: -3px;
-}
-.dispatch-card {
-    margin-bottom: .25rem; line-height: 1.2; font-size: .75rem;
-    cursor: grab; user-select: none;
-}
-.dispatch-card:active { cursor: grabbing; }
-.dispatch-card.dragging { opacity: .4; }
-.dispatch-card:last-child { margin-bottom: 0; }
-.dispatch-card .badge { font-size: .65rem; padding: .15em .4em; }
-.dispatch-card-link { font-family: var(--bs-font-monospace, monospace); }
-.dispatch-card-subject {
-    color: var(--bs-secondary-color); font-size: .7rem;
-    line-height: 1.15; margin-top: .1rem;
-}
-.dispatch-toast {
-    position: fixed; bottom: 24px; right: 24px;
-    padding: .6rem 1rem; border-radius: 6px;
-    background: var(--bs-success); color: #fff;
-    font-size: .85rem; z-index: 1080;
-    transform: translateY(120%); transition: transform 200ms;
-    box-shadow: 0 4px 12px rgba(0,0,0,.2);
-}
-.dispatch-toast:not(.show) { visibility: hidden; }
-.dispatch-toast.show { transform: translateY(0); }
-.dispatch-toast.error { background: var(--bs-danger); }
-</style>
-
-<script nonce="{{ csp_nonce }}">
-(function() {
-    const csrf = '{{ csrf_token }}';
-    const toast = document.getElementById('dispatch-toast');
-    function showToast(msg, isError) {
-        toast.textContent = msg;
-        toast.classList.toggle('error', !!isError);
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 2400);
-    }
-
-    let dragged = null;
-
-    document.querySelectorAll('.dispatch-card[draggable="true"]').forEach(card => {
-        card.addEventListener('dragstart', (e) => {
-            dragged = card;
-            card.classList.add('dragging');
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', card.dataset.ticket);
-        });
-        card.addEventListener('dragend', () => {
-            if (dragged) dragged.classList.remove('dragging');
-            dragged = null;
-        });
-    });
-
-    // Phase 2.3 — Suggest popovers for skill ranking. Bootstrap 5 popover init.
-    if (window.bootstrap && bootstrap.Popover) {
-        document.querySelectorAll('.dispatch-suggest-btn').forEach(btn => {
-            new bootstrap.Popover(btn, {sanitize: false});
-        });
-    }
-    // Delegated click → POST to dispatch_assign with the suggested user.
-    document.addEventListener('click', function(e) {
-        const btn = e.target.closest('.dispatch-suggest-assign');
-        if (!btn) return;
-        e.preventDefault();
-        const ticketNumber = btn.dataset.ticket;
-        const userId = btn.dataset.userId;
-        if (!ticketNumber || !userId) return;
-        const fd = new FormData();
-        fd.append('csrfmiddlewaretoken', csrf);
-        fd.append('ticket_number', ticketNumber);
-        fd.append('assignee', userId);
-        btn.disabled = true;
-        fetch('{% url "psa:dispatch_assign" %}', {method: 'POST', body: fd})
-            .then(r => r.json())
-            .then(data => {
-                if (data.ok) {
-                    showToast(`✓ ${ticketNumber} → ${data.assigned_to || 'unassigned'}`);
-                    setTimeout(() => location.reload(), 600);
-                } else {
-                    showToast('Reassign failed: ' + (data.error || 'unknown'), true);
-                    btn.disabled = false;
-                }
-            })
-            .catch(err => {
-                showToast('Network error', true);
-                btn.disabled = false;
-            });
-    });
-
-    document.querySelectorAll('.dispatch-cell[data-tech]').forEach(cell => {
-        cell.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-            cell.classList.add('drop-target');
-        });
-        cell.addEventListener('dragleave', () => cell.classList.remove('drop-target'));
-        cell.addEventListener('drop', (e) => {
-            e.preventDefault();
-            cell.classList.remove('drop-target');
-            const ticketNumber = e.dataTransfer.getData('text/plain');
-            const targetTech = cell.dataset.tech;
-            if (!ticketNumber || !dragged) return;
-
-            const fromTech = dragged.closest('tr').dataset.tech;
-            if (fromTech === targetTech) return;  // no-op
-
-            // Optimistic UI: move the card to the new cell immediately
-            cell.appendChild(dragged);
-
-            // POST the change
-            const fd = new FormData();
-            fd.append('csrfmiddlewaretoken', csrf);
-            fd.append('ticket_number', ticketNumber);
-            fd.append('assignee', targetTech);
-            fetch('{% url "psa:dispatch_assign" %}', {method: 'POST', body: fd})
-                .then(r => r.json())
-                .then(data => {
-                    if (data.ok) {
-                        showToast(`✓ ${ticketNumber} → ${data.assigned_to || 'unassigned'}`);
-                    } else {
-                        showToast('Reassign failed: ' + (data.error || 'unknown'), true);
-                        // Reload to restore truth
-                        setTimeout(() => location.reload(), 1500);
-                    }
-                })
-                .catch(err => {
-                    showToast('Network error', true);
-                    setTimeout(() => location.reload(), 1500);
-                });
-        });
-    });
-})();
-</script>
+<script src="{% static 'js/dispatch_board.js' %}" nonce="{{ csp_nonce }}" defer></script>
 {% endblock %}
