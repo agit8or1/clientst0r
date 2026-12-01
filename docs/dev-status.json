@@ -200,13 +200,13 @@
   "features": {
     "areas": [
       {
-        "development_pct": 93.7,
+        "development_pct": 94.0,
         "features": 147,
         "implementation": {
-          "complete": 129,
+          "complete": 130,
           "early": 6,
           "not_started": 1,
-          "partial": 4,
+          "partial": 3,
           "substantial": 7
         },
         "implemented_untested": 2,
@@ -214,9 +214,9 @@
         "label": "PSA",
         "readiness_pct": 79.6,
         "ready": 117,
-        "tested": 136,
-        "tested_share_of_implemented_pct": 98.4,
-        "testing_pct": 92.5
+        "tested": 137,
+        "tested_share_of_implemented_pct": 98.5,
+        "testing_pct": 93.2
       },
       {
         "development_pct": 100.0,
@@ -380,13 +380,13 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 94.3,
+      "development_pct": 94.4,
       "features": 857,
       "implementation": {
-        "complete": 774,
+        "complete": 775,
         "early": 16,
         "not_started": 21,
-        "partial": 16,
+        "partial": 15,
         "substantial": 30
       },
       "implemented_untested": 17,
@@ -397,9 +397,9 @@
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 805,
+      "tested": 806,
       "tested_share_of_implemented_pct": 97.8,
-      "testing_pct": 93.9,
+      "testing_pct": 94.0,
       "total": 998
     },
     "source": "docs/feature-inventory.json"
@@ -1659,13 +1659,13 @@
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.831",
+      "last_activity_version": "3.17.832",
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.831",
+  "reference_version": "3.17.832",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

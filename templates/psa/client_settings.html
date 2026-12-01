@@ -100,4 +100,33 @@
         </div>
     </form>
 </div>
+
+<div class="card mt-3" id="technician-preferences">
+    <div class="card-header"><h2 class="h6 mb-0">Technician preferences</h2></div>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="section" value="technicians">
+        <div class="card-body">
+            <p class="text-muted small mb-2">Advisory. The dispatch board's suggested technicians rank a preferred
+            technician higher and one to avoid lower, with the reason shown. Nothing is assigned or refused because
+            of it.</p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="preferred_technicians">Preferred</label>
+                    <select class="form-select form-select-sm" id="preferred_technicians" name="preferred" multiple size="6">
+                        {% for u in technician_choices %}<option value="{{ u.pk }}"{% if u.pk in preferred_ids %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="avoided_technicians">Avoid</label>
+                    <select class="form-select form-select-sm" id="avoided_technicians" name="avoid" multiple size="6">
+                        {% for u in technician_choices %}<option value="{{ u.pk }}"{% if u.pk in avoid_ids %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-text">Ctrl or Cmd + click selects more than one. A technician can't be in both lists.</div>
+        </div>
+        <div class="card-footer text-end"><button type="submit" class="btn btn-primary">Save technician preferences</button></div>
+    </form>
+</div>
 {% endblock %}

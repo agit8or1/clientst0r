@@ -70,6 +70,35 @@ class ClientPSASettings(models.Model):
         return f'PSA settings for {self.organization} (enabled={self.enabled})'
 
 
+class CustomerTechnicianPreference(models.Model):
+    """A customer's preferred or avoided technician (roadmap 114.9).
+
+    Advisory only: the dispatch board's suggested technicians rank a
+    preferred technician higher and an avoided one lower, with the reason
+    shown. Nothing is assigned or refused because of it.
+    """
+    KIND_PREFERRED, KIND_AVOID = 'preferred', 'avoid'
+    KIND_CHOICES = [(KIND_PREFERRED, 'Preferred'), (KIND_AVOID, 'Avoid')]
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE,
+                                     related_name='technician_preferences')
+    technician = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                   related_name='customer_preferences')
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    note = models.CharField(max_length=200, blank=True)
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'psa_customer_technician_preferences'
+        constraints = [models.UniqueConstraint(fields=['organization', 'technician'],
+                                               name='psa_cust_tech_pref_unique')]
+
+    def __str__(self):
+        return f'{self.organization}: {self.get_kind_display()} {self.technician}'
+
+
 class FollowUpPolicy(models.Model):
     """Install-wide customer follow-up and confirm-or-close policy (52.24).
 

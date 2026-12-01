@@ -55,8 +55,11 @@ BUDGETS = {
     # Phase 114 (v3.17.830): +3 fixed lookups — priority and status lists for the
     # filters, and the customers' sites for the scheduling dialog. Still
     # independent of technicians and appointments (NewBudgetPagesScaleTests,
-    # psa.tests.test_dispatch_console).
-    'psa:dispatch_board': (38, 43),
+    # psa.tests.test_dispatch_console). 114.9 (v3.17.832): +1 for the
+    # customers' technician preferences, read once for every ticket
+    # (resourcing.views.RankingFacts; one query whatever the number of
+    # customers, psa.tests.test_dispatch_recommendations).
+    'psa:dispatch_board': (39, 44),
     'core:palette_home': (22, 27),
     'core:palette_home#starred': (9, 9),
     'core:search': (38, 42),

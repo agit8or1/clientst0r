@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.832] - 2026-12-01
+
+### Added
+- **Customer technician preferences** (roadmap 114.9). Under Service Desk Settings → *Per-customer Service Desk settings*
+  (with the customer selected) you can now list preferred technicians and technicians to avoid. Changes are recorded in
+  the audit log.
+- **Suggested technicians weigh preferences and SLA.** On the dispatch board, a preferred technician ranks higher,
+  and a technician the customer asked to avoid ranks last (still listed). When a ticket's SLA is overdue or due
+  within 4 hours, technicians working now rank higher and those who aren't, or who already hold 5 or more open
+  tickets, rank lower. The reason is shown first. Suggestions stay advisory: nothing is assigned or refused because
+  of them.
+
+### Upgrade notes
+- One new migration (`psa.0106`) adds the preferences table; nothing existing changes.
+
 ## [3.17.831] - 2026-12-01
 
 ### Added

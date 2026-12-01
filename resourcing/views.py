@@ -882,6 +882,76 @@ def tech_cost_rate_delete(request, pk):
     })
 
 
+SLA_URGENT_WINDOW = timedelta(hours=4)  # the dispatch board's "SLA at risk" window
+
+
+def customer_tech_preferences(org_ids=None, user_ids=None):
+    """{org_id: {'preferred': set(user ids), 'avoid': set(user ids)}} from
+    psa.CustomerTechnicianPreference (114.9), in one query."""
+    from psa.models import CustomerTechnicianPreference
+    qs = CustomerTechnicianPreference.objects.all()
+    if org_ids is not None:
+        qs = qs.filter(organization_id__in=list(org_ids))
+    if user_ids is not None:
+        qs = qs.filter(technician_id__in=list(user_ids))
+    out = {}
+    for oid, uid, kind in qs.values_list('organization_id', 'technician_id', 'kind'):
+        out.setdefault(oid, {'preferred': set(), 'avoid': set()}).setdefault(kind, set()).add(uid)
+    return out
+
+
+def sla_urgency(ticket, now=None):
+    """'' or a short label when the ticket's SLA is overdue or due within
+    SLA_URGENT_WINDOW (paused SLAs and closed tickets are not urgent). The
+    first-response target counts until the first response is recorded."""
+    if ticket is None or getattr(ticket, 'sla_paused_at', None):
+        return ''
+    if getattr(getattr(ticket, 'status', None), 'is_terminal', False):
+        return ''
+    now = now or timezone.now()
+    dues = [ticket.resolution_due_at]
+    if not getattr(ticket, 'first_response_at', None):
+        dues.append(ticket.first_response_due_at)
+    dues = [d for d in dues if d]
+    if not dues:
+        return ''
+    due = min(dues)
+    if due < now:
+        return 'SLA overdue'
+    if due <= now + SLA_URGENT_WINDOW:
+        return 'SLA due within 4 h'
+    return ''
+
+
+def _preference_and_sla(ticket, uid, prefs, urgency, available_now, open_count):
+    """Score and reasons from the customer's technician preference and the
+    ticket's SLA (114.9). Shared by both ranking paths so their scores agree.
+
+      +40 the customer prefers this technician
+      -100 the customer asked for someone else (ranked last, still listed)
+      SLA overdue or due within 4 h: +20 working now / -20 not working now,
+      and -20 more for 5+ open tickets
+    """
+    score, reasons = 0, []
+    pref = prefs.get(ticket.organization_id) or {}
+    if uid in pref.get('preferred', ()):
+        score += 40
+        reasons.append('preferred by the customer')
+    if uid in pref.get('avoid', ()):
+        score -= 100
+        reasons.append('customer asked for someone else')
+    if urgency:
+        if available_now:
+            score += 20
+            reasons.append(f'{urgency}: working now')
+        else:
+            score -= 20
+            reasons.append(f'{urgency}: not working now')
+        if open_count >= 5:
+            score -= 20
+    return score, reasons
+
+
 class RankingFacts:
     """What rank_techs_for_ticket needs about every candidate, read once in a
     fixed number of queries (113.7: the dispatch board ranked every ticket
@@ -914,6 +984,8 @@ class RankingFacts:
         self.on_leave = set(LeaveRequest.objects.filter(
             user_id__in=ids, status='approved', start_date__lte=self.today, end_date__gte=self.today,
         ).values_list('user_id', flat=True))
+        self.now = timezone.now()
+        self.preferences = customer_tech_preferences(user_ids=ids) if ids else {}
         try:
             self.open_counts = {r['assigned_to_id']: r['n'] for r in (
                 Ticket.objects.filter(assigned_to_id__in=ids, status__is_terminal=False)
@@ -934,6 +1006,8 @@ def rank_techs_for_ticket(ticket, facts=None):
       +15 if the tech is currently inside their WorkingHours
       -50 if the tech has an approved LeaveRequest covering today
       -30 if the tech already has 5+ open tickets
+      plus the customer's preference and the ticket's SLA (114.9,
+      _preference_and_sla)
 
     `facts`: a RankingFacts shared by several tickets (the dispatch board);
     the scores are the same as without it.
@@ -956,6 +1030,8 @@ def rank_techs_for_ticket(ticket, facts=None):
     ).lower()
 
     today = date.today()
+    prefs = customer_tech_preferences(org_ids=[ticket.organization_id]) if ticket.organization_id else {}
+    urgency = sla_urgency(ticket)
     rows = []
     for u in pool:
         score = 0
@@ -1001,6 +1077,10 @@ def rank_techs_for_ticket(ticket, facts=None):
             score -= 30
             reasons.append(f"{open_count} open tickets")
 
+        extra, why = _preference_and_sla(ticket, u.pk, prefs, urgency, available_now, open_count)
+        score += extra
+        reasons[:0] = why  # first: the board shows the first three
+
         rows.append({
             'user': u, 'score': score, 'reasons': reasons,
             'available_now': available_now,
@@ -1012,6 +1092,7 @@ def rank_techs_for_ticket(ticket, facts=None):
 
 def _rank_with_facts(ticket, facts):
     text = ((ticket.subject or '') + ' ' + (ticket.description or '')).lower()
+    urgency = sla_urgency(ticket, now=facts.now)
     rows = []
     for u in facts.pool:
         score = 0
@@ -1035,6 +1116,9 @@ def _rank_with_facts(ticket, facts):
         if open_count >= 5:
             score -= 30
             reasons.append(f"{open_count} open tickets")
+        extra, why = _preference_and_sla(ticket, u.pk, facts.preferences, urgency, available_now, open_count)
+        score += extra
+        reasons[:0] = why  # first: the board shows the first three
         rows.append({'user': u, 'score': score, 'reasons': reasons, 'available_now': available_now})
     rows.sort(key=lambda r: r['score'], reverse=True)
     return rows

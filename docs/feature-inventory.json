@@ -2266,19 +2266,25 @@
    "title": "Toolbar, filters and summary strip"
   },
   "114.9": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "resourcing/views.py",
+    "psa/models.py",
     "psa/views.py",
+    "templates/psa/client_settings.html",
     "static/js/dispatch_board.js"
    ],
-   "implementation_note": "partial — v3.17.830 shows the existing skill and availability ranking and the nearest technician in the queue, dialog and quick view; customer preferences and SLA weighting are not yet in the ranking",
+   "implementation_note": "shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); the nearest technician is shown beside the ranking rather than scored",
    "phase": "114",
    "readiness": "not_ready",
-   "readiness_gap": "Ranking does not weigh customer preferences or SLA.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness_gap": "Location is shown as the nearest technician beside the ranking, not combined into the score; the weights are fixed, not configurable.",
+   "reviewed": "2026-12-01 v3.17.832",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_dispatch_recommendations.py::RankingTests",
+    "psa/tests/test_dispatch_recommendations.py::PreferenceSettingsTests"
+   ],
+   "testing": "automated",
    "title": "Dispatch recommendations"
   },
   "12.1": {

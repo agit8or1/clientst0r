@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.3%** | 774 complete, 30 substantial, 16 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.9%** | 805 of 857 features with test evidence; 17 implemented features awaiting tests |
+| **Development completion** | **94.4%** | 775 complete, 30 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.0%** | 806 of 857 features with test evidence; 17 implemented features awaiting tests |
 | **Production readiness** | **81.6%** | 699 of 857 features implemented, tested and without a known gap |
 
 857 current features counted; 138 future and 3 withdrawn features are excluded (998 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 147 | 93.7% | 92.5% | 79.6% |
+| PSA | 147 | 94.0% | 93.2% | 79.6% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -147,7 +147,7 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths | 11 |
+| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates | 11 |
 | 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
@@ -192,7 +192,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
-| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths |
+| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates |
 
 <details markdown="1">
 <summary>13 completed phases</summary>
@@ -3963,9 +3963,9 @@ security steps are counted separately and never removed to save a click.
 <a id="phase-114"></a>
 
 ## Phase 114 — Dispatch console **(L · P1 · dispatch)** [in progress]
-<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths" -->
+<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11  
-**Next:** 114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths
+**Next:** acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates
 
 
 Turns the dispatch board (`/psa/dispatch/`, Phase 11) into a full-width dispatch and scheduling console. Builds on
@@ -4008,7 +4008,7 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   full screen and reset, the less used ones in a popover; a compact strip with unassigned, unscheduled, scheduled
   today, overdue, SLA at risk, available and overbooked technicians and scheduled capacity, which filters the board
   when clicked.
-- **114.9 Dispatch recommendations** *(partial — v3.17.830 shows the existing skill and availability ranking and the nearest technician in the queue, dialog and quick view; customer preferences and SLA weighting are not yet in the ranking)* — advisory technician suggestions from availability, workload,
+- **114.9 Dispatch recommendations** *(shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); the nearest technician is shown beside the ranking rather than scored)* — advisory technician suggestions from availability, workload,
   skills, customer preferences, location, priority and SLA; never assigns or reschedules by itself.
 - **114.10 Concurrency and scale** *(partial — v3.17.830: only the visible range is read, a fixed number of queries whatever the number of appointments (tested), compare-and-set versions refuse stale changes; other dispatchers' changes reload the board body within 30 s rather than patching single cards)* — only the visible range is loaded, a bounded number of queries
   whatever the number of technicians and tickets, incremental updates of what other dispatchers changed, clear

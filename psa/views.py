@@ -1290,6 +1290,42 @@ def client_settings_view(request):
     has_external = client_has_external_psa(org)
     cps = ClientPSASettings.objects.filter(organization=org).first()
 
+    from psa.models import CustomerTechnicianPreference as _Pref
+    from psa.visibility import msp_technicians
+    technician_choices = list(msp_technicians().order_by('username'))
+    if request.method == 'POST' and request.POST.get('section') == 'technicians':
+        # 114.9: preferred / avoided technicians for the dispatch suggestions.
+        allowed = {u.pk for u in technician_choices}
+
+        def _ids(key):
+            return {int(v) for v in request.POST.getlist(key) if str(v).isdigit() and int(v) in allowed}
+        preferred, avoid = _ids('preferred'), _ids('avoid')
+        if preferred & avoid:
+            messages.error(request, 'A technician can be preferred or avoided, not both.')
+            return redirect(reverse('psa:client_settings') + '#technician-preferences')
+        current = dict(_Pref.objects.filter(organization=org).values_list('technician_id', 'kind'))
+        wanted = {**{uid: _Pref.KIND_PREFERRED for uid in preferred}, **{uid: _Pref.KIND_AVOID for uid in avoid}}
+        if current != wanted:
+            from django.db import transaction
+            with transaction.atomic():
+                _Pref.objects.filter(organization=org).exclude(technician_id__in=list(wanted)).delete()
+                for uid, kind in wanted.items():
+                    _Pref.objects.update_or_create(organization=org, technician_id=uid,
+                                                   defaults={'kind': kind, 'created_by': request.user})
+            names = {u.pk: u.username for u in technician_choices}
+            fmt = lambda ids: ', '.join(sorted(names.get(i, f'#{i}') for i in ids)) or 'none'  # noqa: E731
+            AuditLog.log(
+                user=request.user, action='update', organization=org,
+                object_type='psa.CustomerTechnicianPreference', object_id=org.pk,
+                object_repr=f'Technician preferences for {org.name}'[:255],
+                description=f'Technician preferences for {org.name}: preferred {fmt(preferred)}; avoid {fmt(avoid)}',
+                ip_address=_client_ip(request), path=request.path,
+                extra_data={'from': {str(k): v for k, v in current.items()},
+                            'to': {str(k): v for k, v in wanted.items()}},
+            )
+        messages.success(request, f'Technician preferences for {org.name} saved.')
+        return redirect(reverse('psa:client_settings') + '#technician-preferences')
+
     if request.method == 'POST':
         row = cps or ClientPSASettings(organization=org)
         before = ({'enabled': row.enabled, 'portal_enabled': row.portal_enabled,
@@ -1321,6 +1357,7 @@ def client_settings_view(request):
         messages.success(request, f'PSA settings for {org.name} saved.')
         return redirect('psa:client_settings')
 
+    saved_prefs = list(_Pref.objects.filter(organization=org).values_list('technician_id', 'kind'))
     return render(request, 'psa/client_settings.html', {
         'cps': cps or ClientPSASettings(organization=org),
         'current_organization': org,
@@ -1328,6 +1365,9 @@ def client_settings_view(request):
         'using_auto_detect': cps is None or cps.enabled,
         'has_external_psa': has_external,
         'external_psa_summary': get_external_psa_summary(org) if has_external else '',
+        'technician_choices': technician_choices,
+        'preferred_ids': {uid for uid, k in saved_prefs if k == _Pref.KIND_PREFERRED},
+        'avoid_ids': {uid for uid, k in saved_prefs if k == _Pref.KIND_AVOID},
     })
 
 

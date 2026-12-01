@@ -297,8 +297,14 @@ fold it away with the arrow. Up to 400 tickets per tab are listed.
   breached or overdue, no due date), group by team, hide technicians without work, weekends and completed
   appointments.
 - **Suggested technicians** (the bulb on a queue card, the dialog and the quick view) ranks technicians by
-  skills, availability and workload; with travel estimates on, the nearest technician by straight-line
-  distance is shown too. Suggestions never assign or reschedule anything.
+  skills, availability and workload, the customer's technician preferences, and the ticket's SLA: when it is
+  overdue or due within 4 hours, technicians working now rank higher and busy or off-shift ones lower. The
+  reasons are listed with each name. With travel estimates on, the nearest technician by straight-line distance
+  is shown too. Suggestions never assign or reschedule anything.
+- **Customer technician preferences.** With the customer selected, open Service Desk Settings →
+  *Per-customer Service Desk settings*; the *Technician preferences* card lists preferred technicians and
+  technicians to avoid. A preferred technician is suggested higher; one to avoid is suggested last, with the
+  reason shown. Only superusers change them, and every change is in the audit log.
 - **Travel estimates.** When technicians share their location (each one opts in under Shifts & Locations →
   Location Sharing), technician rows show how old their position is.
 
