@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.828] - 2026-12-01
+
+### Changed
+- Faster page loads after an update. Each web worker now builds the URL tables when it starts and compiles every
+  template in the background right after, instead of during the first requests it serves. After an update's reload
+  (eight fresh workers) the first page a worker served used to take 1–5 seconds, and every page's first visit on each
+  worker 0.2–1 second more; now the first dashboard takes about 1 second and other pages load at normal speed.
+  Workers still take requests as soon as they start, so the reload is no longer. Each worker uses about 70 MB more
+  memory. `CLIENTST0R_WARM_WORKERS=0` turns it off (roadmap 113.7).
+
 ## [3.17.827] - 2026-12-01
 
 ### Changed

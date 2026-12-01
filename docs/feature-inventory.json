@@ -2024,17 +2024,19 @@
   "113.7": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "config/wsgi.py",
     "core/tests/test_page_budgets.py"
    ],
-   "implementation_note": "Query budgets and optimizations shipped; Ctrl+K and ticket detail targets not met.",
+   "implementation_note": "Query budgets and optimizations shipped; worker warm-up (URL tables, templates) v3.17.828; Ctrl+K and ticket detail targets not met; sidebar/page frame ~100 ms per page.",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Ctrl+K 25 queries vs 10; ticket detail time target unmet.",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-01 v3.17.828",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::PageQueryBudgetTests",
-    "core/tests/test_page_budgets.py::QueriesDoNotGrowWithRowsTests"
+    "core/tests/test_page_budgets.py::QueriesDoNotGrowWithRowsTests",
+    "core/tests/test_worker_warmup.py::WorkerWarmupTests"
    ],
    "testing": "automated",
    "title": "Page performance"
