@@ -277,6 +277,9 @@ fold it away with the arrow. Up to 400 tickets per tab are listed.
   button in the dialog or the quick view.
 - **Without a mouse**: every card can be reached with Tab; Enter opens the **quick view** with the ticket's
   details, suggested technicians and the same actions (Schedule, Change appointment, Return to queue).
+- **Status and priority** can be changed in the quick view. A new priority moves the ticket's SLA deadlines
+  (from when it was opened, with the customer's contract targets). To resolve or close a ticket, open it: the
+  close-out (resolution summary, checklist) is on the ticket page.
 - **Conflicts** — another appointment at that time, approved leave, a holiday, or a time outside the
   technician's shifts or working hours — are listed in the dialog; saving again schedules it anyway, and the
   audit log records that they were accepted. The same appointment twice is refused.

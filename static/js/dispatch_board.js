@@ -646,6 +646,20 @@
         }
         if (tk.nearest) { rows.push(['Nearest', tk.nearest]); }
         var html = '<dl>' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
+        // 114.6: status and priority from the quick view. The server checks the
+        // same permissions and rules as the ticket page; closing stays there.
+        var opts = function (list, sel, none) {
+            return (none ? '<option value="">' + esc(none) + '</option>' : '') + (list || []).map(function (o) {
+                return '<option value="' + o.id + '"' + (o.id === sel ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+            }).join('');
+        };
+        var statusKnown = (data.statuses || []).some(function (o) { return o.id === tk.status_id; });
+        html += '<div class="dispatch-drawer-fields row g-2 mb-2">' +
+            '<div class="col-6"><label class="form-label mb-0" for="dqPriority">Priority</label>' +
+            '<select class="form-select form-select-sm" id="dqPriority" data-drawer-field="priority">' + opts(data.priorities, tk.priority_id, tk.priority_id ? '' : '—') + '</select></div>' +
+            '<div class="col-6"><label class="form-label mb-0" for="dqStatus">Status</label>' +
+            '<select class="form-select form-select-sm" id="dqStatus" data-drawer-field="status">' + opts(data.statuses, tk.status_id, statusKnown ? '' : (tk.status || '—')) + '</select></div>' +
+            '<div class="col-12 form-text mt-0">Changing the priority moves the SLA deadlines. To resolve or close, open the ticket.</div></div>';
         if (tk.description) { html += '<p class="text-muted" style="white-space: pre-wrap">' + esc(tk.description) + '</p>'; }
         if (tk.suggest && tk.suggest.length) {
             html += '<p class="mb-1"><strong>Suggested technicians</strong> <span class="text-muted">(advisory)</span></p><ul>' +
@@ -670,6 +684,32 @@
         if (b2) { b2.addEventListener('click', function () { hideThen(function () { unschedule(a); }); }); }
         var b3 = body2.querySelector('[data-drawer-schedule]');
         if (b3) { b3.addEventListener('click', function () { hideThen(function () { openDialog({ticket: tk.number, tech: tk.assignee || null}); }); }); }
+        Array.prototype.forEach.call(body2.querySelectorAll('[data-drawer-field]'), function (sel) {
+            sel.addEventListener('change', function () {
+                if (!sel.value) { return; }
+                var field = sel.dataset.drawerField;
+                var fd = new FormData();
+                fd.append('csrfmiddlewaretoken', csrf());
+                fd.append('action', field === 'priority' ? 'set_priority' : 'set_status');
+                fd.append(field, sel.value);
+                sel.disabled = true;
+                fetch(data.urls.action.replace('__T__', encodeURIComponent(tk.number)), {method: 'POST', body: fd,
+                    credentials: 'same-origin', headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}})
+                    .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, d: d}; }); })
+                    .then(function (res) {
+                        sel.disabled = false;
+                        if (res.ok && res.d.ok) {
+                            notify(res.d.message || (tk.number + ' updated.'));
+                            if (oc) { oc.hide(); }
+                            reload();
+                        } else {
+                            sel.value = String(field === 'priority' ? tk.priority_id : tk.status_id);
+                            notify((res.d && res.d.message) || 'Not changed.', true);
+                            if (res.d && typeof res.d.url === 'string' && res.d.url.charAt(0) === '/' && res.d.url.charAt(1) !== '/') { window.location.href = res.d.url; }
+                        }
+                    }).catch(function () { sel.disabled = false; notify('Not changed.', true); });
+            });
+        });
         if (oc) { oc.show(); }
     }
 

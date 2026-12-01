@@ -2125,11 +2125,30 @@ def ticket_quick_action(request, ticket_number):
     _staff_or_403(request)  # technician operation; customers use the portal
     from django.core.exceptions import ValidationError
     try:
-        return _ticket_quick_action(request, ticket_number)
+        response = _ticket_quick_action(request, ticket_number)
     except ValidationError as exc:
         for msg in exc.messages:
             messages.error(request, msg)
-        return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket_number}))
+        response = redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket_number}))
+    if 'application/json' in request.headers.get('Accept', ''):
+        # Phase 114.6: the dispatch board's quick view asks for JSON. The
+        # outcome is the message the action left (the same text the ticket
+        # page would show); an error message means nothing was changed.
+        from django.contrib.messages import constants as _mc
+        stored = list(messages.get_messages(request))
+        errors = [str(m) for m in stored if m.level >= _mc.ERROR]
+        if errors:
+            out = {'ok': False, 'message': ' '.join(errors)}
+            if 'closeout=' in response.url:
+                out['url'] = response.url  # the ticket page with the close-out panel open
+            return JsonResponse(out, status=400)
+        text = ' '.join(str(m) for m in stored)
+        if not response.url.startswith(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket_number})):
+            # Refused into another page (the close-out checklist): open it.
+            return JsonResponse({'ok': False, 'message': text or 'Finish this on the ticket page.',
+                                 'url': response.url}, status=400)
+        return JsonResponse({'ok': True, 'message': text})
+    return response
 
 
 def _ticket_quick_action(request, ticket_number):
@@ -2360,6 +2379,33 @@ def _ticket_quick_action(request, ticket_number):
             return _closeout_refused_redirect(request, ticket, target)
         description, extra = result
         audit_extra.update(extra)
+
+    elif action == 'set_priority':
+        # Phase 114.6: from the dispatch board's quick view. The SLA deadlines
+        # follow the new priority (psa.sla.apply_due_dates, from the ticket's
+        # creation and the customer's contract SLA matrix, as on create).
+        target = TicketPriority.objects.filter(
+            pk=request.POST.get('priority') if str(request.POST.get('priority') or '').isdigit() else 0).first()
+        if target is None:
+            messages.error(request, 'Invalid priority.')
+            return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
+        prev = ticket.priority
+        if prev and prev.pk == target.pk:
+            messages.info(request, f'{ticket.ticket_number} is already {target.code}.')
+            return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
+        ticket.priority = target
+        ticket.updated_by = request.user
+        ticket.save(update_fields=['priority', 'updated_by', 'updated_at'])
+        apply_due_dates(ticket)
+        due = ticket.resolution_due_at or ticket.first_response_due_at
+        TicketComment.objects.create(
+            ticket=ticket, author=request.user,
+            body=(f'Priority: {prev.code if prev else "—"} → {target.code}.'
+                  + (f' Due {timezone.localtime(due):%Y-%m-%d %H:%M}.' if due else ' No SLA deadline.')),
+            is_internal=True, is_system=True,
+        )
+        description = f'Priority of {ticket.ticket_number}: {prev.code if prev else "—"} → {target.code}'
+        audit_extra.update({'from': prev.code if prev else None, 'to': target.code})
 
     else:
         messages.error(request, 'Unknown action.')
@@ -5625,6 +5671,7 @@ def dispatch_board(request):
             'number': t.ticket_number, 'subject': t.subject, 'customer': t.organization.name,
             'org': t.organization_id,
             'priority': t.priority.code if t.priority_id else '', 'status': t.status.name if t.status_id else '',
+            'priority_id': t.priority_id or 0, 'status_id': t.status_id or 0,
             'assignee': t.assigned_to_id or 0, 'site': t.site_id or 0,
             'site_name': t.site.name if t.site_id else '',
             'due': due.isoformat() if due else '', 'url': reverse('psa:ticket_detail', args=[t.ticket_number]),
@@ -5646,7 +5693,14 @@ def dispatch_board(request):
         for loc in (Location.objects.filter(Q(organization_id__in=org_ids) | Q(organization__isnull=True))
                     .only('id', 'name', 'organization_id').order_by('name')[:1000]):
             sites.setdefault(loc.organization_id or 0, []).append({'id': loc.pk, 'name': loc.name})
+    # Filter choices, and the quick view's status and priority lists (114.6).
+    # Closing goes through the ticket page's close-out (summary, checklist).
+    from .models import TicketPriority, TicketStatus
+    priorities = list(TicketPriority.objects.order_by('sort_order'))
+    statuses = list(TicketStatus.objects.filter(is_terminal=False).order_by('name'))
     board_json = {
+        'priorities': [{'id': p.pk, 'label': f'{p.code} {p.name}'.strip()} for p in priorities],
+        'statuses': [{'id': st.pk, 'label': st.name} for st in statuses],
         'tickets': tickets_json, 'appointments': appts_json, 'sites': sites,
         'technicians': [{'id': r['tech'].pk, 'name': r['name'], 'is_tech': r['is_tech']} for r in rows],
         'view': rng.view, 'axis': list(axis), 'start': rng.start.isoformat(), 'end': rng.end.isoformat(),
@@ -5658,6 +5712,7 @@ def dispatch_board(request):
             'undo': reverse('psa:dispatch_appointment_undo', args=[0]),
             'assign': reverse('psa:dispatch_assign'), 'changes': reverse('psa:dispatch_changes'),
             'prefs': reverse('psa:dispatch_prefs'),
+            'action': reverse('psa:ticket_quick_action', args=['__T__']),
         },
         'prefs': {'queue_width': prefs['queue_width'], 'queue_open': prefs['queue_open']},
     }
@@ -5690,7 +5745,6 @@ def dispatch_board(request):
 
     today = board['today']
     monday = today - timedelta(days=today.weekday())
-    from .models import TicketPriority, TicketStatus
     filters_active = any(prefs[k] for k in ('tech', 'team', 'client', 'priority', 'status', 'mode', 'sla')) \
         or bool(prefs['q']) or bool(prefs.get('site')) or prefs['hide_idle']
     ctx = {
@@ -5704,8 +5758,8 @@ def dispatch_board(request):
                 'this_week': f'?view=week&date={monday.isoformat()}',
                 'next_week': f'?view=week&date={(monday + timedelta(days=7)).isoformat()}',
                 'prev_week': f'?view=week&date={(monday - timedelta(days=7)).isoformat()}'},
-        'priorities': TicketPriority.objects.order_by('sort_order'),
-        'statuses': TicketStatus.objects.filter(is_terminal=False).order_by('name'),
+        'priorities': priorities,
+        'statuses': statuses,
         'clients': clients,
         'board_json': board_json,
         # Kept from the earlier board (tests, other callers).

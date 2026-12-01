@@ -73,7 +73,7 @@
       "total": 7
     },
     {
-      "active": 1,
+      "active": 0,
       "completed": 12,
       "counts": {
         "awaiting_verification": 0,
@@ -200,14 +200,14 @@
   "features": {
     "areas": [
       {
-        "development_pct": 93.5,
+        "development_pct": 93.7,
         "features": 147,
         "implementation": {
-          "complete": 128,
+          "complete": 129,
           "early": 6,
           "not_started": 1,
           "partial": 4,
-          "substantial": 8
+          "substantial": 7
         },
         "implemented_untested": 2,
         "key": "psa",
@@ -383,11 +383,11 @@
       "development_pct": 94.3,
       "features": 857,
       "implementation": {
-        "complete": 773,
+        "complete": 774,
         "early": 16,
         "not_started": 21,
         "partial": 16,
-        "substantial": 31
+        "substantial": 30
       },
       "implemented_untested": 17,
       "readiness_pct": 81.6,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 8,
-      "inactive": 29,
+      "active": 7,
+      "inactive": 30,
       "not_started": 22
     },
     "completed": 51,
@@ -1201,7 +1201,7 @@
       "workstream": "B"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "documentation"
       ],
@@ -1659,13 +1659,13 @@
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.830",
+      "last_activity_version": "3.17.831",
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.830",
+  "reference_version": "3.17.831",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

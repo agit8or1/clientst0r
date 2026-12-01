@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.831] - 2026-12-01
+
+### Added
+- **Status and priority from the dispatch board's quick view** (roadmap 114.6). Open a card with a click or Enter
+  and change the ticket's status or priority without leaving the board. A new priority moves the SLA deadlines
+  (from when the ticket was opened, with the customer's contract targets) and is noted on the ticket and in the
+  audit log. The same permissions and rules apply as on the ticket page; resolving or closing still happens on the
+  ticket page, where the close-out is.
+
 ## [3.17.830] - 2026-12-01
 
 ### Added

@@ -2210,19 +2210,21 @@
    "title": "Technician rows"
   },
   "114.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "templates/psa/_dispatch_card.html",
-    "static/js/dispatch_board.js"
+    "static/js/dispatch_board.js",
+    "psa/views.py"
    ],
-   "implementation_note": "partial — shipped v3.17.830; the quick view opens the ticket and schedules, but does not yet change status or priority itself",
+   "implementation_note": "shipped v3.17.830; status and priority from the quick view shipped v3.17.831 — priority moves the SLA deadlines, resolving or closing stays on the ticket page's close-out",
    "phase": "114",
    "readiness": "not_ready",
-   "readiness_gap": "Quick view has no status or priority change.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness_gap": "The drawer's browser behaviour (select, refresh, error message) has no automated browser test; only the server side is covered.",
+   "reviewed": "2026-12-01 v3.17.831",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+    "psa/tests/test_dispatch_console.py::ConsolePageTests",
+    "psa/tests/test_dispatch_quickview.py::QuickViewTests"
    ],
    "testing": "automated",
    "title": "Ticket cards"

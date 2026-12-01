@@ -20,7 +20,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.3%** | 773 complete, 31 substantial, 16 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
+| **Development completion** | **94.3%** | 774 complete, 30 substantial, 16 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **93.9%** | 805 of 857 features with test evidence; 17 implemented features awaiting tests |
 | **Production readiness** | **81.6%** | 699 of 857 features implemented, tested and without a known gap |
 
@@ -28,7 +28,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 147 | 93.5% | 92.5% | 79.6% |
+| PSA | 147 | 93.7% | 92.5% | 79.6% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -147,7 +147,7 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths | 11 |
+| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths | 11 |
 | 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
@@ -192,7 +192,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
-| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths |
+| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths |
 
 <details markdown="1">
 <summary>13 completed phases</summary>
@@ -3963,9 +3963,9 @@ security steps are counted separately and never removed to save a click.
 <a id="phase-114"></a>
 
 ## Phase 114 — Dispatch console **(L · P1 · dispatch)** [in progress]
-<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths" -->
+<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11  
-**Next:** 114.9 recommendations with customer preferences and SLA; 114.6 status and priority from the quick view; acceptance pass across themes and widths
+**Next:** 114.9 recommendations with customer preferences and SLA; acceptance pass across themes and widths
 
 
 Turns the dispatch board (`/psa/dispatch/`, Phase 11) into a full-width dispatch and scheduling console. Builds on
@@ -3997,7 +3997,7 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
 - **114.5 Technician rows** *(partial — shipped v3.17.830 except breaks: the app records no breaks, so lunch cannot be shown; holidays and leave block the day)* — name and avatar, availability now, working hours, scheduled and remaining
   hours, ticket count, utilization, team, leave; filter, group by team, collapse, hide; non-working time, breaks,
   leave, holidays, conflicting appointments and overbooked technicians visibly distinct.
-- **114.6 Ticket cards** *(partial — shipped v3.17.830; the quick view opens the ticket and schedules, but does not yet change status or priority itself)* — compact, comfortable and detailed densities with chosen fields (number,
+- **114.6 Ticket cards** *(shipped v3.17.830; status and priority from the quick view shipped v3.17.831 — priority moves the SLA deadlines, resolving or closing stays on the ticket page's close-out)* — compact, comfortable and detailed densities with chosen fields (number,
   subject, customer, priority, status, technician, start and end, duration, SLA deadline, remote or onsite, site);
   details on hover; a quick-view drawer with the common ticket actions; nothing truncated without a way to read it.
 - **114.7 Drag-and-drop dispatching** *(shipped v3.17.830 — resizing on the Day view; in other views the duration is set in the dialog)* — assign, schedule, move between technicians and dates, change the
