@@ -1,14 +1,14 @@
 {
   "areas": [
     {
-      "active": 1,
+      "active": 0,
       "completed": 8,
       "counts": {
-        "awaiting_verification": 0,
+        "awaiting_verification": 1,
         "blocked": 0,
         "completed": 8,
         "deferred": 0,
-        "in_progress": 2,
+        "in_progress": 1,
         "operational": 0,
         "partial": 3,
         "planned": 1
@@ -200,23 +200,23 @@
   "features": {
     "areas": [
       {
-        "development_pct": 93.9,
+        "development_pct": 94.6,
         "features": 148,
         "implementation": {
-          "complete": 133,
+          "complete": 134,
           "early": 6,
-          "not_started": 2,
+          "not_started": 1,
           "partial": 3,
           "substantial": 4
         },
         "implemented_untested": 2,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 83.1,
-        "ready": 123,
-        "tested": 138,
+        "readiness_pct": 83.8,
+        "ready": 124,
+        "tested": 139,
         "tested_share_of_implemented_pct": 98.5,
-        "testing_pct": 93.2
+        "testing_pct": 93.9
       },
       {
         "development_pct": 100.0,
@@ -380,26 +380,26 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 94.4,
+      "development_pct": 94.5,
       "features": 859,
       "implementation": {
-        "complete": 779,
+        "complete": 780,
         "early": 16,
-        "not_started": 22,
+        "not_started": 21,
         "partial": 15,
         "substantial": 27
       },
       "implemented_untested": 17,
-      "readiness_pct": 82.2,
-      "ready": 706,
+      "readiness_pct": 82.3,
+      "ready": 707,
       "scope": {
         "current": 859,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 808,
+      "tested": 809,
       "tested_share_of_implemented_pct": 97.8,
-      "testing_pct": 94.1,
+      "testing_pct": 94.2,
       "total": 1000
     },
     "source": "docs/feature-inventory.json"
@@ -421,17 +421,17 @@
   },
   "overall": {
     "activity": {
-      "active": 6,
+      "active": 5,
       "inactive": 31,
       "not_started": 22
     },
     "completed": 51,
     "counts": {
-      "awaiting_verification": 1,
+      "awaiting_verification": 2,
       "blocked": 0,
       "completed": 51,
       "deferred": 1,
-      "in_progress": 27,
+      "in_progress": 26,
       "operational": 0,
       "partial": 9,
       "planned": 22
@@ -1654,18 +1654,18 @@
       "workstream": "I"
     },
     {
-      "activity": "active",
+      "activity": "closed",
       "areas": [
         "psa"
       ],
-      "category": "in_progress",
-      "last_activity_version": "3.17.836",
+      "category": "awaiting_verification",
+      "last_activity_version": "3.17.837",
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.836",
+  "reference_version": "3.17.837",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

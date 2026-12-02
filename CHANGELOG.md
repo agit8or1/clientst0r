@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.837] - 2026-12-02
+
+### Fixed
+
+- **Dispatch board: working hours in the technician's own time zone** — the board read working hours as clock
+  times in the installation's time zone, while the scheduling checks, shifts and routing read them in the
+  technician's profile time zone. When the two differed, the board and the conflict warnings disagreed by the
+  offset (an afternoon appointment inside the hours on the board could be flagged as outside them). The board now
+  uses the technician's profile time zone too, and a technician whose zone differs from the board's shows it under
+  their name, with a globe icon and a tooltip.
+
+  **After updating:** profiles that were never given a time zone are in UTC (the default for new users unless
+  **Settings → General → Default timezone** is set). Those technicians' hours will now appear shifted on the board,
+  matching what the scheduling checks were already using. Each technician sets the right zone in **Profile → Time
+  zone**; set the default time zone for new users in Settings → General as well (roadmap 114.12).
+
+### Changed
+
+- **Roadmap:** every Dispatch console feature (Phase 114) is now built, so the phase is marked shipped and awaiting
+  verification. Still open: dispatchers using it on live data, the queue limit of 400 tickets per tab, and location
+  counting toward the suggestion score.
+
 ## [3.17.836] - 2026-12-02
 
 ### Added

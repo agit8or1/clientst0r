@@ -5793,7 +5793,7 @@ def dispatch_board(request):
     filters_active = any(prefs[k] for k in ('tech', 'team', 'client', 'priority', 'status', 'mode', 'sla')) \
         or bool(prefs['q']) or bool(prefs.get('site')) or prefs['hide_idle']
     ctx = {
-        'board': board, 'range': rng, 'prefs': prefs, 'views': db.VIEWS, 'queue_tabs': [
+        'board': board, 'range': rng, 'prefs': prefs, 'board_tz': timezone.get_current_timezone_name(), 'views': db.VIEWS, 'queue_tabs': [
             {'key': k, 'label': lbl, 'count': len(queue[k])} for k, lbl in db.QUEUE_TABS],
         'queue_tickets': queue_tickets, 'queue_sorts': db.QUEUE_SORTS, 'card_fields': db.CARD_FIELDS,
         'densities': db.DENSITIES, 'summary': board['summary'], 'groups': board['groups'],

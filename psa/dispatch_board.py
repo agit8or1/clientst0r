@@ -422,8 +422,12 @@ def build(request, prefs, *, can_assign, org=None):
     rows = []
     by_tech_day: Dict[tuple, DayCell] = {}
     visible = set(rng.days)
+    from resourcing.shifts import user_tz
     for u in users:
         hours = book._hours.get(u.pk, []) if book is not None else []
+        # 114.12: working hours are wall-clock times in the technician's own
+        # profile time zone, as every scheduling check reads them.
+        utz = user_tz(u)
         cells = []
         for d in rng.days:
             info = grid.get(u.pk, {}).get(d, {})
@@ -435,8 +439,8 @@ def build(request, prefs, *, can_assign, org=None):
             if shifts:
                 cell.windows = [w for w in (_clip(s.starts_at, s.ends_at, day_lo, day_hi) for s in shifts) if w]
             elif hours:
-                cell.windows = [(datetime.combine(d, h.start_time).replace(tzinfo=tz),
-                                 datetime.combine(d, h.end_time).replace(tzinfo=tz))
+                cell.windows = [(datetime.combine(d, h.start_time).replace(tzinfo=utz),
+                                 datetime.combine(d, h.end_time).replace(tzinfo=utz))
                                 for h in hours if h.weekday == d.weekday() and h.end_time > h.start_time]
             elif not (book is not None and book.has_schedule(u, on=d)):
                 if d.weekday() < 5:
@@ -486,6 +490,8 @@ def build(request, prefs, *, can_assign, org=None):
             'team_ids': [g for g, _ in teams_of.get(u.pk, [])],
             'shift_now': current.label if current else '', 'available_now': available_now,
             'open_tickets': open_counts.get(u.pk, 0),
+            # Shown when the technician's zone differs from the board's now.
+            'tz_name': (str(utz) if now.astimezone(utz).utcoffset() != now.astimezone(tz).utcoffset() else ''),
         })
 
     # Place appointments into technician days (split across midnight).

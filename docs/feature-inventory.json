@@ -2171,16 +2171,21 @@
    }
   },
   "114.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found while testing 114.5, 2026-12-02",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/dispatch_board.py",
+    "templates/psa/_dispatch_board_body.html"
+   ],
+   "implementation_note": "shipped v3.17.837 — board reads working hours in the technician profile zone; zone marker on rows in another zone",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Board and scheduling checks read working hours in different time zones.",
-   "reviewed": "2026-12-02 v3.17.836",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-02 v3.17.837",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_dispatch_timezones.py::BoardTimeZoneTests"
+   ],
+   "testing": "automated",
    "title": "Working hours in the technician's time zone on the board"
   },
   "114.2": {

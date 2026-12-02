@@ -78,6 +78,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
                         </span>
                     </div>
                     {% if not row.is_tech %}<div><span class="badge text-bg-warning" title="This user isn't an MSP technician (User Type Staff) or is deactivated. Schedule or reassign their tickets to a technician.">Not a technician</span></div>{% endif %}
+                    {% if row.tz_name %}<div class="dispatch-tz" title="Working hours are in {{ row.tech.username }}'s time zone ({{ row.tz_name }}, set in their profile); the board shows {{ board_tz }}."><i class="fas fa-globe" aria-hidden="true"></i> {{ row.tz_name }}</div>{% endif %}
                     <div class="dr-stats">
                         {% if row.teams %}<span title="Team">{{ row.teams|join:", " }}</span>{% endif %}
                         <span title="Scheduled of working hours in this range">{{ row.scheduled_h }}/{{ row.capacity_h }} h</span>

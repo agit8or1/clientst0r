@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.4%** | 779 complete, 27 substantial, 15 partial, 16 early, 22 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.1%** | 808 of 859 features with test evidence; 17 implemented features awaiting tests |
-| **Production readiness** | **82.2%** | 706 of 859 features implemented, tested and without a known gap |
+| **Development completion** | **94.5%** | 780 complete, 27 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.2%** | 809 of 859 features with test evidence; 17 implemented features awaiting tests |
+| **Production readiness** | **82.3%** | 707 of 859 features implemented, tested and without a known gap |
 
 859 current features counted; 138 future and 3 withdrawn features are excluded (1000 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 93.9% | 93.2% | 83.1% |
+| PSA | 148 | 94.6% | 93.9% | 83.8% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -51,9 +51,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **111** in total |
 | Phases complete (records) | **45.9%** — 51 of 111 phases ([how this is counted](#maintaining)) |
-| ✅ Complete | 52 (of which 1 marked for verification) |
+| ✅ Complete | 53 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 27 |
+| 🔵 In progress | 26 |
 | 🟡 Partial | 9 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -147,9 +147,8 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.12 working hours in the technician's time zone | 11 |
-| 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
-| 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
+| 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
+| 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
 <!-- /generated:now -->
 
@@ -192,10 +191,9 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
-| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.12 working hours in the technician's time zone |
 
 <details markdown="1">
-<summary>13 completed phases</summary>
+<summary>14 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
@@ -212,6 +210,7 @@ unchanged. Click a feature for its details.
 | 48 | [Task warning windows](#phase-48) | ✅ Complete | v3.17.535 | — |
 | 52 | [Technician workspace](#phase-52) | ✅ Complete | v3.17.812 | — |
 | 60 | [Optional ticket routing](#phase-60) | ✅ Complete | v3.17.664 | — |
+| 114 | [Dispatch console](#phase-114) | ✅ Complete — verify | v3.17.837 | — |
 
 </details>
 
@@ -466,6 +465,7 @@ original descriptions, sub-items and release versions of completed phases are in
 |---|---|
 | 5 — [CRM / sales pipeline](#phase-5) | 5.3 IMAP lead poller was stubbed and deferred to a 5.4 follow-up; confirm whether it now works |
 | 57 — [Technician security levels and abuse prevention](#phase-57) | Confirm remaining items against 64 roles |
+| 114 — [Dispatch console](#phase-114) | dispatchers using it on live data (114.1, 114.3, 114.8); 114.4 queue cap of 400 per tab; 114.9 location in the score and adjustable weights |
 
 <!-- /generated:verify -->
 
@@ -3967,10 +3967,9 @@ security steps are counted separately and never removed to save a click.
 
 <a id="phase-114"></a>
 
-## Phase 114 — Dispatch console **(L · P1 · dispatch)** [in progress]
-<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.12 working hours in the technician's time zone" -->
-**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11  
-**Next:** 114.12 working hours in the technician's time zone
+## Phase 114 — Dispatch console **(L · P1 · dispatch)** [shipped — v3.17.837]
+<!-- phase: ws=A area=psa stage=1 state=verify view=now order=1 deps=11 next="dispatchers using it on live data (114.1, 114.3, 114.8); 114.4 queue cap of 400 per tab; 114.9 location in the score and adjustable weights" -->
+**Status:** ✅ Complete — verify · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11
 
 
 Turns the dispatch board (`/psa/dispatch/`, Phase 11) into a full-width dispatch and scheduling console. Builds on
@@ -4020,8 +4019,10 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   conflict messages.
 - **114.11 Documentation and acceptance** *(shipped v3.17.833 — guide and screenshots v3.17.830; acceptance pass 2026-12-01 with scripts/ux/dispatch_acceptance.py: all 13 themes at 390, 768, 1280 and 1920 px, all six views in light and dark, drag-to-schedule, Undo, quick view and keyboard; the board's own contrast fixed; the themes' button colours are tracked as 113.12)* — dispatch guide, screenshots of the Day, Week and Two Weeks
   views, acceptance checks across views, themes and screen widths.
-- **114.12 Working hours in the technician's time zone on the board** *(planned — found while testing 114.5,
-  2026-12-02)* — the board reads working hours as wall-clock times in the viewer's time zone, while the scheduling
+- **114.12 Working hours in the technician's time zone on the board** *(shipped v3.17.837 — found while testing
+  114.5, 2026-12-02; the board reads working hours in the technician's profile time zone like every scheduling check,
+  and a row whose zone differs from the board's shows that zone with an explanation; the profile zone is set by the
+  technician on their profile page)* — the board reads working hours as wall-clock times in the viewer's time zone, while the scheduling
   checks read them in the technician's profile time zone (UTC unless set). With different zones the board and the
   conflict warnings disagree by the offset; both should use the technician's time zone.
 
