@@ -4,7 +4,8 @@ Drives the real board in headless Chromium against an isolated demo instance
 (never a deployment): every theme at 390, 768, 1280 and 1920 px in Week view,
 every view in light and dark at phone and desktop width, and the main flows
 (drag a queue ticket onto a technician's day, confirm, Undo; Enter opens the
-quick view; priority change and back; Alt+Right moves the range). Reports
+quick view; priority change and back; Alt+Right moves the range; another
+dispatcher's change patches only the affected rows). Reports
 horizontal overflow, controls pushed off screen, page and console errors and
 WCAG 2.2 AA contrast of every text node on the board, and saves a screenshot
 of each combination.
@@ -13,6 +14,8 @@ of each combination.
     export DJANGO_SETTINGS_MODULE=demo_settings PYTHONPATH=scripts/demo:.:<playwright site-packages>
     python manage.py runserver 127.0.0.1:8097 --insecure &   # the same DEMO_DIR
     python scripts/ux/dispatch_acceptance.py <output dir>
+
+DISPATCH_ACCEPT_QUICK=1 runs the interactions only.
 
 Writes <output dir>/report.json and the screenshots, and prints a summary.
 Refuses to run unless the database is the demo SQLite file under DEMO_DIR. The
@@ -34,6 +37,8 @@ from django.contrib.sessions.backends.db import SessionStore  # noqa: E402
 assert str(settings.DATABASES['default']['NAME']).startswith(os.environ['DEMO_DIR'])
 
 from playwright.sync_api import sync_playwright  # noqa: E402
+
+QUICK = os.environ.get('DISPATCH_ACCEPT_QUICK') == '1'  # interactions only
 
 from core.models import Organization  # noqa: E402
 from psa.models import Ticket, TicketAppointment  # noqa: E402
@@ -127,7 +132,7 @@ with sync_playwright() as p:
         return ctx, pg, errors
 
     # 1. Every theme at every width (Week view).
-    for theme in THEMES:
+    for theme in ([] if QUICK else THEMES):
         set_theme(theme)
         for w in WIDTHS:
             ctx, pg, errors = page_at(w)
@@ -139,7 +144,7 @@ with sync_playwright() as p:
             ctx.close()
 
     # 2. Every view, light and dark, desktop and phone.
-    for theme in ('default', 'professional'):
+    for theme in ([] if QUICK else ('default', 'professional')):
         set_theme(theme)
         for w in (390, 1440):
             for v in VIEWS:
@@ -223,6 +228,45 @@ with sync_playwright() as p:
     except Exception as exc:  # noqa: BLE001
         it['alt_right_moves'] = f'no navigation: {exc}'[:200]
     it['url_after_alt_right'] = pg.url
+
+    # Another dispatcher's change (114.10), in each layout: the board patches
+    # only the parts that changed (technician rows, month days, agenda days),
+    # keeps the queue search and marks the changed card.
+    from datetime import timedelta  # noqa: E402
+    from django.utils import timezone  # noqa: E402
+    appt = (TicketAppointment.objects.filter(status='scheduled', technician__isnull=False, organization=org)
+            .order_by('start').last())
+    day = timezone.localtime(appt.start).date().isoformat()
+    parts = {'week': 'tr[data-tech-row]', 'day': 'tr[data-tech-row]',
+             'month': 'td[data-month-cell]', 'agenda': 'section.da-day'}
+    it['others_change'] = {}
+    for view, sel in parts.items():
+        res = it['others_change'][view] = {}
+        pg.goto(f'{BASE}/psa/dispatch/?view={view}&date={day}', wait_until='networkidle')
+        total = pg.locator(sel).count()
+        pg.evaluate("s => document.querySelectorAll(s).forEach(function (r) { r.__kept = 1; })", sel)
+        before_cards = pg.evaluate("Object.fromEntries(Array.from(document.querySelectorAll('[data-appt], .dispatch-ticket[data-ticket]')).map(function (c) { return [(c.dataset.appt ? 'a' + c.dataset.appt : 't' + c.dataset.ticket), c.outerHTML]; }))")
+        pg.locator('[data-queue-search]').fill('zzz-search-kept')
+        old_end, old_version = appt.end, appt.version
+        TicketAppointment.objects.filter(pk=appt.pk).update(end=old_end + timedelta(minutes=30),
+                                                             version=old_version + 1, updated_at=timezone.now())
+        try:
+            pg.wait_for_timeout(1100)  # the change stamp has second resolution on some databases
+            pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            pg.wait_for_selector(f'[data-appt="{appt.pk}"].is-updated', timeout=8000)
+            kept = pg.evaluate("s => Array.from(document.querySelectorAll(s)).filter(function (r) { return r.__kept; }).length", sel)
+            marked = pg.evaluate("Array.from(document.querySelectorAll('.is-updated')).map(function (c) { return [(c.dataset.appt ? 'a' + c.dataset.appt : 't' + c.dataset.ticket), c.outerHTML]; })")
+            res.update(marked=True, kept=f'{kept} of {total}', patched=0 < kept < total,
+                       search_kept=pg.locator('[data-queue-search]').input_value() == 'zzz-search-kept',
+                       toast=pg.locator('#dispatch-toast').inner_text()[:200], cards=[k for k, _ in marked])
+            json.dump({'before': {k: before_cards.get(k) for k, _ in marked}, 'after': dict(marked)},
+                      open(f'{OUT}/others-change-{view}.json', 'w'), indent=1)
+            pg.screenshot(path=f'{OUT}/act-others-change-{view}.png')
+        except Exception as exc:  # noqa: BLE001
+            res['marked'] = f'not marked: {exc}'[:200]
+        finally:
+            TicketAppointment.objects.filter(pk=appt.pk).update(end=old_end, version=old_version,
+                                                                 updated_at=timezone.now())
     it['errors'] = errors
     ctx.close()
     browser.close()

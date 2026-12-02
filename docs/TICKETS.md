@@ -232,8 +232,11 @@ that technician; changing a due date never moves an appointment.
 - **Previous**, **Today** and **Next** step by the view (Alt+← and Alt+→ do the same). **Go to** jumps to the
   previous, this or next week, to a date, or shows a custom range of up to 62 days. Click a day's heading to
   open it in Day view.
-- **Refresh** (or R) reloads the board. It also reloads by itself, within about 30 seconds, when another
-  dispatcher changes an appointment or a ticket in view, but not while you have a dialog open.
+- **Refresh** (or R) reloads the board. It also refreshes by itself, within about 30 seconds, when another
+  dispatcher changes an appointment or a ticket in view, but not while you have a dialog open. Only the
+  technician rows, days and queue entries that changed are redrawn: your scroll position, the queue search and
+  the card you are on stay as they are. The changed cards are outlined for a few seconds, and a message names
+  the ticket (or says how many changed).
 - **Full screen** (or F) folds the navigation away.
 - The board remembers your view, filters, density, card fields and queue width for your account. **Reset all**
   under Filters goes back to the defaults.

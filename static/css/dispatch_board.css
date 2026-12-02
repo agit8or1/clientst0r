@@ -262,3 +262,12 @@ body.dispatch-fullscreen .dispatch-console { --dispatch-top: 1rem; }
 }
 @media print { .dispatch-queue, .dispatch-toolbar .dt-group, .dispatch-queue-resizer { display: none; } .dispatch-layout { display: block; } }
 @media (prefers-reduced-motion: reduce) { .dispatch-toast, .dispatch-cell { transition: none; } }
+
+/* 114.10 — a card another dispatcher changed is outlined for a few seconds
+   after the board refreshes (no movement with reduced motion: it simply
+   stays outlined until the next refresh). */
+@keyframes dispatch-updated { 0%, 70% { box-shadow: 0 0 0 2px var(--cs-color-accent-solid); } 100% { box-shadow: 0 0 0 2px transparent; } }
+.dispatch-card.is-updated, .dispatch-ticket.is-updated { animation: dispatch-updated 4s ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+    .dispatch-card.is-updated, .dispatch-ticket.is-updated { animation: none; box-shadow: 0 0 0 2px var(--cs-color-accent-solid); }
+}

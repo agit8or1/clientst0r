@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.835] - 2026-12-02
+
+### Changed
+
+- **Dispatch board: other dispatchers' changes redraw only what changed** — when the board refreshes (by itself
+  within about 30 seconds of someone else's change, or with Refresh), it now redraws only the technician rows, month
+  or agenda days and queue entries that changed instead of the whole board. Your scroll position, the queue search
+  and tab, and the card you are on stay as they are. Changed cards are outlined for a few seconds (shown without
+  animation when reduced motion is set), and a message names the ticket, or says how many changed. When the layout
+  itself changes, for example a technician is added, the whole board is redrawn as before (roadmap 114.10).
+
+### Fixed
+
+- **Dispatch board:** a refresh no longer clears the queue search or jumps back to the saved queue tab.
+
 ## [3.17.834] - 2026-12-02
 
 ### Fixed

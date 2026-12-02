@@ -8,8 +8,9 @@
  * dialog, so nothing needs a mouse. Changes go to the psa.dispatch endpoints,
  * which check permissions, conflicts and concurrent changes on the server;
  * the result offers Undo. The board polls for changes by other dispatchers
- * and reloads its body only (never while a dialog is open or a drag is on).
- * All event handlers are delegated, so a reloaded body needs no rebinding.
+ * and patches only the rows, days and queue parts that changed (never while a
+ * dialog is open or a drag is on). All event handlers are delegated, so
+ * replaced parts need no rebinding.
  */
 (function () {
     'use strict';
@@ -91,24 +92,117 @@
             return {ok: false, status: 0, data: {message: 'No connection to the server.'}};
         }).finally(function () { busy = false; });
     }
-    function reload() {
+    // ------------------------------------------------- refreshing (114.10)
+    // A refresh re-reads the board body for the visible range, then replaces
+    // only the parts whose server HTML changed: a technician's row, a month
+    // day, an agenda day, the summary chips, the queue's head, tabs and list,
+    // and the board data. Everything else stays in place, so scroll position,
+    // focus, the queue search and hidden or collapsed rows are untouched, and
+    // the cards that changed are marked for a moment. When the layout itself
+    // differs (another view, technicians added or reordered) the whole body
+    // is replaced as before.
+    var REGIONS = ['.dispatch-summary', 'tr[data-tech-row]', 'td[data-month-cell]', 'section.da-day',
+                   '.dq-head', '.dq-tabs', '.dq-list', '#dispatch-data', '.dispatch-hidden-note'];
+    var serverCopy = body.cloneNode(true);  // the body as the server sent it, before local state
+
+    function regionsOf(rootEl) {
+        var out = {};
+        REGIONS.forEach(function (sel) {
+            rootEl.querySelectorAll(sel).forEach(function (el, i) {
+                out[sel + '|' + (el.dataset.techRow || el.dataset.day || i)] = el;
+            });
+        });
+        return out;
+    }
+    // Compared as the server sent them: whitespace collapsed (the page and the
+    // partial indent differently), the CSRF token (new on every render) and
+    // form_guard.js's _org_context field left out, and responsive_tables.js's
+    // wrapper removed.
+    function norm(html) {
+        return html.replace(/<input[^>]*name="_org_context"[^>]*>/g, '')
+            .replace(/(name="csrfmiddlewaretoken" value=")[^"]*"/g, '$1"')
+            .replace(/\s+/g, ' ').trim();
+    }
+    function skeleton(rootEl) {
+        var c = rootEl.cloneNode(true);
+        c.querySelectorAll('.table-autowrap').forEach(function (w) {
+            while (w.firstChild) { w.parentNode.insertBefore(w.firstChild, w); }
+            w.remove();
+        });
+        var regs = regionsOf(c);
+        Object.keys(regs).forEach(function (k) {
+            var slot = document.createElement('i');
+            slot.setAttribute('data-slot', k);
+            regs[k].replaceWith(slot);
+        });
+        return norm(c.innerHTML);
+    }
+    function cardsOf(el) {
+        var out = {};
+        el.querySelectorAll('[data-appt]').forEach(function (c) { out['a' + c.dataset.appt] = norm(c.outerHTML); });
+        el.querySelectorAll('.dispatch-ticket[data-ticket]').forEach(function (c) { out['t' + c.dataset.ticket] = norm(c.outerHTML); });
+        return out;
+    }
+    function cardKey(c) { return c.dataset.appt ? 'a' + c.dataset.appt : 't' + c.dataset.ticket; }
+
+    function patch(fresh) {
+        // Returns the ticket numbers whose cards changed, or null after a full
+        // replace (a ticket's appointment and queue card count once).
+        if (skeleton(fresh) !== skeleton(serverCopy)) { return null; }
+        var before = regionsOf(serverCopy);
+        var after = regionsOf(fresh);
+        var live = regionsOf(body);
+        var oldCards = cardsOf(serverCopy);
+        var changed = [];
+        Object.keys(after).forEach(function (k) {
+            if (!before[k] || !live[k] || norm(before[k].outerHTML) === norm(after[k].outerHTML)) { return; }
+            var el = after[k].cloneNode(true);
+            el.querySelectorAll('[data-appt], .dispatch-ticket[data-ticket]').forEach(function (c) {
+                if (oldCards[cardKey(c)] !== norm(c.outerHTML)) {
+                    c.classList.add('is-updated');
+                    if (changed.indexOf(c.dataset.ticket) === -1) { changed.push(c.dataset.ticket); }
+                }
+            });
+            live[k].replaceWith(el);
+        });
+        return changed;
+    }
+
+    function reload(fromOthers) {
         var url = window.location.pathname + window.location.search + (window.location.search ? '&' : '?') + 'partial=1';
         return fetch(url, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
             .then(function (r) { if (!r.ok) { throw new Error(); } return r.text(); })
             .then(function (html) {
                 var focusKey = document.activeElement && document.activeElement.dataset
                     ? (document.activeElement.dataset.appt || document.activeElement.dataset.ticket) : null;
-                var scroller = body.querySelector('.dispatch-scroll');
-                var top = scroller ? scroller.scrollTop : 0;
-                var left = scroller ? scroller.scrollLeft : 0;
-                body.innerHTML = html;
+                var focusLost = function () { return !body.contains(document.activeElement); };
+                var activeTab = (body.querySelector('.dq-list') || {dataset: {}}).dataset.activeTab;
+                var fresh = document.createElement('div');
+                fresh.innerHTML = html;
+                var changed = patch(fresh);
+                if (changed === null) {
+                    var scroller = body.querySelector('.dispatch-scroll');
+                    var top = scroller ? scroller.scrollTop : 0;
+                    var left = scroller ? scroller.scrollLeft : 0;
+                    var search = (body.querySelector('[data-queue-search]') || {}).value || '';
+                    body.innerHTML = html;
+                    var s2 = body.querySelector('.dispatch-scroll');
+                    if (s2) { s2.scrollTop = top; s2.scrollLeft = left; }
+                    var q = body.querySelector('[data-queue-search]');
+                    if (q) { q.value = search; }
+                }
+                serverCopy = fresh;
                 readData();
+                var list = body.querySelector('.dq-list');
+                if (list && activeTab) { list.dataset.activeTab = activeTab; }
                 applyLocalState();
-                var s2 = body.querySelector('.dispatch-scroll');
-                if (s2) { s2.scrollTop = top; s2.scrollLeft = left; }
-                if (focusKey) {
+                if (focusKey && focusLost()) {
                     var el = body.querySelector('[data-appt="' + focusKey + '"], [data-ticket="' + focusKey + '"]');
                     if (el) { el.focus({preventScroll: true}); }
+                }
+                if (fromOthers === true && changed && changed.length && !lastUndo) {
+                    notify(changed.length === 1 ? changed[0] + ' was changed by someone else.'
+                        : changed.length + ' tickets were changed by someone else.');
                 }
             })
             .catch(function () { notify('Could not refresh the board.', true); });
@@ -719,7 +813,7 @@
         if (document.hidden || dragging || busy || document.querySelector('.modal.show, .offcanvas.show')) { return; }
         fetch(data.urls.changes + '?since=' + encodeURIComponent(data.stamp || ''), {credentials: 'same-origin'})
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { if (d && d.changed) { reload(); } })
+            .then(function (d) { if (d && d.changed) { reload(true); } })
             .catch(function () {});
     }
     setInterval(poll, 30000);

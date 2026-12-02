@@ -2123,24 +2123,30 @@
    "title": "Technician appointments"
   },
   "114.10": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/dispatch_board.py",
     "psa/views.py",
-    "psa/dispatch.py"
+    "psa/dispatch.py",
+    "static/js/dispatch_board.js"
    ],
-   "implementation_note": "partial — v3.17.830: only the visible range is read, a fixed number of queries whatever the number of appointments (tested), compare-and-set versions refuse stale changes; other dispatchers' changes reload the board body within 30 s rather than patching single cards",
+   "implementation_note": "shipped v3.17.835 — visible range only, fixed query count, compare-and-set versions (v3.17.830); refreshes patch only the changed rows/days/queue parts and outline changed cards (v3.17.835)",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Changes by others reload the whole board body, not single cards.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-02 v3.17.835",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_dispatch_console.py::ConsolePageTests",
     "psa/tests/test_dispatch_appointments.py::AppointmentTests"
    ],
    "testing": "automated",
-   "title": "Concurrency and scale"
+   "title": "Concurrency and scale",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-02",
+    "note": "Private copy of the demo instance: an appointment changed in the database while the board was open in Day, Week, Month and Agenda view; each refresh replaced only the changed technician row or day (3 of 4 rows, 34 of 35 month days, 13 of 14 agenda days kept), kept the queue search, outlined only the changed card and named the ticket. Full pass in all 13 themes and six views with no layout, error or contrast problems."
+   }
   },
   "114.11": {
    "implementation": "complete",

@@ -97,6 +97,44 @@ class ConsolePageTests(TestCase):
         r = self._board(view='custom', start=self.today.isoformat(), end=(self.today + timedelta(days=9)).isoformat())
         self.assertEqual(r.context['range'].span, 10)
 
+    # 114.10: the board refreshes by comparing the new body with the last one
+    # part by part (static/js/dispatch_board.js, norm() and REGIONS); output
+    # that changes on every render would make every refresh replace it all.
+    @staticmethod
+    def _norm(html):
+        import re
+        html = re.sub(r'<script id="dispatch-data".*?</script>', '', html, flags=re.S)
+        html = re.sub(r'(name="csrfmiddlewaretoken" value=")[^"]*"', r'\1"', html)
+        return re.sub(r'\s+', ' ', html).strip()
+
+    @staticmethod
+    def _rows(html):
+        import re
+        parts = re.split(r'(?=<tr data-tech-row=")', html.split('</tbody>')[0])
+        return {re.match(r'<tr data-tech-row="(\d+)"', p).group(1): p for p in parts[1:]}
+
+    def test_unchanged_board_renders_identically(self):
+        t = _ticket(self.org, subject='Swap the UPS battery', assigned_to=self.tech)
+        self._appt(t, self.tech, _aware(self.today, 10))
+        _ticket(self.org, subject='Unassigned printer')
+        for view in ('day', 'week', 'month', 'agenda'):
+            a = self._board(view=view, date=self.today.isoformat(), partial='1').content.decode()
+            b = self._board(view=view, date=self.today.isoformat(), partial='1').content.decode()
+            self.assertEqual(self._norm(a), self._norm(b), view)
+
+    def test_a_change_touches_only_that_technicians_row(self):
+        t = _ticket(self.org, subject='Swap the UPS battery', assigned_to=self.tech)
+        a = self._appt(t, self.tech, _aware(self.today, 10))
+        t2 = _ticket(self.org, subject='Patch the firewall', assigned_to=self.tech2)
+        self._appt(t2, self.tech2, _aware(self.today, 13))
+        before = self._rows(self._norm(self._board(view='week', date=self.today.isoformat(), partial='1').content.decode()))
+        a.end += timedelta(minutes=30)
+        a.save()
+        after = self._rows(self._norm(self._board(view='week', date=self.today.isoformat(), partial='1').content.decode()))
+        self.assertEqual(set(before), set(after))
+        self.assertNotEqual(before[str(self.tech.pk)], after[str(self.tech.pk)])
+        self.assertEqual(before[str(self.tech2.pk)], after[str(self.tech2.pk)])
+
     def test_previous_today_next_links_are_rendered(self):
         # 114.11: base.html's {% nav_state as nav %} once overwrote the board's
         # links, so Previous / Today / Next pointed at the page itself.
