@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.4%** | 775 complete, 30 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.0%** | 806 of 857 features with test evidence; 17 implemented features awaiting tests |
-| **Production readiness** | **81.6%** | 699 of 857 features implemented, tested and without a known gap |
+| **Development completion** | **94.3%** | 776 complete, 29 substantial, 15 partial, 16 early, 22 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.1%** | 807 of 858 features with test evidence; 17 implemented features awaiting tests |
+| **Production readiness** | **81.9%** | 703 of 858 features implemented, tested and without a known gap |
 
-857 current features counted; 138 future and 3 withdrawn features are excluded (998 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+858 current features counted; 138 future and 3 withdrawn features are excluded (999 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 147 | 94.0% | 93.2% | 79.6% |
+| PSA | 147 | 94.2% | 93.9% | 82.3% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 183 | 96.7% | 94.5% | 90.7% |
 | Integrations | 84 | 81.8% | 81.0% | 66.7% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
-| Usability | 76 | 97.7% | 89.5% | 73.7% |
+| Usability | 77 | 96.4% | 88.3% | 72.7% |
 
 <!-- /generated:progress -->
 
@@ -147,7 +147,7 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates | 11 |
+| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.5 breaks; 114.10 card-level updates | 11 |
 | 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
@@ -192,7 +192,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
-| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates |
+| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.5 breaks; 114.10 card-level updates |
 
 <details markdown="1">
 <summary>13 completed phases</summary>
@@ -3952,6 +3952,11 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   depends on the contract proposals agreed with the peer.
 - **113.11 Later** *(partial — setup assistant shipped v3.17.786 as Phase 96.2–96.4; interface components page shipped v3.17.787; the rest planned)* — component showcase, role dashboards, customer onboarding and setup wizard, migration
   previews, search ranking and saved searches, bulk-action previews, security-center views, training paths.
+- **113.12 Button contrast in every theme** *(planned — found by the dispatch acceptance pass 2026-12-01)* — secondary
+  outline buttons fall under 4.5:1 in Dark (3.39), Dracula (3.04), Monokai (3.17), Nord, Gruvbox, Solarized, Ocean,
+  Purple and Sunset (4.07–4.49), and the solid primary button's white text in Dracula (2.41), Gruvbox (2.48), Sunset
+  (2.57), Solarized (3.68), Monokai (3.79) and Nord (4.03). These are the themes' own button colours, used on every
+  page; each theme's button colours to meet WCAG 2.2 AA, with a test over every theme like the link test.
 
 Acceptance: see [UX_ACCEPTANCE_CRITERIA](ux/UX_ACCEPTANCE_CRITERIA.md). Usability targets are measured, not claimed;
 security steps are counted separately and never removed to save a click.
@@ -3963,9 +3968,9 @@ security steps are counted separately and never removed to save a click.
 <a id="phase-114"></a>
 
 ## Phase 114 — Dispatch console **(L · P1 · dispatch)** [in progress]
-<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates" -->
+<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.5 breaks; 114.10 card-level updates" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11  
-**Next:** acceptance pass across themes and widths; 114.5 breaks; 114.10 card-level updates
+**Next:** 114.5 breaks; 114.10 card-level updates
 
 
 Turns the dispatch board (`/psa/dispatch/`, Phase 11) into a full-width dispatch and scheduling console. Builds on
@@ -3983,10 +3988,10 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   leave and holidays (conflicts need an explicit confirmation), refuses exact duplicates, detects a concurrent change
   by another dispatcher, and writes every change to the audit log. Undo replays the inverse change through the same
   checks.
-- **114.2 Full-width board** *(shipped v3.17.830)* — no maximum-width container, the whole space between the sidebar and the
+- **114.2 Full-width board** *(shipped v3.17.830; on phones and tablets the toolbar wraps in rows instead of one control per line, v3.17.833)* — no maximum-width container, the whole space between the sidebar and the
   window edge, sticky technician names and date headers, calendar and queue scrolling independently, rows of bounded
   height, a full-screen mode that collapses the navigation, all themes, compact typography.
-- **114.3 Calendar views and navigation** *(shipped v3.17.830 — preferences on the user profile)* — Day (hours), Work Week, Week, Two Weeks, Month and Agenda;
+- **114.3 Calendar views and navigation** *(shipped v3.17.830 — preferences on the user profile; v3.17.833 fixes Previous / Today / Next and the Go to week links, which pointed at the page itself, and keeps Alt+←/→ from also going Back / Forward)* — Day (hours), Work Week, Week, Two Weeks, Month and Agenda;
   previous, next, today, this week, next week, previous week, date picker, custom range and refresh, stepping by
   the selected view; the visible range shown and today highlighted; each user's view, filters and display settings
   remembered.
@@ -4013,7 +4018,7 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
 - **114.10 Concurrency and scale** *(partial — v3.17.830: only the visible range is read, a fixed number of queries whatever the number of appointments (tested), compare-and-set versions refuse stale changes; other dispatchers' changes reload the board body within 30 s rather than patching single cards)* — only the visible range is loaded, a bounded number of queries
   whatever the number of technicians and tickets, incremental updates of what other dispatchers changed, clear
   conflict messages.
-- **114.11 Documentation and acceptance** *(partial — v3.17.830: guide section and Day, Week and Two weeks screenshots in docs/TICKETS.md; acceptance across all themes and screen widths not yet recorded)* — dispatch guide, screenshots of the Day, Week and Two Weeks
+- **114.11 Documentation and acceptance** *(shipped v3.17.833 — guide and screenshots v3.17.830; acceptance pass 2026-12-01 with scripts/ux/dispatch_acceptance.py: all 13 themes at 390, 768, 1280 and 1920 px, all six views in light and dark, drag-to-schedule, Undo, quick view and keyboard; the board's own contrast fixed; the themes' button colours are tracked as 113.12)* — dispatch guide, screenshots of the Day, Week and Two Weeks
   views, acceptance checks across views, themes and screen widths.
 
 </details>

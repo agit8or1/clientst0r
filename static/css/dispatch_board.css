@@ -67,6 +67,13 @@ body.dispatch-page footer { display: none; }
 .dispatch-grid thead th a span { color: var(--cs-color-text-muted); font-weight: var(--cs-font-weight-regular); }
 .dispatch-grid thead th.is-today { color: var(--cs-color-accent-text); box-shadow: inset 0 -3px 0 var(--cs-color-accent-solid); }
 .dispatch-grid thead th.is-weekend { background: var(--cs-color-bg-sunken); }
+/* 114.11: muted text on the sunken weekend header and the tinted appointment
+   card fell under 4.5:1 in some themes (Gruvbox, Sunset). */
+/* Links: themes.css colours every non-button link with !important; on these
+   tinted surfaces the link colour fell under 4.5:1, so they use the text colour
+   (the selectors carry the same :not() chain to outrank it). */
+.dispatch-grid thead th.is-weekend a:not(.btn):not(.nav-link):not(.dropdown-item):not(.badge),
+.dispatch-grid thead th.is-weekend a span { color: var(--cs-color-text-primary) !important; }
 .dispatch-tech-col { width: var(--dc-row-label); }
 .dispatch-grid thead .dispatch-tech-col { left: 0; z-index: 4; text-align: left; }
 
@@ -121,6 +128,11 @@ tr.is-collapsed .dr-stats, tr.is-collapsed .dr-util { display: none; }
 .dispatch-card.dragging { opacity: .45; }
 .dispatch-appt { border-left-color: var(--cs-color-status-info-graphic); background: var(--cs-color-status-info-subtle); }
 .dispatch-appt.mode-onsite { border-left-color: var(--cs-color-chart-3); }
+.dispatch-appt .dc-meta, .dispatch-ticket.is-overdue .dc-meta { color: var(--cs-color-text-primary); }
+.dispatch-appt a.dc-num:not(.btn):not(.nav-link):not(.dropdown-item):not(.badge),
+.dispatch-ticket.is-overdue a.dc-num:not(.btn):not(.nav-link):not(.dropdown-item):not(.badge) {
+    color: var(--cs-color-text-primary) !important; text-decoration: underline; text-decoration-thickness: 1px;
+}
 .dispatch-appt.is-done { opacity: .7; border-left-color: var(--cs-color-status-success-graphic); background: var(--cs-color-bg-sunken); }
 .dispatch-appt.is-conflict { border-color: var(--cs-color-status-danger-border); box-shadow: inset 0 0 0 1px var(--cs-color-status-danger-border); }
 .dispatch-card.is-p1 { border-left-color: var(--cs-color-status-danger-graphic); }
@@ -133,6 +145,8 @@ tr.is-collapsed .dr-stats, tr.is-collapsed .dr-util { display: none; }
 .dc-mode, .dc-warn { color: var(--cs-color-text-muted); }
 .dc-warn { color: var(--cs-color-status-danger-text); }
 .dc-due { color: var(--cs-color-text-secondary); }
+.dc-danger { color: var(--cs-color-status-danger-text); }
+.dc-due.is-late { color: var(--cs-color-status-danger-text); font-weight: var(--cs-font-weight-semibold); }
 .dc-subject { color: var(--cs-color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .density-detailed .dc-subject { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .dc-meta { display: flex; flex-wrap: wrap; gap: 0 var(--cs-space-2); color: var(--cs-color-text-muted); overflow: hidden; }
@@ -237,6 +251,14 @@ body.dispatch-fullscreen .dispatch-console { --dispatch-top: 1rem; }
     .dispatch-console { height: auto; }
     .dispatch-scroll { max-height: 70vh; }
     .dispatch-layout.queue-collapsed { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+    /* custom.css makes every .btn full width on small screens; on the board
+       that stacked each toolbar control on its own line (114.11). */
+    .dispatch-console .btn { width: auto; }
+    .dispatch-toolbar .dispatch-title { flex-basis: 100%; }
+    .dispatch-toolbar .dispatch-range { flex-basis: 100%; order: 1; }
+    .dispatch-toolbar .form-select { width: auto; min-width: 0; }
 }
 @media print { .dispatch-queue, .dispatch-toolbar .dt-group, .dispatch-queue-resizer { display: none; } .dispatch-layout { display: block; } }
 @media (prefers-reduced-motion: reduce) { .dispatch-toast, .dispatch-cell { transition: none; } }

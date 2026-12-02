@@ -228,8 +228,9 @@
         }
         if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) { return; }
         if (document.querySelector('.modal.show, .offcanvas.show')) { return; }
-        if (e.altKey && e.key === 'ArrowLeft') { var p = root.querySelector('[data-nav-prev]'); if (p) { window.location = p.href; } }
-        else if (e.altKey && e.key === 'ArrowRight') { var n = root.querySelector('[data-nav-next]'); if (n) { window.location = n.href; } }
+        // Alt+arrows are also the browser's Back / Forward: keep them on the board.
+        if (e.altKey && e.key === 'ArrowLeft') { var p = root.querySelector('[data-nav-prev]'); if (p) { e.preventDefault(); window.location = p.href; } }
+        else if (e.altKey && e.key === 'ArrowRight') { var n = root.querySelector('[data-nav-next]'); if (n) { e.preventDefault(); window.location = n.href; } }
         else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R')) { reload(); }
         else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'f' || e.key === 'F')) { toggleFullscreen(root.querySelector('[data-fullscreen]')); }
     });

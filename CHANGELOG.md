@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.833] - 2026-12-01
+
+### Fixed
+- **Dispatch board navigation.** Previous, Today and Next, and the Go to week links, pointed at the page that was
+  already open, so the board could not be moved to another week or day with them (since v3.17.830). The page frame
+  used the same name for its own navigation and replaced the board's links. Alt+← and Alt+→ also move the board
+  again, and no longer go Back or Forward in the browser as well.
+- **Dispatch board on phones and tablets.** Each toolbar control took a whole line (the app makes every button full
+  width on small screens), so the board started far down the page. The toolbar now wraps in rows.
+- **Dispatch board contrast.** Weekend day headings, ticket numbers and customer names on appointment and overdue
+  cards, overdue due dates and the red warnings on technician rows were under the 4.5:1 contrast minimum in some
+  themes; they now use the theme's text and danger-text colours.
+
+### Changed
+- Acceptance pass for the dispatch console (roadmap 114.11), with a repeatable script
+  (`scripts/ux/dispatch_acceptance.py`): every theme at phone, tablet, laptop and wide-screen widths, every view, and
+  scheduling by drag and drop, Undo, the quick view and keyboard shortcuts. The themes' own button colours fall under
+  the contrast minimum in nine themes on every page; that is recorded on the roadmap as 113.12.
+
 ## [3.17.832] - 2026-12-01
 
 ### Added

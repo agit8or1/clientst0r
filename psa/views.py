@@ -5794,7 +5794,8 @@ def dispatch_board(request):
         'densities': db.DENSITIES, 'summary': board['summary'], 'groups': board['groups'],
         'teams': board['teams'], 'overlapping': board['overlapping'], 'axis_hours': list(range(axis[0], axis[1])),
         'month_weeks': month_weeks, 'agenda': agenda, 'filters_active': filters_active,
-        'nav': {'prev': nav_url(rng.prev), 'next': nav_url(rng.next), 'today': nav_url(today),
+        # Not 'nav': base.html's {% nav_state as nav %} overwrites that name.
+        'dnav': {'prev': nav_url(rng.prev), 'next': nav_url(rng.next), 'today': nav_url(today),
                 'this_week': f'?view=week&date={monday.isoformat()}',
                 'next_week': f'?view=week&date={(monday + timedelta(days=7)).isoformat()}',
                 'prev_week': f'?view=week&date={(monday - timedelta(days=7)).isoformat()}'},

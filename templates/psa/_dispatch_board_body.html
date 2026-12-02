@@ -81,7 +81,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
                     <div class="dr-stats">
                         {% if row.teams %}<span title="Team">{{ row.teams|join:", " }}</span>{% endif %}
                         <span title="Scheduled of working hours in this range">{{ row.scheduled_h }}/{{ row.capacity_h }} h</span>
-                        <span title="Remaining working hours"{% if row.remaining < 0 %} class="text-danger"{% endif %}>{{ row.remaining_h }} h left</span>
+                        <span title="Remaining working hours"{% if row.remaining < 0 %} class="dc-danger"{% endif %}>{{ row.remaining_h }} h left</span>
                         <span title="Open tickets assigned">{{ row.open_tickets }} tickets</span>
                     </div>
                     <div class="dr-util" title="Utilization {{ row.utilization }}%"><span style="width: {% if row.utilization > 100 %}100{% else %}{{ row.utilization }}{% endif %}%" class="{% if row.utilization > 100 %}is-over{% elif row.utilization >= 85 %}is-high{% endif %}"></span></div>
@@ -101,7 +101,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
                     </div>
                     {% if c.shifts or c.conflict or c.due %}<div class="dt-notes">
                         {% for s in c.shifts %}<span class="dispatch-shift"><i class="fas fa-user-clock" aria-hidden="true"></i> {{ s }}</span>{% endfor %}
-                        {% if c.conflict %}<span class="dispatch-shift-conflict text-danger"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.conflict }}</span>{% endif %}
+                        {% if c.conflict %}<span class="dispatch-shift-conflict dc-danger"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.conflict }}</span>{% endif %}
                         {% for t in c.due %}<span class="dispatch-due" draggable="{% if can_assign %}true{% else %}false{% endif %}" tabindex="0" role="button" data-ticket="{{ t.ticket_number }}" title="{{ t.subject }} — due date (deadline), no appointment yet"><i class="fas fa-flag" aria-hidden="true"></i> {{ t.ticket_number }} due {{ t.resolution_due_at|default:t.first_response_due_at|date:'H:i' }}</span>{% endfor %}
                     </div>{% endif %}
                 </td>
@@ -111,7 +111,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
                 <td class="dispatch-cell{% if not row.is_tech %} dispatch-cell-locked{% endif %}{% if c.nonworking %} is-off{% endif %}{% if c.overbooked %} is-over{% endif %}{% if c.day == board.today %} is-today{% endif %}"{% if row.is_tech %} data-tech="{{ row.tech.id }}" data-day="{{ c.day|date:'Y-m-d' }}"{% endif %}>
                     {% if c.holiday %}<div class="dc-flag"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> {{ c.holiday }}</div>{% elif c.leave %}<div class="dc-flag"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.leave }}</div>{% endif %}
                     {% if prefs.density != 'compact' %}{% for s in c.shifts %}<div class="dispatch-shift"><i class="fas fa-user-clock" aria-hidden="true"></i> {{ s }}</div>{% endfor %}{% endif %}
-                    {% if c.conflict %}<div class="dispatch-shift-conflict text-danger"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.conflict }}</div>{% endif %}
+                    {% if c.conflict %}<div class="dispatch-shift-conflict dc-danger"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> {{ c.conflict }}</div>{% endif %}
                     {% for a in c.appointments %}{% include "psa/_dispatch_card.html" with a=a t=a.ticket %}{% endfor %}
                     {% for t in c.due %}<div class="dispatch-due" draggable="{% if can_assign %}true{% else %}false{% endif %}" tabindex="0" role="button" data-ticket="{{ t.ticket_number }}" title="{{ t.subject }} — due date (deadline), no appointment yet"><i class="fas fa-flag" aria-hidden="true"></i> {{ t.ticket_number }} <span>due {{ t.resolution_due_at|default:t.first_response_due_at|date:'H:i' }}</span>{% if prefs.density != 'compact' %}<div class="dc-subject">{{ t.subject }}</div>{% endif %}</div>{% endfor %}
                     {% if row.is_tech and c.capacity %}<div class="dc-load" title="{{ c.scheduled_h }} of {{ c.capacity_h }} h scheduled"><span style="width: {{ c.load_pct }}%"{% if c.overbooked %} class="is-over"{% endif %}></span></div>{% endif %}

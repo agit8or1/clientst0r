@@ -42,7 +42,7 @@ title and in the quick-view drawer.{% endcomment %}
     <div class="dc-line">
         {% if 'priority' in f and t.priority_id %}<span class="badge dc-pri">{{ t.priority.code }}</span>{% endif %}
         {% if 'number' in f %}<a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="dc-num" draggable="false">{{ t.ticket_number }}</a>{% endif %}
-        {% if due %}<span class="dc-due{% if due < board.now %} text-danger{% endif %}" title="Due date (deadline)"><i class="fas fa-flag" aria-hidden="true"></i> {{ due|date:'M j H:i' }}</span>{% endif %}
+        {% if due %}<span class="dc-due{% if due < board.now %} is-late{% endif %}" title="Due date (deadline)"><i class="fas fa-flag" aria-hidden="true"></i> {{ due|date:'M j H:i' }}</span>{% endif %}
         {% if can_assign and skill_rankings %}{% include "psa/_dispatch_suggest_btn.html" with t=t ranking=skill_rankings|get_item:t.pk %}{% endif %}
     </div>
     {% if 'subject' in f or prefs.density != 'compact' %}<div class="dc-subject">{{ t.subject }}</div>{% endif %}

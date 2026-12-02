@@ -97,6 +97,22 @@ class ConsolePageTests(TestCase):
         r = self._board(view='custom', start=self.today.isoformat(), end=(self.today + timedelta(days=9)).isoformat())
         self.assertEqual(r.context['range'].span, 10)
 
+    def test_previous_today_next_links_are_rendered(self):
+        # 114.11: base.html's {% nav_state as nav %} once overwrote the board's
+        # links, so Previous / Today / Next pointed at the page itself.
+        import re
+        day = date(2030, 1, 9)  # a Wednesday
+        r = self._board(view='week', date=day.isoformat())
+        html = r.content.decode()
+
+        def href(attr):
+            m = re.search(r'<a [^>]*href="([^"]*)"[^>]*' + attr, html)
+            self.assertIsNotNone(m, attr)
+            return m.group(1).replace('&amp;', '&')
+        self.assertIn('date=2030-01-02', href('data-nav-prev'))
+        self.assertIn('date=2030-01-16', href('data-nav-next'))
+        self.assertIn(f'date={self.today.isoformat()}', href('data-nav-today'))
+
     def test_view_and_display_settings_are_remembered(self):
         self._board(view='twoweeks', density='compact', weekends='0')
         self.admin.profile.refresh_from_db()

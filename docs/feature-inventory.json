@@ -1929,6 +1929,19 @@
    "testing": "automated",
    "title": "Later"
   },
+  "113.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found by the dispatch acceptance pass 2026-12-01",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Secondary outline and primary buttons fall under 4.5:1 in nine themes.",
+   "reviewed": "2026-12-01 v3.17.833",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Button contrast in every theme"
+  },
   "113.2": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -2121,20 +2134,26 @@
    "title": "Concurrency and scale"
   },
   "114.11": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "docs/TICKETS.md",
-    "scripts/guide_screenshots.json"
+    "scripts/guide_screenshots.json",
+    "scripts/ux/dispatch_acceptance.py"
    ],
-   "implementation_note": "partial — v3.17.830: guide section and Day, Week and Two weeks screenshots in docs/TICKETS.md; acceptance across all themes and screen widths not yet recorded",
+   "implementation_note": "shipped v3.17.833 — guide and screenshots v3.17.830; acceptance pass recorded 2026-12-01",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Acceptance across all themes and screen widths not recorded.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 v3.17.833",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "Documentation and acceptance"
+   "testing": "manual",
+   "title": "Documentation and acceptance",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-01",
+    "note": "Private copy of the demo instance (127.0.0.1:8097), Week view in all 13 themes at 390, 768, 1280 and 1920 px and all six views in Default Blue and Professional Dark at 390 and 1440 px: no horizontal overflow, no control off screen, no page or console errors; every text node on the board at WCAG 2.2 AA except the themes' own button colours (113.12). Flows: drag-to-schedule, Undo, quick view with Enter, priority change, Alt+Right — all passed."
+   }
   },
   "114.2": {
    "implementation": "complete",
@@ -2142,17 +2161,22 @@
     "templates/psa/dispatch_board.html",
     "static/css/dispatch_board.css"
    ],
-   "implementation_note": "shipped v3.17.830",
+   "implementation_note": "shipped v3.17.830; on phones and tablets the toolbar wraps in rows, v3.17.833",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Layout checked in screenshots at 1440 px in light and dark only.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 v3.17.833",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_dispatch_console.py::ConsolePageTests"
    ],
    "testing": "automated",
-   "title": "Full-width board"
+   "title": "Full-width board",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-01",
+    "note": "Private copy of the demo instance (127.0.0.1:8097), Week view in all 13 themes at 390, 768, 1280 and 1920 px and all six views in Default Blue and Professional Dark at 390 and 1440 px: no horizontal overflow, no control off screen, no page or console errors; every text node on the board at WCAG 2.2 AA except the themes' own button colours (113.12). Screenshots reviewed at 390 and 768 px after the toolbar fix."
+   }
   },
   "114.3": {
    "implementation": "complete",
@@ -2160,18 +2184,23 @@
     "psa/dispatch_board.py",
     "psa/views.py"
    ],
-   "implementation_note": "shipped v3.17.830 — preferences on the user profile",
+   "implementation_note": "shipped v3.17.830 — preferences on the user profile; v3.17.833 fixes the Previous / Today / Next and Go to links (base.html's nav variable had replaced them) and Alt+arrows",
    "phase": "114",
    "readiness": "not_ready",
    "readiness_gap": "Not yet used by dispatchers.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "reviewed": "2026-12-01 v3.17.833",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_dispatch_console.py::RangeTests",
     "psa/tests/test_dispatch_console.py::ConsolePageTests"
    ],
    "testing": "automated",
-   "title": "Calendar views and navigation"
+   "title": "Calendar views and navigation",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-01",
+    "note": "Alt+Right moved Week to the next week (?view=week&date=2026-12-08); all six views load without errors in light and dark at 390 and 1440 px."
+   }
   },
   "114.4": {
    "implementation": "complete",
@@ -2218,16 +2247,21 @@
    ],
    "implementation_note": "shipped v3.17.830; status and priority from the quick view shipped v3.17.831 — priority moves the SLA deadlines, resolving or closing stays on the ticket page's close-out",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "The drawer's browser behaviour (select, refresh, error message) has no automated browser test; only the server side is covered.",
-   "reviewed": "2026-12-01 v3.17.831",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 v3.17.833",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_dispatch_console.py::ConsolePageTests",
     "psa/tests/test_dispatch_quickview.py::QuickViewTests"
    ],
    "testing": "automated",
-   "title": "Ticket cards"
+   "title": "Ticket cards",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-01",
+    "note": "Enter on a queue card opened the quick view; choosing P1 changed the ticket's priority (toast \"Priority of PSA-2026-000035: P3 → P1\"), and choosing P3 again restored it."
+   }
   },
   "114.7": {
    "implementation": "complete",
@@ -2237,15 +2271,20 @@
    ],
    "implementation_note": "shipped v3.17.830 — resizing on the Day view; in other views the duration is set in the dialog",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Drag-and-drop and keyboard flows in the browser are not covered by automated tests.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-01 v3.17.833",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_dispatch_appointments.py::AppointmentTests"
    ],
    "testing": "automated",
-   "title": "Drag-and-drop dispatching"
+   "title": "Drag-and-drop dispatching",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-01",
+    "note": "Dragging a queue ticket onto a technician's day opened the dialog; Schedule created the appointment (toast with Undo); Undo cancelled it again. Enter on a card opens the quick view."
+   }
   },
   "114.8": {
    "implementation": "complete",

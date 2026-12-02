@@ -200,23 +200,23 @@
   "features": {
     "areas": [
       {
-        "development_pct": 94.0,
+        "development_pct": 94.2,
         "features": 147,
         "implementation": {
-          "complete": 130,
+          "complete": 131,
           "early": 6,
           "not_started": 1,
           "partial": 3,
-          "substantial": 7
+          "substantial": 6
         },
         "implemented_untested": 2,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 79.6,
-        "ready": 117,
-        "tested": 137,
+        "readiness_pct": 82.3,
+        "ready": 121,
+        "tested": 138,
         "tested_share_of_implemented_pct": 98.5,
-        "testing_pct": 93.2
+        "testing_pct": 93.9
       },
       {
         "development_pct": 100.0,
@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 97.7,
-        "features": 76,
+        "development_pct": 96.4,
+        "features": 77,
         "implementation": {
           "complete": 71,
           "early": 1,
-          "not_started": 0,
+          "not_started": 1,
           "partial": 0,
           "substantial": 4
         },
         "implemented_untested": 8,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 73.7,
+        "readiness_pct": 72.7,
         "ready": 56,
         "tested": 68,
         "tested_share_of_implemented_pct": 88.7,
-        "testing_pct": 89.5
+        "testing_pct": 88.3
       }
     ],
     "method": {
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 94.4,
-      "features": 857,
+      "development_pct": 94.3,
+      "features": 858,
       "implementation": {
-        "complete": 775,
+        "complete": 776,
         "early": 16,
-        "not_started": 21,
+        "not_started": 22,
         "partial": 15,
-        "substantial": 30
+        "substantial": 29
       },
       "implemented_untested": 17,
-      "readiness_pct": 81.6,
-      "ready": 699,
+      "readiness_pct": 81.9,
+      "ready": 703,
       "scope": {
-        "current": 857,
+        "current": 858,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 806,
+      "tested": 807,
       "tested_share_of_implemented_pct": 97.8,
-      "testing_pct": 94.0,
-      "total": 998
+      "testing_pct": 94.1,
+      "total": 999
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1659,13 +1659,13 @@
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.832",
+      "last_activity_version": "3.17.833",
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.832",
+  "reference_version": "3.17.833",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

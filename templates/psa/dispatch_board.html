@@ -9,9 +9,9 @@
 <header class="dispatch-toolbar">
     <h1 class="dispatch-title"><i class="fas fa-table-list" aria-hidden="true"></i> Dispatch</h1>
     <nav class="dt-group" aria-label="Date">
-        <a class="btn btn-sm btn-outline-secondary" href="{{ nav.prev }}" aria-label="Previous" title="Previous (Alt+←)" data-nav-prev><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
-        <a class="btn btn-sm btn-outline-secondary" href="{{ nav.today }}" data-nav-today>Today</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{{ nav.next }}" aria-label="Next" title="Next (Alt+→)" data-nav-next><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ dnav.prev }}" aria-label="Previous" title="Previous (Alt+←)" data-nav-prev><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ dnav.today }}" data-nav-today>Today</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ dnav.next }}" aria-label="Next" title="Next (Alt+→)" data-nav-next><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
         <span class="dispatch-range" aria-live="polite">{{ range.label }}</span>
     </nav>
     <div class="dt-group" role="group" aria-label="View">
@@ -21,9 +21,9 @@
         <div class="dropdown">
             <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><i class="fas fa-calendar-day" aria-hidden="true"></i> Go to</button>
             <div class="dropdown-menu p-2 dispatch-jump">
-                <a class="dropdown-item" href="{{ nav.prev_week }}">Previous week</a>
-                <a class="dropdown-item" href="{{ nav.this_week }}">This week</a>
-                <a class="dropdown-item" href="{{ nav.next_week }}">Next week</a>
+                <a class="dropdown-item" href="{{ dnav.prev_week }}">Previous week</a>
+                <a class="dropdown-item" href="{{ dnav.this_week }}">This week</a>
+                <a class="dropdown-item" href="{{ dnav.next_week }}">Next week</a>
                 <hr class="dropdown-divider">
                 <form method="get" class="mb-2">
                     <input type="hidden" name="view" value="{% if range.view == 'custom' %}week{% else %}{{ range.view }}{% endif %}">
