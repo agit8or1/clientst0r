@@ -5674,6 +5674,11 @@ def dispatch_board(request):
                     pos = db.place_in_axis(w0, w1, c.day, axis)
                     if pos:
                         c.free.append({'left': pos[0], 'width': pos[1]})
+                c.break_blocks = []
+                for (b0, b1), label in zip(c.breaks, c.break_labels):
+                    pos = db.place_in_axis(b0, b1, c.day, axis)
+                    if pos:
+                        c.break_blocks.append({'left': pos[0], 'width': pos[1], 'label': label})
     month_weeks = []
     if rng.view == 'month':
         by_day = {}

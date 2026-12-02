@@ -161,6 +161,12 @@ def conflicts(tech, start, end, *, organization=None, exclude_pk=None) -> List[s
                 problem = _working_hours_problem(tech, local)
             if problem:
                 out.append(f'{tech.username} is {problem} at the {label} time')
+        # 114.5: an appointment that runs through a break (a short gap between
+        # working windows) is flagged even when its start and end are inside.
+        from resourcing.shifts import breaks_during
+        for b0, b1 in breaks_during(tech, start, end):
+            out.append(f"{tech.username} has a break {b0.strftime('%H:%M')}–{b1.strftime('%H:%M')} "
+                       f"on {b0.date().isoformat()}")
     except Exception:  # noqa: BLE001 — resourcing is optional
         pass
     return out

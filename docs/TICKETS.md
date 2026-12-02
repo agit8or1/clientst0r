@@ -254,7 +254,11 @@ that technician; changing a due date never moves an appointment.
 Each row shows availability now (green dot), team, scheduled and remaining hours for the range, open tickets
 assigned and a utilization bar. Hours come from the technician's shifts (**Shifts & Locations → Shift
 Schedule**); without shifts, from their working hours; without either, 08:00–17:00 on weekdays is assumed.
-Approved leave and holidays take the day out. A hatched cell is time off; a red outline is a day booked beyond
+Approved leave and holidays take the day out. A break is a gap of up to three hours between two working
+windows on the same day: enter split working hours (for example 08:00–12:00 and 12:45–17:00) or two shifts, and
+the board shows the break hatched on the Day timeline and as a cup with the times in the other views. It isn't
+counted as available time, and scheduling an appointment across it is listed with the other conflicts. Longer
+gaps are a split day and show as plain time off. A hatched cell is time off; a red outline is a day booked beyond
 the hours available; a red mark on an appointment means it overlaps another. Rows can be collapsed or hidden
 (only in your browser), grouped by team and filtered by technician or team. There is no record of breaks, so
 lunch is not shown.

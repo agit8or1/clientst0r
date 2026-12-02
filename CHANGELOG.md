@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.836] - 2026-12-02
+
+### Added
+
+- **Breaks on the dispatch board** — enter a technician's day as two working windows (for example 08:00–12:00 and
+  12:45–17:00), or give them two shifts, and the gap between them, up to three hours, is a break. The Day view draws
+  it hatched and labelled on the timeline, and the other views show it as a cup with the times. Breaks aren't counted
+  as available hours, and scheduling an appointment that runs through one is listed with the other conflicts in the
+  scheduling dialog. Longer gaps are a split day and show as plain time off. The working-hours card in Resourcing
+  explains how to enter a break (roadmap 114.5).
+
+### Changed
+
+- **Roadmap:** new planned item 114.12. The board reads working hours in the viewer's time zone, while the
+  scheduling checks read them in the technician's profile time zone (UTC unless set), so the two can disagree when
+  the zones differ.
+
 ## [3.17.835] - 2026-12-02
 
 ### Changed

@@ -128,6 +128,51 @@ def _working_hours_problem(user, local):
     return None
 
 
+# Breaks (roadmap 114.5): a gap of up to BREAK_MAX between two working windows
+# on the same day — split working hours (09:00–12:00 and 13:00–17:00) or two
+# shifts. Longer gaps are a split day, shown as plain non-working time.
+BREAK_MAX = timedelta(hours=3)
+
+
+def breaks_between(windows, max_gap=BREAK_MAX):
+    """[(start, end)] gaps between the given working windows (any order, may
+    overlap) that are at most `max_gap` long."""
+    out = []
+    end = None
+    for s, e in sorted(windows):
+        if end is not None and s > end and s - end <= max_gap:
+            out.append((end, s))
+        end = e if end is None else max(end, e)
+    return out
+
+
+def working_windows(user, day: date, *, tz=None):
+    """The technician's working windows starting on `day`: their shifts (not
+    on-call) when they have a schedule that day, else their working hours."""
+    from .models import WorkingHours
+    tz = tz or user_tz(user)
+    if has_schedule(user, on=day):
+        return [(s.starts_at, s.ends_at) for s in shifts_on(user, day, tz=tz) if not s.on_call]
+    return [(datetime.combine(day, h.start_time, tzinfo=tz), datetime.combine(day, h.end_time, tzinfo=tz))
+            for h in WorkingHours.objects.filter(user=user, is_active=True, weekday=day.weekday())
+            if h.end_time > h.start_time]
+
+
+def breaks_during(user, start, end):
+    """Breaks of the technician that [start, end) runs into, as local
+    (start, end) pairs."""
+    tz = user_tz(user)
+    out = []
+    day = start.astimezone(tz).date()
+    last = (end - timedelta(microseconds=1)).astimezone(tz).date()
+    while day <= last:
+        for b0, b1 in breaks_between(working_windows(user, day, tz=tz)):
+            if b0 < end and start < b1:
+                out.append((b0, b1))
+        day += timedelta(days=1)
+    return out
+
+
 def availability_problem(user, when=None, *, tz_fallback='') -> Optional[str]:
     """None when the technician is available at `when`, else why not."""
     from .models import LeaveRequest

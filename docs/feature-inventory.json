@@ -2170,6 +2170,19 @@
     "note": "Private copy of the demo instance (127.0.0.1:8097), Week view in all 13 themes at 390, 768, 1280 and 1920 px and all six views in Default Blue and Professional Dark at 390 and 1440 px: no horizontal overflow, no control off screen, no page or console errors; every text node on the board at WCAG 2.2 AA except the themes' own button colours (113.12). Flows: drag-to-schedule, Undo, quick view with Enter, priority change, Alt+Right — all passed."
    }
   },
+  "114.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found while testing 114.5, 2026-12-02",
+   "phase": "114",
+   "readiness": "not_ready",
+   "readiness_gap": "Board and scheduling checks read working hours in different time zones.",
+   "reviewed": "2026-12-02 v3.17.836",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Working hours in the technician's time zone on the board"
+  },
   "114.2": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -2236,22 +2249,32 @@
    "title": "Ticket queue"
   },
   "114.5": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/dispatch_board.py",
-    "templates/psa/_dispatch_board_body.html"
+    "templates/psa/_dispatch_board_body.html",
+    "resourcing/shifts.py",
+    "psa/dispatch.py"
    ],
-   "implementation_note": "partial — shipped v3.17.830 except breaks: the app records no breaks, so lunch cannot be shown; holidays and leave block the day",
+   "implementation_note": "shipped v3.17.836 — rows v3.17.830; breaks (gaps up to 3 h between working windows) v3.17.836",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Breaks are not recorded anywhere, so lunch is not shown.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-02 v3.17.836",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+    "psa/tests/test_dispatch_console.py::ConsolePageTests",
+    "psa/tests/test_dispatch_breaks.py::BoardBreakTests",
+    "psa/tests/test_dispatch_breaks.py::BreakConflictTests",
+    "psa/tests/test_dispatch_breaks.py::BreaksBetweenTests"
    ],
    "testing": "automated",
-   "title": "Technician rows"
+   "title": "Technician rows",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-02",
+    "note": "Private copy of the demo instance with split working hours (08:00–12:00, 12:45–17:00) for one technician: the break is hatched and labelled on the Day timeline and noted in Week view; full pass in all 13 themes at 390–1920 px and all six views with no overflow, error or contrast problems."
+   }
   },
   "114.6": {
    "implementation": "complete",

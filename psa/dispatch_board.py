@@ -260,6 +260,7 @@ class DayCell:
     day: date
     shifts: list = field(default_factory=list)
     windows: list = field(default_factory=list)   # [(start_dt, end_dt)] available time
+    breaks: list = field(default_factory=list)    # [(start_dt, end_dt)] short gaps between windows (114.5)
     leave: str = ''
     holiday: str = ''
     conflict: str = ''
@@ -269,6 +270,10 @@ class DayCell:
     due: list = field(default_factory=list)        # assigned tickets due this day, not scheduled then
     nonworking: bool = False
     nominal: bool = False                          # capacity assumed (no shifts or working hours)
+
+    @property
+    def break_labels(self):
+        return [f'{timezone.localtime(a):%H:%M}–{timezone.localtime(b):%H:%M}' for a, b in self.breaks]
 
     @property
     def remaining(self):
@@ -447,6 +452,8 @@ def build(request, prefs, *, can_assign, org=None):
                 cell.holiday = info['holiday'].name
                 cell.windows = []
             cell.conflict = info.get('conflict', '')
+            from resourcing.shifts import breaks_between
+            cell.breaks = breaks_between(cell.windows)
             cell.capacity = sum(_minutes(a, b) for a, b in cell.windows)
             if getattr(info.get('leave', [None])[0] if info.get('leave') else None, 'is_half_day', False):
                 cell.capacity //= 2

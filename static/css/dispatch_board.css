@@ -271,3 +271,12 @@ body.dispatch-fullscreen .dispatch-console { --dispatch-top: 1rem; }
 @media (prefers-reduced-motion: reduce) {
     .dispatch-card.is-updated, .dispatch-ticket.is-updated { animation: none; box-shadow: 0 0 0 2px var(--cs-color-accent-solid); }
 }
+
+/* 114.5 — breaks: short gaps between a technician's working windows (split
+   working hours or two shifts). Hatched on the Day timeline, a note elsewhere. */
+.dt-break { position: absolute; top: 0; bottom: 0;
+    background: repeating-linear-gradient(135deg, var(--cs-color-bg-sunken) 0 4px, var(--cs-color-border-subtle) 4px 6px);
+    border-left: 1px dashed var(--cs-color-border-strong); border-right: 1px dashed var(--cs-color-border-strong); }
+.dt-break > span:first-child { position: absolute; left: 3px; bottom: 1px; font-size: var(--cs-font-size-xs); color: var(--cs-color-text-secondary); white-space: nowrap;
+    background: var(--cs-color-bg-sunken); padding: 0 2px; border-radius: var(--cs-radius-sm); }
+.dispatch-break { position: relative; font-size: var(--cs-font-size-xs); color: var(--cs-color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

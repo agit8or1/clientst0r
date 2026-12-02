@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.5%** | 778 complete, 28 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.2%** | 808 of 858 features with test evidence; 17 implemented features awaiting tests |
-| **Production readiness** | **82.2%** | 705 of 858 features implemented, tested and without a known gap |
+| **Development completion** | **94.4%** | 779 complete, 27 substantial, 15 partial, 16 early, 22 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.1%** | 808 of 859 features with test evidence; 17 implemented features awaiting tests |
+| **Production readiness** | **82.2%** | 706 of 859 features implemented, tested and without a known gap |
 
-858 current features counted; 138 future and 3 withdrawn features are excluded (999 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+859 current features counted; 138 future and 3 withdrawn features are excluded (1000 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 147 | 94.4% | 93.9% | 83.0% |
+| PSA | 148 | 93.9% | 93.2% | 83.1% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -147,7 +147,7 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.5 breaks | 11 |
+| 1 | 114 — [Dispatch console](#phase-114) | P1 | 🔵 In progress | 114.12 working hours in the technician's time zone | 11 |
 | 2 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 3 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 
@@ -192,7 +192,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
-| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.5 breaks |
+| 114 | [Dispatch console](#phase-114) | P1 | 🔵 In progress | 11 | 114.12 working hours in the technician's time zone |
 
 <details markdown="1">
 <summary>13 completed phases</summary>
@@ -3968,9 +3968,9 @@ security steps are counted separately and never removed to save a click.
 <a id="phase-114"></a>
 
 ## Phase 114 — Dispatch console **(L · P1 · dispatch)** [in progress]
-<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.5 breaks" -->
+<!-- phase: ws=A area=psa stage=1 view=now order=1 deps=11 next="114.12 working hours in the technician's time zone" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11  
-**Next:** 114.5 breaks
+**Next:** 114.12 working hours in the technician's time zone
 
 
 Turns the dispatch board (`/psa/dispatch/`, Phase 11) into a full-width dispatch and scheduling console. Builds on
@@ -3999,7 +3999,7 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   unassigned, assigned but unscheduled, overdue, due today, upcoming, SLA at risk and scheduled outside the visible
   range, each with a count; search, filters, sorting and dragging onto the calendar. Due dates and appointments are
   shown as different things.
-- **114.5 Technician rows** *(partial — shipped v3.17.830 except breaks: the app records no breaks, so lunch cannot be shown; holidays and leave block the day)* — name and avatar, availability now, working hours, scheduled and remaining
+- **114.5 Technician rows** *(shipped v3.17.836 — v3.17.830 except breaks; v3.17.836: a break is a gap of up to three hours between two working windows (split working hours or two shifts), drawn hatched on the Day timeline and as a note in the other views, left out of capacity, and an appointment across it is listed as a conflict; holidays and leave block the day)* — name and avatar, availability now, working hours, scheduled and remaining
   hours, ticket count, utilization, team, leave; filter, group by team, collapse, hide; non-working time, breaks,
   leave, holidays, conflicting appointments and overbooked technicians visibly distinct.
 - **114.6 Ticket cards** *(shipped v3.17.830; status and priority from the quick view shipped v3.17.831 — priority moves the SLA deadlines, resolving or closing stays on the ticket page's close-out)* — compact, comfortable and detailed densities with chosen fields (number,
@@ -4020,6 +4020,10 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   conflict messages.
 - **114.11 Documentation and acceptance** *(shipped v3.17.833 — guide and screenshots v3.17.830; acceptance pass 2026-12-01 with scripts/ux/dispatch_acceptance.py: all 13 themes at 390, 768, 1280 and 1920 px, all six views in light and dark, drag-to-schedule, Undo, quick view and keyboard; the board's own contrast fixed; the themes' button colours are tracked as 113.12)* — dispatch guide, screenshots of the Day, Week and Two Weeks
   views, acceptance checks across views, themes and screen widths.
+- **114.12 Working hours in the technician's time zone on the board** *(planned — found while testing 114.5,
+  2026-12-02)* — the board reads working hours as wall-clock times in the viewer's time zone, while the scheduling
+  checks read them in the technician's profile time zone (UTC unless set). With different zones the board and the
+  conflict warnings disagree by the offset; both should use the technician's time zone.
 
 </details>
 
