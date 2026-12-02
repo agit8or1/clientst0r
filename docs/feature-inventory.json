@@ -1930,17 +1930,26 @@
    "title": "Later"
   },
   "113.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — found by the dispatch acceptance pass 2026-12-01",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/css/themes.css"
+   ],
+   "implementation_note": "shipped v3.17.834 — per-theme --btn-primary-bg/-hover-bg/-color; secondary outline uses --text-secondary",
    "phase": "113",
-   "readiness": "not_ready",
-   "readiness_gap": "Secondary outline and primary buttons fall under 4.5:1 in nine themes.",
-   "reviewed": "2026-12-01 v3.17.833",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-02 v3.17.834",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Button contrast in every theme"
+   "test_evidence": [
+    "core/tests/test_theme_contrast.py::ThemeButtonContrastTests"
+   ],
+   "testing": "automated",
+   "title": "Button contrast in every theme",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/dispatch_acceptance.py)",
+    "date": "2026-12-02",
+    "note": "Private copy of the demo instance: dispatch board Week view in all 13 themes at 390, 768, 1280 and 1920 px, 9,880 text nodes measured, none under 4.5:1 (the 2026-12-01 run had button failures in nine themes); Dracula and Gruvbox screenshots checked by eye."
+   }
   },
   "113.2": {
    "implementation": "complete",

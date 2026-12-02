@@ -205,6 +205,10 @@
 [data-theme="sunset"] {
     --primary-color: #fd7e14;
     --primary-hover: #d66a0f;
+    /* Solid primary button: text and fill chosen together so the label reads >= 4.5:1 (113.12). */
+    --btn-primary-bg: #fd7e14;
+    --btn-primary-hover-bg: #fe9a4a;
+    --btn-primary-color: #1f1000;
     /* Link text, darker than the primary fill so it reads >= 4.5:1 on the page and cards. */
     --link-color: #b8560a;
     --link-hover: #9a4808;
@@ -235,6 +239,10 @@
 [data-theme="nord"] {
     --primary-color: #5e81ac;
     --primary-hover: #4c6a8f;
+    /* Solid primary button: text and fill chosen together so the label reads >= 4.5:1 (113.12). */
+    --btn-primary-bg: #4c6a8f;
+    --btn-primary-hover-bg: #3b5576;
+    --btn-primary-color: #ffffff;
     /* Link text, darker than the primary fill so it reads >= 4.5:1 on the page and cards. */
     --link-color: #4c6a8f;
     --link-hover: #3b5576;
@@ -265,6 +273,10 @@
 [data-theme="dracula"] {
     --primary-color: #bd93f9;
     --primary-hover: #9d73d9;
+    /* Solid primary button: text and fill chosen together so the label reads >= 4.5:1 (113.12). */
+    --btn-primary-bg: #bd93f9;
+    --btn-primary-hover-bg: #cfaefb;
+    --btn-primary-color: #21222c;
     /* Link text: the primary colour is tuned for button fills and is too dark
        to read as text here (>= 4.5:1 on cards, hover lighter not darker). */
     --link-color: #dcc6fb;
@@ -296,6 +308,10 @@
 [data-theme="solarized"] {
     --primary-color: #268bd2;
     --primary-hover: #1f6fa8;
+    /* Solid primary button: text and fill chosen together so the label reads >= 4.5:1 (113.12). */
+    --btn-primary-bg: #1f6fa8;
+    --btn-primary-hover-bg: #1a5e8e;
+    --btn-primary-color: #ffffff;
     /* Link text, darker than the primary fill so it reads >= 4.5:1 on the page and cards. */
     --link-color: #1a6aa3;
     --link-hover: #155785;
@@ -326,6 +342,10 @@
 [data-theme="monokai"] {
     --primary-color: #f92672;
     --primary-hover: #c91f5d;
+    /* Solid primary button: text and fill chosen together so the label reads >= 4.5:1 (113.12). */
+    --btn-primary-bg: #c91f5d;
+    --btn-primary-hover-bg: #a8184d;
+    --btn-primary-color: #ffffff;
     /* Link text: the primary colour is tuned for button fills and is too dark
        to read as text here (>= 4.5:1 on cards, hover lighter not darker). */
     --link-color: #ffa0c4;
@@ -357,6 +377,10 @@
 [data-theme="gruvbox"] {
     --primary-color: #d79921;
     --primary-hover: #b47c19;
+    /* Solid primary button: text and fill chosen together so the label reads >= 4.5:1 (113.12). */
+    --btn-primary-bg: #d79921;
+    --btn-primary-hover-bg: #e0ab45;
+    --btn-primary-color: #1d2021;
     /* Link text, darker than the primary fill so it reads >= 4.5:1 on the page and cards. */
     --link-color: #8f6014;
     --link-hover: #7a5211;
@@ -781,15 +805,23 @@ body {
     color: var(--text-primary) !important;
 }
 
+/* A theme whose primary colour can't carry white text at 4.5:1 sets its own
+   button fill and label (--btn-primary-*); the rest keep the primary colour. */
 .btn-primary {
-    background-color: var(--primary-color) !important;
-    border-color: var(--primary-color) !important;
+    background-color: var(--btn-primary-bg, var(--primary-color)) !important;
+    border-color: var(--btn-primary-bg, var(--primary-color)) !important;
+    color: var(--btn-primary-color, #fff) !important;
 }
 
 .btn-primary:hover {
-    background-color: var(--primary-hover) !important;
-    border-color: var(--primary-hover) !important;
+    background-color: var(--btn-primary-hover-bg, var(--primary-hover)) !important;
+    border-color: var(--btn-primary-hover-bg, var(--primary-hover)) !important;
+    color: var(--btn-primary-color, #fff) !important;
 }
+
+/* Secondary outline buttons: Bootstrap's #6c757d grey is under 4.5:1 on most
+   theme grounds; the theme's secondary text colour is above it on all of them. */
+[data-theme] .btn-outline-secondary { --bs-btn-color: var(--text-secondary); }
 
 .sidebar {
     background-color: var(--sidebar-bg);

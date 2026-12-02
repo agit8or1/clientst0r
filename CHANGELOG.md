@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.834] - 2026-12-02
+
+### Fixed
+
+- **Button text in every colour theme** — the solid primary button's label fell under the 4.5:1 contrast minimum in
+  Dracula, Gruvbox, Sunset, Solarized, Monokai and Nord, and secondary outline buttons in Dark, Dracula, Monokai,
+  Nord, Gruvbox, Solarized, Ocean, Purple and Sunset. Those themes now set their own button fill and label: dark
+  labels on the light purple, gold and orange fills of Dracula, Gruvbox and Sunset, and slightly deeper fills behind
+  white labels in Monokai, Nord and Solarized. Secondary outline buttons use the theme's secondary text colour. A test
+  checks every theme, and the dispatch board's browser check found no contrast failures in any of the 13 themes
+  (roadmap 113.12).
+
 ## [3.17.833] - 2026-12-01
 
 ### Fixed

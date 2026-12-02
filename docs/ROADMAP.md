@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.3%** | 776 complete, 29 substantial, 15 partial, 16 early, 22 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.1%** | 807 of 858 features with test evidence; 17 implemented features awaiting tests |
-| **Production readiness** | **81.9%** | 703 of 858 features implemented, tested and without a known gap |
+| **Development completion** | **94.4%** | 777 complete, 29 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.2%** | 808 of 858 features with test evidence; 17 implemented features awaiting tests |
+| **Production readiness** | **82.1%** | 704 of 858 features implemented, tested and without a known gap |
 
 858 current features counted; 138 future and 3 withdrawn features are excluded (999 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 183 | 96.7% | 94.5% | 90.7% |
 | Integrations | 84 | 81.8% | 81.0% | 66.7% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
-| Usability | 77 | 96.4% | 88.3% | 72.7% |
+| Usability | 77 | 97.7% | 89.6% | 74.0% |
 
 <!-- /generated:progress -->
 
@@ -3952,7 +3952,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   depends on the contract proposals agreed with the peer.
 - **113.11 Later** *(partial — setup assistant shipped v3.17.786 as Phase 96.2–96.4; interface components page shipped v3.17.787; the rest planned)* — component showcase, role dashboards, customer onboarding and setup wizard, migration
   previews, search ranking and saved searches, bulk-action previews, security-center views, training paths.
-- **113.12 Button contrast in every theme** *(planned — found by the dispatch acceptance pass 2026-12-01)* — secondary
+- **113.12 Button contrast in every theme** *(shipped v3.17.834 — found by the dispatch acceptance pass 2026-12-01; themes whose primary colour can't carry a white label set their own button fill and label (`--btn-primary-*`: dark labels in Dracula, Gruvbox and Sunset, deeper fills in Monokai, Nord and Solarized); secondary outline buttons use the theme's secondary text colour; core/tests/test_theme_contrast.py checks every theme; acceptance pass re-run 2026-12-02 with no contrast failures)* — secondary
   outline buttons fall under 4.5:1 in Dark (3.39), Dracula (3.04), Monokai (3.17), Nord, Gruvbox, Solarized, Ocean,
   Purple and Sunset (4.07–4.49), and the solid primary button's white text in Dracula (2.41), Gruvbox (2.48), Sunset
   (2.57), Solarized (3.68), Monokai (3.79) and Nord (4.03). These are the themes' own button colours, used on every

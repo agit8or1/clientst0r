@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 96.4,
+        "development_pct": 97.7,
         "features": 77,
         "implementation": {
-          "complete": 71,
+          "complete": 72,
           "early": 1,
-          "not_started": 1,
+          "not_started": 0,
           "partial": 0,
           "substantial": 4
         },
         "implemented_untested": 8,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 72.7,
-        "ready": 56,
-        "tested": 68,
-        "tested_share_of_implemented_pct": 88.7,
-        "testing_pct": 88.3
+        "readiness_pct": 74.0,
+        "ready": 57,
+        "tested": 69,
+        "tested_share_of_implemented_pct": 88.9,
+        "testing_pct": 89.6
       }
     ],
     "method": {
@@ -380,26 +380,26 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 94.3,
+      "development_pct": 94.4,
       "features": 858,
       "implementation": {
-        "complete": 776,
+        "complete": 777,
         "early": 16,
-        "not_started": 22,
+        "not_started": 21,
         "partial": 15,
         "substantial": 29
       },
       "implemented_untested": 17,
-      "readiness_pct": 81.9,
-      "ready": 703,
+      "readiness_pct": 82.1,
+      "ready": 704,
       "scope": {
         "current": 858,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 807,
+      "tested": 808,
       "tested_share_of_implemented_pct": 97.8,
-      "testing_pct": 94.1,
+      "testing_pct": 94.2,
       "total": 999
     },
     "source": "docs/feature-inventory.json"
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.828",
+      "last_activity_version": "3.17.834",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1665,7 +1665,7 @@
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.833",
+  "reference_version": "3.17.834",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -1,4 +1,4 @@
-"""Link text in every colour theme stays readable — v3.17.634, v3.17.635.
+"""Link and button text in every colour theme stays readable — v3.17.634, v3.17.635, 113.12.
 
 The themes' primary colours are tuned for button fills; used as link text they
 fell to ~2:1 on cards (Dark, Sunset, Gruvbox). themes.css now gives the themes
@@ -65,3 +65,35 @@ class ThemeLinkContrastTests(SimpleTestCase):
         css = THEMES_CSS.read_text()
         rule = re.search(r'a:not\(\.btn\):not\(\.nav-link\):not\(\.dropdown-item\):not\(\.badge\) \{(.*?)\}', css, re.S).group(1)
         self.assertIn('var(--link-color, var(--primary-color))', rule)
+
+
+class ThemeButtonContrastTests(SimpleTestCase):
+    """113.12 — the solid primary button's label and the secondary outline
+    button's text meet 4.5:1 in every theme (found by the dispatch acceptance
+    pass, v3.17.833)."""
+
+    def test_primary_button_label_on_fill_and_hover(self):
+        for name in all_themes():
+            v = theme_vars(name)
+            label = v.get('btn-primary-color', '#ffffff')
+            fill = v.get('btn-primary-bg', v['primary-color'])
+            hover = v.get('btn-primary-hover-bg', v['primary-hover'])
+            with self.subTest(theme=name):
+                self.assertGreaterEqual(contrast(label, fill), 4.5)
+                self.assertGreaterEqual(contrast(label, hover), 4.5)
+
+    def test_secondary_outline_text_on_page_and_cards(self):
+        for name in all_themes():
+            v = theme_vars(name)
+            for surface in ('background', 'surface', 'card-bg'):
+                with self.subTest(theme=name, surface=surface):
+                    self.assertGreaterEqual(contrast(v['text-secondary'], v[surface]), 4.5)
+
+    def test_button_rules_use_the_theme_values(self):
+        css = THEMES_CSS.read_text()
+        rule = re.search(r'\n\.btn-primary \{(.*?)\}', css, re.S).group(1)
+        self.assertIn('var(--btn-primary-bg, var(--primary-color))', rule)
+        self.assertIn('var(--btn-primary-color, #fff) !important', rule)
+        hover = re.search(r'\n\.btn-primary:hover \{(.*?)\}', css, re.S).group(1)
+        self.assertIn('var(--btn-primary-hover-bg, var(--primary-hover))', hover)
+        self.assertIn('[data-theme] .btn-outline-secondary { --bs-btn-color: var(--text-secondary); }', css)
