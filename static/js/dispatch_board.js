@@ -255,6 +255,9 @@
         });
         var empty = list.querySelector('.dq-empty');
         if (empty) { empty.hidden = shown > 0; }
+        list.querySelectorAll('[data-more-tab]').forEach(function (note) {
+            note.hidden = note.dataset.moreTab !== key;
+        });
         body.querySelectorAll('.dq-tab').forEach(function (t) {
             t.setAttribute('aria-selected', t.dataset.queueTab === key ? 'true' : 'false');
         });

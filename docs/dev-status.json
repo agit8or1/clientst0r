@@ -212,8 +212,8 @@
         "implemented_untested": 2,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 83.8,
-        "ready": 124,
+        "readiness_pct": 84.5,
+        "ready": 125,
         "tested": 139,
         "tested_share_of_implemented_pct": 98.5,
         "testing_pct": 93.9
@@ -390,8 +390,8 @@
         "substantial": 27
       },
       "implemented_untested": 17,
-      "readiness_pct": 82.3,
-      "ready": 707,
+      "readiness_pct": 82.4,
+      "ready": 708,
       "scope": {
         "current": 859,
         "future": 138,
@@ -1659,13 +1659,13 @@
         "psa"
       ],
       "category": "awaiting_verification",
-      "last_activity_version": "3.17.837",
+      "last_activity_version": "3.17.838",
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.837",
+  "reference_version": "3.17.838",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

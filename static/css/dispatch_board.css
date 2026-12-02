@@ -215,6 +215,7 @@ tr.is-collapsed .dr-stats, tr.is-collapsed .dr-util { display: none; }
 .dq-list { overflow: auto; flex: 1 1 auto; min-height: 0; padding-right: 2px; }
 .dq-list .dispatch-card { margin-bottom: var(--cs-space-1); }
 .dq-empty { color: var(--cs-color-text-muted); }
+.dq-more { color: var(--cs-color-text-muted); font-size: var(--cs-font-size-xs); margin: .5rem 0 0; }
 .queue-collapsed .dispatch-queue > :not(.dq-head) { display: none; }
 .queue-collapsed .dq-head strong, .queue-collapsed .dq-link { display: none; }
 .queue-collapsed .dq-head .fa-angles-right { transform: rotate(180deg); }

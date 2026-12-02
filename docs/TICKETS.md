@@ -276,7 +276,10 @@ The queue on the right replaces the old *Other* column. Its tabs: **Unassigned**
 (no upcoming appointment), **Overdue**, **Due today**, **Upcoming** (due within 7 days), **SLA at risk** (due
 within 4 hours) and **Scheduled outside this range**, each with a count. Search filters the cards as you type;
 the list can be sorted by priority and due date, due date, age or customer. Drag the separator to widen it, or
-fold it away with the arrow. Up to 400 tickets per tab are listed.
+fold it away with the arrow. The counts on the tabs and in the summary strip include every open ticket that
+matches the board's filters. A tab lists its first 400 tickets in the chosen sort order and says when it holds
+more; the queue search looks only through the listed cards, so use the board search or filters to reach the
+rest.
 
 ### Scheduling
 

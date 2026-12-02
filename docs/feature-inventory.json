@@ -2239,16 +2239,17 @@
    "implementation": "complete",
    "implementation_evidence": [
     "psa/dispatch_board.py",
-    "templates/psa/_dispatch_board_body.html"
+    "templates/psa/_dispatch_board_body.html",
+    "static/js/dispatch_board.js"
    ],
-   "implementation_note": "shipped v3.17.830",
+   "implementation_note": "shipped v3.17.830; v3.17.838 exact counts for every open ticket in scope (classified from a few columns, up to 20,000), first 400 per tab in sort order with a note",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Queue limited to 400 tickets per tab.",
-   "reviewed": "2026-12-01 v3.17.830",
+   "readiness": "ready",
+   "reviewed": "2026-12-02 v3.17.838",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+    "psa/tests/test_dispatch_console.py::ConsolePageTests",
+    "psa/tests/test_dispatch_queue_cap.py::QueueCapTests"
    ],
    "testing": "automated",
    "title": "Ticket queue"

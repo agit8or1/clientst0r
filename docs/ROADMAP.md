@@ -22,13 +22,13 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---|---|
 | **Development completion** | **94.5%** | 780 complete, 27 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **94.2%** | 809 of 859 features with test evidence; 17 implemented features awaiting tests |
-| **Production readiness** | **82.3%** | 707 of 859 features implemented, tested and without a known gap |
+| **Production readiness** | **82.4%** | 708 of 859 features implemented, tested and without a known gap |
 
 859 current features counted; 138 future and 3 withdrawn features are excluded (1000 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 94.6% | 93.9% | 83.8% |
+| PSA | 148 | 94.6% | 93.9% | 84.5% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -465,7 +465,7 @@ original descriptions, sub-items and release versions of completed phases are in
 |---|---|
 | 5 — [CRM / sales pipeline](#phase-5) | 5.3 IMAP lead poller was stubbed and deferred to a 5.4 follow-up; confirm whether it now works |
 | 57 — [Technician security levels and abuse prevention](#phase-57) | Confirm remaining items against 64 roles |
-| 114 — [Dispatch console](#phase-114) | dispatchers using it on live data (114.1, 114.3, 114.8); 114.4 queue cap of 400 per tab; 114.9 location in the score and adjustable weights |
+| 114 — [Dispatch console](#phase-114) | dispatchers using it on live data (114.1, 114.3, 114.8); 114.9 location in the score and adjustable weights |
 
 <!-- /generated:verify -->
 
@@ -3968,7 +3968,7 @@ security steps are counted separately and never removed to save a click.
 <a id="phase-114"></a>
 
 ## Phase 114 — Dispatch console **(L · P1 · dispatch)** [shipped — v3.17.837]
-<!-- phase: ws=A area=psa stage=1 state=verify view=now order=1 deps=11 next="dispatchers using it on live data (114.1, 114.3, 114.8); 114.4 queue cap of 400 per tab; 114.9 location in the score and adjustable weights" -->
+<!-- phase: ws=A area=psa stage=1 state=verify view=now order=1 deps=11 next="dispatchers using it on live data (114.1, 114.3, 114.8); 114.9 location in the score and adjustable weights" -->
 **Status:** ✅ Complete — verify · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11
 
 
@@ -3994,7 +3994,7 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   previous, next, today, this week, next week, previous week, date picker, custom range and refresh, stepping by
   the selected view; the visible range shown and today highlighted; each user's view, filters and display settings
   remembered.
-- **114.4 Ticket queue** *(shipped v3.17.830)* — replaces the "Other" column with a collapsible, resizable queue on the right:
+- **114.4 Ticket queue** *(shipped v3.17.830; v3.17.838: tab counts and the summary strip cover every open ticket in scope, a tab longer than 400 shows the first 400 in its sort order with a note saying so, and the oldest tickets are no longer left out)* — replaces the "Other" column with a collapsible, resizable queue on the right:
   unassigned, assigned but unscheduled, overdue, due today, upcoming, SLA at risk and scheduled outside the visible
   range, each with a count; search, filters, sorting and dragging onto the calendar. Due dates and appointments are
   shown as different things.

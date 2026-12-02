@@ -156,6 +156,8 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
     <div class="dq-list" data-active-tab="{{ prefs.queue }}">
         {% for t in queue_tickets %}{% include "psa/_dispatch_card.html" with a=None t=t %}{% endfor %}
         <p class="dq-empty" hidden>No tickets here.</p>
+        {% for tab in queue_tabs %}{% if tab.count > tab.shown %}<p class="dq-more" data-more-tab="{{ tab.key }}"{% if tab.key != prefs.queue %} hidden{% endif %}>Showing the first {{ tab.shown }} of {{ tab.count }} in this sort order. Use the board search or filters to narrow the list; the queue search only looks through the tickets shown.</p>{% endif %}{% endfor %}
+        {% if open_scan_capped %}<p class="dq-more">More than {{ open_scan_limit }} open tickets match; the queue and its counts cover the newest {{ open_scan_limit }}. Filter by customer, technician or status to see the rest.</p>{% endif %}
     </div>
 </aside>
 </div>

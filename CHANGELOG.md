@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.838] - 2026-12-02
+
+### Fixed
+
+- **Dispatch queue counts every open ticket** — the queue loaded only the 1,200 most recently created open tickets
+  and listed at most 400 per tab, so on a busy service desk the tab counts and the summary strip (unassigned,
+  unscheduled, overdue, SLA at risk) were too low, and the oldest tickets, often the most overdue, could be left
+  out entirely. Every open ticket that matches the board's filters is now counted and sorted. A tab with more than
+  400 tickets lists the first 400 in the chosen sort order and says how many it holds; the board search and filters
+  narrow it. Above 20,000 matching open tickets the queue says the counts cover the newest 20,000 (roadmap 114.4).
+
 ## [3.17.837] - 2026-12-02
 
 ### Fixed

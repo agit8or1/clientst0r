@@ -49,6 +49,8 @@ DEFAULT_CARD_FIELDS = ['number', 'subject', 'customer', 'priority', 'time', 'mod
 SLA_RISK_WINDOW = timedelta(hours=4)
 MAX_CUSTOM_DAYS = 62
 QUEUE_LIMIT = 400
+# Open tickets classified per board render; past this the counts say so.
+OPEN_SCAN_LIMIT = 20000
 DAY_START_HOUR, DAY_END_HOUR = 6, 20  # Day view axis unless work runs outside it
 NOMINAL_DAY = (time(8), time(17))      # capacity for a technician with no schedule at all
 
@@ -318,6 +320,21 @@ def _initials(u):
     return ''.join(p[0] for p in parts[:2]).upper() or '?'
 
 
+class _LiteTicket:
+    """The columns the queue needs to place and sort an open ticket."""
+    __slots__ = ('pk', 'assigned_to_id', 'resolution_due_at', 'first_response_due_at', 'created_at',
+                 'priority_key', 'org_name')
+
+    def __init__(self, pk, assigned_to_id, resolution_due_at, first_response_due_at, created_at,
+                 sort_order, org_name):
+        self.pk, self.assigned_to_id = pk, assigned_to_id
+        self.resolution_due_at, self.first_response_due_at = resolution_due_at, first_response_due_at
+        self.created_at, self.org_name = created_at, org_name
+        due = resolution_due_at or first_response_due_at
+        # Same order as psa.views._dispatch_priority_key.
+        self.priority_key = (9999 if sort_order is None else sort_order, due is None, due)
+
+
 def _ticket_due(t):
     return t.resolution_due_at or t.first_response_due_at
 
@@ -371,16 +388,65 @@ def build(request, prefs, *, can_assign, org=None):
         appts_qs = appts_qs.filter(mode=prefs['mode'])
     appts = list(appts_qs.order_by('start')[:2000])
 
-    # Open tickets for the queue and due markers (bounded).
-    open_tickets = list(tickets.filter(open_q()).order_by('-created_at')[:QUEUE_LIMIT * 3])
-    open_ids = [t.pk for t in open_tickets]
+    # Open tickets: every one in scope is classified from a few columns, so the
+    # queue counts are exact; full rows are loaded only for the cards shown and
+    # the due markers (114.4).
+    open_qs = tickets.filter(open_q())
+    lite = [_LiteTicket(*row) for row in open_qs.order_by('-created_at').values_list(
+        'pk', 'assigned_to_id', 'resolution_due_at', 'first_response_due_at', 'created_at',
+        'priority__sort_order', 'organization__name')[:OPEN_SCAN_LIMIT + 1]]
+    open_scan_capped = len(lite) > OPEN_SCAN_LIMIT
+    del lite[OPEN_SCAN_LIMIT:]
     # Upcoming scheduled appointments of those tickets, anywhere in time (one query).
     future = {}
     for tid, start, end in (TicketAppointment.objects
-                            .filter(ticket_id__in=open_ids, status=TicketAppointment.STATUS_SCHEDULED,
+                            .filter(ticket__in=open_qs, status=TicketAppointment.STATUS_SCHEDULED,
                                     end__gte=now - timedelta(days=1))
                             .values_list('ticket_id', 'start', 'end')):
         future.setdefault(tid, []).append((start, end))
+
+    # Queue tabs, sorted, with their full sizes.
+    in_range_tickets = {a.ticket_id for a in appts if a.status == TicketAppointment.STATUS_SCHEDULED}
+    lite_buckets = {k: [] for k, _ in QUEUE_TABS}
+    for t in lite:
+        due = _ticket_due(t)
+        upcoming_appts = [x for x in future.get(t.pk, []) if x[1] >= now]
+        if not t.assigned_to_id:
+            lite_buckets['unassigned'].append(t)
+        elif not upcoming_appts:
+            lite_buckets['unscheduled'].append(t)
+        if due and due < now:
+            lite_buckets['overdue'].append(t)
+        elif due and timezone.localtime(due).date() == today:
+            lite_buckets['due_today'].append(t)
+        elif due and due <= now + timedelta(days=7):
+            lite_buckets['upcoming'].append(t)
+        if due and now <= due <= now + SLA_RISK_WINDOW:
+            lite_buckets['sla_risk'].append(t)
+        if upcoming_appts and t.pk not in in_range_tickets:
+            lite_buckets['outside'].append(t)
+    sort = prefs['queue_sort']
+    queue_totals = {}
+    for k, items in lite_buckets.items():
+        if sort == 'due':
+            items.sort(key=lambda t: (_ticket_due(t) is None, _ticket_due(t) or now))
+        elif sort == 'created':
+            items.sort(key=lambda t: t.created_at)
+        elif sort == 'customer':
+            items.sort(key=lambda t: ((t.org_name or '').lower(), t.priority_key))
+        else:
+            items.sort(key=lambda t: t.priority_key)
+        queue_totals[k] = len(items)
+        del items[QUEUE_LIMIT:]
+
+    # Full rows: the cards shown, plus assigned tickets due on a visible day.
+    lo_day, hi_day = timezone.localtime(lo).date(), timezone.localtime(hi).date()
+    wanted = {t.pk for items in lite_buckets.values() for t in items}
+    wanted.update(t.pk for t in lite if t.assigned_to_id and _ticket_due(t)
+                  and lo_day <= timezone.localtime(_ticket_due(t)).date() <= hi_day)
+    full = {t.pk: t for t in (Ticket.objects.filter(pk__in=wanted)
+                              .select_related('organization', 'priority', 'status', 'assigned_to', 'site'))}
+    open_tickets = [full[t.pk] for t in lite if t.pk in full]
 
     # Technicians: every MSP technician for a dispatcher; otherwise those with work in view.
     techs = {}
@@ -567,36 +633,7 @@ def build(request, prefs, *, can_assign, org=None):
         groups = [{'name': '', 'rows': rows}]
 
     # Queue.
-    in_range_tickets = {a.ticket_id for a in appts if a.status == TicketAppointment.STATUS_SCHEDULED}
-    buckets = {k: [] for k, _ in QUEUE_TABS}
-    for t in open_tickets:
-        due = _ticket_due(t)
-        upcoming_appts = [x for x in future.get(t.pk, []) if x[1] >= now]
-        if not t.assigned_to_id:
-            buckets['unassigned'].append(t)
-        elif not upcoming_appts:
-            buckets['unscheduled'].append(t)
-        if due and due < now:
-            buckets['overdue'].append(t)
-        elif due and timezone.localtime(due).date() == today:
-            buckets['due_today'].append(t)
-        elif due and due <= now + timedelta(days=7):
-            buckets['upcoming'].append(t)
-        if due and now <= due <= now + SLA_RISK_WINDOW:
-            buckets['sla_risk'].append(t)
-        if upcoming_appts and t.pk not in in_range_tickets:
-            buckets['outside'].append(t)
-    sort = prefs['queue_sort']
-    for k, items in buckets.items():
-        if sort == 'due':
-            items.sort(key=lambda t: (_ticket_due(t) is None, _ticket_due(t) or now))
-        elif sort == 'created':
-            items.sort(key=lambda t: t.created_at)
-        elif sort == 'customer':
-            items.sort(key=lambda t: (t.organization.name.lower(), _priority_key(t)))
-        else:
-            items.sort(key=_priority_key)
-        del items[QUEUE_LIMIT:]
+    buckets = {k: [full[t.pk] for t in items if t.pk in full] for k, items in lite_buckets.items()}
     next_appt = {tid: min(x[0] for x in v if x[1] >= now) for tid, v in future.items()
                  if any(x[1] >= now for x in v)}
 
@@ -606,9 +643,9 @@ def build(request, prefs, *, can_assign, org=None):
     capacity = sum(r['capacity'] for r in tech_rows)
     scheduled = sum(r['scheduled'] for r in tech_rows)
     summary = {
-        'unassigned': len(buckets['unassigned']), 'unscheduled': len(buckets['unscheduled']),
+        'unassigned': queue_totals['unassigned'], 'unscheduled': queue_totals['unscheduled'],
         'scheduled_today': sum(1 for c in today_cells for a in c.appointments if a.status == 'scheduled'),
-        'overdue': len(buckets['overdue']), 'sla_risk': len(buckets['sla_risk']),
+        'overdue': queue_totals['overdue'], 'sla_risk': queue_totals['sla_risk'],
         'available': sum(1 for r in tech_rows if r['available_now']),
         'overbooked': sum(1 for r in tech_rows if r['overbooked']),
         'capacity_pct': round(100 * scheduled / capacity) if capacity else 0,
@@ -637,7 +674,8 @@ def build(request, prefs, *, can_assign, org=None):
 
     return {
         'range': rng, 'rows': rows, 'groups': groups, 'appointments': appts, 'unplaced': unplaced,
-        'overlapping': overlapping, 'queue': buckets, 'next_appt': next_appt, 'summary': summary,
+        'overlapping': overlapping, 'queue': buckets, 'queue_totals': queue_totals,
+        'open_scan_capped': open_scan_capped, 'next_appt': next_appt, 'summary': summary,
         'teams': all_teams, 'today': today, 'now': now, 'axis': (axis_start, axis_end),
         'range_bounds': (lo, hi),
     }

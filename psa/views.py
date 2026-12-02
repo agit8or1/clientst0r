@@ -5794,7 +5794,10 @@ def dispatch_board(request):
         or bool(prefs['q']) or bool(prefs.get('site')) or prefs['hide_idle']
     ctx = {
         'board': board, 'range': rng, 'prefs': prefs, 'board_tz': timezone.get_current_timezone_name(), 'views': db.VIEWS, 'queue_tabs': [
-            {'key': k, 'label': lbl, 'count': len(queue[k])} for k, lbl in db.QUEUE_TABS],
+            {'key': k, 'label': lbl, 'count': board['queue_totals'][k], 'shown': len(queue[k])}
+            for k, lbl in db.QUEUE_TABS],
+        'queue_limit': db.QUEUE_LIMIT, 'open_scan_capped': board['open_scan_capped'],
+        'open_scan_limit': db.OPEN_SCAN_LIMIT,
         'queue_tickets': queue_tickets, 'queue_sorts': db.QUEUE_SORTS, 'card_fields': db.CARD_FIELDS,
         'densities': db.DENSITIES, 'summary': board['summary'], 'groups': board['groups'],
         'teams': board['teams'], 'overlapping': board['overlapping'], 'axis_hours': list(range(axis[0], axis[1])),
