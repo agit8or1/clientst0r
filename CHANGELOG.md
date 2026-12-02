@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.839] - 2026-12-02
+
+### Added
+
+- **Adjustable weights for technician suggestions** — Service Desk Settings → *Technician suggestions* sets the
+  points behind the suggested technicians on the dispatch board, the scheduling dialog and the ticket page:
+  skills, customer membership, working now, leave, the open-ticket count that counts as busy, the customer's
+  preferred and avoided technicians, SLA urgency and travel time. A factor set to 0 is left out, and *Restore the
+  defaults* puts back the original points. Superusers only; every change is in the audit log. The defaults give
+  the same suggestions as before.
+- **Travel time in the suggestions** — while dispatch locations are switched on, a technician who shares their
+  position gets points for being close to the ticket's site: full points at the site, falling to none at 60
+  minutes' estimated travel (straight-line, adjustable). Technicians who don't share their position are ranked
+  as before. The reasons show the estimate (roadmap 114.9).
+
 ## [3.17.838] - 2026-12-02
 
 ### Fixed

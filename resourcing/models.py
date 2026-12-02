@@ -570,3 +570,53 @@ class ShiftAssignment(models.Model):
             raise ValidationError({'weekdays': 'Pick at least one weekday.'})
         if self.effective_until and self.effective_until < self.effective_from:
             raise ValidationError({'effective_until': 'The end date must be on or after the start date.'})
+
+
+class RankingWeights(models.Model):
+    """MSP-wide points for the advisory technician suggestions (dispatch board,
+    ticket page, routing review). One row (pk=1); `load()` never creates it,
+    and the defaults give the scores the suggestions used before the weights
+    could be changed (114.9). Penalties are stored as positive numbers and
+    subtracted."""
+    skill_match = models.PositiveSmallIntegerField(default=30, help_text='Per matching skill.')
+    customer_member = models.PositiveSmallIntegerField(
+        default=20, help_text="The technician is a member of the ticket's customer.")
+    working_now = models.PositiveSmallIntegerField(default=15, help_text='Inside a shift or working hours now.')
+    on_leave = models.PositiveSmallIntegerField(default=50, help_text='Subtracted: on approved leave today.')
+    busy = models.PositiveSmallIntegerField(default=30, help_text='Subtracted: at or above the open-ticket limit.')
+    busy_threshold = models.PositiveSmallIntegerField(default=5, help_text='Open tickets that count as busy.')
+    preferred = models.PositiveSmallIntegerField(default=40, help_text="The customer's preferred technician.")
+    avoided = models.PositiveSmallIntegerField(
+        default=100, help_text='Subtracted: the customer asked for someone else.')
+    sla_working = models.PositiveSmallIntegerField(
+        default=20, help_text='SLA overdue or due soon: added when working now, subtracted when not.')
+    sla_busy = models.PositiveSmallIntegerField(
+        default=20, help_text='SLA overdue or due soon: subtracted again when busy.')
+    nearby = models.PositiveSmallIntegerField(
+        default=20, help_text='Travel time: full points at the site, none at the limit below. '
+                              'Used only while dispatch locations are switched on.')
+    nearby_minutes = models.PositiveSmallIntegerField(
+        default=60, help_text='Estimated travel minutes at which the travel points reach zero.')
+    updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    FIELDS = ('skill_match', 'customer_member', 'working_now', 'on_leave', 'busy', 'busy_threshold',
+              'preferred', 'avoided', 'sla_working', 'sla_busy', 'nearby', 'nearby_minutes')
+
+    class Meta:
+        verbose_name = 'Technician suggestion weights'
+        verbose_name_plural = 'Technician suggestion weights'
+
+    def __str__(self) -> str:
+        return 'Technician suggestion weights'
+
+    @classmethod
+    def load(cls):
+        try:
+            return cls.objects.filter(pk=1).first() or cls(pk=1)
+        except Exception:  # noqa: BLE001 — table missing before migrate: defaults
+            return cls(pk=1)
+
+    def as_dict(self):
+        return {f: getattr(self, f) for f in self.FIELDS}

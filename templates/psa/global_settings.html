@@ -66,6 +66,20 @@
 
                     <hr>
 
+                    <h6 class="text-muted mt-2 mb-2" id="ranking-weights">Technician suggestions</h6>
+                    <p class="small text-muted mb-2">Points behind the suggested technicians on the dispatch board, the scheduling dialog and the ticket page. Suggestions are advisory; nothing is assigned automatically. Travel time counts only while <a href="{% url 'field_ops:dispatch_geo_settings' %}">dispatch locations</a> are switched on, for technicians who share their position.</p>
+                    <div class="row g-2 mb-2">
+                        {% for w in ranking_weights %}
+                        <div class="col-md-6 col-lg-4"><label class="form-label small" for="rank_{{ w.name }}">{% if w.sign %}<span aria-hidden="true">{{ w.sign }}</span> {% endif %}{{ w.label }}</label>
+                            <input type="number" min="{% if w.name == 'busy_threshold' or w.name == 'nearby_minutes' %}1{% else %}0{% endif %}" max="{{ w.max }}" class="form-control form-control-sm" id="rank_{{ w.name }}" name="rank_{{ w.name }}" value="{{ w.value }}" aria-describedby="rank_{{ w.name }}_d">
+                            <small class="form-text text-muted" id="rank_{{ w.name }}_d">Default {{ w.default }}{% if w.sign == '−' %}, subtracted{% endif %}</small></div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary mb-2" name="action" value="save_ranking_weights">Save suggestion weights</button>
+                    <button type="submit" class="btn btn-sm btn-link mb-2" name="action" value="reset_ranking_weights" formnovalidate>Restore the defaults</button>
+
+                    <hr>
+
                     <h6 class="text-muted mt-2 mb-3">AI Assist <small>— configure the API key under <a href="{% url 'core:settings_ai' %}">Settings → AI &amp; LLM</a></small></h6>
 
                     <div class="form-check form-switch mb-3">

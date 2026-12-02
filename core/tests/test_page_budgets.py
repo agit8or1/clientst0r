@@ -61,7 +61,9 @@ BUDGETS = {
     # customers, psa.tests.test_dispatch_recommendations). 114.4 (v3.17.838):
     # +1 — open tickets are classified from a few columns first, then full rows
     # are read only for the cards shown (one query each, whatever the count).
-    'psa:dispatch_board': (40, 45),
+    # 114.9 (v3.17.839): +2 — the suggestion weights and the dispatch-location
+    # switch, each read once per page (resourcing.views.RankingFacts).
+    'psa:dispatch_board': (42, 47),
     'core:palette_home': (22, 27),
     'core:palette_home#starred': (9, 9),
     'core:search': (38, 42),

@@ -1124,6 +1124,10 @@ def psa_global_settings_view(request):
             _save_followup_policy(request)
             return redirect('psa:settings')
 
+        if action in ('save_ranking_weights', 'reset_ranking_weights'):
+            _save_ranking_weights(request, reset=action == 'reset_ranking_weights')
+            return redirect('psa:settings')
+
         if action == 'remove_opt_out':
             org_id = request.POST.get('organization_id') or ''
             cps = ClientPSASettings.objects.filter(organization_id=org_id, enabled=False).first()
@@ -1199,9 +1203,63 @@ def psa_global_settings_view(request):
     return render(request, 'psa/global_settings.html', {
         'settings': settings,
         'followup': FollowUpPolicy.get(),
+        'ranking_weights': _ranking_weight_rows(),
         'terminal_statuses': TicketStatus.objects.filter(is_terminal=True),
         'opt_outs': opt_outs,
     })
+
+
+# 114.9: points for the advisory technician suggestions. (field, label, sign, max)
+_RANKING_WEIGHT_FIELDS = [
+    ('skill_match', 'Each matching skill', '+', 200),
+    ('customer_member', "Member of the ticket's customer", '+', 200),
+    ('working_now', 'Working now', '+', 200),
+    ('on_leave', 'On leave today', '−', 500),
+    ('busy', 'Busy (at the open-ticket limit)', '−', 500),
+    ('busy_threshold', 'Open tickets that count as busy', '', 100),
+    ('preferred', "Customer's preferred technician", '+', 500),
+    ('avoided', 'Customer asked for someone else', '−', 1000),
+    ('sla_working', 'SLA overdue or due within 4 h: working now (+) or not (−)', '±', 200),
+    ('sla_busy', 'SLA overdue or due within 4 h and busy', '−', 200),
+    ('nearby', 'Travel time: points at the site', '+', 200),
+    ('nearby_minutes', 'Travel minutes at which those points reach zero', '', 600),
+]
+
+
+def _ranking_weight_rows():
+    from resourcing.models import RankingWeights
+    w = RankingWeights.load()
+    default = RankingWeights()
+    return [{'name': f, 'label': lbl, 'sign': sign, 'max': hi, 'value': getattr(w, f),
+             'default': getattr(default, f)} for f, lbl, sign, hi in _RANKING_WEIGHT_FIELDS]
+
+
+def _save_ranking_weights(request, reset=False):
+    """Superuser POST from the global settings page (action=save_ranking_weights)."""
+    from resourcing.models import RankingWeights
+    w = RankingWeights.load()
+    before = w.as_dict()
+    if reset:
+        for f in RankingWeights.FIELDS:
+            setattr(w, f, getattr(RankingWeights(), f))
+    else:
+        for f, _lbl, _sign, hi in _RANKING_WEIGHT_FIELDS:
+            try:
+                val = int(request.POST.get(f'rank_{f}', getattr(w, f)))
+            except (TypeError, ValueError):
+                continue
+            setattr(w, f, max(1 if f in ('busy_threshold', 'nearby_minutes') else 0, min(hi, val)))
+    w.updated_by = request.user
+    w.save()
+    after = w.as_dict()
+    changed = {k: {'from': before[k], 'to': after[k]} for k in before if before[k] != after[k]}
+    AuditLog.log(
+        user=request.user, action='update', object_type='resourcing.RankingWeights',
+        object_id=w.pk, object_repr='Technician suggestion weights',
+        description=f'Updated technician suggestion weights ({len(changed)} change(s))',
+        ip_address=_client_ip(request), path=request.path,
+        extra_data={'changed_fields': changed})
+    messages.success(request, 'Technician suggestion weights saved.')
 
 
 _FOLLOWUP_INT_FIELDS = {'first_after_days': (1, 90), 'second_after_days': (0, 90),

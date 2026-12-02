@@ -37,7 +37,7 @@
       "total": 10
     },
     {
-      "active": 2,
+      "active": 1,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -212,8 +212,8 @@
         "implemented_untested": 2,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 84.5,
-        "ready": 125,
+        "readiness_pct": 85.1,
+        "ready": 126,
         "tested": 139,
         "tested_share_of_implemented_pct": 98.5,
         "testing_pct": 93.9
@@ -390,8 +390,8 @@
         "substantial": 27
       },
       "implemented_untested": 17,
-      "readiness_pct": 82.4,
-      "ready": 708,
+      "readiness_pct": 82.5,
+      "ready": 709,
       "scope": {
         "current": 859,
         "future": 138,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 5,
-      "inactive": 31,
+      "active": 4,
+      "inactive": 32,
       "not_started": 22
     },
     "completed": 51,
@@ -1113,7 +1113,7 @@
       "workstream": "F"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "billing"
       ],
@@ -1659,13 +1659,13 @@
         "psa"
       ],
       "category": "awaiting_verification",
-      "last_activity_version": "3.17.838",
+      "last_activity_version": "3.17.839",
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.838",
+  "reference_version": "3.17.839",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

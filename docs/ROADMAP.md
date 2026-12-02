@@ -22,13 +22,13 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---|---|
 | **Development completion** | **94.5%** | 780 complete, 27 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **94.2%** | 809 of 859 features with test evidence; 17 implemented features awaiting tests |
-| **Production readiness** | **82.4%** | 708 of 859 features implemented, tested and without a known gap |
+| **Production readiness** | **82.5%** | 709 of 859 features implemented, tested and without a known gap |
 
 859 current features counted; 138 future and 3 withdrawn features are excluded (1000 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 94.6% | 93.9% | 84.5% |
+| PSA | 148 | 94.6% | 93.9% | 85.1% |
 | Ticketing | 85 | 100.0% | 100.0% | 100.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -465,7 +465,7 @@ original descriptions, sub-items and release versions of completed phases are in
 |---|---|
 | 5 — [CRM / sales pipeline](#phase-5) | 5.3 IMAP lead poller was stubbed and deferred to a 5.4 follow-up; confirm whether it now works |
 | 57 — [Technician security levels and abuse prevention](#phase-57) | Confirm remaining items against 64 roles |
-| 114 — [Dispatch console](#phase-114) | dispatchers using it on live data (114.1, 114.3, 114.8); 114.9 location in the score and adjustable weights |
+| 114 — [Dispatch console](#phase-114) | dispatchers using it on live data (114.1, 114.3, 114.8) |
 
 <!-- /generated:verify -->
 
@@ -3968,7 +3968,7 @@ security steps are counted separately and never removed to save a click.
 <a id="phase-114"></a>
 
 ## Phase 114 — Dispatch console **(L · P1 · dispatch)** [shipped — v3.17.837]
-<!-- phase: ws=A area=psa stage=1 state=verify view=now order=1 deps=11 next="dispatchers using it on live data (114.1, 114.3, 114.8); 114.9 location in the score and adjustable weights" -->
+<!-- phase: ws=A area=psa stage=1 state=verify view=now order=1 deps=11 next="dispatchers using it on live data (114.1, 114.3, 114.8)" -->
 **Status:** ✅ Complete — verify · **Priority:** P1 · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA · **Depends on:** 11
 
 
@@ -4012,7 +4012,7 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   full screen and reset, the less used ones in a popover; a compact strip with unassigned, unscheduled, scheduled
   today, overdue, SLA at risk, available and overbooked technicians and scheduled capacity, which filters the board
   when clicked.
-- **114.9 Dispatch recommendations** *(shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); the nearest technician is shown beside the ranking rather than scored)* — advisory technician suggestions from availability, workload,
+- **114.9 Dispatch recommendations** *(shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); v3.17.839: travel time from a shared position to the ticket's site counts in the score while dispatch locations are on (straight-line estimate, full points at the site, none at a set number of minutes), and every factor's points are set on the Service Desk settings page (superuser, audited, defaults keep the earlier scores))* — advisory technician suggestions from availability, workload,
   skills, customer preferences, location, priority and SLA; never assigns or reschedules by itself.
 - **114.10 Concurrency and scale** *(shipped v3.17.835 — v3.17.830: only the visible range is read, a fixed number of queries whatever the number of appointments (tested), compare-and-set versions refuse stale changes; v3.17.835: a refresh redraws only the technician rows, month or agenda days and queue parts whose HTML changed, keeps scroll, focus and the queue search, outlines the changed cards and names the ticket; the server still renders the visible range's body for each refresh, and the page compares it part by part; browser check in Day, Week, Month and Agenda with scripts/ux/dispatch_acceptance.py 2026-12-02)* — only the visible range is loaded, a bounded number of queries
   whatever the number of technicians and tickets, incremental updates of what other dispatchers changed, clear

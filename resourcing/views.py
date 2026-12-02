@@ -923,33 +923,95 @@ def sla_urgency(ticket, now=None):
     return ''
 
 
-def _preference_and_sla(ticket, uid, prefs, urgency, available_now, open_count):
-    """Score and reasons from the customer's technician preference and the
-    ticket's SLA (114.9). Shared by both ranking paths so their scores agree.
+def _travel(ticket, positions, cfg):
+    """Straight-line travel estimate from each located technician to the
+    ticket's site: {user_id: Estimate}. Empty while dispatch locations are off,
+    for a ticket without a site with coordinates, or on any problem."""
+    if cfg is None or not getattr(cfg, 'enabled', False) or not positions:
+        return {}
+    try:
+        from field_ops import geo_dispatch
+        point = geo_dispatch.site_point(ticket)
+        if point is None:
+            return {}
+        return {uid: geo_dispatch.estimate(pos, point, cfg) for uid, pos in positions.items()}
+    except Exception:  # noqa: BLE001 — location is advisory
+        return {}
 
+
+def _geo_inputs(pool):
+    """(cfg, positions) for the travel points; (None, {}) while off."""
+    try:
+        from field_ops import geo_dispatch
+        cfg = geo_dispatch.load_settings()
+        if not cfg.enabled:
+            return None, {}
+        return cfg, geo_dispatch.positions(list(pool), cfg=cfg)
+    except Exception:  # noqa: BLE001
+        return None, {}
+
+
+def _score(w, *, matches, member, available_now, on_leave, open_count, pref, urgency, travel):
+    """Score and reasons for one technician and one ticket (114.9). Shared by
+    both ranking paths so their scores agree. `w` is a RankingWeights; with
+    the default weights:
+
+      +30 per matching skill keyword in the subject or description
+      +20 the technician is a member of the ticket's customer
+      +15 working now (shift or working hours)
+      -50 on approved leave today
+      -30 at 5 or more open tickets
       +40 the customer prefers this technician
       -100 the customer asked for someone else (ranked last, still listed)
       SLA overdue or due within 4 h: +20 working now / -20 not working now,
-      and -20 more for 5+ open tickets
+      and -20 more when busy
+      travel (dispatch locations on): up to +20, falling to 0 at 60 minutes
     """
-    score, reasons = 0, []
-    pref = prefs.get(ticket.organization_id) or {}
-    if uid in pref.get('preferred', ()):
-        score += 40
-        reasons.append('preferred by the customer')
-    if uid in pref.get('avoid', ()):
-        score -= 100
-        reasons.append('customer asked for someone else')
+    score, reasons, first = 0, [], []
+    if matches:
+        score += w.skill_match * len(matches)
+        reasons.append(f"matches skills: {', '.join(matches[:3])}")
+    if member:
+        score += w.customer_member
+        reasons.append("member of client org")
+    if available_now:
+        score += w.working_now
+        reasons.append("on-shift now")
+    if on_leave:
+        score -= w.on_leave
+        reasons.append("on leave today")
+        available_now = False
+    busy = open_count >= max(1, w.busy_threshold)
+    if busy:
+        score -= w.busy
+        reasons.append(f"{open_count} open tickets")
+    if travel is not None and w.nearby:
+        limit = max(1, w.nearby_minutes)
+        score += round(w.nearby * max(0.0, 1 - travel.minutes / limit))
+        reasons.append(f"{travel.label} away")
+    # The customer's preference and the SLA go first: the board shows the
+    # first three reasons.
+    if pref.get('preferred_hit'):
+        score += w.preferred
+        first.append('preferred by the customer')
+    if pref.get('avoid_hit'):
+        score -= w.avoided
+        first.append('customer asked for someone else')
     if urgency:
         if available_now:
-            score += 20
-            reasons.append(f'{urgency}: working now')
+            score += w.sla_working
+            first.append(f'{urgency}: working now')
         else:
-            score -= 20
-            reasons.append(f'{urgency}: not working now')
-        if open_count >= 5:
-            score -= 20
-    return score, reasons
+            score -= w.sla_working
+            first.append(f'{urgency}: not working now')
+        if busy:
+            score -= w.sla_busy
+    return score, first + reasons, available_now
+
+
+def _pref_hits(ticket, uid, prefs):
+    pref = prefs.get(ticket.organization_id) or {}
+    return {'preferred_hit': uid in pref.get('preferred', ()), 'avoid_hit': uid in pref.get('avoid', ())}
 
 
 class RankingFacts:
@@ -986,6 +1048,9 @@ class RankingFacts:
         ).values_list('user_id', flat=True))
         self.now = timezone.now()
         self.preferences = customer_tech_preferences(user_ids=ids) if ids else {}
+        from .models import RankingWeights
+        self.weights = RankingWeights.load()
+        self.geo_cfg, self.positions = _geo_inputs(self.pool)
         try:
             self.open_counts = {r['assigned_to_id']: r['n'] for r in (
                 Ticket.objects.filter(assigned_to_id__in=ids, status__is_terminal=False)
@@ -1006,8 +1071,8 @@ def rank_techs_for_ticket(ticket, facts=None):
       +15 if the tech is currently inside their WorkingHours
       -50 if the tech has an approved LeaveRequest covering today
       -30 if the tech already has 5+ open tickets
-      plus the customer's preference and the ticket's SLA (114.9,
-      _preference_and_sla)
+      plus the customer's preference, the ticket's SLA and travel time
+      (114.9, _score); the points are the MSP's RankingWeights
 
     `facts`: a RankingFacts shared by several tickets (the dispatch board);
     the scores are the same as without it.
@@ -1032,23 +1097,16 @@ def rank_techs_for_ticket(ticket, facts=None):
     today = date.today()
     prefs = customer_tech_preferences(org_ids=[ticket.organization_id]) if ticket.organization_id else {}
     urgency = sla_urgency(ticket)
+    from .models import RankingWeights
+    w = RankingWeights.load()
+    pool = list(pool)
+    geo_cfg, positions = _geo_inputs(pool)
+    travel = _travel(ticket, positions, geo_cfg)
     rows = []
     for u in pool:
-        score = 0
-        reasons = []
-
-        # Skill keyword match
         skills = list(UserSkill.objects.filter(user=u))
         matches = [s.name for s in skills if s.name.lower() in text]
-        if matches:
-            score += 30 * len(matches)
-            reasons.append(f"matches skills: {', '.join(matches[:3])}")
-
-        # Member-of-org bonus
-        if Membership.objects.filter(user=u, organization=ticket.organization, is_active=True).exists():
-            score += 20
-            reasons.append("member of client org")
-
+        member = Membership.objects.filter(user=u, organization=ticket.organization, is_active=True).exists()
         # Currently working — the weekly shift schedule when the tech has
         # one, otherwise WorkingHours (resourcing/shifts.py).
         try:
@@ -1056,36 +1114,15 @@ def rank_techs_for_ticket(ticket, facts=None):
             available_now = is_working(u)
         except Exception:
             available_now = True
-        if available_now:
-            score += 15
-            reasons.append("on-shift now")
-
-        # On leave
-        if LeaveRequest.is_user_on_leave(u, today):
-            score -= 50
-            reasons.append("on leave today")
-            available_now = False
-
-        # Open ticket load
         try:
-            open_count = Ticket.objects.filter(
-                assigned_to=u, status__is_terminal=False,
-            ).count()
+            open_count = Ticket.objects.filter(assigned_to=u, status__is_terminal=False).count()
         except Exception:
             open_count = 0
-        if open_count >= 5:
-            score -= 30
-            reasons.append(f"{open_count} open tickets")
-
-        extra, why = _preference_and_sla(ticket, u.pk, prefs, urgency, available_now, open_count)
-        score += extra
-        reasons[:0] = why  # first: the board shows the first three
-
-        rows.append({
-            'user': u, 'score': score, 'reasons': reasons,
-            'available_now': available_now,
-        })
-
+        score, reasons, available_now = _score(
+            w, matches=matches, member=member, available_now=available_now,
+            on_leave=LeaveRequest.is_user_on_leave(u, today), open_count=open_count,
+            pref=_pref_hits(ticket, u.pk, prefs), urgency=urgency, travel=travel.get(u.pk))
+        rows.append({'user': u, 'score': score, 'reasons': reasons, 'available_now': available_now})
     rows.sort(key=lambda r: r['score'], reverse=True)
     return rows
 
@@ -1093,32 +1130,16 @@ def rank_techs_for_ticket(ticket, facts=None):
 def _rank_with_facts(ticket, facts):
     text = ((ticket.subject or '') + ' ' + (ticket.description or '')).lower()
     urgency = sla_urgency(ticket, now=facts.now)
+    travel = _travel(ticket, facts.positions, facts.geo_cfg)
     rows = []
     for u in facts.pool:
-        score = 0
-        reasons = []
-        matches = [s.name for s in facts.skills.get(u.pk, []) if s.name.lower() in text]
-        if matches:
-            score += 30 * len(matches)
-            reasons.append(f"matches skills: {', '.join(matches[:3])}")
-        if ticket.organization_id in facts.member_orgs.get(u.pk, ()):
-            score += 20
-            reasons.append("member of client org")
-        available_now = facts.available.get(u.pk, True)
-        if available_now:
-            score += 15
-            reasons.append("on-shift now")
-        if u.pk in facts.on_leave:
-            score -= 50
-            reasons.append("on leave today")
-            available_now = False
-        open_count = facts.open_counts.get(u.pk, 0)
-        if open_count >= 5:
-            score -= 30
-            reasons.append(f"{open_count} open tickets")
-        extra, why = _preference_and_sla(ticket, u.pk, facts.preferences, urgency, available_now, open_count)
-        score += extra
-        reasons[:0] = why  # first: the board shows the first three
+        score, reasons, available_now = _score(
+            facts.weights,
+            matches=[s.name for s in facts.skills.get(u.pk, []) if s.name.lower() in text],
+            member=ticket.organization_id in facts.member_orgs.get(u.pk, ()),
+            available_now=facts.available.get(u.pk, True), on_leave=u.pk in facts.on_leave,
+            open_count=facts.open_counts.get(u.pk, 0), pref=_pref_hits(ticket, u.pk, facts.preferences),
+            urgency=urgency, travel=travel.get(u.pk))
         rows.append({'user': u, 'score': score, 'reasons': reasons, 'available_now': available_now})
     rows.sort(key=lambda r: r['score'], reverse=True)
     return rows

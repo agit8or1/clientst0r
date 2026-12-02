@@ -313,8 +313,13 @@ rest.
 - **Suggested technicians** (the bulb on a queue card, the dialog and the quick view) ranks technicians by
   skills, availability and workload, the customer's technician preferences, and the ticket's SLA: when it is
   overdue or due within 4 hours, technicians working now rank higher and busy or off-shift ones lower. The
-  reasons are listed with each name. With travel estimates on, the nearest technician by straight-line distance
-  is shown too. Suggestions never assign or reschedule anything.
+  reasons are listed with each name. With travel estimates on, a technician who shares their position also gets
+  points for being close to the ticket's site (full points at the site, none at 60 minutes' estimated travel,
+  straight-line), and the nearest technician is shown too. Suggestions never assign or reschedule anything.
+- **Suggestion weights.** Service Desk Settings → *Technician suggestions* sets the points for each factor:
+  skills, customer membership, working now, leave, the open-ticket count that counts as busy, the customer's
+  preferences, SLA urgency and travel time. Set a factor to 0 to leave it out; *Restore the defaults* puts back
+  the original points. Only superusers change them, and every change is in the audit log.
 - **Customer technician preferences.** With the customer selected, open Service Desk Settings →
   *Per-customer Service Desk settings*; the *Technician preferences* card lists preferred technicians and
   technicians to avoid. A preferred technician is suggested higher; one to avoid is suggested last, with the

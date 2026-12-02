@@ -2351,21 +2351,24 @@
   "114.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "resourcing/views.py",
     "psa/models.py",
     "psa/views.py",
+    "resourcing/models.py",
+    "resourcing/views.py",
+    "static/js/dispatch_board.js",
     "templates/psa/client_settings.html",
-    "static/js/dispatch_board.js"
+    "templates/psa/global_settings.html"
    ],
-   "implementation_note": "shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); the nearest technician is shown beside the ranking rather than scored",
+   "implementation_note": "shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); the nearest technician is shown beside the ranking rather than scored; v3.17.839 travel time in the score (resourcing.views._score, _travel) and adjustable weights (resourcing.RankingWeights, Service Desk settings)",
    "phase": "114",
-   "readiness": "not_ready",
-   "readiness_gap": "Location is shown as the nearest technician beside the ranking, not combined into the score; the weights are fixed, not configurable.",
-   "reviewed": "2026-12-01 v3.17.832",
+   "readiness": "ready",
+   "reviewed": "2026-12-02 v3.17.839",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_dispatch_recommendations.py::RankingTests",
-    "psa/tests/test_dispatch_recommendations.py::PreferenceSettingsTests"
+    "psa/tests/test_dispatch_recommendations.py::PreferenceSettingsTests",
+    "psa/tests/test_dispatch_weights.py::WeightTests",
+    "psa/tests/test_dispatch_weights.py::WeightSettingsTests"
    ],
    "testing": "automated",
    "title": "Dispatch recommendations"
