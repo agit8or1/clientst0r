@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.840] - 2026-12-02
+
+### Fixed
+
+- **`.env.example` lists every setting** — 57 environment variables that the application reads were missing from
+  the configuration reference, among them the AI provider and limit settings, the update and upgrade-backup
+  options, the password breach checks, maps, Office documents, the SQLite tuning, session and HSTS options and the
+  portal host name. Each is now listed, commented out, with its default and what it does. Nothing changes for an
+  existing install; the defaults are the ones already in effect (roadmap 42.8).
+
+### Changed
+
+- **Tests for the Docker files and the API contract** — a test now fails when a setting is read that
+  `.env.example` doesn't list, when the development compose override stops mounting the source or reloading,
+  when a Makefile target loses its help line, or when `docs/api-multi-org.md` disagrees with the code on scope
+  names, key prefixes or addresses (roadmap 42.3, 42.7, 42.8, 43.6).
+
 ## [3.17.839] - 2026-12-02
 
 ### Added

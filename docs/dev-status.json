@@ -304,14 +304,14 @@
           "partial": 0,
           "substantial": 5
         },
-        "implemented_untested": 4,
+        "implemented_untested": 3,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 90.7,
-        "ready": 166,
-        "tested": 173,
-        "tested_share_of_implemented_pct": 97.7,
-        "testing_pct": 94.5
+        "readiness_pct": 91.3,
+        "ready": 167,
+        "tested": 174,
+        "tested_share_of_implemented_pct": 98.3,
+        "testing_pct": 95.1
       },
       {
         "development_pct": 81.8,
@@ -361,14 +361,14 @@
           "partial": 0,
           "substantial": 4
         },
-        "implemented_untested": 8,
+        "implemented_untested": 5,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 74.0,
-        "ready": 57,
-        "tested": 69,
-        "tested_share_of_implemented_pct": 88.9,
-        "testing_pct": 89.6
+        "readiness_pct": 77.9,
+        "ready": 60,
+        "tested": 72,
+        "tested_share_of_implemented_pct": 93.1,
+        "testing_pct": 93.5
       }
     ],
     "method": {
@@ -389,17 +389,17 @@
         "partial": 15,
         "substantial": 27
       },
-      "implemented_untested": 17,
-      "readiness_pct": 82.5,
-      "ready": 709,
+      "implemented_untested": 13,
+      "readiness_pct": 83.0,
+      "ready": 713,
       "scope": {
         "current": 859,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 809,
-      "tested_share_of_implemented_pct": 97.8,
-      "testing_pct": 94.2,
+      "tested": 813,
+      "tested_share_of_implemented_pct": 98.3,
+      "testing_pct": 94.6,
       "total": 1000
     },
     "source": "docs/feature-inventory.json"
@@ -1665,7 +1665,7 @@
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.839",
+  "reference_version": "3.17.840",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

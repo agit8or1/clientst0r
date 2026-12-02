@@ -7689,12 +7689,13 @@
    ],
    "implementation_note": "Dev override present.",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-02 v3.17.840",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_docker_deliverables.py::DevOverrideTests"
+   ],
+   "testing": "automated",
    "title": "docker-compose.dev.yml override — source bind-mount + gunicorn --reload + SQLite default for fast iteration"
   },
   "42.4": {
@@ -7761,12 +7762,13 @@
    ],
    "implementation_note": "Makefile present.",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-02 v3.17.840",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_docker_deliverables.py::MakefileTests"
+   ],
+   "testing": "automated",
    "title": "Makefile with docker-up / docker-logs / docker-shell / backup / restore targets"
   },
   "42.8": {
@@ -7775,14 +7777,15 @@
     ".env.example",
     "docs/docker.md"
    ],
-   "implementation_note": "Env example and docker guide present.",
+   "implementation_note": "Env example and docker guide present; audit 2026-12-02: 57 variables read by config/settings.py were missing, added v3.17.840; EnvExampleTests fails when one is missing",
    "phase": "42",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-02 v3.17.840",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_docker_deliverables.py::EnvExampleTests"
+   ],
+   "testing": "automated",
    "title": ".env.example covering every supported variable + docs/docker.md with backup, upgrade, profile, dev-mode, troubleshooting sections"
   },
   "43.1": {
@@ -7876,14 +7879,15 @@
    "implementation_evidence": [
     "docs/api-multi-org.md"
    ],
-   "implementation_note": "Contract document present.",
+   "implementation_note": "Contract document present; scope names, key prefixes and documented addresses checked against the code (v3.17.840)",
    "phase": "43",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-02 v3.17.840",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "api/tests_contract_doc.py::MultiOrgContractDocTests"
+   ],
+   "testing": "automated",
    "title": "Contract documented in docs/api-multi-org.md"
   },
   "44.1": {

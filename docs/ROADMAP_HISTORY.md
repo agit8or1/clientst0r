@@ -1001,7 +1001,7 @@ Self-hosted MSPs should be able to `git clone && docker compose up -d` and have 
 - Dedicated `/health/` endpoint for HEALTHCHECK *(shipped v3.17.490)* <!-- f:42.5 -->
 - GitHub Actions workflow (`docker-image.yml`) — builds on PR, publishes `ghcr.io/agit8or1/clientst0r:latest` + semver tags on push to `main` / `v*` *(shipped v3.17.490)* <!-- f:42.6 -->
 - `Makefile` with `docker-up` / `docker-logs` / `docker-shell` / `backup` / `restore` targets *(shipped v3.17.490)* <!-- f:42.7 -->
-- `.env.example` covering every supported variable + `docs/docker.md` with backup, upgrade, profile, dev-mode, troubleshooting sections *(shipped v3.17.490)* <!-- f:42.8 -->
+- `.env.example` covering every supported variable + `docs/docker.md` with backup, upgrade, profile, dev-mode, troubleshooting sections *(shipped v3.17.490; audit 2026-12-02: 57 variables the settings read were missing from `.env.example` — added v3.17.840, and a test now fails when one is missing)* <!-- f:42.8 -->
 
 <a id="phase-43"></a>
 
