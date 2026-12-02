@@ -1659,13 +1659,13 @@
         "psa"
       ],
       "category": "awaiting_verification",
-      "last_activity_version": "3.17.839",
+      "last_activity_version": "3.17.841",
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.840",
+  "reference_version": "3.17.841",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -651,11 +651,19 @@
       "route": "/psa/dispatch/?view=day&density=comfortable",
       "theme": "light",
       "max_h": 900,
-      "alt": "The dispatch console in Day view: technicians against an hour axis, with working hours, appointments and a resize handle",
+      "alt": "The dispatch console in Day view: technicians against an hour axis, with working hours, a lunch break, a technician in another time zone, appointments and a resize handle",
       "annotate": [
         {
           "selector": ".dispatch-axis",
           "note": "Hours of the day. White is the technician's working time; hatched is outside it, on leave or a holiday."
+        },
+        {
+          "selector": ".dispatch-calendar .dt-break >> nth=0",
+          "note": "A break: a gap of up to three hours between two working windows (here a lunch hour). It is left out of capacity, and an appointment across it is listed as a conflict."
+        },
+        {
+          "selector": ".dispatch-tz >> nth=0",
+          "note": "This technician works in another time zone (set in their profile). Their working hours are read in that zone and drawn in the board's."
         },
         {
           "selector": ".dispatch-calendar .dt-block >> nth=0",
@@ -686,6 +694,34 @@
         }
       ],
       "caption": "Service Desk → Dispatch Board, Two weeks view, dark theme."
+    },
+    {
+      "name": "guide-dispatch-weights",
+      "guide": "docs/TICKETS.md",
+      "route": "/psa/settings/",
+      "theme": "light",
+      "selector": "#ranking-weights-card",
+      "max_h": 900,
+      "alt": "Service Desk Settings, Technician suggestions: the points for each factor behind the suggested technicians, with their defaults",
+      "annotate": [
+        {
+          "selector": "#rank_skill_match",
+          "note": "Points added for each skill keyword found in the ticket's subject or description."
+        },
+        {
+          "selector": "#rank_busy_threshold",
+          "note": "How many open tickets count as busy; busy technicians lose the points set beside it."
+        },
+        {
+          "selector": "#rank_nearby",
+          "note": "Travel time: full points at the ticket's site, none at the minutes set beside it. Counts only while dispatch locations are on."
+        },
+        {
+          "selector": "button[value=\"reset_ranking_weights\"]",
+          "note": "Restore the defaults puts back the original points."
+        }
+      ],
+      "caption": "Service Desk → Settings → Technician suggestions."
     },
     {
       "name": "guide-project",
@@ -4823,7 +4859,7 @@
         },
         {
           "selector": "#default_timezone",
-          "note": "Default Timezone. Saved, but nothing reads it yet (see the notes below)."
+          "note": "Default Timezone: the time zone every new user's profile starts with (see the notes below)."
         },
         {
           "selector": "#custom_company_name",

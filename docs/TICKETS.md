@@ -242,11 +242,13 @@ that technician; changing a due date never moves an appointment.
   under Filters goes back to the defaults.
 
 <!-- guide-figure: guide-dispatch-day -->
-![The dispatch console in Day view: technicians against an hour axis, with working hours, appointments and a resize handle](images/guides/guide-dispatch-day.png "Service Desk → Dispatch Board, Day view.")
+![The dispatch console in Day view: technicians against an hour axis, with working hours, a lunch break, a technician in another time zone, appointments and a resize handle](images/guides/guide-dispatch-day.png "Service Desk → Dispatch Board, Day view.")
 
 1. Hours of the day. White is the technician's working time; hatched is outside it, on leave or a holiday.
-2. Drag an appointment along the line to move it; drag its right edge to change how long it takes.
-3. Full screen folds the navigation away. Refresh reloads the board; it also reloads by itself when another dispatcher changes something.
+2. A break: a gap of up to three hours between two working windows (here a lunch hour). It is left out of capacity, and an appointment across it is listed as a conflict.
+3. This technician works in another time zone (set in their profile). Their working hours are read in that zone and drawn in the board's.
+4. Drag an appointment along the line to move it; drag its right edge to change how long it takes.
+5. Full screen folds the navigation away. Refresh reloads the board; it also reloads by itself when another dispatcher changes something.
 <!-- /guide-figure -->
 
 ### Technician rows
@@ -326,6 +328,15 @@ rest.
   reason shown. Only superusers change them, and every change is in the audit log.
 - **Travel estimates.** When technicians share their location (each one opts in under Shifts & Locations →
   Location Sharing), technician rows show how old their position is.
+
+<!-- guide-figure: guide-dispatch-weights -->
+![Service Desk Settings, Technician suggestions: the points for each factor behind the suggested technicians, with their defaults](images/guides/guide-dispatch-weights.png "Service Desk → Settings → Technician suggestions.")
+
+1. Points added for each skill keyword found in the ticket's subject or description.
+2. How many open tickets count as busy; busy technicians lose the points set beside it.
+3. Travel time: full points at the ticket's site, none at the minutes set beside it. Counts only while dispatch locations are on.
+4. Restore the defaults puts back the original points.
+<!-- /guide-figure -->
 
 <!-- guide-figure: guide-dispatch-twoweeks -->
 ![The dispatch console in Two weeks view, compact density, dark theme](images/guides/guide-dispatch-twoweeks.png "Service Desk → Dispatch Board, Two weeks view, dark theme.")

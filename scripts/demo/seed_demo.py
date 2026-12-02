@@ -914,11 +914,27 @@ def seed_dispatch_schedule():
     from datetime import datetime, time as dtime
     from psa.models import Ticket, TicketAppointment
     from resourcing.models import LeaveRequest, WorkingHours
+    from accounts.models import UserProfile
     techs = [user(u) for u in ('demo.tech', 'demo.ipatel', 'demo.mokafor', 'demo.lchen')]
+    # Working hours are read in each technician's profile time zone (114.12):
+    # the office is on the board's zone; Lin Chen works from the Chicago office,
+    # so that row carries the time-zone marker.
     for u in techs:
+        zone = 'America/Chicago' if u.username == 'demo.lchen' else settings.TIME_ZONE
+        UserProfile.objects.update_or_create(user=u, defaults={'timezone': zone})
+    for u in techs:
+        if u.username == 'demo.mokafor':
+            continue
         for wd in range(5):
             WorkingHours.objects.get_or_create(user=u, weekday=wd,
                                                defaults=dict(start_time=dtime(8), end_time=dtime(17)))
+    # Split hours with a lunch hour: a break on the board (114.5).
+    mokafor = user('demo.mokafor')
+    WorkingHours.objects.filter(user=mokafor, weekday__lt=5).delete()
+    for wd in range(5):
+        for start, end in ((dtime(7), dtime(11, 30)), (dtime(12, 30), dtime(15, 30))):
+            WorkingHours.objects.get_or_create(user=mokafor, weekday=wd, start_time=start,
+                                               defaults=dict(end_time=end))
     today = timezone.localdate()
     monday = today - timedelta(days=today.weekday())
     LeaveRequest.objects.get_or_create(user=techs[3], start_date=monday + timedelta(days=3),
@@ -944,7 +960,7 @@ def seed_dispatch_schedule():
                 datetime.combine(today + timedelta(days=1), dtime(14))))
     tz = timezone.get_current_timezone()
     plan = [  # (tech index, day offset from Monday, hour, minutes, mode)
-        (0, 0, 9, 90, 'onsite'), (0, 0, 13, 60, 'remote'), (1, 0, 8, 120, 'remote'), (2, 0, 10, 240, 'onsite'),
+        (0, 0, 9, 90, 'onsite'), (0, 0, 13, 60, 'remote'), (1, 0, 8, 120, 'remote'), (2, 0, 13, 120, 'onsite'),
         (3, 0, 14, 60, 'remote'), (0, 1, 10, 120, 'remote'), (1, 1, 9, 60, 'onsite'), (1, 1, 13, 180, 'remote'),
         (2, 1, 8, 60, 'remote'), (0, 2, 8, 60, 'remote'), (2, 2, 9, 120, 'onsite'), (2, 2, 10, 60, 'remote'),
         (3, 2, 11, 90, 'onsite'), (1, 3, 14, 120, 'remote'), (0, 4, 9, 300, 'onsite'), (2, 4, 13, 60, 'remote'),

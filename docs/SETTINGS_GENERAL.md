@@ -34,7 +34,7 @@ once. Superusers only.
 
 1. Site Name: the installation's name, used in emails and the browser title.
 2. Site URL: the base address put in email links and used to build the customer portal address.
-3. Default Timezone. Saved, but nothing reads it yet (see the notes below).
+3. Default Timezone: the time zone every new user's profile starts with (see the notes below).
 4. Custom Company Name: replaces "Clientst0r" in the header, titles and outgoing email.
 5. Custom Logo: shown in the top bar in place of the Clientst0r logo.
 6. Logo Height in pixels (20 to 100, default 30).
@@ -47,7 +47,9 @@ once. Superusers only.
   portal address. Set it: without it, links in emails have no address to start from.
 - **Default Timezone** (default UTC). The timezone every new user's profile starts with, however the account
   is created (the user form, an invitation, single sign-on or an import). A user's own timezone is on their
-  profile and is what the app uses; changing this field does not change existing profiles.
+  profile and is what the app uses, including for their working hours, shifts and the dispatch board;
+  changing this field does not change existing profiles. Set it before adding technicians, or set each
+  technician's own time zone, otherwise their working hours are read in UTC.
 - **Custom Company Name** (default empty, meaning *Clientst0r*). Replaces the product name in the browser title,
   the mobile app title, outgoing emails and the customer portal's fallback name. Invoices use it too, as the
   fallback letterhead name (see [Billing](BILLING.md#settings--billing)).

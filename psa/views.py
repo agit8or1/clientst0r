@@ -1219,8 +1219,8 @@ _RANKING_WEIGHT_FIELDS = [
     ('busy_threshold', 'Open tickets that count as busy', '', 100),
     ('preferred', "Customer's preferred technician", '+', 500),
     ('avoided', 'Customer asked for someone else', '−', 1000),
-    ('sla_working', 'SLA overdue or due within 4 h: working now (+) or not (−)', '±', 200),
-    ('sla_busy', 'SLA overdue or due within 4 h and busy', '−', 200),
+    ('sla_working', 'SLA urgent: working now (+) or not (−)', '±', 200),
+    ('sla_busy', 'SLA urgent and busy', '−', 200),
     ('nearby', 'Travel time: points at the site', '+', 200),
     ('nearby_minutes', 'Travel minutes at which those points reach zero', '', 600),
 ]

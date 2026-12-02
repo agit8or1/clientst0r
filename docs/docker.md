@@ -110,8 +110,11 @@ EMAIL_HOST_PASSWORD=...
 GITHUB_TOKEN=ghp_...         # raises the GitHub rate limit for update checks
 ```
 
-See `.env.example` for the full list, including SMTP, the Anthropic key
-(OPTIONAL AI), and feature flags.
+`.env.example` lists every variable the application reads, grouped by area, each with its
+default and a short explanation: SMTP, sessions and HTTPS, SQLite tuning, updates and upgrade
+backups, AI providers and limits (OPTIONAL AI), password breach checks, maps, Office documents and
+connected applications. Anything left commented out keeps its default; a test fails when a new
+setting is added without an entry there.
 
 > **APP_MASTER_KEY is irreversible.** Once vault entries have been
 > written under a given master key, rotating the key makes them

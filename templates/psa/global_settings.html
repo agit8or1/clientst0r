@@ -66,8 +66,9 @@
 
                     <hr>
 
+                    <div id="ranking-weights-card">
                     <h6 class="text-muted mt-2 mb-2" id="ranking-weights">Technician suggestions</h6>
-                    <p class="small text-muted mb-2">Points behind the suggested technicians on the dispatch board, the scheduling dialog and the ticket page. Suggestions are advisory; nothing is assigned automatically. Travel time counts only while <a href="{% url 'field_ops:dispatch_geo_settings' %}">dispatch locations</a> are switched on, for technicians who share their position.</p>
+                    <p class="small text-muted mb-2">Points behind the suggested technicians on the dispatch board, the scheduling dialog and the ticket page. Suggestions are advisory; nothing is assigned automatically. SLA urgent means overdue or due within 4 hours. Travel time counts only while <a href="{% url 'field_ops:dispatch_geo_settings' %}">dispatch locations</a> are switched on, for technicians who share their position.</p>
                     <div class="row g-2 mb-2">
                         {% for w in ranking_weights %}
                         <div class="col-md-6 col-lg-4"><label class="form-label small" for="rank_{{ w.name }}">{% if w.sign %}<span aria-hidden="true">{{ w.sign }}</span> {% endif %}{{ w.label }}</label>
@@ -77,6 +78,7 @@
                     </div>
                     <button type="submit" class="btn btn-sm btn-outline-primary mb-2" name="action" value="save_ranking_weights">Save suggestion weights</button>
                     <button type="submit" class="btn btn-sm btn-link mb-2" name="action" value="reset_ranking_weights" formnovalidate>Restore the defaults</button>
+                    </div>
 
                     <hr>
 

@@ -2155,11 +2155,11 @@
     "scripts/guide_screenshots.json",
     "scripts/ux/dispatch_acceptance.py"
    ],
-   "implementation_note": "shipped v3.17.833 — guide and screenshots v3.17.830; acceptance pass recorded 2026-12-01",
+   "implementation_note": "shipped v3.17.833 — guide and screenshots v3.17.830; acceptance pass recorded 2026-12-01; guide and figures updated for breaks, time zones, queue counts and suggestion weights v3.17.841",
    "phase": "114",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-01 v3.17.833",
+   "reviewed": "2026-12-02 v3.17.841",
    "scope": "current",
    "test_evidence": [],
    "testing": "manual",

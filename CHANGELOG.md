@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.841] - 2026-12-02
+
+### Changed
+
+- **Documentation brought up to date for the dispatch console** — the Service Desk guide's figures were retaken:
+  the Day view now points out a lunch break and a technician working in another time zone, and a new figure shows
+  Service Desk Settings → *Technician suggestions*. The README's *What's new* covers v3.17.763 to v3.17.841, the
+  feature list describes the dispatch console and the suggestion weights (it still described the old 7-day grid),
+  and "travel-time-aware dispatch" is no longer listed as under consideration (roadmap 114.11).
+- **Time zone notes** — the account guide explains that working hours and shifts are read in your profile's time
+  zone, and General Settings explains that *Default Timezone* is what new technicians start with (its figure
+  legend wrongly said nothing read it).
+- **Docker guide** — points to `.env.example` as the complete list of settings.
+- **Technician suggestions** — shorter labels for the two SLA weights (*SLA urgent*), explained once above them.
+- **Demo data** — the demo technicians' profiles are in the board's time zone, one works from another office's
+  zone, and one has a split day with a lunch break, so the screenshots show both.
+
 ## [3.17.840] - 2026-12-02
 
 ### Fixed

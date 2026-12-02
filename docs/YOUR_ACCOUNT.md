@@ -50,6 +50,9 @@ change it.
   an approver or an MSP technician, changing the address asks for your current password (and authenticator
   code if you have two-factor on); the change then waits for a second administrator to approve it, and your
   old address is told. Other users change it at once. The phone number is used for text alerts.
+- **Time zone.** Your working hours and shifts are read in it, so the dispatch board and the scheduling
+  checks place your day correctly. Pages show dates and times in the installation's time zone. A
+  dispatcher sees a globe and your zone next to your name when it differs from the board's.
 - **Default Organization** is the customer loaded when you sign in. Left blank, the application picks one.
 - **Timezone** controls how dates and times are shown to you. **Time Format** (12-hour or 24-hour) sets the
   clock in the top bar.

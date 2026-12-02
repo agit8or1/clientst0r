@@ -162,7 +162,19 @@ Full list with status, configuration and limitations: **[FEATURES.md](FEATURES.m
 
 ## What's new
 
-Since the last documentation refresh (v3.17.683), releases through **v3.17.761** added:
+Since the last documentation refresh (v3.17.762), releases through **v3.17.841** added:
+
+- **Dispatch console.** Service Desk → Dispatch Board shows technicians against Day, Work week, Week, Two weeks, Month or Agenda views, with appointments kept apart from due dates, drag-and-drop scheduling with undo, a ticket queue with exact counts, breaks between working windows, working hours in each technician's own time zone, and refreshes that redraw only what another dispatcher changed. Suggested technicians weigh skills, availability, workload, the customer's preferred technicians, SLA urgency and (with dispatch locations on) travel time; Service Desk Settings sets the points. Suggestions never assign anything. See [docs/TICKETS.md](docs/TICKETS.md#dispatch-board).
+- **Setup and modules.** A Setup Assistant for new installs; every optional module can be switched off; RMM-only screens are hidden without an RMM; an application switcher appears only when another application is paired.
+- **Quotes, invoices and contracts.** Invoice an accepted quote or turn it into a draft billing contract, a sign link for each quote recipient, invoice links that open without signing in, a bell notice when a customer opens a quote or invoice, invoice layouts with letterhead, signed amendments linked to an existing contract, and proration at contract end.
+- **Notifications and the portal.** E-mail digests (hourly, daily or weekly) and a customer health summary in the portal (off by default).
+- **Wallboard displays.** A board on a TV without anyone signing in, paired once, with credentials that can be replaced.
+- **Monitoring and audit.** Coverage gaps, backfill and delivered-late alerts for monitoring sources and Rem0te alert feeds; an external audit copy over syslog-TLS or HTTPS; deleting audit entries takes a second administrator.
+- **Interface.** Libraries and the Inter font bundled (no CDN), a System theme, readable button text in every colour theme, one page header, faster pages after an update, and Clientst0r Docs: searchable guides with annotated screenshots in the app.
+- **Development status.** Feature-level progress (implementation, testing and production readiness) generated from the roadmap and shown at the top of this page; every push is reconciled against the roadmap.
+- **Configuration reference.** [`.env.example`](.env.example) lists every environment variable the application reads, with its default.
+
+Earlier, from v3.17.683 through v3.17.761:
 
 - **Navigation.** Ten sidebar sections (Dashboard, My Work, Service Desk, Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring, Reports, and Administration at the foot) that collapse to an icon rail with flyouts. **Ctrl+K** opens Go to; the sidebar has a **Jump to** filter; any page can be starred into **Favorites**, and **Recent** lists what you opened last.
 - **AI (OPTIONAL AI).** Off by default, gated by `psa_ai_enabled` and a per-customer AI policy. Ticket AI uses model profiles for Anthropic, OpenAI or a local Ollama model; documentation AI also supports Moonshot and MiniMax. Secrets are redacted from the evidence sent, and vault data, attachments and internal notes are never sent. Ticket *Analyze* and *Compare models* run through a paired RMM; reply drafts, triage and suggested actions do not need one.
@@ -219,7 +231,6 @@ No dates. Status comes from the [roadmap](docs/ROADMAP.md); ideas and votes go t
 - API concurrency limits with a shared cache
 - Lead capture from an IMAP mailbox
 - JSON and Excel report export
-- Travel-time-aware dispatch
 
 ## How it compares
 
