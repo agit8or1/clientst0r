@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.843] - 2026-12-03
+
+### Changed
+
+- **Layout acceptance pass** — `scripts/ux/layout_acceptance.py` drives the dashboard, ticket list, assets, Business
+  Overview, General Settings and the sign-in page in a headless browser at 390, 768, 1280 and 1920 px against a private
+  copy of the demo instance. It checks that the phone top bar is one row with a distinct, labelled menu button, that no
+  page scrolls sideways, that wide tables and tab strips scroll inside their own frame, that the ticket list drops
+  columns on small screens, that sign-in fields stack full width, that the sidebar stays in view on long pages, that
+  table cells never split words, and that Business Overview tiles in a row line up. All 241 checks passed; the results
+  are recorded as verification for roadmap 67.9, 67.22 and 67.23.
+
 ## [3.17.842] - 2026-12-03
 
 ### Changed

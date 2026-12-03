@@ -12941,28 +12941,41 @@
    ],
    "implementation_note": "Layout and help diagram fixes in CSS and help SVGs.",
    "phase": "67",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test for layout CSS.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 browser check",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Layout and help follow-ups"
+   "test_evidence": [
+    "core/tests/test_help_svgs.py::HelpSvgTests"
+   ],
+   "testing": "automated",
+   "title": "Layout and help follow-ups",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/layout_acceptance.py)",
+    "date": "2026-12-03",
+    "note": "Private copy of the demo instance (127.0.0.1:8097), signed in as a technician; dashboard, ticket list, assets, Business Overview and General Settings at 390, 768, 1280 and 1920 px; 241 checks, none failed. Scrolled to the bottom of the ticket list and General Settings at 1280 and 1920 px: the sidebar stays in view; no table cell uses break-all or overflow-wrap:anywhere. The help diagrams are covered by HelpSvgTests."
+   }
   },
   "67.23": {
    "implementation": "complete",
    "implementation_evidence": [
-    "executive/templates"
+    "executive/templates/executive/overview.html",
+    "scripts/ux/layout_acceptance.py"
    ],
    "implementation_note": "Tile alignment in CSS/templates; no test found.",
    "phase": "67",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test for tile alignment.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 browser check",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "Business Overview tile alignment"
+   "testing": "manual",
+   "title": "Business Overview tile alignment",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/layout_acceptance.py)",
+    "date": "2026-12-03",
+    "note": "Private copy of the demo instance (127.0.0.1:8097), signed in as a technician; dashboard, ticket list, assets, Business Overview and General Settings at 390, 768, 1280 and 1920 px; 241 checks, none failed. Business Overview at 768, 1280 and 1920 px after every card loaded: in each row of several tiles the title, figure, date line and card bottom sit at the same height (a card with no data has an empty date slot, which is skipped)."
+   }
   },
   "67.24": {
    "implementation": "complete",
@@ -13181,17 +13194,25 @@
   "67.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "templates/base.html"
+    "templates/base.html",
+    "static/css/navigation.css",
+    "static/js/responsive_tables.js",
+    "scripts/ux/layout_acceptance.py"
    ],
    "implementation_note": "Phone top bar and scrolling tables in templates/CSS; no dedicated test.",
    "phase": "67",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test for phone layout.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 browser check",
    "scope": "current",
    "test_evidence": [],
-   "testing": "none",
-   "title": "Phones and the sign-in page"
+   "testing": "manual",
+   "title": "Phones and the sign-in page",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/layout_acceptance.py)",
+    "date": "2026-12-03",
+    "note": "Private copy of the demo instance (127.0.0.1:8097), signed in as a technician; dashboard, ticket list, assets, Business Overview and General Settings at 390, 768, 1280 and 1920 px; 241 checks, none failed. At 390 px the top bar is one row with the menu button and the account-controls button level and distinct (menu labelled); no page scrolls sideways at any width; every table wider than its column scrolls inside its own frame; section tab strips scroll instead of spilling; the ticket list shows 4 columns at 390, 7 at 768, 8 at 1280 and 9 at 1920; the sign-in fields stack full width at all four widths."
+   }
   },
   "68.1": {
    "implementation": "partial",

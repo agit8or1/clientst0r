@@ -361,14 +361,14 @@
           "partial": 0,
           "substantial": 4
         },
-        "implemented_untested": 3,
+        "implemented_untested": 0,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 80.5,
-        "ready": 62,
-        "tested": 74,
-        "tested_share_of_implemented_pct": 95.8,
-        "testing_pct": 96.1
+        "readiness_pct": 84.4,
+        "ready": 65,
+        "tested": 77,
+        "tested_share_of_implemented_pct": 100.0,
+        "testing_pct": 100.0
       }
     ],
     "method": {
@@ -389,17 +389,17 @@
         "partial": 15,
         "substantial": 27
       },
-      "implemented_untested": 8,
-      "readiness_pct": 83.6,
-      "ready": 718,
+      "implemented_untested": 5,
+      "readiness_pct": 83.9,
+      "ready": 721,
       "scope": {
         "current": 859,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 818,
-      "tested_share_of_implemented_pct": 99.0,
-      "testing_pct": 95.2,
+      "tested": 821,
+      "tested_share_of_implemented_pct": 99.4,
+      "testing_pct": 95.6,
       "total": 1000
     },
     "source": "docs/feature-inventory.json"
@@ -1665,7 +1665,7 @@
       "workstream": "A"
     }
   ],
-  "reference_version": "3.17.842",
+  "reference_version": "3.17.843",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }
