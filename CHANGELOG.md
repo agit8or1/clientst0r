@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.842] - 2026-12-03
+
+### Changed
+
+- **Test evidence for five shipped features** — new tests cover the vehicle damage diagrams (every view renders with
+  its click areas, side views share one scale, the front view is mirrored and the rear and top views are not; roadmap
+  49.30), the dependency floors (Django, Django REST framework and urllib3 minimums stay at or above the fixed
+  releases, and the unused scanner packages stay removed; 51.50), the install and upgrade rehearsals in CI (every
+  database and mode, and the checks run after each step; 59.6), the UX audit and its benchmark scripts (113.1) and
+  the Rem0te cross-peer run and coordination record (63.10). The development status now shows these as tested.
+
 ## [3.17.841] - 2026-12-02
 
 ### Changed

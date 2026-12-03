@@ -1885,12 +1885,14 @@
    ],
    "implementation_note": "Audit and baseline documents exist.",
    "phase": "113",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_program_records.py::UXAuditRecordTests"
+   ],
+   "testing": "automated",
    "title": "Audit and baselines"
   },
   "113.10": {
@@ -8574,12 +8576,14 @@
    ],
    "implementation_note": "Redrawn diagrams (visual asset); no behaviour test.",
    "phase": "49",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vehicles/tests_diagrams.py::DamageDiagramTests"
+   ],
+   "testing": "automated",
    "title": "Vehicle damage diagrams redrawn"
   },
   "49.31": {
@@ -9451,12 +9455,14 @@
    ],
    "implementation_note": "Dependency floors in requirements; no direct test.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dependency_floors.py::DependencyFloorTests"
+   ],
+   "testing": "automated",
    "title": "Dependency floors that actually take effect"
   },
   "51.51": {
@@ -11253,12 +11259,14 @@
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "59",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_install_upgrade_ci.py::InstallUpgradeWorkflowTests"
+   ],
+   "testing": "automated",
    "title": "Install and upgrade rehearsals in CI"
   },
   "59.7": {
@@ -11915,12 +11923,14 @@
    ],
    "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
    "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_program_records.py::Rem0teCoordinationRecordTests"
+   ],
+   "testing": "automated",
    "title": "Tests and coordination"
   },
   "63.11": {
