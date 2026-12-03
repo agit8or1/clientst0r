@@ -28,9 +28,10 @@ User = get_user_model()
 # Tolerated here by name so that anything NEW still fails the test.
 KNOWN_5XX = {
 }
-# Pages that ask GitHub (the update source, not a peer) for releases. The answer is
-# cached and an unreachable GitHub is handled, but the request happens on GET.
-GITHUB_UPDATE_CHECK = {'core:system_updates', 'core:security_dashboard'}
+# Pages that ask GitHub (the update source, not a peer) for releases on GET. Empty
+# since v3.17.804 (the pages read the stored answer); NoGitHubOnPageLoadTests below
+# checks the two that used to.
+GITHUB_UPDATE_CHECK = set()
 
 # A page that renders slower than this under no_network() is doing work it
 # should not do on a plain GET (a network-bound call would have failed above).
@@ -107,3 +108,23 @@ class StandaloneSmokeTests(TestCase):
     def test_customer_portal_user_sees_no_5xx_and_no_outbound_call(self):
         failures, n = self._walk(self.portal)
         self.assertEqual(failures, [], f'{len(failures)} problem(s) over {n} pages:\n' + '\n'.join(failures))
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class NoGitHubOnPageLoadTests(TestCase):
+    """Settings -> Updates and the security dashboard render from the stored
+    update answer: no request to GitHub, even when that answer is missing or old."""
+
+    def test_update_pages_make_no_outbound_request(self):
+        from django.core.cache import cache
+        cache.clear()  # no stored answer at all: the case most likely to fetch
+        user = User.objects.create_user('nogh_su', 'su@x.test', 'pw', is_staff=True, is_superuser=True)
+        self.client.force_login(user)
+        s = self.client.session
+        s['2fa_prompted'] = True
+        s.save()
+        for name in ('core:system_updates', 'core:security_dashboard'):
+            with self.subTest(page=name), no_network() as net:
+                response = self.client.get(reverse(name))
+                self.assertLess(response.status_code, 500)
+                self.assertEqual(net.attempts, [])

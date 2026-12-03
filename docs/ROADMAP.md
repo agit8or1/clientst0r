@@ -20,23 +20,23 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.5%** | 780 complete, 27 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.7%** | 822 of 859 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **84.1%** | 722 of 859 features implemented, tested and without a known gap |
+| **Development completion** | **92.8%** | 780 complete, 27 substantial, 15 partial, 20 early, 34 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.8%** | 822 of 876 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **82.6%** | 724 of 876 features implemented, tested and without a known gap |
 
-859 current features counted; 138 future and 3 withdrawn features are excluded (1000 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+876 current features counted; 138 future and 3 withdrawn features are excluded (1017 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
-| Ticketing | 85 | 100.0% | 100.0% | 100.0% |
+| Ticketing | 102 | 84.3% | 83.3% | 83.3% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 136 | 98.0% | 97.8% | 84.6% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
-| Usability | 77 | 97.7% | 100.0% | 84.4% |
+| Usability | 77 | 97.7% | 100.0% | 87.0% |
 
 <!-- /generated:progress -->
 
@@ -49,13 +49,13 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **111** in total |
-| Phases complete (records) | **45.9%** — 51 of 111 phases ([how this is counted](#maintaining)) |
+| Phases | **112** in total |
+| Phases complete (records) | **45.5%** — 51 of 112 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 53 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 26 |
 | 🟡 Partial | 9 |
-| ⬜ Planned | 22 |
+| ⬜ Planned | 23 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -191,6 +191,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
+| 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | ⬜ Planned | 52, 56, 63, 114 | 115.7 ticket checklists and workflows; 115.11 closure requirements |
 
 <details markdown="1">
 <summary>14 completed phases</summary>
@@ -477,7 +478,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 
 <!-- generated:later -->
 
-- **A. Core PSA & Ticketing:** 93 [Business-hours SLA calendars](#phase-93) (—)
+- **A. Core PSA & Ticketing:** 93 [Business-hours SLA calendars](#phase-93) (—), 115 [Clientst0r Service Intelligence](#phase-115) (P2)
 - **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 92 [Verified usage and recurring billing](#phase-92) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
 - **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 95 [PSA migration importers](#phase-95) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
@@ -3359,7 +3360,7 @@ Priority P0. A Setup Assistant for new installs and guided tours of the live int
 existing settings; it is not a second settings system. Spec:
 [docs/plans/phases-96-100/96-setup-wizard-and-tours.md](plans/phases-96-100/96-setup-wizard-and-tours.md).
 
-- **96.1 Default password and install readiness** *(shipped v3.17.730 — banner, system warning, readiness card; last-backup age follows the scheduled backups work)* — flag the installer's default administrator
+- **96.1 Default password and install readiness** *(shipped v3.17.730 — banner, system warning, readiness card; audit 2026-12-03: last-backup age has been checked since v3.17.744 through the off-host backup health — older than the configured alert days is a high-severity item with a link; test added v3.17.845)* — flag the installer's default administrator
   password until it is changed; one readiness check (2FA, site URL, mail, backups, scheduler, disk, pending
   migrations) with fix links, built on the upgrade preflight and system warnings.
 - **96.2 First-install detection** *(shipped v3.17.786)* — the wizard is offered automatically only on a fresh install,
@@ -3940,7 +3941,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   focus ring and top-bar contrast, names for unlabelled fields and icon buttons, 404/500 pages inside the shell.
 - **113.5 Design tokens in CSS** *(shipped v3.17.793 — CDN libraries and Inter v3.17.791; token stylesheet, theme mapping and System theme v3.17.793. Existing styles start reading the tokens as pages are touched; the portal's own colours are not mapped yet)* — one generated token stylesheet, existing themes mapped onto it, a
   system-following theme, self-hosted Inter, every CDN script and font bundled.
-- **113.6 Standalone hardening** *(shipped v3.17.783 — the two GitHub update checks that still run while a page loads are noted for a later release)* — no-network smoke test over every page, peer-unreachable fixture, RMM-only
+- **113.6 Standalone hardening** *(shipped v3.17.783; audit 2026-12-03: the two GitHub update checks that ran while a page loaded were removed in v3.17.804 — the smoke test no longer exempts any page, v3.17.845)* — no-network smoke test over every page, peer-unreachable fixture, RMM-only
   navigation, widgets and tabs hidden when no RMM is connected, timeout lint, safe removal of an RMM connection,
   restore-without-peer test.
 - **113.7 Page performance** *(partial — audit 2026-11-30: Ctrl+K and ticket detail targets not met; shipped v3.17.788 — Ctrl+K fully opened is 25 queries against a target of 10; ticket detail time target not met under load; concurrent and MariaDB runs to follow; worker warm-up shipped v3.17.828 — each worker builds the URL tables at start and compiles every template in the background, so the first page it serves after an update's reload no longer takes 1–5 s; the sidebar and page frame still cost ~100 ms of every page)* — ticket detail, dispatch board, My Work, client workspace and palette within
@@ -4026,6 +4027,97 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   technician on their profile page)* — the board reads working hours as wall-clock times in the viewer's time zone, while the scheduling
   checks read them in the technician's profile time zone (UTC unless set). With different zones the board and the
   conflict warnings disagree by the offset; both should use the technician's time zone.
+
+</details>
+
+---
+
+<a id="phase-115"></a>
+
+## Phase 115 — Clientst0r Service Intelligence **(XL · P2 · ticketing)** [planned]
+<!-- phase: ws=A area=ticketing view=later deps="52, 56, 63, 114" next="115.7 ticket checklists and workflows; 115.11 closure requirements" -->
+**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** 52, 56, 63, 114  
+**Next:** 115.7 ticket checklists and workflows; 115.11 closure requirements
+
+
+Requested 2026-12-03. *Smarter tickets. Better communication. Consistent results.* One named, integrated capability
+— not a chatbot and not six separate menus — with one administration page, one icon, and its parts built into the
+existing ticket, dispatch, reporting and knowledge base screens: **Communication Intelligence** (115.1–115.3),
+**Resolution Intelligence** (115.5, 115.6), **Workflow Intelligence** (115.7, 115.8, 115.10, 115.12), **Field Service
+Intelligence** (115.9), **Quality Intelligence** (115.11) and **Service Insights** (115.4, reporting in 115.12);
+115.13–115.17 are shared. Helps technicians write clear replies, troubleshoot consistently and close tickets
+completely, with a person approving everything that reaches a customer or changes a system. The checklists, process
+flows, communication rules, closure requirements and templates work with AI switched off; every AI part is
+**OPTIONAL AI**, gated by `psa_ai_enabled` and its own switch, with automatic AI off by default. Builds on reply
+suggestions (Phase 56), AI Troubleshoot and support workflows (63.5, 63.7), ticket checklists and the unified
+closeout (52.28), KB drafts (52.29), runbooks (Phase 38) and dispatch appointments (Phase 114) rather than adding
+parallel engines. Full requirements, the reuse map and open decisions:
+[docs/plans/service-intelligence/README.md](plans/service-intelligence/README.md).
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+- **115.1 Communication rules** *(planned)* — rules for customer replies with an enforcement level each (off,
+  informational, warn, acknowledge, correct before sending, supervisor approval), set per installation, team or
+  queue, customer, contact, technician or role, category and priority; most specific wins unless an installation
+  rule is mandatory. Deterministic rules (credential requests, secrets in a reply, missing next steps) need no AI;
+  when an AI-backed mandatory rule cannot run the reply is held, with an audited override. A preview shows which
+  rules apply to a customer, contact, technician or ticket and where each was inherited from.
+- **115.2 Response review in the reply editor** **OPTIONAL AI** *(planned)* — Analyze response and optional review
+  before sending: possible concerns about tone, clarity, completeness, jargon, empathy, promises, sensitive data and
+  next steps (never judgments of intent), a score, highlighted wording with reasons and suggestions, and rewrite
+  actions (professional, simpler, more empathetic, concise, more technical, explain simply, spelling and grammar),
+  each accepted or rejected individually. Never sends on its own; never invents findings, actions or times.
+- **115.3 Customer and contact communication preferences** *(planned)* — technical level, length and format per
+  customer and contact, shown in the reply editor and used by 115.2.
+- **115.4 Communication quality reporting** **OPTIONAL AI** *(planned)* — recurring concerns, scores, triggered
+  rules, acknowledgments and overrides, customer trends and coaching opportunities; coaching input, not a basis for
+  discipline on its own.
+- **115.5 Troubleshooting recommendations** **OPTIONAL AI** *(partial — AI Troubleshoot (63.5) gives summaries, KB matching and commands as text; the rest planned)* — causes, diagnostic
+  sequence, past resolutions and KB articles with references, commands as text, risks, permissions, questions for
+  the customer, missing information, escalation, complexity, rollback and verification; facts, assumptions and
+  hypotheses kept visibly apart; only data the technician may see.
+- **115.6 Internal AI notes** **OPTIONAL AI** *(planned)* — structured internal notes on demand, on creation, on new
+  information, on escalation or after a set unresolved time; labelled unverified until reviewed, never shown to
+  customers, de-duplicated and rate-limited, never triggered by AI content, never executing anything.
+- **115.7 Ticket checklists and workflows** *(partial — ticket checklist items with required, completed by and notes exist since v3.17.312; the rest planned)* — manual checklists
+  and process flows, versioned templates, copy from a ticket, build from a KB article or resolved ticket, template
+  recommended by classification; steps with instructions, assignee, required or optional, times, dependencies,
+  approvals, evidence, photos, pass or fail, customer acknowledgment, skip and failure reasons, rollback, and linked
+  assets, KB articles and procedures (never run).
+- **115.8 Branching and process-flow view** *(planned)* — IF/THEN branches on step outcomes, dependencies and
+  approval gates; checklist view by default, flow view on demand.
+- **115.9 Onsite visit preparation** *(planned)* — a checklist tied to a dispatch appointment: site, contact, access,
+  tools, parts, documents, pre-visit diagnostics, photos, customer verification and follow-up; completed from a
+  phone, offline with sync where practical (with 21.1).
+- **115.10 Workflow generation** **OPTIONAL AI** *(planned)* — a proposed workflow from the ticket, environment,
+  history, KB and templates; asks for missing information before disruptive steps; inactive until approved; single
+  steps regenerated without touching completed ones.
+- **115.11 Closure requirements and closure review** *(partial — required checklist items and sign-off already block closing (52.28); the rest planned)* — configurable requirements before
+  close (steps, root cause, resolution, evidence, customer notified or confirmed, supervisor approval,
+  documentation, testing, time entries), each without AI, with an authorized, audited override; **OPTIONAL AI**
+  review of missing documentation, unanswered questions and KB opportunities.
+- **115.12 Knowledge reuse and template versions** *(partial — draft KB article from a resolution exists (52.29); the rest planned)* — completed workflows to templates,
+  resolutions to draft articles, improvement, duplicate and recurring-issue suggestions, success rates; template
+  versions with approval, history and rollback; tickets keep their version; nothing published changes without
+  approval.
+- **115.13 Service Intelligence administration** *(planned)* — one settings page; independent switches, automatic AI off by
+  default; model from the existing AI settings; per-customer and per-contact settings, role permissions, request,
+  token and cost limits, retention, audit, notifications, thresholds and customer exclusions.
+- **115.14 Security, privacy and tenancy** *(planned)* — AI context limited to what the requesting user may see, no
+  cross-customer analysis, credentials redacted before any provider call, ticket and document content treated as
+  untrusted data (prompt-injection tests), no command execution or automatic customer messages, rate limits, audit
+  and retention.
+- **115.15 Service Intelligence panel on the ticket** *(planned)* — one collapsible panel (Response Review, Suggested Solutions,
+  Checklist, Process Flow, Related Resolutions, Closure Review); AI controls only when switched on; authored,
+  suggested, verified, approved, pending and completed content visibly distinct; checklist progress on the ticket
+  and the dispatch board.
+- **115.16 Documentation, tests and acceptance** *(planned)* — guides, help, API documentation; tests with AI off,
+  provider failures and limits (mandatory rules fail closed), rule inheritance, isolation and RBAC, prompt
+  injection and leakage, branching and closure requirements, phone layout.
+- **115.17 Service Intelligence branding and product pages** *(planned)* — one icon and name across the ticket,
+  dispatch, reporting and KB screens, contextual help on each capability, no separate top-level menus; README,
+  feature list, guides, screenshots and release notes describe each component once it ships (never before).
 
 </details>
 

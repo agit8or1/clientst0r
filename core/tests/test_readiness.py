@@ -113,3 +113,24 @@ class ReadinessRunTests(TestCase):
         self.assertFalse(by['disk']['ok'])
         self.assertIn('could not run', by['disk']['detail'])
         self.assertIn('site_url', by)
+
+
+class BackupAgeReadinessTests(TestCase):
+    """96.1: the readiness list reports how old the last backup is (through the
+    off-host backup health, which applies the configured alert_after_days)."""
+
+    def _check(self, state, detail):
+        with mock.patch('core.offhost_backup.service.health', return_value={'state': state, 'detail': detail}):
+            checks = readiness.run_checks()
+        return next(c for c in checks if c['id'] == 'offhost_backup')
+
+    def test_stale_backup_is_a_high_severity_problem_with_a_link(self):
+        c = self._check('stale', 'Last successful off-host backup: 2026-11-01 02:00.')
+        self.assertFalse(c['ok'])
+        self.assertEqual(c['severity'], 'high')
+        self.assertIn('2026-11-01', c['detail'])
+        self.assertEqual(c['action_url'], reverse('core:offhost_backup'))
+
+    def test_recent_backup_passes(self):
+        c = self._check('ok', 'Last backup 2026-12-03 02:00, last verified 2026-12-02 03:00.')
+        self.assertTrue(c['ok'])

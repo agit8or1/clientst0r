@@ -29,12 +29,12 @@
         "in_progress": 0,
         "operational": 0,
         "partial": 0,
-        "planned": 2
+        "planned": 3
       },
       "key": "ticketing",
       "label": "Ticketing",
-      "percent_complete": 80.0,
-      "total": 10
+      "percent_complete": 72.7,
+      "total": 11
     },
     {
       "active": 0,
@@ -219,23 +219,23 @@
         "testing_pct": 93.9
       },
       {
-        "development_pct": 100.0,
-        "features": 85,
+        "development_pct": 84.3,
+        "features": 102,
         "implementation": {
           "complete": 85,
-          "early": 0,
-          "not_started": 0,
+          "early": 4,
+          "not_started": 13,
           "partial": 0,
           "substantial": 0
         },
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 100.0,
+        "readiness_pct": 83.3,
         "ready": 85,
         "tested": 85,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 100.0
+        "testing_pct": 83.3
       },
       {
         "development_pct": 87.2,
@@ -364,8 +364,8 @@
         "implemented_untested": 0,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 84.4,
-        "ready": 65,
+        "readiness_pct": 87.0,
+        "ready": 67,
         "tested": 77,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 94.5,
-      "features": 859,
+      "development_pct": 92.8,
+      "features": 876,
       "implementation": {
         "complete": 780,
-        "early": 16,
-        "not_started": 21,
+        "early": 20,
+        "not_started": 34,
         "partial": 15,
         "substantial": 27
       },
       "implemented_untested": 4,
-      "readiness_pct": 84.1,
-      "ready": 722,
+      "readiness_pct": 82.6,
+      "ready": 724,
       "scope": {
-        "current": 859,
+        "current": 876,
         "future": 138,
         "withdrawn": 3
       },
       "tested": 822,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 95.7,
-      "total": 1000
+      "testing_pct": 93.8,
+      "total": 1017
     },
     "source": "docs/feature-inventory.json"
   },
@@ -422,7 +422,7 @@
   "overall": {
     "activity": {
       "active": 3,
-      "inactive": 33,
+      "inactive": 34,
       "not_started": 22
     },
     "completed": 51,
@@ -434,10 +434,10 @@
       "in_progress": 26,
       "operational": 0,
       "partial": 9,
-      "planned": 22
+      "planned": 23
     },
-    "percent_complete": 45.9,
-    "total": 111
+    "percent_complete": 45.5,
+    "total": 112
   },
   "phases": [
     {
@@ -1047,7 +1047,7 @@
       "workstream": "I"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "usability"
       ],
@@ -1455,12 +1455,12 @@
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.786",
+      "last_activity_version": "3.17.845",
       "number": "96",
       "title": "First-install setup wizard and interactive onboarding",
       "workstream": "I"
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.834",
+      "last_activity_version": "3.17.845",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1663,9 +1663,20 @@
       "number": "114",
       "title": "Dispatch console",
       "workstream": "A"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "ticketing"
+      ],
+      "category": "planned",
+      "last_activity_version": "3.17.312",
+      "number": "115",
+      "title": "Clientst0r Service Intelligence",
+      "workstream": "A"
     }
   ],
-  "reference_version": "3.17.844",
+  "reference_version": "3.17.845",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

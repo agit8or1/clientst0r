@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.845] - 2026-12-03
+
+### Changed
+
+- **No page is excused from the no-network check** — the standalone smoke test renders every page with outbound
+  requests blocked; it used to let Settings → Updates and the security dashboard ask GitHub for releases. Those pages
+  have read the stored answer since v3.17.804, so the exemption is gone and a new test loads both with no stored
+  answer and asserts that nothing leaves the server. Roadmap 113.6 no longer lists this as an open gap.
+- **Install readiness and backup age** — the roadmap said the readiness check did not yet report how old the last
+  backup is. It has since v3.17.744: the off-host backup line turns into a high-severity item, with a link, once the
+  last successful backup is older than the configured alert days. A test now pins that down, and roadmap 96.1 no
+  longer lists it as open.
+
+### Documentation
+
+- **Roadmap: Clientst0r Service Intelligence (Phase 115, planned)** — *Smarter tickets. Better communication.
+  Consistent results.* A new planned phase groups communication rules and optional AI response review, optional AI
+  troubleshooting recommendations and internal notes, ticket checklists and process flows with branching and
+  versioned templates, onsite visit preparation, closure requirements with audited overrides, service reporting, one
+  administration page and one panel on the ticket. Checklists, process flows, communication rules and closure
+  requirements work without AI; every AI part is optional and off by default. Nothing in it is available yet. Plan:
+  `docs/plans/service-intelligence/README.md`.
+
 ## [3.17.844] - 2026-12-03
 
 ### Fixed
