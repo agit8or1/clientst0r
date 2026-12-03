@@ -35,8 +35,8 @@
                 <form method="post" class="d-flex flex-wrap gap-2 align-items-center">
                     {% csrf_token %}<input type="hidden" name="action" value="reauth"><input type="hidden" name="section" value="changes">
                     <span>Confirming, approving or lifting containment needs your password:</span>
-                    <input type="password" name="password" class="form-control form-control-sm w-auto" placeholder="Password" autocomplete="current-password" required>
-                    <input type="text" name="otp" class="form-control form-control-sm w-auto" placeholder="Authenticator code" inputmode="numeric" autocomplete="one-time-code">
+                    <input type="password" name="password" aria-label="Your password" class="form-control form-control-sm w-auto" placeholder="Password" autocomplete="current-password" required>
+                    <input type="text" name="otp" aria-label="Authenticator code" class="form-control form-control-sm w-auto" placeholder="Authenticator code" inputmode="numeric" autocomplete="one-time-code">
                     <button class="btn btn-sm btn-primary">Confirm</button>
                 </form>
                 {% oidc_stepup_buttons %}
@@ -83,8 +83,8 @@
             <div class="card-header"><strong>Preview effective access</strong> <a class="small ms-2" href="{% url 'tech_access:why' %}">Why can a technician do something?</a></div>
             <div class="card-body small">
                 <form method="get" class="d-flex flex-wrap gap-2 mb-2" action="#preview">
-                    <select name="preview_user" class="form-select form-select-sm w-auto">{% for u in technicians %}<option value="{{ u.pk }}" {% if effective.user.pk == u.pk %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select>
-                    <select name="preview_org" class="form-select form-select-sm w-auto">{% for o in organizations %}<option value="{{ o.pk }}" {% if effective.organization.pk == o.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select>
+                    <select name="preview_user" aria-label="Technician to preview" class="form-select form-select-sm w-auto">{% for u in technicians %}<option value="{{ u.pk }}" {% if effective.user.pk == u.pk %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select>
+                    <select name="preview_org" aria-label="Customer to preview" class="form-select form-select-sm w-auto">{% for o in organizations %}<option value="{{ o.pk }}" {% if effective.organization.pk == o.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select>
                     <button class="btn btn-sm btn-outline-primary">Show</button>
                 </form>
                 {% if effective %}
@@ -114,15 +114,15 @@
                 <form method="post" class="row g-2 align-items-end">
                     {% csrf_token %}<input type="hidden" name="section" value="assignments">
                     <div class="col-md-3"><label class="form-label">Technician</label>
-                        <select name="user" class="form-select form-select-sm"><option value="">—</option>{% for u in technicians %}<option value="{{ u.pk }}" {% if assign_form.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select></div>
+                        <select aria-label="Technician" name="user" class="form-select form-select-sm"><option value="">—</option>{% for u in technicians %}<option value="{{ u.pk }}" {% if assign_form.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select></div>
                     <div class="col-md-2"><label class="form-label">or access group</label>
-                        <select name="group" class="form-select form-select-sm"><option value="">—</option>{% for g in groups %}<option value="{{ g.pk }}" {% if assign_form.group == g.pk|stringformat:"s" %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></div>
+                        <select aria-label="Or access group" name="group" class="form-select form-select-sm"><option value="">—</option>{% for g in groups %}<option value="{{ g.pk }}" {% if assign_form.group == g.pk|stringformat:"s" %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></div>
                     <div class="col-md-3"><label class="form-label">Customer</label>
-                        <select name="organization" class="form-select form-select-sm" required>{% for o in organizations %}<option value="{{ o.pk }}" {% if assign_form.organization == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+                        <select aria-label="Customer" name="organization" class="form-select form-select-sm" required>{% for o in organizations %}<option value="{{ o.pk }}" {% if assign_form.organization == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
                     <div class="col-md-2"><label class="form-label">Preset</label>
-                        <select name="preset" class="form-select form-select-sm"><option value="">Customer default</option>{% for p in presets %}<option value="{{ p.pk }}" {% if assign_form.preset == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+                        <select aria-label="Preset" name="preset" class="form-select form-select-sm"><option value="">Customer default</option>{% for p in presets %}<option value="{{ p.pk }}" {% if assign_form.preset == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
                     <div class="col-md-2"><label class="form-label">Expires</label>
-                        <input type="datetime-local" name="expires_at" class="form-control form-control-sm" value="{{ assign_form.expires_at|default:'' }}"></div>
+                        <input aria-label="Expires" type="datetime-local" name="expires_at" class="form-control form-control-sm" value="{{ assign_form.expires_at|default:'' }}"></div>
                     <div class="col-12"><button name="action" value="preview_assign" class="btn btn-sm btn-outline-primary">Preview</button>
                         {% if assign_plan %}<button name="action" value="save_assign" class="btn btn-sm btn-primary">{% if assign_plan.needs_review %}Propose (needs approval){% else %}Save{% endif %}</button>{% endif %}</div>
                 </form>
@@ -152,7 +152,7 @@
                     <strong>{{ p.name }}</strong> <span class="text-muted">{{ p.description }}</span>
                     <div class="d-flex flex-wrap gap-1 mt-1">
                         <form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="clone"><input type="hidden" name="preset" value="{{ p.pk }}"><input type="hidden" name="section" value="presets">
-                            <input name="name" class="form-control form-control-sm w-auto" placeholder="Name for the copy"><button class="btn btn-sm btn-outline-secondary">Clone</button></form>
+                            <input name="name" aria-label="Name for the copy of {{ p.name }}" class="form-control form-control-sm w-auto" placeholder="Name for the copy"><button class="btn btn-sm btn-outline-secondary">Clone</button></form>
                         {% if plan.rows or plan.widening %}
                         <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reset_preset"><input type="hidden" name="preset" value="{{ p.pk }}"><input type="hidden" name="section" value="presets"><button class="btn btn-sm btn-outline-warning">Reset to default</button></form>
                         {% endif %}
@@ -187,12 +187,12 @@
                 {% for g in groups %}
                 <form method="post" class="border rounded p-2 mb-2">{% csrf_token %}<input type="hidden" name="action" value="group_members"><input type="hidden" name="group" value="{{ g.pk }}"><input type="hidden" name="members_present" value="1"><input type="hidden" name="section" value="groups">
                     <strong>{{ g.name }}</strong>{% if g.role_template %} <span class="text-muted">— role {{ g.role_template.name }}, {{ g.scope_label|lower }}</span>{% endif %}
-                    <select name="members" multiple class="form-select form-select-sm my-1" size="4">{% for u in technicians %}<option value="{{ u.pk }}" {% if u in g.members.all %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select>
+                    <select name="members" aria-label="Members of {{ g.name }}" multiple class="form-select form-select-sm my-1" size="4">{% for u in technicians %}<option value="{{ u.pk }}" {% if u in g.members.all %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select>
                     <button class="btn btn-sm btn-outline-primary">Save members</button>
                 </form>
                 {% endfor %}
                 <form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="create_group"><input type="hidden" name="section" value="groups">
-                    <input name="name" class="form-control form-control-sm w-auto" placeholder="New group name" required><button class="btn btn-sm btn-outline-secondary">Create group</button></form>
+                    <input name="name" aria-label="New group name" class="form-control form-control-sm w-auto" placeholder="New group name" required><button class="btn btn-sm btn-outline-secondary">Create group</button></form>
             </div>
         </div>
 
@@ -205,7 +205,7 @@
                 <details class="mb-1"><summary>{{ o.name }}{% if pol.restricted %} — {{ pol.restricted|length }} restricted{% endif %}{% if pol.default_preset %} — default {{ pol.default_preset.name }}{% endif %}</summary>
                     <form method="post" class="p-2">{% csrf_token %}<input type="hidden" name="action" value="customer_policy"><input type="hidden" name="organization" value="{{ o.pk }}"><input type="hidden" name="restricted_present" value="1"><input type="hidden" name="section" value="customers">
                         <label class="form-label">Default preset</label>
-                        <select name="default_preset" class="form-select form-select-sm w-auto mb-2"><option value="">L1 (built in)</option>{% for p in presets %}<option value="{{ p.pk }}" {% if pol.default_preset_id == p.pk %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+                        <select aria-label="Default preset" name="default_preset" class="form-select form-select-sm w-auto mb-2"><option value="">L1 (built in)</option>{% for p in presets %}<option value="{{ p.pk }}" {% if pol.default_preset_id == p.pk %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
                         <div class="row row-cols-1 row-cols-md-2">{% for row in catalog_optional %}
                             <div class="col"><label><input type="checkbox" name="restricted" value="{{ row.0 }}" {% if row.0 in pol.restricted %}checked{% endif %}> Switch off: {{ row.1 }}</label></div>
                         {% endfor %}</div>
@@ -224,10 +224,10 @@
                     <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="lift_deny"><input type="hidden" name="deny" value="{{ d.pk }}"><input type="hidden" name="section" value="denies"><button class="btn btn-link btn-sm p-0">lift (needs approval)</button></form></li>
                 {% empty %}<li class="text-muted">None.</li>{% endfor %}</ul>
                 <form method="post" class="row g-1">{% csrf_token %}<input type="hidden" name="action" value="add_deny"><input type="hidden" name="section" value="denies">
-                    <div class="col-md-3"><select name="user" class="form-select form-select-sm">{% for u in technicians %}<option value="{{ u.pk }}">{{ u.username }}</option>{% endfor %}</select></div>
-                    <div class="col-md-3"><select name="capability" class="form-select form-select-sm"><option value="*">Everything</option>{% for row in catalog_optional %}<option value="{{ row.0 }}">{{ row.1 }}</option>{% endfor %}</select></div>
-                    <div class="col-md-3"><select name="organization" class="form-select form-select-sm"><option value="">Every customer</option>{% for o in organizations %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select></div>
-                    <div class="col-md-3"><input name="reason" class="form-control form-control-sm" placeholder="Reason"></div>
+                    <div class="col-md-3"><select name="user" aria-label="Technician" class="form-select form-select-sm">{% for u in technicians %}<option value="{{ u.pk }}">{{ u.username }}</option>{% endfor %}</select></div>
+                    <div class="col-md-3"><select name="capability" aria-label="Capability" class="form-select form-select-sm"><option value="*">Everything</option>{% for row in catalog_optional %}<option value="{{ row.0 }}">{{ row.1 }}</option>{% endfor %}</select></div>
+                    <div class="col-md-3"><select name="organization" aria-label="Customer" class="form-select form-select-sm"><option value="">Every customer</option>{% for o in organizations %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select></div>
+                    <div class="col-md-3"><input name="reason" aria-label="Reason" class="form-control form-control-sm" placeholder="Reason"></div>
                     <div class="col-12"><button class="btn btn-sm btn-outline-danger">Add deny</button></div>
                 </form>
             </div>
@@ -245,12 +245,12 @@
                     <label class="me-3"><input type="checkbox" name="enabled" {% if detection.enabled %}checked{% endif %}> Enabled</label>
                     <label><input type="checkbox" name="notify_customers" {% if detection.notify_customers %}checked{% endif %}> Send affected customers a short report</label>
                     <table class="table table-sm w-auto mt-2"><thead><tr><th>Limit</th><th>1 hour</th><th>24 hours</th></tr></thead><tbody>
-                        {% for rule, ws in thresholds.items %}<tr><td>{{ rule }}</td>{% for w, v in ws.items %}<td><input type="number" min="1" name="t_{{ rule }}_{{ w }}" value="{{ v }}" class="form-control form-control-sm" style="width:9rem"></td>{% endfor %}</tr>{% endfor %}
+                        {% for rule, ws in thresholds.items %}<tr><td>{{ rule }}</td>{% for w, v in ws.items %}<td><input type="number" min="1" name="t_{{ rule }}_{{ w }}" aria-label="{{ rule }}, {{ w }} limit" value="{{ v }}" class="form-control form-control-sm" style="width:9rem"></td>{% endfor %}</tr>{% endfor %}
                     </tbody></table>
                     <div class="mb-2">On a breach: {% for lvl, mode in containment_modes.items %}
                         <label class="me-2">{% if lvl == '0' %}no level{% else %}L{{ lvl }}{% endif %} <select name="c_{{ lvl }}" class="form-select form-select-sm d-inline w-auto"><option value="contain" {% if mode == 'contain' %}selected{% endif %}>contain</option><option value="alert" {% if mode == 'alert' %}selected{% endif %}>alert only</option></select></label>{% endfor %}</div>
                     <label class="form-label">Extra alert recipients (one per line)</label>
-                    <textarea name="recipients" class="form-control form-control-sm mb-2" rows="2">{{ detection.recipients }}</textarea>
+                    <textarea aria-label="Extra alert recipients (one per line)" name="recipients" class="form-control form-control-sm mb-2" rows="2">{{ detection.recipients }}</textarea>
                     <button class="btn btn-sm btn-outline-primary">Save (loosening needs approval)</button>
                 </form>
                 {% if alerts %}<h6 class="mt-3">Recent alerts</h6><ul class="mb-0">{% for a in alerts %}<li>{{ a.created_at|date:"Y-m-d H:i" }} {{ a.user.username }}: {{ a.observed }} {{ a.rule }} in {{ a.window }} (limit {{ a.threshold }}){% if a.contained %} — contained{% endif %}{% if not a.acknowledged_at %}
@@ -264,13 +264,13 @@
             <div class="card-body small">
                 <form method="post" class="mb-2">{% csrf_token %}<input type="hidden" name="action" value="approvers"><input type="hidden" name="section" value="protection"><input type="hidden" name="approvers_present" value="1">
                     <label class="form-label">Approvers for protected changes (empty = every superuser)</label>
-                    <select name="approvers" multiple class="form-select form-select-sm" size="4">{% for u in superusers %}<option value="{{ u.pk }}" {% if u in protection.approvers.all %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select>
+                    <select aria-label="Approvers for protected changes (empty = every superuser)" name="approvers" multiple class="form-select form-select-sm" size="4">{% for u in superusers %}<option value="{{ u.pk }}" {% if u in protection.approvers.all %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select>
                     <div class="text-muted">Currently able to approve: {% for u in approvers %}{{ u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
                     <button class="btn btn-sm btn-outline-primary mt-1">Save (adding needs approval)</button>
                 </form>
                 <form method="post" class="d-flex flex-wrap gap-1 align-items-center">{% csrf_token %}<input type="hidden" name="action" value="recovery_contact"><input type="hidden" name="section" value="protection">
                     <span>Recovery contact: <strong>{{ protection.recovery_email|default:"none" }}</strong>{% if protection.recovery_verified_at %} (verified {{ protection.recovery_verified_at|date:"Y-m-d" }}){% endif %}</span>
-                    <input type="email" name="recovery_email" class="form-control form-control-sm w-auto" placeholder="security@example.com">
+                    <input type="email" name="recovery_email" aria-label="Recovery e-mail" class="form-control form-control-sm w-auto" placeholder="security@example.com">
                     <button class="btn btn-sm btn-outline-primary">Propose change</button>
                 </form>
                 <p class="text-muted mt-1 mb-0">Changes are announced to the contact as it was before the change. Nobody can approve a recovery address that is their own.</p>

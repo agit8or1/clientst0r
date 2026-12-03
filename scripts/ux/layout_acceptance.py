@@ -1,5 +1,5 @@
 """Layout acceptance pass for the shell, phones and the Business Overview
-(roadmap 67.9, 67.22, 67.23).
+(roadmap 63.9, 67.9, 67.22, 67.23).
 
 Drives headless Chromium against an isolated demo instance (never a
 deployment) and checks, at phone, tablet, desktop and wide widths:
@@ -11,6 +11,9 @@ deployment) and checks, at phone, tablet, desktop and wide widths:
         a phone; sign-in fields stack full width at every size.
 - 67.22 the sidebar stays in view at the bottom of a long page; table cells
         never split words (no break-all / overflow-wrap:anywhere).
+- 63.9  the technician pages (device workspace, alert policies, routing
+        triage, support workflows) at every width, and at 390 and 1280 px
+        every control reached with Tab looks different while focused.
 - 67.23 Business Overview tiles in one row put title, figure, date and card
         bottom at the same height (an empty slot has nothing to align).
 
@@ -53,7 +56,14 @@ PAGES = {
     'assets': reverse('assets:asset_list'),
     'overview': reverse('executive:overview'),
     'settings': reverse('core:settings_general'),
+    # Technician pages from the RMM workspace (roadmap 63.9).
+    'device-workspace': reverse('assets:device_workspace_home'),
+    'alert-policies': reverse('ticket_routing:alerts'),
+    'routing-triage': reverse('ticket_routing:triage'),
+    'support-workflows': reverse('support_workflows:admin'),
 }
+TECH_PAGES = ('device-workspace', 'alert-policies', 'routing-triage', 'support-workflows')
+FOCUS_STEPS = 25
 LOGIN = reverse(settings.LOGIN_URL)
 
 User = get_user_model()
@@ -131,6 +141,37 @@ SHELL_JS = r"""() => {
   };
 }"""
 
+FOCUS_JS = r"""() => {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const r = el.getBoundingClientRect();
+  return {tag: el.tagName, text: (el.getAttribute('aria-label') || el.textContent || el.name || '').trim().slice(0, 40),
+          box: [r.left, r.top, r.width, r.height],
+          visible: r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight};
+}"""
+
+
+def focus_ring_shown(page, steps, where):
+    """Tab through the page; a focused control must look different from the
+    same control once focus has moved on (outline, border, shadow or fill)."""
+    page.mouse.move(0, 0)
+    seen, prev = 0, None
+    for _ in range(steps + 1):
+        page.keyboard.press('Tab')
+        page.wait_for_timeout(150)  # let focus transitions finish
+        if prev:
+            after = page.screenshot(clip=prev['clip'])
+            check(after != prev['shot'], 'focused control shows a focus indicator', control=prev['f'], **where)
+        f = page.evaluate(FOCUS_JS)
+        prev = None
+        if f and f['visible']:
+            x, y, w, h = f['box']
+            clip = {'x': max(0, x - 4), 'y': max(0, y - 4), 'width': w + 8, 'height': h + 8}
+            prev = {'f': {k: f[k] for k in ('tag', 'text')}, 'clip': clip, 'shot': page.screenshot(clip=clip)}
+            seen += 1
+    return seen
+
+
 NAV_JS = r"""() => {
   window.scrollTo(0, document.documentElement.scrollHeight);
   const n = document.querySelector('.app-nav');
@@ -193,6 +234,9 @@ def run():
                     check(s['menuVisible'] and s['moreVisible'] and s['menuBox'] != s['moreBox'] and s['menuLabel'],
                           'distinct, labelled menu button', menu=s['menuBox'], more=s['moreBox'],
                           label=s['menuLabel'], **where)
+                if name in TECH_PAGES and width in (390, 1280):
+                    seen = focus_ring_shown(page, FOCUS_STEPS, where)
+                    check(seen >= 5, 'keyboard focus reaches the page controls', focused=seen, **where)
                 if name == 'tickets':
                     report.append({'ok': True, 'check': 'ticket list columns', 'headers': s['headers'], **where})
                 if width >= 1280 and name in ('tickets', 'settings'):

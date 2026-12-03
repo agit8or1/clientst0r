@@ -21,8 +21,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Indicator | Current scope | |
 |---|---|---|
 | **Development completion** | **94.5%** | 780 complete, 27 substantial, 15 partial, 16 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.6%** | 821 of 859 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.9%** | 721 of 859 features implemented, tested and without a known gap |
+| **Testing & validation** | **95.7%** | 822 of 859 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **84.1%** | 722 of 859 features implemented, tested and without a known gap |
 
 859 current features counted; 138 future and 3 withdrawn features are excluded (1000 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 136 | 98.0% | 97.8% | 84.6% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
-| Integrations | 84 | 81.8% | 82.1% | 67.9% |
+| Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
 | Usability | 77 | 97.7% | 100.0% | 84.4% |
 
@@ -2039,7 +2039,8 @@ security levels) and Phase 52 (technician workspace).
   that need a second administrator. Extends Phase 57.
 - **63.9 Technician UX and accessibility** *(shipped v3.17.664)* — sidebar entries for the new
   pages, named controls and visible focus on technician pages, checked at
-  phone and tablet widths.
+  phone and tablet widths. *(audit 2026-12-03: 65 form controls on Alert Policies, Maintenance windows, the alert
+  rule form and Technician Access had no accessible name; labelled, with a test and a browser focus check, v3.17.844)*
 - **63.10 Tests and coordination** *(shipped v3.17.664)* — unit and browser tests per part, a
   cross-peer run against a real Rem0te, and a shared coordination record
   (`INTEGRATION_COORDINATION.md`) with the Rem0te project. *(record brought up to date for Rem0te 0.68.0,

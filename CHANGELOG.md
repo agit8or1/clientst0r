@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.844] - 2026-12-03
+
+### Fixed
+
+- **Form controls on the technician pages have names** — 65 fields on Alert Policies, Maintenance windows, the alert
+  rule form and Technician Access had a visible caption that screen readers did not connect to the field (or no caption
+  at all, such as the group member lists and the containment limits). Each now has an accessible name matching what is
+  shown.
+
+### Changed
+
+- **Accessibility checks for the technician pages** — a new test fails if any control on Device Workspace, Alert
+  Policies, Routing Triage, Support Workflows, Technician Access or the alert and workflow forms loses its name, or if
+  a landing page drops out of the sidebar and its section tabs. The layout acceptance script
+  (`scripts/ux/layout_acceptance.py`) now covers these pages at every width and checks with the keyboard that every
+  control looks different while focused (roadmap 63.9).
+
 ## [3.17.843] - 2026-12-03
 
 ### Changed

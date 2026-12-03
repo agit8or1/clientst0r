@@ -12168,18 +12168,27 @@
   "63.9": {
    "implementation": "complete",
    "implementation_evidence": [
-    "integrations/rem0te",
-    "psa_ai/integration_api.py"
+    "core/navigation.py",
+    "templates/ticket_routing",
+    "templates/tech_access/index.html",
+    "templates/assets/device_workspace.html"
    ],
-   "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
+   "implementation_note": "Sidebar entries (Device Workspace, Alert Policies) and section tabs (Routing Triage, Support Workflows, Technician Access); 65 unnamed controls labelled v3.17.844.",
    "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-03 v3.17.844",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Technician UX and accessibility"
+   "test_evidence": [
+    "core/tests/test_a11y_technician.py::TechnicianPagesA11yTests"
+   ],
+   "testing": "automated",
+   "title": "Technician UX and accessibility",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/layout_acceptance.py)",
+    "date": "2026-12-03",
+    "note": "Private copy of the demo instance (127.0.0.1:8097): Device Workspace, Alert Policies, Routing Triage and Support Workflows at 390, 768, 1280 and 1920 px with no sideways scroll, unframed tables or page errors; at 390 and 1280 px every control reached with Tab looks different while focused (screenshot of the control focused vs. after focus moves on). 551 checks, none failed. Negative control: with focus styles stripped the check failed 6 of 10 controls."
+   }
   },
   "64.1": {
    "implementation": "complete",
