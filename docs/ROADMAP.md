@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.8%** | 780 complete, 27 substantial, 15 partial, 20 early, 34 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.8%** | 822 of 876 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **82.6%** | 724 of 876 features implemented, tested and without a known gap |
+| **Development completion** | **90.3%** | 780 complete, 27 substantial, 16 partial, 42 early, 42 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **90.6%** | 822 of 907 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.8%** | 724 of 907 features implemented, tested and without a known gap |
 
-876 current features counted; 138 future and 3 withdrawn features are excluded (1017 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+907 current features counted; 138 future and 3 withdrawn features are excluded (1048 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 102 | 84.3% | 83.3% | 83.3% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 136 | 98.0% | 97.8% | 84.6% |
+| Documentation | 167 | 83.4% | 79.6% | 68.9% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
@@ -49,13 +49,13 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **112** in total |
-| Phases complete (records) | **45.5%** — 51 of 112 phases ([how this is counted](#maintaining)) |
+| Phases | **113** in total |
+| Phases complete (records) | **45.1%** — 51 of 113 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 53 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 26 |
 | 🟡 Partial | 9 |
-| ⬜ Planned | 23 |
+| ⬜ Planned | 24 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -253,6 +253,7 @@ unchanged. Click a feature for its details.
 | 95 | [PSA migration importers](#phase-95) | — | ⬜ Planned | 61, 94.3 | 95.1 importer guarantees |
 | 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
 | 108 | [Discovery scope approval and suggested-device staging](#phase-108) | P3 | ⬜ Planned | 32, 33 | 108.1 approved scan ranges |
+| 116 | [Customer 360 IT intelligence profile](#phase-116) | P2 | ⬜ Planned | 53, 74, 78, 93, 115 | 116.1 record verification metadata; 116.2 Customer 360 sections on the customer page |
 
 <details markdown="1">
 <summary>11 completed phases</summary>
@@ -480,7 +481,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 
 - **A. Core PSA & Ticketing:** 93 [Business-hours SLA calendars](#phase-93) (—), 115 [Clientst0r Service Intelligence](#phase-115) (P2)
 - **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 92 [Verified usage and recurring billing](#phase-92) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
-- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 95 [PSA migration importers](#phase-95) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
+- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 95 [PSA migration importers](#phase-95) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3), 116 [Customer 360 IT intelligence profile](#phase-116) (P2)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 64 [Roles, permission groups and access settings](#phase-64) (P0\*), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
@@ -4118,6 +4119,65 @@ parallel engines. Full requirements, the reuse map and open decisions:
 - **115.17 Service Intelligence branding and product pages** *(planned)* — one icon and name across the ticket,
   dispatch, reporting and KB screens, contextual help on each capability, no separate top-level menus; README,
   feature list, guides, screenshots and release notes describe each component once it ships (never before).
+
+</details>
+
+---
+
+<a id="phase-116"></a>
+
+## Phase 116 — Customer 360 IT intelligence profile **(XL · P2 · documentation)** [planned]
+<!-- phase: ws=C area=documentation view=later deps="53, 74, 78, 93, 115" next="116.1 record verification metadata; 116.2 Customer 360 sections on the customer page" -->
+**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 53, 74, 78, 93, 115  
+**Next:** 116.1 record verification metadata; 116.2 Customer 360 sections on the customer page
+
+
+Requested 2026-12-03. Expands the existing customer page into one place that explains a customer's whole IT
+environment — overview and contacts, locations and facilities, infrastructure, domains and DNS, vendors, cloud and
+applications, security, backup and DR, technology standards, support policies, contracts and licensing, lifecycle
+roadmap, documentation completeness and health — so a technician new to the customer can work from it. Not a separate
+application: new normalized records only where nothing exists today (domains, customer vendor accounts, technology
+standards, support policies, cloud tenants, recovery plans, budgets, contact roles), every other section reads the
+authoritative record in its own module, and critical parts reach tickets, quotes and procurement. Every record carries
+verification metadata; synchronized and discovered values never overwrite verified ones. Works with no integration
+configured; RMM, backup (including St0r), Microsoft 365, network and DNS sources are optional providers. AI parts are
+**OPTIONAL AI**, gated by `psa_ai_enabled`. The owner's specification, the audit of what already exists (reuse map) and
+the data-architecture decisions: [docs/plans/customer-360/README.md](plans/customer-360/README.md).
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+- **116.1 Record verification metadata** *(partial — document owner and review interval exist (Phase 53); verification for every other record planned)* — last updated, last verified, verified by, source (manual, imported, synced, discovered), owner, verification frequency, status (verified, pending verification, unknown, not applicable) and confidence for every Customer 360 record through one shared table; stale warnings when the frequency lapses; a Verify action with audit. Documents keep their own owner and review fields and are read through an adapter, not copied.
+- **116.2 Customer 360 sections on the customer page** *(partial — client workspace with twelve permission-gated tabs exists (Phase 67); the section registry and remaining sections planned)* — a section registry on the existing client workspace replacing its fixed tab list: Overview, Contacts, Locations, Infrastructure, Assets, Domains & DNS, Vendors, Cloud & Applications, Security, Backup & DR, Technology Standards, Procedures, Contracts & Licensing, Technology Roadmap, Documentation, Health & Risk, Activity. Existing tab URLs keep working; a section appears only when its module is enabled, the user may see it and it can hold data — no placeholder sections, no integration-only sections on standalone installs.
+- **116.3 Customer overview profile** *(partial — legal name, address and primary contact fields and technician preferences exist; the rest planned)* — DBA, industry, business type, account manager, terminology glossary and employee count per customer; workstation, server and location counts computed from assets and locations (never stored twice); business-critical services from the existing service criticality; assigned technicians from the technician preferences (114.9); business hours from the Phase 93 calendar once it exists.
+- **116.4 Contact roles** *(planned)* — structured roles per contact (decision-maker, authorized requestor, billing, emergency, purchasing approval, security and compliance, technical, after-hours) and a preferred channel; the readiness contact-role requirement reads roles first and the job title as fallback; communication style stays with 115.3.
+- **116.5 Vendor catalog and customer vendor accounts** *(partial — install-wide vendor catalog and ISP text fields on WAN circuits exist; customer vendor accounts planned)* — the existing install-wide vendor catalog gains categories (ISP, telecom, VoIP, registrar, DNS, web, cloud, colocation, software, hardware, printers, security, alarm, access control, backup, cyber insurance, line-of-business, consultants, other IT providers); per-customer vendor accounts hold account numbers, services, primary, technical and authorized contacts, support channels, portal URLs, SLA, escalation, billing responsibility, contract dates and renewal terms, linked locations, assets and services, and vault credential references; renewal alerts through the existing expiry notifications; WAN circuits link to the ISP account.
+- **116.6 Technology standards** *(planned)* — per category (computers, servers, storage, firewalls, switches, access points, UPS, printers, monitors, docks, mobile, phones, cameras, access control, operating systems, productivity, virtualization, cloud, backup, endpoint security): preferred, approved alternative and prohibited manufacturers and models (linked to the hardware catalog and price book where possible), minimum specifications, standard configuration, budget guideline, warranty requirement, replacement lifecycle, approved distributors, approval requirement and exceptions with reasons; install-wide defaults a customer inherits and overrides.
+- **116.7 Standards conflict warnings in quotes and procurement** *(planned)* — quote lines, requisition and purchase-order lines and ticket kit items that conflict with the customer's standards (prohibited, not approved, below minimum, missing warranty) show a warning; an authorized override records its justification in the audit log; unknown products warn and never block.
+- **116.8 Domains register** *(partial — website monitors with TLS and manual domain expiry alerts exist (Phase 40, v3.17.226); the domain record planned)* — multiple domains per customer with registrar (vendor account), registration and expiry, auto-renew, ownership, DNS host, nameservers, DNSSEC, website host, developer and maintainer, CMS and version, CDN or proxy, TLS provider, e-mail host and filtering, documented SPF, DKIM, DMARC and MTA-STS, marketing and delivery platforms, portal URLs, responsible parties, documents and credential references; links the existing website monitors and expiration records instead of copying them; expiry alerts reuse the existing expiry notifications.
+- **116.9 Public DNS, RDAP and certificate discovery** *(partial — TLS certificate discovery by the website check exists; RDAP and DNS discovery planned)* — opt-in per domain: RDAP (registrar, dates, status, nameservers, DNSSEC), public DNS (NS, MX, SPF, DMARC, MTA-STS, given DKIM selectors) and the certificate already read by the website check, stored as dated discovered observations beside — never over — verified values; bounded timeouts and retries, scheduled, never on page render; alerts for expiry, nameserver changes, missing or broken SPF or DMARC, DNSSEC failures and certificate mismatches.
+- **116.10 Customer support policies** *(planned)* — a versioned policy per customer: support hours (Phase 93 calendar), SLA read from the contract and customer overrides, authorized requestors (116.4), change approval, maintenance windows, onsite and remote access requirements, onboarding, offboarding, provisioning and disposal procedures (linked runbooks and documents), software install and purchasing approvals, escalation, notification requirements and technician instructions with a critical flag. Coordinated with Phase 115 rather than duplicating its rules.
+- **116.11 Critical instructions on tickets** *(planned)* — critical policy instructions and a requester-not-authorized notice shown when a ticket is opened or created (web, new-ticket form, mobile API), with optional recorded acknowledgment; inside the 115.15 panel once it ships; never shown to customer users.
+- **116.12 Policy checklists on tickets** *(planned)* — a policy maps ticket type, category or queue to a 115.7 checklist template attached automatically to matching tickets; required steps block closing through 115.11.
+- **116.13 Locations and facilities** *(partial — locations with addresses, images and floor plans exist (Phase 18); facility details planned)* — per location: shipping address, building access, parking, onsite contacts, office hours, server room, network closet and demarc, emergency procedures, access codes only as vault references, equipment photos; a phone-friendly site sheet that 115.9 onsite preparation and the mobile app read.
+- **116.14 Infrastructure by location** *(partial — assets, hardware devices, racks, IPAM, WAN circuits, diagrams and network discovery exist (Phases 16, 32, 33, 55); the per-location view and directory, VPN, DHCP and HA records planned)* — the Infrastructure section groups the existing assets, hardware devices, racks, subnets, VLANs, IP addresses, WAN circuits, diagrams, discovery results and configuration backups by location; subnets gain a location link (backfilled only on an exact name match); new records for directory and cloud environments, remote access, VPN and SD-WAN, DHCP scopes and high-availability groups; RMM and network integrations fill what they can as optional providers.
+- **116.15 Cloud services and subscriptions** *(partial — license subscriptions with renewal dates (73.1) and Microsoft 365 connections exist; cloud tenant records planned)* — cloud tenants per provider (tenant or organization id, admin portal, responsible administrators, reseller vendor account, authentication method, data residency, backup coverage, dependencies) linked to the existing license subscriptions and Microsoft 365 connections; renewal alerts from licensing; unused or redundant licenses only from synced consumption data, labelled with the sync time.
+- **116.16 Line-of-business applications** *(partial — customer services with criticality and owner and the relationship graph exist (Phase 16); application detail planned)* — application detail on the existing customer services: vendor account, version, purpose, department, owner, hosting, server and database dependencies, licensing, install and configuration documents, update and compatibility requirements, backup and recovery notes, known issues, KB articles and credential references; outage impact lists dependent services, assets and users (with 88.2).
+- **116.17 Security and compliance profile** *(partial — compliance frameworks, software policies and security alerts exist (Phases 9, 41); the control profile planned)* — a security control catalog and per-customer control state keeping required policy, documented configuration, observed state (dated, from optional RMM or security connectors), verified compliance and unknown apart — never compliant without verification evidence; cyber-insurance and regulatory requirements, approved exceptions with expiry and assessment history; reuses compliance frameworks and software policies.
+- **116.18 Backup and DR profile** *(partial — backup monitoring with protected systems and restore tests exists (Phase 74); recovery plans and coverage gaps planned)* — recovery plans per customer and per service or system (RTO, RPO, recovery order, DR locations, procedures, business continuity plan, emergency contacts) with restore-test history from backup monitoring, and a list of servers and critical systems without confirmed backup coverage. Provider health stays in Phase 74 (St0r and other providers optional).
+- **116.19 Contracts, licensing and financial section** *(partial — contracts and billing tabs exist on the customer page; budgets and vendor contracts planned)* — one section over billing contracts, contract documents, licenses, warranties and vendor contracts, plus technology budget lines (planned purchases, approved expenditures, capital items) behind a separate financial permission.
+- **116.20 Technology lifecycle and roadmap** *(partial — asset end-of-life, warranty and lifecycle report exist (Phase 13); roadmap items and conversions planned)* — lifecycle findings (end of life, end of support, warranty, unsupported operating systems, age) from the existing asset fields and lifecycle report; roadmap items per customer (priority, quarter, estimate, status, source) that convert into an opportunity, quote, project, ticket, requisition or customer approval with a link back; a customer-facing roadmap through 116.26.
+- **116.21 Health and risk signals from the profile** *(partial — customer health score with evidence exists (Phase 78); profile signals and a documentation dimension planned)* — new customer health signals and a documentation dimension: expiring domains, certificates and vendor contracts, unsupported hardware and operating systems, open security control gaps and documentation completeness; unknown is never healthy, every score drills down to its evidence.
+- **116.22 Documentation completeness requirements** *(partial — documentation standards, requirements and exceptions exist (Phase 53); profile requirement kinds and verification states planned)* — readiness requirement kinds for Customer 360 records (domain documented, ISP account, support policy, fresh verification, recovery plan), scope by industry and agreement, the states missing, unknown, not applicable, pending verification and verified, and optional tickets or notifications when critical documentation is missing or stale.
+- **116.23 Profile templates and custom sections** *(partial — flexible asset types with typed, validated fields exist; profile templates and custom sections planned)* — profile templates (small business, healthcare, financial, manufacturing, legal, retail, enterprise, co-managed, nonprofit, custom) choosing sections and readiness standards; custom sections and repeatable records on the existing flexible field engine with a credential-reference field type, conditional fields and section permissions, configured without code changes.
+- **116.24 Customer context on the ticket** *(partial — contract, vault entries, RMM panel and KB links on the ticket exist; customer profile context planned)* — profile summary, policies, vendor support for affected assets, maintenance windows, standards, critical services, known issues and related documents on the ticket page; a propose-documentation-update action from the resolution creating a reviewed change linked both ways.
+- **116.25 Sync provenance and reconciliation** *(partial — object mapping and sync health per connection exist; per-field provenance and reconciliation planned)* — per synced field: source, last sync, status, manual override and conflict; a review queue where a synchronized value that differs from a verified one is proposed, never applied silently; first for RMM asset fields, then domain discovery and cloud tenants (with 108.2).
+- **116.26 Customer portal exposure** *(partial — portal approvals, agreements and health summary exist; profile sections in the portal planned)* — per customer and per section switches, off by default: review inventory, verify contacts, propose purchasing preferences, review the roadmap, security and backup summaries, contracts and warranties, approve purchases and projects, submit documentation corrections into the 116.25 queue; internal notes, credentials, sensitive infrastructure and restricted financials never exposed.
+- **116.27 Profile search, favourites and quick actions** *(partial — global palette, favourites and recent clients exist (Phase 67); profile search and section visibility planned)* — search within one customer across every section (permission-aware, never vault secrets), collapsible sections, per-user section visibility, favourites and recent records, quick actions, inline editing of simple fields, phone layout.
+- **116.28 Import, export, bulk edit, API and webhooks** *(partial — importers, REST API and webhooks exist for current records; the new records planned)* — spreadsheet import for contact roles, vendors, domains, standards, locations and applications through the import staging (mapping, duplicate detection, validation, preview, rollback); authorized export and bulk edit; REST endpoints with scoped keys and customer filters; webhook events for the new records.
+- **116.29 Change history, soft delete and approvals** *(partial — audit log, document versions and approvals exist; field history and soft delete for profile records planned)* — before and after history on every Customer 360 record, soft delete with authorized restore, optional approval for changes to verified critical records (existing approvals), field-level protection for financial and security sections.
+- **116.30 Customer intelligence** **OPTIONAL AI** *(planned)* — off unless `psa_ai_enabled` and its own switch are on: environment summaries, onsite preparation, missing or conflicting documentation, lifecycle and product suggestions from the standards, QBR preparation, documentation updates from resolved tickets and questions answered from authorized data only; every output is a suggestion for human review; never changes verified records, approves purchases or runs actions; vault content never sent.
+- **116.31 Documentation, tests and acceptance** *(planned)* — user and API documentation, guides with screenshots and release notes per increment; permission and tenant-isolation tests for every section, sync and reconciliation tests, prompt-injection and leakage tests for 116.30, phone layout and accessibility checks, and a standalone acceptance pass with no integration configured.
 
 </details>
 

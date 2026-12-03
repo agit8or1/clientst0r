@@ -2607,6 +2607,479 @@
    "testing": "none",
    "title": "Onsite visit preparation"
   },
+  "116.1": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "docs/models.py",
+    "readiness/scoring.py"
+   ],
+   "implementation_note": "Documents carry owner, last_reviewed_at and review_interval_days (Phase 53); no verification metadata for any other record.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Record verification metadata"
+  },
+  "116.10": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer support policies"
+  },
+  "116.11": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Critical instructions on tickets"
+  },
+  "116.12": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Policy checklists on tickets"
+  },
+  "116.13": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "locations/models.py"
+   ],
+   "implementation_note": "Location has addresses, coordinates, building data, contact details, images and floor plans; access, parking, onsite contacts, closets, demarc and access-code references are not built.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Locations and facilities"
+  },
+  "116.14": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "assets/models.py",
+    "monitoring/models.py",
+    "hardware/models.py",
+    "locations/models.py",
+    "network_discovery/models.py"
+   ],
+   "implementation_note": "Servers, network devices, ports, racks, VLANs, subnets, IP addresses, WAN circuits, diagrams and discovery imports exist; the per-location view, subnet location link and directory, VPN, DHCP and HA records are not built.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Infrastructure by location"
+  },
+  "116.15": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "licensing/models.py",
+    "integrations/models.py"
+   ],
+   "implementation_note": "LicenseSubscription records quantities, cost, renewal and auto-renew; M365Connection keeps tenant id and one cached JSON row; no cloud tenant record.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Cloud services and subscriptions"
+  },
+  "116.16": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "assets/models.py",
+    "core/models.py"
+   ],
+   "implementation_note": "assets.Service has criticality, status and owner; relationships can express dependencies; no application detail or impact view.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Line-of-business applications"
+  },
+  "116.17": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "compliance/models.py",
+    "assets/models.py",
+    "security_alerts/models.py"
+   ],
+   "implementation_note": "Compliance frameworks per customer, software allow/deny policies and security alerts exist; no control profile or required/observed/verified states.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Security and compliance profile"
+  },
+  "116.18": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "backup_monitoring/models.py"
+   ],
+   "implementation_note": "Backup monitoring has protected systems linked to customers and assets, runs and restore tests; recovery plans and the coverage-gap list are not built.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Backup and DR profile"
+  },
+  "116.19": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "accounts/client_workspace.py",
+    "psa/models.py",
+    "contracts/models.py"
+   ],
+   "implementation_note": "The client workspace shows contracts and invoices; no vendor contracts, budgets or financial permission on the profile.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Contracts, licensing and financial section"
+  },
+  "116.2": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "accounts/client_workspace.py",
+    "accounts/views.py"
+   ],
+   "implementation_note": "The client workspace has twelve permission-gated tabs (overview, tickets, assets, RMM, contacts, documents, passwords, contracts, billing, projects, activity, members); no section registry and most Customer 360 sections are missing.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer 360 sections on the customer page"
+  },
+  "116.20": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "assets/models.py",
+    "reports/views.py"
+   ],
+   "implementation_note": "Assets carry EOL, EOS, warranty and lifespan with a lifecycle score report; no roadmap items or conversions.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Technology lifecycle and roadmap"
+  },
+  "116.21": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "health_score/registry.py",
+    "health_score/providers.py"
+   ],
+   "implementation_note": "The health score (Phase 78) has technical, security, backup, service delivery, commercial and satisfaction dimensions with evidence; none of the profile signals or a documentation dimension.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Health and risk signals from the profile"
+  },
+  "116.22": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "readiness/models.py",
+    "readiness/scoring.py"
+   ],
+   "implementation_note": "Documentation standards with requirements, weights and exceptions exist (Phase 53), scoped to all customers, a customer type or an asset type; no Customer 360 kinds, verification states or notifications.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Documentation completeness requirements"
+  },
+  "116.23": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "assets/models.py"
+   ],
+   "implementation_note": "Flexible asset types with typed, validated fields and asset custom fields exist; no profile templates or custom profile sections.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Profile templates and custom sections"
+  },
+  "116.24": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "psa/views.py"
+   ],
+   "implementation_note": "The ticket page shows the contract, vault entries, RMM panel, similar tickets, KB links and affected assets; no customer profile context or documentation proposals.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer context on the ticket"
+  },
+  "116.25": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "integrations/models.py"
+   ],
+   "implementation_note": "ExternalObjectMap, IntegrationSyncHealth and RMM device link status exist per object and connection; no per-field provenance or reconciliation queue.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Sync provenance and reconciliation"
+  },
+  "116.26": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "portal/urls.py",
+    "health_score/portal_views.py"
+   ],
+   "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer portal exposure"
+  },
+  "116.27": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "core/palette.py",
+    "core/models.py"
+   ],
+   "implementation_note": "The Ctrl+K palette, favourites, recent clients and saved views exist globally; no search or visibility settings inside the customer profile.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Profile search, favourites and quick actions"
+  },
+  "116.28": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "imports/models.py",
+    "api/urls.py",
+    "core/models.py"
+   ],
+   "implementation_note": "Importers (IT Glue, Hudu, CSV/XLSX) with staging and rollback, the REST API for organizations, contacts, assets, documents and passwords, and webhooks exist; nothing for the new records.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Import, export, bulk edit, API and webhooks"
+  },
+  "116.29": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "audit/models.py",
+    "docs/models.py",
+    "psa/models.py"
+   ],
+   "implementation_note": "The hash-chained audit log, document versions with approval and PSAApproval exist; soft delete and field history for profile records are not built.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Change history, soft delete and approvals"
+  },
+  "116.3": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "core/models.py",
+    "psa/models.py"
+   ],
+   "implementation_note": "Organization has legal name, address, phone, website and primary-contact text fields; CustomerTechnicianPreference exists; DBA, industry, counts, account manager and glossary are not built.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer overview profile"
+  },
+  "116.30": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer intelligence"
+  },
+  "116.31": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Documentation, tests and acceptance"
+  },
+  "116.4": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Contact roles"
+  },
+  "116.5": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "assets/models.py",
+    "locations/models.py"
+   ],
+   "implementation_note": "assets.Vendor is an install-wide catalog with support contacts and payment terms; ISP details exist only as text on WAN circuits; no per-customer vendor accounts.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Vendor catalog and customer vendor accounts"
+  },
+  "116.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Technology standards"
+  },
+  "116.7": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Standards conflict warnings in quotes and procurement"
+  },
+  "116.8": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "monitoring/models.py",
+    "monitoring/expiry_notifications.py"
+   ],
+   "implementation_note": "WebsiteMonitor reads TLS issuer and expiry and stores a manually entered domain expiry and registrar, with expiry notifications; Expiration rows cover domain and certificate dates; no domain record.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Domains register"
+  },
+  "116.9": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "monitoring/models.py"
+   ],
+   "implementation_note": "Only the TLS certificate is read from the live site by WebsiteMonitor.check_status; no RDAP or DNS lookups exist.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Mostly not implemented.",
+   "reviewed": "2026-12-03 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Public DNS, RDAP and certificate discovery"
+  },
   "12.1": {
    "implementation": "complete",
    "implementation_evidence": [

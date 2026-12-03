@@ -83,12 +83,12 @@
         "in_progress": 2,
         "operational": 0,
         "partial": 1,
-        "planned": 3
+        "planned": 4
       },
       "key": "documentation",
       "label": "Documentation",
-      "percent_complete": 66.7,
-      "total": 18
+      "percent_complete": 63.2,
+      "total": 19
     },
     {
       "active": 1,
@@ -276,23 +276,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 98.0,
-        "features": 136,
+        "development_pct": 83.4,
+        "features": 167,
         "implementation": {
           "complete": 131,
-          "early": 1,
-          "not_started": 1,
-          "partial": 1,
+          "early": 23,
+          "not_started": 9,
+          "partial": 2,
           "substantial": 2
         },
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 84.6,
+        "readiness_pct": 68.9,
         "ready": 115,
         "tested": 133,
         "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 97.8
+        "testing_pct": 79.6
       },
       {
         "development_pct": 96.7,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 92.8,
-      "features": 876,
+      "development_pct": 90.3,
+      "features": 907,
       "implementation": {
         "complete": 780,
-        "early": 20,
-        "not_started": 34,
-        "partial": 15,
+        "early": 42,
+        "not_started": 42,
+        "partial": 16,
         "substantial": 27
       },
       "implemented_untested": 4,
-      "readiness_pct": 82.6,
+      "readiness_pct": 79.8,
       "ready": 724,
       "scope": {
-        "current": 876,
+        "current": 907,
         "future": 138,
         "withdrawn": 3
       },
       "tested": 822,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 93.8,
-      "total": 1017
+      "testing_pct": 90.6,
+      "total": 1048
     },
     "source": "docs/feature-inventory.json"
   },
@@ -422,7 +422,7 @@
   "overall": {
     "activity": {
       "active": 3,
-      "inactive": 34,
+      "inactive": 35,
       "not_started": 22
     },
     "completed": 51,
@@ -434,10 +434,10 @@
       "in_progress": 26,
       "operational": 0,
       "partial": 9,
-      "planned": 23
+      "planned": 24
     },
-    "percent_complete": 45.5,
-    "total": 112
+    "percent_complete": 45.1,
+    "total": 113
   },
   "phases": [
     {
@@ -1674,9 +1674,20 @@
       "number": "115",
       "title": "Clientst0r Service Intelligence",
       "workstream": "A"
+    },
+    {
+      "activity": "inactive",
+      "areas": [
+        "documentation"
+      ],
+      "category": "planned",
+      "last_activity_version": "3.17.226",
+      "number": "116",
+      "title": "Customer 360 IT intelligence profile",
+      "workstream": "C"
     }
   ],
-  "reference_version": "3.17.845",
+  "reference_version": "3.17.846",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

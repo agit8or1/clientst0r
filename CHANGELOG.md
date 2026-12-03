@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.846] - 2026-12-03
+
+### Documentation
+
+- **Roadmap: Customer 360 IT intelligence profile (Phase 116, planned)** — a complete IT profile for every customer,
+  built into the existing customer page rather than as a separate module: overview and contact roles, vendors and
+  customer vendor accounts, technology standards with conflict warnings in quotes and procurement, a domains register
+  with public DNS, RDAP and certificate discovery, support policies and critical instructions on tickets, locations
+  and facilities, infrastructure by location, cloud services, line-of-business applications, security and backup/DR
+  profiles, lifecycle roadmaps, health signals, documentation verification and completeness, templates, sync
+  provenance, portal exposure, change history, and OPTIONAL AI customer intelligence. The plan
+  (`docs/plans/customer-360/README.md`) maps every part of the specification to what Clientst0r already has — the
+  vault, assets, locations, network records, contracts, monitoring, health score, readiness standards and importers
+  — and splits the remaining work into 31 items (116.1–116.31). Nothing in Phase 116 is new functionality yet; items
+  that build on existing features are recorded as early or partial, and the development figures now count the 31
+  planned features.
+
 ## [3.17.845] - 2026-12-03
 
 ### Changed
