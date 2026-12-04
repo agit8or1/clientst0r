@@ -73,6 +73,9 @@ GUIDES = (
           'Guided fixes a technician runs on a ticket, with verification and follow-up.'),
     Guide('ticket-routing', 'docs/TICKET_ROUTING.md', 'Everyday work',
           'Queues, routing rules and assignment.'),
+    Guide('customer-360', 'docs/CUSTOMER_360.md', 'Everyday work',
+          'The customer page as an IT profile: support policy, contact roles, sites, infrastructure, domains, vendors, '
+          'cloud, security, backup, standards, roadmap and record verification.'),
     Guide('msp-documentation', 'docs/msp-documentation.md', 'Everyday work',
           'Documenting customers: assets, passwords, knowledge base.'),
     Guide('assets', 'docs/ASSETS.md', 'Everyday work',

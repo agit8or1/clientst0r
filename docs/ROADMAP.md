@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.3%** | 811 complete, 35 substantial, 18 partial, 23 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.4%** | 862 of 913 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **79.3%** | 724 of 913 features implemented, tested and without a known gap |
+| **Development completion** | **93.4%** | 813 complete, 35 substantial, 18 partial, 22 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.5%** | 864 of 914 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.2%** | 724 of 914 features implemented, tested and without a known gap |
 
-913 current features counted; 138 future and 3 withdrawn features are excluded (1054 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+914 current features counted; 138 future and 3 withdrawn features are excluded (1055 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 105 | 95.0% | 95.2% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 170 | 93.4% | 92.9% | 67.6% |
+| Documentation | 171 | 93.9% | 93.6% | 67.3% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
@@ -150,7 +150,7 @@ Work being implemented now or approved as the next P0 task.
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 | 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.2 response review; 115.16 API documentation and phone acceptance | 52, 56, 63, 114 |
-| 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.24 customer context on the ticket; 116.23 profile templates and custom sections | 53, 74, 78, 93, 115 |
+| 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.23 profile templates and custom sections; 116.25 sync provenance and reconciliation | 53, 74, 78, 93, 115 |
 
 <!-- /generated:now -->
 
@@ -255,7 +255,7 @@ unchanged. Click a feature for its details.
 | 95 | [PSA migration importers](#phase-95) | — | ⬜ Planned | 61, 94.3 | 95.1 importer guarantees |
 | 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
 | 108 | [Discovery scope approval and suggested-device staging](#phase-108) | P3 | ⬜ Planned | 32, 33 | 108.1 approved scan ranges |
-| 116 | [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 53, 74, 78, 93, 115 | 116.24 customer context on the ticket; 116.23 profile templates and custom sections |
+| 116 | [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 53, 74, 78, 93, 115 | 116.23 profile templates and custom sections; 116.25 sync provenance and reconciliation |
 
 <details markdown="1">
 <summary>11 completed phases</summary>
@@ -4138,9 +4138,9 @@ parallel engines. Full requirements, the reuse map and open decisions:
 <a id="phase-116"></a>
 
 ## Phase 116 — Customer 360 IT intelligence profile **(XL · P2 · documentation)** [in progress]
-<!-- phase: ws=C area=documentation view=now deps="53, 74, 78, 93, 115" next="116.24 customer context on the ticket; 116.23 profile templates and custom sections" -->
+<!-- phase: ws=C area=documentation view=now deps="53, 74, 78, 93, 115" next="116.23 profile templates and custom sections; 116.25 sync provenance and reconciliation" -->
 **Status:** 🔵 In progress · **Priority:** P2 · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 53, 74, 78, 93, 115  
-**Next:** 116.24 customer context on the ticket; 116.23 profile templates and custom sections
+**Next:** 116.23 profile templates and custom sections; 116.25 sync provenance and reconciliation
 
 
 Requested 2026-12-03. Expands the existing customer page into one place that explains a customer's whole IT
@@ -4181,7 +4181,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.21 Health and risk signals from the profile** *(partial — documentation dimension and signals for domains, certificates, hardware support, vendor renewals, DNS findings, security controls, backup coverage and profile verification shipped v3.17.851; unsupported operating systems planned)* — new customer health signals and a documentation dimension: expiring domains, certificates and vendor contracts, unsupported hardware and operating systems, open security control gaps and documentation completeness; unknown is never healthy, every score drills down to its evidence.
 - **116.22 Documentation completeness requirements** *(partial — requirement kinds for domains, ISP accounts, verified records, recovery plans and security review, with verification states, shipped v3.17.851; support policy kind, industry and agreement scope and missing-documentation tickets or notifications planned)* — readiness requirement kinds for Customer 360 records (domain documented, ISP account, support policy, fresh verification, recovery plan), scope by industry and agreement, the states missing, unknown, not applicable, pending verification and verified, and optional tickets or notifications when critical documentation is missing or stale.
 - **116.23 Profile templates and custom sections** *(partial — flexible asset types with typed, validated fields exist; profile templates and custom sections planned)* — profile templates (small business, healthcare, financial, manufacturing, legal, retail, enterprise, co-managed, nonprofit, custom) choosing sections and readiness standards; custom sections and repeatable records on the existing flexible field engine with a credential-reference field type, conditional fields and section permissions, configured without code changes.
-- **116.24 Customer context on the ticket** *(partial — contract, vault entries, RMM panel and KB links on the ticket exist; customer profile context planned)* — profile summary, policies, vendor support for affected assets, maintenance windows, standards, critical services, known issues and related documents on the ticket page; a propose-documentation-update action from the resolution creating a reviewed change linked both ways.
+- **116.24 Customer context on the ticket** *(shipped v3.17.855)* — profile summary, policies, vendor support for affected assets, maintenance windows, standards, critical services, known issues and related documents on the ticket page; a propose-documentation-update action from the resolution creating a reviewed change linked both ways.
 - **116.25 Sync provenance and reconciliation** *(partial — object mapping and sync health per connection exist; per-field provenance and reconciliation planned)* — per synced field: source, last sync, status, manual override and conflict; a review queue where a synchronized value that differs from a verified one is proposed, never applied silently; first for RMM asset fields, then domain discovery and cloud tenants (with 108.2).
 - **116.26 Customer portal exposure** *(partial — portal approvals, agreements and health summary exist; profile sections in the portal planned)* — per customer and per section switches, off by default: review inventory, verify contacts, propose purchasing preferences, review the roadmap, security and backup summaries, contracts and warranties, approve purchases and projects, submit documentation corrections into the 116.25 queue; internal notes, credentials, sensitive infrastructure and restricted financials never exposed.
 - **116.27 Profile search, favourites and quick actions** *(partial — global palette, favourites and recent clients exist (Phase 67); profile search and section visibility planned)* — search within one customer across every section (permission-aware, never vault secrets), collapsible sections, per-user section visibility, favourites and recent records, quick actions, inline editing of simple fields, phone layout.
@@ -4193,6 +4193,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.32 Location page lists the location's assets** *(shipped v3.17.850)* — the existing location detail page filters assets by a location field assets do not have, so it always shows none; read them the way the 116.13 site sheet does (hardware placed at the site, rack-mounted devices, asset ↔ location relationships).
 - **116.33 Customer switcher limited to customers in scope** *(shipped v3.17.850)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
 - **116.34 Customer SLA overrides on ticket due dates** *(shipped v3.17.852)* — customer SLA overrides (inherited from a parent customer) are recorded and shown on the support policy page, but ticket due dates use only the priority defaults and the contract matrix; apply the overrides when due dates are computed.
+- **116.35 Approvals limited to the technician's customers** *(shipped v3.17.855)* — with no customer selected, the Approvals page, My Work and the notification count listed approvals of every customer to technicians limited to selected customers, and such a technician with write access could decide them; they now follow the customer switcher's rule (client scope plus access-group customers).
 </details>
 
 ---

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Propose documentation update - {{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ ticket_url }}">{{ ticket.ticket_number }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Propose documentation update</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <h1 class="h3 mb-1">Propose documentation update</h1>
+        <p class="text-body-secondary">From ticket <a href="{{ ticket_url }}">{{ ticket.ticket_number }}</a>. Someone who may change the record reviews the proposal; approving it records the decision and the reviewer updates the record from its own page.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="card mb-3"><div class="card-body">
+                {% with field=form.target %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                {% with field=form.summary %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                {% with field=form.proposed_change %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                {% with field=form.reason %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+            </div></div>
+            <button type="submit" class="btn btn-primary">Propose update</button>
+            <a class="btn btn-outline-secondary" href="{{ ticket_url }}">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

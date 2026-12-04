@@ -21,7 +21,7 @@ from customer360.models import CustomerDomain, DomainObservation
 from customer360.models.domains import normalise_nameservers
 
 CHECK_NOW_COOLDOWN = 60
-EXPIRY_SOON_DAYS = 30
+EXPIRY_SOON_DAYS = 30  # fallback when the install's warning windows cannot be read
 
 
 def _audit(request, action, domain, description, extra=None):
@@ -40,8 +40,21 @@ def _audit(request, action, domain, description, extra=None):
 
 # -- expiry badges --------------------------------------------------------------------
 
-def badge(expires_at, source=''):
-    """{'state', 'label', 'css'} for an expiry datetime (None = unknown)."""
+def expiry_windows():
+    """(domain_days, certificate_days): the install's expiry warning windows, the same ones the
+    domain findings and expiry e-mails use, read once per request."""
+    try:
+        from core.models import SystemSetting
+        s = SystemSetting.get_settings_for_request()
+        return (int(getattr(s, 'domain_expiry_warning_days', 0) or EXPIRY_SOON_DAYS),
+                int(getattr(s, 'ssl_expiry_warning_days', 0) or EXPIRY_SOON_DAYS))
+    except Exception:
+        return EXPIRY_SOON_DAYS, EXPIRY_SOON_DAYS
+
+
+def badge(expires_at, source='', soon_days=None):
+    """{'state', 'label', 'css'} for an expiry datetime (None = unknown). `soon_days` is the
+    warning window (see expiry_windows); without it the fixed fallback applies."""
     if expires_at is None:
         return {'state': 'unknown', 'label': 'Unknown', 'css': 'bg-secondary', 'date': None, 'source': ''}
     now = timezone.now()
@@ -49,7 +62,7 @@ def badge(expires_at, source=''):
     when = timezone.localtime(expires_at).date()
     if expires_at < now:
         state, css, label = 'expired', 'bg-danger', f'Expired {when}'
-    elif days <= EXPIRY_SOON_DAYS:
+    elif days <= (soon_days if soon_days is not None else EXPIRY_SOON_DAYS):
         state, css, label = 'soon', 'bg-warning text-dark', f'{when} ({days} d)'
     else:
         state, css, label = 'ok', 'bg-success', str(when)
@@ -189,11 +202,12 @@ def domain_list(request, org_id):
             if slot['ok'] is None:
                 slot['ok'] = obs
     rows = []
+    dom_days, cert_days = expiry_windows()
     for d in domains:
         obs_map = obs_by_domain.get(d.pk, {})
         exp, src = dfind.effective_domain_expiry(d, obs_map)
         cert, csrc, _ = dfind.effective_cert_expiry(d, obs_map)
-        rows.append({'domain': d, 'domain_badge': badge(exp, src), 'cert_badge': badge(cert, csrc)})
+        rows.append({'domain': d, 'domain_badge': badge(exp, src, dom_days), 'cert_badge': badge(cert, csrc, cert_days)})
     return render(request, 'customer360/domain_list.html', {
         'org': org, 'rows': rows, 'show_archived': show_archived, 'can_edit': can_edit(request, org),
         'archived_count': CustomerDomain.objects.filter(organization=org, is_archived=True).count(),
@@ -285,9 +299,10 @@ def domain_detail(request, pk):
         credential = visible_passwords(request.user).filter(pk=domain.credential_id).only(
             'id', 'title', 'organization_id').first()
     dns_slot = obs_map.get('dns') or {}
+    dom_days, cert_days = expiry_windows()
     return render(request, 'customer360/domain_detail.html', {
         'org': domain.organization, 'domain': domain, 'can_edit': can_edit(request, domain.organization),
-        'domain_badge': badge(exp, src), 'cert_badge': badge(cert, csrc), 'cert_checked_at': cert_checked,
+        'domain_badge': badge(exp, src, dom_days), 'cert_badge': badge(cert, csrc, cert_days), 'cert_checked_at': cert_checked,
         'monitors': list(domain.website_monitors.all()),
         'findings': dfind.sorted_findings(domain.findings.filter(status='open')),
         'comparison': comparison(domain, obs_map),

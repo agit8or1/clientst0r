@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Documentation update #{{ proposal.pk }} - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ list_url }}">Documentation updates</a></li>
+        <li class="breadcrumb-item active" aria-current="page">#{{ proposal.pk }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Documentation update #{{ proposal.pk }}</h1>
+    <span class="ui-badge ui-badge--{{ proposal.tone }}">{{ proposal.get_status_display }}</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <section class="card mb-3" aria-labelledby="proposal-heading">
+            <div class="card-header"><h2 class="h6 mb-0" id="proposal-heading">{{ proposal.summary }}</h2></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Record</dt>
+                    <dd class="col-sm-9">{% if target_url %}<a href="{{ target_url }}">{{ proposal.target_label }}</a>{% else %}{{ proposal.target_label }}{% endif %}{% if target_missing %} <span class="text-muted">(no longer available)</span>{% endif %}</dd>
+                    <dt class="col-sm-3">Ticket</dt>
+                    <dd class="col-sm-9">{% if ticket_url %}<a href="{{ ticket_url }}">{{ proposal.ticket_number }}</a>{% else %}{{ proposal.ticket_number|default:"—" }}{% endif %}</dd>
+                    <dt class="col-sm-3">Proposed by</dt>
+                    <dd class="col-sm-9">{{ proposal.created_by.get_full_name|default:proposal.created_by.username|default:"—" }}, {{ proposal.created_at|date:"Y-m-d H:i" }}</dd>
+                    <dt class="col-sm-3">Proposed update</dt>
+                    <dd class="col-sm-9"><div style="white-space: pre-wrap;">{{ proposal.proposed_change }}</div></dd>
+                    {% if proposal.reason %}<dt class="col-sm-3">Why</dt>
+                    <dd class="col-sm-9"><div style="white-space: pre-wrap;">{{ proposal.reason }}</div></dd>{% endif %}
+                    {% if proposal.reviewed_by %}<dt class="col-sm-3">Reviewed by</dt>
+                    <dd class="col-sm-9">{{ proposal.reviewed_by.get_full_name|default:proposal.reviewed_by.username }}, {{ proposal.reviewed_at|date:"Y-m-d H:i" }}{% if proposal.review_note %}<div style="white-space: pre-wrap;">{{ proposal.review_note }}</div>{% endif %}</dd>{% endif %}
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        {% if can_review %}
+        <section class="card mb-3" aria-labelledby="review-heading">
+            <div class="card-header"><h2 class="h6 mb-0" id="review-heading">Review</h2></div>
+            <div class="card-body">
+                <p class="small text-body-secondary">Approving records the decision; update the record from its own page.</p>
+                <form method="post" action="{% url 'customer360:doc_proposal_review' proposal.pk %}">
+                    {% csrf_token %}
+                    <label class="form-label" for="review-note">Note</label>
+                    <textarea class="form-control mb-2" id="review-note" name="note" rows="3" maxlength="4000"></textarea>
+                    <button type="submit" name="decision" value="approve" class="btn btn-success btn-sm">Approve</button>
+                    <button type="submit" name="decision" value="reject" class="btn btn-outline-danger btn-sm">Reject</button>
+                </form>
+            </div>
+        </section>
+        {% elif proposal.is_pending %}
+        <p class="small text-body-secondary">Waiting for review by someone holding "{{ review_perm }}" at this customer{% if proposal.created_by_id == request.user.pk %} (not you: you proposed it){% endif %}.</p>
+        {% endif %}
+        {% if can_withdraw %}
+        <form method="post" action="{% url 'customer360:doc_proposal_withdraw' proposal.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Withdraw proposal</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

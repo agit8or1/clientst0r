@@ -188,6 +188,16 @@ for the top bar's Favorites and Recent menus).
 `seed_compliance.py` enrols two clients in the compliance frameworks and answers
 the controls in a weighted spread.
 
+`seed_c360.py` fills Northwind Logistics' Customer 360 tabs for the
+`guide-c360-*` figures: profile and contact roles, a support policy with two
+versions, critical instructions and a checklist rule, a ticket from a
+non-authorized requester, a facility, vendor accounts, a domain with discovery
+observations produced by in-process fakes (nothing is looked up), a cloud
+service, security controls, backup and DR plans with a restore test, an
+unsupported server and roadmap items with budget lines. It is idempotent and
+runs only against the demo database. `demo_settings.py` stops treating
+`.example` as an internal name so the demo domain reads like a public one.
+
 Every organization, person, hostname, address, IP and credential in it is
 invented. Domains use the reserved `.example` TLD (the sample records from
 `seed_demo_data`, kept in the Beacon tenant, use `.demo`) and addresses are

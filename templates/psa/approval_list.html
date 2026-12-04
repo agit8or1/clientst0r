@@ -27,7 +27,7 @@
                 {% for a in approvals %}
                 <tr>
                     <td><span class="badge text-bg-info">{{ a.get_kind_display }}</span></td>
-                    <td>{{ a.object_repr|default:a.object_type|truncatechars:80 }}</td>
+                    <td>{% if a.object_type == 'customer360.DocumentationProposal' %}<a href="{% url 'customer360:doc_proposal_detail' a.object_id %}">{{ a.object_repr|default:a.object_type|truncatechars:80 }}</a>{% else %}{{ a.object_repr|default:a.object_type|truncatechars:80 }}{% endif %}</td>
                     <td>{% if a.requested_by %}{{ a.requested_by.username }}{% else %}—{% endif %}</td>
                     <td><span data-utc="{{ a.requested_at|date:'c' }}">{{ a.requested_at|date:'Y-m-d H:i' }}</span></td>
                     <td>{% if a.related_ticket %}<a href="{% url 'psa:ticket_detail' a.related_ticket.ticket_number %}">{{ a.related_ticket.ticket_number }}</a>{% else %}—{% endif %}</td>

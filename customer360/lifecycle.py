@@ -53,6 +53,7 @@ UNSUPPORTED_OS = (
     (r'windows\s+10\b', 'Windows 10', date(2025, 10, 14)),
     (r'windows\s+server\s+2003\b', 'Windows Server 2003', date(2015, 7, 14)),
     (r'windows\s+server\s+2008\b', 'Windows Server 2008', date(2020, 1, 14)),
+    (r'windows\s+server\s+2012\s*r2\b', 'Windows Server 2012 R2', date(2023, 10, 10)),
     (r'windows\s+server\s+2012\b', 'Windows Server 2012', date(2023, 10, 10)),
     (r'ubuntu\D*14\.04\b', 'Ubuntu 14.04', date(2019, 4, 30)),
     (r'ubuntu\D*16\.04\b', 'Ubuntu 16.04', date(2021, 4, 30)),

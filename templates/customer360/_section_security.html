@@ -9,7 +9,7 @@ read-only), verified compliance, and the reading derived from them. Only "Verifi
         <span class="small" data-c360-security-counts>
             <span class="ui-badge ui-badge--done">{{ ws.counts.verified_compliant }} verified compliant</span>
             <span class="ui-badge ui-badge--neutral">{{ ws.counts.unknown }} unknown</span>
-            {% if ws.counts.gaps %}<span class="ui-badge ui-badge--danger">{{ ws.counts.gaps }} gaps</span>{% endif %}
+            {% if ws.counts.gaps %}<span class="ui-badge ui-badge--danger">{{ ws.counts.gaps }} gap{{ ws.counts.gaps|pluralize }}</span>{% endif %}
         </span>
     </div>
     <div class="cw-strip small">Observed state comes only from integration data Clientst0r already holds, with its source and time. Unknown or unverified controls are never counted as compliant.</div>

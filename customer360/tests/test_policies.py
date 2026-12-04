@@ -474,11 +474,19 @@ class PolicyA11yTests(PolicyTestBase):
 class PolicyPageBudgetTests(PolicyTestBase):
 
     def count(self, path):
+        """Queries of a repeat visit. The lower of two counts: under a loaded
+        full-suite run a fixed-lifetime cache (navigation decisions, page
+        stamps) can expire between visits and one request pays the refill;
+        a per-row query is paid on every visit, so it is still caught (see
+        core.tests.test_page_budgets warm_count)."""
         self.client.get(path)
-        with CaptureQueriesContext(connection) as ctx:
-            r = self.client.get(path)
-        self.assertEqual(r.status_code, 200)
-        return len(ctx.captured_queries)
+        counts = []
+        for _ in range(2):
+            with CaptureQueriesContext(connection) as ctx:
+                r = self.client.get(path)
+            self.assertEqual(r.status_code, 200)
+            counts.append(len(ctx.captured_queries))
+        return min(counts)
 
     def test_ticket_page_cost_of_a_policy_is_bounded(self):
         """No query without a policy (the flag rides on the ticket's own

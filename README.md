@@ -29,11 +29,11 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.3%** | 811 complete, 35 substantial, 18 partial, 23 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.4%** | 862 of 913 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **79.3%** | 724 of 913 features implemented, tested and without a known gap |
+| **Development completion** | **93.4%** | 813 complete, 35 substantial, 18 partial, 22 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.5%** | 864 of 914 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.2%** | 724 of 914 features implemented, tested and without a known gap |
 
-913 current features counted; 138 future and 3 withdrawn features are excluded (1054 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+914 current features counted; 138 future and 3 withdrawn features are excluded (1055 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -41,7 +41,7 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 | Ticketing | 105 | 95.0% | 95.2% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 170 | 93.4% | 92.9% | 67.6% |
+| Documentation | 171 | 93.9% | 93.6% | 67.3% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
@@ -152,6 +152,7 @@ Full list with status, configuration and limitations: **[FEATURES.md](FEATURES.m
 - **Service desk (PSA):** tickets, queues, SLAs with pause, time and expenses, My Work, email-to-ticket, service catalog with guided portal requests, problems, changes, workflow rules, optional rule-based routing. Off until you turn on `psa_enabled`.
 - **Service Intelligence:** reply rules with supervisor approval, customer communication preferences, ticket checklists with IF/THEN branches and versioned templates, onsite visit sheets that work offline on a phone, and closure requirements checked on every close — none of it needs AI; OPTIONAL AI suggested solutions and internal notes, off by default. See [docs/SERVICE_INTELLIGENCE.md](docs/SERVICE_INTELLIGENCE.md).
 - **Clients:** one workspace per customer, parent/child organizations, locations, an onboarding wizard, a customer operations page.
+- **Customer 360:** the customer page as a full IT profile — business profile and contact roles, a versioned support policy whose critical instructions and checklists reach tickets, site sheets, infrastructure by location, a domain register with opt-in DNS / RDAP / certificate discovery, vendor accounts, cloud services and applications, security controls kept apart from verified compliance, backup coverage and DR plans, technology standards with quote warnings, lifecycle findings and a roadmap, budget lines, and record verification feeding the health score. Staff only, no integration needed. See [docs/CUSTOMER_360.md](docs/CUSTOMER_360.md).
 - **Documentation:** WYSIWYG or Markdown documents, templates, versions with compare and restore, review and approval, a global knowledge base shared with chosen customers, documentation readiness scores, draw.io diagrams, agreements.
 - **Password vault:** encrypted entries, folders, access rules, reveal approval, break-glass, breach checks, per-entry portal visibility.
 - **Assets and network:** assets with custom types and fields, a hardware catalog with panel artwork, ports, cables, racks, IPAM and VLANs, network config backups, network controller sync.
@@ -375,6 +376,7 @@ Known limitations (audit log deletable by superusers, with each deletion recorde
 | [Backups](docs/BACKUP_AND_RESTORE.md) | Off-host encrypted backups and restore verification |
 | [Connected Applications](docs/CONNECTED_APPLICATIONS.md) | Agit8or Connect and Quick Connect (early release) |
 | [Service Intelligence](docs/SERVICE_INTELLIGENCE.md) | Reply rules, checklists and templates, visit sheets, closure requirements, OPTIONAL AI suggestions |
+| [Customer 360](docs/CUSTOMER_360.md) | The customer page as an IT profile: support policy, sites, domains, vendors, security, backup, standards, roadmap |
 | [Technician access](docs/TECHNICIAN_ACCESS.md) | Per-customer L1/L2/L3 presets, protected changes |
 | [Hardware inventory](docs/HARDWARE_INVENTORY.md) | Device catalog, panel artwork, ports, cables, racks |
 | [Security policy](SECURITY.md) | Supported versions, reporting |

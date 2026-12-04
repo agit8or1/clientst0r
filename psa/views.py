@@ -68,7 +68,8 @@ ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
 from .attachment_rules import attachment_problem  # noqa: E402  (SR-06)
 
 
-from .visibility import is_msp_staff, msp_technicians, visible_attachments, visible_comments
+from .visibility import (is_msp_staff, msp_technicians, scope_staff_approvals, visible_attachments,
+                         visible_comments)
 
 
 def _is_msp_staff(request):
@@ -3943,6 +3944,8 @@ def approval_list(request):
         qs = qs.filter(organization=org)
     elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
         qs = qs.none()
+    else:
+        qs = scope_staff_approvals(qs, request.user)
     status = request.GET.get('status', 'pending')
     if status in {'pending', 'approved', 'denied', 'cancelled'}:
         qs = qs.filter(status=status)
@@ -3962,6 +3965,8 @@ def approval_decide(request, pk):
     qs = PSAApproval.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    else:
+        qs = scope_staff_approvals(qs, request.user)
     approval = get_object_or_404(qs, pk=pk)
     if approval.status != 'pending':
         messages.error(request, 'This approval has already been decided.')
@@ -3977,6 +3982,18 @@ def approval_decide(request, pk):
     comment = (request.POST.get('comment') or '').strip()
     if decision not in {'approve', 'deny'}:
         messages.error(request, 'Pick approve or deny.')
+        return redirect('psa:approval_list')
+    if approval.object_type == 'customer360.DocumentationProposal':
+        # 116.24: the proposal's own reviewer rule (the record's edit
+        # permission, no self-approval) applies here too, and the proposal
+        # records the decision.
+        from customer360.doc_proposals import decide_from_approval
+        try:
+            decide_from_approval(request, approval, decision == 'approve', comment)
+        except (ValueError, PermissionDenied) as exc:
+            messages.error(request, str(exc))
+            return redirect('psa:approval_list')
+        messages.success(request, f'{decision.title()}d.')
         return redirect('psa:approval_list')
     if (decision == 'approve' and approval.requested_by_id == request.user.pk
             and not request.user.is_superuser):
@@ -4004,6 +4021,8 @@ def approval_history(request, pk):
     qs = PSAApproval.objects.all()
     if org is not None:
         qs = qs.filter(organization=org)
+    else:
+        qs = scope_staff_approvals(qs, request.user)
     approval = get_object_or_404(qs, pk=pk)
     return render(request, 'psa/approval_history.html', {
         'approval': approval,
@@ -11810,6 +11829,8 @@ def _my_work_approvals(request):
         approvals = approvals.filter(organization=org)
     elif not staff_flag:
         approvals = approvals.none()
+    else:
+        approvals = scope_staff_approvals(approvals, request.user)
     approvals = approvals.filter(status='pending').order_by('-requested_at')
     approvals_url = reverse('psa:approval_list') + '?status=pending'
     queues.append({

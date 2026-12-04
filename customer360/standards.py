@@ -475,6 +475,45 @@ def evaluate(ref: ProductRef, effective: EffectiveStandards) -> list:
     return findings
 
 
+# Kinds that describe an installed asset (a deviation from the standard). An
+# unknown product or an unstated warranty says nothing about a device already
+# in service, so the ticket context (116.24) leaves them out.
+ASSET_DEVIATION_KINDS = (PROHIBITED, NOT_APPROVED, BELOW_MINIMUM)
+
+
+def asset_ref(asset) -> ProductRef:
+    """A ProductRef for an installed assets.Asset (its catalog model when it
+    has one, otherwise its manufacturer / model text). Reads
+    asset.equipment_model.vendor: select_related it."""
+    ref = product_ref(manufacturer=asset.manufacturer or None,
+                      model=asset.equipment_model or (asset.model or None))
+    if asset.asset_type:
+        ref.type_hints.add(asset.asset_type)
+    if getattr(asset, 'ram_gb', None) and 'ram_gb' not in ref.specs:
+        ref.specs = dict(ref.specs, ram_gb=asset.ram_gb)
+    if not ref.label:
+        ref.label = asset.name[:300]
+    return ref
+
+
+def assess_asset(asset, effective: EffectiveStandards):
+    """(standards that apply to `asset`, its deviations) against already
+    loaded standards. No queries beyond asset_ref's related rows."""
+    if not len(effective):
+        return [], []
+    ref = asset_ref(asset)
+    matches = {}
+    for eff in effective:
+        for entry in eff.standard.entries.all():
+            if _matches(entry, ref):
+                matches.setdefault(eff.category.pk, []).append(entry)
+    applies = [effective.get(c) for c in _categories_for(ref, effective, matches) if effective.get(c)]
+    deviations = []
+    if ref.identified:
+        deviations = [f for f in evaluate(ref, effective) if f.kind in ASSET_DEVIATION_KINDS]
+    return applies, deviations
+
+
 def check_product(organization, *, category=None, manufacturer=None, model=None,
                   price_book_item=None, text=None, effective=None) -> list:
     """Findings for one proposed product for `organization` (a customer).

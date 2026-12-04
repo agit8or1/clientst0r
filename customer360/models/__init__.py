@@ -13,3 +13,4 @@ from .backup_dr import (BackupPlan, DisasterRecoveryPlan, RecoveryObjective,  # 
                         RestoreTestDetail)
 from .finance import TechnologyBudgetLine, TechnologyRoadmapItem  # noqa: F401  (116.19 / 116.20)
 from .policies import PolicyChecklistRule, PolicyInstructionAck, SupportPolicy  # noqa: F401  (116.10–116.12)
+from .doc_proposals import DocumentationProposal  # noqa: F401  (116.24)

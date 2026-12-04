@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.855] - 2026-12-04
+
+### Added
+
+- **Customer 360 guide** (`docs/CUSTOMER_360.md`, also in the in-app documentation) with nine annotated screenshots:
+  the customer profile, support policy, the critical-instructions alert on a ticket, a domain, the phone site sheet,
+  the security and backup profiles, lifecycle findings and the contracts and budget section. It covers each section,
+  who can see and change what, record verification, how policies show on tickets, how SLA due dates are chosen, and
+  what is still planned. README, the feature list and the tickets guide describe Customer 360.
+- **Customer context on the ticket (116.24).** A "Customer context" section in the Service Intelligence ticket panel
+  shows, for the ticket's customer: the profile summary, scheduled maintenance, vendor support for the affected assets,
+  the standards that apply to them and any deviations, critical services and applications that depend on them, known
+  problems with their workarounds, and related documents. Each part follows its module's permission and the customer
+  scope; customer users never see it. It loads when the panel opens and works with AI switched off.
+- **Propose a documentation update from a ticket (116.24).** Staff can propose a change to a Customer 360 record, a
+  document or a vendor account, or new documentation, from a ticket; the reason starts from the resolution summary. The
+  proposal goes to the Approvals queue. The reviewer needs edit permission on that record, nobody reviews their own
+  proposal, and it is decided once. The ticket and the proposal link to each other, the ticket gets a note at each
+  step, and every step is audited. Approving records the decision; the reviewer then changes the record itself.
+
+### Fixed
+
+- **Approvals limited to a technician's customers (116.35).** With no customer selected, the Approvals page, My Work
+  and the notification count listed approvals of every customer to technicians limited to selected customers, and such
+  a technician with write access could decide them. They now show and accept only the technician's customers (client
+  scope plus access-group customers), like the customer switcher.
+- The Acknowledge button on a ticket's critical-instructions alert was red on red and could not be seen.
+- Customer 360 domain and certificate expiry badges used a fixed 30 days; they now turn amber within the same warning
+  windows as the expiry findings and e-mails (Settings), so a badge no longer shows green next to an expiry warning.
+- The security profile showed "1 gaps"; Windows Server 2012 R2 assets were labelled "Windows Server 2012" in lifecycle
+  findings.
+- A support-policy ticket page query-count test could fail under a loaded full test run when a timed cache expired
+  between visits; it now takes the lower of two counts, like the other page-budget tests.
+
 ## [3.17.854] - 2026-12-04
 
 ### Fixed

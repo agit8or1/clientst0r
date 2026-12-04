@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Documentation updates - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Documentation updates</li>
+    </ol>
+</nav>
+<h1 class="h3 mb-3">Documentation updates</h1>
+<nav class="mb-3" aria-label="Filter by status">
+    {% for value, label in statuses %}<a href="?status={{ value }}" class="btn btn-sm btn-{% if status_filter == value %}primary{% else %}outline-primary{% endif %}"{% if status_filter == value %} aria-current="page"{% endif %}>{{ label }}</a> {% endfor %}
+    <a href="?status=all" class="btn btn-sm btn-{% if status_filter == 'all' %}primary{% else %}outline-primary{% endif %}"{% if status_filter == 'all' %} aria-current="page"{% endif %}>All</a>
+</nav>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm mb-0">
+    <caption class="visually-hidden">Documentation update proposals</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">What should change</th><th scope="col">Record</th><th scope="col">Ticket</th><th scope="col">Status</th><th scope="col">Proposed</th></tr></thead>
+    <tbody>
+    {% for p in proposals %}
+    <tr>
+        <td><a href="{% url 'customer360:doc_proposal_detail' p.pk %}">{{ p.pk }}</a></td>
+        <td>{{ p.summary|truncatechars:80 }}</td>
+        <td>{{ p.target_label|truncatechars:60 }}</td>
+        <td>{{ p.ticket_number|default:"—" }}</td>
+        <td><span class="ui-badge ui-badge--{{ p.tone }}">{{ p.get_status_display }}</span></td>
+        <td>{{ p.created_at|date:"Y-m-d" }} {{ p.created_by.username|default:"" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-center text-muted py-3">No proposals.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}

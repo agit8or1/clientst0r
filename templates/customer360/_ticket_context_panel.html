@@ -1,0 +1,80 @@
+{% comment %}
+116.24 Customer context section of the Service Intelligence ticket panel. Context: c360_ticket_ctx from
+customer360.ticket_context.panel_context(request, ticket, page). A group the user may not see is None and is left out.
+{% endcomment %}
+{% with c=c360_ticket_ctx %}{% if c %}
+<div class="small" data-si-section="customer_context">
+{% if c.denied %}
+<p class="text-muted mb-0">This customer's documentation is outside your access.</p>
+{% else %}
+    {% with p=c.profile.profile %}
+    <p class="mb-1">
+        {% if p %}{% if p.dba %}<strong>{{ p.dba }}</strong> · {% endif %}{% if p.business_type %}{{ p.get_business_type_display }}{% endif %}{% if p.industry %} · {{ p.industry }}{% endif %}{% if p.employee_count %} · {{ p.employee_count }} employees{% endif %}{% if p.account_manager %} · Account manager {{ p.account_manager.get_full_name|default:p.account_manager.username }}{% endif %}
+        {% else %}No customer profile recorded.{% endif %}
+        <a href="{{ c.profile.url }}">Profile</a>
+    </p>
+    {% if p.special_instructions %}<p class="mb-1"><strong>Special instructions:</strong> {{ p.special_instructions|truncatechars:300 }}</p>{% endif %}
+    {% endwith %}
+    <p class="mb-2">Support policy, maintenance windows and approvals: <a href="{{ c.policy_anchor }}">Support policy section</a> · <a href="{{ c.policy_url }}">full policy</a></p>
+
+    {% if c.maintenance and c.maintenance.rows %}
+    <h4 class="h6 small fw-semibold mb-1">Scheduled maintenance</h4>
+    <ul class="mb-2 ps-3">{% for w in c.maintenance.rows %}
+        <li><a href="{% url 'statuspage:detail' w.page_id %}">{{ w.title }}</a> — {{ w.starts_at|date:"Y-m-d H:i" }} to {{ w.ends_at|date:"Y-m-d H:i" }}</li>
+    {% endfor %}</ul>
+    {% endif %}
+
+    {% if c.vendors %}
+    <h4 class="h6 small fw-semibold mb-1">Vendor support for the affected devices</h4>
+    {% if c.vendors.rows %}<ul class="mb-2 ps-3">{% for v in c.vendors.rows %}{% with a=v.account %}
+        <li><a href="{{ v.url }}">{{ a.vendor.name }}</a>{% if a.account_number %} · account {{ a.account_number }}{% endif %}{% if a.support_phone %} · {{ a.support_phone }}{% endif %}{% if a.support_email %} · {{ a.support_email }}{% endif %}{% if a.contract_end %} · contract ends {{ a.contract_end|date:"Y-m-d" }}{% endif %}{% if a.sla %}<br><span class="text-muted">SLA: {{ a.sla|truncatechars:160 }}</span>{% endif %}</li>
+    {% endwith %}{% endfor %}</ul>{% if c.vendors.more %}<p class="mb-2"><a href="{% url 'customer360:vendor_account_list' c.organization.pk %}">All vendor accounts</a></p>{% endif %}
+    {% else %}<p class="text-muted mb-2">{% if c.assets %}No vendor account is linked to the affected devices.{% else %}No affected device on this ticket.{% endif %}</p>{% endif %}
+    {% endif %}
+
+    {% if c.standards %}
+    <h4 class="h6 small fw-semibold mb-1">Technology standards</h4>
+    {% if c.standards.rows %}<ul class="mb-2 ps-3">{% for r in c.standards.rows %}
+        <li>{{ r.asset.name }}: {% for s in r.applies %}{{ s.category.name }}{% if s.source == 'customer' %} (customer){% endif %}{% if s.standard.standard_configuration %} — <a href="{% url 'docs:document_detail' s.standard.standard_configuration.slug %}">standard configuration</a>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">no standard applies</span>{% endfor %}
+            {% for d in r.deviations %}<br><span class="ui-badge ui-badge--{% if d.override %}neutral{% else %}warn{% endif %}">{{ d.label }}</span> {{ d.message }}{% if d.override %} <span class="text-muted">Approved deviation{% if d.override.approved_by_name %} by {{ d.override.approved_by_name }}{% endif %}.</span>{% endif %}{% endfor %}
+        </li>
+    {% endfor %}</ul>
+    {% elif c.standards.configured is False %}<p class="text-muted mb-2">No technology standards apply to this customer.</p>
+    {% elif c.standards.configured is None %}<p class="text-muted mb-2">No affected device to check against the standards.</p>{% endif %}
+    <p class="mb-2"><a href="{{ c.standards.url }}">Customer standards</a></p>
+    {% endif %}
+
+    {% if c.services %}
+    <h4 class="h6 small fw-semibold mb-1">{% if c.services.fallback %}Critical services{% else %}Critical services and applications on the affected devices{% endif %}</h4>
+    {% if c.services.applications or c.services.services %}<ul class="mb-2 ps-3">
+        {% for app in c.services.applications %}<li><a href="{{ app.ctx_url }}">{{ app.service.name }}</a> <span class="text-muted">business application · {{ app.service.get_criticality_display }}</span></li>{% endfor %}
+        {% for s in c.services.services %}<li>{{ s.name }} <span class="text-muted">{{ s.get_criticality_display }} · {{ s.get_status_display }}</span></li>{% endfor %}
+    </ul>
+    {% else %}<p class="text-muted mb-2">{% if c.services.fallback %}No high or critical services recorded.{% else %}No service or application is recorded on the affected devices.{% endif %}</p>{% endif %}
+    {% endif %}
+
+    {% if c.known_issues %}
+    <h4 class="h6 small fw-semibold mb-1">Known issues</h4>
+    {% if c.known_issues.rows %}<ul class="mb-2 ps-3">{% for pr in c.known_issues.rows %}
+        <li><a href="{% url 'psa:problem_detail' pr.pk %}">{{ pr.problem_number }}</a> {{ pr.title|truncatechars:90 }} <span class="text-muted">{{ pr.get_status_display }}{% if pr.on_ticket %} · linked to this ticket{% endif %}</span>{% if pr.status == 'known_error' and pr.workaround %}<br><span class="text-muted">Workaround: {{ pr.workaround|truncatechars:200 }}</span>{% endif %}</li>
+    {% endfor %}</ul>{% if c.known_issues.more %}<p class="mb-2"><a href="{{ c.known_issues.list_url }}">All problems</a></p>{% endif %}
+    {% else %}<p class="text-muted mb-2">No open problem or known error for this customer.</p>{% endif %}
+    {% endif %}
+
+    {% if c.documents %}
+    <h4 class="h6 small fw-semibold mb-1">Related documents</h4>
+    {% if c.documents.rows %}<ul class="mb-2 ps-3">{% for d in c.documents.rows %}
+        <li><a href="{% url 'docs:document_detail' d.slug %}">{{ d.title }}</a>{% if d.is_draft or not d.is_published %} <span class="text-muted">draft</span>{% endif %}</li>
+    {% endfor %}</ul>
+    {% else %}<p class="text-muted mb-2">No document is linked to the affected devices or applications.</p>{% endif %}
+    {% endif %}
+
+    <h4 class="h6 small fw-semibold mb-1">Documentation updates</h4>
+    {% if c.proposals %}<ul class="mb-1 ps-3">{% for pr in c.proposals %}
+        <li><a href="{% url 'customer360:doc_proposal_detail' pr.pk %}">#{{ pr.pk }} {{ pr.summary|truncatechars:80 }}</a> <span class="ui-badge ui-badge--{{ pr.tone }}">{{ pr.get_status_display }}</span></li>
+    {% endfor %}</ul>{% endif %}
+    <p class="mb-0"><a class="btn btn-sm btn-outline-secondary" href="{{ c.propose_url }}"><i class="fas fa-file-pen me-1" aria-hidden="true"></i>Propose documentation update</a>
+        <a class="ms-2" href="{{ c.proposal_list_url }}">All proposals for this customer</a></p>
+{% endif %}
+</div>
+{% endif %}{% endwith %}

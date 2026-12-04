@@ -52,6 +52,9 @@ def _psa_approvals(user, ctx):
         qs = qs.filter(organization=org)
     elif not (user.is_superuser or ctx.get('is_staff_user')):
         return None
+    else:
+        from psa.visibility import scope_staff_approvals
+        qs = scope_staff_approvals(qs, user)
     return qs.count()
 
 

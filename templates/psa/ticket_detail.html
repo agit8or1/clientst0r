@@ -185,6 +185,7 @@
     <strong><i class="fas fa-check-circle me-1"></i>Resolved
     {% if ticket.closure_category %}— {{ ticket.get_closure_category_display }}{% endif %}</strong>
     <pre class="mb-0 mt-2" style="white-space: pre-wrap; font-family: inherit;">{{ ticket.resolution_summary }}</pre>
+    {% if is_msp_staff %}<a class="small" href="{% url 'customer360:doc_proposal_create' ticket.ticket_number %}"><i class="fas fa-file-pen me-1" aria-hidden="true"></i>Propose documentation update</a>{% endif %}
 </div>
 {% endif %}
 

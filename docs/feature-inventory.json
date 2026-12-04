@@ -3094,18 +3094,26 @@
    "title": "Profile templates and custom sections"
   },
   "116.24": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "customer360/ticket_context.py",
+    "customer360/register_ticket_context.py",
+    "customer360/doc_proposals.py",
+    "customer360/views_doc_proposals.py"
    ],
-   "implementation_note": "The ticket page shows the contract, vault entries, RMM panel, similar tickets, KB links and affected assets; no customer profile context or documentation proposals.",
+   "implementation_note": "shipped v3.17.855 — Customer context section in the Service Intelligence ticket panel (profile, scheduled maintenance, vendor support for affected assets, standards and deviations, critical services, known problems, related documents; each under its module permission, lazy, staff only); DocumentationProposal from a ticket reviewed through PSAApproval (record edit permission, no self-approval, decided once), linked both ways with ticket notes and audit. Approval records the decision; the reviewer edits the record.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Record pages do not list their pending proposals; not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.855",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_ticket_context.py::TicketContextPanelTests",
+    "customer360/tests/test_ticket_context.py::TicketContextAccessTests",
+    "customer360/tests/test_ticket_context.py::TicketContextBudgetTests",
+    "customer360/tests/test_ticket_context.py::DocProposalTests"
+   ],
+   "testing": "automated",
    "title": "Customer context on the ticket"
   },
   "116.25": {
@@ -3287,6 +3295,25 @@
    ],
    "testing": "automated",
    "title": "Customer SLA overrides on ticket due dates"
+  },
+  "116.35": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/visibility.py",
+    "psa/views.py",
+    "core/notifications.py"
+   ],
+   "implementation_note": "shipped v3.17.855 — scope_staff_approvals (navigable_org_ids) applied to approval_list, approval_decide, approval_history, My Work approvals and the notification count when no customer is selected.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet checked in a browser.",
+   "reviewed": "2026-12-04 v3.17.855",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_approvals_scope.py::ApprovalScopeTests"
+   ],
+   "testing": "automated",
+   "title": "Approvals limited to the technician's customers"
   },
   "116.4": {
    "implementation": "complete",

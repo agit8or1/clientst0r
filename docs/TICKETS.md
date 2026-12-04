@@ -106,9 +106,15 @@ The demo database has no AI suggestions, so there is no screenshot.
 - **Attach a workflow** (optional) starts a published workflow checklist on the new ticket.
 - You need the *create tickets* permission for the chosen customer, and write access.
 
-The SLA deadlines (first response and resolution) are set from the priority's targets when the ticket is
-created. If the customer has an active contract with its own SLA times for that priority, those are used
-instead. Deadlines count clock time from when the ticket was opened.
+The SLA deadlines (first response and resolution) are set when the ticket is created, separately for each:
+the customer's own SLA override for that priority first (set in the onboarding wizard's SLA step, inherited from
+a parent customer), then the customer's active contract SLA times, then the priority's targets. This applies to
+every new ticket with a priority, whatever created it (this form, the portal, e-mail, recurring schedules, the
+mobile app, alerts); a deadline the creator already set is kept. Changing the priority works the deadlines out
+again; otherwise stored deadlines are not recalculated. Deadlines count clock time from when the ticket was opened.
+
+When the customer's [support policy](CUSTOMER_360.md#support-policy) has critical technician instructions, or
+allows only authorized requestors, the form shows them as soon as the customer is chosen.
 
 A request from the service catalog opens the same form with the request's own fields, and builds the
 subject and description from the answers. A ticket can also be opened from an RMM alert or an asset, which
@@ -143,6 +149,11 @@ covers the conversation and the reply composer. The header and side column hold 
   related problem records, similar tickets for the customer, the closeout checklist, details, the asset and
   site, kit to take on site, vault entries for the customer (titles only; open one to see it), workflows,
   and AI Assist when AI is on.
+- **Critical instructions** (MSP staff). When the customer's support policy flags its technician instructions
+  as critical, a red alert at the top of the ticket shows them; **Acknowledge** records that you read them
+  (once per ticket and policy version, audited; it never blocks work or closing). The alert also says when the
+  requester is not one of the customer's authorized requestors. See
+  [Customer 360](CUSTOMER_360.md#critical-instructions-on-tickets).
 
 ### Closing a ticket
 
@@ -156,6 +167,9 @@ customer. The ticket cannot close while:
 
 Closure requirements set under Service Intelligence add further checks (root cause, customer confirmation,
 supervisor approval and others); see [Service Intelligence](SERVICE_INTELLIGENCE.md#quality-intelligence-closure-requirements).
+A customer's support policy can attach a checklist template to new tickets of a given type or queue; its
+required steps block closing like any other required step (see
+[Customer 360](CUSTOMER_360.md#support-policy)).
 
 Closing a ticket with unbilled time or items keeps them and flags the ticket for billing review; nothing is
 invoiced automatically.
@@ -418,6 +432,7 @@ technician. Reusable task lists are kept under **Configure → Project Templates
 - [My Work](MY_WORK.md): My Queue, timesheets and your schedule.
 - [Ticket Routing](TICKET_ROUTING.md): routing rules, on-call and triage.
 - [Service Intelligence](SERVICE_INTELLIGENCE.md): reply rules, checklists and process flows, visit sheets and closure requirements.
+- [Customer 360](CUSTOMER_360.md): support policies, critical instructions and policy checklists.
 - [Billing, prepaid hours and contracts](BILLING.md): how ticket time and project work become invoices.
 - [Support workflows](SUPPORT_WORKFLOWS.md): tickets raised from monitoring alerts.
 - [Roles and access](ROLES_AND_ACCESS.md): the permissions named on this page.

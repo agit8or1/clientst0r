@@ -17,7 +17,7 @@ def section_context(request, organization):
     if organization is None or not can_view(request, organization):
         return {'c360_domains': {'visible': False}}
     from customer360 import domain_findings as dfind
-    from customer360.domain_views import badge
+    from customer360.domain_views import badge, expiry_windows
     from customer360.models import CustomerDomain, DomainFinding
 
     domains = list(CustomerDomain.objects.filter(organization=organization, is_archived=False)
@@ -25,12 +25,13 @@ def section_context(request, organization):
                    .prefetch_related('website_monitors')
                    .annotate(open_findings=Count('findings', filter=Q(findings__status='open'))))
     rows = []
+    dom_days, cert_days = expiry_windows()
     for d in domains:
         # Documented and linked dates only: the panel never reads observations
         # (the domain page shows discovered values with their timestamps).
         exp, src = dfind.effective_domain_expiry(d, obs_map={})
         cert, csrc, _ = dfind.effective_cert_expiry(d, obs_map={})
-        rows.append({'domain': d, 'domain_badge': badge(exp, src), 'cert_badge': badge(cert, csrc),
+        rows.append({'domain': d, 'domain_badge': badge(exp, src, dom_days), 'cert_badge': badge(cert, csrc, cert_days),
                      'url': reverse('customer360:domain_detail', args=[d.pk])})
     order = {'expired': 0, 'soon': 1, 'ok': 2, 'unknown': 3}
     rows.sort(key=lambda r: (min(order[r['domain_badge']['state']], order[r['cert_badge']['state']]),

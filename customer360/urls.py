@@ -52,3 +52,5 @@ from customer360 import finance_urls  # noqa: E402
 urlpatterns += finance_urls.urlpatterns  # 116.19 budget lines / 116.20 lifecycle and roadmap
 from customer360 import policy_urls  # noqa: E402
 urlpatterns += policy_urls.urlpatterns  # 116.10 – 116.12 support policies
+from customer360 import doc_proposal_urls  # noqa: E402
+urlpatterns += doc_proposal_urls.urlpatterns  # 116.24 documentation update proposals

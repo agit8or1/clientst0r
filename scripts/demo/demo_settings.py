@@ -117,3 +117,13 @@ for _tpl in TEMPLATES:  # noqa: F405
 
 # Nothing in this instance may reach the outside world.
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+
+# The demo's invented domains use the reserved .example TLD, which Customer 360
+# treats as an internal name (no public discovery, an "internal name" badge).
+# In this instance .example stands in for public domains, so the Domains & DNS
+# pages look the way they do for a real customer domain. The seeded
+# observations come from in-process fakes (seed_c360.py); nothing here looks
+# a domain up, and the demo's scheduler is never run.
+import customer360.domain_names as _c360_names  # noqa: E402
+
+_c360_names.INTERNAL_SUFFIXES = tuple(s for s in _c360_names.INTERNAL_SUFFIXES if s != 'example')

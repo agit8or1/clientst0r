@@ -130,3 +130,17 @@ def user_can_see_comment(user, ticket, comment):
     if comment.is_internal and not is_msp_staff(user):
         return False
     return user_can_view_ticket(user, ticket)
+
+
+def scope_staff_approvals(qs, user):
+    """PSA approvals limited to the customers a staff member may reach: their
+    client scope plus their access groups' customers (the customer switcher's
+    rule, accounts.permission_utils.navigable_org_ids). Superusers and staff
+    with every customer see all of them. Used when no customer is selected."""
+    if user is None or getattr(user, 'is_superuser', False):
+        return qs
+    from accounts.permission_utils import navigable_org_ids
+    ids = navigable_org_ids(user)
+    if ids is None:
+        return qs
+    return qs.filter(organization_id__in=ids)

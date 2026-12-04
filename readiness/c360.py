@@ -12,8 +12,8 @@ is fine only when it is verified and its re-verification is not overdue;
 "never verified" (unknown), pending, missing and overdue are listed as gaps
 with their state, and not applicable records are skipped.
 
-The planned "support policy present" requirement waits for the support
-policy record (116.10); there is nothing to check yet.
+A "support policy present" requirement is planned (116.22); the support
+policy record itself shipped with 116.10.
 """
 from __future__ import annotations
 
