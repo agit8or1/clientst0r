@@ -477,7 +477,6 @@ def _describe(f: AlertFacts, why_lines=()):
 def _create_ticket(f: AlertFacts, link, rule, s, now, *, subject=None, description=None, severity=None,
                    asset='same', category=None):
     from psa.models import Ticket, TicketStatus
-    from psa.sla import apply_due_dates
     queue = _queue_for(rule, s)
     status = TicketStatus.objects.filter(slug='new').first() or TicketStatus.objects.order_by('sort_order').first()
     priority = _priority_for(rule, severity or f.severity)
@@ -494,8 +493,7 @@ def _create_ticket(f: AlertFacts, link, rule, s, now, *, subject=None, descripti
         tags=['alert', f'alert:{cat}'],
         custom_fields={'alert_policy': {'link_id': link.pk, 'issue_key': link.issue_key, 'category': cat,
                                         'rule_id': rule.pk if rule else None}})
-    ticket.save()
-    apply_due_dates(ticket)
+    ticket.save()  # SLA due dates are set by Ticket.save on create (93.3)
     return ticket, assign_why
 
 

@@ -20,16 +20,16 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.3%** | 809 complete, 35 substantial, 19 partial, 23 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.3%** | 860 of 912 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **79.4%** | 724 of 912 features implemented, tested and without a known gap |
+| **Development completion** | **93.2%** | 810 complete, 35 substantial, 18 partial, 23 early, 27 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.3%** | 861 of 913 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.3%** | 724 of 913 features implemented, tested and without a known gap |
 
-912 current features counted; 138 future and 3 withdrawn features are excluded (1053 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+913 current features counted; 138 future and 3 withdrawn features are excluded (1054 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
-| Ticketing | 104 | 94.5% | 94.2% | 81.7% |
+| Ticketing | 105 | 94.0% | 94.3% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 170 | 93.4% | 92.9% | 67.6% |
@@ -3303,9 +3303,13 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 - **93.2 SLA clocks on calendars** *(planned)* — due dates, pause and resume, and breach flags computed in
   working time; routing business hours read the same calendar; existing due dates unchanged on upgrade unless
   recomputed explicitly.
-- **93.3 SLA due dates on every ticket creation path** *(partial — staff ticket create and priority change, monitoring alert policy, processes and connected-app incidents set due dates; the customer portal, e-mail polling, recurring tickets, the mobile API, service requests and the security alert, backup and integration ticket creators planned)* — tickets
-  created through those paths get no due dates and show "No SLA" whatever the priority, contract or customer overrides
-  say; set them through the same `apply_due_dates` path. Found 2026-12-04 while building 116.34.
+- **93.3 SLA due dates on every ticket creation path** *(shipped v3.17.853)* — every new
+  ticket with a priority gets its due dates when it is created (customer portal, e-mail, recurring tickets, mobile API,
+  service requests, alert and backup integrations as well as the staff form); before, tickets from several of those
+  paths showed "No SLA". Found 2026-12-04 while building 116.34.
+- **93.4 Priority changes keep SLA pause credit and apply everywhere** *(planned)* — recomputing due dates after a priority
+  change re-anchors at creation and drops minutes the SLA clock was paused; the workflow "set priority" action changes
+  the priority without recomputing due dates at all. Found 2026-12-04 while building 93.3.
 
 **Added 2026-11-20 (planned):** several coverage schedules per contract (for example 8×5 for normal work and
 24×7 for priority 1), and an at-risk forecast from queue load and remaining working time.

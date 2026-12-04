@@ -904,8 +904,7 @@ def ticket_create(request):
             visibility='client' if customer_visible else 'staff',
             client_can_view=customer_visible,
         )
-        # Compute SLA due-dates from the priority's targets
-        apply_due_dates(ticket)
+        # SLA due dates are set by Ticket.save on create (93.3).
 
         AuditLog.log(
             user=request.user,

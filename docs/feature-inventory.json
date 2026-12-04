@@ -17855,22 +17855,39 @@
    "title": "SLA clocks on calendars"
   },
   "93.3": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "psa/models.py",
     "psa/sla.py",
-    "psa/views.py",
-    "psa/routing/alert_policy.py",
-    "connect/incidents.py"
+    "api_mobile/views_tickets.py"
    ],
-   "implementation_note": "apply_due_dates is called from staff create/priority change, alert_policy, processes/views.py and connect/incidents.py; portal/views.py, psa_poll_email, psa_run_recurring_tickets, api_mobile/views_tickets.py, psa/service_requests.py and the security_alerts / backup_monitoring / integrations ticket creators do not call it.",
+   "implementation_note": "shipped v3.17.853 — Ticket.save fills SLA due dates once before insert for every new ticket with a priority and no caller-set dates (apply_due_dates save=False: customer override, contract matrix, priority default); mobile API priority PATCH recomputes; duplicate post-create calls removed.",
    "phase": "93",
    "readiness": "not_ready",
-   "readiness_gap": "Several ticket creation paths set no due dates.",
-   "reviewed": "2026-12-04 v3.17.852",
+   "readiness_gap": "Due dates are wall-clock until the Phase 93 calendars exist.",
+   "reviewed": "2026-12-04 v3.17.853",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_sla_creation_paths.py::SlaCreationPathTests"
+   ],
+   "testing": "automated",
+   "title": "SLA due dates on every ticket creation path"
+  },
+  "93.4": {
+   "implementation": "not_started",
+   "implementation_evidence": [
+    "psa/sla.py",
+    "psa/workflow_engine.py"
+   ],
+   "implementation_note": "apply_due_dates re-anchors at created_at without adding sla_paused_minutes; workflow set_priority (psa/workflow_engine.py) does not recompute due dates.",
+   "phase": "93",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-04 v3.17.853",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
-   "title": "SLA due dates on every ticket creation path"
+   "title": "Priority changes keep SLA pause credit and apply everywhere"
   },
   "94.1": {
    "implementation": "complete",

@@ -3860,11 +3860,13 @@ class SLAForecastReportTests(TestCase):
         cls.t_crit = make('critical', age_hours=90, due_in_hours=10)
         # breached: due in the past
         cls.t_brc = make('breached', age_hours=120, due_in_hours=-20)
-        # No SLA — should NOT count
-        Ticket.objects.create(
+        # No SLA — should NOT count. New tickets get due dates on create
+        # (93.3), so clear them as on a ticket from before that.
+        no_sla = Ticket.objects.create(
             organization=cls.org, subject='no-sla',
             queue=queue, priority=priority, ticket_type=ttype, status=new,
         )
+        Ticket.objects.filter(pk=no_sla.pk).update(first_response_due_at=None, resolution_due_at=None)
         # Terminal — should NOT count
         make('done', age_hours=10, due_in_hours=20, status=terminal)
         # Cross-tenant — staff sees, member doesn't
@@ -4127,7 +4129,7 @@ class KPIDashboardTests(TestCase):
         Ticket.objects.create(
             organization=cls.org, subject='breached',
             queue=queue, priority=priority, ticket_type=ttype, status=new,
-            sla_breached_resolution=True,
+            sla_breached_resolution=True, resolution_due_at=now - _td(hours=1),
         )
 
         # 2 active contracts (monthly $1000 + yearly $12000 = $1000 + $1000 MRR)

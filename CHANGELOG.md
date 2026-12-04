@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.853] - 2026-12-04
+
+### Fixed
+
+- **Every new ticket gets SLA due dates (93.3).** Tickets created from the customer portal, e-mail, recurring
+  schedules, the mobile app, service requests, security alerts and playbooks, backup alerts, Rem0te alerts, asset
+  actions, request forms and accepted quotes had no response or resolution due date and showed "No SLA". Every new
+  ticket with a priority now gets its due dates when it is created, from the customer's SLA overrides, the contract SLA
+  matrix or the priority default. Due dates a creator sets itself (for example a project task's due date) are kept.
+  Existing tickets are not changed.
+- Changing a ticket's priority through the mobile app now recalculates its due dates, as the web form does. A due date
+  sent in the same request still wins.
+
+### Changed
+
+- Because these tickets now have a due date from the start, an assigned technician gets the "scheduled" notice with
+  the due date alongside the "assigned" notice, as already happened for tickets created on the staff form.
+- Roadmap: 93.4 added. A priority change recalculates due dates from the creation time without the time the SLA clock
+  was paused, and the workflow "set priority" action does not recalculate them.
+
 ## [3.17.852] - 2026-12-04
 
 ### Fixed

@@ -625,10 +625,6 @@ def execution_create(request, slug):
                     TicketType,
                 )
                 from accounts.models import Membership
-                try:
-                    from psa.sla import apply_due_dates
-                except Exception:
-                    apply_due_dates = None  # SLA module optional; ticket still saves.
 
                 client_org_id = (request.POST.get('client_org_id') or '').strip()
                 if not client_org_id:
@@ -708,11 +704,7 @@ def execution_create(request, slug):
                     updated_by=request.user,
                     assigned_to=assignee if (user_has_membership or assignee != request.user) else None,
                 )
-                if apply_due_dates:
-                    try:
-                        apply_due_dates(ticket)
-                    except Exception:
-                        logger.exception("apply_due_dates failed for new workflow ticket")
+                # SLA due dates are set by Ticket.save on create (93.3).
 
                 execution = form.save(commit=False)
                 execution.process = process

@@ -315,6 +315,7 @@ def ticket_detail_view(request, pk: int):
     # PATCH
     data = request.data or {}
     prior_status = ticket.status
+    prior_priority_id = ticket.priority_id
     if any(k in data for k in ('status_id', 'status', 'priority_id', 'priority')):
         if not user_has_org_perm(request.user, ticket.organization_id, 'tickets_edit'):
             return Response(
@@ -368,6 +369,13 @@ def ticket_detail_view(request, pk: int):
         if match is None:
             return Response({'detail': f'unknown priority: {raw}'}, status=400)
         ticket.priority = match
+    if ticket.priority_id != prior_priority_id:
+        # The SLA deadlines follow the new priority, as on the web ticket page
+        # (psa.sla.apply_due_dates from the ticket's creation and the customer's
+        # contract / SLA overrides). Saved with the PATCH below; a due date
+        # sent in the same request still wins.
+        from psa.sla import apply_due_dates
+        apply_due_dates(ticket, save=False)
     # v3.17.479 — accept `resolution_due_at` (and the convenience alias
     # `due_at`) so users can schedule a ticket on a calendar day from
     # mobile. Pass `null` / empty to clear. ISO 8601 input; gated on

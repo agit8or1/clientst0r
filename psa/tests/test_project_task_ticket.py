@@ -85,9 +85,17 @@ class ProjectTaskToTicketTests(TestCase):
         self.assertIsNotNone(ticket.resolution_due_at)
         self.assertEqual(ticket.resolution_due_at.date(), self.task.due_date)
 
-    def test_no_due_date_means_no_resolution_target(self):
+    def test_no_due_date_falls_back_to_the_priority_sla(self):
+        """Without a task date the ticket keeps the SLA deadline every new
+        ticket gets (93.3), not a date taken from the task."""
         self._spawn()
-        self.assertIsNone(Ticket.objects.get().resolution_due_at)
+        ticket = Ticket.objects.get()
+        minutes = ticket.priority.resolution_target_minutes
+        if minutes:
+            self.assertAlmostEqual(ticket.resolution_due_at, ticket.created_at + timedelta(minutes=minutes),
+                                   delta=timedelta(seconds=5))
+        else:
+            self.assertIsNone(ticket.resolution_due_at)
 
     def test_spawning_twice_does_not_create_a_second_ticket(self):
         """Two tickets would split the time entries and quietly break the

@@ -185,7 +185,6 @@ def _create_ticket(conn, inc, key, now):
     from psa.models import Ticket, TicketStatus
     from psa.routing import alert_policy as ap
     from psa.routing.models import AlertPolicySettings
-    from psa.sla import apply_due_dates
     s = AlertPolicySettings.load()
     queue = ap._queue_for(None, s)
     status = TicketStatus.objects.filter(slug='new').first() or TicketStatus.objects.order_by('sort_order').first()
@@ -210,8 +209,7 @@ def _create_ticket(conn, inc, key, now):
                     queue=queue, priority=priority, status=status, ticket_type=ttype, source='monitoring',
                     visibility='staff', client_can_view=False, tags=['alert', 'connected-application'],
                     custom_fields={'connect_incident': {'incident_id': inc.pk, 'connection': str(conn.pk)}})
-    ticket.save()
-    apply_due_dates(ticket)
+    ticket.save()  # SLA due dates are set by Ticket.save on create (93.3)
     return ticket
 
 

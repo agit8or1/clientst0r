@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from audit.models import AuditLog
 from core.models import Organization
-from psa.models import CustomerTechnicianPreference as Pref
+from psa.models import CustomerTechnicianPreference as Pref, Ticket
 from psa.routing.tests import _tech
 from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _setup_seed
 from psa.tests.test_dispatch_shifts_geo import _ticket
@@ -36,6 +36,9 @@ class RankingTests(TestCase):
 
     def setUp(self):
         self.ticket = _ticket(self.org, subject='Plain job')
+        # A ticket without deadlines (new ones get the priority SLA on create, 93.3).
+        Ticket.objects.filter(pk=self.ticket.pk).update(first_response_due_at=None, resolution_due_at=None)
+        self.ticket.refresh_from_db()
 
     def test_preferred_ranks_higher_and_avoided_last(self):
         base = _by_user(rank_techs_for_ticket(self.ticket))

@@ -539,7 +539,30 @@ class Ticket(models.Model):
             except Exception:  # noqa: BLE001 — a site lookup never blocks intake
                 import logging
                 logging.getLogger('psa.ticket_site').exception('site inference failed')
+            self._fill_sla_due_dates_on_create()
         super().save(*args, **kwargs)
+
+    def _fill_sla_due_dates_on_create(self):
+        """Roadmap 93.3: every new ticket gets its SLA due dates, whichever
+        path creates it (staff form, portal, e-mail, recurring schedule, mobile
+        API, service request, alert integrations, workflows ...).
+
+        Runs once, before the INSERT, so the dates are in the row from the
+        start: no second write, and the post_save handlers (breach flags,
+        pause accounting, ticket_created workflows) already see them. A caller
+        that set either due date itself has taken control and is left alone.
+        Anchored at the moment of the insert, which `created_at`
+        (auto_now_add) records a few microseconds later. Never blocks intake.
+        """
+        if (not self.priority_id or self.first_response_due_at is not None
+                or self.resolution_due_at is not None):
+            return
+        try:
+            from psa.sla import apply_due_dates
+            apply_due_dates(self, save=False)
+        except Exception:  # noqa: BLE001 — an SLA lookup never blocks intake
+            import logging
+            logging.getLogger('psa.sla').exception('SLA due dates on create failed')
 
     @property
     def has_outstanding_checklist(self):

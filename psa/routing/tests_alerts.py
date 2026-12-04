@@ -183,7 +183,10 @@ class LegacyAndDedupTests(AlertBase):
         self.raise_alert('cmalert0001')
         t = self.link('cmalert0001').ticket
         self.assertEqual((t.queue, t.priority, t.assigned_to), (q, p1, self.tech))
-        self.assertEqual(t.resolution_due_at, t.created_at + timedelta(minutes=p1.resolution_target_minutes))
+        # Set in the INSERT (93.3), anchored at that moment; created_at (auto_now_add) is stamped
+        # milliseconds later.
+        self.assertAlmostEqual(t.resolution_due_at, t.created_at + timedelta(minutes=p1.resolution_target_minutes),
+                               delta=timedelta(seconds=5))
 
     def test_named_technician_not_authorized_is_not_assigned(self):
         policy_on()

@@ -62,6 +62,7 @@ class AppointmentTests(TestCase):
         return self._post('dispatch_appointment_create', data)
 
     def test_schedule_creates_appointment_assigns_and_audits(self):
+        due_before = self.ticket.resolution_due_at
         r = self._create()
         self.assertEqual(r.status_code, 200, r.content)
         body = r.json()
@@ -72,7 +73,7 @@ class AppointmentTests(TestCase):
         self.ticket.refresh_from_db()
         self.assertEqual(self.ticket.assigned_to, self.tech)
         # The due date is untouched: an appointment is not a deadline.
-        self.assertIsNone(self.ticket.resolution_due_at)
+        self.assertEqual(self.ticket.resolution_due_at, due_before)
         self.assertTrue(AuditLog.objects.filter(object_type='psa.TicketAppointment', object_id=appt.pk,
                                                 description__startswith='Scheduled').exists())
         self.assertEqual(body['undo']['action'], 'unschedule')

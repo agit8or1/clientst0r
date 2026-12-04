@@ -341,7 +341,7 @@ class SlaViewTests(_Fixture, TestCase):
         _set_due(cls._ticket('SV late', assignee=cls.tech), resolution=now - timedelta(hours=1))
         _set_due(cls._ticket('SV soon'), resolution=now + timedelta(minutes=30))
         _set_due(cls._ticket('SV later'), resolution=now + timedelta(days=1))
-        cls._ticket('SV none')
+        _set_due(cls._ticket('SV none'))  # no SLA (new tickets get one on create, 93.3)
         _set_due(cls._ticket('SV closed late', status='closed'), resolution=now - timedelta(hours=1))
 
     def test_bucket_filter_and_chip_counts(self):

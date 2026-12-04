@@ -38,13 +38,19 @@ from psa.tests._base import (
 def _make_ticket(*, org, priority, status, queue, ttype,
                   subject='t', resolution_due_at=None, first_response_due_at=None,
                   assigned_to=None):
-    return Ticket.objects.create(
+    t = Ticket.objects.create(
         organization=org, subject=subject,
         queue=queue, priority=priority, ticket_type=ttype, status=status,
         resolution_due_at=resolution_due_at,
         first_response_due_at=first_response_due_at,
         assigned_to=assigned_to,
     )
+    # Exactly the deadlines asked for: with neither given, Ticket.save would
+    # fill the priority's SLA (93.3).
+    Ticket.objects.filter(pk=t.pk).update(resolution_due_at=resolution_due_at,
+                                          first_response_due_at=first_response_due_at)
+    t.refresh_from_db()
+    return t
 
 
 class DispatchPriorityKeyTests(TestCase):
@@ -515,7 +521,13 @@ class DispatchHeatmapTests(TestCase):
             resolution_due_at=due,
         )
         defaults.update(overrides)
-        return Ticket.objects.create(**defaults)
+        t = Ticket.objects.create(**defaults)
+        # Exactly the deadlines asked for (Ticket.save fills the SLA when
+        # neither is given, 93.3).
+        Ticket.objects.filter(pk=t.pk).update(resolution_due_at=defaults['resolution_due_at'],
+                                              first_response_due_at=defaults.get('first_response_due_at'))
+        t.refresh_from_db()
+        return t
 
     def test_view_returns_200_for_authenticated_user(self):
         resp = self.client.get('/psa/dispatch/heatmap/')
