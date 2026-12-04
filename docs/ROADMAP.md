@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **92.4%** | 801 complete, 32 substantial, 18 partial, 27 early, 32 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **93.3%** | 849 of 910 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **92.7%** | 804 complete, 32 substantial, 18 partial, 27 early, 29 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **93.6%** | 852 of 910 features with test evidence; 4 implemented features awaiting tests |
 | **Production readiness** | **79.6%** | 724 of 910 features implemented, tested and without a known gap |
 
 910 current features counted; 138 future and 3 withdrawn features are excluded (1051 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -29,10 +29,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
-| Ticketing | 103 | 93.9% | 94.2% | 82.5% |
+| Ticketing | 103 | 94.9% | 95.1% | 82.5% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 169 | 89.1% | 87.6% | 68.0% |
+| Documentation | 169 | 90.2% | 88.8% | 68.0% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
@@ -4122,7 +4122,7 @@ parallel engines. Full requirements, the reuse map and open decisions:
   dispatch, reporting and KB screens, contextual help on each capability, no separate top-level menus; README,
   feature list, guides, screenshots and release notes describe each component once it ships (never before).
 
-- **115.18 Automatic closes checked against closure requirements** *(planned)* — tickets closed by automation (stale-ticket auto-close, rules and integrations) are checked against the 115.11 closure requirements the way manual closes are, or are explicitly exempted with an audit entry.
+- **115.18 Automatic closes checked against closure requirements** *(shipped v3.17.850)* — tickets closed by automation (stale-ticket auto-close, rules and integrations) are checked against the 115.11 closure requirements the way manual closes are, or are explicitly exempted with an audit entry. Every automatic close path runs `psa.closeout.automatic_close_problems` before changing anything: the customer follow-up auto-close, monitoring alert recovery ("close if sole") and Connect incident recovery. With unmet requirements the ticket stays open, the blocked close is recorded once in the audit log and as an internal note naming the requirements (the follow-up closes on a later run once they are met or overridden); with no requirements configured nothing changes. Audit 2026-12-04: workflow rules and support workflows have no close action, the email poller and portal replies only move tickets back to the technician, recurring tickets only create, a partner's terminal status on a shared ticket only leaves a note, and PSA sync mirrors external tickets into its own records, never into Clientst0r tickets, so no exemption was needed.
 </details>
 
 ---
@@ -4182,8 +4182,8 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.30 Customer intelligence** **OPTIONAL AI** *(planned)* — off unless `psa_ai_enabled` and its own switch are on: environment summaries, onsite preparation, missing or conflicting documentation, lifecycle and product suggestions from the standards, QBR preparation, documentation updates from resolved tickets and questions answered from authorized data only; every output is a suggestion for human review; never changes verified records, approves purchases or runs actions; vault content never sent.
 - **116.31 Documentation, tests and acceptance** *(planned)* — user and API documentation, guides with screenshots and release notes per increment; permission and tenant-isolation tests for every section, sync and reconciliation tests, prompt-injection and leakage tests for 116.30, phone layout and accessibility checks, and a standalone acceptance pass with no integration configured.
 
-- **116.32 Location page lists the location's assets** *(planned)* — the existing location detail page filters assets by a location field assets do not have, so it always shows none; read them the way the 116.13 site sheet does (hardware placed at the site, rack-mounted devices, asset ↔ location relationships).
-- **116.33 Customer switcher limited to customers in scope** *(planned)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
+- **116.32 Location page lists the location's assets** *(shipped v3.17.850)* — the existing location detail page filters assets by a location field assets do not have, so it always shows none; read them the way the 116.13 site sheet does (hardware placed at the site, rack-mounted devices, asset ↔ location relationships).
+- **116.33 Customer switcher limited to customers in scope** *(shipped v3.17.850)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
 </details>
 
 ---

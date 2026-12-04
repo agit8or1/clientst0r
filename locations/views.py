@@ -52,6 +52,42 @@ def _require_location_perm(request, organization, *flags):
             raise PermissionDenied(f'Your role does not allow this here ({flag}).')
 
 
+def _location_assets(request, location, org, in_global_view):
+    """(assets, truncated) for the location page (116.32), each asset with
+    `.site_reason`. Reuses customer360.sites.site_assets so the location page
+    and the Customer 360 site sheet agree on which assets are at a site."""
+    from accounts.permission_utils import orgs_with_perm
+    from core.tenancy import accessible_org_ids
+    from customer360.sites import ASSET_LIMIT, site_assets
+
+    if in_global_view:
+        org_ids = [location.organization_id]
+        org_ids += [i for i in location.associated_organizations.values_list('id', flat=True)
+                    if i != location.organization_id]
+        reach = accessible_org_ids(request)
+        if reach is not None:
+            org_ids = [i for i in org_ids if i in reach]
+    else:
+        org_ids = [org.pk] if org else []
+    allowed = orgs_with_perm(request.user, 'assets_view')
+    if allowed is not None:
+        org_ids = [i for i in org_ids if i in allowed]
+    if not org_ids:
+        return [], False
+    from core.models import Organization
+    orgs = {o.pk: o for o in Organization.objects.filter(pk__in=org_ids)} if in_global_view else {org.pk: org}
+    assets, truncated = [], False
+    for oid in org_ids:
+        if oid not in orgs:
+            continue
+        rows, more = site_assets(orgs[oid], location)
+        assets.extend(rows)
+        truncated = truncated or more
+    if len(assets) > ASSET_LIMIT:
+        assets, truncated = assets[:ASSET_LIMIT], True
+    return assets, truncated
+
+
 @login_required
 def location_list(request):
     """List all locations for current organization."""
@@ -125,16 +161,14 @@ def location_detail(request, location_id):
     if not in_global_view:
         wan_connections = wan_connections.filter(organization=org)
 
-    # Get associated assets (if assets app has location FK)
-    try:
-        from assets.models import Asset
-        from accounts.permission_utils import filter_by_org_perm
-        # A location can be shared across customers; only list assets from
-        # customers whose role grants assets_view (the /assets/ rule).
-        assets = filter_by_org_perm(
-            Asset.objects.filter(location=location), request.user, 'assets_view')
-    except Exception:
-        assets = []
+    # 116.32: assets have no location column; read them the way the
+    # Customer 360 site sheet does (hardware placed at the site, devices
+    # mounted in its racks, asset <-> location relationships), one customer
+    # at a time. A shared location lists only the selected customer's
+    # assets; global view lists the owner's and the associated customers'
+    # within reach. Only customers whose role grants assets_view (the
+    # /assets/ rule) are read.
+    assets, assets_truncated = _location_assets(request, location, org, in_global_view)
 
     # Get property appraiser info for this location
     property_appraiser = location.get_property_appraiser_info()
@@ -144,6 +178,7 @@ def location_detail(request, location_id):
         'floor_plans': floor_plans,
         'wan_connections': wan_connections,
         'assets': assets,
+        'assets_truncated': assets_truncated,
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
         'property_appraiser': property_appraiser,
         'current_organization': org,

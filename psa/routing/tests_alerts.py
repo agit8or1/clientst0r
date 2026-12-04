@@ -472,6 +472,52 @@ class RecoveryTests(AlertBase):
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class RecoveryClosureRequirementsTests(AlertBase):
+    """115.18: "close if sole" on recovery is checked against the 115.11
+    closure requirements like a manual close."""
+
+    def setUp(self):
+        super().setUp()
+        policy_on()
+        AlertPolicyRule.objects.create(name='Close when sole', conditions={}, on_recovery='close_if_sole')
+
+    def _recovered_ticket(self):
+        self.raise_alert('cmalert0001')
+        t = self.link('cmalert0001').ticket
+        self.resolve('cmalert0001')
+        t.refresh_from_db()
+        return t
+
+    def test_no_requirements_resolves_as_before(self):
+        from audit.models import AuditLog
+        t = self._recovered_ticket()
+        self.assertTrue(t.status.is_terminal)
+        self.assertFalse(AuditLog.objects.filter(extra_data__event='automatic_close_blocked').exists())
+
+    def test_unmet_requirement_leaves_ticket_open_with_reason_and_audit(self):
+        from audit.models import AuditLog
+        from service_intelligence.models import ClosureRequirementPolicy
+        ClosureRequirementPolicy.objects.create(requirement='post_resolution_test', scope='installation')
+        t = self._recovered_ticket()
+        self.assertFalse(t.status.is_terminal)
+        self.assertIsNone(t.resolved_at)
+        notes = TicketComment.objects.filter(ticket=t, body__contains='Ticket left open: closure requirements')
+        self.assertEqual(notes.count(), 1)
+        self.assertIn('Post-resolution test recorded', notes[0].body)
+        # One note only: the recovery note carries the reason, no second note.
+        self.assertFalse(TicketComment.objects.filter(ticket=t, body__startswith='Not closed automatically').exists())
+        log = AuditLog.objects.get(object_id=t.pk, extra_data__event='automatic_close_blocked')
+        self.assertEqual(log.extra_data['source'], 'alert_recovery')
+        self.assertEqual(log.extra_data['requirements'], ['post_resolution_test'])
+
+    def test_requirement_scoped_to_another_customer_does_not_apply(self):
+        from service_intelligence.models import ClosureRequirementPolicy
+        ClosureRequirementPolicy.objects.create(requirement='post_resolution_test', scope='customer',
+                                                organization=self.other)
+        self.assertTrue(self._recovered_ticket().status.is_terminal)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class SyncedAlertTests(TestCase):
     """Alerts synced from another RMM provider (no Rem0te)."""
 

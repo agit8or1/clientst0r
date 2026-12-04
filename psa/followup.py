@@ -238,6 +238,13 @@ def _close(ticket, policy, now, ws):
                 or fresh.followup_paused or fresh.followup_wait_since != ws
                 or fresh.status_id != ticket.status_id):
             return False
+        # 115.18: closure requirements apply to this automatic close as to a
+        # manual one. Not met → the ticket stays open (noted and audited once
+        # per waiting period) and closes on a later run once they are.
+        from .closeout import automatic_close_problems
+        if automatic_close_problems(fresh, source='followup', summary=reason, since=ws,
+                                    note_source='followup'):
+            return False
         prev = fresh.status.name
         fresh.status = target
         fresh.closure_category = 'no_action'

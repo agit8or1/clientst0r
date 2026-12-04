@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.850] - 2026-12-04
+
+### Fixed
+
+- **Automatic closes follow the closure requirements (115.18).** The three paths that close a ticket without a person
+  — customer follow-up auto-close, monitoring alert recovery ("close if it is the only alert") and connected-app
+  incident recovery — now check the Service Intelligence closure requirements the way manual closes do. When a
+  requirement is not met the ticket stays open, with one internal note and one audit entry naming what is missing
+  (once per closure cycle, not on every scheduler run); a follow-up close is retried and happens once the requirements
+  are met. With no closure requirements configured nothing changes.
+- **The location page lists its assets (116.32).** It looked for a location field that assets do not have and so
+  always showed none. It now lists assets the same way the Customer 360 site sheet does — hardware placed at the
+  site, devices mounted in its racks and recorded asset ↔ location relationships — with the reason each one is listed,
+  only for customers whose assets the viewer may see.
+- **The customer switcher lists only customers a technician may open (116.33).** Technicians limited to selected
+  customers were shown every customer, and opening one outside their scope was refused. The list now uses the same
+  rule as the switch itself. Superusers and staff with access to all customers see every customer as before. The
+  switcher list and its search also showed no customers when an access group covered every customer; fixed.
+
 ## [3.17.849] - 2026-12-04
 
 ### Added

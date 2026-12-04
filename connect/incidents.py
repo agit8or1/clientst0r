@@ -259,7 +259,7 @@ def _ticket_closed(conn, inc, now):
         if inc.resolution == 'recovered' and _untouched(t):
             class _L:      # what _resolve_ticket() reads from an alert link
                 title = f'connected application "{_name(conn)}" is connected again'
-            if ap._resolve_ticket(t, _L, now):
+            if ap._resolve_ticket(t, _L, now, source='connect_incident'):  # 115.18 checked inside
                 ap.note(t, 'Resolved this ticket: the connection stayed connected and nobody had worked on it.')
                 return
         ap.note(t, 'The incident is over. The ticket stays open for a person to close.')

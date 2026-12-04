@@ -9,7 +9,9 @@ RECENT_LIMIT recently used clients, and a search box backed by
 
 Access rules are the same ones the switch view (accounts.views.
 switch_organization) and core.middleware.CurrentOrganizationMiddleware apply:
-superusers and MSP staff (profile user_type=Staff) reach every active client;
+superusers and MSP staff (profile user_type=Staff) reach every active client,
+narrowed for a scoped technician to the client scope plus access-group
+customers (accounts.permission_utils.navigable_org_ids);
 everyone else only clients where they hold an active membership. Recents are
 filtered through those rules on every request, so a revoked membership removes
 the client from recents and search at once.
@@ -51,9 +53,12 @@ def authorized_organizations(request):
     if has_all_client_access(request):
         return qs
     if getattr(request, 'is_staff_user', False):
-        # Navigation reach: client scope plus access-group customers.
+        # Navigation reach: client scope plus access-group customers, the
+        # rule accounts.views.switch_organization refuses with (None = an
+        # access group covers every customer).
         from accounts.permission_utils import navigable_org_ids
-        return qs.filter(pk__in=navigable_org_ids(request.user) or set())
+        scope = navigable_org_ids(request.user)
+        return qs if scope is None else qs.filter(pk__in=scope)
     return qs.filter(
         memberships__user=request.user,
         memberships__is_active=True,

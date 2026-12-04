@@ -589,3 +589,71 @@ class PolicyAdminViewTests(_Fixture, TestCase):
             r = client.get(url)
             self.assertEqual(r.status_code, 200, url)
             self.assertEqual(check_html(r.content.decode()), [], url)
+
+
+class AutomaticCloseCheckTests(_Fixture, TestCase):
+    """115.18: psa.closeout.automatic_close_problems, the check every
+    automatic close runs (follow-up, alert recovery, Connect incident)."""
+
+    def setUp(self):
+        self.make_world()
+
+    def _check(self, **kw):
+        from psa.closeout import automatic_close_problems
+        kw.setdefault('source', 'followup')
+        return automatic_close_problems(self.ticket, summary=LONG_SUMMARY, **kw)
+
+    def _blocked_logs(self):
+        return AuditLog.objects.filter(object_id=self.ticket.pk, extra_data__event='automatic_close_blocked')
+
+    def _notes(self):
+        return TicketComment.objects.filter(ticket=self.ticket, body__startswith='Not closed automatically')
+
+    def test_no_requirements_allows_and_records_nothing(self):
+        self.assertEqual(self._check(), [])
+        self.assertFalse(self._blocked_logs().exists())
+        self.assertFalse(self._notes().exists())
+
+    def test_met_requirement_allows(self):
+        _policy('resolution_documented')
+        self.assertEqual(self._check(), [])
+
+    def test_unmet_requirement_blocks_and_records_once_per_cycle(self):
+        _policy('root_cause_documented')
+        self.assertEqual([p['key'] for p in self._check()], ['root_cause_documented'])
+        self.assertEqual([p['key'] for p in self._check()], ['root_cause_documented'])
+        self.assertEqual(self._blocked_logs().count(), 1)
+        self.assertEqual(self._notes().count(), 1)
+        self.assertTrue(self._notes()[0].is_internal)
+        # A different automatic source is recorded on its own.
+        self._check(source='alert_recovery')
+        self.assertEqual(self._blocked_logs().count(), 2)
+        # A new closure cycle (reopen) records again, once.
+        AuditLog.objects.filter(pk__in=list(self._blocked_logs().values_list('pk', flat=True))).update(
+            timestamp=timezone.now() - timedelta(minutes=5))
+        TicketClosureRecord.objects.update_or_create(
+            ticket=self.ticket, defaults={'cycle_started_at': timezone.now() - timedelta(minutes=1)})
+        self._check()
+        self._check()
+        self.assertEqual(self._blocked_logs().filter(extra_data__source='followup').count(), 2)
+        self.assertEqual(self._notes().count(), 3)  # followup, alert_recovery, followup again
+
+    def test_note_false_audits_without_a_note(self):
+        _policy('root_cause_documented')
+        self.assertTrue(self._check(note=False))
+        self.assertEqual(self._blocked_logs().count(), 1)
+        self.assertFalse(self._notes().exists())
+
+    def test_override_lets_it_through(self):
+        _policy('root_cause_documented')
+        ClosureOverride.objects.create(ticket=self.ticket, user=self.supervisor,
+                                       requirements=['root_cause_documented'], reason='Known cause, see KB.')
+        self.assertEqual(self._check(), [])
+
+    def test_fails_closed_when_requirements_cannot_be_checked(self):
+        from unittest import mock
+        _policy('root_cause_documented')
+        with mock.patch.object(quality, 'closure_problems', side_effect=RuntimeError('db')):
+            problems = self._check()
+        self.assertEqual([p['key'] for p in problems], ['unavailable'])
+        self.assertEqual(self._blocked_logs().count(), 1)

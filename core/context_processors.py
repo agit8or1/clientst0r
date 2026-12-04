@@ -68,10 +68,12 @@ def organization_context(request):
 
     # Add user's organizations for org switcher
     if request.user.is_authenticated:
-        # Superusers and staff users see all organizations
+        # Superusers and MSP staff: the customers they may switch to (116.33)
+        # -- every active customer, or a scoped technician's client scope
+        # plus access-group customers, the rule the switch view refuses with.
         if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-            from .models import Organization
-            context['user_organizations'] = list(Organization.objects.filter(is_active=True).order_by('name'))
+            from .client_switcher import authorized_organizations
+            context['user_organizations'] = list(authorized_organizations(request).order_by('name'))
         # Org users see only their memberships
         elif hasattr(request.user, 'memberships'):
             context['user_organizations'] = [

@@ -2423,7 +2423,7 @@
     "service_intelligence/models/quality.py",
     "psa/closeout.py"
    ],
-   "implementation_note": "v3.17.847 — ten closure requirements (checklist, root cause, resolution, evidence, customer notified / confirmed, supervisor approval, documentation, post-resolution test, time entries) by installation, customer, queue, category and priority, checked on every manual close path through psa.closeout; authorized override with reason (audited, internal note); reopen starts a new closure cycle. Not built: OPTIONAL AI closure review; automatic closes (follow-up auto-close, alert auto-resolve) are not checked",
+   "implementation_note": "v3.17.847 — ten closure requirements (checklist, root cause, resolution, evidence, customer notified / confirmed, supervisor approval, documentation, post-resolution test, time entries) by installation, customer, queue, category and priority, checked on every manual close path through psa.closeout; authorized override with reason (audited, internal note); reopen starts a new closure cycle. Not built: OPTIONAL AI closure review; automatic closes are checked by 115.18 (v3.17.850)",
    "phase": "115",
    "readiness": "not_ready",
    "readiness_gap": "OPTIONAL AI closure review not built.",
@@ -2560,16 +2560,27 @@
    "title": "Service Intelligence branding and product pages"
   },
   "115.18": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found while building Customer 360 (2026-12-04).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/closeout.py",
+    "service_intelligence/quality.py",
+    "psa/followup.py",
+    "psa/routing/alert_policy.py",
+    "connect/incidents.py"
+   ],
+   "implementation_note": "shipped v3.17.850 — automatic_close_problems (psa.closeout → service_intelligence.quality) runs the 115.11 closure_problems check on every automatic close path: customer follow-up auto-close (psa.followup._close), monitoring alert recovery close-if-sole (psa.routing.alert_policy._try_resolve_ticket) and Connect incident recovery (connect.incidents._ticket_closed). Unmet requirements keep the ticket open with one audit entry (event automatic_close_blocked) and internal note per source and closure cycle (follow-up: per waiting period); fails closed; overrides honoured; no requirements = unchanged. Audit found no other path that closes psa.Ticket without a person (workflow rules/support workflows have no close action; PSA sync writes integrations.PSATicket), so no exemption was needed.",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-04 roadmap addition",
+   "readiness_gap": "Not yet verified on a live install with closure requirements configured; a blocked automatic close is shown only as a ticket note and audit entry (no list of blocked automatic closes on the Quality page).",
+   "reviewed": "2026-12-04 v3.17.850",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "service_intelligence/tests/test_quality.py::AutomaticCloseCheckTests",
+    "psa/tests/test_customer_followup.py::FollowUpClosureRequirementsTests",
+    "psa/routing/tests_alerts.py::RecoveryClosureRequirementsTests",
+    "connect/tests/test_increment_e.py::IncidentClosureRequirements"
+   ],
+   "testing": "automated",
    "title": "Automatic closes checked against closure requirements"
   },
   "115.2": {
@@ -3168,29 +3179,40 @@
    "title": "Documentation, tests and acceptance"
   },
   "116.32": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found while building Customer 360 (2026-12-04).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "locations/views.py",
+    "templates/locations/location_detail.html",
+    "customer360/sites.py"
+   ],
+   "implementation_note": "shipped v3.17.850 — locations.views._location_assets reads the location's assets through customer360.sites.site_assets (hardware placed at the site, rack-mounted devices, asset ↔ location relationships) instead of a location field assets do not have; a shared location lists only the selected customer's assets, Global View every covered customer's within reach, and only customers where the role grants assets_view; the template links assets by pk (it used a slug assets do not have) and shows why each asset is listed.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-04 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser.",
+   "reviewed": "2026-12-04 v3.17.850",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "locations/tests_location_assets.py::LocationAssetsTests"
+   ],
+   "testing": "automated",
    "title": "Location page lists the location's assets"
   },
   "116.33": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found while building Customer 360 (2026-12-04).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/context_processors.py",
+    "core/client_switcher.py"
+   ],
+   "implementation_note": "shipped v3.17.850 — the org context processor builds the switcher list for MSP staff from core.client_switcher.authorized_organizations, which uses accounts.permission_utils.navigable_org_ids, the rule accounts.views.switch_organization refuses with; a scoped technician sees only their client scope plus access-group customers, superusers and unscoped staff every active customer. authorized_organizations no longer drops to an empty list when an access group covers every customer.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-04 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser.",
+   "reviewed": "2026-12-04 v3.17.850",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_client_switcher_scope.py::ClientSwitcherScopeTests"
+   ],
+   "testing": "automated",
    "title": "Customer switcher limited to customers in scope"
   },
   "116.4": {

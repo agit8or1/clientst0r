@@ -192,6 +192,43 @@ class AlertsAndIncidents(ETestCase):
         self.assertTrue(TicketComment.objects.filter(body__icontains='Security Blocked').exists())
 
 
+class IncidentClosureRequirements(ETestCase):
+    """115.18: resolving the Connect incident ticket automatically is checked
+    against the 115.11 closure requirements."""
+
+    def _settled_ticket(self):
+        from connect import incidents
+        from connect.models import ConnectIncident
+        from psa.models import Ticket
+        conn, _ = self.outbound()
+        self.opt_in_tickets(conn)
+        now = self.go_offline(conn, conn.next_check_at)
+        t = Ticket.objects.get()
+        self.recover(conn, now)
+        inc = ConnectIncident.objects.get()
+        incidents.settle(inc.resolved_at + incidents.REOPEN_WINDOW + timedelta(seconds=1))
+        t.refresh_from_db()
+        return t
+
+    def test_unmet_requirement_keeps_ticket_open_noted_and_audited(self):
+        from audit.models import AuditLog
+        from psa.models import TicketComment
+        from service_intelligence.models import ClosureRequirementPolicy
+        ClosureRequirementPolicy.objects.create(requirement='supervisor_approval', scope='installation')
+        t = self._settled_ticket()
+        self.assertFalse(t.status.is_terminal)
+        note = TicketComment.objects.get(ticket=t, body__startswith='Not closed automatically')
+        self.assertTrue(note.is_internal)
+        self.assertIn('stays open', note.body)
+        log = AuditLog.objects.get(object_id=t.pk, extra_data__event='automatic_close_blocked')
+        self.assertEqual(log.extra_data['source'], 'connect_incident')
+
+    def test_no_requirements_resolves_as_before(self):
+        from audit.models import AuditLog
+        self.assertTrue(self._settled_ticket().status.is_terminal)
+        self.assertFalse(AuditLog.objects.filter(extra_data__event='automatic_close_blocked').exists())
+
+
 class SharedEventLayer(ETestCase):
     def test_event_per_status_change_and_ticket_link(self):
         from events.models import EventLink, OperationalEvent

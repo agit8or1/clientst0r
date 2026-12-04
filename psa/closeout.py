@@ -1,6 +1,8 @@
 """Ticket closeout rules shared by every path that moves a ticket into a
 terminal (resolved/closed) status: the web Close button and status menu,
 the mobile API, AI-suggested actions and change-request verification.
+Automatic closes (customer follow-up, alert and Connect incident recovery)
+call :func:`automatic_close_problems` instead (115.18).
 
 A path that closes a ticket calls :func:`closeout_errors` first and refuses
 the move when it returns anything.
@@ -58,3 +60,15 @@ def closeout_errors(ticket, target_status, summary, category, *, show_labels=Tru
             ticket, summary=summary, show_labels=show_labels, check_time=check_time and not time_missing,
             checklist_reported=bool(outstanding)))
     return errors
+
+
+def automatic_close_problems(ticket, *, source, summary=None, since=None, note=True,
+                             note_source='quality'):
+    """The check every automatic close runs before it changes anything
+    (115.18): the configurable closure requirements of Service Intelligence,
+    exactly as a manual close checks them. Empty list = may close; anything
+    else = leave the ticket open (the blocked close is audited and noted).
+    See service_intelligence.quality.automatic_close_problems."""
+    from service_intelligence.quality import automatic_close_problems as _check
+    return _check(ticket, source=source, summary=summary, since=since, note=note,
+                  note_source=note_source)

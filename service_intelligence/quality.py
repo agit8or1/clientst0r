@@ -18,6 +18,10 @@ can_override(user, ticket) / can_manage_policies(user)
     Permission checks (see OVERRIDE_PERMISSION).
 record_override(ticket, user, keys, reason, *, request=None)
     Writes ClosureOverride + an audit log entry.
+automatic_close_problems(ticket, *, source, summary=None, since=None, note=True)
+    115.18: the same check for closes made by automation (customer follow-up,
+    alert recovery, Connect incident recovery); records a blocked close once
+    in the audit log and as an internal note. See AUTOMATIC_CLOSE_SOURCES.
 
 Scope precedence (most specific first): customer, queue, ticket category
 (type), priority, installation-wide. An installation-wide rule marked
@@ -355,3 +359,85 @@ def record_override(ticket, user, keys, reason, *, request=None):
 
 def audit_record_change(request, ticket, description, extra):
     _audit(request, request.user, ticket, description, extra)
+
+
+# ---------------------------------------------------------------------------
+# Automatic closes (115.18)
+# ---------------------------------------------------------------------------
+
+# Every code path that moves a ticket to a resolved/closed status without a
+# person on the close path, by `source`. Each calls automatic_close_problems()
+# before it changes anything and leaves the ticket open when it returns
+# problems. (Rules and support workflows have no close action, the email
+# poller only reopens or moves tickets back to the technician, PSA sync
+# mirrors external tickets into integrations.PSATicket, never into psa.Ticket,
+# and a partner's terminal status on a shared ticket only leaves a note.)
+AUTOMATIC_CLOSE_SOURCES = {
+    'followup': 'customer follow-up auto-close',
+    'alert_recovery': 'monitoring alert recovery',
+    'connect_incident': 'connected application recovery',
+}
+
+AUTOMATIC_CLOSE_EVENT = 'automatic_close_blocked'
+
+
+def _automatic_block_recorded(ticket, source, since):
+    from audit.models import AuditLog
+    qs = AuditLog.objects.filter(object_type='psa.Ticket', object_id=ticket.pk,
+                                 extra_data__event=AUTOMATIC_CLOSE_EVENT, extra_data__source=source)
+    if since is not None:
+        qs = qs.filter(timestamp__gte=since)
+    return qs.exists()
+
+
+def automatic_close_problems(ticket, *, source, summary=None, since=None, note=True,
+                             note_source='quality'):
+    """115.18: the closure requirements an automatic close of `ticket` does
+    not meet, checked the way a manual close checks them (closure_problems:
+    the applied requirements, met or covered by an active override).
+
+    Empty list = the automatic close may go ahead; with no requirements
+    configured this is always empty and the caller behaves exactly as before.
+
+    Otherwise the caller must leave the ticket open. The first time a source
+    is blocked (since `since`, else in the current closure cycle) this
+    records an audit entry and, unless `note=False` (the caller writes its
+    own note), an internal note naming the requirements, so the scheduler
+    retrying every few minutes doesn't repeat them.
+
+    Fails closed: if the requirements can't be evaluated the close is
+    refused and the failure recorded."""
+    label = AUTOMATIC_CLOSE_SOURCES.get(source, source)
+    try:
+        problems = closure_problems(ticket, summary=summary)
+    except Exception:  # noqa: BLE001
+        logger.exception('closure requirements check failed for automatic close of ticket %s',
+                         getattr(ticket, 'pk', None))
+        problems = [{'key': 'unavailable', 'title': 'Closure requirements could not be checked',
+                     'detail': 'Try again or ask an administrator.', 'fix_url': ''}]
+    if not problems:
+        return []
+    try:
+        if since is None:
+            since = _record(ticket).cycle_started_at
+        if not _automatic_block_recorded(ticket, source, since):
+            titles = ', '.join(p['title'] for p in problems)
+            _audit(None, None, ticket,
+                   f'Automatic close of {ticket.ticket_number} ({label}) blocked by closure requirements: '
+                   f'{titles}'[:2000],
+                   {'event': AUTOMATIC_CLOSE_EVENT, 'source': source,
+                    'requirements': [p['key'] for p in problems]})
+            if note:
+                from psa.models import TicketComment
+                TicketComment.objects.create(
+                    ticket=ticket, is_internal=True, is_system=True, source=note_source[:20],
+                    body=(f'Not closed automatically ({label}): closure requirements are not met — {titles}. '
+                          'The ticket stays open for a person to close.')[:8000])
+    except Exception:  # noqa: BLE001 — the ticket stays open either way
+        logger.exception('recording a blocked automatic close failed for ticket %s', ticket.pk)
+    return problems
+
+
+def automatic_close_reason(problems):
+    """'closure requirements are not met (A, B)' for a caller's own note."""
+    return 'closure requirements are not met (' + ', '.join(p['title'] for p in problems) + ')'

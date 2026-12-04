@@ -752,9 +752,10 @@ def _recover(link, now, s):
     if (link.rule_snapshot or {}).get('on_recovery') == RECOVERY_CLOSE_IF_SOLE:
         ok, why = sole_alert_ticket(link, ticket)
         if ok:
-            closed = _resolve_ticket(ticket, link, now)
+            closed, blocked = _try_resolve_ticket(ticket, link, now)
             if not closed:
-                why = 'the ticket could not be resolved automatically (a sign-off or checklist is required)'
+                why = blocked or ('the ticket could not be resolved automatically '
+                                  '(a sign-off or checklist is required)')
     if s.post_recovery_notes or closed or why:
         when = timezone.localtime(now).strftime('%Y-%m-%d %H:%M')
         tail = ('Resolved this ticket: the alert alone opened it and nobody had worked on it.' if closed
@@ -791,25 +792,42 @@ def sole_alert_ticket(link, ticket):
     return True, ''
 
 
-def _resolve_ticket(ticket, link, now) -> bool:
+def _resolve_ticket(ticket, link, now, source='alert_recovery') -> bool:
+    """Resolve `ticket` automatically; False when it must stay open. A
+    blocked close by closure requirements (115.18) is noted on the ticket and
+    audited."""
+    return _try_resolve_ticket(ticket, link, now, source=source, note=True)[0]
+
+
+def _try_resolve_ticket(ticket, link, now, source='alert_recovery', note=False):
+    """(resolved, why_not). `why_not` is set when the 115.18 closure
+    requirements blocked the automatic close (audited; an internal note only
+    with `note=True` — the alert recovery path writes its own)."""
     from django.core.exceptions import ValidationError
+    from psa.closeout import automatic_close_problems
     from psa.models import TicketStatus
     status = (TicketStatus.objects.filter(slug='resolved', is_terminal=True).first()
               or TicketStatus.objects.filter(is_terminal=True).order_by('sort_order').first())
     if status is None or getattr(status, 'requires_signoff', False):
-        return False
+        return False, ''
+    summary = f'Monitoring alert recovered on its own ({link.title}).'[:2000]
+    problems = automatic_close_problems(ticket, source=source, summary=summary, note=note,
+                                        note_source='monitoring')
+    if problems:
+        from service_intelligence.quality import automatic_close_reason
+        return False, automatic_close_reason(problems)
     ticket.status = status
     ticket.resolved_at = now
     ticket.closure_category = 'no_action'
-    ticket.resolution_summary = f'Monitoring alert recovered on its own ({link.title}).'[:2000]
+    ticket.resolution_summary = summary
     ticket.updated_by = None
     try:
         with transaction.atomic():
             ticket.save(update_fields=['status', 'resolved_at', 'closure_category', 'resolution_summary',
                                        'updated_by', 'updated_at'])
     except ValidationError:
-        return False
-    return True
+        return False, ''
+    return True, ''
 
 
 def _maybe_close_incident(inc, now):

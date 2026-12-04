@@ -23,8 +23,7 @@ from psa.tests._base import (
 LOCMEM = 'django.core.mail.backends.locmem.EmailBackend'
 
 
-@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, EMAIL_BACKEND=LOCMEM)
-class CustomerFollowUpTests(TestCase):
+class _FollowUpFixture:
 
     @classmethod
     def setUpTestData(cls):
@@ -70,6 +69,10 @@ class CustomerFollowUpTests(TestCase):
 
     def _run(self, **kw):
         return followup.run(now=self.now + timedelta(**kw) if kw else self.now)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, EMAIL_BACKEND=LOCMEM)
+class CustomerFollowUpTests(_FollowUpFixture, TestCase):
 
     def test_disabled_by_default_sends_nothing(self):
         FollowUpPolicy.objects.all().delete()
@@ -272,3 +275,60 @@ class CustomerFollowUpTests(TestCase):
         self.assertEqual((p.enabled, p.first_after_days, p.second_after_days, p.close_after_days),
                          (True, 4, 0, 9))
         self.assertTrue(AuditLog.objects.filter(object_type='psa.FollowUpPolicy').exists())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False, EMAIL_BACKEND=LOCMEM)
+class FollowUpClosureRequirementsTests(_FollowUpFixture, TestCase):
+    """115.18: the follow-up auto-close is checked against the 115.11 closure
+    requirements; blocked closes stay open, noted and audited once."""
+
+    def _due(self):
+        t = self._ticket(days=3)
+        self._run()                       # first follow-up
+        return t
+
+    def test_no_requirements_closes_exactly_as_before(self):
+        t = self._due()
+        self.assertEqual(self._run(days=4)['closed'], 1)
+        t.refresh_from_db()
+        self.assertEqual(t.status.slug, 'closed')
+        self.assertFalse(AuditLog.objects.filter(extra_data__event='automatic_close_blocked').exists())
+        self.assertFalse(TicketComment.objects.filter(ticket=t, body__startswith='Not closed automatically').exists())
+
+    def test_unmet_requirement_keeps_ticket_open_noted_and_audited_once(self):
+        from service_intelligence.models import ClosureRequirementPolicy
+        ClosureRequirementPolicy.objects.create(requirement='root_cause_documented', scope='installation')
+        t = self._due()
+        self.assertEqual(self._run(days=4)['closed'], 0)
+        self.assertEqual(self._run(days=5)['closed'], 0)     # the next scheduler runs
+        t.refresh_from_db()
+        self.assertFalse(t.status.is_terminal)
+        self.assertIsNone(t.closed_at)
+        notes = TicketComment.objects.filter(ticket=t, body__startswith='Not closed automatically')
+        self.assertEqual(notes.count(), 1)
+        self.assertTrue(notes[0].is_internal)
+        self.assertIn('Root cause', notes[0].body)
+        logs = AuditLog.objects.filter(object_id=t.pk, extra_data__event='automatic_close_blocked')
+        self.assertEqual(logs.count(), 1)
+        self.assertEqual(logs[0].extra_data['source'], 'followup')
+        self.assertEqual(logs[0].extra_data['requirements'], ['root_cause_documented'])
+        self.assertFalse(AuditLog.objects.filter(object_id=t.pk, extra_data__event='followup_closed').exists())
+        self.assertEqual(len(mail.outbox), 1)                # no closure notice to the customer
+
+    def test_closes_on_a_later_run_once_requirements_are_met(self):
+        from service_intelligence.models import ClosureRequirementPolicy, TicketClosureRecord
+        ClosureRequirementPolicy.objects.create(requirement='root_cause_documented', scope='installation')
+        t = self._due()
+        self.assertEqual(self._run(days=4)['closed'], 0)
+        TicketClosureRecord.objects.create(ticket=t, root_cause='Customer never replied; printer replaced.')
+        self.assertEqual(self._run(days=5)['closed'], 1)
+        t.refresh_from_db()
+        self.assertEqual(t.status.slug, 'closed')
+
+    def test_override_lets_the_automatic_close_through(self):
+        from service_intelligence.models import ClosureOverride, ClosureRequirementPolicy
+        ClosureRequirementPolicy.objects.create(requirement='customer_confirmed', scope='installation')
+        t = self._due()
+        ClosureOverride.objects.create(ticket=t, user=self.tech, requirements=['customer_confirmed'],
+                                       reason='Customer is unreachable; closing is fine.')
+        self.assertEqual(self._run(days=4)['closed'], 1)
