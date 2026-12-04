@@ -125,21 +125,25 @@ class SettingsPageTests(TestCase):
         self.login(self.superuser)
         html = self.client.get(self.url()).content.decode()
         self.assertNotIn('AI features are switched off', html)
-        self.assertNotRegex(html, r'id="si_response_analysis"[^>]*disabled')
+        self.assertNotRegex(html, r'id="si_troubleshooting_suggestions"[^>]*disabled')
+        # Switches of planned parts stay disabled and say so.
+        self.assertRegex(html, r'id="si_response_analysis"[^>]*disabled')
+        self.assertIn('the switch has no effect', html)
 
     def test_save_is_audited(self):
         _set_ai(True)
         self.login(self.superuser)
         r = self.client.post(self.url(), {
-            'response_analysis': 'on', 'closure_review_ai': 'on',
+            'troubleshooting_suggestions': 'on', 'response_analysis': 'on', 'closure_review_ai': 'on',
             'max_ai_requests_per_user_per_hour': '12', 'max_ai_requests_per_day': '99',
             'monthly_token_limit': '1000', 'retention_days': '0',
             'excluded_customers': [str(self.alpha.pk), 'junk'],
         })
         self.assertEqual(r.status_code, 302)
         si = ServiceIntelligenceSettings.load()
-        self.assertTrue(si.response_analysis)
-        self.assertTrue(si.closure_review_ai)
+        self.assertTrue(si.troubleshooting_suggestions)
+        self.assertFalse(si.response_analysis, 'planned switches are never changed from the page')
+        self.assertFalse(si.closure_review_ai)
         self.assertFalse(si.quality_scoring)
         self.assertEqual(si.max_ai_requests_per_user_per_hour, 12)
         self.assertEqual(si.retention_days, 1, 'clamped to the minimum')
@@ -148,18 +152,19 @@ class SettingsPageTests(TestCase):
         log = AuditLog.objects.filter(object_type='service_intelligence.ServiceIntelligenceSettings').latest('pk')
         self.assertEqual(log.user, self.superuser)
         changed = log.extra_data['changed_fields']
-        self.assertEqual(changed['response_analysis'], {'from': False, 'to': True})
+        self.assertEqual(changed['troubleshooting_suggestions'], {'from': False, 'to': True})
+        self.assertNotIn('response_analysis', changed)
         self.assertEqual(changed['excluded_customers'], {'from': [], 'to': [self.alpha.pk]})
 
     def test_save_with_ai_off_keeps_switches(self):
         si = ServiceIntelligenceSettings.load()
-        si.response_analysis = True
+        si.troubleshooting_suggestions = True
         si.save()
         _set_ai(False)
         self.login(self.superuser)
         self.client.post(self.url(), {'retention_days': '30'})
         si = ServiceIntelligenceSettings.load()
-        self.assertTrue(si.response_analysis, 'disabled switches are not posted; not cleared')
+        self.assertTrue(si.troubleshooting_suggestions, 'disabled switches are not posted; not cleared')
         self.assertEqual(si.retention_days, 30)
 
     def test_reached_from_administration(self):

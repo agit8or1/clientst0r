@@ -62,6 +62,9 @@ GUIDES = (
           'Your queue, tasks, timesheet, schedule, leave and resources; shifts and scheduled tasks.'),
     Guide('tickets', 'docs/TICKETS.md', 'Everyday work',
           'Ticket views, working a ticket, time, the dispatch board and projects.'),
+    Guide('service-intelligence', 'docs/SERVICE_INTELLIGENCE.md', 'Everyday work',
+          'Reply rules, ticket checklists and templates, onsite visit sheets, closure requirements; OPTIONAL AI '
+          'suggestions.'),
     Guide('service-management', 'docs/SERVICE_MANAGEMENT.md', 'Everyday work',
           'Service catalog, change requests, problems, releases and approvals.'),
     Guide('workflows', 'docs/WORKFLOWS.md', 'Everyday work',

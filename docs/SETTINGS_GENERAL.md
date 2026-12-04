@@ -1,7 +1,7 @@
 # Settings: General
 
 The pages under **Administration → General** (the *General* tab of the settings workspace): General Settings,
-Customer Portal, Service Desk, Billing, Custom Fields & Types, Tags, Holidays and Equipment Catalog. Open
+Customer Portal, Service Desk, Service Intelligence, Billing, Custom Fields & Types, Tags, Holidays and Equipment Catalog. Open
 **Administration** in the sidebar, then **General**; the second row of tabs lists the pages you may open. The
 numbers in each screenshot match the list under it. Every screenshot is a capture of the application against a
 demo database; the customers and people in it are invented.
@@ -13,6 +13,7 @@ Who may open each page is checked by the page itself, not only by the tab:
 | General Settings | `/core/settings/general/` | Superusers |
 | Customer Portal | `/core/settings/portal/` | Superusers |
 | Service Desk | `/psa/settings/` | Superusers, and only while the Service Desk module is on |
+| Service Intelligence | `/service-intelligence/settings/` | Superusers; described in [Service Intelligence](SERVICE_INTELLIGENCE.md) |
 | Billing | `/core/settings/billing/` | Superusers and staff who can approve invoices |
 | Custom Fields & Types | `/assets/custom-fields/` | Superusers, and MSP staff who may edit assets for every customer |
 | Tags | `/core/tags/` | Superusers |
@@ -193,6 +194,13 @@ save is written to the audit log.
   the routing rules.
 
 The customer portal's own switches are on the Customer Portal page above.
+
+## Service Intelligence
+
+**Administration → General → Service Intelligence** (`/service-intelligence/settings/`), superusers only: the
+OPTIONAL AI switches, limits and customer exclusions of Service Intelligence, and the way into its reply rules,
+communication preferences, held replies, checklist templates and closure requirements. Its own guide,
+[Service Intelligence](SERVICE_INTELLIGENCE.md), describes every page.
 
 ## Billing
 

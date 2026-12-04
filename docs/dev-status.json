@@ -1670,7 +1670,7 @@
         "ticketing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.847",
+      "last_activity_version": "3.17.849",
       "number": "115",
       "title": "Clientst0r Service Intelligence",
       "workstream": "A"
@@ -1687,7 +1687,7 @@
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.848",
+  "reference_version": "3.17.849",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

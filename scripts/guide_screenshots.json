@@ -7084,6 +7084,254 @@
         }
       ],
       "caption": "Reports, Wallboards, a board, Displays."
+    },
+    {
+      "name": "guide-si-settings",
+      "guide": "docs/SERVICE_INTELLIGENCE.md",
+      "route": "/service-intelligence/settings/",
+      "theme": "light",
+      "max_h": 1900,
+      "system_settings": {
+        "psa_ai_enabled": true
+      },
+      "alt": "The Service Intelligence settings page with numbered callouts on the capabilities, the Configure links, the AI assistance switches, the limits and the customer exclusions",
+      "annotate": [
+        {
+          "selector": ".card:has(> .card-header:has-text('Capabilities'))",
+          "note": "The six capabilities, with one line each. Everything that is not AI works with AI switched off."
+        },
+        {
+          "selector": ".card:has(> .card-header:has-text('Configure'))",
+          "note": "Configure: reply rules, customer communication preferences, held replies, checklist templates and closure requirements."
+        },
+        {
+          "selector": ".card:has(> .card-header:has-text('AI assistance'))",
+          "note": "AI assistance (OPTIONAL AI): one switch per AI part, all off by default and locked while AI is off for the installation."
+        },
+        {
+          "selector": ".card:has(> .card-header:has-text('Limits and retention'))",
+          "note": "Limits for AI requests per user per hour, per day and per month, and how long AI outputs are kept."
+        },
+        {
+          "selector": ".card:has(> .card-header:has-text('Customer exclusions'))",
+          "note": "Customers whose tickets are never sent to an AI provider by Service Intelligence."
+        }
+      ],
+      "caption": "Administration → General → Service Intelligence."
+    },
+    {
+      "name": "guide-si-panel",
+      "guide": "docs/SERVICE_INTELLIGENCE.md",
+      "route": "/psa/t/PSA-2026-000001/",
+      "theme": "light",
+      "max_h": 1100,
+      "actions": [
+        {
+          "click": "#serviceIntelligencePanel button[data-bs-toggle]"
+        },
+        {
+          "wait_for": "#si-section-quality"
+        }
+      ],
+      "selector": "#serviceIntelligencePanel",
+      "tight": true,
+      "alt": "The Service Intelligence panel opened on a ticket, with numbered callouts on the Communication, Checklist, Visit preparation and Closure readiness sections",
+      "annotate": [
+        {
+          "selector": "#serviceIntelligencePanel .card-header",
+          "note": "The panel header: closed by default; the sections load when you open it."
+        },
+        {
+          "selector": "#si-section-communication",
+          "note": "Communication: the customer's communication preference and the reply rules that apply to your replies here, with where each comes from."
+        },
+        {
+          "selector": "#si-section-workflows",
+          "note": "Checklist: progress, the next open steps, and links to the full checklist and the process flow."
+        },
+        {
+          "selector": "#si-section-field",
+          "note": "Visit preparation: onsite appointments of this ticket, with Prepare visit or Open visit sheet."
+        },
+        {
+          "selector": "#si-section-quality",
+          "note": "Closure readiness: the closure requirements still missing, each linking to where it is fixed."
+        }
+      ],
+      "caption": "The Service Intelligence panel on a ticket (AI switched off)."
+    },
+    {
+      "name": "guide-si-reply-rules",
+      "guide": "docs/SERVICE_INTELLIGENCE.md",
+      "route": "/service-intelligence/communication/rules/",
+      "theme": "light",
+      "max_h": 1400,
+      "alt": "The Reply rules page with numbered callouts on the page tabs, New rule, a mandatory rule, the scope column, the level column and the list of checks",
+      "annotate": [
+        {
+          "selector": "nav[aria-label='Communication Intelligence']",
+          "note": "Reply rules, Customer preferences, Configuration preview and Held replies."
+        },
+        {
+          "selector": "a:has-text('New rule')",
+          "note": "New rule: a check, an enforcement level, who it applies to and optional guidance for technicians."
+        },
+        {
+          "selector": "tbody tr:has-text('Never ask for passwords') td:nth-child(1)",
+          "note": "A mandatory installation rule: it always applies and nothing more specific can relax it."
+        },
+        {
+          "selector": "thead th:nth-child(3)",
+          "note": "Applies to: the installation, a queue, category, priority, technician role, technician, customer or contact."
+        },
+        {
+          "selector": "thead th:nth-child(4)",
+          "note": "The enforcement level, from Informational to Require supervisor approval."
+        },
+        {
+          "selector": "h2:has-text('Checks')",
+          "note": "The built-in checks. None of them uses AI."
+        }
+      ],
+      "caption": "Administration → General → Service Intelligence → Reply rules."
+    },
+    {
+      "name": "guide-si-template",
+      "guide": "docs/SERVICE_INTELLIGENCE.md",
+      "route": "/service-intelligence/workflows/templates/3/",
+      "theme": "light",
+      "max_h": 1150,
+      "alt": "A checklist template with numbered callouts on its status badges, the version actions, a step dependency, the two branch steps and the version history",
+      "annotate": [
+        {
+          "selector": "h1 + div",
+          "note": "Status (Draft, Approved or Retired), whether it is offered on tickets, and how many tickets use it."
+        },
+        {
+          "selector": "form[action$='/new-version/']",
+          "note": "An approved version is never edited in place: Edit starts a new draft version."
+        },
+        {
+          "selector": "form[action$='/status/']",
+          "note": "Administrators stop or start offering it on tickets, or retire it."
+        },
+        {
+          "selector": "li.list-group-item:has-text('Ping the default gateway') .badge:has-text('after')",
+          "note": "A dependency: this step waits for the step before it."
+        },
+        {
+          "selector": "li.list-group-item:has-text('Resolve a public') .badge:has-text('if')",
+          "note": "An IF/THEN branch: this step applies only when the gateway test passed."
+        },
+        {
+          "selector": "li.list-group-item:has-text('Check cabling') .badge:has-text('if')",
+          "note": "The other branch: it applies only when the gateway test failed."
+        },
+        {
+          "selector": ".card:has(> .card-header:has-text('Versions'))",
+          "note": "Every version of the template, with who approved it and when."
+        }
+      ],
+      "caption": "Checklist templates → Example: Network troubleshooting."
+    },
+    {
+      "name": "guide-si-process-flow",
+      "guide": "docs/SERVICE_INTELLIGENCE.md",
+      "route": "/service-intelligence/t/PSA-2026-000001/checklist/?view=flow",
+      "theme": "light",
+      "max_h": 1050,
+      "alt": "The process flow of a ticket's checklist with numbered callouts on the Checklist and Process flow tabs, the progress bar, a failed step, the branch not taken and the branch taken",
+      "annotate": [
+        {
+          "selector": "ul.nav:has-text('Process flow')",
+          "note": "Checklist (to work the steps) and Process flow (read-only)."
+        },
+        {
+          "selector": ".card:has(.progress) .card-body",
+          "note": "Progress, and whether open required steps block closing."
+        },
+        {
+          "selector": ".si-flow div.border.rounded:has-text('Ping the default gateway')",
+          "note": "A step recorded as failed: its outcome picks the branch."
+        },
+        {
+          "selector": ".si-flow ul.border-success",
+          "note": "If passed: the branch not taken. Its steps became not applicable and do not block closing."
+        },
+        {
+          "selector": ".si-flow ul.border-danger",
+          "note": "If failed: the branch taken, now the path to follow."
+        }
+      ],
+      "caption": "A ticket's checklist, Process flow view."
+    },
+    {
+      "name": "guide-si-closure",
+      "guide": "docs/SERVICE_INTELLIGENCE.md",
+      "route": "/service-intelligence/quality/requirements/",
+      "theme": "light",
+      "max_h": 1250,
+      "alt": "The Closure requirements page with numbered callouts on Preview for a ticket, which rule wins, a mandatory requirement, a customer requirement, a relaxed requirement and Add a rule",
+      "annotate": [
+        {
+          "selector": "a:has-text('Preview for a ticket')",
+          "note": "Preview which requirements apply to one ticket, and where each comes from."
+        },
+        {
+          "selector": ".card-body:has-text('Which rule wins')",
+          "note": "Which rule wins, who may override, and what cannot be overridden."
+        },
+        {
+          "selector": "tbody tr:has-text('Resolution documented') td:nth-child(3)",
+          "note": "A mandatory installation-wide requirement: no customer, queue, category or priority rule can relax it."
+        },
+        {
+          "selector": "tbody tr:has-text('Root cause documented') td:nth-child(2)",
+          "note": "A requirement for one customer only."
+        },
+        {
+          "selector": "tbody tr:has-text('Harbor Point') td:nth-child(3)",
+          "note": "Relaxed: this customer does not need time entries, although the installation does."
+        },
+        {
+          "selector": ".card:has(> .card-header:has-text('Add a rule'))",
+          "note": "Add a rule: requirement, scope, guidance shown to technicians, and Required or Mandatory."
+        }
+      ],
+      "caption": "Administration → General → Service Intelligence → Closure requirements."
+    },
+    {
+      "name": "guide-si-visit-sheet",
+      "guide": "docs/SERVICE_INTELLIGENCE.md",
+      "route": "/service-intelligence/t/PSA-2026-000013/visit/1/",
+      "theme": "light",
+      "width": 390,
+      "height": 844,
+      "max_h": 1650,
+      "alt": "The onsite visit sheet on a phone with numbered callouts on where and when, access, tools and parts, the step progress and a step's Done button",
+      "annotate": [
+        {
+          "selector": "section[aria-labelledby='vs-where']",
+          "note": "Customer, site, arrival in your own time zone, the site contact (tap to call) and the dispatch notes."
+        },
+        {
+          "selector": "section[aria-labelledby='vs-access']",
+          "note": "Access requirements in words; vault entries only as links, shown to those the vault allows."
+        },
+        {
+          "selector": "section[aria-labelledby='vs-bring']",
+          "note": "Tools, equipment and parts to bring."
+        },
+        {
+          "selector": "[data-progress-text]",
+          "note": "Steps settled so far, grouped below as before the visit, on site and after the visit."
+        },
+        {
+          "selector": "#visitSheet article.vs-step >> nth=1",
+          "note": "One step: Done, or Can't complete this step with a reason. Offline, changes wait on the phone and are sent later."
+        }
+      ],
+      "caption": "The visit sheet on a phone."
     }
   ]
 }

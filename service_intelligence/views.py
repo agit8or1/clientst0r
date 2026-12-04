@@ -29,7 +29,7 @@ def _save(request, si):
     # With the master AI switch off the switches are shown disabled and not
     # posted; keep what was set instead of clearing it.
     if ai_on:
-        for name in ServiceIntelligenceSettings.AI_SWITCHES:
+        for name in ServiceIntelligenceSettings.AVAILABLE_AI_SWITCHES:
             setattr(si, name, request.POST.get(name) == 'on')
     for name in ServiceIntelligenceSettings.LIMITS:
         lo, hi = ServiceIntelligenceSettings.LIMIT_RANGES[name]
@@ -70,7 +70,8 @@ def settings_view(request):
         'si_name': branding.NAME, 'si_tagline': branding.TAGLINE, 'si_icon': branding.ICON,
         'capabilities': branding.CAPABILITIES,
         'ai_on': ai_features_enabled(),
-        'switches': [{'name': n, 'label': _SWITCH_LABELS[n], 'help': _field(n).help_text, 'value': getattr(si, n)}
+        'switches': [{'name': n, 'label': _SWITCH_LABELS[n], 'help': _field(n).help_text, 'value': getattr(si, n),
+                      'available': n in ServiceIntelligenceSettings.AVAILABLE_AI_SWITCHES}
                      for n in ServiceIntelligenceSettings.AI_SWITCHES],
         'limits': [{'name': n, 'label': _LIMIT_LABELS[n], 'help': _field(n).help_text, 'value': getattr(si, n),
                     'min': ServiceIntelligenceSettings.LIMIT_RANGES[n][0],

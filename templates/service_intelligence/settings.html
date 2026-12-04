@@ -27,7 +27,7 @@
                 <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:communication_rules' %}"><i class="fas fa-comments me-1" aria-hidden="true"></i>Reply rules</a>
                     <div class="text-muted">Checks run on technicians' public replies, with enforcement levels.</div></div>
                 <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:communication_preferences' %}"><i class="fas fa-address-card me-1" aria-hidden="true"></i>Customer communication preferences</a>
-                    <div class="text-muted">Tone, channel and update frequency per customer and contact.</div></div>
+                    <div class="text-muted">Technical level, length, format and notes per customer and contact.</div></div>
                 <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:communication_held' %}"><i class="fas fa-hourglass-half me-1" aria-hidden="true"></i>Replies waiting for approval</a>
                     <div class="text-muted">Replies held by a rule until a supervisor approves them.</div></div>
                 <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:workflow_template_list' %}"><i class="fas fa-list-check me-1" aria-hidden="true"></i>Checklist templates</a>
@@ -61,9 +61,11 @@
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="si_{{ s.name }}" name="{{ s.name }}"
                                    aria-describedby="si_{{ s.name }}_help"
-                                   {% if s.value %}checked{% endif %}{% if not ai_on %} disabled{% endif %}>
-                            <label class="form-check-label" for="si_{{ s.name }}">{{ s.label }}</label>
-                            <div class="form-text" id="si_{{ s.name }}_help">{{ s.help }}</div>
+                                   {% if s.value and s.available %}checked{% endif %}{% if not ai_on or not s.available %} disabled{% endif %}>
+                            <label class="form-check-label" for="si_{{ s.name }}">{{ s.label }}{% if not s.available %}
+                                <span class="badge bg-secondary ms-1">Planned</span>{% endif %}</label>
+                            <div class="form-text" id="si_{{ s.name }}_help">{% if s.available %}{{ s.help }}{% else %}Not available
+                                yet: this part of {{ si_name }} is planned, so the switch has no effect.{% endif %}</div>
                         </div>
                     </div>
                     {% endfor %}

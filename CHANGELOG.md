@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.849] - 2026-12-04
+
+### Added
+
+- **Service Intelligence guide** (`docs/SERVICE_INTELLIGENCE.md`, also in the in-app documentation) with screenshots of
+  the settings page, the ticket panel, reply rules, a checklist template with its process flow, closure requirements
+  and the phone visit sheet. It covers who can do what and lists the parts that are still planned. README and the
+  feature list describe Service Intelligence.
+
+### Changed
+
+- Service Intelligence settings: the AI switches for parts that are not built yet (response analysis, quality
+  scoring, rewriting, checklist and flow generation, onsite preparation, closure review, knowledge-base
+  recommendations, management reporting) are shown as planned and cannot be switched on, so no switch appears to do
+  something it cannot. Troubleshooting suggestions and automatic internal notes work as before.
+- Held replies and customer communication preferences are reachable by technicians from Service desk → Service
+  Management (before, only through the superuser-only Administration entry or the ticket panel). The pages check
+  scope and permissions as before.
+
+### Fixed
+
+- The Service Intelligence settings page described customer preferences as tone, channel and update frequency; they
+  are technical level, length, format and notes. The 3.17.847 release notes said the same and are corrected.
+
 ## [3.17.848] - 2026-12-04
 
 ### Added
@@ -79,7 +103,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   specific rule wins, and a mandatory installation rule always applies. Built-in checks need no AI (credential
   requests, secrets in a reply, missing next steps and more). Replies held for approval wait in a queue for a
   supervisor; nothing is sent automatically. A preview shows which rules apply and where each came from. Customer
-  and contact preferences (technical level, length, format, channel) show beside the reply box. The same rules apply
+  and contact preferences (technical level, length, format and notes) show beside the reply box. The same rules apply
   to replies sent from the mobile app.
 - **Workflow Intelligence: checklists, templates and branching (115.7, 115.8)** — ticket checklist steps gain status,
   outcome, assignee, dependencies, approval, evidence, customer acknowledgment and skip or failure reasons. Versioned

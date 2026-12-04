@@ -154,6 +154,9 @@ customer. The ticket cannot close while:
 - no time is logged and the service desk settings require time before closing;
 - the chosen status needs a sign-off and nobody has signed off (**Sign off** in the closeout checklist).
 
+Closure requirements set under Service Intelligence add further checks (root cause, customer confirmation,
+supervisor approval and others); see [Service Intelligence](SERVICE_INTELLIGENCE.md#quality-intelligence-closure-requirements).
+
 Closing a ticket with unbilled time or items keeps them and flags the ticket for billing review; nothing is
 invoiced automatically.
 
@@ -414,6 +417,7 @@ technician. Reusable task lists are kept under **Configure → Project Templates
 - [Getting started](GETTING_STARTED.md): the dashboard, navigation and a first look at a ticket.
 - [My Work](MY_WORK.md): My Queue, timesheets and your schedule.
 - [Ticket Routing](TICKET_ROUTING.md): routing rules, on-call and triage.
+- [Service Intelligence](SERVICE_INTELLIGENCE.md): reply rules, checklists and process flows, visit sheets and closure requirements.
 - [Billing, prepaid hours and contracts](BILLING.md): how ticket time and project work become invoices.
 - [Support workflows](SUPPORT_WORKFLOWS.md): tickets raised from monitoring alerts.
 - [Roles and access](ROLES_AND_ACCESS.md): the permissions named on this page.

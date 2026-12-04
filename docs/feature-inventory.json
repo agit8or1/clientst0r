@@ -2527,13 +2527,14 @@
   "115.16": {
    "implementation": "partial",
    "implementation_evidence": [
-    "service_intelligence/tests/"
+    "service_intelligence/tests/",
+    "docs/SERVICE_INTELLIGENCE.md"
    ],
-   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. Not done: guides, help, API documentation, phone-layout acceptance",
+   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. v3.17.849 — the Service Intelligence guide (docs/SERVICE_INTELLIGENCE.md, listed in Clientst0r Docs) with seven annotated figures. Not done: API documentation, phone-layout acceptance",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Guides, API documentation and browser / phone acceptance not done.",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness_gap": "API documentation and phone acceptance by field technicians not done.",
+   "reviewed": "2026-12-04 v3.17.849",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -2543,13 +2544,16 @@
    "implementation": "partial",
    "implementation_evidence": [
     "service_intelligence/branding.py",
-    "core/navigation.py"
+    "core/navigation.py",
+    "docs/SERVICE_INTELLIGENCE.md",
+    "FEATURES.md",
+    "README.md"
    ],
-   "implementation_note": "v3.17.847 — one name, icon and tagline (branding.py) on the settings page, the navigation entry and the ticket panel; no separate top-level menus. Not done: contextual help per capability, README / feature list / guides / screenshots",
+   "implementation_note": "v3.17.847 — one name, icon and tagline (branding.py) on the settings page, the navigation entry and the ticket panel; no separate top-level menus. v3.17.849 — README, feature list, guide and screenshots describe the shipped parts; planned parts are marked planned. Not done: contextual help on each capability in the ticket, dispatch, reporting and KB screens, product pages",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Product pages, guides and screenshots not done.",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness_gap": "Contextual help per capability and product pages not done.",
+   "reviewed": "2026-12-04 v3.17.849",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",

@@ -150,6 +150,7 @@ Regenerate it, or the screenshots, with [`scripts/demo/`](scripts/demo/README.md
 Full list with status, configuration and limitations: **[FEATURES.md](FEATURES.md)**.
 
 - **Service desk (PSA):** tickets, queues, SLAs with pause, time and expenses, My Work, email-to-ticket, service catalog with guided portal requests, problems, changes, workflow rules, optional rule-based routing. Off until you turn on `psa_enabled`.
+- **Service Intelligence:** reply rules with supervisor approval, customer communication preferences, ticket checklists with IF/THEN branches and versioned templates, onsite visit sheets that work offline on a phone, and closure requirements checked on every close — none of it needs AI; OPTIONAL AI suggested solutions and internal notes, off by default. See [docs/SERVICE_INTELLIGENCE.md](docs/SERVICE_INTELLIGENCE.md).
 - **Clients:** one workspace per customer, parent/child organizations, locations, an onboarding wizard, a customer operations page.
 - **Documentation:** WYSIWYG or Markdown documents, templates, versions with compare and restore, review and approval, a global knowledge base shared with chosen customers, documentation readiness scores, draw.io diagrams, agreements.
 - **Password vault:** encrypted entries, folders, access rules, reveal approval, break-glass, breach checks, per-entry portal visibility.
@@ -373,6 +374,7 @@ Known limitations (audit log deletable by superusers, with each deletion recorde
 | [Billing and contracts](docs/BILLING.md) | Time & Charges, prepaid hours, Ready for Billing, consolidated invoices, contract e-signature |
 | [Backups](docs/BACKUP_AND_RESTORE.md) | Off-host encrypted backups and restore verification |
 | [Connected Applications](docs/CONNECTED_APPLICATIONS.md) | Agit8or Connect and Quick Connect (early release) |
+| [Service Intelligence](docs/SERVICE_INTELLIGENCE.md) | Reply rules, checklists and templates, visit sheets, closure requirements, OPTIONAL AI suggestions |
 | [Technician access](docs/TECHNICIAN_ACCESS.md) | Per-customer L1/L2/L3 presets, protected changes |
 | [Hardware inventory](docs/HARDWARE_INVENTORY.md) | Device catalog, panel artwork, ports, cables, racks |
 | [Security policy](SECURITY.md) | Supported versions, reporting |

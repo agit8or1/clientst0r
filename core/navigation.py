@@ -576,6 +576,11 @@ SECTIONS = (
         Tab(_('Problems'), 'psa:problem_list', 'fa-bug', gate=_all(_change_mgmt, _perm('problem_view'))),
         Tab(_('Releases'), 'psa:release_list', 'fa-rocket', gate=_all(_change_mgmt, _perm('release_view'))),
         Tab(_('Approvals'), 'psa:approval_list', 'fa-circle-check', gate=_msp_staff),
+        # Phase 115.1/115.3: technicians' own way in (the pages check scope and permissions themselves).
+        Tab(_('Held Replies'), 'service_intelligence:communication_held', 'fa-hourglass-half', gate=_msp_staff,
+            keywords='service intelligence reply approval supervisor held'),
+        Tab(_('Customer Preferences'), 'service_intelligence:communication_preferences', 'fa-comments',
+            gate=_msp_staff, keywords='service intelligence communication technical level length format'),
         # Its home is Knowledge & Vault → Knowledge Base.
         Tab(_('Knowledge Base'), 'psa:kb_browse', 'fa-book', gate=_all(_msp_staff, _flag('global_kb_enabled')),
             link_only=True),
@@ -905,8 +910,7 @@ SECTIONS = (
         Tab(si_branding.NAME, 'service_intelligence:settings', si_branding.ICON, gate=_superuser,
             keywords='service intelligence communication resolution workflow field service quality insights '
                      'checklists process flows closure response review optional ai exclusions limits',
-            also=('service_intelligence:communication_rules', 'service_intelligence:communication_preferences',
-                  'service_intelligence:communication_held', 'service_intelligence:quality_policies',
+            also=('service_intelligence:communication_rules', 'service_intelligence:quality_policies',
                   'service_intelligence:workflow_template_list', 'service_intelligence:resolution_settings')),
         # Phase 102.8: the page's own check (psa.billing.config.can_view).
         Tab(_('Billing'), 'core:settings_billing', 'fa-file-invoice-dollar', gate=_billing_settings,

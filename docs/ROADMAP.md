@@ -149,7 +149,7 @@ Work being implemented now or approved as the next P0 task.
 |---|---|---|---|---|---|
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
-| 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.2 response review; 115.16 guides and phone acceptance | 52, 56, 63, 114 |
+| 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.2 response review; 115.16 API documentation and phone acceptance | 52, 56, 63, 114 |
 | 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.10 customer support policies; 116.19 contracts, licensing and financial section | 53, 74, 78, 93, 115 |
 
 <!-- /generated:now -->
@@ -193,7 +193,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
-| 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.2 response review; 115.16 guides and phone acceptance |
+| 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.2 response review; 115.16 API documentation and phone acceptance |
 
 <details markdown="1">
 <summary>14 completed phases</summary>
@@ -4038,9 +4038,9 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
 <a id="phase-115"></a>
 
 ## Phase 115 — Clientst0r Service Intelligence **(XL · P2 · ticketing)** [in progress]
-<!-- phase: ws=A area=ticketing view=now deps="52, 56, 63, 114" next="115.2 response review; 115.16 guides and phone acceptance" -->
+<!-- phase: ws=A area=ticketing view=now deps="52, 56, 63, 114" next="115.2 response review; 115.16 API documentation and phone acceptance" -->
 **Status:** 🔵 In progress · **Priority:** P2 · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** 52, 56, 63, 114  
-**Next:** 115.2 response review; 115.16 guides and phone acceptance
+**Next:** 115.2 response review; 115.16 API documentation and phone acceptance
 
 
 Requested 2026-12-03. *Smarter tickets. Better communication. Consistent results.* One named, integrated capability
@@ -4115,10 +4115,10 @@ parallel engines. Full requirements, the reuse map and open decisions:
   Checklist, Process Flow, Related Resolutions, Closure Review); AI controls only when switched on; authored,
   suggested, verified, approved, pending and completed content visibly distinct; checklist progress on the ticket
   and the dispatch board.
-- **115.16 Documentation, tests and acceptance** *(partial — automated tests shipped v3.17.847; guides, API documentation and phone acceptance planned)* — guides, help, API documentation; tests with AI off,
+- **115.16 Documentation, tests and acceptance** *(partial — automated tests shipped v3.17.847; guide with screenshots (docs/SERVICE_INTELLIGENCE.md, in Clientst0r Docs) shipped v3.17.849; API documentation and phone acceptance planned)* — guides, help, API documentation; tests with AI off,
   provider failures and limits (mandatory rules fail closed), rule inheritance, isolation and RBAC, prompt
   injection and leakage, branching and closure requirements, phone layout.
-- **115.17 Service Intelligence branding and product pages** *(partial — name, icon and single navigation entry shipped v3.17.847; contextual help and product pages planned)* — one icon and name across the ticket,
+- **115.17 Service Intelligence branding and product pages** *(partial — name, icon and single navigation entry shipped v3.17.847; README, feature list, guide and screenshots shipped v3.17.849; contextual help on each capability and product pages planned)* — one icon and name across the ticket,
   dispatch, reporting and KB screens, contextual help on each capability, no separate top-level menus; README,
   feature list, guides, screenshots and release notes describe each component once it ships (never before).
 
