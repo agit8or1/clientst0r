@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.852] - 2026-12-04
+
+### Fixed
+
+- **Customer SLA overrides now set ticket due dates (116.34).** Overrides recorded on a customer (or inherited from its
+  parent customer) were shown on the customer's pages but never used: due dates came only from the priority defaults
+  and the contract SLA matrix. A customer's override now wins for each target, response and resolution separately;
+  a target the override leaves blank still comes from the contract or the priority default. It applies when a ticket
+  is created or its priority changes; due dates already stored on existing tickets are not recalculated.
+- An invalid value for one target in a contract SLA matrix no longer discards the other target as well, and negative
+  values are ignored.
+
+### Changed
+
+- Roadmap: 93.3 added. Tickets created from the customer portal, e-mail, recurring tickets, the mobile app, service
+  requests and the security alert, backup and integration ticket creators get no SLA due dates yet.
+
 ## [3.17.851] - 2026-12-04
 
 ### Added

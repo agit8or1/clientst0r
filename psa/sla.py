@@ -2,8 +2,9 @@
 SLA computation helpers.
 
 Phase 2c keeps it pragmatic: due-dates are computed from the priority's
-`response_target_minutes` / `resolution_target_minutes`, anchored at
-`Ticket.created_at`. Business hours and holidays land in a later phase
+`response_target_minutes` / `resolution_target_minutes` (overridden by the
+contract SLA matrix, then by the customer's SLA overrides — 116.34),
+anchored at `Ticket.created_at`. Business hours and holidays land in a later phase
 (needs a calendar source we don't yet have).
 
 Pause logic (v3.17.563): entering a status with `pauses_sla=True`
@@ -31,20 +32,63 @@ from datetime import timedelta
 from django.utils import timezone
 
 
+def _minutes(entry, key):
+    """Positive int minutes from an SLA entry, or None when unset/invalid."""
+    try:
+        value = int(entry.get(key) or 0)
+    except (TypeError, ValueError, AttributeError):
+        return None
+    return value if value > 0 else None
+
+
+def _priority_key(ticket):
+    return (
+        getattr(ticket.priority, 'code', None)
+        or getattr(ticket.priority, 'slug', None)
+        or ''
+    )
+
+
+def _customer_override(ticket, prio_key):
+    """The customer's SLA override entry for this priority (116.34):
+    `Organization.sla_override_for`, which walks up the parent chain, so a
+    child customer inherits its parent's overrides. None when unset."""
+    org = getattr(ticket, 'organization', None) if ticket.organization_id else None
+    if org is None or not prio_key:
+        return None
+    try:
+        entry = org.sla_override_for(prio_key) or org.sla_override_for(prio_key.lower())
+    except Exception:  # noqa: BLE001 — a malformed override must not block ticket saves
+        return None
+    return entry if isinstance(entry, dict) else None
+
+
 def compute_due_dates(ticket):
     """Return (first_response_due_at, resolution_due_at) — both UTC dt
     or None if priority has no targets.
 
-    The contract's per-priority SLA matrix overrides the priority's
-    default targets when the ticket's client has an active contract.
-    Schema: contract.sla_matrix = {"<priority_code_or_slug>": {
-        "response_minutes": int, "resolution_minutes": int}, ...}.
+    Precedence, per target (response and resolution independently):
+
+    1. The customer's SLA override (`Organization.sla_overrides`, inherited
+       from the parent customer through `Organization.sla_override_for`).
+       The field's help text says it is used "instead of the contract /
+       queue defaults"; until 116.34 nothing here read it.
+    2. The active contract's per-priority SLA matrix
+       (contract.sla_matrix = {"<priority_code>": {"response_minutes": int,
+       "resolution_minutes": int}, ...}).
+    3. The priority's default targets.
+
+    An override that sets only one of the two targets leaves the other to
+    the contract or the priority default. Only new computations (ticket
+    create, priority change) use this; stored due dates are not
+    recalculated.
     """
     if ticket.priority_id is None:
         return None, None
     base = ticket.created_at or timezone.now()
     rt = int(getattr(ticket.priority, 'response_target_minutes', 0) or 0)
     res = int(getattr(ticket.priority, 'resolution_target_minutes', 0) or 0)
+    prio_key = _priority_key(ticket)
 
     # Contract override — only when an active contract exists for the
     # ticket's client AND the matrix has an entry for this priority.
@@ -54,18 +98,16 @@ def compute_due_dates(ticket):
     except Exception:
         contract = None
     if contract and isinstance(contract.sla_matrix, dict):
-        prio_key = (
-            getattr(ticket.priority, 'code', None)
-            or getattr(ticket.priority, 'slug', None)
-            or ''
-        )
         entry = contract.sla_matrix.get(prio_key) or contract.sla_matrix.get(prio_key.lower())
         if isinstance(entry, dict):
-            try:
-                rt = int(entry.get('response_minutes', rt) or rt)
-                res = int(entry.get('resolution_minutes', res) or res)
-            except (TypeError, ValueError):
-                pass
+            rt = _minutes(entry, 'response_minutes') or rt
+            res = _minutes(entry, 'resolution_minutes') or res
+
+    # Customer override beats both.
+    entry = _customer_override(ticket, prio_key)
+    if entry:
+        rt = _minutes(entry, 'response_minutes') or rt
+        res = _minutes(entry, 'resolution_minutes') or res
     return (
         base + timedelta(minutes=rt) if rt else None,
         base + timedelta(minutes=res) if res else None,

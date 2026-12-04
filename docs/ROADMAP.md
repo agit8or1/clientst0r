@@ -20,19 +20,19 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.2%** | 808 complete, 35 substantial, 18 partial, 24 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.3%** | 859 of 911 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **79.5%** | 724 of 911 features implemented, tested and without a known gap |
+| **Development completion** | **93.3%** | 809 complete, 35 substantial, 19 partial, 23 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.3%** | 860 of 912 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.4%** | 724 of 912 features implemented, tested and without a known gap |
 
-911 current features counted; 138 future and 3 withdrawn features are excluded (1052 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+912 current features counted; 138 future and 3 withdrawn features are excluded (1053 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
-| Ticketing | 103 | 94.9% | 95.1% | 82.5% |
+| Ticketing | 104 | 94.5% | 94.2% | 81.7% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 170 | 92.9% | 92.4% | 67.6% |
+| Documentation | 170 | 93.4% | 92.9% | 67.6% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
@@ -150,7 +150,7 @@ Work being implemented now or approved as the next P0 task.
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
 | 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.2 response review; 115.16 API documentation and phone acceptance | 52, 56, 63, 114 |
-| 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.34 customer SLA overrides on due dates; 116.24 customer context on the ticket | 53, 74, 78, 93, 115 |
+| 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.24 customer context on the ticket; 116.23 profile templates and custom sections | 53, 74, 78, 93, 115 |
 
 <!-- /generated:now -->
 
@@ -255,7 +255,7 @@ unchanged. Click a feature for its details.
 | 95 | [PSA migration importers](#phase-95) | — | ⬜ Planned | 61, 94.3 | 95.1 importer guarantees |
 | 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
 | 108 | [Discovery scope approval and suggested-device staging](#phase-108) | P3 | ⬜ Planned | 32, 33 | 108.1 approved scan ranges |
-| 116 | [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 53, 74, 78, 93, 115 | 116.34 customer SLA overrides on due dates; 116.24 customer context on the ticket |
+| 116 | [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 53, 74, 78, 93, 115 | 116.24 customer context on the ticket; 116.23 profile templates and custom sections |
 
 <details markdown="1">
 <summary>11 completed phases</summary>
@@ -3303,6 +3303,9 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 - **93.2 SLA clocks on calendars** *(planned)* — due dates, pause and resume, and breach flags computed in
   working time; routing business hours read the same calendar; existing due dates unchanged on upgrade unless
   recomputed explicitly.
+- **93.3 SLA due dates on every ticket creation path** *(partial — staff ticket create and priority change, monitoring alert policy, processes and connected-app incidents set due dates; the customer portal, e-mail polling, recurring tickets, the mobile API, service requests and the security alert, backup and integration ticket creators planned)* — tickets
+  created through those paths get no due dates and show "No SLA" whatever the priority, contract or customer overrides
+  say; set them through the same `apply_due_dates` path. Found 2026-12-04 while building 116.34.
 
 **Added 2026-11-20 (planned):** several coverage schedules per contract (for example 8×5 for normal work and
 24×7 for priority 1), and an at-risk forecast from queue load and remaining working time.
@@ -4130,9 +4133,9 @@ parallel engines. Full requirements, the reuse map and open decisions:
 <a id="phase-116"></a>
 
 ## Phase 116 — Customer 360 IT intelligence profile **(XL · P2 · documentation)** [in progress]
-<!-- phase: ws=C area=documentation view=now deps="53, 74, 78, 93, 115" next="116.34 customer SLA overrides on due dates; 116.24 customer context on the ticket" -->
+<!-- phase: ws=C area=documentation view=now deps="53, 74, 78, 93, 115" next="116.24 customer context on the ticket; 116.23 profile templates and custom sections" -->
 **Status:** 🔵 In progress · **Priority:** P2 · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 53, 74, 78, 93, 115  
-**Next:** 116.34 customer SLA overrides on due dates; 116.24 customer context on the ticket
+**Next:** 116.24 customer context on the ticket; 116.23 profile templates and custom sections
 
 
 Requested 2026-12-03. Expands the existing customer page into one place that explains a customer's whole IT
@@ -4184,7 +4187,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 
 - **116.32 Location page lists the location's assets** *(shipped v3.17.850)* — the existing location detail page filters assets by a location field assets do not have, so it always shows none; read them the way the 116.13 site sheet does (hardware placed at the site, rack-mounted devices, asset ↔ location relationships).
 - **116.33 Customer switcher limited to customers in scope** *(shipped v3.17.850)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
-- **116.34 Customer SLA overrides on ticket due dates** *(partial — overrides are recorded and shown on the support policy page; applying them to due dates planned)* — customer SLA overrides (inherited from a parent customer) are recorded and shown on the support policy page, but ticket due dates use only the priority defaults and the contract matrix; apply the overrides when due dates are computed.
+- **116.34 Customer SLA overrides on ticket due dates** *(shipped v3.17.852)* — customer SLA overrides (inherited from a parent customer) are recorded and shown on the support policy page, but ticket due dates use only the priority defaults and the contract matrix; apply the overrides when due dates are computed.
 </details>
 
 ---

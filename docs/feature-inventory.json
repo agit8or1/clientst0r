@@ -3271,19 +3271,21 @@
    "title": "Customer switcher limited to customers in scope"
   },
   "116.34": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
-    "psa/sla.py"
+    "psa/sla.py",
+    "core/models.py"
    ],
-   "implementation_note": "Organization.sla_overrides and sla_override_for() exist and are shown on the support policy page; psa/sla.py compute_due_dates does not read them.",
+   "implementation_note": "shipped v3.17.852 — compute_due_dates applies the customer override (Organization.sla_override_for, parent inheritance) per target after the contract matrix and the priority default; blank/invalid values ignored; a failing lookup falls back. Stored due dates are not recomputed.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Overrides do not change due dates.",
-   "reviewed": "2026-12-04 v3.17.851",
+   "readiness_gap": "Tickets from several creation paths get no due dates at all (tracked by 93.3).",
+   "reviewed": "2026-12-04 v3.17.852",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_sla_overrides.py::CustomerSlaOverrideTests"
+   ],
+   "testing": "automated",
    "title": "Customer SLA overrides on ticket due dates"
   },
   "116.4": {
@@ -17851,6 +17853,24 @@
    ],
    "testing": "automated",
    "title": "SLA clocks on calendars"
+  },
+  "93.3": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "psa/sla.py",
+    "psa/views.py",
+    "psa/routing/alert_policy.py",
+    "connect/incidents.py"
+   ],
+   "implementation_note": "apply_due_dates is called from staff create/priority change, alert_policy, processes/views.py and connect/incidents.py; portal/views.py, psa_poll_email, psa_run_recurring_tickets, api_mobile/views_tickets.py, psa/service_requests.py and the security_alerts / backup_monitoring / integrations ticket creators do not call it.",
+   "phase": "93",
+   "readiness": "not_ready",
+   "readiness_gap": "Several ticket creation paths set no due dates.",
+   "reviewed": "2026-12-04 v3.17.852",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "SLA due dates on every ticket creation path"
   },
   "94.1": {
    "implementation": "complete",
