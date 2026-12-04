@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Prepare visit — {{ ticket.ticket_number }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/visit_sheet.css' %}">{% endblock %}
+{% block content %}
+<div class="visit-sheet">
+{% include "service_intelligence/field/_head.html" with crumb="Prepare visit" %}
+<h1 class="h4"><i class="fas fa-truck-fast me-2" aria-hidden="true"></i>Prepare onsite visit</h1>
+<p class="text-muted small">Service Intelligence · Field Service Intelligence. {{ ticket.ticket_number }} · {{ ticket.subject|truncatechars:80 }} · {{ ticket.organization.name }}</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div><strong>Arrival</strong>: {{ arrival.start|date:'l, F j, H:i' }}–{{ arrival.end|date:'H:i' }} <span class="text-muted">({{ arrival.tz }})</span></div>
+        <div><strong>Technician</strong>: {% if appointment.technician %}{{ appointment.technician.get_full_name|default:appointment.technician.username }}{% else %}not set{% endif %}</div>
+        {% if appointment.site %}<div><strong>Site</strong>: {{ appointment.site.name }}</div>{% endif %}
+        {% if appointment.notes %}<div class="mt-1"><strong>Dispatch notes</strong>: {{ appointment.notes }}</div>{% endif %}
+    </div>
+</div>
+
+<form method="post" class="card">
+    {% csrf_token %}
+    <fieldset class="card-body">
+        <legend class="h6">Onsite checklist template</legend>
+        <p class="small text-muted">The template's steps are added to the ticket's checklist and grouped on the visit sheet as before the visit, on site and after the visit.</p>
+        {% for t in templates %}
+        <div class="form-check vs-choice">
+            <input class="form-check-input" type="radio" name="template" id="tpl-{{ t.pk }}" value="{{ t.pk }}" {% if forloop.first %}checked{% endif %}>
+            <label class="form-check-label" for="tpl-{{ t.pk }}">
+                <strong>{{ t.name }}</strong> v{{ t.version }}
+                {% if t.is_example and t.is_draft %}<span class="badge text-bg-warning">example draft — review before use</span>{% endif %}
+                {% if t.pk in applied %}<span class="badge text-bg-light border">already on this ticket — its steps are used</span>{% endif %}
+                {% if t.description %}<span class="d-block small text-muted">{{ t.description|truncatechars:160 }}</span>{% endif %}
+            </label>
+        </div>
+        {% empty %}
+        <p class="small">No approved onsite template is switched on.{% if can_manage_templates %} <a href="{% url 'service_intelligence:workflow_template_list' %}">Review the checklist templates</a> (the built-in "Example: Onsite visit" can be approved there).{% else %} Ask an administrator to approve one.{% endif %}</p>
+        {% endfor %}
+        <div class="form-check vs-choice">
+            <input class="form-check-input" type="radio" name="template" id="tpl-none" value="none" {% if not templates %}checked{% endif %}>
+            <label class="form-check-label" for="tpl-none">No template{% if has_steps %} — use the ticket's current checklist{% endif %}</label>
+        </div>
+    </fieldset>
+    <div class="card-footer d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary vs-tap">Prepare visit</button>
+        <a class="btn btn-outline-secondary vs-tap" href="{% url 'psa:ticket_detail' ticket.ticket_number %}">Cancel</a>
+    </div>
+</form>
+</div>
+{% endblock %}

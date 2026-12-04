@@ -1,0 +1,45 @@
+{% load static service_intelligence %}{% si_resolution_state ticket as res %}{% with kind='suggestions' out=res.suggestions %}
+<div data-si-resolution="suggestions">
+    <p class="small text-muted mb-2"><span class="badge bg-warning text-dark me-1">Optional AI</span>Likely causes and a
+        read-only diagnostic sequence from what you can see on this ticket. Advisory only: nothing is run and nothing is
+        sent to the customer.</p>
+    {% include 'service_intelligence/_resolution_message.html' %}
+    {% if out %}{% with r=out.r %}
+    <div class="border rounded p-2 mb-2" data-si-resolution-output="{{ out.obj.pk }}">
+        <div class="mb-1"><span class="badge bg-secondary me-1" data-si-unverified>AI-generated · unverified</span>
+            <span class="small text-muted">{{ out.obj.created_at|date:"Y-m-d H:i" }} · {{ out.obj.model_label }}{% if out.obj.requested_by %} · requested by {{ out.obj.requested_by.get_full_name|default:out.obj.requested_by.username }}{% endif %}</span></div>
+        <p class="small text-muted mb-2">Legend:
+            <span class="badge bg-success">Fact</span> stated in the ticket (cited) ·
+            <span class="badge bg-warning text-dark">Assumption</span> inferred, not confirmed ·
+            <span class="badge bg-info text-dark">Hypothesis</span> to be tested</p>
+        {% if r.summary %}<p class="mb-2">{{ r.summary }}</p>{% endif %}
+        {% if r.likely_causes %}<h4 class="h6 small fw-semibold mb-1">Likely causes</h4>
+        <ul class="small mb-2">{% for c in r.likely_causes %}<li>{% include 'service_intelligence/_resolution_basis.html' %}</li>{% endfor %}</ul>{% endif %}
+        {% if r.alternative_causes %}<h4 class="h6 small fw-semibold mb-1">Alternative causes</h4>
+        <ul class="small mb-2">{% for c in r.alternative_causes %}<li>{% include 'service_intelligence/_resolution_basis.html' %}</li>{% endfor %}</ul>{% endif %}
+        {% if r.diagnostic_sequence %}<h4 class="h6 small fw-semibold mb-1">Diagnostic sequence</h4>
+        <ol class="small mb-2">{% for s in r.diagnostic_sequence %}<li>{{ s.step }}{% if s.command %}<br><code>{{ s.command }}</code> <span class="text-muted">(read-only, text only — not run)</span>{% endif %}</li>{% endfor %}</ol>{% endif %}
+        {% if r.suggested_commands %}<h4 class="h6 small fw-semibold mb-1">Suggested read-only commands <span class="fw-normal text-muted">(text only, never run)</span></h4>
+        <ul class="small mb-2">{% for c in r.suggested_commands %}<li><code>{{ c.command }}</code>{% if c.purpose %} — {{ c.purpose }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+        {% if r.questions_for_customer %}<h4 class="h6 small fw-semibold mb-1">Questions for the customer</h4>
+        <ul class="small mb-2">{% for x in r.questions_for_customer %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.missing_information %}<h4 class="h6 small fw-semibold mb-1">Missing information</h4>
+        <ul class="small mb-2">{% for x in r.missing_information %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.risks %}<h4 class="h6 small fw-semibold mb-1">Risks</h4>
+        <ul class="small mb-2">{% for x in r.risks %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.required_permissions %}<h4 class="h6 small fw-semibold mb-1">Required permissions</h4>
+        <ul class="small mb-2">{% for x in r.required_permissions %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        <p class="small mb-2"><strong>Escalation:</strong> {% if r.escalation.recommended %}recommended{% if r.escalation.to %} to {{ r.escalation.to }}{% endif %}{% if r.escalation.reason %} — {{ r.escalation.reason }}{% endif %}{% else %}not recommended{% endif %}
+            · <strong>Complexity:</strong> {{ r.complexity }} · <strong>Skill level:</strong> {{ r.skill_level }}</p>
+        {% if r.rollback %}<h4 class="h6 small fw-semibold mb-1">Rollback</h4>
+        <ul class="small mb-2">{% for x in r.rollback %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.verification_steps %}<h4 class="h6 small fw-semibold mb-1">Verification</h4>
+        <ul class="small mb-2">{% for x in r.verification_steps %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.references %}<h4 class="h6 small fw-semibold mb-1">References</h4>
+        <ul class="small mb-2">{% for x in r.references %}<li>{% if x.url %}<a href="{{ x.url }}">{{ x.label }}</a>{% else %}{{ x.label }}{% endif %}{% if x.why %} — {{ x.why }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+        {% if r.warnings %}<ul class="small text-muted mb-0">{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+        {% include 'service_intelligence/_resolution_review.html' %}
+    </div>{% endwith %}{% endif %}
+    {% include 'service_intelligence/_resolution_generate.html' with has_output=out %}
+</div>{% endwith %}
+

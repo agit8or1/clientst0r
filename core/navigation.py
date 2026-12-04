@@ -36,6 +36,7 @@ from django.utils.translation import get_language, gettext_lazy as _
 
 from core import feature_gates, nav_cache
 from core.feature_gates import MODULE_SWITCHES as _FLAG_FIELDS
+from service_intelligence import branding as si_branding
 
 
 # -- gates (each takes the template context) ---------------------------------
@@ -900,6 +901,13 @@ SECTIONS = (
                      'hostname layout navigation theme colour color welcome support contact'),
         Tab(_('Service Desk'), 'core:settings_psa', 'fa-ticket-alt', gate=_all(_superuser, _psa),
             keywords='tickets portal surfaces ai optional', also=('psa:settings', 'psa:client_settings')),
+        # Phase 115: the one administration entry for Service Intelligence.
+        Tab(si_branding.NAME, 'service_intelligence:settings', si_branding.ICON, gate=_superuser,
+            keywords='service intelligence communication resolution workflow field service quality insights '
+                     'checklists process flows closure response review optional ai exclusions limits',
+            also=('service_intelligence:communication_rules', 'service_intelligence:communication_preferences',
+                  'service_intelligence:communication_held', 'service_intelligence:quality_policies',
+                  'service_intelligence:workflow_template_list', 'service_intelligence:resolution_settings')),
         # Phase 102.8: the page's own check (psa.billing.config.can_view).
         Tab(_('Billing'), 'core:settings_billing', 'fa-file-invoice-dollar', gate=_billing_settings,
             keywords='billing invoice approval threshold late fee accounting push quickbooks xero tax rate '

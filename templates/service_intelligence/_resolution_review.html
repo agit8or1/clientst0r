@@ -1,0 +1,13 @@
+{# Expects `out` (a decorated output) and `res`. Accept / Dismiss for a pending output. #}{% if res.flags.can_generate %}
+<div class="d-flex flex-wrap gap-2 mt-2">
+    <form method="post" action="{% url 'service_intelligence:resolution_accept' out.obj.pk %}" data-si-resolution-form>
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-sm btn-outline-success" data-si-resolution-accept>
+            <i class="fas fa-check me-1" aria-hidden="true"></i>Accept as internal note</button>
+    </form>
+    <form method="post" action="{% url 'service_intelligence:resolution_dismiss' out.obj.pk %}" data-si-resolution-form>
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-sm btn-outline-secondary" data-si-resolution-dismiss>
+            <i class="fas fa-xmark me-1" aria-hidden="true"></i>Dismiss</button>
+    </form>
+</div>{% endif %}

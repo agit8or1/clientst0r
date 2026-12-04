@@ -1,0 +1,6 @@
+<nav class="nav nav-pills small mb-3" aria-label="Communication Intelligence">
+    {% if user.is_superuser %}<a class="nav-link{% if active == 'rules' %} active{% endif %}" href="{% url 'service_intelligence:communication_rules' %}">Reply rules</a>{% endif %}
+    <a class="nav-link{% if active == 'preferences' %} active{% endif %}" href="{% url 'service_intelligence:communication_preferences' %}">Customer preferences</a>
+    <a class="nav-link{% if active == 'preview' %} active{% endif %}" href="{% url 'service_intelligence:communication_preview' %}">Configuration preview</a>
+    <a class="nav-link{% if active == 'held' %} active{% endif %}" href="{% url 'service_intelligence:communication_held' %}">Held replies</a>
+</nav>

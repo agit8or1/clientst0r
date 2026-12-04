@@ -1,0 +1,16 @@
+{% comment %}115.9: the "Visit preparation" section of the Service Intelligence panel. Context: si_field = field_panel.panel_context().{% endcomment %}{% if si_field %}
+<ul class="list-unstyled small mb-0">
+    {% for row in si_field.rows %}
+    <li class="mb-2">
+        <div><i class="fas fa-building me-1" aria-hidden="true"></i><strong>{{ row.arrival.start|date:'D M j, H:i' }}</strong> <span class="text-muted">{{ row.arrival.tz_abbr }}</span>{% if row.appointment.technician %} · {{ row.appointment.technician.get_full_name|default:row.appointment.technician.username }}{% endif %}{% if row.cancelled %} · <span class="text-muted">returned to the queue</span>{% elif row.appointment.mode != 'onsite' %} · <span class="text-muted">now remote</span>{% endif %}</div>
+        {% if row.prep %}
+        <a class="btn btn-sm btn-outline-primary mt-1" href="{{ row.sheet_url }}"><i class="fas fa-clipboard-list me-1" aria-hidden="true"></i>Open visit sheet</a>
+        {% elif row.prepare_url %}
+        <a class="btn btn-sm btn-primary mt-1" href="{{ row.prepare_url }}"><i class="fas fa-truck-fast me-1" aria-hidden="true"></i>Prepare visit</a>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% if not si_field.rows %}<p class="small text-muted mb-0">No onsite visit planned. Schedule an onsite appointment on the dispatch board to prepare one.</p>{% endif %}
+{% if si_field.more %}<div class="small text-muted">More onsite appointments are on the dispatch board.</div>{% endif %}
+{% endif %}

@@ -1,0 +1,13 @@
+{% comment %}115.11: missing closure requirements in the close-out dialog (psa ticket_detail). `si_closure_missing`
+is only computed after a refused close (?closeout=), so a normal ticket page costs no query.{% endcomment %}
+{% if si_closure_missing %}
+<div class="alert alert-warning small py-2" data-si-closure="missing">
+    <strong>Closure requirements not met:</strong>
+    <ul class="mb-1">
+        {% for p in si_closure_missing %}<li><a href="{{ p.fix_url }}">{{ p.title }}</a> — {{ p.detail }}</li>{% endfor %}
+    </ul>
+    <a href="{% url 'service_intelligence:quality_ticket' ticket.ticket_number %}">Closure readiness</a>{% if si_closure_can_override %} · <a href="{% url 'service_intelligence:quality_ticket' ticket.ticket_number %}#override">Override with a reason</a>{% endif %}
+</div>
+{% elif is_msp_staff %}
+<p class="small text-muted mb-2"><a href="{% url 'service_intelligence:quality_ticket' ticket.ticket_number %}">Closure requirements</a> for this ticket are checked when you close it.</p>
+{% endif %}

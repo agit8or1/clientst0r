@@ -645,6 +645,10 @@ def ticket_detail(request, ticket_number):
             user=request.user, completed_at__isnull=True))
         from .followup import schedule_for
         context['followup'] = schedule_for(ticket)
+        # Phase 115.1/115.3: reply-rule findings and the communication preference in the composer.
+        if not is_closed:
+            from service_intelligence.communication_views import composer_context
+            context['si_comm'] = composer_context(request, ticket)
         from .handoff import build_handoff, render_text
         _handoff = build_handoff(ticket, request.user)
         context['handoff'] = _handoff
@@ -1679,6 +1683,21 @@ def ticket_post_comment(request, ticket_number):
         parent = (visible_comments(ticket, request.user)
                   .filter(pk=int(parent_raw), is_system=False).first())
 
+    # Phase 115.1 — communication rules on public replies (the same gate the
+    # mobile API runs). No rule configured: one query, nothing changes.
+    si_gate = None
+    if not is_internal:
+        from service_intelligence.communication_views import refuse_reply_redirect
+        from service_intelligence.communication import gate_public_reply
+        si_gate = gate_public_reply(
+            ticket, request.user, body, channel='web',
+            acknowledged=(request.POST.get('si_acknowledge') or '') == '1',
+            exception_reason=request.POST.get('si_exception_reason') or '',
+            send_email=send_email, cc_emails=cc_emails, parent_comment=parent,
+            has_secure_message=bool(secure_text), request=request)
+        if not si_gate.proceed:
+            return refuse_reply_redirect(request, ticket, body, si_gate, detail_url, send_email)
+
     secure_note = None
     if secure_text:
         secure_note = create_secure_message(ticket=ticket, sender=request.user, text=secure_text,
@@ -1690,6 +1709,8 @@ def ticket_post_comment(request, ticket_number):
         secure_note=secure_note,
     )
 
+    if si_gate is not None:
+        si_gate.finish(comment)
     if is_msp_staff(request.user) and (ai_assisted or is_internal):
         _record_ai_draft_decision(ticket, request, body, comment=comment, internal=is_internal)
 
@@ -2081,7 +2102,7 @@ def ticket_attach(request, ticket_number):
     ticket = _scoped_ticket_for_write(request, ticket_number)
     _require_ticket_perm(request, ticket, 'tickets_edit')
     files = request.FILES.getlist('file')
-    detail = redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
+    detail = redirect(_attach_return_url(request, ticket))
     if not files:
         messages.error(request, 'No file selected.')
         return detail
@@ -2115,7 +2136,40 @@ def ticket_attach(request, ticket_number):
             extra_data={'is_internal': is_internal, 'mime': content_type, 'size': f.size},
         )
         messages.success(request, f'Attached {safe_name}.')
+        _attach_as_step_evidence(request, ticket, attachment)
     return detail
+
+
+def _attach_return_url(request, ticket):
+    """Where the upload returns: the ticket, or (115.9 visit sheet) a local
+    path the form names in `next` — same host only, never another site."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+    nxt = (request.POST.get('next') or '').strip()
+    if nxt.startswith('/') and not nxt.startswith('//') and url_has_allowed_host_and_scheme(
+            nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return nxt
+    return reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number})
+
+
+def _attach_as_step_evidence(request, ticket, attachment):
+    """115.9: a photo taken from the visit sheet becomes the evidence of the
+    checklist step named in `evidence_for` (a step of this ticket), under the
+    checklist's own rules and permission."""
+    try:
+        item_pk = int(request.POST.get('evidence_for') or 0)
+    except (TypeError, ValueError):
+        return
+    if not item_pk:
+        return
+    from service_intelligence import workflows as si_wf
+    item = ticket.checklist_items.filter(pk=item_pk).first()
+    if item is None or not si_wf.can_work_ticket(request.user, ticket):
+        messages.error(request, 'The photo was attached to the ticket, but not linked to that step.')
+        return
+    try:
+        si_wf.record_details(item, user=request.user, evidence_attachment=attachment, request=request)
+    except si_wf.WorkflowRuleError as exc:
+        messages.error(request, f'{item.label}: {exc}')
 
 
 # ---------------------------------------------------------------------------
@@ -5787,7 +5841,10 @@ def dispatch_board(request):
     appts_json = {a.pk: {'id': a.pk, 'ticket': a.ticket.ticket_number, 'technician': a.technician_id or 0,
                          'start': timezone.localtime(a.start).isoformat(),
                          'end': timezone.localtime(a.end).isoformat(), 'mode': a.mode, 'site': a.site_id or 0,
-                         'notes': a.notes, 'version': a.version, 'status': a.status}
+                         'notes': a.notes, 'version': a.version, 'status': a.status,
+                         # 115.9: checklist progress and visit preparation (annotated, no extra query).
+                         'steps': [getattr(a, 'si_steps_done', 0), getattr(a, 'si_steps_total', 0)],
+                         'prep': getattr(a, 'si_prep_id', None) or 0}
                   for a in board['appointments']}
     sites = {}
     org_ids = {t.organization_id for t in queue_tickets} | {a.organization_id for a in board['appointments']}
@@ -5816,6 +5873,8 @@ def dispatch_board(request):
             'assign': reverse('psa:dispatch_assign'), 'changes': reverse('psa:dispatch_changes'),
             'prefs': reverse('psa:dispatch_prefs'),
             'action': reverse('psa:ticket_quick_action', args=['__T__']),
+            'visit_prepare': reverse('service_intelligence:visit_prepare', args=['__T__', 0]),
+            'visit_sheet': reverse('service_intelligence:visit_sheet', args=['__T__', 0]),
         },
         'prefs': {'queue_width': prefs['queue_width'], 'queue_open': prefs['queue_open']},
     }
@@ -5900,8 +5959,11 @@ def dispatch_changes(request):
     org = get_request_organization(request)
     if org is not None:
         tickets = tickets.filter(organization=org)
+    from .models import TicketChecklistItem
     changed = (TicketAppointment.objects.filter(updated_at__gt=since, ticket__in=tickets).exists()
-               or tickets.filter(updated_at__gt=since).exists())
+               or tickets.filter(updated_at__gt=since).exists()
+               # 115.9: cards show checklist progress.
+               or TicketChecklistItem.objects.filter(updated_at__gt=since, ticket__in=tickets).exists())
     return JsonResponse({'changed': changed, 'stamp': timezone.now().isoformat()})
 
 
@@ -11946,7 +12008,7 @@ def _ticket_workspace_context(request, ticket, visible_comment_list=None, time_e
             {'name': _display_name(p.user), 'mode': p.mode}
             for p in TicketPresence.active_for(ticket, exclude_user=request.user)
         ]
-        checklist_items = list(ticket.checklist_items.select_related('completed_by'))
+        checklist_items = list(ticket.checklist_items.select_related('completed_by', 'depends_on'))
         kb_links = list(ticket.kb_links.select_related('article'))
 
     closeout_status_id = (request.GET.get('closeout') or '').strip()
@@ -11956,7 +12018,18 @@ def _ticket_workspace_context(request, ticket, visible_comment_list=None, time_e
                          terminal_statuses[0] if terminal_statuses else None)
     prefill = request.session.pop(f'psa_closeout_prefill_{ticket.pk}', None) or {}
 
+    # 115.11: after a refused close (?closeout=) list the unmet closure
+    # requirements with links to fix them; a normal page load runs no query.
+    si_closure_missing, si_closure_can_override = [], False
+    if staff and closeout_status_id.isdigit():
+        from service_intelligence import quality as si_quality
+        si_closure_missing = si_quality.closure_problems(
+            ticket, request.user, summary=prefill.get('resolution_summary') or None)
+        si_closure_can_override = bool(si_closure_missing) and si_quality.can_override(request.user, ticket)
+
     return {
+        'si_closure_missing': si_closure_missing,
+        'si_closure_can_override': si_closure_can_override,
         'is_msp_staff': staff,
         'last_comment_id': last_comment_id,
         'stale_comment_ids': stale_ids,
@@ -11966,8 +12039,8 @@ def _ticket_workspace_context(request, ticket, visible_comment_list=None, time_e
         'presence_others': presence_others,
         'presence_stale_after': TicketPresence.STALE_AFTER_SECONDS,
         'checklist_items': checklist_items,
-        'checklist_outstanding': sum(
-            1 for i in checklist_items if i.is_required and not i.is_completed),
+        'checklist_outstanding': sum(1 for i in checklist_items if i.blocks_close),
+        'checklist_progress': _checklist_progress(checklist_items),
         'kb_links': kb_links,
         'terminal_statuses': terminal_statuses,
         'all_statuses': all_statuses,
@@ -11989,6 +12062,13 @@ def _ticket_workspace_context(request, ticket, visible_comment_list=None, time_e
             'heartbeatSeconds': 20,
         },
     }
+
+
+def _checklist_progress(items):
+    """Phase 115.7: "x of y" for the ticket page's checklist card (applicable
+    steps only; no queries — `depends_on` is select_related)."""
+    from service_intelligence.workflows import progress
+    return progress(items) if items else None
 
 
 def _staff_or_403(request):
@@ -12107,25 +12187,23 @@ def ticket_checklist_add(request, ticket_number):
 @require_psa_enabled
 @require_http_methods(['POST'])
 def ticket_checklist_toggle(request, ticket_number, item_pk):
-    """Tick / untick a checklist item. MSP staff only."""
+    """Tick / untick a checklist item. MSP staff only.
+
+    Phase 115.7: goes through the step rules (service_intelligence.workflows):
+    a step whose dependency is open, that needs evidence, an acknowledgment or
+    an approval, or that sits on a branch not taken is refused with a message;
+    those steps are completed from the full checklist page."""
+    from service_intelligence import workflows as wf
     _staff_or_403(request)
     ticket = _scoped_ticket_for_write(request, ticket_number)
     item = get_object_or_404(ticket.checklist_items, pk=item_pk)
-    if item.is_completed:
-        item.is_completed = False
-        item.completed_at = None
-        item.completed_by = None
-        item.save(update_fields=['is_completed', 'completed_at', 'completed_by'])
-    else:
-        item.complete(user=request.user)
-    AuditLog.log(
-        user=request.user, action='update', organization=ticket.organization,
-        object_type='psa.TicketChecklistItem', object_id=item.pk,
-        object_repr=item.label[:100],
-        description=(f'{"Completed" if item.is_completed else "Reopened"} checklist item '
-                     f'on {ticket.ticket_number}'),
-        ip_address=_client_ip(request), path=request.path,
-    )
+    if not wf.can_work_ticket(request.user, ticket):
+        raise PermissionDenied('You may not change this checklist.')
+    try:
+        wf.set_step_status(item, 'pending' if item.is_completed else 'done',
+                           user=request.user, request=request)
+    except wf.WorkflowRuleError as exc:
+        messages.error(request, str(exc))
     return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}) + '#closeout-checklist')
 
 
@@ -12138,15 +12216,8 @@ def ticket_checklist_delete(request, ticket_number, item_pk):
     _staff_or_403(request)
     ticket = _scoped_ticket_for_write(request, ticket_number)
     item = get_object_or_404(ticket.checklist_items, pk=item_pk)
-    label, pk = item.label, item.pk
-    item.delete()
-    AuditLog.log(
-        user=request.user, action='delete', organization=ticket.organization,
-        object_type='psa.TicketChecklistItem', object_id=pk,
-        object_repr=label[:100],
-        description=f'Removed checklist item from {ticket.ticket_number}',
-        ip_address=_client_ip(request), path=request.path,
-    )
+    from service_intelligence.workflows import delete_step
+    delete_step(item, user=request.user, request=request)
     return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}) + '#closeout-checklist')
 
 

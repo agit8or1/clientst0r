@@ -635,6 +635,20 @@
         $('dfNotes').value = a ? (a.notes || '') : '';
         $('dfUnschedule').hidden = !a;
         $('dfAssignOnly').hidden = !!a;
+        // 115.9: an onsite appointment's visit preparation (sheet when prepared).
+        var visit = $('dfVisit');
+        if (visit) {
+            var vurl = '';
+            if (a && a.prep && data.urls.visit_sheet) {
+                vurl = data.urls.visit_sheet.replace('__T__', encodeURIComponent(opts.ticket)).replace('/0/', '/' + a.prep + '/');
+                visit.textContent = 'Visit sheet';
+            } else if (a && a.mode === 'onsite' && a.status === 'scheduled' && data.urls.visit_prepare) {
+                vurl = data.urls.visit_prepare.replace('__T__', encodeURIComponent(opts.ticket)).replace('/0/', '/' + a.id + '/');
+                visit.textContent = 'Prepare visit';
+            }
+            visit.hidden = !vurl;
+            visit.setAttribute('href', vurl || '#');
+        }
         showWarnings(opts.warnings || []);
         $('dfError').hidden = true;
         $('dfSave').textContent = opts.warnings && opts.warnings.length ? 'Schedule anyway' : (a ? 'Save' : 'Schedule');
@@ -741,6 +755,8 @@
             rows.push(['Technician', techName(a.technician)]);
             rows.push(['Where', a.mode === 'onsite' ? 'Onsite' : 'Remote']);
             if (a.notes) { rows.push(['Dispatch notes', a.notes]); }
+            // 115.9: checklist progress of the ticket (counted with the board's own query).
+            if (a.steps && a.steps[1]) { rows.push(['Checklist', a.steps[0] + ' of ' + a.steps[1] + ' steps settled']); }
         }
         if (tk.nearest) { rows.push(['Nearest', tk.nearest]); }
         var html = '<dl>' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
@@ -764,6 +780,12 @@
                 tk.suggest.map(function (s) { return '<li>' + esc(s.name) + ' <span class="badge text-bg-secondary">' + esc(s.score) + '</span> ' + esc(s.reasons.join(', ')) + '</li>'; }).join('') + '</ul>';
         }
         html += '<div class="d-flex flex-wrap gap-2 mt-2"><a class="btn btn-sm btn-outline-secondary" href="' + esc(tk.url) + '">Open ticket</a>';
+        // 115.9: onsite visit preparation (the server checks the checklist permission).
+        if (a && data.urls.visit_sheet && a.prep) {
+            html += '<a class="btn btn-sm btn-outline-primary" href="' + esc(data.urls.visit_sheet.replace('__T__', encodeURIComponent(tk.number)).replace('/0/', '/' + a.prep + '/')) + '">Visit sheet</a>';
+        } else if (a && data.urls.visit_prepare && a.mode === 'onsite' && a.status !== 'cancelled') {
+            html += '<a class="btn btn-sm btn-outline-primary" href="' + esc(data.urls.visit_prepare.replace('__T__', encodeURIComponent(tk.number)).replace('/0/', '/' + a.id + '/')) + '">Prepare visit</a>';
+        }
         if (canAssign()) {
             if (a && a.status === 'scheduled') {
                 html += '<button type="button" class="btn btn-sm btn-primary" data-drawer-edit>Change appointment</button>' +

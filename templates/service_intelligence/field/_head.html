@@ -1,0 +1,7 @@
+{% comment %}115.9: breadcrumb shared by the visit pages.{% endcomment %}<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_detail' ticket.ticket_number %}">{{ ticket.ticket_number }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ crumb }}</li>
+    </ol>
+</nav>

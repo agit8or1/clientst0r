@@ -69,6 +69,7 @@ COMMAND_TASKS = {
     'snyk_cli_update_check': ('check_snyk_cli_update', []),
     'contracts_jobs': ('contracts_jobs', []),
     'contracts_maintenance': ('contracts_maintenance', []),
+    'si_resolution_tick': ('si_resolution_tick', []),
     'm365_edit_sessions': ('m365_edit_sessions', []),
     'pulse_send_due': ('pulse_send_due', []),
     'run_advisor': ('run_advisor', []),

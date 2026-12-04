@@ -1,0 +1,20 @@
+{% comment %}115.11 Closure readiness — Service Intelligence panel section. Context: si_quality from
+service_intelligence.quality_panel.panel_context(request, ticket).{% endcomment %}
+{% if si_quality %}
+<div class="si-quality small" data-si-section="quality" data-readiness="{% if not si_quality.applies %}none{% elif si_quality.ready %}ready{% else %}missing{% endif %}">
+    {% if not si_quality.applies %}
+    <p class="text-muted mb-0">No closure requirements apply to this ticket.</p>
+    {% else %}
+    <p class="mb-1">
+        {% if si_quality.ready %}<span class="badge bg-success">ready to close</span>{% else %}<span class="badge bg-danger">{{ si_quality.missing|length }} missing</span>{% endif %}
+        {{ si_quality.met_count }} of {{ si_quality.rows|length }} met{% if si_quality.overridden_count %}, {{ si_quality.overridden_count }} overridden{% endif %}.
+    </p>
+    {% if si_quality.missing %}
+    <ul class="mb-1 ps-3">
+        {% for r in si_quality.missing %}<li><a href="{{ r.fix_url }}">{{ r.title }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+    <a href="{{ si_quality.readiness_url }}">Closure readiness</a>{% if si_quality.can_override %} · <a href="{{ si_quality.readiness_url }}#override">Override with a reason</a>{% endif %}
+    {% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Reply rules preview{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1"><i class="fas fa-sitemap me-2" aria-hidden="true"></i>Configuration preview</h1>
+<p class="text-muted">Which reply rules apply for a customer, contact, technician or ticket, at which level, and
+    where each one is inherited from. A ticket supplies its customer, contact, queue, category and priority.</p>
+{% include "service_intelligence/communication/_nav.html" with active='preview' %}
+<form method="get" class="card mb-3"><div class="card-body row g-2 align-items-end">
+    <div class="col-md-3">
+        <label class="form-label" for="siPrevCustomer">Customer</label>
+        <select class="form-select" id="siPrevCustomer" name="customer">
+            <option value="">—</option>
+            {% for c in customers %}<option value="{{ c.pk }}"{% if c.pk == sel.customer %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="siPrevContact">Contact</label>
+        <select class="form-select" id="siPrevContact" name="contact">
+            <option value="">{% if contacts %}—{% else %}choose a customer and refresh first{% endif %}</option>
+            {% for c in contacts %}<option value="{{ c.pk }}"{% if c.pk == sel.contact %} selected{% endif %}>{{ c.first_name }} {{ c.last_name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="siPrevTech">Technician</label>
+        <select class="form-select" id="siPrevTech" name="technician">
+            <option value="">—</option>
+            {% for t in techs %}<option value="{{ t.pk }}"{% if t.pk == sel.technician %} selected{% endif %}>{{ t.get_full_name|default:t.username }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="siPrevTicket">Ticket number</label>
+        <input class="form-control" id="siPrevTicket" name="ticket" value="{{ sel.ticket }}" autocomplete="off">
+    </div>
+    <div class="col-md-1"><button type="submit" class="btn btn-primary w-100">Show</button></div>
+</div></form>
+{% for e in errors %}<div class="alert alert-warning py-2">{{ e }}</div>{% endfor %}
+{% if prefs %}{% include "service_intelligence/communication/_prefs_hint.html" %}{% endif %}
+{% if ran %}
+<h2 class="h5">Rules that apply</h2>
+{% if explanation.effective %}
+<div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th scope="col">Rule</th><th scope="col">Level</th><th scope="col">Inherited from</th></tr></thead>
+    <tbody>{% for er in explanation.effective %}
+    <tr><td>{{ er.rule.name }}</td><td>{{ er.rule.get_level_display }}</td><td>{{ er.source }}</td></tr>
+    {% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted">No reply rule applies: replies are posted without a check.</p>{% endif %}
+{% if explanation.rows %}
+<h2 class="h6 mt-3">Every matching rule</h2>
+<div class="table-responsive"><table class="table table-sm small">
+    <thead><tr><th scope="col">Check</th><th scope="col">Rule</th><th scope="col">Scope</th><th scope="col">Level</th><th scope="col">Result</th></tr></thead>
+    <tbody>{% for row in explanation.rows %}
+    <tr>
+        <td>{{ row.check }}</td>
+        <td>{% if can_manage %}<a href="{% url 'service_intelligence:communication_rule_edit' row.rule.pk %}">{{ row.rule.name }}</a>{% else %}{{ row.rule.name }}{% endif %}</td>
+        <td>{{ row.source }}</td>
+        <td>{{ row.rule.get_level_display }}</td>
+        <td>{% if row.status == 'applies' %}applies{% elif row.status == 'mandatory' %}applies (mandatory){% elif row.status == 'disabled' %}switched off here{% else %}overridden by {{ row.overridden_by }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endif %}
+{% endblock %}

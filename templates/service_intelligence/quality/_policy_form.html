@@ -1,0 +1,65 @@
+{% comment %}Closure requirement form (create + edit). `form` is the policy being edited, or {'enabled': True}.{% endcomment %}
+{% csrf_token %}
+<div class="row g-2">
+    <div class="col-md-4">
+        <label class="form-label" for="qpRequirement">Requirement</label>
+        <select name="requirement" id="qpRequirement" class="form-select form-select-sm" required>
+            <option value="">Pick one…</option>
+            {% for key, label in requirement_choices %}
+            <option value="{{ key }}" {% if form.requirement == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="qpScope">Applies to</label>
+        <select name="scope" id="qpScope" class="form-select form-select-sm" required>
+            {% for key, label in scope_choices %}
+            <option value="{{ key }}" {% if form.scope == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="qpGuidance">Guidance for technicians <span class="text-muted">(optional)</span></label>
+        <input type="text" name="guidance" id="qpGuidance" class="form-control form-control-sm" maxlength="500" value="{{ form.guidance|default:'' }}">
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="qpOrganization">Customer <span class="text-muted">(scope Customer)</span></label>
+        <select name="organization" id="qpOrganization" class="form-select form-select-sm">
+            <option value="">—</option>
+            {% for o in organizations %}<option value="{{ o.pk }}" {% if form.organization_id == o.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+        </select>
+    </div>
+    {% if every_customer or policy %}
+    <div class="col-md-3">
+        <label class="form-label" for="qpQueue">Queue <span class="text-muted">(scope Queue)</span></label>
+        <select name="queue" id="qpQueue" class="form-select form-select-sm">
+            <option value="">—</option>
+            {% for q in queues %}<option value="{{ q.pk }}" {% if form.queue_id == q.pk %}selected{% endif %}>{{ q.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="qpType">Ticket category <span class="text-muted">(scope Category)</span></label>
+        <select name="ticket_type" id="qpType" class="form-select form-select-sm">
+            <option value="">—</option>
+            {% for t in ticket_types %}<option value="{{ t.pk }}" {% if form.ticket_type_id == t.pk %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="qpPriority">Priority <span class="text-muted">(scope Priority)</span></label>
+        <select name="priority" id="qpPriority" class="form-select form-select-sm">
+            <option value="">—</option>
+            {% for p in priorities %}<option value="{{ p.pk }}" {% if form.priority_id == p.pk %}selected{% endif %}>{{ p.code }} — {{ p.name }}</option>{% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    <div class="col-12 d-flex flex-wrap gap-3 align-items-center">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="enabled" id="qpEnabled" {% if form.enabled %}checked{% endif %}>
+            <label class="form-check-label" for="qpEnabled">Required (untick to relax an inherited requirement at this scope)</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="mandatory" id="qpMandatory" {% if form.mandatory %}checked{% endif %}>
+            <label class="form-check-label" for="qpMandatory">Mandatory (installation-wide only: no customer, queue, category or priority rule can relax it)</label>
+        </div>
+    </div>
+</div>

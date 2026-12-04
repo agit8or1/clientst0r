@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{% if rule.pk %}Edit{% else %}New{% endif %} reply rule{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{% if rule.pk %}Edit reply rule{% else %}New reply rule{% endif %}</h1>
+{% include "service_intelligence/communication/_nav.html" with active='rules' %}
+<form method="post" class="card"><div class="card-body">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+    {% for field in form %}
+        <div class="{% if field.name == 'values' or field.name == 'guidance' %}col-12{% else %}col-md-6{% endif %}">
+            {% if field.widget_type == 'checkbox' %}
+            <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+            {% else %}
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% endif %}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+    {% endfor %}
+    </div>
+    <p class="form-text mt-3">Set only the field that matches the scope (e.g. Customer for a customer rule).</p>
+    <button type="submit" class="btn btn-primary">Save rule</button>
+    <a class="btn btn-link" href="{% url 'service_intelligence:communication_rules' %}">Cancel</a>
+</div></form>
+{% if rule.pk %}
+<form method="post" action="{% url 'service_intelligence:communication_rule_delete' rule.pk %}" class="mt-3">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-danger btn-sm">Delete rule</button>
+</form>
+{% endif %}
+<details class="mt-4 small"><summary>About the checks</summary><dl>
+{% for c in checkers %}<dt>{{ c.label }}</dt><dd class="text-muted">{{ c.help }}</dd>{% endfor %}
+</dl></details>
+{% endblock %}

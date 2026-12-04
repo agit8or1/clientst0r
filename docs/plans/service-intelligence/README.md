@@ -189,3 +189,36 @@ layout and onsite use. Development and QA tracked separately in the feature inve
 ### 115.17 Branding and product pages
 Service Intelligence name and one icon wherever its parts appear; tooltips per capability; README, FEATURES, guides,
 screenshots, release notes and the roadmap updated per component as it ships.
+
+## Decision: step engine
+
+Decided 2026-12-03 for 115.7 / 115.8 (Workflow Intelligence). **The per-ticket step is `psa.TicketChecklistItem`**,
+grown in place by one migration (`psa` 0107): description, instructions, rollback instructions, procedure reference
+(text only, never run), assignee, estimated and actual minutes, `status` (pending / done / skipped / failed /
+not applicable), outcome (pass / fail), skip and failure reasons, evidence note and evidence attachment (an existing
+`psa.TicketAttachment` of the same ticket), customer acknowledgment, approval (by, at), `depends_on` (another step of
+the ticket), `branch_on` (pass / fail), knowledge base article, asset, and the source template and version.
+Templates live in `service_intelligence/models/workflows.py` (`ChecklistTemplate`, `ChecklistTemplateStep`).
+
+Why not `processes.Process`: runbook stages are organization-scoped documents with their own executions, audit
+and sign-off; the ticket checklist is already what the close-out (52.28), the sign-off gate (`psa/signals.py`), the
+hand-off summary and the mobile app read. Growing it keeps every existing row and reader working, and gives one
+place for the close rule. `support_workflows` stays guided diagnosis; a step can reference it in text.
+
+Rules (server side, `service_intelligence/workflows.py`): `is_completed` stays the "settled" flag every older reader
+uses (True for done, failed, skipped and not applicable; `save()` keeps `status` in step for writers that only set
+`is_completed`). A step can't be done or failed while the step it depends on is pending; a branch step applies only
+when that step ended with its outcome — otherwise it is set not applicable (and back to pending when that step is
+reopened); evidence, customer acknowledgment and approval are enforced when the step asks for them; skip, fail and
+not applicable need a reason; every change is audited. Closing is blocked by required steps that are not settled
+and apply (`TicketChecklistItem.outstanding_q()`, used by `Ticket.has_outstanding_checklist` and the close-out);
+a branch still waiting for its outcome does not block — the step it waits for does, when that one is required.
+
+Versions: each version is a row (shared `family`); only drafts are edited; editing an approved or retired version
+starts the next draft (also the rollback path); approving a draft retires the version it supersedes. Applying copies
+the steps onto the ticket with the template row and version, so a ticket keeps the version it started with.
+Permissions: working a checklist needs MSP staff with `tickets_edit` at the ticket's customer (ticket from the
+caller's ticket scope); approving a step needs `psa_manage_workflow_rules` there; any technician who may edit tickets
+can start a draft template; editing others' drafts, approving, retiring and switching templates on needs an
+administrator (superuser, Django staff, or `psa_manage_workflow_rules` with an unrestricted client scope). Copying a
+checklist works only between tickets of the same customer, both in the caller's scope.

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Checklist — {{ ticket.ticket_number }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_detail' ticket.ticket_number %}">{{ ticket.ticket_number }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Checklist</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h4 mb-0"><i class="fas fa-list-check me-2" aria-hidden="true"></i>Checklist <span class="text-muted fw-normal">{{ ticket.ticket_number }} · {{ ticket.subject|truncatechars:80 }}</span></h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:workflow_template_list' %}"><i class="fas fa-layer-group me-1" aria-hidden="true"></i>Checklist templates</a>
+</div>
+<p class="text-muted small mb-3">Service Intelligence · Workflow Intelligence. Steps are completed by technicians; nothing here runs commands or uses AI.</p>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link{% if view == 'list' %} active{% endif %}" {% if view == 'list' %}aria-current="page"{% endif %} href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}">Checklist</a></li>
+    <li class="nav-item"><a class="nav-link{% if view == 'flow' %} active{% endif %}" {% if view == 'flow' %}aria-current="page"{% endif %} href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}?view=flow">Process flow</a></li>
+</ul>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap justify-content-between small mb-1">
+            <span><strong>{{ progress.done }} of {{ progress.total }}</strong> applicable steps settled{% if progress.not_applicable %} · {{ progress.not_applicable }} not applicable{% endif %}</span>
+            {% if progress.blocking %}<span class="badge text-bg-warning">{{ progress.blocking }} required step{{ progress.blocking|pluralize }} open — closing is blocked</span>{% elif items %}<span class="badge text-bg-success">no required step open</span>{% endif %}
+        </div>
+        <div class="progress" role="progressbar" aria-label="Checklist progress" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ progress.percent }}%"></div>
+        </div>
+    </div>
+</div>
+
+{% if view == 'flow' %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Process flow</strong> <span class="small text-muted">read-only; dependencies and IF/THEN branches</span></div>
+    <div class="card-body si-flow">
+        {% if flow %}
+        <ul class="list-unstyled mb-0">
+            {% for node in flow %}{% include "service_intelligence/workflows/_flow_node.html" with node=node %}{% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">No steps yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+
+{% if items %}
+<ol class="list-group mb-3" aria-label="Checklist steps">
+    {% for item in items %}
+    <li class="list-group-item{% if item.status == 'not_applicable' %} text-muted{% endif %}" id="step-{{ item.pk }}" style="padding-left: {{ item.depth|add:1 }}rem">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+                {% include "service_intelligence/workflows/_status_badge.html" with item=item %}
+                <strong class="{% if item.is_completed and item.status != 'done' %}text-decoration-line-through{% endif %}">{{ item.label }}</strong>
+                {% if item.is_required %}<span class="badge text-bg-light border">required</span>{% else %}<span class="badge text-bg-light border">optional</span>{% endif %}{% if item.phase %} <span class="badge text-bg-light border">{{ item.get_phase_display|lower }}</span>{% endif %}
+                {% if item.branch_on and item.depends_on %}<span class="badge text-bg-light border"><i class="fas fa-code-branch me-1" aria-hidden="true"></i>if “{{ item.depends_on.label|truncatechars:40 }}” {% if item.branch_on == 'pass' %}passed{% else %}failed{% endif %}</span>
+                {% elif item.depends_on %}<span class="badge text-bg-light border">after “{{ item.depends_on.label|truncatechars:40 }}”</span>{% endif %}
+                {% if item.branch_state == 'awaiting' %}<span class="badge text-bg-light border">waiting for that outcome</span>{% endif %}
+                <div class="small text-muted mt-1">
+                    {% if item.assigned_to %}Assigned to {{ item.assigned_to.get_full_name|default:item.assigned_to.username }} · {% endif %}
+                    {% if item.estimated_minutes %}est. {{ item.estimated_minutes }} min · {% endif %}
+                    {% if item.actual_minutes is not None %}actual {{ item.actual_minutes }} min · {% endif %}
+                    {% if item.requires_evidence %}needs evidence · {% endif %}
+                    {% if item.requires_customer_ack %}customer acknowledgment {% if item.customer_acknowledged %}recorded{% else %}needed{% endif %} · {% endif %}
+                    {% if item.requires_approval %}{% if item.approved_at %}approved by {{ item.approved_by.username|default:"—" }}{% else %}needs approval{% endif %} · {% endif %}
+                    {% if item.source_template_id %}from template v{{ item.source_template_version }}{% endif %}
+                </div>
+                {% if item.completed_at and item.status != 'not_applicable' %}<div class="small text-muted">{{ item.get_status_display }} by {{ item.completed_by.username|default:"—" }} · {{ item.completed_at|date:"Y-m-d H:i" }}</div>{% endif %}
+                {% if item.status == 'skipped' or item.status == 'not_applicable' %}{% if item.skip_reason %}<div class="small">Reason: {{ item.skip_reason }}</div>{% elif item.na_by_branch %}<div class="small">Branch not taken.</div>{% endif %}{% endif %}
+                {% if item.status == 'failed' and item.failure_reason %}<div class="small">Failure: {{ item.failure_reason }}</div>{% endif %}
+                {% if item.evidence_note or item.evidence_attachment %}
+                <div class="small">Evidence: {{ item.evidence_note|linebreaksbr }}{% if item.evidence_attachment %} <a href="{{ item.evidence_attachment.file.url }}" target="_blank" rel="noopener"><i class="fas fa-paperclip" aria-hidden="true"></i> {{ item.evidence_attachment.filename }}</a>{% endif %}</div>
+                {% endif %}
+            </div>
+        </div>
+        {% if item.description or item.instructions or item.rollback_instructions or item.kb_article or item.procedure_reference or item.asset %}
+        <details class="small mt-1">
+            <summary>Details and instructions</summary>
+            {% if item.description %}<p class="mb-1">{{ item.description|linebreaksbr }}</p>{% endif %}
+            {% if item.instructions %}<div class="mb-1"><strong>Instructions</strong><br>{{ item.instructions|linebreaksbr }}</div>{% endif %}
+            {% if item.rollback_instructions %}<div class="mb-1"><strong>Rollback</strong><br>{{ item.rollback_instructions|linebreaksbr }}</div>{% endif %}
+            {% if item.procedure_reference %}<div class="mb-1"><strong>Procedure (reference only, never run from here)</strong>: <code>{{ item.procedure_reference }}</code></div>{% endif %}
+            {% if item.kb_article %}<div class="mb-1"><strong>Knowledge base</strong>: {{ item.kb_article.title }}</div>{% endif %}
+            {% if item.asset %}<div class="mb-1"><strong>Asset</strong>: {{ item.asset }}</div>{% endif %}
+        </details>
+        {% endif %}
+
+        {% if can_work and not is_closed %}
+        <details class="mt-2 small">
+            <summary>Update this step</summary>
+            <div class="row g-3 mt-1">
+                {% if item.status == 'pending' and item.branch_state != 'awaiting' and item.branch_state != 'not_taken' %}
+                <form method="post" action="{% url 'service_intelligence:ticket_checklist_step_action' ticket.ticket_number item.pk %}" class="col-md-6">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label class="form-label" for="outcome-{{ item.pk }}">Outcome</label>
+                        <select class="form-select form-select-sm" name="outcome" id="outcome-{{ item.pk }}">
+                            <option value="">No outcome</option>
+                            <option value="pass">Pass</option>
+                            <option value="fail">Fail</option>
+                        </select>
+                        {% if item.has_dependents %}<div class="form-text">Later steps branch on this outcome.</div>{% endif %}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="evidence-{{ item.pk }}">Evidence note{% if item.requires_evidence %} (needed){% endif %}</label>
+                        <textarea class="form-control form-control-sm" name="evidence_note" id="evidence-{{ item.pk }}" rows="2" maxlength="20000">{{ item.evidence_note }}</textarea>
+                    </div>
+                    {% if attachments %}
+                    <div class="mb-2">
+                        <label class="form-label" for="attachment-{{ item.pk }}">Evidence attachment</label>
+                        <select class="form-select form-select-sm" name="evidence_attachment" id="attachment-{{ item.pk }}">
+                            <option value="">None</option>
+                            {% for a in attachments %}<option value="{{ a.pk }}"{% if a.pk == item.evidence_attachment_id %} selected{% endif %}>{{ a.filename }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    {% if item.requires_customer_ack %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="customer_acknowledged" value="1" id="ack-{{ item.pk }}"{% if item.customer_acknowledged %} checked{% endif %}>
+                        <label class="form-check-label" for="ack-{{ item.pk }}">The customer acknowledged this step</label>
+                    </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        <label class="form-label" for="actual-{{ item.pk }}">Actual minutes</label>
+                        <input class="form-control form-control-sm" type="number" min="0" max="100000" name="actual_minutes" id="actual-{{ item.pk }}" value="{{ item.actual_minutes|default_if_none:'' }}">
+                    </div>
+                    <button class="btn btn-sm btn-success" name="action" value="done">Mark done</button>
+                    <button class="btn btn-sm btn-outline-secondary" name="action" value="evidence">Save details only</button>
+                </form>
+                <form method="post" action="{% url 'service_intelligence:ticket_checklist_step_action' ticket.ticket_number item.pk %}" class="col-md-6">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label class="form-label" for="reason-{{ item.pk }}">Reason (needed to skip, fail or mark not applicable)</label>
+                        <textarea class="form-control form-control-sm" name="reason" id="reason-{{ item.pk }}" rows="2" maxlength="5000"></textarea>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary" name="action" value="skip">Skip</button>
+                    <button class="btn btn-sm btn-outline-danger" name="action" value="fail">Failed</button>
+                    <button class="btn btn-sm btn-outline-secondary" name="action" value="na">Not applicable</button>
+                </form>
+                {% elif item.status != 'pending' and not item.na_by_branch %}
+                <form method="post" action="{% url 'service_intelligence:ticket_checklist_step_action' ticket.ticket_number item.pk %}" class="col-12">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-secondary" name="action" value="reopen">Reopen step</button>
+                    {% if item.has_dependents %}<span class="text-muted ms-2">Reopening puts its branch steps back to waiting.</span>{% endif %}
+                </form>
+                {% else %}
+                <p class="col-12 text-muted mb-0">{% if item.na_by_branch %}Not applicable: its branch was not taken. Reopen “{{ item.depends_on.label }}” to change that.{% else %}This step waits for the outcome of “{{ item.depends_on.label }}”.{% endif %}</p>
+                {% endif %}
+                {% if item.requires_approval and not item.approved_at and can_approve %}
+                <form method="post" action="{% url 'service_intelligence:ticket_checklist_step_action' ticket.ticket_number item.pk %}" class="col-12">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-primary" name="action" value="approve">Approve this step</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{% url 'service_intelligence:ticket_checklist_step_action' ticket.ticket_number item.pk %}" class="col-12 d-flex flex-wrap gap-2 align-items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="assign">
+                    <div>
+                        <label class="form-label" for="assign-{{ item.pk }}">Assigned to</label>
+                        <select class="form-select form-select-sm" name="assigned_to" id="assign-{{ item.pk }}">
+                            <option value="">Nobody</option>
+                            {% for u in technicians %}<option value="{{ u.pk }}"{% if u.pk == item.assigned_to_id %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Assign</button>
+                </form>
+            </div>
+        </details>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<p class="text-muted">No checklist on this ticket yet. Add steps, apply a template, copy another ticket's checklist or build one from a knowledge base article.</p>
+{% endif %}
+
+{% if can_work and not is_closed %}
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><strong>Add a step</strong></div>
+            <form method="post" action="{% url 'service_intelligence:ticket_checklist_step_add' ticket.ticket_number %}" class="card-body small">
+                {% csrf_token %}
+                <div class="mb-2"><label class="form-label" for="new-label">Title</label>
+                    <input class="form-control form-control-sm" id="new-label" name="label" maxlength="300" required></div>
+                <div class="mb-2"><label class="form-label" for="new-description">Description</label>
+                    <textarea class="form-control form-control-sm" id="new-description" name="description" rows="2"></textarea></div>
+                <div class="mb-2"><label class="form-label" for="new-instructions">Instructions</label>
+                    <textarea class="form-control form-control-sm" id="new-instructions" name="instructions" rows="2"></textarea></div>
+                <div class="mb-2"><label class="form-label" for="new-rollback">Rollback instructions</label>
+                    <textarea class="form-control form-control-sm" id="new-rollback" name="rollback_instructions" rows="2"></textarea></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6"><label class="form-label" for="new-depends">Depends on</label>
+                        <select class="form-select form-select-sm" id="new-depends" name="depends_on">
+                            <option value="">Nothing</option>
+                            {% for i in items %}<option value="{{ i.pk }}">{{ i.label|truncatechars:60 }}</option>{% endfor %}
+                        </select></div>
+                    <div class="col-sm-6"><label class="form-label" for="new-branch">Branch condition</label>
+                        <select class="form-select form-select-sm" id="new-branch" name="branch_on">
+                            {% for value, label in branch_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select></div>
+                    <div class="col-sm-6"><label class="form-label" for="new-estimate">Estimated minutes</label>
+                        <input class="form-control form-control-sm" type="number" min="0" max="100000" id="new-estimate" name="estimated_minutes"></div>
+                    <div class="col-sm-6"><label class="form-label" for="new-assignee">Assigned to</label>
+                        <select class="form-select form-select-sm" id="new-assignee" name="assigned_to">
+                            <option value="">Nobody</option>
+                            {% for u in technicians %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+                        </select></div>
+                    <div class="col-sm-6"><label class="form-label" for="new-phase">Visit phase</label>
+                        <select class="form-select form-select-sm" id="new-phase" name="phase">
+                            {% for value, label in phase_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select></div>
+                    {% if kb_articles %}
+                    <div class="col-12"><label class="form-label" for="new-kb">Knowledge base article</label>
+                        <select class="form-select form-select-sm" id="new-kb" name="kb_article">
+                            <option value="">None</option>
+                            {% for a in kb_articles %}<option value="{{ a.pk }}">{{ a.title|truncatechars:80 }}</option>{% endfor %}
+                        </select></div>
+                    {% endif %}
+                </div>
+                <div class="d-flex flex-wrap gap-3 mb-2">
+                    <div class="form-check"><input class="form-check-input" type="checkbox" id="new-required" name="is_required" value="1" checked><label class="form-check-label" for="new-required">Required</label></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" id="new-evidence" name="requires_evidence" value="1"><label class="form-check-label" for="new-evidence">Needs evidence</label></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" id="new-ack" name="requires_customer_ack" value="1"><label class="form-check-label" for="new-ack">Needs customer acknowledgment</label></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" id="new-approval" name="requires_approval" value="1"><label class="form-check-label" for="new-approval">Needs approval</label></div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary">Add step</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        <div class="card">
+            <div class="card-header"><strong>Apply a template</strong></div>
+            <div class="card-body small">
+                {% if templates %}
+                <form method="post" action="{% url 'service_intelligence:ticket_checklist_apply' ticket.ticket_number %}" class="d-flex flex-wrap gap-2 align-items-end">
+                    {% csrf_token %}
+                    <div class="flex-grow-1"><label class="form-label" for="apply-template">Template</label>
+                        <select class="form-select form-select-sm" id="apply-template" name="template" required>
+                            {% for t in templates %}<option value="{{ t.pk }}">{{ t.name }} (v{{ t.version }}, {{ t.get_category_display }})</option>{% endfor %}
+                        </select></div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+                </form>
+                <div class="form-text">The ticket keeps the version it was given; later template edits don't change it.</div>
+                {% else %}
+                <p class="text-muted mb-0">No approved, active templates yet. <a href="{% url 'service_intelligence:workflow_template_list' %}">Manage templates</a></p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><strong>Copy from another ticket</strong></div>
+            <form method="post" action="{% url 'service_intelligence:ticket_checklist_copy' ticket.ticket_number %}" class="card-body small d-flex flex-wrap gap-2 align-items-end">
+                {% csrf_token %}
+                <div class="flex-grow-1"><label class="form-label" for="copy-source">Ticket number (same customer)</label>
+                    <input class="form-control form-control-sm" id="copy-source" name="source_ticket" maxlength="50" required></div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Copy steps</button>
+            </form>
+        </div>
+        {% if kb_articles %}
+        <div class="card">
+            <div class="card-header"><strong>Build from a knowledge base article</strong></div>
+            <form method="get" action="{% url 'service_intelligence:ticket_checklist_from_kb' ticket.ticket_number %}" class="card-body small d-flex flex-wrap gap-2 align-items-end">
+                <div class="flex-grow-1"><label class="form-label" for="kb-source">Article</label>
+                    <select class="form-select form-select-sm" id="kb-source" name="article" required>
+                        {% for a in kb_articles %}<option value="{{ a.pk }}">{{ a.title|truncatechars:80 }}</option>{% endfor %}
+                    </select></div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Review steps</button>
+            </form>
+        </div>
+        {% endif %}
+        {% if can_create_templates and items %}
+        <div class="card">
+            <div class="card-header"><strong>Save as a template</strong></div>
+            <form method="post" action="{% url 'service_intelligence:ticket_checklist_save_template' ticket.ticket_number %}" class="card-body small">
+                {% csrf_token %}
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-7"><label class="form-label" for="tpl-name">Template name</label>
+                        <input class="form-control form-control-sm" id="tpl-name" name="name" maxlength="200" required></div>
+                    <div class="col-sm-5"><label class="form-label" for="tpl-category">Category</label>
+                        <select class="form-select form-select-sm" id="tpl-category" name="category">
+                            {% for value, label in template_categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select></div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Save draft template</button>
+                <div class="form-text">Saves the step definitions only (no progress, evidence or customer data). An administrator approves it before it can be applied.</div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

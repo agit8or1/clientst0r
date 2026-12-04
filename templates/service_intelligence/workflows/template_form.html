@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% if template %}Edit {{ template.name }}{% else %}New checklist template{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'service_intelligence:workflow_template_list' %}">Checklist templates</a></li>
+        {% if template %}<li class="breadcrumb-item"><a href="{% url 'service_intelligence:workflow_template_detail' template.pk %}">{{ template.name }} v{{ template.version }}</a></li>{% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{% if template %}Edit{% else %}New{% endif %}</li>
+    </ol>
+</nav>
+<h1 class="h4">{% if template %}Edit draft v{{ template.version }}{% else %}New checklist template{% endif %}</h1>
+<form method="post" class="card card-body" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+    <div class="mb-3">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <div><button type="submit" class="btn btn-primary">Save</button>
+    <a class="btn btn-outline-secondary" href="{% if template %}{% url 'service_intelligence:workflow_template_detail' template.pk %}{% else %}{% url 'service_intelligence:workflow_template_list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Visit preparation — {{ ticket.ticket_number }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/visit_sheet.css' %}">{% endblock %}
+{% block content %}
+<div class="visit-sheet">
+{% include "service_intelligence/field/_head.html" with crumb="Visit preparation" %}
+<h1 class="h4"><i class="fas fa-truck-fast me-2" aria-hidden="true"></i>Visit preparation</h1>
+<p class="text-muted small">{{ ticket.ticket_number }} · {{ ticket.subject|truncatechars:80 }} · {{ ticket.organization.name }}</p>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ prep.version }}">
+
+    <div class="card mb-3"><div class="card-body">
+        <div class="mb-3">
+            <label class="form-label" for="vp-contact">Site contact</label>
+            <select class="form-select" id="vp-contact" name="site_contact">
+                <option value="">Nobody named</option>
+                {% for c in contacts %}<option value="{{ c.pk }}" {% if form %}{% if form.site_contact == c.pk|stringformat:'s' %}selected{% endif %}{% elif prep.site_contact_id == c.pk %}selected{% endif %}>{{ c.first_name }} {{ c.last_name }}{% if c.title %} — {{ c.title }}{% endif %}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="vp-access">Access requirements</label>
+            <textarea class="form-control" id="vp-access" name="access_requirements" rows="3" maxlength="5000" aria-describedby="vp-access-help">{% if form %}{{ form.access_requirements }}{% else %}{{ prep.access_requirements }}{% endif %}</textarea>
+            <div class="form-text" id="vp-access-help">Badges, keys, parking, escort, opening hours. Never type a password, PIN or door code here — link the vault entry below.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="vp-vault">Authorised access methods (vault entries)</label>
+            <select class="form-select" id="vp-vault" name="access_entries" multiple size="5" aria-describedby="vp-vault-help">
+                {% for v in vault_entries %}<option value="{{ v.pk }}" {% if v.pk in selected_vault %}selected{% endif %}>{{ v.title }}</option>{% empty %}<option value="" disabled>No vault entries you can see for this customer</option>{% endfor %}
+            </select>
+            <div class="form-text" id="vp-vault-help">Linked, never copied: the sheet shows a link to the vault, which checks its own permissions and approvals before revealing anything.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="vp-tools">Tools and equipment</label>
+            <textarea class="form-control" id="vp-tools" name="tools" rows="3" maxlength="5000" aria-describedby="vp-tools-help">{% if form %}{{ form.tools }}{% else %}{{ prep.tools }}{% endif %}</textarea>
+            <div class="form-text" id="vp-tools-help">One per line.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="vp-docs">Documents to review</label>
+            <select class="form-select" id="vp-docs" name="documents" multiple size="6" aria-describedby="vp-docs-help">
+                {% for d in documents %}<option value="{{ d.pk }}" {% if d.pk in selected_docs %}selected{% endif %}>{% if d.is_global %}KB: {% endif %}{{ d.title }}</option>{% endfor %}
+            </select>
+            <div class="form-text" id="vp-docs-help">The ticket's related documentation and the steps' knowledge base articles are listed on the sheet as well.</div>
+        </div>
+        <div class="mb-0">
+            <label class="form-label" for="vp-notes">Notes for the technician</label>
+            <textarea class="form-control" id="vp-notes" name="notes" rows="2" maxlength="5000">{% if form %}{{ form.notes }}{% else %}{{ prep.notes }}{% endif %}</textarea>
+        </div>
+    </div></div>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Replacement parts and materials</strong></div>
+        <div class="card-body">
+            <input type="hidden" name="part_count" value="{{ part_count }}">
+            {% for part in part_rows %}{% with n=forloop.counter0 %}
+            <fieldset class="vs-part border rounded p-2 mb-2">
+                <legend class="visually-hidden">Part {{ forloop.counter }}</legend>
+                <div class="row g-2">
+                    <div class="col-12 col-md-5"><label class="form-label small" for="part-{{ n }}-description">Part {{ forloop.counter }}</label>
+                        <input class="form-control" id="part-{{ n }}-description" name="part-{{ n }}-description" maxlength="300" value="{{ part.description|default:'' }}"></div>
+                    <div class="col-4 col-md-2"><label class="form-label small" for="part-{{ n }}-quantity">Quantity</label>
+                        <input class="form-control" type="number" min="1" max="10000" id="part-{{ n }}-quantity" name="part-{{ n }}-quantity" value="{{ part.quantity|default:1 }}"></div>
+                    <div class="col-8 col-md-5"><label class="form-label small" for="part-{{ n }}-inventory">Inventory item</label>
+                        <select class="form-select" id="part-{{ n }}-inventory" name="part-{{ n }}-inventory_item">
+                            <option value="">Not from inventory</option>
+                            {% for i in inventory_items %}<option value="{{ i.pk }}" {% if part.inventory_item_id == i.pk %}selected{% endif %}>{{ i.name }}{% if i.sku %} ({{ i.sku }}){% endif %}</option>{% endfor %}
+                        </select></div>
+                    <div class="col-12 col-md-7"><label class="form-label small" for="part-{{ n }}-asset">Replaces asset</label>
+                        <select class="form-select" id="part-{{ n }}-asset" name="part-{{ n }}-replaces_asset">
+                            <option value="">No asset</option>
+                            {% for a in assets %}<option value="{{ a.pk }}" {% if part.replaces_asset_id == a.pk %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+                        </select></div>
+                    {% if part %}<div class="col-12 col-md-5 d-flex align-items-end"><div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="part-{{ n }}-remove" name="part-{{ n }}-remove" value="1">
+                        <label class="form-check-label small" for="part-{{ n }}-remove">Remove this part</label></div></div>{% endif %}
+                </div>
+            </fieldset>
+            {% endwith %}{% endfor %}
+            <p class="small text-muted mb-0">Save to get more empty rows.</p>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button type="submit" class="btn btn-primary vs-tap">Save preparation</button>
+        <a class="btn btn-outline-secondary vs-tap" href="{% url 'service_intelligence:visit_sheet' ticket.ticket_number prep.pk %}">Open visit sheet</a>
+    </div>
+</form>
+</div>
+{% endblock %}

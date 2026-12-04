@@ -1430,6 +1430,9 @@ class ScheduledTask(models.Model):
         # destination and backup key are set up in Settings -> Off-host Backups.
         ('offhost_backup', 'Off-host Backup and Restore Verification'),
         ('send_email_digests', 'Notification E-mail Digests'),
+        # Phase 115.6 (OPTIONAL AI): queued automatic internal AI notes and
+        # retention of unreviewed AI outputs. Idle unless AI and the switch are on.
+        ('si_resolution_tick', 'Service Intelligence: Automatic AI Notes and Retention'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2167,6 +2170,13 @@ class ScheduledTask(models.Model):
         {
             'task_type': 'send_email_digests',
             'description': 'Send the hourly, daily and weekly notification digests people chose on their profile',
+            'interval_minutes': 5,
+            'enabled': True,
+        },
+        {
+            'task_type': 'si_resolution_tick',
+            'description': 'Write queued automatic internal AI notes (OPTIONAL AI) and delete unreviewed AI '
+                           'outputs past the Service Intelligence retention period',
             'interval_minutes': 5,
             'enabled': True,
         },

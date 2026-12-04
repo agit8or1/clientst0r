@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Reply rules — Communication Intelligence{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1"><i class="fas fa-comments me-2" aria-hidden="true"></i>Reply rules</h1>
+<p class="text-muted">Checks on technicians' public replies to customers. Internal notes are never checked. With no
+    rule, replies are posted exactly as before. For each check the most specific matching rule wins
+    (installation → team/queue → ticket category → priority → technician role → technician → customer → contact);
+    a <strong>mandatory</strong> installation rule always applies as well and cannot be relaxed.</p>
+{% include "service_intelligence/communication/_nav.html" with active='rules' %}
+<p><a class="btn btn-primary btn-sm" href="{% url 'service_intelligence:communication_rule_create' %}"><i class="fas fa-plus me-1" aria-hidden="true"></i>New rule</a></p>
+<div class="card"><div class="card-body p-0">
+{% if rules %}
+<div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th scope="col">Rule</th><th scope="col">Check</th><th scope="col">Applies to</th><th scope="col">Level</th><th scope="col">State</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for r in rules %}
+    <tr>
+        <td>{{ r.name }}{% if r.mandatory %} <span class="badge bg-danger">mandatory</span>{% endif %}</td>
+        <td>{{ r.check_label }}</td>
+        <td>{{ r.source_label }}</td>
+        <td>{{ r.get_level_display }}</td>
+        <td>{% if r.is_active %}<span class="badge bg-success">active</span>{% else %}<span class="badge bg-secondary">off</span>{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:communication_rule_edit' r.pk %}">Edit<span class="visually-hidden"> {{ r.name }}</span></a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% else %}
+<p class="text-muted p-4 mb-0">No reply rules yet. Replies are posted without any check.</p>
+{% endif %}
+</div></div>
+<h2 class="h5 mt-4">Checks</h2>
+<dl class="small">
+{% for c in checkers %}<dt>{{ c.label }}</dt><dd class="text-muted">{{ c.help }}</dd>{% endfor %}
+</dl>
+<h2 class="h5 mt-3">Enforcement levels</h2>
+<ul class="small text-muted">
+    <li><strong>Informational / Warn before sending</strong>: the concern is shown; the reply is sent.</li>
+    <li><strong>Require acknowledgment</strong>: the technician ticks that they reviewed the concern.</li>
+    <li><strong>Require correction</strong>: the reply is not sent until the text passes.</li>
+    <li><strong>Require supervisor approval</strong>: the reply is held, never sent automatically, until an approver (a technician who may work other technicians' tickets at that customer, not the author) sends it.</li>
+    <li>If a required check cannot run, the reply is held rather than sent unchecked. Administrators can send by exception with a reason; every exception is audited.</li>
+</ul>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Communication preference — {{ org.name }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Communication preference: {{ org.name }}{% if contact %} / {{ contact.first_name }} {{ contact.last_name }}{% endif %}</h1>
+{% include "service_intelligence/communication/_nav.html" with active='preferences' %}
+<div class="row g-4">
+<div class="col-lg-7">
+<form method="post" class="card"><div class="card-body">
+    {% csrf_token %}
+    {% if contact %}<input type="hidden" name="contact" value="{{ contact.pk }}">
+    <p class="small text-muted">Empty fields use the customer's preference{% if customer_pref and not customer_pref.is_empty %} ({{ customer_pref.get_technical_level_display|default:"—" }}, {{ customer_pref.get_preferred_length_display|default:"—" }}, {{ customer_pref.get_format_display|default:"—" }}){% endif %}.</p>{% endif %}
+    {% for field in form %}
+    <div class="mb-3">
+        {% if can_edit %}<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{% else %}<strong>{{ field.label }}:</strong> {{ field.value|default:"—" }}{% endif %}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    {% if can_edit %}<button type="submit" class="btn btn-primary">Save preference</button>{% endif %}
+    {% if contact %}<a class="btn btn-link" href="{% url 'service_intelligence:communication_preference_edit' org.pk %}">Back to the customer</a>{% endif %}
+</div></form>
+</div>
+<div class="col-lg-5">
+    <h2 class="h6">Contacts</h2>
+    <ul class="list-group small">
+    {% for c in contacts %}
+        <li class="list-group-item d-flex justify-content-between">
+            <a href="?contact={{ c.pk }}">{{ c.first_name }} {{ c.last_name }}</a>
+            {% if c.si_pref and not c.si_pref.is_empty %}<span class="badge bg-info text-dark">own preference</span>{% endif %}
+        </li>
+    {% empty %}
+        <li class="list-group-item text-muted">No contacts.</li>
+    {% endfor %}
+    </ul>
+</div>
+</div>
+{% endblock %}

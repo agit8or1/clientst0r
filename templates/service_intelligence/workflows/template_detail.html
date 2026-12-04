@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ template.name }} v{{ template.version }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'service_intelligence:workflow_template_list' %}">Checklist templates</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ template.name }} v{{ template.version }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+    <div>
+        <h1 class="h4 mb-1">{{ template.name }} <span class="text-muted fw-normal">v{{ template.version }}</span></h1>
+        <div class="small">
+            {% if template.status == 'approved' %}<span class="badge text-bg-success">Approved</span>{% elif template.status == 'draft' %}<span class="badge text-bg-warning">Draft</span>{% else %}<span class="badge text-bg-secondary">Retired</span>{% endif %}
+            {% if template.is_applicable %}<span class="badge text-bg-primary">Offered on tickets</span>{% endif %}
+            {% if template.is_example %}<span class="badge text-bg-light border">Example — review before use</span>{% endif %}
+            <span class="text-muted">{{ template.get_category_display }}{% if template.approved_at %} · approved by {{ template.approved_by.username|default:"—" }} {{ template.approved_at|date:"Y-m-d" }}{% endif %} · used on {{ tickets_using }} ticket{{ tickets_using|pluralize }}</span>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if can_edit and template.status == 'draft' %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:workflow_template_edit' template.pk %}">Edit details</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'service_intelligence:workflow_template_step_new' template.pk %}"><i class="fas fa-plus me-1" aria-hidden="true"></i>Add step</a>
+        {% elif can_edit %}
+        <form method="post" action="{% url 'service_intelligence:workflow_template_new_version' template.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-primary">{% if template.status == 'retired' %}Restore as a new draft version{% else %}Edit (starts a new draft version){% endif %}</button>
+        </form>
+        {% endif %}
+        {% if can_manage %}
+        <form method="post" action="{% url 'service_intelligence:workflow_template_status' template.pk %}" class="d-flex gap-2">
+            {% csrf_token %}
+            {% if template.status == 'draft' %}<button class="btn btn-sm btn-success" name="action" value="approve" data-confirm="Approve this version? It replaces the approved version of this template.">Approve</button>{% endif %}
+            {% if template.status == 'approved' %}
+                {% if template.is_active %}<button class="btn btn-sm btn-outline-secondary" name="action" value="deactivate">Stop offering on tickets</button>{% else %}<button class="btn btn-sm btn-outline-primary" name="action" value="activate">Offer on tickets</button>{% endif %}
+            {% endif %}
+            {% if template.status != 'retired' %}<button class="btn btn-sm btn-outline-danger" name="action" value="retire" data-confirm="Retire this version? Tickets that use it keep their steps.">Retire</button>{% endif %}
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% if template.description %}<p>{{ template.description|linebreaksbr }}</p>{% endif %}
+
+<div class="card mb-3">
+    <div class="card-header"><strong>Steps</strong> <span class="small text-muted">{{ steps|length }}</span></div>
+    {% if steps %}
+    <ol class="list-group list-group-flush list-group-numbered">
+        {% for s in steps %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+            <div class="ms-2 me-auto">
+                <strong>{{ s.title }}</strong>
+                {% if s.required %}<span class="badge text-bg-light border">required</span>{% else %}<span class="badge text-bg-light border">optional</span>{% endif %}
+                {% if s.depends_on %}<span class="badge text-bg-light border">{% if s.branch_on %}<i class="fas fa-code-branch me-1" aria-hidden="true"></i>if “{{ s.depends_on.title|truncatechars:40 }}” {% if s.branch_on == 'pass' %}passed{% else %}failed{% endif %}{% else %}after “{{ s.depends_on.title|truncatechars:40 }}”{% endif %}</span>{% endif %}
+                <div class="small text-muted">
+                    {% if s.estimated_minutes %}est. {{ s.estimated_minutes }} min · {% endif %}
+                    {% if s.requires_evidence %}needs evidence · {% endif %}
+                    {% if s.requires_customer_ack %}customer acknowledgment · {% endif %}
+                    {% if s.requires_approval %}needs approval · {% endif %}
+                    {% if s.kb_article %}KB: {{ s.kb_article.title }}{% endif %}
+                </div>
+                {% if s.description %}<div class="small">{{ s.description|linebreaksbr }}</div>{% endif %}
+                {% if s.instructions or s.rollback_instructions %}
+                <details class="small"><summary>Instructions</summary>
+                    {% if s.instructions %}<div>{{ s.instructions|linebreaksbr }}</div>{% endif %}
+                    {% if s.rollback_instructions %}<div class="mt-1"><strong>Rollback</strong><br>{{ s.rollback_instructions|linebreaksbr }}</div>{% endif %}
+                </details>
+                {% endif %}
+            </div>
+            {% if can_edit and template.status == 'draft' %}
+            <div class="d-flex flex-wrap gap-1 align-items-start">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:workflow_template_step_edit' template.pk s.pk %}" aria-label="Edit step {{ s.title }}">Edit</a>
+                <form method="post" action="{% url 'service_intelligence:workflow_template_step_move' template.pk s.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-secondary" name="direction" value="up" aria-label="Move {{ s.title }} up"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                    <button class="btn btn-sm btn-outline-secondary" name="direction" value="down" aria-label="Move {{ s.title }} down"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                </form>
+                <form method="post" action="{% url 'service_intelligence:workflow_template_step_delete' template.pk s.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger" data-confirm="Remove this step?" aria-label="Remove step {{ s.title }}">Remove</button>
+                </form>
+            </div>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <div class="card-body text-muted">No steps yet.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header"><strong>Versions</strong></div>
+    <ul class="list-group list-group-flush small">
+        {% for v in versions %}
+        <li class="list-group-item d-flex justify-content-between">
+            <span>{% if v.pk == template.pk %}<strong>v{{ v.version }}</strong>{% else %}<a href="{% url 'service_intelligence:workflow_template_detail' v.pk %}">v{{ v.version }}</a>{% endif %} · {{ v.get_status_display }}{% if v.approved_at %} · approved {{ v.approved_at|date:"Y-m-d" }} by {{ v.approved_by.username|default:"—" }}{% endif %}</span>
+            <span class="text-muted">{{ v.updated_at|date:"Y-m-d H:i" }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

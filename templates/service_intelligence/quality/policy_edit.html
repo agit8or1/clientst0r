@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Edit closure requirement{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Edit closure requirement</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:quality_policies' %}">Back to closure requirements</a>
+</div>
+<div class="card"><div class="card-body">
+    <form method="post" action="{% url 'service_intelligence:quality_policy_edit' policy.pk %}">
+        {% include "service_intelligence/quality/_policy_form.html" %}
+        <button type="submit" class="btn btn-sm btn-primary mt-3">Save</button>
+    </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,18 @@
+<li class="si-flow-node mb-2">
+    <div class="border rounded px-2 py-1 d-inline-block{% if node.item.status == 'not_applicable' %} text-muted{% endif %}">
+        {% include "service_intelligence/workflows/_status_badge.html" with item=node.item %}
+        <span>{{ node.item.label }}</span>{% if node.item.is_required %} <span class="badge text-bg-light border">required</span>{% endif %}
+    </div>
+    {% if node.then %}
+    <div class="small text-muted ms-3 mt-1"><i class="fas fa-arrow-down me-1" aria-hidden="true"></i>then</div>
+    <ul class="list-unstyled ms-4 mt-1 border-start ps-2">{% for child in node.then %}{% include "service_intelligence/workflows/_flow_node.html" with node=child %}{% endfor %}</ul>
+    {% endif %}
+    {% if node.if_pass %}
+    <div class="small ms-3 mt-1"><i class="fas fa-code-branch me-1" aria-hidden="true"></i><strong>If passed</strong></div>
+    <ul class="list-unstyled ms-4 mt-1 border-start border-success ps-2">{% for child in node.if_pass %}{% include "service_intelligence/workflows/_flow_node.html" with node=child %}{% endfor %}</ul>
+    {% endif %}
+    {% if node.if_fail %}
+    <div class="small ms-3 mt-1"><i class="fas fa-code-branch me-1" aria-hidden="true"></i><strong>If failed</strong></div>
+    <ul class="list-unstyled ms-4 mt-1 border-start border-danger ps-2">{% for child in node.if_fail %}{% include "service_intelligence/workflows/_flow_node.html" with node=child %}{% endfor %}</ul>
+    {% endif %}
+</li>

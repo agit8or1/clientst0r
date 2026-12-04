@@ -1,0 +1,8 @@
+{# Expects `res`, `kind` and `has_output`. Generate / Regenerate. #}{% if res.flags.can_generate %}
+<form method="post" action="{% url 'service_intelligence:resolution_generate' ticket.ticket_number %}" class="d-inline" data-si-resolution-form>
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    {% if has_output %}<input type="hidden" name="regenerate" value="1">{% endif %}
+    <button type="submit" class="btn btn-sm btn-outline-primary" data-si-resolution-generate="{{ kind }}">
+        <i class="fas {% if has_output %}fa-rotate{% else %}fa-wand-magic-sparkles{% endif %} me-1" aria-hidden="true"></i>{% if has_output %}Regenerate{% else %}Generate{% endif %}</button>
+</form>{% else %}<p class="small text-muted mb-0">Your technician access doesn't include AI analysis on this ticket.</p>{% endif %}

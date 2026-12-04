@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.847] - 2026-12-04
+
+### Added
+
+- **Clientst0r Service Intelligence** — *Smarter tickets. Better communication. Consistent results.* One settings page
+  (Administration → General → Service Intelligence), one icon and one collapsible panel on the ticket. The panel is
+  closed by default and loads its sections when opened, so the ticket page is no slower. Everything that is not AI
+  works with AI switched off; every AI part is **OPTIONAL AI**, off by default, with its own switch, and hidden when
+  AI is off for the installation.
+- **Communication Intelligence: reply rules and customer preferences (115.1, 115.3)** — rules for public replies with
+  an enforcement level each (off, informational, warn, acknowledge, correct before sending, supervisor approval), set
+  for the installation, a queue, category, priority, technician role, technician, customer or contact; the most
+  specific rule wins, and a mandatory installation rule always applies. Built-in checks need no AI (credential
+  requests, secrets in a reply, missing next steps and more). Replies held for approval wait in a queue for a
+  supervisor; nothing is sent automatically. A preview shows which rules apply and where each came from. Customer
+  and contact preferences (technical level, length, format, channel) show beside the reply box. The same rules apply
+  to replies sent from the mobile app.
+- **Workflow Intelligence: checklists, templates and branching (115.7, 115.8)** — ticket checklist steps gain status,
+  outcome, assignee, dependencies, approval, evidence, customer acknowledgment and skip or failure reasons. Versioned
+  checklist templates (draft → approved → retired; a ticket keeps the version it started with), copy a checklist
+  from another ticket of the same customer, save a ticket's checklist as a template, add steps from a knowledge-base
+  article. Branches follow a step's pass or fail outcome; untaken branches no longer block closing. A process-flow
+  view shows the branches. Three example templates are included, inactive until an administrator approves them.
+- **Field Service Intelligence: onsite visit preparation (115.9)** — "Prepare visit" on an onsite dispatch
+  appointment applies an approved onsite template and records site contact, access, tools, parts, documents to review
+  and vault links. A phone-first visit sheet groups the steps into before, onsite and after the visit, shows arrival
+  in the technician's own time zone and takes photos with the phone camera as step evidence. Step changes made
+  offline wait on the phone and are sent when the connection returns, through the same permission checks; a change
+  made on an out-of-date copy is refused. Dispatch cards show checklist progress.
+- **Quality Intelligence: closure requirements (115.11)** — require any of ten items before a ticket can be closed
+  (checklist, root cause, resolution, evidence, customer notified, customer confirmation, supervisor approval,
+  documentation updated, post-resolution test, time entries), for the installation, a customer, queue, category or
+  priority. Every manual close path checks them: the close button, status changes, merges, change verification, the
+  mobile app and AI actions. An authorized user can override with a reason, which is audited and noted on the
+  ticket; reopening a ticket starts a new closure cycle. With no requirements configured nothing changes.
+- **Resolution Intelligence: suggested solutions and internal notes (115.5, 115.6), OPTIONAL AI** — suggested causes,
+  diagnostic steps, past resolutions and knowledge-base references with facts, assumptions and hypotheses labelled
+  apart; commands are shown as text only and never run. Structured internal notes on demand or automatically on
+  creation, customer reply, escalation or after a set time, labelled AI-generated and unverified until a technician
+  accepts them; never shown to customers. Passwords and tokens are removed and ticket content is treated as untrusted
+  before anything reaches the AI provider; hourly, daily and monthly limits apply.
+
+### Changed
+
+- The ticket checklist on the ticket page shows progress ("x of y done") and step status, with a link to the full
+  checklist.
+
 ## [3.17.846] - 2026-12-03
 
 ### Documentation

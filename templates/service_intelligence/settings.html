@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ si_name }} — Administration{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h4 mb-1"><i class="fas {{ si_icon }} me-2" aria-hidden="true"></i>{{ si_name }}</h1>
+    <p class="text-muted mb-3">{{ si_tagline }}</p>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Capabilities</strong></div>
+        <div class="card-body">
+            <p class="small text-muted">Everything that is not AI — communication rules, checklists, process flows,
+                closure requirements and templates — works with AI switched off. The AI parts below are
+                <span class="badge bg-warning text-dark">Optional AI</span> and each has its own switch.</p>
+            <dl class="row mb-0 small">
+                {% for key, title, help in capabilities %}
+                <dt class="col-md-4" id="si-cap-{{ key }}">{{ title }}</dt>
+                <dd class="col-md-8">{{ help }}</dd>
+                {% endfor %}
+            </dl>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Configure</strong></div>
+        <div class="card-body">
+            <div class="row g-2 small">
+                <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:communication_rules' %}"><i class="fas fa-comments me-1" aria-hidden="true"></i>Reply rules</a>
+                    <div class="text-muted">Checks run on technicians' public replies, with enforcement levels.</div></div>
+                <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:communication_preferences' %}"><i class="fas fa-address-card me-1" aria-hidden="true"></i>Customer communication preferences</a>
+                    <div class="text-muted">Tone, channel and update frequency per customer and contact.</div></div>
+                <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:communication_held' %}"><i class="fas fa-hourglass-half me-1" aria-hidden="true"></i>Replies waiting for approval</a>
+                    <div class="text-muted">Replies held by a rule until a supervisor approves them.</div></div>
+                <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:workflow_template_list' %}"><i class="fas fa-list-check me-1" aria-hidden="true"></i>Checklist templates</a>
+                    <div class="text-muted">Versioned step templates with dependencies and branching.</div></div>
+                <div class="col-md-6 col-xl-4"><a href="{% url 'service_intelligence:quality_policies' %}"><i class="fas fa-clipboard-check me-1" aria-hidden="true"></i>Closure requirements</a>
+                    <div class="text-muted">What must be done before a ticket can be closed.</div></div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="card mb-3">
+            <div class="card-header"><strong>AI assistance</strong> <span class="badge bg-warning text-dark">Optional AI</span></div>
+            <div class="card-body">
+                {% if not ai_on %}
+                <div class="alert alert-info small" role="status">
+                    AI features are switched off for this installation, so these switches have no effect and cannot be
+                    changed here. Turn AI on in Administration → General → Service Desk; the provider and models are set
+                    in Administration → AI Configuration. Everything that is not AI keeps working without it.
+                </div>
+                {% else %}
+                <p class="small text-muted">All off by default. The provider and models come from AI Configuration;
+                    no AI part ever sends a message to a customer or runs a command.</p>
+                {% endif %}
+                <p class="small mb-2"><a href="{% url 'service_intelligence:resolution_settings' %}">When automatic
+                    internal notes are written</a> (Resolution Intelligence).</p>
+                <div class="row g-2">
+                    {% for s in switches %}
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="si_{{ s.name }}" name="{{ s.name }}"
+                                   aria-describedby="si_{{ s.name }}_help"
+                                   {% if s.value %}checked{% endif %}{% if not ai_on %} disabled{% endif %}>
+                            <label class="form-check-label" for="si_{{ s.name }}">{{ s.label }}</label>
+                            <div class="form-text" id="si_{{ s.name }}_help">{{ s.help }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header"><strong>Limits and retention</strong></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for l in limits %}
+                    <div class="col-md-6 col-xl-3">
+                        <label class="form-label" for="si_{{ l.name }}">{{ l.label }}</label>
+                        <input type="number" class="form-control" id="si_{{ l.name }}" name="{{ l.name }}"
+                               min="{{ l.min }}" max="{{ l.max }}" value="{{ l.value }}" aria-describedby="si_{{ l.name }}_help">
+                        <div class="form-text" id="si_{{ l.name }}_help">{{ l.help }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header"><strong>Customer exclusions</strong></div>
+            <div class="card-body">
+                <label class="form-label" for="si_excluded_customers">Customers excluded from AI assistance</label>
+                <select class="form-select" id="si_excluded_customers" name="excluded_customers" multiple size="8"
+                        aria-describedby="si_excluded_help">
+                    {% for c in customers %}
+                    <option value="{{ c.pk }}"{% if c.excluded %} selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <div class="form-text" id="si_excluded_help">Tickets of these customers are never sent to an AI provider by
+                    {{ si_name }}, whatever the switches above say. Non-AI parts still apply to them.</div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save</button>
+        {% if si.updated_at %}<span class="small text-muted ms-2">Last saved {{ si.updated_at }}{% if si.updated_by %} by {{ si.updated_by }}{% endif %}.</span>{% endif %}
+    </form>
+</div>
+{% endblock %}

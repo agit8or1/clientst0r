@@ -544,10 +544,11 @@ class Ticket(models.Model):
     @property
     def has_outstanding_checklist(self):
         """Phase 21 v8 (v3.17.312): True when this ticket has any
-        incomplete required checklist items."""
-        return self.checklist_items.filter(
-            is_required=True, is_completed=False,
-        ).exists()
+        incomplete required checklist items. Phase 115.8: only steps that
+        apply count — a step on a branch that was not taken is not
+        applicable, and one waiting for its branch decision does not block
+        (TicketChecklistItem.outstanding_q)."""
+        return self.checklist_items.filter(TicketChecklistItem.outstanding_q()).exists()
 
     def sign_off(self, *, by_user, note: str = ''):
         """Phase 20 v9 (v3.17.277): record an operational sign-off.
@@ -8108,8 +8109,36 @@ class TicketSignature(models.Model):
 # ---------------------------------------------------------------------------
 
 class TicketChecklistItem(models.Model):
-    """Per-ticket pre-close checklist item. The `Ticket.has_outstanding_checklist`
-    property is True until every required item is completed."""
+    """Per-ticket checklist step. The `Ticket.has_outstanding_checklist`
+    property is True until every required, applicable step is settled.
+
+    Phase 115.7 / 115.8 (Service Intelligence, Workflow Intelligence): the
+    item is the per-ticket step of checklists and process flows. `status` is
+    the step's state; `is_completed` stays the "settled" flag every older
+    reader uses (True for done, failed, skipped and not applicable), and
+    `save()` keeps the two in step for writers that only set
+    `is_completed`. The rules for changing a step live in
+    service_intelligence.workflows (dependencies, branches, evidence,
+    reasons, approval, audit)."""
+    STATUS_PENDING = 'pending'
+    STATUS_DONE = 'done'
+    STATUS_SKIPPED = 'skipped'
+    STATUS_FAILED = 'failed'
+    STATUS_NOT_APPLICABLE = 'not_applicable'
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending'),
+        (STATUS_DONE, 'Done'),
+        (STATUS_SKIPPED, 'Skipped'),
+        (STATUS_FAILED, 'Failed'),
+        (STATUS_NOT_APPLICABLE, 'Not applicable'),
+    ]
+    OUTCOME_CHOICES = [('', 'No outcome'), ('pass', 'Pass'), ('fail', 'Fail')]
+    BRANCH_CHOICES = [
+        ('', 'Always (after the step it depends on)'),
+        ('pass', 'Only when that step passed'),
+        ('fail', 'Only when that step failed'),
+    ]
+
     ticket = models.ForeignKey(
         Ticket, on_delete=models.CASCADE,
         related_name='checklist_items',
@@ -8126,6 +8155,60 @@ class TicketChecklistItem(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Phase 115.7 — step details.
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    outcome = models.CharField(max_length=4, choices=OUTCOME_CHOICES, blank=True, default='')
+    description = models.TextField(blank=True)
+    instructions = models.TextField(blank=True)
+    rollback_instructions = models.TextField(blank=True)
+    procedure_reference = models.CharField(max_length=300, blank=True,
+                                           help_text='Reference only; nothing is run from a checklist.')
+    assigned_to = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='+',
+    )
+    estimated_minutes = models.PositiveIntegerField(null=True, blank=True)
+    actual_minutes = models.PositiveIntegerField(null=True, blank=True)
+    skip_reason = models.TextField(blank=True)
+    failure_reason = models.TextField(blank=True)
+    requires_evidence = models.BooleanField(default=False)
+    evidence_note = models.TextField(blank=True)
+    evidence_attachment = models.ForeignKey(
+        'psa.TicketAttachment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    requires_customer_ack = models.BooleanField(default=False)
+    customer_acknowledged = models.BooleanField(default=False)
+    customer_acknowledged_at = models.DateTimeField(null=True, blank=True)
+    requires_approval = models.BooleanField(default=False)
+    approved_by = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='+',
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    # Phase 115.8 — dependencies and IF/THEN branches.
+    depends_on = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='dependents',
+    )
+    branch_on = models.CharField(max_length=4, choices=BRANCH_CHOICES, blank=True, default='')
+    na_by_branch = models.BooleanField(
+        default=False, help_text='Set not applicable because its branch was not taken (undone on reopen).')
+    awaiting_branch = models.BooleanField(
+        default=False, help_text='On a branch (or below one) whose deciding step has no outcome yet.')
+    kb_article = models.ForeignKey('docs.Document', on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    asset = models.ForeignKey('assets.Asset', on_delete=models.SET_NULL,
+                              null=True, blank=True, related_name='+')
+    source_template = models.ForeignKey(
+        'service_intelligence.ChecklistTemplate', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='ticket_steps',
+    )
+    source_template_version = models.PositiveIntegerField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True)
+    # Phase 115.9 — onsite visit phase (the visit sheet groups steps by it).
+    PHASE_CHOICES = [('', 'Any time'), ('pre', 'Before the visit'), ('onsite', 'On site'),
+                     ('post', 'After the visit')]
+    phase = models.CharField(max_length=8, choices=PHASE_CHOICES, blank=True, default='')
+
     class Meta:
         db_table = 'psa_ticket_checklist_items'
         ordering = ['sort_order', 'pk']
@@ -8137,14 +8220,52 @@ class TicketChecklistItem(models.Model):
         check = '☑' if self.is_completed else '☐'
         return f'{check} {self.label}'
 
+    @staticmethod
+    def outstanding_q(prefix=''):
+        """Q for steps that block closing: required, not settled, and not
+        waiting for a branch decision. (A branch that was not taken is
+        settled as not applicable, with everything below it.)"""
+        from django.db.models import Q
+        return Q(**{f'{prefix}is_required': True, f'{prefix}is_completed': False,
+                    f'{prefix}awaiting_branch': False})
+
+    @property
+    def branch_state(self):
+        """'none' (not on an undecided or untaken branch), 'taken',
+        'awaiting' or 'not_taken'. Reads `depends_on` for branch steps
+        (select_related it when listing)."""
+        if self.na_by_branch:
+            return 'not_taken'
+        if self.awaiting_branch:
+            return 'awaiting'
+        if self.branch_on and self.depends_on_id:
+            return 'taken'
+        return 'none'
+
+    @property
+    def blocks_close(self):
+        return self.is_required and not self.is_completed and not self.awaiting_branch
+
+    def save(self, *args, **kwargs):
+        # Writers from before 115.7 only set is_completed: keep status in step.
+        if self.is_completed and self.status == self.STATUS_PENDING:
+            self.status = self.STATUS_DONE
+        elif not self.is_completed and self.status != self.STATUS_PENDING:
+            self.status = self.STATUS_PENDING
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None and 'is_completed' in update_fields and 'status' not in update_fields:
+            kwargs['update_fields'] = list(update_fields) + ['status']
+        super().save(*args, **kwargs)
+
     def complete(self, *, user=None):
         from django.utils import timezone as _tz
         if self.is_completed:
             return False
         self.is_completed = True
+        self.status = self.STATUS_DONE
         self.completed_at = _tz.now()
         self.completed_by = user
-        self.save(update_fields=['is_completed', 'completed_at',
+        self.save(update_fields=['is_completed', 'status', 'completed_at',
                                   'completed_by'])
         return True
 

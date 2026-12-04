@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Customer communication preferences{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1"><i class="fas fa-comments me-2" aria-hidden="true"></i>Communication preferences</h1>
+<p class="text-muted">How each customer, and each of its contacts, prefers to be written to. Shown to technicians
+    in the reply composer. A contact's setting overrides the customer's, field by field.</p>
+{% include "service_intelligence/communication/_nav.html" with active='preferences' %}
+<form method="get" class="mb-3 d-flex gap-2" role="search">
+    <label class="visually-hidden" for="siPrefSearch">Search customers</label>
+    <input type="search" id="siPrefSearch" name="q" value="{{ q }}" class="form-control form-control-sm w-auto" placeholder="Customer name">
+    <button type="submit" class="btn btn-sm btn-outline-secondary">Search</button>
+</form>
+<div class="card"><div class="card-body p-0"><div class="table-responsive">
+<table class="table table-hover mb-0">
+    <thead><tr><th scope="col">Customer</th><th scope="col">Technical level</th><th scope="col">Length</th><th scope="col">Format</th><th scope="col">Contacts with their own</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+        <td><a href="{% url 'service_intelligence:communication_preference_edit' row.org.pk %}">{{ row.org.name }}</a></td>
+        <td>{{ row.pref.get_technical_level_display|default:"—" }}</td>
+        <td>{{ row.pref.get_preferred_length_display|default:"—" }}</td>
+        <td>{{ row.pref.get_format_display|default:"—" }}</td>
+        <td>{{ row.contacts }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-muted">No customers.</td></tr>
+    {% endfor %}
+    </tbody>
+</table></div></div></div>
+{% endblock %}

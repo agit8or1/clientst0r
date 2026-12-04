@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% comment %}115.11 configuration preview: the requirements that apply to one ticket and where each comes from.{% endcomment %}
+{% block title %}Closure requirements preview{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0">Closure requirements preview</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:quality_policies' %}">Back to closure requirements</a>
+</div>
+<form method="get" action="{% url 'service_intelligence:quality_preview' %}" class="d-flex gap-2 align-items-end mb-3">
+    <div>
+        <label class="form-label" for="qpTicket">Ticket number</label>
+        <input type="text" name="ticket" id="qpTicket" class="form-control form-control-sm" value="{{ number }}" maxlength="32" required>
+    </div>
+    <button type="submit" class="btn btn-sm btn-primary">Preview</button>
+</form>
+{% if ticket %}
+<p class="small text-muted mb-2">
+    <a href="{% url 'psa:ticket_detail' ticket.ticket_number %}">{{ ticket.ticket_number }}</a> — {{ ticket.subject }} ·
+    customer {{ ticket.organization.name }} · queue {{ ticket.queue.name }} · category {{ ticket.ticket_type.name }} · priority {{ ticket.priority.code }}.
+    Precedence: {{ precedence|join:" → " }}.
+</p>
+{% if resolved %}
+<div class="table-responsive">
+<table class="table table-sm align-middle" data-preview="{{ ticket.ticket_number }}">
+    <thead><tr><th scope="col">Requirement</th><th scope="col">Effective</th><th scope="col">Decided by</th><th scope="col">Also considered</th><th scope="col">On this ticket now</th></tr></thead>
+    <tbody>
+    {% for r in resolved %}
+    <tr data-requirement="{{ r.key }}" data-source="{{ r.source }}" data-enabled="{{ r.enabled|yesno:'1,0' }}">
+        <td>{{ r.title }}</td>
+        <td>{% if r.enabled %}<span class="badge bg-primary">required</span>{% else %}<span class="badge bg-secondary">relaxed</span>{% endif %}{% if r.mandatory %} <span class="badge bg-danger">mandatory</span>{% endif %}</td>
+        <td>{{ r.source_label }}</td>
+        <td class="small">{% for p in r.considered %}{% if p != r.policy %}{{ p.scope_label }} ({{ p.enabled|yesno:"required,relaxed" }}){% if p in r.overruled %} — overruled by the mandatory rule{% endif %}{% if not forloop.last %}; {% endif %}{% endif %}{% endfor %}</td>
+        <td>{% for k, v in status.items %}{% if k == r.key %}{% if v == 'met' %}<span class="badge bg-success">met</span>{% elif v == 'overridden' %}<span class="badge bg-warning text-dark">overridden</span>{% else %}<span class="badge bg-danger">missing</span>{% endif %}{% endif %}{% endfor %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted small">No closure requirement rule applies to this ticket; it closes with the standard close-out checks only.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

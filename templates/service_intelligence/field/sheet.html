@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Visit sheet — {{ ticket.ticket_number }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/visit_sheet.css' %}">{% endblock %}
+{% block content %}
+<div class="visit-sheet" id="visitSheet" data-queue-key="si.visit.{{ prep.pk }}" data-online-only-msg="Photos need a connection. Take the photo again when you are back online.">
+{% include "service_intelligence/field/_head.html" with crumb="Visit sheet" %}
+
+<header class="mb-3">
+    <h1 class="h4 mb-1"><i class="fas fa-clipboard-list me-2" aria-hidden="true"></i>Visit sheet</h1>
+    <div class="small text-muted">{{ ticket.ticket_number }} · {{ ticket.subject|truncatechars:90 }}</div>
+    {% if can_work and not is_closed %}<a class="btn btn-sm btn-outline-secondary mt-2 vs-tap" href="{% url 'service_intelligence:visit_edit' ticket.ticket_number prep.pk %}"><i class="fas fa-pen me-1" aria-hidden="true"></i>Edit preparation</a>{% endif %}
+</header>
+
+<div class="alert alert-warning vs-sync" id="vsSync" role="status" hidden>
+    <span data-sync-text></span>
+    <button type="button" class="btn btn-sm btn-warning ms-2" data-sync-now>Sync now</button>
+</div>
+<div class="alert alert-danger" id="vsProblems" role="alert" hidden></div>
+<noscript><div class="alert alert-info small">Without JavaScript, step changes need a connection (they are not queued offline).</div></noscript>
+
+<section class="card mb-3" aria-labelledby="vs-where">
+    <div class="card-body">
+        <h2 class="h6" id="vs-where">Where and when</h2>
+        <dl class="vs-facts mb-0">
+            <dt>Customer</dt><dd>{{ ticket.organization.name }}</dd>
+            <dt>Site</dt><dd>{% if location %}{{ location.name }}{% if address %}<br><span class="vs-address">{{ address }}</span>{% endif %}{% if location.phone %}<br><a href="tel:{{ location.phone }}">{{ location.phone }}</a>{% endif %}{% else %}<span class="text-muted">No site on the appointment or ticket</span>{% endif %}</dd>
+            <dt>Arrival</dt><dd>{% if arrival %}<strong>{{ arrival.start|date:'D, M j' }} {{ arrival.start|date:'H:i' }}</strong>–{{ arrival.end|date:'H:i' }} <span class="text-muted" title="{{ arrival.tz }}">{{ arrival.tz_abbr }}</span>{% if appointment.status == 'cancelled' %} <span class="badge text-bg-secondary">returned to the queue</span>{% endif %}{% else %}<span class="text-muted">The appointment no longer exists</span>{% endif %}</dd>
+            {% if appointment.technician %}<dt>Technician</dt><dd>{{ appointment.technician.get_full_name|default:appointment.technician.username }}</dd>{% endif %}
+            <dt>Site contact</dt><dd>{% if contact %}{{ contact.first_name }} {{ contact.last_name }}{% if contact.title %}, {{ contact.title }}{% endif %}{% if contact.phone %}<br><a class="vs-tap-link" href="tel:{{ contact.phone }}"><i class="fas fa-phone me-1" aria-hidden="true"></i>{{ contact.phone }}</a>{% endif %}{% if contact.email %}<br><a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% endif %}{% else %}<span class="text-muted">Not named</span>{% endif %}</dd>
+            {% if appointment.notes %}<dt>Dispatch notes</dt><dd class="vs-pre">{{ appointment.notes }}</dd>{% endif %}
+        </dl>
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="vs-access">
+    <div class="card-body">
+        <h2 class="h6" id="vs-access">Access</h2>
+        {% if prep.access_requirements %}<p class="vs-pre mb-2">{{ prep.access_requirements }}</p>{% else %}<p class="text-muted small mb-2">No access requirements recorded.</p>{% endif %}
+        {% if access_entries %}
+        <p class="small mb-1">Authorised access methods (opened in the vault, which checks its own permissions):</p>
+        <ul class="mb-0">{% for v in access_entries %}<li><a href="{% url 'vault:password_detail' v.pk %}"><i class="fas fa-key me-1" aria-hidden="true"></i>{{ v.title }}</a></li>{% endfor %}</ul>
+        {% elif hidden_access_entries %}<p class="small text-muted mb-0">Vault entries are linked, but your role does not let you see them.</p>{% endif %}
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="vs-bring">
+    <div class="card-body">
+        <h2 class="h6" id="vs-bring">Tools, equipment and parts</h2>
+        {% if prep.tool_lines %}<ul class="mb-2">{% for t in prep.tool_lines %}<li>{{ t }}</li>{% endfor %}</ul>{% else %}<p class="text-muted small mb-2">No tools listed.</p>{% endif %}
+        {% if parts %}
+        <ul class="mb-0">{% for p in parts %}<li>{{ p.quantity }} × {{ p.description }}{% if p.inventory_item %} <span class="text-muted small">(inventory{% if p.inventory_item.sku %} {{ p.inventory_item.sku }}{% endif %})</span>{% endif %}{% if p.replaces_asset %} <span class="small">— replaces {{ p.replaces_asset.name }}</span>{% endif %}</li>{% endfor %}</ul>
+        {% else %}<p class="text-muted small mb-0">No parts listed.</p>{% endif %}
+        {% if ticket.related_asset %}<p class="small mt-2 mb-0"><strong>Asset on the ticket</strong>: {{ ticket.related_asset.name }}</p>{% endif %}
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="vs-docs">
+    <div class="card-body">
+        <h2 class="h6" id="vs-docs">Documents to review</h2>
+        {% if documents %}
+        <ul class="mb-0">{% for d in documents %}<li><a href="{% if d.is_global %}{% url 'docs:global_kb_detail' d.slug %}{% else %}{% url 'docs:document_detail' d.slug %}{% endif %}">{{ d.title }}</a>{% if d.is_global %} <span class="badge text-bg-light border">KB</span>{% endif %}</li>{% endfor %}</ul>
+        {% else %}<p class="text-muted small mb-0">None linked.</p>{% endif %}
+        {% if prep.notes %}<p class="vs-pre small mt-2 mb-0"><strong>Notes</strong>: {{ prep.notes }}</p>{% endif %}
+    </div>
+</section>
+
+<section aria-labelledby="vs-steps">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h5 mb-0" id="vs-steps">Steps</h2>
+        <span class="small" data-progress-text><strong>{{ progress.done }} of {{ progress.total }}</strong> settled</span>
+    </div>
+    <div class="progress mb-3" role="progressbar" aria-label="Visit steps progress" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100" data-progress-bar>
+        <div class="progress-bar" style="width: {{ progress.percent }}%"></div>
+    </div>
+    {% for g in groups %}
+    <h3 class="h6 vs-phase mt-3" id="phase-{{ g.key }}"><i class="fas {{ g.icon }} me-1" aria-hidden="true"></i>{{ g.title }}</h3>
+    {% for item in g.items %}
+    <article class="card mb-2 vs-step is-{{ item.status }}" id="step-{{ item.pk }}" data-item="{{ item.pk }}" aria-labelledby="step-{{ item.pk }}-title">
+        <div class="card-body">
+            <div class="d-flex gap-2 align-items-start">
+                <span class="badge vs-status" data-status-badge>{{ item.get_status_display }}</span>
+                <h4 class="h6 mb-0 flex-grow-1" id="step-{{ item.pk }}-title">{{ item.label }}</h4>
+            </div>
+            <div class="small text-muted mt-1">
+                {% if item.is_required %}required{% else %}optional{% endif %}{% if item.requires_evidence %} · <i class="fas fa-camera" aria-hidden="true"></i> evidence needed{% endif %}{% if item.requires_customer_ack %} · customer confirms{% endif %}{% if item.requires_approval %} · {% if item.approved_at %}approved{% else %}needs approval{% endif %}{% endif %}{% if item.branch_state == 'awaiting' %} · waits for an earlier step's outcome{% endif %}{% if item.depends_on %} · after "{{ item.depends_on.label|truncatechars:40 }}"{% endif %}
+            </div>
+            {% if item.description or item.instructions or item.kb_article or item.asset %}
+            <details class="mt-1 small">
+                <summary>Details</summary>
+                {% if item.description %}<p class="vs-pre mb-1">{{ item.description }}</p>{% endif %}
+                {% if item.instructions %}<p class="vs-pre mb-1"><strong>Instructions</strong>: {{ item.instructions }}</p>{% endif %}
+                {% if item.kb_article %}<p class="mb-1"><strong>Knowledge base</strong>: {{ item.kb_article.title }}</p>{% endif %}
+                {% if item.asset %}<p class="mb-1"><strong>Asset</strong>: {{ item.asset.name }}</p>{% endif %}
+            </details>
+            {% endif %}
+            {% if item.evidence_attachment %}<div class="small mt-1"><i class="fas fa-paperclip me-1" aria-hidden="true"></i><a href="{{ item.evidence_attachment.file.url }}" target="_blank" rel="noopener">{{ item.evidence_attachment.filename }}</a></div>{% endif %}
+            {% if item.skip_reason and item.status != 'pending' %}<div class="small mt-1">Reason: {{ item.skip_reason }}</div>{% endif %}
+            {% if item.failure_reason and item.status == 'failed' %}<div class="small mt-1">Why it failed: {{ item.failure_reason }}</div>{% endif %}
+
+            {% if can_work and not is_closed and item.branch_state != 'not_taken' %}
+            <form method="post" action="{% url 'service_intelligence:visit_step' ticket.ticket_number prep.pk item.pk %}" class="vs-step-form mt-2" data-step-form data-label="{{ item.label }}">
+                {% csrf_token %}
+                <input type="hidden" name="expected" value="{{ item.token }}" data-token>
+                {% if item.status == 'pending' %}
+                {% if item.requires_evidence %}
+                <label class="form-label small mb-1" for="ev-{{ item.pk }}">Evidence note</label>
+                <textarea class="form-control mb-2" id="ev-{{ item.pk }}" name="evidence_note" rows="2" maxlength="20000">{{ item.evidence_note }}</textarea>
+                {% endif %}
+                {% if item.requires_customer_ack %}
+                <div class="form-check mb-2 vs-check">
+                    <input class="form-check-input" type="checkbox" id="ack-{{ item.pk }}" name="customer_acknowledged" value="1" {% if item.customer_acknowledged %}checked{% endif %}>
+                    <label class="form-check-label" for="ack-{{ item.pk }}">The customer confirmed</label>
+                </div>
+                {% endif %}
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-success vs-tap" name="action" value="done"><i class="fas fa-check me-1" aria-hidden="true"></i>Done</button>
+                    {% if item.requires_evidence %}<button type="submit" class="btn btn-outline-secondary vs-tap" name="action" value="evidence">Save note</button>{% endif %}
+                </div>
+                <details class="mt-2">
+                    <summary class="small">Can't complete this step?</summary>
+                    <label class="form-label small mt-1 mb-1" for="reason-{{ item.pk }}">Reason</label>
+                    <input class="form-control mb-2" id="reason-{{ item.pk }}" name="reason" maxlength="5000">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-outline-danger vs-tap" name="action" value="fail">Failed</button>
+                        {% if not item.awaiting_branch %}<button type="submit" class="btn btn-outline-secondary vs-tap" name="action" value="skip">Skip</button>
+                        <button type="submit" class="btn btn-outline-secondary vs-tap" name="action" value="na">Not applicable</button>{% endif %}
+                    </div>
+                </details>
+                {% else %}
+                <button type="submit" class="btn btn-outline-secondary vs-tap" name="action" value="reopen"><i class="fas fa-rotate-left me-1" aria-hidden="true"></i>Reopen</button>
+                {% endif %}
+            </form>
+            {% if item.status == 'pending' and item.requires_evidence %}
+            {# 21.2: the ticket's own attachment upload, with the rear camera on a phone; the photo becomes this step's evidence. #}
+            <form method="post" action="{% url 'psa:ticket_attach' ticket.ticket_number %}" enctype="multipart/form-data" class="vs-photo-form mt-2" data-photo-form>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'service_intelligence:visit_sheet' ticket.ticket_number prep.pk %}#step-{{ item.pk }}">
+                <input type="hidden" name="evidence_for" value="{{ item.pk }}">
+                <label class="form-label small mb-1" for="photo-{{ item.pk }}"><i class="fas fa-camera me-1" aria-hidden="true"></i>Photo for this step</label>
+                <input type="file" class="form-control mb-2" id="photo-{{ item.pk }}" name="file" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    <button type="submit" class="btn btn-outline-primary vs-tap">Upload photo</button>
+                    <div class="form-check vs-check">
+                        <input class="form-check-input" type="checkbox" id="photo-internal-{{ item.pk }}" name="is_internal" value="1" checked>
+                        <label class="form-check-label small" for="photo-internal-{{ item.pk }}">Internal (not shown to the customer)</label>
+                    </div>
+                </div>
+                <div class="form-text">Max {{ attachment_max_mb }} MB.</div>
+            </form>
+            {% endif %}
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+    {% empty %}
+    <p class="text-muted">No steps yet. {% if can_work %}<a href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}">Open the checklist</a> to add steps.{% endif %}</p>
+    {% endfor %}
+    <p class="small mt-3"><a href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}">Full checklist</a> · <a href="{% url 'psa:ticket_detail' ticket.ticket_number %}">Ticket</a></p>
+</section>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/visit_sheet.js' %}" nonce="{{ csp_nonce }}" defer></script>{% endblock %}

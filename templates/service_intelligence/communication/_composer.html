@@ -1,0 +1,35 @@
+{% comment %}Communication rules in the reply composer (115.1 / 115.3). Included inside
+#composerForm for MSP staff. Context: si_comm = communication_views.composer_context().
+Static JS (no inline handlers): js/service_intelligence/reply_check.js.{% endcomment %}
+<div class="si-comm mb-2" data-si-comm data-check-url="{{ si_comm.check_url }}"
+     data-can-override="{% if si_comm.can_override %}1{% endif %}">
+    {% include "service_intelligence/communication/_prefs_hint.html" with prefs=si_comm.preferences %}
+    <div class="si-comm-findings small mb-1" data-si-findings aria-live="polite"{% if not si_comm.last_check %} hidden{% endif %}>
+        {% if si_comm.last_check %}
+        <p class="mb-1" data-si-summary>{{ si_comm.last_check.summary }}</p>
+        <ul class="list-unstyled mb-1" data-si-list>
+            {% for f in si_comm.last_check.findings %}
+            <li class="mb-1"><span class="badge {{ f.badge }} me-1">{{ f.level_label }}</span>{{ f.message }}
+                {% if f.guidance %}<span class="text-muted">— {{ f.guidance }}</span>{% endif %}
+                <span class="text-muted">({{ f.source }})</span></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mb-1" data-si-summary></p>
+        <ul class="list-unstyled mb-1" data-si-list></ul>
+        {% endif %}
+    </div>
+    <div class="form-check small" data-si-ack{% if si_comm.last_check.decision != 'needs_ack' %} hidden{% endif %}>
+        <input class="form-check-input" type="checkbox" name="si_acknowledge" value="1" id="siAcknowledge">
+        <label class="form-check-label" for="siAcknowledge">I have reviewed these possible concerns; send the reply</label>
+    </div>
+    {% if si_comm.can_override %}
+    <div class="small mb-1" data-si-exception{% if si_comm.last_check.decision != 'blocked' and si_comm.last_check.decision != 'held' and si_comm.last_check.decision != 'needs_ack' %} hidden{% endif %}>
+        <label for="siExceptionReason" class="form-label mb-0">Exception reason (administrators only: sends the reply anyway and is audited; at least {{ si_comm.min_reason }} characters)</label>
+        <input type="text" class="form-control form-control-sm" name="si_exception_reason" id="siExceptionReason" maxlength="1000" autocomplete="off">
+    </div>
+    {% endif %}
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-si-check>
+        <i class="fas fa-spell-check me-1" aria-hidden="true"></i>Check reply
+    </button>
+</div>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Steps from a knowledge base article — {{ ticket.ticket_number }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_detail' ticket.ticket_number %}">{{ ticket.ticket_number }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}">Checklist</a></li>
+        <li class="breadcrumb-item active" aria-current="page">From knowledge base</li>
+    </ol>
+</nav>
+<h1 class="h4">Steps from “{{ article.title }}”</h1>
+<p class="text-muted small">One proposed step per numbered or bulleted line of the article. Review, edit or leave out steps before adding them; nothing is added until you save.</p>
+{% if steps %}
+<form method="post" action="{% url 'service_intelligence:ticket_checklist_from_kb' ticket.ticket_number %}">
+    {% csrf_token %}
+    <input type="hidden" name="article" value="{{ article.pk }}">
+    <ol class="list-group list-group-numbered mb-3">
+        {% for step in steps %}
+        <li class="list-group-item d-flex gap-2 align-items-center">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="include_{{ forloop.counter0 }}" value="1" id="include-{{ forloop.counter0 }}" checked>
+                <label class="form-check-label visually-hidden" for="include-{{ forloop.counter0 }}">Include step {{ forloop.counter }}</label>
+            </div>
+            <label class="visually-hidden" for="step-{{ forloop.counter0 }}">Step {{ forloop.counter }} title</label>
+            <input class="form-control form-control-sm" id="step-{{ forloop.counter0 }}" name="step_{{ forloop.counter0 }}" value="{{ step }}" maxlength="300">
+        </li>
+        {% endfor %}
+    </ol>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="is_required" value="1" id="kb-required" checked>
+        <label class="form-check-label" for="kb-required">Required before closing</label>
+    </div>
+    <button type="submit" class="btn btn-primary">Add selected steps</button>
+    <a class="btn btn-outline-secondary" href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}">Cancel</a>
+</form>
+{% else %}
+<p>This article has no numbered or bulleted lines to turn into steps.</p>
+<a class="btn btn-outline-secondary" href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}">Back to the checklist</a>
+{% endif %}
+{% endblock %}

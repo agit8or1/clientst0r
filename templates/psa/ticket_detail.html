@@ -3,6 +3,7 @@
 {% load vault_access %}
 {% load ticket_routing %}
 {% load ai_history %}
+{% load service_intelligence %}
 {% load static %}
 {% block title %}Service Desk — {{ ticket.ticket_number }}{% endblock %}
 {% block extra_css %}{{ block.super }}<link href="{% static 'css/ticket_conversation.css' %}" rel="stylesheet">{% endblock %}
@@ -189,6 +190,7 @@
     <div class="col-lg-8">
         {% if is_msp_staff and not is_closed %}{% include "psa/_ticket_timer_inline.html" %}{% endif %}
         {% include "psa/_service_request_answers.html" %}
+        {% service_intelligence_panel ticket %}
 
         <div class="card" id="conversation">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -279,6 +281,7 @@
                     {% endif %}
 
                     <textarea name="body" id="composerBody" class="form-control mb-2" rows="4" placeholder="Write a reply…" aria-label="Reply" required>{{ draft.body|default:'' }}</textarea>
+                    {% if si_comm %}{% include "service_intelligence/communication/_composer.html" %}{% endif %}
                     {% if is_msp_staff and ticket.requester_email %}
                     {# v3.17.654 — shown while "Email this reply" is ticked on a public reply. #}
                     <div id="composerEmailExtras" class="tc-email-extras mb-2" hidden>
@@ -584,6 +587,7 @@
         <div class="card mb-3" id="closeout-checklist">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <strong><i class="fas fa-list-check me-1"></i>Closeout checklist</strong>
+                {% if checklist_progress %}<span class="small text-muted">{{ checklist_progress.done }} of {{ checklist_progress.total }} done</span>{% endif %}
                 {% if checklist_outstanding %}
                 <span class="badge bg-warning text-dark">{{ checklist_outstanding }} required open</span>
                 {% elif checklist_items %}
@@ -604,6 +608,9 @@
                         <div>
                             <span class="{% if item.is_completed %}text-decoration-line-through text-muted{% endif %}">{{ item.label }}</span>
                             {% if item.is_required %}<span class="badge text-bg-light border ms-1">required</span>{% endif %}
+                            {% if item.status != 'pending' and item.status != 'done' %}<span class="badge text-bg-light border ms-1">{{ item.get_status_display|lower }}</span>{% endif %}
+                            {% if item.outcome %}<span class="badge text-bg-light border ms-1">{{ item.get_outcome_display|lower }}</span>{% endif %}
+                            {% if item.branch_state == 'awaiting' %}<span class="badge text-bg-light border ms-1">waiting for “{{ item.depends_on.label|truncatechars:40 }}”</span>{% endif %}
                             {% if item.is_completed and item.completed_by %}<div class="text-muted">done by {{ item.completed_by.username }} · {{ item.completed_at|timesince }} ago</div>{% endif %}
                         </div>
                     </div>
@@ -628,6 +635,7 @@
                     <button type="submit" class="btn btn-sm btn-outline-primary">Add</button>
                 </form>
                 {% endif %}
+                <div class="mb-2"><a href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}"><i class="fas fa-diagram-project me-1" aria-hidden="true"></i>Full checklist, templates and process flow</a></div>
                 {% if ticket.signed_off_at %}
                 <div class="text-success"><i class="fas fa-signature me-1"></i>Signed off by {{ ticket.signed_off_by.username|default:"—" }} {{ ticket.signed_off_at|timesince }} ago{% if ticket.signoff_note %} — {{ ticket.signoff_note }}{% endif %}</div>
                 {% else %}
@@ -1333,6 +1341,7 @@
                     </ul>
                 </div>
                 {% endif %}
+                {% include "service_intelligence/quality/_closeout_requirements.html" %}
                 <div class="mb-3">
                     <label class="form-label" for="closeoutStatus">Status</label>
                     <select name="status" id="closeoutStatus" class="form-select">
@@ -1459,6 +1468,7 @@
 {% if ai_enabled %}<script src="{% static 'js/ticket_ai_assist.js' %}" defer></script>{% endif %}
 <script src="{% static 'js/ticket_conversation.js' %}" defer></script>
 <script src="{% static 'js/ticket_dropzone.js' %}" defer></script>
+{% if si_comm %}<script src="{% static 'js/service_intelligence/reply_check.js' %}" defer></script>{% endif %}
 {% if handoff_text %}<script src="{% static 'js/ticket_handoff.js' %}" defer></script>{% endif %}
 <script nonce="{{ csp_nonce }}">
 (function () {

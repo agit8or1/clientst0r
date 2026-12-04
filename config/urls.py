@@ -107,6 +107,7 @@ urlpatterns = [
     path('psa/workflows/', include('psa.support_workflows.urls')),
     path('psa/', include('psa.urls')),
     path('psa/ai/', include('psa_ai.urls')),
+    path('service-intelligence/', include('service_intelligence.urls')),  # Phase 115
     # Customer portal sign-in, password reset and 2FA (namespace portal_auth).
     path('portal/', include('portal.auth_urls')),
     path('portal/', include('portal.urls')),

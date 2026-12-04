@@ -1,0 +1,21 @@
+{% load static %}{% if si_sections %}{% comment %}
+  115.15: one collapsible Service Intelligence panel, closed by default. Each
+  section comes from service_intelligence.panel.register_section().
+{% endcomment %}<div class="card mb-3" id="serviceIntelligencePanel" data-si-panel>
+    <div class="card-header py-2">
+        <button class="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-2 w-100 text-start collapsed"
+                type="button" data-bs-toggle="collapse" data-bs-target="#serviceIntelligenceBody"
+                aria-expanded="false" aria-controls="serviceIntelligenceBody" title="{{ si_tagline }}">
+            <i class="fas {{ si_icon }}" aria-hidden="true"></i>
+            <strong>{{ si_name }}</strong>
+            <span class="text-muted small ms-auto">{{ si_sections|length }} section{{ si_sections|length|pluralize }}</span>
+        </button>
+    </div>
+    <div class="collapse" id="serviceIntelligenceBody">
+        <div class="card-body" data-si-panel-body data-url="{% url 'service_intelligence:ticket_panel' ticket.ticket_number %}" aria-live="polite">
+            <p class="small text-muted mb-0" data-si-panel-status>Loading {{ si_sections|length }} section{{ si_sections|length|pluralize }}…</p>
+        </div>
+    </div>
+</div>
+<script src="{% static 'js/service_intelligence/panel.js' %}" defer></script>
+<script src="{% static 'js/si_resolution.js' %}" defer></script>{% endif %}

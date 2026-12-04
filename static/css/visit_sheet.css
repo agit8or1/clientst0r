@@ -1,0 +1,25 @@
+/* 115.9 — onsite visit pages (templates/service_intelligence/field/).
+   Phone first: one column, 44px+ tap targets, semantic tokens only. */
+.visit-sheet { max-width: 760px; }
+.visit-sheet .vs-tap { min-height: 44px; padding-left: var(--cs-space-4); padding-right: var(--cs-space-4); }
+.visit-sheet .vs-tap-link { display: inline-block; min-height: 44px; line-height: 44px; }
+.visit-sheet .vs-check { min-height: 44px; display: flex; align-items: center; gap: var(--cs-space-2); }
+.visit-sheet .vs-check .form-check-input { width: 1.4em; height: 1.4em; margin-top: 0; }
+.visit-sheet .vs-choice { padding-top: var(--cs-space-2); padding-bottom: var(--cs-space-2); }
+.visit-sheet .vs-choice .form-check-input { width: 1.3em; height: 1.3em; }
+.visit-sheet details > summary { min-height: 32px; display: list-item; cursor: pointer; }
+.visit-sheet .vs-pre { white-space: pre-wrap; }
+.visit-sheet .vs-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--cs-space-1) var(--cs-space-3); }
+.visit-sheet .vs-facts dt { font-weight: 600; }
+.visit-sheet .vs-facts dd { margin: 0; overflow-wrap: anywhere; }
+.visit-sheet .vs-phase { border-bottom: 1px solid var(--cs-color-status-neutral-border); padding-bottom: var(--cs-space-1); }
+.visit-sheet .vs-status { background: var(--cs-color-status-neutral-subtle); color: var(--cs-color-status-neutral-text); border: 1px solid var(--cs-color-status-neutral-border); }
+.visit-sheet .vs-step.is-done .vs-status { background: var(--cs-color-status-success-subtle); color: var(--cs-color-status-success-text); border-color: var(--cs-color-status-success-border); }
+.visit-sheet .vs-step.is-failed .vs-status { background: var(--cs-color-status-danger-subtle); color: var(--cs-color-status-danger-text); border-color: var(--cs-color-status-danger-border); }
+.visit-sheet .vs-step.is-queued .vs-status { background: var(--cs-color-status-warning-subtle); color: var(--cs-color-status-warning-text); border-color: var(--cs-color-status-warning-border); }
+.visit-sheet .vs-sync { position: sticky; top: 0; z-index: 5; }
+@media (max-width: 575.98px) {
+    .visit-sheet .vs-facts { grid-template-columns: 1fr; }
+    .visit-sheet .vs-facts dd { margin-bottom: var(--cs-space-2); }
+    .visit-sheet .vs-tap { flex: 1 1 auto; }
+}

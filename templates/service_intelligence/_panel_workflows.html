@@ -1,0 +1,24 @@
+{# Service Intelligence panel — Workflow Intelligence (115.7 / 115.8). Context: wf = workflows_panel.panel_context(). #}
+{% if wf %}
+<section class="si-panel-section" aria-labelledby="si-wf-heading-{{ wf.ticket.pk }}">
+    <h3 class="h6 mb-1" id="si-wf-heading-{{ wf.ticket.pk }}"><i class="fas fa-list-check me-1" aria-hidden="true"></i>Checklist</h3>
+    {% if wf.has_steps %}
+    <div class="small mb-1"><strong>{{ wf.progress.done }} of {{ wf.progress.total }}</strong> done{% if wf.progress.blocking %} · <span class="text-warning-emphasis">{{ wf.progress.blocking }} required open</span>{% endif %}</div>
+    <div class="progress mb-2" role="progressbar" aria-label="Checklist progress" aria-valuenow="{{ wf.progress.percent }}" aria-valuemin="0" aria-valuemax="100" style="height: .4rem">
+        <div class="progress-bar" style="width: {{ wf.progress.percent }}%"></div>
+    </div>
+    {% if wf.next_steps %}
+    <ul class="list-unstyled small mb-1">
+        {% for item in wf.next_steps %}<li><i class="far fa-square me-1" aria-hidden="true"></i>{{ item.label|truncatechars:70 }}{% if item.is_required %} <span class="text-muted">(required)</span>{% endif %}</li>{% endfor %}
+    </ul>
+    {% if wf.more %}<div class="small text-muted">and {{ wf.more }} more</div>{% endif %}
+    {% endif %}
+    {% else %}
+    <p class="small text-muted mb-1">No checklist yet.</p>
+    {% endif %}
+    <div class="small d-flex flex-wrap gap-2">
+        <a href="{% url 'service_intelligence:ticket_checklist' wf.ticket.ticket_number %}">Open checklist</a>
+        {% if wf.has_steps %}<a href="{% url 'service_intelligence:ticket_checklist' wf.ticket.ticket_number %}?view=flow">Process flow</a>{% endif %}
+    </div>
+</section>
+{% endif %}

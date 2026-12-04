@@ -18,15 +18,19 @@ def requires_time():
 
 
 def closeout_errors(ticket, target_status, summary, category, *, show_labels=True,
-                    check_time=True):
+                    check_time=True, check_requirements=True):
     """Why `ticket` may not move to the terminal `target_status` yet.
 
     Checks the resolution summary, the closure category, the operational
     sign-off, required checklist items and the optional "time logged" rule
     (skipped with ``check_time=False`` — a merged duplicate has no work of
     its own to log). Empty list = OK to close.
+
+    Then the configurable closure requirements of Service Intelligence
+    (115.11, service_intelligence.quality): none unless an administrator
+    configured some; met, or overridden with a recorded reason.
     """
-    from .models import Ticket
+    from .models import Ticket, TicketChecklistItem
 
     errors = []
     if not (summary or '').strip():
@@ -38,13 +42,19 @@ def closeout_errors(ticket, target_status, summary, category, *, show_labels=Tru
             f'"{target_status.name}" needs an operational sign-off first — '
             f'use Sign off in the closeout checklist panel.')
     outstanding = list(
-        ticket.checklist_items.filter(is_required=True, is_completed=False)
+        ticket.checklist_items.filter(TicketChecklistItem.outstanding_q())
         .values_list('label', flat=True)[:5]
     )
     if outstanding:
         errors.append('Required checklist items are incomplete'
                       + (': ' + '; '.join(outstanding) if show_labels else '.'))
-    if check_time and requires_time() and not ticket.time_entries.filter(
-            ended_at__isnull=False, duration_minutes__gt=0).exists():
+    time_missing = bool(check_time and requires_time() and not ticket.time_entries.filter(
+        ended_at__isnull=False, duration_minutes__gt=0).exists())
+    if time_missing:
         errors.append('Log time on this ticket before closing it.')
+    if check_requirements:
+        from service_intelligence.quality import closeout_messages
+        errors.extend(closeout_messages(
+            ticket, summary=summary, show_labels=show_labels, check_time=check_time and not time_missing,
+            checklist_reported=bool(outstanding)))
     return errors

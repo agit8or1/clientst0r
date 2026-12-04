@@ -339,6 +339,30 @@ def _ticket_due(t):
     return t.resolution_due_at or t.first_response_due_at
 
 
+def annotate_visit_progress(appts_qs):
+    """115.9: each appointment's ticket checklist progress (`si_steps_done`
+    of `si_steps_total` applicable steps, as service_intelligence.workflows
+    .progress counts them) and its visit preparation (`si_prep_id`), as
+    correlated subqueries of the appointment query itself — no query per
+    card and no extra query for the board."""
+    from django.db.models import IntegerField, OuterRef, Subquery
+    from django.db.models.functions import Coalesce
+    from psa.models import TicketChecklistItem
+    from service_intelligence.models import VisitPreparation
+
+    applicable = (TicketChecklistItem.objects.filter(ticket_id=OuterRef('ticket_id'), awaiting_branch=False)
+                  .exclude(status=TicketChecklistItem.STATUS_NOT_APPLICABLE).order_by())
+
+    def counted(qs):
+        return Coalesce(Subquery(qs.values('ticket_id').annotate(n=Count('pk')).values('n')[:1],
+                                 output_field=IntegerField()), 0)
+    return appts_qs.annotate(
+        si_steps_total=counted(applicable),
+        si_steps_done=counted(applicable.filter(is_completed=True)),
+        si_prep_id=Subquery(VisitPreparation.objects.filter(appointment_id=OuterRef('pk')).values('pk')[:1]),
+    )
+
+
 def build(request, prefs, *, can_assign, org=None):
     from accounts.permission_utils import filter_by_org_perm
     from psa.models import Ticket, TicketAppointment
@@ -386,6 +410,7 @@ def build(request, prefs, *, can_assign, org=None):
                                 'technician', 'site'))
     if prefs['mode']:
         appts_qs = appts_qs.filter(mode=prefs['mode'])
+    appts_qs = annotate_visit_progress(appts_qs)
     appts = list(appts_qs.order_by('start')[:2000])
 
     # Open tickets: every one in scope is classified from a few columns, so the

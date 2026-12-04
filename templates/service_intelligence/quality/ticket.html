@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% comment %}115.11 Closure readiness of one ticket (service_intelligence/quality_views.ticket_readiness). MSP staff only.{% endcomment %}
+{% block title %}Closure readiness {{ ticket.ticket_number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0"><i class="fas fa-clipboard-check me-1" aria-hidden="true"></i>Closure readiness — {{ ticket.ticket_number }}</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:ticket_detail' ticket.ticket_number %}">Back to ticket</a>
+</div>
+<p class="text-muted small">{{ ticket.subject }} · {{ ticket.organization.name }}. Service Intelligence · Quality: what this ticket needs before it can be resolved or closed.</p>
+
+{% if not rows %}
+<div class="alert alert-info small" role="status">No closure requirements apply to this ticket. It closes with the standard close-out checks.</div>
+{% else %}
+<div class="card mb-3">
+    <ul class="list-group list-group-flush small" data-readiness="{% if missing %}missing{% else %}ready{% endif %}">
+        {% for r in rows %}
+        <li class="list-group-item" id="req-{{ r.key }}" data-requirement="{{ r.key }}" data-state="{{ r.state }}">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                    {% if r.state == 'met' %}<span class="badge bg-success">met</span>{% elif r.state == 'overridden' %}<span class="badge bg-warning text-dark">overridden</span>{% else %}<span class="badge bg-danger">missing</span>{% endif %}
+                    <strong>{{ r.title }}</strong>
+                    <span class="text-muted">— from {{ r.source_label }}{% if r.mandatory %} (mandatory){% endif %}</span>
+                    <div class="text-muted">{% if r.guidance %}{{ r.guidance }}{% else %}{{ r.detail }}{% endif %}</div>
+                </div>
+            </div>
+
+            {% if r.key == 'root_cause_documented' and can_edit %}
+            <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="root_cause">
+                <label class="form-label" for="qRootCause">Root cause</label>
+                <textarea name="root_cause" id="qRootCause" class="form-control form-control-sm" rows="3" maxlength="10000">{{ record.root_cause }}</textarea>
+                <button type="submit" class="btn btn-sm btn-outline-primary mt-1">Save root cause</button>
+            </form>
+            {% elif r.key == 'documentation_updated' %}
+            {% if record.documentation_updated_at %}<div class="mt-1">Recorded by {{ record.documentation_updated_by.username|default:"—" }} {{ record.documentation_updated_at|timesince }} ago: {{ record.documentation_note }}</div>{% endif %}
+            {% if can_edit %}
+            <form method="post" class="mt-2 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="documentation">
+                <div class="flex-grow-1"><label class="form-label" for="qDocNote">What documentation was updated</label>
+                <input type="text" name="note" id="qDocNote" class="form-control form-control-sm" maxlength="1000" required></div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Record</button>
+            </form>
+            <div class="text-muted mt-1">Linking a KB article on the ticket also counts.</div>
+            {% endif %}
+            {% elif r.key == 'customer_confirmed' %}
+            {% if confirmed_in_cycle %}<div class="mt-1">Recorded by {{ record.customer_confirmed_by.username|default:"—" }} {{ record.customer_confirmed_at|timesince }} ago: {{ record.customer_confirmation_note }}</div>{% endif %}
+            {% if can_edit %}
+            <form method="post" class="mt-2 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="customer_confirmed">
+                <div class="flex-grow-1"><label class="form-label" for="qConfirmNote">How the customer confirmed (who, when, how)</label>
+                <input type="text" name="note" id="qConfirmNote" class="form-control form-control-sm" maxlength="1000" required></div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Customer confirmed</button>
+            </form>
+            {% endif %}
+            {% elif r.key == 'post_resolution_test' %}
+            {% if test_in_cycle %}<div class="mt-1">{{ record.post_test_passed|yesno:"Passed,Failed" }} — {{ record.post_test_by.username|default:"—" }} {{ record.post_test_at|timesince }} ago: {{ record.post_test_note }}</div>{% endif %}
+            {% if can_edit %}
+            <form method="post" class="mt-2 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="post_test">
+                <div class="flex-grow-1"><label class="form-label" for="qTestNote">Test performed and result</label>
+                <input type="text" name="note" id="qTestNote" class="form-control form-control-sm" maxlength="1000" required></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="passed" id="qTestPassed" checked>
+                <label class="form-check-label" for="qTestPassed">Passed</label></div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Record test</button>
+            </form>
+            {% endif %}
+            {% elif r.key == 'supervisor_approval' %}
+            {% if approval_in_cycle %}<div class="mt-1">Approved by {{ record.supervisor_approved_by.username|default:"—" }} {{ record.supervisor_approved_at|timesince }} ago{% if record.supervisor_approval_note %}: {{ record.supervisor_approval_note }}{% endif %}</div>{% endif %}
+            {% if can_approve and not approval_in_cycle %}
+            <form method="post" class="mt-2 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="supervisor_approval">
+                <div class="flex-grow-1"><label class="form-label" for="qApproveNote">Approval note <span class="text-muted">(optional)</span></label>
+                <input type="text" name="note" id="qApproveNote" class="form-control form-control-sm" maxlength="1000"></div>
+                <button type="submit" class="btn btn-sm btn-outline-success">Approve closing</button>
+            </form>
+            {% elif not approval_in_cycle %}
+            <div class="text-muted mt-1">A supervisor other than the assigned technician approves here.</div>
+            {% endif %}
+            {% elif r.state == 'missing' %}
+            <a class="d-inline-block mt-1" href="{{ r.fix_url }}">Fix this on the ticket</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if overrides %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Overrides in effect</strong></div>
+    <ul class="list-group list-group-flush small">
+        {% for o in overrides %}
+        <li class="list-group-item" data-override="{{ o.pk }}">{{ o.user.username|default:"—" }}, {{ o.created_at|date:"Y-m-d H:i" }}: {{ o.requirements|join:", " }} — {{ o.reason }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if can_override and overridable_missing %}
+<div class="card mb-3 border-warning" id="override">
+    <div class="card-header"><strong>Override missing requirements</strong></div>
+    <div class="card-body small">
+        <p class="text-muted">Allows closing this ticket without the requirements you tick. Your name, the reason and the time are recorded in the audit log and on the ticket. The override stops counting if the ticket is reopened.</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="override">
+            <fieldset class="mb-2"><legend class="form-label fs-6">Requirements to override</legend>
+            {% for r in overridable_missing %}
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="requirements" value="{{ r.key }}" id="qOv{{ forloop.counter }}" checked>
+                <label class="form-check-label" for="qOv{{ forloop.counter }}">{{ r.title }}</label>
+            </div>
+            {% endfor %}
+            </fieldset>
+            <label class="form-label" for="qOvReason">Reason (required)</label>
+            <textarea name="reason" id="qOvReason" class="form-control form-control-sm" rows="2" minlength="10" maxlength="5000" required></textarea>
+            <button type="submit" class="btn btn-sm btn-warning mt-2">Record override</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

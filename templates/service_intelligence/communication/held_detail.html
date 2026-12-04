@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Held reply — {{ held.ticket.ticket_number }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Held reply on <a href="{% url 'psa:ticket_detail' held.ticket.ticket_number %}">{{ held.ticket.ticket_number }}</a></h1>
+<p class="text-muted">{{ held.ticket.organization.name }} · by {{ held.author.get_full_name|default:held.author.username }} · {{ held.created_at|date:"Y-m-d H:i" }} · <strong>{{ held.get_status_display }}</strong>
+{% if held.decided_by %} · decided by {{ held.decided_by.get_full_name|default:held.decided_by.username }}{% endif %}</p>
+{% include "service_intelligence/communication/_nav.html" with active='held' %}
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Reply</h2>
+    <div class="border rounded p-2 mb-2">{{ held.body|linebreaksbr }}</div>
+    {% if held.send_email %}<p class="small text-muted mb-1">Will be e-mailed to {{ held.ticket.requester_email|default:"the requester" }}{% if held.cc_emails %} (Cc {{ held.cc_emails|join:", " }}){% endif %}.</p>{% endif %}
+    <h2 class="h6 mt-3">Why it was held</h2>
+    <ul class="small">{% for f in findings %}<li><span class="badge {{ f.badge|default:'bg-secondary' }} me-1">{{ f.level_label|default:f.level }}</span>{{ f.message }} <span class="text-muted">({{ f.source }})</span></li>{% endfor %}</ul>
+    {% if held.decision_note %}<p class="small"><strong>Note:</strong> {{ held.decision_note }}</p>{% endif %}
+</div></div>
+{% if can_decide %}
+<div class="row g-3">
+<div class="col-md-6"><form method="post" action="{% url 'service_intelligence:communication_held_approve' held.pk %}" class="card"><div class="card-body">
+    {% csrf_token %}
+    <label class="form-label" for="siApproveNote">Note (optional)</label>
+    <input type="text" class="form-control mb-2" id="siApproveNote" name="note" maxlength="1000">
+    <button type="submit" class="btn btn-success">Approve and send</button>
+</div></form></div>
+<div class="col-md-6"><form method="post" action="{% url 'service_intelligence:communication_held_reject' held.pk %}" class="card"><div class="card-body">
+    {% csrf_token %}
+    <label class="form-label" for="siRejectNote">Reason (shown to the author)</label>
+    <input type="text" class="form-control mb-2" id="siRejectNote" name="note" maxlength="1000" required>
+    <button type="submit" class="btn btn-outline-danger">Reject</button>
+</div></form></div>
+</div>
+{% endif %}
+{% if is_author and held.status == 'pending' %}
+<form method="post" action="{% url 'service_intelligence:communication_held_withdraw' held.pk %}" class="mt-3">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-secondary">Withdraw and edit</button>
+    <span class="small text-muted ms-2">Puts the text back in your draft on the ticket.</span>
+</form>
+{% endif %}
+{% endblock %}

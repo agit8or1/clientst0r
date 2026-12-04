@@ -19,17 +19,17 @@
       "total": 14
     },
     {
-      "active": 0,
+      "active": 1,
       "completed": 8,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 8,
         "deferred": 0,
-        "in_progress": 0,
+        "in_progress": 1,
         "operational": 0,
         "partial": 0,
-        "planned": 3
+        "planned": 2
       },
       "key": "ticketing",
       "label": "Ticketing",
@@ -219,23 +219,23 @@
         "testing_pct": 93.9
       },
       {
-        "development_pct": 84.3,
+        "development_pct": 94.9,
         "features": 102,
         "implementation": {
-          "complete": 85,
-          "early": 4,
-          "not_started": 13,
-          "partial": 0,
-          "substantial": 0
+          "complete": 93,
+          "early": 0,
+          "not_started": 3,
+          "partial": 3,
+          "substantial": 3
         },
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
         "readiness_pct": 83.3,
         "ready": 85,
-        "tested": 85,
+        "tested": 97,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 83.3
+        "testing_pct": 95.1
       },
       {
         "development_pct": 87.2,
@@ -380,14 +380,14 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 90.3,
+      "development_pct": 91.5,
       "features": 907,
       "implementation": {
-        "complete": 780,
-        "early": 42,
-        "not_started": 42,
-        "partial": 16,
-        "substantial": 27
+        "complete": 788,
+        "early": 38,
+        "not_started": 32,
+        "partial": 19,
+        "substantial": 30
       },
       "implemented_untested": 4,
       "readiness_pct": 79.8,
@@ -397,9 +397,9 @@
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 822,
+      "tested": 834,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 90.6,
+      "testing_pct": 92.0,
       "total": 1048
     },
     "source": "docs/feature-inventory.json"
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 3,
-      "inactive": 35,
+      "active": 4,
+      "inactive": 34,
       "not_started": 22
     },
     "completed": 51,
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 51,
       "deferred": 1,
-      "in_progress": 26,
+      "in_progress": 27,
       "operational": 0,
       "partial": 9,
-      "planned": 24
+      "planned": 23
     },
     "percent_complete": 45.1,
     "total": 113
@@ -1665,12 +1665,12 @@
       "workstream": "A"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "ticketing"
       ],
-      "category": "planned",
-      "last_activity_version": "3.17.312",
+      "category": "in_progress",
+      "last_activity_version": "3.17.847",
       "number": "115",
       "title": "Clientst0r Service Intelligence",
       "workstream": "A"
@@ -1687,7 +1687,7 @@
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.846",
+  "reference_version": "3.17.847",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

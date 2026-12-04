@@ -1,0 +1,25 @@
+{% comment %}Communication Intelligence section of the Service Intelligence ticket panel (115.15).
+Context: si_communication = service_intelligence.communication_panel.panel_context(request, ticket).{% endcomment %}
+{% if si_communication.visible %}
+<div class="si-communication">
+    {% if si_communication.preferences %}
+        {% include "service_intelligence/communication/_prefs_hint.html" with prefs=si_communication.preferences %}
+    {% else %}
+        <p class="small text-muted mb-1">No communication preference recorded for this customer or contact.
+            <a href="{% url 'service_intelligence:communication_preference_edit' si_communication.ticket.organization_id %}">Add one</a></p>
+    {% endif %}
+    {% if si_communication.rules %}
+    <ul class="list-unstyled small mb-1">
+        {% for r in si_communication.rules %}
+        <li><span class="badge bg-secondary me-1">{{ r.level_label }}</span>{{ r.check }} <span class="text-muted">({{ r.source }})</span></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="small text-muted mb-1">No reply rules apply to your replies on this ticket.</p>
+    {% endif %}
+    {% if si_communication.held_count %}
+    <p class="small mb-1"><a href="{% url 'service_intelligence:communication_held' %}">{{ si_communication.held_count }} repl{{ si_communication.held_count|pluralize:"y,ies" }} waiting for approval</a></p>
+    {% endif %}
+    <p class="small mb-0"><a href="{% url 'service_intelligence:communication_preview' %}?ticket={{ si_communication.ticket.ticket_number|urlencode }}">Why these rules?</a></p>
+</div>
+{% endif %}

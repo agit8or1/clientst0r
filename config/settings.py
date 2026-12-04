@@ -137,6 +137,7 @@ INSTALLED_APPS = [
     'psa.apps.PsaConfig',
     'psa.routing.apps.TicketRoutingConfig',
     'psa.support_workflows.apps.SupportWorkflowsConfig',
+    'service_intelligence.apps.ServiceIntelligenceConfig',  # Phase 115
     'psa_ai.apps.PsaAiConfig',
     'tech_access.apps.TechAccessConfig',
     'rmm_permissions.apps.RmmPermissionsConfig',

@@ -144,6 +144,8 @@ tr.is-collapsed .dr-stats, tr.is-collapsed .dr-util { display: none; }
 .is-p1 .dc-pri { background: var(--cs-color-status-danger-solid); color: var(--cs-color-status-danger-on-solid); }
 .dc-mode, .dc-warn { color: var(--cs-color-text-muted); }
 .dc-warn { color: var(--cs-color-status-danger-text); }
+.dc-steps { background: var(--cs-color-status-neutral-subtle); color: var(--cs-color-status-neutral-text); border: 1px solid var(--cs-color-status-neutral-border); font-size: .65rem; padding: .1em .35em; margin-left: auto; }
+.dc-steps.is-complete { background: var(--cs-color-status-success-subtle); color: var(--cs-color-status-success-text); border-color: var(--cs-color-status-success-border); }
 .dc-due { color: var(--cs-color-text-secondary); }
 .dc-danger { color: var(--cs-color-status-danger-text); }
 .dc-due.is-late { color: var(--cs-color-status-danger-text); font-weight: var(--cs-font-weight-semibold); }

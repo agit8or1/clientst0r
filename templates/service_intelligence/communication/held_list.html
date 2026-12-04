@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Held replies{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1"><i class="fas fa-hourglass-half me-2" aria-hidden="true"></i>Held replies</h1>
+<p class="text-muted">Public replies a rule held for supervisor approval. A held reply is never sent automatically.</p>
+{% include "service_intelligence/communication/_nav.html" with active='held' %}
+<h2 class="h5">Waiting</h2>
+<div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th scope="col">Ticket</th><th scope="col">Customer</th><th scope="col">Author</th><th scope="col">Held</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+    <tbody>
+    {% for h in pending %}
+    <tr>
+        <td>{{ h.ticket.ticket_number }} — {{ h.ticket.subject|truncatechars:60 }}</td>
+        <td>{{ h.ticket.organization.name }}</td>
+        <td>{{ h.author.get_full_name|default:h.author.username }}{% if h.author_id == user.pk %} (you){% endif %}</td>
+        <td>{{ h.created_at|timesince }} ago</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'service_intelligence:communication_held_detail' h.pk %}">Open<span class="visually-hidden"> held reply on {{ h.ticket.ticket_number }}</span></a></td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">Nothing waiting.</td></tr>{% endfor %}
+    </tbody>
+</table></div>
+{% if mine %}
+<h2 class="h5 mt-4">Your decided replies</h2>
+<ul class="list-group small">
+{% for h in mine %}<li class="list-group-item"><a href="{% url 'service_intelligence:communication_held_detail' h.pk %}">{{ h.ticket.ticket_number }}</a> — {{ h.get_status_display }}{% if h.decision_note %}: {{ h.decision_note|truncatechars:120 }}{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

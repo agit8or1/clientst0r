@@ -477,6 +477,18 @@ def ticket_comment_view(request, pk: int):
     # Customer users only ever post public replies (portal rule).
     is_internal = (bool(request.data.get('is_internal', False))
                    and is_msp_staff(request.user))
+    # Phase 115.1 — the same communication-rule gate as the ticket page.
+    si_gate = None
+    if not is_internal:
+        from service_intelligence.communication import gate_public_reply
+        from service_intelligence.communication_views import api_refusal
+        si_gate = gate_public_reply(
+            ticket, request.user, body, channel='api',
+            acknowledged=bool(request.data.get('acknowledge', False)),
+            exception_reason=str(request.data.get('exception_reason') or ''), request=request)
+        if not si_gate.proceed:
+            payload, status = api_refusal(si_gate)
+            return Response(payload, status=status)
     comment = TicketComment.objects.create(
         ticket=ticket,
         author=request.user,
@@ -484,13 +496,18 @@ def ticket_comment_view(request, pk: int):
         is_internal=is_internal,
         source='api',
     )
-    return Response({
+    if si_gate is not None:
+        si_gate.finish(comment)
+    out = {
         'id': comment.id,
         'body': comment.body,
         'is_internal': comment.is_internal,
         'author_id': comment.author_id,
         'created_at': comment.created_at.isoformat() if comment.created_at else None,
-    }, status=201)
+    }
+    if si_gate is not None and si_gate.findings:
+        out['communication_findings'] = si_gate.findings_dicts()
+    return Response(out, status=201)
 
 
 @api_view(['GET', 'POST'])

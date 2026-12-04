@@ -1,0 +1,10 @@
+{# Communication preference hint (115.3). `prefs` = communication.effective_preferences(). #}
+{% if prefs %}
+<p class="si-comm-prefs small text-muted mb-1">
+    <i class="fas fa-comments me-1" aria-hidden="true"></i><strong>Communication preference:</strong>
+    {% if prefs.technical_level %}<span title="From the {{ prefs.technical_level.source }}">{{ prefs.technical_level.label }}</span>{% endif %}
+    {% if prefs.preferred_length %}· <span title="From the {{ prefs.preferred_length.source }}">{{ prefs.preferred_length.label }}</span>{% endif %}
+    {% if prefs.format %}· <span title="From the {{ prefs.format.source }}">{{ prefs.format.label }}</span>{% endif %}
+    {% if prefs.notes %}<br><span title="From the {{ prefs.notes.source }}">{{ prefs.notes.value|truncatechars:240 }}</span>{% endif %}
+</p>
+{% endif %}

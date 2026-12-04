@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Resolution Intelligence — Automatic AI notes{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h4 mb-1"><i class="fas fa-note-sticky me-2" aria-hidden="true"></i>Automatic AI notes</h1>
+    <p class="text-muted mb-3">Resolution Intelligence <span class="badge bg-warning text-dark">Optional AI</span> — when
+        an internal AI note is written without a technician asking for one. Notes stay unverified, are shown only in the
+        ticket's Service Intelligence panel, and become an internal comment only when a technician accepts them.
+        They are never visible to customers and nothing is ever run.</p>
+    {% if not ai_on or not switch_on %}
+    <div class="alert alert-info small" role="status">These modes take effect only while AI is on and the
+        <a href="{% url 'service_intelligence:settings' %}">Automatic internal notes</a> switch is on.</div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <div class="card mb-3">
+            <div class="card-header"><strong>Write a note</strong></div>
+            <div class="card-body">
+                {% for m in modes %}
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="si_res_{{ m.name }}" name="{{ m.name }}"{% if m.value %} checked{% endif %}>
+                    <label class="form-check-label" for="si_res_{{ m.name }}">{{ m.label }}</label>
+                </div>
+                {% endfor %}
+                <div class="row g-3 mt-1">
+                    {% for n in numbers %}
+                    <div class="col-md-4">
+                        <label class="form-label" for="si_res_{{ n.name }}">{{ n.label }}</label>
+                        <input type="number" class="form-control" id="si_res_{{ n.name }}" name="{{ n.name }}"
+                               min="{{ n.min }}" max="{{ n.max }}" value="{{ n.value }}">
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="form-text mb-0">The note is written by the scheduled task "Service Intelligence: Automatic AI
+                    Notes and Retention", with the access of the ticket's assigned technician (no assignee, no note). A new
+                    note is skipped while one waits for review or when nothing on the ticket changed.</p>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-link" href="{% url 'service_intelligence:settings' %}">Back to {{ "Service Intelligence" }}</a>
+    </form>
+</div>
+{% endblock %}

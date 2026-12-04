@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{% if step %}Edit step{% else %}New step{% endif %} — {{ template.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'service_intelligence:workflow_template_list' %}">Checklist templates</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'service_intelligence:workflow_template_detail' template.pk %}">{{ template.name }} v{{ template.version }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{% if step %}Edit step{% else %}New step{% endif %}</li>
+    </ol>
+</nav>
+<h1 class="h4">{% if step %}Edit step{% else %}New step{% endif %}</h1>
+<form method="post" class="card card-body" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+    {% for field in form %}
+    {% if field.widget_type == 'checkbox' %}
+    <div class="form-check mb-2">
+        {{ field }}
+        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    </div>
+    {% else %}
+    <div class="mb-3">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.name == 'branch_on' %}<div class="form-text">IF/THEN: a branch step applies only when the step it depends on ends with that outcome; otherwise it becomes not applicable and does not block closing.</div>{% endif %}
+        {% if field.name == 'procedure_reference' %}<div class="form-text">Shown as text. Nothing is ever run from a checklist.</div>{% endif %}
+        {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    <div><button type="submit" class="btn btn-primary">Save step</button>
+    <a class="btn btn-outline-secondary" href="{% url 'service_intelligence:workflow_template_detail' template.pk %}">Cancel</a></div>
+</form>
+{% endblock %}

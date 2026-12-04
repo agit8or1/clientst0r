@@ -1,0 +1,29 @@
+{% load static service_intelligence %}{% si_resolution_state ticket as res %}{% with kind='internal_note' out=res.note %}
+<div data-si-resolution="internal_note">
+    <p class="small text-muted mb-2"><span class="badge bg-warning text-dark me-1">Optional AI</span>A structured internal
+        note for technicians. Unverified until you accept it; accepted notes are internal and never shown to customers.</p>
+    {% include 'service_intelligence/_resolution_message.html' %}
+    {% if out %}{% with r=out.r %}
+    <div class="border rounded p-2 mb-2" data-si-resolution-output="{{ out.obj.pk }}">
+        <div class="mb-1"><span class="badge bg-secondary me-1" data-si-unverified>AI-generated · unverified</span>
+            <span class="small text-muted">{{ out.obj.created_at|date:"Y-m-d H:i" }} · {{ out.obj.get_trigger_display }} · {{ out.obj.model_label }}</span></div>
+        {% if r.summary %}<p class="mb-2">{{ r.summary }}</p>{% endif %}
+        {% if r.findings %}<h4 class="h6 small fw-semibold mb-1">Findings</h4>
+        <ul class="small mb-2">{% for c in r.findings %}<li>{% include 'service_intelligence/_resolution_basis.html' %}</li>{% endfor %}</ul>{% endif %}
+        {% if r.suspected_cause %}<p class="small mb-2"><strong>Suspected cause:</strong> {% with c=r.suspected_cause %}{% include 'service_intelligence/_resolution_basis.html' %}{% endwith %}</p>{% endif %}
+        {% if r.proposed_resolution %}<p class="small mb-2"><strong>Proposed resolution:</strong> {{ r.proposed_resolution }}</p>{% endif %}
+        {% if r.next_steps %}<h4 class="h6 small fw-semibold mb-1">Next steps</h4>
+        <ul class="small mb-2">{% for x in r.next_steps %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.impact %}<p class="small mb-2"><strong>Impact:</strong> {{ r.impact }}</p>{% endif %}
+        {% if r.risks %}<h4 class="h6 small fw-semibold mb-1">Risks</h4>
+        <ul class="small mb-2">{% for x in r.risks %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.rollback %}<h4 class="h6 small fw-semibold mb-1">Rollback</h4>
+        <ul class="small mb-2">{% for x in r.rollback %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.verification %}<h4 class="h6 small fw-semibold mb-1">Verification</h4>
+        <ul class="small mb-2">{% for x in r.verification %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.warnings %}<ul class="small text-muted mb-0">{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+        {% include 'service_intelligence/_resolution_review.html' %}
+    </div>{% endwith %}{% endif %}
+    {% include 'service_intelligence/_resolution_generate.html' with has_output=out %}
+</div>{% endwith %}
+

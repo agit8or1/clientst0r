@@ -1,0 +1,1 @@
+{# Expects `res` and `kind`. A generate / review result for this section. #}{% if res.message and res.message.kind == kind %}<div class="alert {% if res.message.ok %}alert-success{% else %}alert-warning{% endif %} py-1 px-2 small mb-2" role="status" data-si-resolution-message>{{ res.message.text }}</div>{% endif %}
