@@ -11,6 +11,7 @@
 
 <h4 class="mb-2">{% if item %}Edit Quote {{ item.quote_number }}{% else %}New Quote{% endif %}</h4>
 
+{% include "customer360/_standards_warnings.html" %}
 <form method="post" class="card quote-form">
     {% csrf_token %}
     <div class="card-body py-2">
@@ -118,6 +119,7 @@
                         </tr>
                     </tfoot>
                 </table>
+                {% url 'customer360:standards_check' 0 as std_check_tpl %}{% include "customer360/_standards_check_js.html" with check_url_template=std_check_tpl org_select="select[name=client_org]|select[name=client_org_id]" %}
             </div>
         </div>
     </div>

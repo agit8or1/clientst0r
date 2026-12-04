@@ -35,7 +35,7 @@
                     </div>
 
                     <div class="row">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-4 mb-3">
                             <label for="{{ form.vlan.id_for_label }}" class="form-label">VLAN</label>
                             {{ form.vlan }}
                             {% if form.vlan.errors %}<div class="invalid-feedback d-block">{{ form.vlan.errors }}</div>{% endif %}
@@ -49,6 +49,12 @@
                             <label for="{{ form.location.id_for_label }}" class="form-label">Location</label>
                             {{ form.location }}
                             {% if form.location.errors %}<div class="invalid-feedback d-block">{{ form.location.errors }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.site.id_for_label }}" class="form-label">Site</label>
+                            {{ form.site }}
+                            {% if form.site.errors %}<div class="invalid-feedback d-block">{{ form.site.errors }}</div>{% endif %}
                         </div>
                     </div>
 

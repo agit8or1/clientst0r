@@ -105,6 +105,7 @@ urlpatterns = [
     path('psa/routing/', include('psa.routing.urls')),
     # One-click support workflows for alert tickets. Not AI; works with AI off.
     path('psa/workflows/', include('psa.support_workflows.urls')),
+    path('customers/360/', include('customer360.urls')),  # Phase 116 Customer 360
     path('psa/', include('psa.urls')),
     path('psa/ai/', include('psa_ai.urls')),
     path('service-intelligence/', include('service_intelligence.urls')),  # Phase 115

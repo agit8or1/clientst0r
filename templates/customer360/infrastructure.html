@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Infrastructure - {{ organization.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}"><link rel="stylesheet" href="{% static 'css/customer360_sites.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=infrastructure">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Infrastructure</li>
+    </ol>
+</nav>
+<h1 class="h4 mb-3"><i class="fas fa-network-wired" aria-hidden="true"></i> Infrastructure</h1>
+
+<div class="c360-sheet">
+    <section class="card c360-sheet__wide" aria-labelledby="infra-sites-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-sites-h">By location</h2></div>
+        <div class="card-body">
+            {% if locations %}
+            <ul class="c360-sheet__list">{% for loc in locations %}
+                <li data-location="{{ loc.pk }}"><a href="{% url 'customer360:site_infrastructure' organization.pk loc.pk %}">{{ loc.name }}</a> <span class="c360-sheet__meta">{{ loc.city }} · {{ loc.wan_count }} WAN link{{ loc.wan_count|pluralize }}</span>
+                    · <a class="small" href="{% url 'customer360:site_sheet' organization.pk loc.pk %}" aria-label="Site sheet for {{ loc.name }}">Site sheet</a></li>
+            {% endfor %}</ul>
+            {% else %}<p class="mb-0 c360-sheet__meta">No locations recorded.</p>{% endif %}
+            {% if perms.monitoring and unlinked_subnets %}
+            <p class="mt-2 mb-0"><span class="ui-badge ui-badge--warn">{{ unlinked_subnets }} subnet{{ unlinked_subnets|pluralize }} not linked to a site</span>
+                {% if can_link_subnets %} <a href="{% url 'customer360:subnet_link' organization.pk %}">Link subnets to sites</a> (preview first){% endif %}</p>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if perms.docs %}
+    <section class="card c360-sheet__wide" aria-labelledby="infra-cdiag-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-cdiag-h">Network and architecture diagrams</h2></div>
+        <div class="card-body">
+            {% if diagrams %}
+            <ul class="c360-sheet__list">{% for d in diagrams %}<li data-diagram="{{ d.pk }}"><a href="{% url 'docs:diagram_detail' d.slug %}">{{ d.title }}</a> <span class="c360-sheet__meta">{{ d.get_diagram_type_display }}</span></li>{% endfor %}</ul>
+            {% else %}<p class="mb-0 c360-sheet__meta">No network, rack, architecture or floor plan diagrams.</p>{% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% include "customer360/_infra_records.html" %}
+</div>
+{% endblock %}

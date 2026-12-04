@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} – Domains – {{ org.name }}{% endblock %}
+{% block content %}
+<h1 class="h3"><i class="fas fa-globe" aria-hidden="true"></i> {% if domain %}Edit {{ domain.display_name }}{% else %}Add a domain{% endif %}</h1>
+<p class="text-muted"><a href="{% url 'customer360:domain_list' org.pk %}">Domains of {{ org.name }}</a>. Documented values are what you have verified; discovered values are shown beside them on the domain page and never overwrite these.</p>
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    {% for title, fields in form.grouped %}
+    <fieldset class="card mb-3">
+        <legend class="card-header h6 mb-0">{{ title }}</legend>
+        <div class="card-body row g-3">
+        {% for field in fields %}
+            {% if field.field.widget.input_type == 'checkbox' %}
+            <div class="col-12">
+                <div class="form-check">
+                    {{ field }}
+                    <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+                {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            {% else %}
+            <div class="col-md-6">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            {% endif %}
+        {% endfor %}
+        </div>
+    </fieldset>
+    {% endfor %}
+    <div class="d-flex justify-content-end gap-2">
+        <a class="btn btn-secondary" href="{% if domain %}{% url 'customer360:domain_detail' domain.pk %}{% else %}{% url 'customer360:domain_list' org.pk %}{% endif %}">Cancel</a>
+        <button type="submit" class="btn btn-primary">{{ action }}</button>
+    </div>
+</form>
+{% endblock %}

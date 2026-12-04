@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% comment %}Form page for the Security (116.17) and Backup & DR (116.18) records (customer360.secbak_views).{% endcomment %}
+
+{% block title %}{{ title }} - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ cancel_url }}">{{ section_label }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <h1 class="h3 mb-2">{{ title }}</h1>
+        {% if intro %}<p class="text-body-secondary">{{ intro }}</p>{% endif %}
+
+        {% if show_observed %}
+        <section class="card mb-3" aria-labelledby="c360-observed-h">
+            <div class="card-header"><h2 class="h6 mb-0" id="c360-observed-h">Observed state (integration data, read-only)</h2></div>
+            <div class="card-body">
+                {% for o in observations %}
+                <p class="mb-2"><span class="ui-badge ui-badge--{{ o.tone }}">{{ o.label }}</span> {{ o.summary }}
+                    <span class="d-block small text-body-secondary">{{ o.source }}{% if o.observed_at %} · as of {{ o.observed_at|date:"Y-m-d H:i" }}{% else %} · no collection time{% endif %}</span></p>
+                {% empty %}
+                <p class="mb-0 text-body-secondary">No integration data for this control.</p>
+                {% endfor %}
+                {% if control %}
+                <p class="small mb-0 mt-2">Documented: {{ control.get_configured_state_display }}{% if control.configured_source %} ({{ control.get_configured_source_display }}){% endif %}. Required: {{ control.get_requirement_display }}{% if control.required_level %} — {{ control.required_level }}{% endif %}.</p>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for legend, fields in fieldsets %}
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">{{ legend }}</legend>
+                <div class="card-body">
+                    {% for field in fields %}{% include "customer360/_vendor_field.html" %}{% endfor %}
+                </div>
+            </fieldset>
+            {% endfor %}
+            {% if note %}<p class="small text-body-secondary">{{ note }}</p>{% endif %}
+            <div class="d-flex gap-2 mb-4">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

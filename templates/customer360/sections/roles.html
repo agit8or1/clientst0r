@@ -1,0 +1,31 @@
+{% comment %}
+Customer 360 Contact roles section (116.4). `ws` comes from customer360.overview.roles_context.
+{% endcomment %}
+<section class="card cw-panel" id="c360-by-role">
+    <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-user-tag" aria-hidden="true"></i> Contacts by role</h2></div>
+    <div class="card-body">
+        <dl class="cw-dl">{% for r in ws.by_role %}
+            <dt>{{ r.label }}</dt>
+            <dd data-role="{{ r.key }}">{% for h in r.holders %}<div><a href="{% url 'assets:contact_detail' h.contact.pk %}">{{ h.contact.first_name }} {{ h.contact.last_name }}</a> {% include "customer360/_verification_badge.html" with v=h.v can_verify=ws.can_edit next=ws.return_to %}</div>{% empty %}<span class="text-body-secondary">Nobody</span>{% endfor %}</dd>
+        {% endfor %}</dl>
+    </div>
+</section>
+
+<section class="card cw-panel mt-3" id="c360-contacts">
+    <div class="card-header cw-panel__head">
+        <h2 class="h6 mb-0">Contacts <span class="cw-count">{{ ws.total }}</span></h2>
+        <a class="btn btn-sm btn-outline-secondary" href="?tab=contacts">All contact details</a>
+    </div>
+    {% if ws.shown < ws.total %}<div class="cw-strip">Showing the first {{ ws.shown }} contacts.</div>{% endif %}
+    {% if ws.rows %}
+    <div class="ui-table-wrap"><table class="table table-sm table-hover mb-0 align-middle">
+        <thead><tr><th>Name</th><th>Title</th><th>Roles</th><th>Preferred channel</th>{% if ws.can_edit %}<th><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+        <tbody>{% for row in ws.rows %}
+        <tr><td class="ui-primary-cell"><a href="{% url 'assets:contact_detail' row.contact.pk %}">{{ row.contact.first_name }} {{ row.contact.last_name }}</a></td>
+            <td class="small">{{ row.contact.title }}</td>
+            <td><span class="c360-roles">{% for r in row.roles %}<span class="ui-badge ui-badge--info" data-role="{{ r.key }}">{{ r.label }}</span>{% empty %}<span class="text-body-secondary small">—</span>{% endfor %}</span></td>
+            <td class="small">{{ row.preference.get_preferred_channel_display|default:"—" }}{% if row.preference.note %}<div class="text-body-secondary">{{ row.preference.note }}</div>{% endif %}</td>
+            {% if ws.can_edit %}<td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ row.edit_url }}" aria-label="Edit roles of {{ row.contact.first_name }} {{ row.contact.last_name }}">Edit roles</a></td>{% endif %}</tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<div class="card-body">{% include "core/_empty_state.html" with compact=True title="No contacts for this customer yet." %}</div>{% endif %}
+</section>

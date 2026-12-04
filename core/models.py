@@ -1433,6 +1433,9 @@ class ScheduledTask(models.Model):
         # Phase 115.6 (OPTIONAL AI): queued automatic internal AI notes and
         # retention of unreviewed AI outputs. Idle unless AI and the switch are on.
         ('si_resolution_tick', 'Service Intelligence: Automatic AI Notes and Retention'),
+        # Customer 360 (116.9): public DNS / RDAP / certificate discovery of the
+        # domains a customer's register opts in, plus domain findings e-mails.
+        ('customer360_domain_discovery', 'Customer Domain Discovery and Findings'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2178,6 +2181,15 @@ class ScheduledTask(models.Model):
             'description': 'Write queued automatic internal AI notes (OPTIONAL AI) and delete unreviewed AI '
                            'outputs past the Service Intelligence retention period',
             'interval_minutes': 5,
+            'enabled': True,
+        },
+        {
+            # Each opted-in domain is re-checked once a day (--refresh-hours);
+            # the hourly run spreads them out. Nothing to do without domains.
+            'task_type': 'customer360_domain_discovery',
+            'description': 'Public DNS, RDAP and certificate discovery for registered customer domains '
+                           '(opt-in per domain), and e-mails for new domain / DNS findings',
+            'interval_minutes': 60,
             'enabled': True,
         },
     ]

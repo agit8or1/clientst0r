@@ -33,6 +33,12 @@ Nothing here decides access on its own. The rules, in order:
 
 Each list is a small slice (TAB_LIMIT rows) plus a count, with a link to the
 module's full list page; Overview panels are counts and a few rows each.
+
+Customer 360 sections (customer360.sections, Phase 116.2) are further tabs
+at ``?tab=<section key>``, placed among the built-in tabs by their order.
+They need ``Workspace.in_context`` like the data tabs; each then decides its
+own visibility (MSP staff, the customer in reach, data or a create action);
+only the open section builds its context.
 """
 from __future__ import annotations
 
@@ -67,6 +73,9 @@ TABS = (
     ('members', 'Members', 'fa-users'),
 )
 TAB_KEYS = tuple(k for k, _l, _i in TABS)
+# Display position of each built-in tab; Customer 360 sections
+# (customer360.sections) slot in between by their own `order`.
+TAB_ORDER = {k: i * 10 for i, k in enumerate(TAB_KEYS)}
 
 # Columns of vault.Password that carry no secret. The Passwords tab reads
 # these and nothing else.
@@ -149,6 +158,32 @@ class Workspace:
         self.staff = _is_msp_staff(self.user)
         self._probe = None
         self.visible = {k: self._gate(k) for k in TAB_KEYS}
+        self.sections = self._sections()
+
+    def _sections(self):
+        """Customer 360 sections this user may see here ({key: Section}).
+        Only their (cheap) visibility rules run; a section's context is
+        built only when it is the open tab (section_data)."""
+        # Like the data tabs: only while this customer is the current one
+        # (an inactive customer, or one the user may read but not switch
+        # to, shows its record only).
+        if not self.in_context:
+            return {}
+        try:
+            from customer360.sections import visible_sections
+        except ImportError:
+            return {}
+        return {s.key: s for s in visible_sections(self.request, self.org)}
+
+    def is_tab(self, key):
+        """True when `key` is a tab this user may open here: a visible
+        built-in tab or a visible Customer 360 section."""
+        if key in TAB_KEYS:
+            return bool(self.visible.get(key))
+        return key in self.sections
+
+    def section_data(self, key):
+        return self.sections[key].build_context(self.request, self.org)
 
     # -- gates ---------------------------------------------------------------
 
@@ -244,16 +279,22 @@ class Workspace:
 
     def tabs(self, active):
         base = _url('accounts:organization_detail', self.org.pk)
-        out = []
+        entries = []
         for key, label, icon in TABS:
             if not self.visible.get(key):
                 continue
-            out.append({
-                'key': key, 'label': label, 'icon': icon,
+            entries.append(((TAB_ORDER[key], 0, 0), {
+                'key': key, 'label': label, 'icon': icon, 'group': '',
                 'href': base if key == 'overview' else f'{base}?tab={key}',
                 'active': key == active,
-            })
-        return out
+            }))
+        for section in self.sections.values():
+            entries.append(((section.order, 1, section.seq), {
+                'key': section.key, 'label': section.title, 'icon': section.icon, 'group': section.group,
+                'href': f'{base}?tab={section.key}', 'active': section.key == active,
+            }))
+        entries.sort(key=lambda e: e[0])
+        return [e[1] for e in entries]
 
     # -- querysets: the module list pages' own, for this client ---------------
 

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Applications - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Applications</li>
+    </ol>
+</nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="fas fa-window-restore" aria-hidden="true"></i> {% if show_archived %}Archived applications{% else %}Line-of-business applications{% endif %}</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:cloud_list' organization.pk %}">Cloud services</a>
+        {% if show_archived %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:app_list' organization.pk %}">Current</a>
+        {% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:app_list' organization.pk %}?archived=1">Archived</a>{% endif %}
+        {% if can_edit and not show_archived %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:app_create' organization.pk %}"><i class="fas fa-plus" aria-hidden="true"></i> Add application</a>{% endif %}
+    </div>
+</div>
+{% if applications %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <caption class="visually-hidden">Applications of {{ organization.name }}</caption>
+    <thead><tr><th scope="col">Application</th><th scope="col">Version</th><th scope="col">Criticality</th><th scope="col">Department</th><th scope="col">Hosting</th><th scope="col">Business owner</th></tr></thead>
+    <tbody>
+    {% for a in applications %}
+    <tr>
+        <td><a href="{% url 'customer360:app_detail' organization.pk a.pk %}">{{ a.service.name }}</a></td>
+        <td>{{ a.version|default:"—" }}</td>
+        <td>{{ a.service.get_criticality_display }}</td>
+        <td>{{ a.department|default:"—" }}</td>
+        <td>{{ a.get_hosting_display }}{% if a.cloud_service %} · {{ a.cloud_service.name }}{% endif %}</td>
+        <td>{% if a.business_owner %}{{ a.business_owner.first_name }} {{ a.business_owner.last_name }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted">No applications recorded{% if show_archived %} in the archive{% endif %}.</p>
+{% endif %}
+{% endblock %}

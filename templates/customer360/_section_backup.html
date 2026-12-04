@@ -1,0 +1,106 @@
+{% comment %}
+Customer 360 Backup & DR section (116.18). `ws` comes from customer360.backup_dr_section.section_context.
+Backup health is read from backup_monitoring (optional); plans, DR plans and restore tests work without it.
+{% endcomment %}
+<section class="card cw-panel" id="c360-backup-coverage" aria-labelledby="c360-bkcov-h">
+    <div class="card-header cw-panel__head d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-bkcov-h"><i class="fas fa-life-ring" aria-hidden="true"></i> Systems without confirmed backup coverage
+            <span class="cw-count">{{ ws.coverage_gaps|length }}</span></h2>
+        <span class="small text-body-secondary">{{ ws.covered_count }} of {{ ws.coverage_rows|length }} servers and critical systems confirmed{% if ws.coverage_truncated %} (first 500 checked){% endif %}</span>
+    </div>
+    <div class="cw-strip small">Confirmed means a backup plan lists the system and, where backup monitoring reports it, the latest backup succeeded within the plan's frequency.{% if not ws.monitoring_on %} Backup monitoring is switched off, so only plans are checked.{% endif %}</div>
+    {% if ws.coverage_gaps %}
+    <div class="ui-table-wrap"><table class="table table-sm mb-0 align-top">
+        <thead><tr><th scope="col">System</th><th scope="col">Why it is checked</th><th scope="col">Coverage</th><th scope="col">Backup data</th></tr></thead>
+        <tbody>{% for r in ws.coverage_gaps %}
+        <tr data-coverage="{{ r.state }}" data-asset="{{ r.asset.pk }}"><td class="small"><a href="{% url 'assets:asset_detail' r.asset.pk %}">{{ r.asset.name }}</a></td>
+            <td class="small">{{ r.reasons|join:", " }}</td>
+            <td class="small"><span class="ui-badge ui-badge--{{ r.tone }}">{{ r.label }}</span>{% for p in r.plans %}<span class="d-block text-body-secondary">Plan: {{ p.name }} (every {{ p.hours }} h)</span>{% endfor %}</td>
+            <td class="small">{{ r.data_note|default:"No backup monitoring data" }}</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% elif ws.coverage_rows %}<div class="card-body"><p class="mb-0">Every server and critical system has confirmed backup coverage.</p></div>
+    {% else %}<div class="card-body"><p class="text-body-secondary mb-0">No servers or critical systems are documented for this customer.</p></div>{% endif %}
+</section>
+
+<section class="card cw-panel mt-3" id="c360-backup-plans" aria-labelledby="c360-bkplans-h">
+    <div class="card-header cw-panel__head d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0" id="c360-bkplans-h">Backup plans <span class="cw-count">{{ ws.plans|length }}</span></h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:backup_plan_create' organization.pk %}">Add backup plan</a>{% endif %}
+    </div>
+    {% if ws.plans %}
+    <div class="ui-table-wrap"><table class="table table-sm mb-0 align-top">
+        <thead><tr><th scope="col">Plan</th><th scope="col">Schedule and retention</th><th scope="col">Protection</th><th scope="col">Systems</th><th scope="col">Record</th>{% if ws.can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+        <tbody>{% for x in ws.plans %}{% with p=x.plan %}
+        <tr data-plan="{{ p.pk }}"><td class="small"><strong>{{ p.name }}</strong>{% if not p.is_active %} <span class="ui-badge ui-badge--neutral">Retired</span>{% endif %}<span class="d-block text-body-secondary">{{ p.provider_label|default:"Provider not recorded" }}</span>{% if p.backup_connection %}<span class="d-block text-body-secondary">Monitored by {{ p.backup_connection.name }}</span>{% endif %}</td>
+            <td class="small">{{ p.schedule|default:"Schedule not recorded" }}<span class="d-block text-body-secondary">Expected every {{ p.expected_frequency_hours }} h{% if p.retention %}; keeps {{ p.retention }}{% endif %}</span></td>
+            <td class="small">
+                <span class="d-block">Offsite: {% if p.offsite is None %}unknown{% elif p.offsite %}yes{% if p.offsite_location %} ({{ p.offsite_location }}){% endif %}{% else %}no{% endif %}</span>
+                <span class="d-block">Immutable: {% if p.immutable is None %}unknown{% elif p.immutable %}yes{% else %}no{% endif %}</span>
+                <span class="d-block">Encrypted: {% if p.encrypted is None %}unknown{% elif p.encrypted %}yes{% else %}no{% endif %}</span>
+                <span class="d-block">Replicated: {% if p.replication is None %}unknown{% elif p.replication %}yes{% if p.replication_target %} ({{ p.replication_target }}){% endif %}{% else %}no{% endif %}</span></td>
+            <td class="small">{% for a in p.protected_assets.all %}<a class="d-block" href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% empty %}<span class="text-body-secondary">None listed</span>{% endfor %}</td>
+            <td class="small">{% include "customer360/_verification_badge.html" with v=x.v can_verify=ws.can_edit next=ws.return_to %}</td>
+            {% if ws.can_edit %}<td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:backup_plan_edit' organization.pk p.pk %}" aria-label="Edit backup plan {{ p.name }}">Edit</a></td>{% endif %}</tr>
+        {% endwith %}{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="card-body"><p class="text-body-secondary mb-0">No backup plans recorded.</p></div>{% endif %}
+</section>
+
+<section class="card cw-panel mt-3" id="c360-dr-plans" aria-labelledby="c360-dr-h">
+    <div class="card-header cw-panel__head d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0" id="c360-dr-h">Disaster recovery</h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:dr_plan_create' organization.pk %}">Add DR plan</a>{% endif %}
+    </div>
+    {% for x in ws.dr_plans %}{% with p=x.plan %}
+    <div class="card-body border-bottom" data-dr-plan="{{ p.pk }}">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <h3 class="h6 mb-1">{{ p.name }}{% if not p.is_active %} <span class="ui-badge ui-badge--neutral">Retired</span>{% endif %}</h3>
+            <div class="d-flex flex-wrap gap-2 align-items-center">{% include "customer360/_verification_badge.html" with v=x.v can_verify=ws.can_edit next=ws.return_to %}
+                {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:dr_plan_edit' organization.pk p.pk %}" aria-label="Edit DR plan {{ p.name }}">Edit</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:dr_objective_add' organization.pk p.pk %}" aria-label="Add a critical system to {{ p.name }}">Add system</a>{% endif %}</div>
+        </div>
+        <dl class="cw-dl small mb-2">
+            <dt>DR location</dt><dd>{{ p.dr_location|default:"Not recorded" }}{% if p.dr_site %} — {{ p.dr_site.name }}{% endif %}</dd>
+            <dt>Procedure</dt><dd>{% if p.procedure_document %}<a href="{% url 'docs:document_detail' p.procedure_document.slug %}">{{ p.procedure_document.title }}</a>{% else %}Not linked{% endif %}</dd>
+            <dt>Business continuity plan</dt><dd>{% if p.bcp_document %}<a href="{% url 'docs:document_detail' p.bcp_document.slug %}">{{ p.bcp_document.title }}</a>{% else %}Not linked{% endif %}</dd>
+            <dt>Emergency contacts</dt><dd>{% for c in p.emergency_contacts.all %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if c.phone %} ({{ c.phone }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}None recorded{% endfor %}</dd>
+            {% if p.activation_criteria %}<dt>Activation</dt><dd class="c360-pre">{{ p.activation_criteria }}</dd>{% endif %}
+        </dl>
+        {% with objs=p.objectives.all %}{% if objs %}
+        <div class="ui-table-wrap"><table class="table table-sm mb-0 align-top">
+            <thead><tr><th scope="col">Order</th><th scope="col">System</th><th scope="col">RTO</th><th scope="col">RPO</th><th scope="col">Procedure</th>{% if ws.can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+            <tbody>{% for o in objs %}
+            <tr data-objective="{{ o.pk }}"><td class="small">{{ o.recovery_order }}</td><td class="small"><a href="{% url 'assets:asset_detail' o.asset.pk %}">{{ o.asset.name }}</a></td>
+                <td class="small">{% if o.rto_minutes is not None %}{{ o.rto_minutes }} min{% else %}—{% endif %}</td>
+                <td class="small">{% if o.rpo_minutes is not None %}{{ o.rpo_minutes }} min{% else %}—{% endif %}</td>
+                <td class="small">{% if o.procedure_document %}<a href="{% url 'docs:document_detail' o.procedure_document.slug %}">{{ o.procedure_document.title }}</a>{% else %}—{% endif %}</td>
+                {% if ws.can_edit %}<td class="text-end"><form method="post" action="{% url 'customer360:dr_objective_delete' organization.pk o.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ o.asset.name }} from {{ p.name }}">Remove</button></form></td>{% endif %}</tr>
+            {% endfor %}</tbody>
+        </table></div>
+        {% else %}<p class="small text-body-secondary mb-0">No critical systems with RTO / RPO yet.</p>{% endif %}{% endwith %}
+    </div>
+    {% endwith %}{% empty %}
+    <div class="card-body"><p class="text-body-secondary mb-0">No DR plan recorded.</p></div>
+    {% endfor %}
+</section>
+
+<section class="card cw-panel mt-3" id="c360-restore-tests" aria-labelledby="c360-rt-h">
+    <div class="card-header cw-panel__head d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0" id="c360-rt-h">Restore tests</h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:restore_test_add' organization.pk %}">Record restore test</a>{% endif %}
+    </div>
+    {% if ws.restore_tests %}
+    <div class="ui-table-wrap"><table class="table table-sm mb-0 align-top">
+        <thead><tr><th scope="col">Date</th><th scope="col">System</th><th scope="col">Result</th><th scope="col">Duration</th><th scope="col">Tested by</th><th scope="col">Notes and evidence</th></tr></thead>
+        <tbody>{% for t in ws.restore_tests %}{% with d=t.c360_detail %}
+        <tr data-restore-test="{{ t.pk }}"><td class="small text-nowrap">{{ t.tested_on|date:"Y-m-d" }}</td>
+            <td class="small">{% if d and d.asset %}<a href="{% url 'assets:asset_detail' d.asset.pk %}">{{ d.asset.name }}</a>{% else %}{{ t.label }}{% endif %}{% if d and d.backup_plan %}<span class="d-block text-body-secondary">{{ d.backup_plan.name }}</span>{% endif %}</td>
+            <td class="small"><span class="ui-badge ui-badge--{% if t.result == 'passed' %}active{% elif t.result == 'failed' %}danger{% else %}warn{% endif %}">{{ t.get_result_display }}</span></td>
+            <td class="small">{% if d and d.duration_minutes is not None %}{{ d.duration_minutes }} min{% else %}—{% endif %}</td>
+            <td class="small">{{ t.verified_by_name|default:t.verified_by|default:"—" }}</td>
+            <td class="small"><span class="c360-pre">{{ t.notes|truncatechars:160 }}</span>{% if d and d.evidence_document %}<a class="d-block" href="{% url 'docs:document_detail' d.evidence_document.slug %}">Evidence: {{ d.evidence_document.title }}</a>{% endif %}</td></tr>
+        {% endwith %}{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="card-body"><p class="text-body-secondary mb-0">No restore tests recorded.</p></div>{% endif %}
+</section>

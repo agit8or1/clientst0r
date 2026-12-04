@@ -32,6 +32,11 @@
                 {% endif %}
 
                 <dl class="row mb-0">
+                    {% if vendor.category %}
+                    <dt class="col-sm-4">Category:</dt>
+                    <dd class="col-sm-8">{{ vendor.get_category_display }}</dd>
+                    {% endif %}
+
                     {% if vendor.website %}
                     <dt class="col-sm-4">Website:</dt>
                     <dd class="col-sm-8"><a href="{{ vendor.website }}" target="_blank" rel="noopener">{{ vendor.website }}</a></dd>
@@ -49,6 +54,9 @@
 
                     <dt class="col-sm-4">Models:</dt>
                     <dd class="col-sm-8"><strong>{{ equipment_models.count }}</strong> equipment models</dd>
+
+                    <dt class="col-sm-4">Customers:</dt>
+                    <dd class="col-sm-8"><a href="{% url 'customer360:vendor_catalog' %}?vendor={{ vendor.pk }}">Customer accounts with this vendor</a></dd>
                 </dl>
             </div>
         </div>

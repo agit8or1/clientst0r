@@ -84,6 +84,22 @@ def _within_window(expires_at, warning_days, now):
     return expires_at <= now + timedelta(days=warning_days)
 
 
+def _customer360_due(kind, global_days, now):
+    """Customer 360 domains (116.8/116.9) whose domain or certificate expiry is
+    not already covered by a linked Expiration row or website monitor. The app
+    is optional at this layer: if it is missing or broken, the existing
+    monitors and Expiration rows are still notified."""
+    from django.apps import apps
+    if not apps.is_installed('customer360'):
+        return []
+    try:
+        from customer360.domain_findings import expiry_due
+        return expiry_due(kind, global_days, now, Due)
+    except Exception:
+        logger.exception('Customer 360 domain expiry collection failed')
+        return []
+
+
 def collect_ssl_due(settings):
     """SSL certificates past, or inside, their monitor's warning window."""
     from monitoring.models import WebsiteMonitor
@@ -115,6 +131,7 @@ def collect_ssl_due(settings):
             path=f'/monitoring/websites/{m.pk}/',
             extra=m.ssl_issuer or '',
         ))
+    due.extend(_customer360_due('ssl', global_days, now))
     return due
 
 
@@ -166,6 +183,7 @@ def collect_domain_due(settings):
             extra=m.domain_registrar or '',
         ))
 
+    due.extend(_customer360_due('domain', global_days, now))
     return due
 
 
@@ -276,5 +294,95 @@ def check_domain_expiry(settings, log=None):
         return {'due': 0, 'notified': 0, 'skipped': 0}
     return notify(
         'domain', collect_domain_due(settings), settings, log=log,
+        review_path='/monitoring/expirations/',
+    )
+
+
+def collect_vendor_contract_due(settings):
+    """Customer 360 vendor contract renewals (116.5).
+
+    Each customer vendor account with a contract end date keeps exactly one
+    `Expiration` row of type 'contract' (customer360.vendor_accounts.
+    sync_renewal); only those rows are read here, each under its own warning
+    window (the account's "renewal warning" days). Contract rows entered by
+    hand on the Expirations page are left as they were (never e-mailed).
+    """
+    from django.core.exceptions import FieldError
+    from monitoring.models import Expiration
+
+    now = timezone.now()
+    try:
+        rows = list(Expiration.objects.filter(
+            expiration_type='contract', expires_at__isnull=False, vendor_account__isnull=False,
+        ).select_related('organization', 'vendor_account'))
+    except FieldError:  # customer360 not installed
+        return []
+
+    due = []
+    for e in rows:
+        if not _within_window(e.expires_at, int(e.warning_days or 0), now):
+            continue
+        account = e.vendor_account
+        due.append(Due(
+            obj=e,
+            key_field='notification_key',
+            org_id=e.organization_id,
+            label=e.name,
+            expires_at=e.expires_at,
+            path=f'/customers/360/{e.organization_id}/vendors/{account.pk}/',
+            extra='auto-renew is on' if e.auto_renew else '',
+        ))
+    return due
+
+
+def collect_cloud_service_due(settings):
+    """Customer 360 cloud service renewals (116.15).
+
+    Each cloud service with a renewal date keeps exactly one `Expiration` row
+    of type 'license' (customer360.cloud.sync_renewal); only those rows are
+    read here, each under the service's own warning window. Licence rows
+    entered by hand on the Expirations page are left as they were.
+    """
+    from django.core.exceptions import FieldError
+    from monitoring.models import Expiration
+
+    now = timezone.now()
+    try:
+        rows = list(Expiration.objects.filter(
+            expiration_type='license', expires_at__isnull=False, cloud_service__isnull=False,
+        ).select_related('organization', 'cloud_service'))
+    except FieldError:  # customer360 not installed
+        return []
+
+    due = []
+    for e in rows:
+        if not _within_window(e.expires_at, int(e.warning_days or 0), now):
+            continue
+        service = e.cloud_service
+        due.append(Due(
+            obj=e,
+            key_field='notification_key',
+            org_id=e.organization_id,
+            label=e.name,
+            expires_at=e.expires_at,
+            path=f'/customers/360/{e.organization_id}/cloud/{service.pk}/',
+            extra='auto-renew is on' if e.auto_renew else '',
+        ))
+    return due
+
+
+def check_cloud_service_renewals(settings, log=None):
+    """E-mail cloud service renewals (runs with the Domain Expiry Check task)."""
+    return notify(
+        'cloud service renewal', collect_cloud_service_due(settings), settings, log=log,
+        review_path='/monitoring/expirations/',
+    )
+
+
+def check_vendor_contract_expiry(settings, log=None):
+    """E-mail vendor contract renewals. Runs with the Domain Expiry Check task
+    (both are renewals of something the customer registers or signs)."""
+    return notify(
+        'vendor contract', collect_vendor_contract_due(settings), settings, log=log,
         review_path='/monitoring/expirations/',
     )

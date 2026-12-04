@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Site sheet: {{ location.name }} - {{ organization.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}"><link rel="stylesheet" href="{% static 'css/customer360_sites.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=locations">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ location.name }}</li>
+    </ol>
+</nav>
+
+<header class="mb-3">
+    <h1 class="h4 mb-1"><i class="fas fa-building" aria-hidden="true"></i> {{ location.name }}</h1>
+    <p class="mb-2 c360-sheet__meta">
+        {{ location.get_location_type_display }}{% if location.status != 'active' %} · {{ location.get_status_display }}{% endif %}{% if shared %} · Shared site{% endif %}
+    </p>
+    <div class="c360-sheet__actions">
+        <a class="btn btn-primary" href="{{ location.google_maps_navigate_url }}" rel="noopener noreferrer" target="_blank"><i class="fas fa-route" aria-hidden="true"></i> Directions</a>
+        {% if location.phone %}<a class="btn btn-outline-secondary" href="tel:{{ location.phone }}"><i class="fas fa-phone" aria-hidden="true"></i> Call site</a>{% endif %}
+        <a class="btn btn-outline-secondary" href="{% url 'customer360:site_infrastructure' organization.pk location.pk %}"><i class="fas fa-network-wired" aria-hidden="true"></i> Infrastructure</a>
+        {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'customer360:facility_edit' organization.pk location.pk %}"><i class="fas fa-pen" aria-hidden="true"></i> {% if facility %}Edit facility{% else %}Add facility details{% endif %}</a>{% endif %}
+    </div>
+</header>
+
+<div class="c360-sheet">
+    <section class="card" aria-labelledby="sheet-address-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-address-h">Address and hours</h2></div>
+        <div class="card-body">
+            <dl>
+                <dt>Street address</dt><dd>{{ location.full_address }}</dd>
+                {% if facility.shipping_address %}<dt>Shipping address</dt><dd>{{ facility.shipping_address }}</dd>{% endif %}
+                {% if facility.office_hours %}<dt>Office hours</dt><dd>{{ facility.office_hours }}</dd>{% endif %}
+                {% if location.phone %}<dt>Phone</dt><dd><a href="tel:{{ location.phone }}">{{ location.phone }}</a></dd>{% endif %}
+            </dl>
+            {% if facility_v %}<div class="mt-2">{% include "customer360/_verification_badge.html" with v=facility_v can_verify=can_edit next=return_to %}</div>{% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="sheet-access-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-access-h">Getting in</h2></div>
+        <div class="card-body">
+            {% if facility.building_access or facility.parking or access_codes or hidden_access_codes %}
+            <dl>
+                {% if facility.building_access %}<dt>Building access</dt><dd>{{ facility.building_access }}</dd>{% endif %}
+                {% if facility.parking %}<dt>Parking</dt><dd>{{ facility.parking }}</dd>{% endif %}
+                {% if access_codes or hidden_access_codes %}
+                <dt>Access codes</dt>
+                <dd data-access-codes>
+                    {% for p in access_codes %}<div><i class="fas fa-key" aria-hidden="true"></i> <a href="{% url 'vault:password_detail' p.pk %}">{{ p.title }}</a> <span class="c360-sheet__meta">(open in the vault to reveal)</span></div>{% endfor %}
+                    {% if hidden_access_codes %}<div class="c360-sheet__meta">{{ hidden_access_codes }} more in vault entr{{ hidden_access_codes|pluralize:"y,ies" }} you may not see.</div>{% endif %}
+                </dd>
+                {% endif %}
+            </dl>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No access or parking instructions recorded.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="sheet-contacts-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-contacts-h">Onsite contacts</h2></div>
+        <div class="card-body">
+            {% if onsite_contacts %}
+            <ul class="c360-sheet__list">
+                {% for c in onsite_contacts %}
+                <li><a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if c.title %} <span class="c360-sheet__meta">{{ c.title }}</span>{% endif %}
+                    <div class="c360-sheet__actions mt-1">
+                        {% if c.phone %}<a class="btn btn-sm btn-outline-secondary" href="tel:{{ c.phone }}" aria-label="Call {{ c.first_name }} {{ c.last_name }}"><i class="fas fa-phone" aria-hidden="true"></i> {{ c.phone }}</a>{% endif %}
+                        {% if c.email %}<a class="btn btn-sm btn-outline-secondary" href="mailto:{{ c.email }}" aria-label="E-mail {{ c.first_name }} {{ c.last_name }}"><i class="fas fa-envelope" aria-hidden="true"></i> E-mail</a>{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No onsite contacts recorded.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="sheet-rooms-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-rooms-h">Equipment rooms</h2></div>
+        <div class="card-body">
+            {% if facility.server_room or facility.network_closets or facility.demarc or facility.wireless_notes %}
+            <dl>
+                {% if facility.server_room %}<dt>Server room</dt><dd>{{ facility.server_room }}</dd>{% endif %}
+                {% if facility.network_closets %}<dt>Network closets</dt><dd>{{ facility.network_closets }}</dd>{% endif %}
+                {% if facility.demarc %}<dt>Internet demarcation point</dt><dd>{{ facility.demarc }}</dd>{% endif %}
+                {% if facility.wireless_notes %}<dt>Wireless coverage</dt><dd>{{ facility.wireless_notes }}</dd>{% endif %}
+            </dl>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No server room, closet or demarc locations recorded.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if facility.emergency_procedures %}
+    <section class="card c360-sheet__wide" aria-labelledby="sheet-emergency-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-emergency-h"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Emergency procedures</h2></div>
+        <div class="card-body"><p class="mb-0 c360-pre">{{ facility.emergency_procedures }}</p></div>
+    </section>
+    {% endif %}
+
+    <section class="card" aria-labelledby="sheet-wan-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-wan-h">Internet and WAN</h2></div>
+        <div class="card-body">
+            {% if wans %}
+            <ul class="c360-sheet__list">
+                {% for w in wans %}
+                <li data-wan="{{ w.pk }}"><a href="{% url 'locations:wan_detail' location.pk w.pk %}">{{ w.name }}</a>{% if w.is_primary %} <span class="ui-badge ui-badge--neutral">Primary</span>{% endif %}
+                    {% if w.status == 'down' %}<span class="ui-badge ui-badge--danger">Down</span>{% endif %}
+                    <div class="c360-sheet__meta">{{ w.get_wan_type_display }} · {{ w.bandwidth_display }}{% if w.circuit_id %} · circuit {{ w.circuit_id }}{% endif %}</div>
+                    <div class="c360-sheet__meta">
+                        {% if w.vendor_account %}ISP account: <a href="{% url 'customer360:vendor_account_detail' organization.pk w.vendor_account.pk %}">{{ w.vendor_account }}</a>{% if w.vendor_account.support_phone %} · <a href="tel:{{ w.vendor_account.support_phone }}">{{ w.vendor_account.support_phone }}</a>{% endif %}
+                        {% else %}ISP: {{ w.isp_name }}{% if w.isp_support_phone %} · <a href="tel:{{ w.isp_support_phone }}">{{ w.isp_support_phone }}</a>{% endif %}{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No WAN links recorded for this customer here.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if perms.monitoring %}
+    <section class="card" aria-labelledby="sheet-racks-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-racks-h">Racks and closets</h2></div>
+        <div class="card-body">
+            {% if racks %}
+            <ul class="c360-sheet__list">
+                {% for r in racks %}
+                <li data-rack="{{ r.pk }}"><a href="{% url 'monitoring:rack_detail' r.pk %}">{{ r.name }}</a>
+                    <div class="c360-sheet__meta">{{ r.get_rack_type_display }} · {{ r.units }}U · {{ r.device_count }} device{{ r.device_count|pluralize }}{% if r.room %} · room {{ r.room }}{% endif %}{% if r.floor %} · floor {{ r.floor }}{% endif %}</div></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No racks linked to this site.</p>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="card c360-sheet__wide" aria-labelledby="sheet-assets-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-assets-h">Equipment at this site ({{ assets|length }}{% if assets_truncated %}+{% endif %})</h2></div>
+        <div class="card-body">
+            {% if assets %}
+            <ul class="c360-sheet__list">
+                {% for a in assets %}
+                <li data-asset="{{ a.pk }}"><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a> <span class="c360-sheet__meta">{{ a.get_asset_type_display }}</span>
+                    <div class="c360-sheet__meta">{% if a.ip_address %}{{ a.ip_address }} · {% endif %}{% if a.manufacturer or a.model %}{{ a.manufacturer }} {{ a.model }} · {% endif %}{{ a.site_reason }}</div></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No equipment is placed at this site. Assets appear here when their hardware record names this site, they are mounted in one of its racks, or they are related to it.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="sheet-floor-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-floor-h">Floor plans</h2></div>
+        <div class="card-body">
+            {% if floor_plans %}
+            <ul class="c360-sheet__list">
+                {% for fp in floor_plans %}
+                <li>{{ fp.floor_name }} <span class="c360-sheet__meta">{{ fp.dimensions_str }}</span>
+                    {% for d in diagrams %}{% if d.pk == fp.diagram_id %}<div><a href="{% url 'docs:diagram_detail' d.slug %}">Open diagram: {{ d.title }}</a></div>{% endif %}{% endfor %}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No floor plans for this site.</p>
+            {% endif %}
+            <p class="small mb-0 mt-2"><a href="{% url 'locations:location_detail' location.pk %}">Location page</a> (map, imagery, floor plan generation)</p>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="sheet-photos-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-photos-h">Photos</h2></div>
+        <div class="card-body">
+            {% if photos %}
+            <div class="c360-photos">
+                {% for p in photos %}
+                <figure><a href="{{ p.url }}" target="_blank" rel="noopener"><img src="{{ p.url }}" alt="{{ p.label }}" loading="lazy"></a><figcaption>{{ p.label }}</figcaption></figure>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="mb-0 c360-sheet__meta">No photos yet. Building imagery comes from the location page; equipment photos from the rack and asset records.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if facility.notes %}
+    <section class="card c360-sheet__wide" aria-labelledby="sheet-notes-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-notes-h">Notes</h2></div>
+        <div class="card-body"><p class="mb-0 c360-pre">{{ facility.notes }}</p></div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

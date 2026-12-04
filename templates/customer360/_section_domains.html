@@ -1,0 +1,27 @@
+{% comment %}116.8 Customer 360 section: domains. Context: c360_domains from
+customer360.domains_section.section_context(request, organization). Database only, no lookups.{% endcomment %}
+{% if c360_domains.visible %}
+<section class="c360-section" data-c360-section="domains" aria-labelledby="c360-domains-h">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0" id="c360-domains-h"><i class="fas fa-globe" aria-hidden="true"></i> Domains &amp; DNS</h2>
+        <a class="small" href="{{ c360_domains.list_url }}">All domains ({{ c360_domains.count }})</a>
+    </div>
+    {% if c360_domains.count %}
+    <p class="small mb-2">
+        {% if c360_domains.expiring %}<span class="badge bg-warning text-dark">{{ c360_domains.expiring }} expiring or expired</span>{% endif %}
+        {% if c360_domains.findings_critical %}<span class="badge bg-danger">{{ c360_domains.findings_critical }} critical</span>{% endif %}
+        {% if c360_domains.findings_warning %}<span class="badge bg-warning text-dark">{{ c360_domains.findings_warning }} warnings</span>{% endif %}
+        {% if not c360_domains.expiring and not c360_domains.findings_critical and not c360_domains.findings_warning %}<span class="text-muted">No expiring items or open findings.</span>{% endif %}
+    </p>
+    <ul class="list-unstyled small mb-0">
+        {% for r in c360_domains.rows %}
+        <li><a href="{{ r.url }}">{{ r.domain.display_name }}</a>
+            <span class="badge {{ r.domain_badge.css }}" title="Domain expiry">Domain: {{ r.domain_badge.label }}</span>
+            <span class="badge {{ r.cert_badge.css }}" title="Certificate expiry">TLS: {{ r.cert_badge.label }}</span></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="small text-muted mb-0">No domains recorded.{% if c360_domains.can_edit %} <a href="{{ c360_domains.create_url }}">Add a domain</a>.{% endif %}</p>
+    {% endif %}
+</section>
+{% endif %}

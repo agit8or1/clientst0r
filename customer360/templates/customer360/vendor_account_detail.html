@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}{{ account.vendor.name }} - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:vendor_account_list' organization.pk %}">Vendors</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ account }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">{{ account.vendor.name }}</h1>
+        <div class="text-muted">
+            {{ account.vendor.get_category_display|default:"Uncategorised" }}
+            {% if account.archived %}<span class="badge bg-secondary">Archived</span>{% elif not account.is_active %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+        </div>
+    </div>
+    {% if can_edit %}
+    <div class="d-flex gap-2">
+        {% if not account.archived %}
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:vendor_account_edit' organization.pk account.pk %}">Edit</a>
+        <form method="post" action="{% url 'customer360:vendor_account_archive' organization.pk account.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Archive this vendor account? It can be restored later.">Archive</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'customer360:vendor_account_archive' organization.pk account.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="restore" value="1">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Restore</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="va-account">
+            <h2 class="card-header h6 mb-0" id="va-account">Account</h2>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Account number</dt><dd class="col-sm-7">{{ account.account_number|default:"—" }}</dd>
+                    <dt class="col-sm-5">Services provided</dt><dd class="col-sm-7">{{ account.services_provided|linebreaksbr|default:"—" }}</dd>
+                    <dt class="col-sm-5">Billing</dt><dd class="col-sm-7">{{ account.get_billing_responsibility_display }}{% if account.billing_party %} — {{ account.billing_party }}{% endif %}</dd>
+                    <dt class="col-sm-5">Credential</dt>
+                    <dd class="col-sm-7">
+                        {% if not credential %}—
+                        {% elif credential.restricted %}<span class="text-muted">Linked vault entry (you do not have access to it)</span>
+                        {% else %}<a href="{% url 'vault:password_detail' credential.pk %}"><i class="fas fa-key" aria-hidden="true"></i> {{ credential.title }}</a>
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="va-support">
+            <h2 class="card-header h6 mb-0" id="va-support">Support</h2>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{% if account.support_phone %}<a href="tel:{{ account.support_phone }}">{{ account.support_phone }}</a>{% else %}{{ account.vendor.support_phone|default:"—" }}{% endif %}</dd>
+                    <dt class="col-sm-5">E-mail</dt><dd class="col-sm-7">{% if account.support_email %}<a href="mailto:{{ account.support_email }}">{{ account.support_email }}</a>{% else %}—{% endif %}</dd>
+                    <dt class="col-sm-5">Portal</dt><dd class="col-sm-7">{% if account.portal_url %}<a href="{{ account.portal_url }}" target="_blank" rel="noopener noreferrer">{{ account.portal_url|truncatechars:60 }}</a>{% else %}—{% endif %}</dd>
+                    <dt class="col-sm-5">SLA</dt><dd class="col-sm-7">{{ account.sla|linebreaksbr|default:"—" }}</dd>
+                    <dt class="col-sm-5">Escalation</dt><dd class="col-sm-7">{{ account.escalation_procedure|linebreaksbr|default:"—" }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="va-contacts">
+            <h2 class="card-header h6 mb-0" id="va-contacts">Contacts</h2>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Primary (customer)</dt><dd class="col-sm-7">{% if account.primary_contact %}<a href="{% url 'assets:contact_detail' account.primary_contact.pk %}">{{ account.primary_contact }}</a>{% else %}—{% endif %}</dd>
+                    <dt class="col-sm-5">Technical (customer)</dt><dd class="col-sm-7">{% if account.technical_contact %}<a href="{% url 'assets:contact_detail' account.technical_contact.pk %}">{{ account.technical_contact }}</a>{% else %}—{% endif %}</dd>
+                    <dt class="col-sm-5">Authorized for support</dt>
+                    <dd class="col-sm-7">{% for c in authorized_contacts %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                    <dt class="col-sm-5">Vendor's primary contact</dt><dd class="col-sm-7">{{ account.vendor_primary_contact|default:"—" }}</dd>
+                    <dt class="col-sm-5">Vendor's technical contact</dt><dd class="col-sm-7">{{ account.vendor_technical_contact|default:"—" }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="va-contract">
+            <h2 class="card-header h6 mb-0" id="va-contract">Contract</h2>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Start</dt><dd class="col-sm-7">{{ account.contract_start|date:"Y-m-d"|default:"—" }}</dd>
+                    <dt class="col-sm-5">Expiry</dt>
+                    <dd class="col-sm-7">{% if account.contract_end %}{{ account.contract_end|date:"Y-m-d" }}{% if account.contract_end < today %} <span class="badge bg-danger">Expired</span>{% endif %}{% else %}—{% endif %}</dd>
+                    <dt class="col-sm-5">Auto-renew</dt><dd class="col-sm-7">{{ account.auto_renew|yesno:"Yes,No" }}</dd>
+                    <dt class="col-sm-5">Renewal warning</dt><dd class="col-sm-7">{{ account.renewal_notice_days }} days before expiry{% if account.expiration_id %} · <a href="{% url 'monitoring:expiration_list' %}">tracked in Expirations</a>{% endif %}</dd>
+                    <dt class="col-sm-5">Renewal terms</dt><dd class="col-sm-7">{{ account.renewal_terms|linebreaksbr|default:"—" }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-12">
+        <section class="card" aria-labelledby="va-linked">
+            <h2 class="card-header h6 mb-0" id="va-linked">Linked records</h2>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Locations</dt>
+                    <dd class="col-sm-9">{% for l in linked_locations %}<a href="{% url 'locations:location_detail' l.pk %}">{{ l.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                    <dt class="col-sm-3">Assets</dt>
+                    <dd class="col-sm-9">{% for x in linked_assets %}<a href="{% url 'assets:asset_detail' x.pk %}">{{ x.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                    <dt class="col-sm-3">Services</dt>
+                    <dd class="col-sm-9">{% for s in linked_services %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                    <dt class="col-sm-3">WAN circuits</dt>
+                    <dd class="col-sm-9">{% for w in wan_links %}<a href="{% url 'locations:wan_detail' w.location_id w.pk %}">{{ w.name }}</a> ({{ w.location.name }}){% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    {% if account.notes %}
+    <div class="col-12">
+        <section class="card" aria-labelledby="va-notes">
+            <h2 class="card-header h6 mb-0" id="va-notes">Notes</h2>
+            <div class="card-body">{{ account.notes|linebreaks }}</div>
+        </section>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

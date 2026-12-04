@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Customer profile – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li><li class="breadcrumb-item"><a href="{{ cancel_url }}">Profile</a></li><li class="breadcrumb-item active" aria-current="page">Edit</li>{% endblock %}
+{% block content %}
+{% page_header title="Customer profile" icon="fas fa-id-card" %}
+{% ph_subtitle %}{{ organization.name }}{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="post" class="card" style="max-width: 48rem;">
+    {% csrf_token %}
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        {% for field in form %}
+        <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <p class="form-text mb-0">Workstation, server and location counts are counted from this customer's assets and locations; business-critical services come from its services.</p>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% comment %}
+116.7 standards conflict warnings for a quote, requisition, purchase order or
+job kit. Context from customer360.standards.document_context: standards_check
+(DocumentCheck or None), standards_can_override, standards_override_url,
+standards_page_url, standards_next. Warnings never hide; an accepted conflict
+shows who accepted it and why.
+{% endcomment %}
+{% if standards_check and standards_check.has_findings %}
+<section class="card mb-3 border-warning" aria-labelledby="standards-warnings-title" data-standards-warnings>
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h2 class="h6 mb-0" id="standards-warnings-title"><i class="fas fa-ruler-combined" aria-hidden="true"></i> Technology standards</h2>
+    <span class="small">{{ standards_check.open_count }} open{% if standards_check.blocking %} · <strong>{{ standards_check.blocking|length }} need approval</strong>{% endif %} · <a href="{{ standards_page_url }}">{{ standards_check.organization.name }} standards</a></span>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for row in standards_check.rows %}
+    {% with row_index=forloop.counter %}
+    {% for f in row.findings %}
+    <li class="list-group-item small">
+      <span class="badge text-bg-{{ f.severity }}">{{ f.label }}</span>
+      <strong>{{ row.label|truncatechars:90 }}</strong>
+      {% if f.category_name %}<span class="text-muted">· {{ f.category_name }} ({% if f.source == 'customer' %}customer standard{% else %}install default{% endif %})</span>{% endif %}
+      <div>{{ f.message }}</div>
+      {% if f.override %}
+        <div class="text-success"><i class="fas fa-check" aria-hidden="true"></i> Accepted by {{ f.override.approved_by_name|default:"a removed user" }} on {{ f.override.created_at|date:"Y-m-d H:i" }}: {{ f.override.justification }}{% if f.override.customer_approval_reference %} (customer approval: {{ f.override.customer_approval_reference }}){% endif %}</div>
+      {% elif f.kind != 'unknown' %}
+        {% if f.requires_approval %}<div class="text-danger">Needs {% if f.needs_customer_approval %}customer{% else %}manager{% endif %} approval before this {{ standards_check.subject_label }} goes further.</div>{% endif %}
+        {% if standards_can_override %}
+        <details class="mt-1">
+          <summary>Accept with a justification</summary>
+          <form method="post" action="{{ standards_override_url }}" class="mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="subject_type" value="{{ standards_check.subject_type }}">
+            <input type="hidden" name="subject_id" value="{{ standards_check.subject_id }}">
+            <input type="hidden" name="product_key" value="{{ f.product_key }}">
+            <input type="hidden" name="finding_kind" value="{{ f.kind }}">
+            <input type="hidden" name="category_id" value="{{ f.category_id|default_if_none:'' }}">
+            <input type="hidden" name="next" value="{{ standards_next }}">
+            <label class="form-label small" for="std-just-{{ row_index }}-{{ forloop.counter }}">Justification</label>
+            <textarea class="form-control form-control-sm" id="std-just-{{ row_index }}-{{ forloop.counter }}" name="justification" rows="2" minlength="10" required></textarea>
+            {% if f.needs_customer_approval %}
+            <label class="form-label small mt-1" for="std-cust-{{ row_index }}-{{ forloop.counter }}">Customer approval (who and how)</label>
+            <input type="text" class="form-control form-control-sm" id="std-cust-{{ row_index }}-{{ forloop.counter }}" name="customer_approval_reference" maxlength="255" required>
+            {% endif %}
+            <button type="submit" class="btn btn-sm btn-outline-primary mt-2">Record approval</button>
+          </form>
+        </details>
+        {% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+    {% endwith %}
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

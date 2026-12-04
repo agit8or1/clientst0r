@@ -80,6 +80,16 @@ class ParamValidationTests(TestCase):
         with self.assertRaises(ValidationError):
             validate_params(R.KIND_ASSET_FIELDS, {'asset_type': 'spaceship', 'fields': ['model']})
 
+    def test_contact_role_params(self):
+        with self.assertRaises(ValidationError):
+            validate_params(R.KIND_CONTACT_ROLE, {})
+        with self.assertRaises(ValidationError):
+            validate_params(R.KIND_CONTACT_ROLE, {'role': 'astronaut'})
+        self.assertEqual(validate_params(R.KIND_CONTACT_ROLE, {'role': 'billing'}),
+                         {'role': 'billing', 'min_count': 1})
+        self.assertEqual(validate_params(R.KIND_CONTACT_ROLE, {'title_contains': 'IT'}),
+                         {'title_contains': 'IT', 'min_count': 1})
+
     def test_relationship_target_kinds(self):
         self.assertEqual(validate_params(R.KIND_RELATIONSHIP_PRESENT, {})['target_kinds'],
                          ['document', 'contact'])
@@ -204,6 +214,42 @@ class RequirementKindTests(TestCase):
         res = only_result(self.org, std)
         self.assertEqual(res.status, scoring.MET)
         self.assertEqual(res.records[0].label, 'C D')
+
+    def test_contact_role_reads_roles_first(self):
+        """116.4: a contact with the Customer 360 role counts whatever its
+        title says; the title stays the fallback for contacts without roles."""
+        from customer360.models import ContactRole
+        std = make_standard(reqs=[(R.KIND_CONTACT_ROLE, {'title_contains': 'billing'}, 1)])
+        ceo = Contact.objects.create(organization=self.org, first_name='A', last_name='B', title='CEO')
+        self.assertEqual(only_result(self.org, std).status, scoring.UNMET)
+        ContactRole.objects.create(contact=ceo, role=ContactRole.BILLING)
+        res = only_result(self.org, std)
+        self.assertEqual(res.status, scoring.MET)
+        self.assertEqual(res.records[0].note, 'role: Billing contact')
+
+    def test_contact_role_by_role_param(self):
+        from customer360.models import ContactRole
+        std = make_standard(reqs=[(R.KIND_CONTACT_ROLE, {'role': ContactRole.EMERGENCY, 'min_count': 2}, 1)])
+        a = Contact.objects.create(organization=self.org, first_name='A', last_name='B', title='Emergency line')
+        res = only_result(self.org, std)
+        self.assertEqual(res.status, scoring.UNMET)      # role only: the title is not consulted
+        self.assertIn('no contact', res.explanation)
+        self.assertIn('?tab=roles', res.fix.url)
+        ContactRole.objects.create(contact=a, role=ContactRole.EMERGENCY)
+        b = Contact.objects.create(organization=self.org, first_name='C', last_name='D')
+        ContactRole.objects.create(contact=b, role=ContactRole.EMERGENCY)
+        ContactRole.objects.create(contact=b, role=ContactRole.BILLING)   # a second role adds no row
+        res = only_result(self.org, std)
+        self.assertEqual(res.status, scoring.MET)
+        self.assertEqual(len(res.records), 2)
+
+    def test_contact_role_ignores_other_customers_roles(self):
+        from customer360.models import ContactRole
+        other = Organization.objects.create(name='Other', slug='rd-other')
+        c = Contact.objects.create(organization=other, first_name='X', last_name='Y')
+        ContactRole.objects.create(contact=c, role=ContactRole.BILLING)
+        std = make_standard(reqs=[(R.KIND_CONTACT_ROLE, {'role': ContactRole.BILLING}, 1)])
+        self.assertEqual(only_result(self.org, std).status, scoring.UNMET)
 
     def test_contact_role_min_count(self):
         std = make_standard(reqs=[(R.KIND_CONTACT_ROLE, {'title_contains': 'it', 'min_count': 2}, 1)])

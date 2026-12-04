@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Vendors - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Vendors</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="fas fa-handshake" aria-hidden="true"></i> {% if show_archived %}Archived vendor accounts{% else %}Vendors and providers{% endif %}</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:vendor_catalog' %}">Shared catalog</a>
+        {% if show_archived %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:vendor_account_list' organization.pk %}">Current accounts</a>
+        {% else %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:vendor_account_list' organization.pk %}?archived=1">Archived</a>
+        {% endif %}
+        {% if can_edit and not show_archived %}
+        <a class="btn btn-primary btn-sm" href="{% url 'customer360:vendor_account_create' organization.pk %}"><i class="fas fa-plus" aria-hidden="true"></i> Add vendor account</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}
+    <div class="col-sm-6 col-md-4">
+        <label class="form-label" for="vendor-category-filter">Category</label>
+        <select class="form-select form-select-sm" id="vendor-category-filter" name="category">
+            <option value="">All categories</option>
+            {% for value, label in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button></div>
+</form>
+
+{% if accounts %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <caption class="visually-hidden">Vendor accounts of {{ organization.name }}</caption>
+    <thead>
+        <tr>
+            <th scope="col">Vendor</th>
+            <th scope="col">Category</th>
+            <th scope="col">Account</th>
+            <th scope="col">Services</th>
+            <th scope="col">Support</th>
+            <th scope="col">Contract expiry</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for a in accounts %}
+        <tr>
+            <td><a href="{% url 'customer360:vendor_account_detail' organization.pk a.pk %}">{{ a.vendor.name }}</a>{% if not a.is_active %} <span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+            <td>{{ a.vendor.get_category_display|default:"—" }}</td>
+            <td>{{ a.account_number|default:"—" }}</td>
+            <td>{{ a.services_provided|truncatechars:60|default:"—" }}</td>
+            <td>{% if a.support_phone %}<a href="tel:{{ a.support_phone }}">{{ a.support_phone }}</a>{% else %}—{% endif %}</td>
+            <td>{% if a.contract_end %}{{ a.contract_end|date:"Y-m-d" }}{% if a.contract_end < today %} <span class="badge bg-danger">Expired</span>{% endif %}{% if a.auto_renew %} <span class="badge bg-info text-dark">Auto-renews</span>{% endif %}{% else %}—{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted">{% if show_archived %}No archived vendor accounts.{% else %}No vendor accounts recorded for {{ organization.name }} yet.{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -188,12 +188,22 @@ class _Data:
     # -- contacts -----------------------------------------------------------
     @property
     def contacts(self):
+        """{org_id: [contact dict]}; each dict carries `roles`, the set of
+        its Customer 360 contact roles (116.4), read in the same query."""
         def load():
             from assets.models import Contact
             out = defaultdict(list)
+            seen = {}
             for c in Contact.objects.filter(organization_id__in=self.org_ids).values(
-                    'id', 'organization_id', 'first_name', 'last_name', 'title'):
-                out[c['organization_id']].append(c)
+                    'id', 'organization_id', 'first_name', 'last_name', 'title', 'c360_roles__role'):
+                role = c.pop('c360_roles__role')
+                row = seen.get(c['id'])
+                if row is None:
+                    row = seen[c['id']] = c
+                    row['roles'] = set()
+                    out[c['organization_id']].append(row)
+                if role:
+                    row['roles'].add(role)
             return out
         return self._get('contacts', load)
 
@@ -525,22 +535,54 @@ def _check_asset_fields(req, std, org, data, now):
             records, Fix('Fill in the asset', with_org(records[0].url, org)), None)
 
 
+def _roles_for_title(pattern):
+    """Contact roles whose label holds one of the title alternatives as a
+    word ("billing" -> Billing contact), so a standard written for titles
+    also counts contacts that have the role recorded."""
+    import re
+    from .params import contact_role_choices
+    alts = [a.lower() for a in split_alternatives(pattern)]
+    out = set()
+    for key, label in contact_role_choices():
+        words = re.findall(r'[a-z0-9-]+', str(label).lower())
+        if any(a in words or (' ' in a and a in str(label).lower()) for a in alts):
+            out.add(key)
+    return out
+
+
 def _check_contact_role(req, std, org, data, now):
+    """Roles first (customer360.ContactRole), the contact title as fallback."""
+    from .params import contact_role_choices
     p = req.params
-    found = [c for c in data.contacts.get(org.pk, ()) if _matches_text(c['title'], p['title_contains'])]
+    title = p.get('title_contains') or ''
+    wanted = {p['role']} if p.get('role') else (_roles_for_title(title) if title else set())
+    role_labels = dict(contact_role_choices())
+    found = []
+    for c in data.contacts.get(org.pk, ()):
+        held = wanted & c.get('roles', set())
+        if held:
+            found.append((c, 'role: ' + ', '.join(sorted(str(role_labels[r]) for r in held))))
+        elif title and _matches_text(c['title'], title):
+            found.append((c, c['title']))
     need = p.get('min_count', 1)
-    alts = ' or '.join(f'"{a}"' for a in split_alternatives(p['title_contains']))
+    parts = []
+    if p.get('role'):
+        parts.append(f'the role "{role_labels.get(p["role"], p["role"])}"')
+    if title:
+        parts.append('a title like ' + ' or '.join(f'"{a}"' for a in split_alternatives(title)))
+    what = ' or '.join(parts)
     records = [Record('contact', c['id'], f'{c["first_name"]} {c["last_name"]}'.strip(),
-                      reverse('assets:contact_detail', kwargs={'pk': c['id']}), c['title'])
-               for c in found]
+                      reverse('assets:contact_detail', kwargs={'pk': c['id']}), note)
+               for c, note in found]
     if len(found) >= need:
-        return (MET, f'{_plural(len(found), "contact")} with a title like {alts}.',
-                records, None, None)
+        return (MET, f'{_plural(len(found), "contact")} with {what}.', records, None, None)
     have = 'no contact' if not found else f'only {_plural(len(found), "contact")}'
-    return (UNMET, f'{org.name} has {have} with a title like {alts}; '
-                   f'{need} needed.{_why(req)}', records,
-            Fix('Add the contact', with_org(reverse('assets:contact_create'), org,
-                                            title=split_alternatives(p['title_contains'])[0])), None)
+    if title:
+        fix = Fix('Add the contact', with_org(reverse('assets:contact_create'), org,
+                                              title=split_alternatives(title)[0]))
+    else:
+        fix = Fix('Assign the role', reverse('accounts:organization_detail', args=[org.pk]) + '?tab=roles')
+    return (UNMET, f'{org.name} has {have} with {what}; {need} needed.{_why(req)}', records, fix, None)
 
 
 def _check_credential_reference(req, std, org, data, now):

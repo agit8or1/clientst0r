@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Facility details: {{ location.name }} - {{ organization.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360_sites.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=locations">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:site_sheet' organization.pk location.pk %}">{{ location.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Facility details</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <h1 class="h4 mb-1">{% if creating %}Add{% else %}Edit{% endif %} facility details</h1>
+        <p class="text-body-secondary mb-3">{{ location.name }} — {{ location.full_address }}. The address, phone and images stay on the <a href="{% url 'locations:location_detail' location.pk %}">location</a>.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Visiting</legend>
+                <div class="card-body">
+                    {% with field=form.office_hours %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.building_access %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.parking %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.shipping_address %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.onsite_contacts %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.access_codes %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% if form.hidden_access_code_ids %}<p class="small text-body-secondary">{{ form.hidden_access_code_ids|length }} linked vault entr{{ form.hidden_access_code_ids|length|pluralize:"y,ies" }} you may not see {{ form.hidden_access_code_ids|length|pluralize:"is,are" }} kept unchanged.</p>{% endif %}
+                </div>
+            </fieldset>
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Equipment rooms</legend>
+                <div class="card-body">
+                    {% with field=form.server_room %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.network_closets %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.demarc %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.wireless_notes %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                </div>
+            </fieldset>
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Safety and notes</legend>
+                <div class="card-body">
+                    {% with field=form.emergency_procedures %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.notes %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                </div>
+            </fieldset>
+            <div class="d-flex gap-2 mb-4">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a class="btn btn-outline-secondary" href="{% url 'customer360:site_sheet' organization.pk location.pk %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

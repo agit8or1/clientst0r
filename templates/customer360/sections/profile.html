@@ -1,0 +1,107 @@
+{% comment %}
+Customer 360 Profile section (116.3). `ws` comes from customer360.overview.profile_context.
+Counts are computed from assets and locations at render time.
+{% endcomment %}
+<div class="cw-kpis" id="c360-counts">
+    <div class="cw-kpi"><span class="cw-kpi__label">Employees</span><span class="cw-kpi__value" data-c360-count="employees">{% if ws.profile.employee_count is not None %}{{ ws.profile.employee_count }}{% else %}—{% endif %}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">Workstations</span><span class="cw-kpi__value" data-c360-count="workstations">{{ ws.counts.workstations }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">Servers</span><span class="cw-kpi__value" data-c360-count="servers">{{ ws.counts.servers }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">Locations</span><span class="cw-kpi__value" data-c360-count="locations">{{ ws.counts.locations }}</span></div>
+</div>
+
+<div class="cw-grid">
+    <section class="card cw-panel" id="c360-profile">
+        <div class="card-header cw-panel__head">
+            <h2 class="h6 mb-0"><i class="fas fa-id-card" aria-hidden="true"></i> Business profile</h2>
+            {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{{ ws.edit_url }}">{% if ws.profile %}Edit{% else %}Add profile{% endif %}</a>{% endif %}
+        </div>
+        <div class="card-body">
+            {% if ws.profile %}
+            <dl class="cw-dl">
+                {% if organization.legal_name %}<dt>Legal name</dt><dd>{{ organization.legal_name }}</dd>{% endif %}
+                <dt>Doing business as</dt><dd>{{ ws.profile.dba|default:"—" }}</dd>
+                <dt>Industry</dt><dd>{{ ws.profile.industry|default:"—" }}</dd>
+                <dt>Business type</dt><dd>{{ ws.profile.get_business_type_display|default:"—" }}</dd>
+                <dt>Account manager</dt><dd>{% if ws.profile.account_manager %}{{ ws.profile.account_manager.get_full_name|default:ws.profile.account_manager.username }}{% else %}—{% endif %}</dd>
+            </dl>
+            <div class="mt-2">{% include "customer360/_verification_badge.html" with v=ws.verification can_verify=ws.can_edit next=ws.return_to %}</div>
+            {% else %}
+            {% include "core/_empty_state.html" with compact=True title="No business profile yet." text="DBA, industry, business type, account manager, employee count and special support instructions." %}
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card cw-panel" id="c360-instructions">
+        <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Special support instructions</h2></div>
+        <div class="card-body">
+            {% if ws.profile.special_instructions %}<p class="c360-pre mb-0">{{ ws.profile.special_instructions }}</p>
+            {% else %}<p class="text-body-secondary small mb-0">None recorded.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="card cw-panel" id="c360-hours">
+        <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-clock" aria-hidden="true"></i> Business hours</h2></div>
+        <div class="card-body">
+            <dl class="cw-dl">
+                <dt>Customer hours</dt><dd data-c360="customer-hours">Not configured</dd>
+                <dt>MSP support hours</dt>
+                <dd>{% if ws.hours.msp_hours %}{{ ws.hours.msp_hours.days }} {{ ws.hours.msp_hours.start|time:"H:i" }}–{{ ws.hours.msp_hours.end|time:"H:i" }} <span class="text-body-secondary">({{ ws.hours.msp_hours.timezone }})</span>{% else %}Not configured{% endif %}</dd>
+            </dl>
+            {% if ws.hours.holidays %}
+            <p class="cw-subhead mt-2">Upcoming holidays</p>
+            <ul class="cw-list">{% for h in ws.hours.holidays %}
+                <li><span>{{ h.name }}</span><span class="cw-list__meta">{{ h.date|date:"D Y-m-d" }}{% if h.recurring %} · every year{% endif %}{% if not h.customer_specific %} · all customers{% endif %}</span></li>
+            {% endfor %}</ul>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card cw-panel" id="c360-services">
+        <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-server" aria-hidden="true"></i> Business-critical services <span class="cw-count">{{ ws.critical_services|length }}</span></h2></div>
+        {% if ws.critical_services %}
+        <ul class="cw-list">{% for s in ws.critical_services %}
+            <li><span>{{ s.name }}</span><span class="cw-list__meta">{{ s.get_criticality_display }} · {{ s.get_status_display }}</span></li>
+        {% endfor %}</ul>
+        {% else %}<div class="card-body"><p class="text-body-secondary small mb-0">No services with high or critical criticality.</p></div>{% endif %}
+    </section>
+
+    <section class="card cw-panel" id="c360-technicians">
+        <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-user-gear" aria-hidden="true"></i> Assigned technicians</h2></div>
+        {% if ws.technicians %}
+        <ul class="cw-list">{% for p in ws.technicians %}
+            <li><span>{{ p.technician.get_full_name|default:p.technician.username }}</span><span class="cw-list__meta">{{ p.get_kind_display }}{% if p.note %} · {{ p.note }}{% endif %}</span></li>
+        {% endfor %}</ul>
+        {% else %}<div class="card-body"><p class="text-body-secondary small mb-0">No preferred technicians set for this customer.</p></div>{% endif %}
+    </section>
+
+    <section class="card cw-panel" id="c360-key-contacts">
+        <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-user-tag" aria-hidden="true"></i> Key contacts</h2></div>
+        {% if ws.roles %}
+        <dl class="cw-dl card-body">{% for key, label, contacts in ws.roles %}
+            <dt>{{ label }}</dt><dd>{% for c in contacts %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+        {% endfor %}</dl>
+        {% else %}<div class="card-body"><p class="text-body-secondary small mb-0">No contact roles recorded.</p></div>{% endif %}
+    </section>
+
+    <section class="card cw-panel cw-panel--wide" id="c360-terms">
+        <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-book" aria-hidden="true"></i> Customer terminology <span class="cw-count">{{ ws.terms|length }}</span></h2></div>
+        <div class="card-body">
+            {% if ws.terms %}
+            <dl class="c360-terms mb-2">{% for t in ws.terms %}
+                <div class="c360-term-row"><div><dt>{{ t.term }}</dt><dd>{{ t.meaning }}</dd></div>
+                {% if ws.can_edit %}<form method="post" action="{% url 'customer360:term_delete' organization.pk t.pk %}">{% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-link text-danger" aria-label="Remove term {{ t.term }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                </form>{% endif %}</div>
+            {% endfor %}</dl>
+            {% else %}<p class="text-body-secondary small">No customer-specific terms yet.</p>{% endif %}
+            {% if ws.can_edit %}
+            <form method="post" action="{{ ws.term_add_url }}" class="c360-term-form">
+                {% csrf_token %}
+                <div><label class="form-label small" for="c360-term">Term</label><input class="form-control form-control-sm" id="c360-term" name="term" maxlength="120" required></div>
+                <div><label class="form-label small" for="c360-meaning">Meaning</label><input class="form-control form-control-sm" id="c360-meaning" name="meaning" maxlength="500" required></div>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Add term</button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+</div>

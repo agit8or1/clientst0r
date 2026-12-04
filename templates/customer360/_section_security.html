@@ -1,0 +1,83 @@
+{% comment %}
+Customer 360 Security section (116.17). `ws` comes from customer360.security_profile.section_context.
+Five states per control, shown apart: required policy, documented / configured, observed (integration data,
+read-only), verified compliance, and the reading derived from them. Only "Verified compliant" means compliant.
+{% endcomment %}
+<section class="card cw-panel" id="c360-security" aria-labelledby="c360-security-h">
+    <div class="card-header cw-panel__head d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-security-h"><i class="fas fa-shield-halved" aria-hidden="true"></i> Security and compliance profile</h2>
+        <span class="small" data-c360-security-counts>
+            <span class="ui-badge ui-badge--done">{{ ws.counts.verified_compliant }} verified compliant</span>
+            <span class="ui-badge ui-badge--neutral">{{ ws.counts.unknown }} unknown</span>
+            {% if ws.counts.gaps %}<span class="ui-badge ui-badge--danger">{{ ws.counts.gaps }} gaps</span>{% endif %}
+        </span>
+    </div>
+    <div class="cw-strip small">Observed state comes only from integration data Clientst0r already holds, with its source and time. Unknown or unverified controls are never counted as compliant.</div>
+    <div class="ui-table-wrap"><table class="table table-sm align-top mb-0">
+        <thead><tr>
+            <th scope="col">Control</th><th scope="col">Required policy</th><th scope="col">Documented / configured</th>
+            <th scope="col">Observed</th><th scope="col">Verified compliance</th><th scope="col">Reading</th>
+            {% if ws.can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr></thead>
+        <tbody>{% for r in ws.rows %}{% with c=r.control %}
+        <tr data-area="{{ r.area }}" data-posture="{{ r.posture }}">
+            <th scope="row" class="small">{{ r.label }}
+                {% for e in r.exceptions %}<span class="d-block"><span class="ui-badge ui-badge--warn" data-exception="{{ e.pk }}">Exception until {{ e.expires_on|date:"Y-m-d" }}</span></span>{% endfor %}
+                {% for text, url in r.related %}<span class="d-block small text-body-secondary">{% if url %}<a href="{{ url }}">{{ text }}</a>{% else %}{{ text }}{% endif %}</span>{% endfor %}
+            </th>
+            <td class="small" data-state="required">{% if c and c.requirement != 'unknown' %}<span class="ui-badge ui-badge--info">{{ c.get_requirement_display }}</span>{% if c.required_level %} {{ c.required_level }}{% endif %}{% if c.requirement_source %}<span class="d-block text-body-secondary">{{ c.get_requirement_source_display }}</span>{% endif %}{% else %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% endif %}</td>
+            <td class="small" data-state="configured">{% if c and c.configured_state != 'unknown' %}<span class="ui-badge ui-badge--{% if c.configured_state == 'not_configured' %}danger{% else %}open{% endif %}">{{ c.get_configured_state_display }}</span>{% if c.configured_source %}<span class="d-block text-body-secondary">Source: {{ c.get_configured_source_display }}{% if c.configured_at %}, {{ c.configured_at|date:"Y-m-d" }}{% endif %}</span>{% endif %}{% if c.configured_detail %}<span class="d-block c360-pre">{{ c.configured_detail|truncatechars:160 }}</span>{% endif %}{% else %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% endif %}</td>
+            <td class="small" data-state="observed">{% for o in r.observations %}<div class="mb-1"><span class="ui-badge ui-badge--{{ o.tone }}">{{ o.label }}</span> {{ o.summary }}<span class="d-block text-body-secondary">{{ o.source }}{% if o.observed_at %} · as of {{ o.observed_at|date:"Y-m-d H:i" }}{% endif %}</span></div>{% empty %}<span class="ui-badge ui-badge--neutral">Not observed</span><span class="d-block text-body-secondary">No integration data</span>{% endfor %}</td>
+            <td class="small" data-state="verified">{% if c and c.verification_result != 'unverified' and c.verified_at %}{% if r.verification_expired %}<span class="ui-badge ui-badge--warn">Expired</span> <span class="text-body-secondary">{{ c.get_verification_result_display }} on {{ c.verified_at|date:"Y-m-d" }}, expired {{ c.verification_expires_at|date:"Y-m-d" }}</span>{% else %}<span class="ui-badge ui-badge--{% if c.verification_result == 'compliant' %}done{% elif c.verification_result == 'non_compliant' %}danger{% else %}warn{% endif %}">{{ c.get_verification_result_display }}</span><span class="d-block text-body-secondary">{{ c.verified_at|date:"Y-m-d" }}{% if c.verified_by %} by {{ c.verified_by.get_full_name|default:c.verified_by.username }}{% endif %}</span>{% endif %}{% if c.evidence_document %}<a class="d-block" href="{% url 'docs:document_detail' c.evidence_document.slug %}">Evidence: {{ c.evidence_document.title }}</a>{% elif c.verification_evidence %}<span class="d-block c360-pre">{{ c.verification_evidence|truncatechars:120 }}</span>{% endif %}{% else %}<span class="ui-badge ui-badge--neutral">Not verified</span>{% endif %}</td>
+            <td class="small" data-state="reading"><span class="ui-badge ui-badge--{{ r.posture_tone }}">{{ r.posture_label }}</span>
+                {% if r.verification %}<div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.verification can_verify=ws.can_edit next=ws.return_to %}</div>{% endif %}</td>
+            {% if ws.can_edit %}<td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:security_control_edit' organization.pk r.area %}" aria-label="Edit policy and configuration of {{ r.label }}">Edit</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:security_control_verify' organization.pk r.area %}" aria-label="Verify compliance of {{ r.label }}">Verify</a>
+            </td>{% endif %}
+        </tr>{% endwith %}{% endfor %}</tbody>
+    </table></div>
+</section>
+
+<section class="card cw-panel mt-3" id="c360-security-exceptions" aria-labelledby="c360-secexc-h">
+    <div class="card-header cw-panel__head d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0" id="c360-secexc-h">Approved exceptions</h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:security_exception_create' organization.pk %}">Record exception</a>{% endif %}
+    </div>
+    {% if ws.exceptions %}
+    <div class="ui-table-wrap"><table class="table table-sm mb-0 align-top">
+        <thead><tr><th scope="col">Exception</th><th scope="col">Control</th><th scope="col">Approved</th><th scope="col">Expires</th><th scope="col">Status</th>{% if ws.can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+        <tbody>{% for x in ws.exceptions %}{% with e=x.exc %}
+        <tr data-exception-status="{{ x.status }}">
+            <td class="small"><strong>{{ e.title }}</strong><span class="d-block c360-pre">{{ e.reason|truncatechars:200 }}</span>{% if e.compensating_controls %}<span class="d-block text-body-secondary">Compensating: {{ e.compensating_controls|truncatechars:120 }}</span>{% endif %}</td>
+            <td class="small">{{ e.area_label }}</td>
+            <td class="small">{{ e.approved_on|date:"Y-m-d" }} by {{ e.approver }}</td>
+            <td class="small">{{ e.expires_on|date:"Y-m-d" }}</td>
+            <td class="small">{% if x.status == 'revoked' %}<span class="ui-badge ui-badge--neutral">Revoked</span>{% elif x.status == 'expired' %}<span class="ui-badge ui-badge--danger">Expired</span>{% elif x.status == 'expiring' %}<span class="ui-badge ui-badge--warn">Expiring soon</span>{% else %}<span class="ui-badge ui-badge--active">Active</span>{% endif %}</td>
+            {% if ws.can_edit %}<td class="text-end">{% if x.status != 'revoked' %}
+                <form method="post" action="{% url 'customer360:security_exception_revoke' organization.pk e.pk %}" class="d-inline-flex gap-1">{% csrf_token %}
+                    <label class="visually-hidden" for="c360-revoke-{{ e.pk }}">Reason for revoking {{ e.title }}</label>
+                    <input type="text" name="reason" id="c360-revoke-{{ e.pk }}" class="form-control form-control-sm" placeholder="Reason" maxlength="255">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                </form>{% endif %}</td>{% endif %}
+        </tr>{% endwith %}{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="card-body"><p class="text-body-secondary mb-0">No exceptions recorded.</p></div>{% endif %}
+</section>
+
+<section class="card cw-panel mt-3" id="c360-security-assessments" aria-labelledby="c360-secass-h">
+    <div class="card-header cw-panel__head d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0" id="c360-secass-h">Assessment history</h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:security_assessment_create' organization.pk %}">Record assessment</a>{% endif %}
+    </div>
+    {% if ws.assessments %}
+    <div class="ui-table-wrap"><table class="table table-sm mb-0 align-top">
+        <thead><tr><th scope="col">Date</th><th scope="col">Kind</th><th scope="col">Assessor</th><th scope="col">Summary</th><th scope="col">Report</th></tr></thead>
+        <tbody>{% for a in ws.assessments %}
+        <tr><td class="small text-nowrap">{{ a.assessed_on|date:"Y-m-d" }}</td><td class="small">{{ a.get_kind_display }}</td><td class="small">{{ a.assessor }}</td>
+            <td class="small"><span class="c360-pre">{{ a.summary|truncatechars:240 }}</span>{% if a.result %}<span class="d-block text-body-secondary">Result: {{ a.result }}</span>{% endif %}{% if a.next_due %}<span class="d-block text-body-secondary">Next due {{ a.next_due|date:"Y-m-d" }}</span>{% endif %}</td>
+            <td class="small">{% if a.document %}<a href="{% url 'docs:document_detail' a.document.slug %}">{{ a.document.title }}</a>{% else %}—{% endif %}</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="card-body"><p class="text-body-secondary mb-0">No assessments recorded.</p></div>{% endif %}
+</section>

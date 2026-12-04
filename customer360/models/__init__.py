@@ -1,0 +1,13 @@
+"""Customer 360 models, one module per area (Phase 116).
+
+Import each module's models here, one line per module.
+"""
+from .foundation import *  # noqa: F401,F403  (116.1–116.4)
+from .domains import CustomerDomain, DomainFinding, DomainObservation  # noqa: F401  (116.8 / 116.9)
+from .vendors import CustomerVendorAccount  # noqa: F401  (116.5)
+from .standards import StandardEntry, StandardOverride, TechnologyCategory, TechnologyStandard  # noqa: F401  (116.6/116.7)
+from .sites import DHCPScope, DirectoryEnvironment, HAGroup, LocationFacility, VPNConnection  # noqa: F401  (116.13/116.14)
+from .cloud import BusinessApplication, CloudService  # noqa: F401  (116.15 / 116.16)
+from .security import SecurityAssessment, SecurityControl, SecurityException  # noqa: F401  (116.17)
+from .backup_dr import (BackupPlan, DisasterRecoveryPlan, RecoveryObjective,  # noqa: F401  (116.18)
+                        RestoreTestDetail)

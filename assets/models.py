@@ -1691,6 +1691,36 @@ class Vendor(BaseModel):
         help_text='Optional link to existing distributor integration: ingram / pax8 / synnex / etc.',
     )
 
+    # Phase 116.5: what kind of provider this is. The catalog stays shared by
+    # every customer; customer360.CustomerVendorAccount holds each customer's
+    # own account with the vendor. Blank for rows that predate the field.
+    CATEGORY_CHOICES = [
+        ('isp', 'Internet service provider'),
+        ('telecom', 'Telecom'),
+        ('voip', 'VoIP / PBX'),
+        ('registrar', 'Domain registrar'),
+        ('dns', 'DNS provider'),
+        ('web_developer', 'Web developer'),
+        ('web_host', 'Web host'),
+        ('cloud', 'Cloud provider'),
+        ('colocation', 'Colocation'),
+        ('software', 'Software'),
+        ('hardware', 'Hardware'),
+        ('printers', 'Printers / copiers'),
+        ('security', 'Security'),
+        ('alarm', 'Alarm / surveillance'),
+        ('access_control', 'Access control'),
+        ('backup', 'Backup / disaster recovery'),
+        ('cyber_insurance', 'Cyber insurance'),
+        ('line_of_business', 'Line-of-business vendor'),
+        ('consultant', 'Consultant'),
+        ('other_it', 'Other MSP / IT department'),
+    ]
+    category = models.CharField(
+        max_length=32, blank=True, default='', choices=CATEGORY_CHOICES, db_index=True,
+        help_text='Kind of provider (ISP, registrar, VoIP, ...)',
+    )
+
     class Meta:
         db_table = 'vendors'
         ordering = ['name']

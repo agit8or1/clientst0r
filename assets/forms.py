@@ -472,9 +472,10 @@ class VendorForm(forms.ModelForm):
     """
     class Meta:
         model = Vendor
-        fields = ['name', 'slug', 'website', 'support_url', 'support_phone', 'description', 'is_active']
+        fields = ['name', 'slug', 'category', 'website', 'support_url', 'support_phone', 'description', 'is_active']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Dell, HP, Cisco, etc.'}),
+            'category': forms.Select(attrs={'class': 'form-select'}),
             'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'dell, hp, cisco (auto-generated)'}),
             'website': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://www.vendor.com'}),
             'support_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://support.vendor.com'}),
@@ -499,6 +500,14 @@ class VendorForm(forms.ModelForm):
             name = self.cleaned_data.get('name', '')
             slug = slugify(name)
         return slug
+
+    def clean_website(self):
+        from customer360.validators import validate_web_url
+        return validate_web_url(self.cleaned_data.get('website'))
+
+    def clean_support_url(self):
+        from customer360.validators import validate_web_url
+        return validate_web_url(self.cleaned_data.get('support_url'))
 
 
 class EquipmentModelForm(forms.ModelForm):

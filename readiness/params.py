@@ -16,7 +16,13 @@ Parameters for each requirement kind, and their validation.
                       of a type each field applies to (optional; v3.17.656).
                       At least one built-in or custom field is required.
   contact_role
+      role            a Customer 360 contact role (customer360.ContactRole
+                      ROLE_CHOICES key), e.g. "billing" (optional)
       title_contains  Text in Contact.title; "a|b" means a OR b
+      (at least one of the two.) A contact counts when it holds the role —
+      or, without `role`, a role whose name contains one of the title
+      alternatives as a word — and otherwise when its title matches
+      (the fallback for contacts without recorded roles).
       min_count       how many such contacts are needed (default 1)
   credential_reference
       title_contains  Text in the vault entry title; "a|b" means a OR b
@@ -108,6 +114,16 @@ def _clean_text(value):
     return (value or '').strip() if isinstance(value, str) else ''
 
 
+def contact_role_choices():
+    """(key, label) of the Customer 360 contact roles."""
+    from customer360.models import ContactRole
+    return list(ContactRole.ROLE_CHOICES)
+
+
+def contact_role_keys():
+    return {k for k, _ in contact_role_choices()}
+
+
 def split_alternatives(value):
     return [p.strip() for p in (value or '').split('|') if p.strip()]
 
@@ -171,9 +187,15 @@ def validate_params(kind, params):
             out['target_kinds'] = [k for k in RELATIONSHIP_TARGET_KINDS if k in kinds]
     elif kind == R.KIND_CONTACT_ROLE:
         title = _clean_text(params.get('title_contains'))
-        if not title:
-            raise ValidationError('Give the contact title / role to look for.')
-        out['title_contains'] = title
+        role = _clean_text(params.get('role'))
+        if not title and not role:
+            raise ValidationError('Give the contact role or title to look for.')
+        if role:
+            if role not in contact_role_keys():
+                raise ValidationError(f'Unknown contact role "{role}".')
+            out['role'] = role
+        if title:
+            out['title_contains'] = title
         try:
             n = int(params.get('min_count') or 1)
         except (TypeError, ValueError):

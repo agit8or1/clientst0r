@@ -86,6 +86,14 @@ class NetworkGuard:
                 return orig_connect_ex(sock, address)
             guard._fail_socket('socket.connect_ex', address)
 
+        orig_sendto = socket.socket.sendto
+
+        def sendto(sock, data, *args):
+            # UDP (DNS queries go out this way, without connect()); args is (address,) or (flags, address).
+            if _is_local_socket(sock):
+                return orig_sendto(sock, data, *args)
+            guard._fail_socket('socket.sendto', args[-1] if args else None)
+
         def create_connection(address, *a, **kw):
             guard._fail_socket('socket.create_connection', address)
 
@@ -103,6 +111,7 @@ class NetworkGuard:
             guard._fail_http('urllib.request.urlopen', 'GET', target)
 
         for obj, name, fn in ((socket.socket, 'connect', connect), (socket.socket, 'connect_ex', connect_ex),
+                              (socket.socket, 'sendto', sendto),
                               (socket, 'create_connection', create_connection),
                               (socket, 'getaddrinfo', getaddrinfo),
                               (requests.Session, 'request', session_request),

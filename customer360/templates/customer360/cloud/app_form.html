@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} application - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:app_list' organization.pk %}">Applications</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{% if app %}{{ app }}{% else %}Add{% endif %}</li>
+    </ol>
+</nav>
+<div class="row">
+<div class="col-lg-9 col-xl-8">
+    <h1 class="h3 mb-3">{{ action }} line-of-business application</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Application</legend>
+            <div class="card-body">
+                {% if form.existing_service %}{% with field=form.existing_service %}{% include "customer360/cloud/_field.html" %}{% endwith %}{% endif %}
+                <div class="row">
+                    <div class="col-md-8">{% with field=form.name %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.version %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                {% with field=form.purpose %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                <div class="row">
+                    <div class="col-md-6">{% with field=form.criticality %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-6">{% with field=form.department %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">{% with field=form.business_owner %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-6">{% with field=form.technical_owner %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                {% with field=form.vendor_account %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.support_contacts %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Hosting and dependencies</legend>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-5">{% with field=form.hosting %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-7">{% with field=form.cloud_service %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">{% with field=form.server_assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-6">{% with field=form.database_assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                {% with field=form.depends_on %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.locations %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.license_subscription %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.credentials %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% if form.hidden_credential_ids %}<p class="small text-muted mb-3">Linked vault entries you are not allowed to see are kept unchanged.</p>{% endif %}
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Operations</legend>
+            <div class="card-body">
+                {% with field=form.update_requirements %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.compatibility_restrictions %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.backup_requirements %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.recovery_procedure %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.known_issues %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Documentation</legend>
+            <div class="card-body">
+                {% with field=form.documents %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.kb_articles %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.notes %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+            </div>
+        </fieldset>
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-secondary" href="{% if app %}{% url 'customer360:app_detail' organization.pk app.pk %}{% else %}{% url 'customer360:app_list' organization.pk %}{% endif %}">Cancel</a>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}

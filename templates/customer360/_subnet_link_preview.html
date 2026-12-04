@@ -1,0 +1,24 @@
+{% comment %}Preview of customer360.subnet_links.preview(): `proposals`, `will_link`.
+Used by the customer page and the Django admin action.{% endcomment %}
+<h1 class="h4 mb-2">Link subnets to sites</h1>
+<p class="mb-3">A subnet is linked only when its location text matches the name of exactly one location of the same customer (case and spacing ignored). The location text is kept. Nothing changes until you confirm.</p>
+<p class="mb-2"><strong data-will-link="{{ will_link }}">{{ will_link }}</strong> of {{ proposals|length }} subnet{{ proposals|length|pluralize }} will be linked.</p>
+<div class="table-responsive mb-3">
+    <table class="table table-sm align-middle">
+        <caption class="visually-hidden">Proposed subnet links</caption>
+        <thead><tr><th scope="col">Subnet</th><th scope="col">Customer</th><th scope="col">Location text</th><th scope="col">Site</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+        {% for p in proposals %}
+        <tr data-subnet="{{ p.subnet.pk }}" data-reason="{{ p.reason }}">
+            <td>{{ p.subnet.name }} <span class="text-body-secondary">{{ p.subnet.network }}</span></td>
+            <td>{{ p.subnet.organization.name }}</td>
+            <td>{{ p.subnet.location|default:"—" }}</td>
+            <td>{% if p.location %}{{ p.location.name }}{% else %}—{% endif %}</td>
+            <td>{% if p.will_link %}<span class="ui-badge ui-badge--done">{{ p.reason_label }}</span>{% else %}{{ p.reason_label }}{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No subnets.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ domain.display_name }} – Domains – {{ org.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="fas fa-globe" aria-hidden="true"></i> {{ domain.display_name }}
+            {% if domain.is_archived %}<span class="badge bg-secondary">archived</span>{% endif %}
+            {% if domain.is_internal %}<span class="badge bg-secondary">internal name</span>{% endif %}</h1>
+        <p class="text-muted mb-0"><a href="{% url 'customer360:domain_list' org.pk %}">Domains of {{ org.name }}</a>{% if domain.display_name != domain.name %} · ASCII: <code>{{ domain.name }}</code>{% endif %}</p>
+    </div>
+    {% if can_edit %}
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:domain_edit' domain.pk %}"><i class="fas fa-pen" aria-hidden="true"></i> Edit</a>
+        {% if not domain.is_archived and not domain.is_internal %}
+        <form method="post" action="{% url 'customer360:domain_check_now' domain.pk %}">{% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="fas fa-rotate" aria-hidden="true"></i> Check now</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'customer360:domain_archive' domain.pk %}">{% csrf_token %}
+            <input type="hidden" name="archive" value="{% if domain.is_archived %}0{% else %}1{% endif %}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">{% if domain.is_archived %}Restore{% else %}Archive{% endif %}</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Domain registration</h2>
+        <span class="badge {{ domain_badge.css }}" data-expiry="{{ domain_badge.state }}">{{ domain_badge.label }}</span>
+        <p class="small text-muted mb-0 mt-1">{% if domain_badge.source == 'documented' %}Documented expiry{% elif domain_badge.source == 'expiration' %}From the linked expiration record{% elif domain_badge.source == 'monitor' %}From a linked website monitor{% elif domain_badge.source == 'discovered' %}From the last successful RDAP answer (not verified){% else %}No expiry recorded{% endif %}.
+        Auto-renew: {% if domain.auto_renew is None %}unknown{% elif domain.auto_renew %}yes{% else %}no{% endif %}.</p>
+    </div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">TLS certificate</h2>
+        <span class="badge {{ cert_badge.css }}" data-expiry="{{ cert_badge.state }}">{{ cert_badge.label }}</span>
+        <p class="small text-muted mb-0 mt-1">{% if cert_badge.source == 'monitor' %}Read by the linked website monitor{% elif cert_badge.source == 'expiration' %}From the linked expiration record{% elif cert_badge.source == 'discovered' %}From a discovery handshake{% else %}No certificate data{% endif %}{% if cert_checked_at %}, checked {{ cert_checked_at|date:"Y-m-d H:i" }}{% endif %}.</p>
+    </div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Discovery</h2>
+        <p class="small mb-1">Scheduled discovery: {% if domain.discovery_enabled %}on{% else %}off{% endif %}{% if domain.is_internal %} (never for internal names){% endif %}.</p>
+        <p class="small mb-0">Last successful check: {% if domain.last_discovery_ok_at %}{{ domain.last_discovery_ok_at|date:"Y-m-d H:i" }}{% else %}never{% endif %}<br>
+        Last attempt: {% if domain.last_discovery_at %}{{ domain.last_discovery_at|date:"Y-m-d H:i" }}{% else %}never{% endif %}</p>
+    </div></div></div>
+</div>
+
+<section class="mb-4" aria-labelledby="findings-h">
+    <h2 class="h5" id="findings-h">Findings</h2>
+    {% if findings %}
+    <ul class="list-group">
+        {% for f in findings %}
+        <li class="list-group-item d-flex gap-2 align-items-start" data-finding="{{ f.code }}">
+            <span class="badge {% if f.severity == 'critical' %}bg-danger{% elif f.severity == 'warning' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ f.get_severity_display }}</span>
+            <span>{{ f.message }} <span class="small text-muted">since {{ f.first_seen_at|date:"Y-m-d" }}</span></span>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted">No open findings. {% if not domain.last_discovery_ok_at %}DNS checks have not run successfully yet, so only expiry is evaluated.{% endif %}</p>
+    {% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="compare-h">
+    <h2 class="h5" id="compare-h">Documented and discovered</h2>
+    <p class="small text-muted">Documented values are verified by your team. Discovered values come from public DNS, RDAP and the certificate, each with the time it was observed; they never overwrite the documented value. Differences are highlighted.</p>
+    <div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <caption class="visually-hidden">Documented and discovered values</caption>
+        <thead><tr><th scope="col">Field</th><th scope="col">Documented</th><th scope="col">Discovered</th><th scope="col">Observed</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Action</span></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for r in comparison %}
+        <tr data-field="{{ r.field }}"{% if r.differs %} class="table-warning" data-differs="1"{% endif %}>
+            <th scope="row">{{ r.label }}</th>
+            <td class="text-break">{{ r.documented|default:"—"|linebreaksbr }}</td>
+            <td class="text-break">{% if r.discovered is None %}<span class="text-muted">not discovered</span>{% else %}{{ r.discovered|linebreaksbr }}{% if r.differs %} <span class="badge bg-warning text-dark">differs</span>{% endif %}{% endif %}</td>
+            <td class="small">{% if r.observed_at %}{{ r.observed_at|date:"Y-m-d H:i" }} · {{ r.source }}{% if r.stale %} <span class="badge bg-secondary" data-stale="1">stale</span>{% endif %}{% else %}—{% endif %}</td>
+            {% if can_edit %}<td>{% if r.can_accept %}
+                <form method="post" action="{% url 'customer360:domain_accept' domain.pk %}">{% csrf_token %}
+                    <input type="hidden" name="field" value="{{ r.field }}">
+                    <button type="submit" class="btn btn-outline-primary btn-sm" aria-label="Accept discovered {{ r.label }}">Accept</button>
+                </form>{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="mb-4" aria-labelledby="sources-h">
+    <h2 class="h5" id="sources-h">Discovery sources</h2>
+    {% if sources %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <caption class="visually-hidden">Latest result of each discovery source</caption>
+        <thead><tr><th scope="col">Source</th><th scope="col">Last attempt</th><th scope="col">Last success</th></tr></thead>
+        <tbody>
+        {% for s in sources %}
+        <tr data-source="{{ s.source }}" data-status="{{ s.latest.status }}">
+            <th scope="row">{{ s.label }}</th>
+            <td>{{ s.latest.observed_at|date:"Y-m-d H:i" }} · <span class="badge {% if s.latest.status == 'ok' %}bg-success{% elif s.latest.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %}">{{ s.latest.get_status_display }}</span>{% if s.latest.error %} <span class="small text-muted">{{ s.latest.error }}</span>{% endif %}</td>
+            <td>{% if s.ok %}{{ s.ok.observed_at|date:"Y-m-d H:i" }}{% if s.stale %} <span class="badge bg-secondary">stale</span>{% elif not s.current %} <span class="small text-muted">(older than the last attempt)</span>{% endif %}{% else %}<span class="text-muted">never</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="text-muted">No discovery has run for this domain.{% if can_edit and not domain.is_internal %} Use "Check now", or switch on scheduled discovery in Edit.{% endif %}</p>
+    {% endif %}
+    {% if dns_ok %}
+    <details class="mt-2">
+        <summary>Public DNS as of {{ dns_ok.observed_at|date:"Y-m-d H:i" }}{% if dns_ok.is_stale %} (stale){% endif %}</summary>
+        <dl class="row small mt-2 mb-0">
+            <dt class="col-sm-3">MX</dt><dd class="col-sm-9">{% for m in dns_ok.parsed.mx %}{{ m.pref }} {{ m.host }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+            <dt class="col-sm-3">A / AAAA</dt><dd class="col-sm-9">{{ dns_ok.parsed.a|join:", "|default:"—" }}{% if dns_ok.parsed.aaaa %}; {{ dns_ok.parsed.aaaa|join:", " }}{% endif %}</dd>
+            <dt class="col-sm-3">CAA</dt><dd class="col-sm-9">{{ dns_ok.parsed.caa|join:", "|default:"—" }}</dd>
+            <dt class="col-sm-3">DNSSEC</dt><dd class="col-sm-9">{{ dns_ok.parsed.dnssec.state|default:"unknown" }}</dd>
+            <dt class="col-sm-3">MTA-STS record</dt><dd class="col-sm-9 text-break">{{ dns_ok.parsed.mta_sts_txt|default:"—" }}</dd>
+            <dt class="col-sm-3">DKIM</dt><dd class="col-sm-9 text-break">{% for sel, rec in dns_ok.parsed.dkim.items %}{{ sel }}: {% if rec %}found{% elif rec is None %}lookup failed{% else %}not found{% endif %}{% if not forloop.last %}; {% endif %}{% empty %}no selectors documented{% endfor %}</dd>
+            {% if dns_ok.parsed.spf_lookup_count is not None %}<dt class="col-sm-3">SPF DNS lookups</dt><dd class="col-sm-9">{{ dns_ok.parsed.spf_lookup_count }}{% if dns_ok.parsed.spf_lookup_count_partial %} (at least){% endif %}</dd>{% endif %}
+        </dl>
+    </details>
+    {% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="links-h">
+    <h2 class="h5" id="links-h">Linked monitoring records</h2>
+    {% if monitors or domain.domain_expiration or domain.certificate_expiration %}
+    <ul class="list-unstyled mb-0">
+        {% for m in monitors %}
+        <li><a href="{% url 'monitoring:website_monitor_detail' m.pk %}">{{ m.name }}</a> — {{ m.get_status_display }}{% if m.ssl_expires_at %}; TLS expires {{ m.ssl_expires_at|date:"Y-m-d" }}{% if m.ssl_issuer %} ({{ m.ssl_issuer }}){% endif %}{% endif %}{% if m.domain_expires_at %}; domain expires {{ m.domain_expires_at|date:"Y-m-d" }}{% endif %}{% if m.last_checked_at %}; checked {{ m.last_checked_at|date:"Y-m-d H:i" }}{% else %}; not checked yet{% endif %}</li>
+        {% endfor %}
+        {% if domain.domain_expiration %}<li>Domain expiration record: {{ domain.domain_expiration.name }} — expires {{ domain.domain_expiration.expires_at|date:"Y-m-d" }}</li>{% endif %}
+        {% if domain.certificate_expiration %}<li>Certificate expiration record: {{ domain.certificate_expiration.name }} — expires {{ domain.certificate_expiration.expires_at|date:"Y-m-d" }}</li>{% endif %}
+    </ul>
+    {% else %}
+    <p class="text-muted mb-0">None linked.{% if can_edit %} <a href="{% url 'customer360:domain_link_monitors' org.pk %}">Link existing monitors</a>.{% endif %}</p>
+    {% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="doc-h">
+    <h2 class="h5" id="doc-h">Documented details</h2>
+    <dl class="row small">
+        <dt class="col-sm-3">Ownership</dt><dd class="col-sm-9">{{ domain.get_ownership_display }}</dd>
+        <dt class="col-sm-3">Registrar</dt><dd class="col-sm-9">{{ domain.registrar|default:"—" }}{% if domain.registrar_account_id %} · account {{ domain.registrar_account_id }}{% endif %}{% if domain.registrar_portal_url %} · <a href="{{ domain.registrar_portal_url }}" rel="noopener noreferrer" target="_blank">portal</a>{% endif %}</dd>
+        <dt class="col-sm-3">Registered / expires</dt><dd class="col-sm-9">{{ domain.registered_on|date:"Y-m-d"|default:"—" }} / {{ domain.expires_on|date:"Y-m-d"|default:"—" }}</dd>
+        <dt class="col-sm-3">Credential</dt><dd class="col-sm-9">{% if credential %}<a href="{% url 'vault:password_detail' credential.pk %}">{{ credential.title }}</a>{% elif credential_hidden %}<span class="text-muted">linked (you do not have access to this vault entry)</span>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-3">DNS host</dt><dd class="col-sm-9">{{ domain.dns_host|default:"—" }}{% if domain.dns_account_id %} · account {{ domain.dns_account_id }}{% endif %}{% if domain.dns_portal_url %} · <a href="{{ domain.dns_portal_url }}" rel="noopener noreferrer" target="_blank">portal</a>{% endif %}</dd>
+        <dt class="col-sm-3">Website</dt><dd class="col-sm-9">{{ domain.website_host|default:"—" }}{% if domain.website_portal_url %} · <a href="{{ domain.website_portal_url }}" rel="noopener noreferrer" target="_blank">portal</a>{% endif %}{% if domain.cms %} · {{ domain.cms }} {{ domain.cms_version }}{% endif %}{% if domain.cdn_proxy %} · CDN {{ domain.cdn_proxy }}{% endif %}</dd>
+        <dt class="col-sm-3">Developer / maintainer</dt><dd class="col-sm-9">{{ domain.website_developer|default:"—" }} / {{ domain.website_maintainer|default:"—" }}</dd>
+        <dt class="col-sm-3">E-mail</dt><dd class="col-sm-9">{{ domain.email_host|default:"—" }}{% if domain.email_filtering %} · filtering {{ domain.email_filtering }}{% endif %}{% if domain.email_portal_url %} · <a href="{{ domain.email_portal_url }}" rel="noopener noreferrer" target="_blank">portal</a>{% endif %}</dd>
+        <dt class="col-sm-3">DKIM selectors</dt><dd class="col-sm-9">{{ domain.dkim_selectors|default:"—" }}</dd>
+        <dt class="col-sm-3">Marketing / delivery</dt><dd class="col-sm-9">{{ domain.marketing_platforms|default:"—"|linebreaksbr }} / {{ domain.delivery_platforms|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Account ids</dt><dd class="col-sm-9">{{ domain.account_ids|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Responsible</dt><dd class="col-sm-9">{{ domain.responsible_parties|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ domain.notes|default:"—"|linebreaksbr }}</dd>
+    </dl>
+</section>
+{% endblock %}

@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.848] - 2026-12-04
+
+### Added
+
+- **Customer 360** — the customer page becomes a full IT profile. New sections appear on the existing customer page
+  only when the user may see them and they can hold data; existing tab links are unchanged. Everything is staff-only:
+  customer users never see these sections.
+- **Record verification (116.1)** — every Customer 360 record carries source, owner, verification frequency, status,
+  confidence and who verified it when; a record goes stale when its frequency lapses, and Verify is audited.
+  Documents keep their own owner and review dates (verifying a document marks it reviewed).
+- **Customer profile and contact roles (116.3, 116.4)** — DBA, industry, business type, account manager, employee
+  count and a terminology glossary; workstation, server and location counts are computed from assets and locations.
+  Contacts get structured roles (decision-maker, authorized requestor, billing, emergency, purchasing approval,
+  security, technical, after-hours) and a preferred channel; the readiness contact-role check reads them first.
+- **Vendors (116.5)** — vendor catalog categories and per-customer vendor accounts: account numbers, services,
+  contacts, support channels, portal, SLA, escalation, billing responsibility, contract dates and renewal terms,
+  linked locations, assets and services, and vault references (never the secret itself). Renewal reminders use the
+  existing expiry e-mails; WAN circuits can link to their ISP account.
+- **Technology standards (116.6, 116.7)** — preferred, approved and prohibited manufacturers and models per category,
+  minimum specifications, configuration, budget, warranty and lifecycle, with install-wide defaults each customer can
+  override. Quotes, requisitions, purchase orders and ticket kits warn about conflicting items; an override records
+  its reason in the audit log. Unknown products warn and never block.
+- **Domains & DNS (116.8, 116.9)** — a domain register per customer (registrar, dates, DNS, web and e-mail hosting,
+  documented SPF, DKIM, DMARC and MTA-STS, responsible parties) linked to the existing website monitors and expiry
+  records. Opt-in per domain: RDAP, public DNS and certificate checks run on a schedule (never while a page loads),
+  stored as dated observations beside what was documented, with findings for expiry, nameserver changes, SPF, DMARC
+  and DKIM problems, DNSSEC and certificate failures. Finding e-mails go to MSP staff only. Needs the `dnspython`
+  package, added to requirements.
+- **Locations and infrastructure (116.13, 116.14)** — facility details per location (shipping address, access,
+  parking, hours, onsite contacts, server room, closets, demarc, emergency procedures; access codes as vault
+  references) and a phone-friendly site sheet. An infrastructure view per location and per customer gathers the
+  existing assets, hardware, racks, subnets, IP addresses, VLANs, WAN circuits, diagrams and discovery results. New
+  records for directory environments, VPN connections, DHCP scopes and high-availability groups. Subnets can be linked
+  to a location; existing subnets are linked only on an exact name match, after a preview.
+- **Cloud services and business applications (116.15, 116.16)** — cloud services per platform (tenant, admin portal,
+  administrators, reseller, authentication, data residency, backup coverage, dependencies) linked to license
+  subscriptions and Microsoft 365 connections; seat counts and unused-license hints come only from synced usage data
+  and show when it was synced. Application profiles on the existing customer services (version, vendor, owner,
+  hosting, server and database dependencies, documents, recovery procedure, known issues) and an impact page listing
+  what depends on an application, from recorded links only.
+- **Security profile (116.17)** — 23 security areas per customer, each keeping the required policy, what is
+  documented as configured, what integrations observe, and verified compliance apart; unknown is the default, and a
+  control is compliant only with current verification evidence. Exceptions need an expiry; assessments are kept as
+  history.
+- **Backup and DR (116.18)** — backup plans, disaster recovery plans with RTO, RPO and recovery order, restore tests
+  recorded into the existing backup monitoring history, and a list of servers and critical systems without confirmed
+  backup coverage.
+
+### Fixed
+
+- Test helper: the no-network guard also refuses UDP sends, which is how DNS queries leave without connecting.
+
+### Changed
+
+- Roadmap: new planned items 115.18 (automatic closes checked against closure requirements), 116.32 (the location
+  page lists no assets) and 116.33 (the customer switcher lists customers outside a technician's scope).
+
 ## [3.17.847] - 2026-12-04
 
 ### Added

@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+{% include "customer360/_subnet_link_preview.html" %}
+<form method="post">
+    {% csrf_token %}
+    {% for pk in selected %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ pk }}">{% endfor %}
+    <input type="hidden" name="action" value="link_subnets_to_sites">
+    <input type="hidden" name="confirm" value="yes">
+    {% if will_link %}<input type="submit" value="Link {{ will_link }} subnet{{ will_link|pluralize }}">{% endif %}
+    <a href="{% url 'admin:monitoring_subnet_changelist' %}">Cancel</a>
+</form>
+{% endblock %}

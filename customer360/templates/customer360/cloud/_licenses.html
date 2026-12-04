@@ -1,0 +1,37 @@
+{# figures: customer360.cloud.subscription_figures rows; hints: license_hints; licensing_link #}
+<section class="card mb-3" aria-labelledby="c360-lic-h">
+    <h2 class="card-header h6 mb-0" id="c360-lic-h">License subscriptions</h2>
+    <div class="card-body">
+    {% if figures %}
+        {% if hints %}
+        <ul class="list-unstyled mb-3" aria-label="License hints">
+            {% for h in hints %}
+            <li class="small"><span class="ui-badge ui-badge--{% if h.kind == 'unused' %}warn{% else %}open{% endif %}">{% if h.kind == 'unused' %}Unused seats{% else %}Possibly redundant{% endif %}</span>
+                {{ h.text }} <span class="text-muted">— {{ h.basis }}{% if h.as_of %}, as of {{ h.as_of|date:"Y-m-d H:i" }}{% endif %}{% if h.stale %} (stale){% endif %}</span></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <caption class="visually-hidden">License subscriptions</caption>
+            <thead><tr><th scope="col">Product</th><th scope="col">Status</th><th scope="col">Purchased</th><th scope="col">Assigned</th><th scope="col">Available</th><th scope="col">Renewal</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+            {% for f in figures %}
+            <tr data-sub="{{ f.subscription.pk }}">
+                <td>{% if licensing_link %}<a href="{% url 'licensing:subscription_detail' f.subscription.pk %}">{{ f.product }}</a>{% else %}{{ f.product }}{% endif %}</td>
+                <td>{{ f.status }}</td>
+                <td>{{ f.purchased }}</td>
+                <td>{% if f.has_usage %}{{ f.assigned }}{% else %}<span class="text-muted">No usage data</span>{% endif %}</td>
+                <td>{% if f.has_usage %}{{ f.available }}{% if f.over_allocated %} <span class="ui-badge ui-badge--danger">{{ f.over_allocated }} over</span>{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                <td>{{ f.renewal_date|date:"Y-m-d"|default:"—" }}</td>
+                <td class="small">{{ f.basis }}{% if f.as_of %}<br><span class="text-muted">{{ f.as_of|date:"Y-m-d H:i" }}</span>{% else %}<br><span class="text-muted">never synced</span>{% endif %}{% if f.stale %} <span class="ui-badge ui-badge--warn">Stale</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">No license subscription linked. Seat counts appear only from linked licensing records.</p>
+    {% endif %}
+    </div>
+</section>

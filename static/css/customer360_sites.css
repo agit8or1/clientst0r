@@ -1,0 +1,25 @@
+/* Customer 360 site sheet and infrastructure pages (116.13 / 116.14).
+   Phone first: one column, large tap targets; two columns from tablet width.
+   Shared --ui-* tokens only. */
+.c360-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-3); }
+.c360-sheet .card { margin: 0; }
+.c360-sheet dl { margin: 0; }
+.c360-sheet dt { font-weight: 600; font-size: var(--ui-text-sm); margin-top: var(--ui-2); }
+.c360-sheet dt:first-child { margin-top: 0; }
+.c360-sheet dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.c360-sheet__actions { display: flex; flex-wrap: wrap; gap: var(--ui-2); }
+.c360-sheet__actions .btn { min-height: 44px; display: inline-flex; align-items: center; gap: var(--ui-1); }
+.c360-sheet__list { list-style: none; padding: 0; margin: 0; }
+.c360-sheet__list > li { padding: var(--ui-2) 0; border-bottom: 1px solid var(--ui-border); }
+.c360-sheet__list > li:last-child { border-bottom: 0; }
+.c360-sheet__meta { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.c360-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-2); }
+.c360-photos figure { margin: 0; }
+.c360-photos img { width: 100%; height: 120px; object-fit: cover; border-radius: var(--ui-radius, 6px); }
+.c360-photos figcaption { font-size: var(--ui-text-xs); color: var(--ui-muted); overflow-wrap: anywhere; }
+.c360-table-wrap { overflow-x: auto; }
+@media (min-width: 768px) {
+    .c360-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .c360-sheet__wide { grid-column: 1 / -1; }
+    .c360-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

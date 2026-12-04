@@ -638,6 +638,11 @@ def ticket_detail(request, ticket_number):
     }
     if workspace['is_msp_staff']:
         context.update(_ticket_charges_context(request, ticket))
+        if kit_items:
+            # 116.7: parts on the job kit checked against the customer's
+            # technology standards (no queries when the kit is empty).
+            from customer360.standards import document_context as _standards_context
+            context.update(_standards_context(request, 'ticket_kit', ticket, kit_items))
         from .ticket_secure import thread_for_ticket
         context['secure_thread'] = thread_for_ticket(ticket)
         # Roadmap 52.21: the technician's own reminders on this ticket.
@@ -4649,7 +4654,10 @@ def quote_form(request, pk=None):
     def _render(selected_org_id=None):
         settings = SystemSetting.get_settings()
         default_tax_rate = settings.psa_default_tax_rate if not item else item.tax_rate
+        from customer360.standards import document_context as _standards_context
         return render(request, 'psa/quote_form.html', {
+            # 116.7: standards warnings for the saved lines (edit only).
+            **(_standards_context(request, 'quote', item) if item and item.pk else {}),
             'item': item,
             'client_orgs': client_orgs,
             'status_choices': Quote.STATUS_CHOICES,
@@ -4763,7 +4771,14 @@ def quote_form(request, pk=None):
         from tax.document_hooks import gate_send, on_document_saved
         on_document_saved(item, request)
         if requested_sent:
-            if gate_send(item, request):
+            # 116.7: a category whose standard needs approval holds the quote
+            # as a draft until the conflict is accepted (saving is not blocked).
+            from customer360.standards import blocking_findings, blocking_message
+            _blocking = blocking_findings('quote', item)
+            if _blocking:
+                messages.warning(request, blocking_message(_blocking))
+                messages.warning(request, f'"{item.quote_number}" was saved as a draft.')
+            elif gate_send(item, request):
                 item.status = 'sent'
                 item.sent_at = item.sent_at or timezone.now()
                 item.save(update_fields=['status', 'sent_at', 'updated_at'])
@@ -7003,6 +7018,11 @@ def quote_email(request, pk):
         messages.error(request, 'Provide a valid recipient email.')
         return redirect('psa:quote_list')
     if quote.status == 'draft':
+        from customer360.standards import blocking_findings, blocking_message
+        _blocking = blocking_findings('quote', quote)
+        if _blocking:
+            messages.error(request, blocking_message(_blocking))
+            return redirect('psa:quote_detail', pk=quote.pk)
         from tax.document_hooks import gate_send
         if not gate_send(quote, request):
             return redirect('psa:quote_detail', pk=quote.pk)
@@ -7109,15 +7129,19 @@ def quote_detail(request, pk):
     item = get_object_or_404(qs, pk=pk)
     sig = QuoteSignature.objects.filter(quote=item).first()
     from core import workflow_links
+    from customer360.standards import document_context as _standards_context
     from .quote_invoicing import existing_invoice
     from .quote_contracting import existing_contract
+    line_items = list(item.line_items.select_related('price_book_item'))
     return render(request, 'psa/quote_detail.html', {
+        # 116.7: technology standards warnings for the quote's customer.
+        **_standards_context(request, 'quote', item, line_items),
         'item': item,
         'quote_invoice': existing_invoice(item) if item.status == 'accepted' else None,
         'quote_contract': existing_contract(item) if item.status == 'accepted' else None,
         'client_url': workflow_links.client_url(request, item.client_org_id),
         'opportunity_links': workflow_links.opportunity_links(request, item),
-        'line_items': item.line_items.all(),
+        'line_items': line_items,
         'can_create_po': user_has_perm(request.user, 'procurement_create_po'),
         'linked_pos': item.purchase_orders.all().order_by('-created_at'),
         'signature_checks': sig.verify() if sig else {},
@@ -7869,9 +7893,13 @@ def requisition_detail(request, pk):
     if org is not None:
         qs = qs.filter(organization=org)
     item = get_object_or_404(qs, pk=pk)
+    from customer360.standards import document_context as _standards_context
+    line_items = list(item.line_items.all())
     return render(request, 'psa/requisition_detail.html', {
+        # 116.7: technology standards warnings for the requisition's customer.
+        **_standards_context(request, 'requisition', item, line_items),
         'item': item,
-        'line_items': item.line_items.all(),
+        'line_items': line_items,
         'can_approve': user_has_perm(request.user, 'procurement_approve_pr'),
         'can_create_po': user_has_perm(request.user, 'procurement_create_po'),
     })
@@ -7896,7 +7924,9 @@ def requisition_form(request, pk=None):
     client_orgs = _customer_orgs(request).filter(is_active=True).order_by('name')
 
     def _render():
+        from customer360.standards import document_context as _standards_context
         return render(request, 'psa/requisition_form.html', {
+            **(_standards_context(request, 'requisition', item) if item and item.pk else {}),
             'item': item,
             'client_orgs': client_orgs,
             'status_choices': PurchaseRequisition.STATUS_CHOICES,
@@ -7992,6 +8022,13 @@ def requisition_submit(request, pk):
     item = get_object_or_404(qs, pk=pk)
     if item.status != 'draft':
         messages.error(request, f'Cannot submit — already {item.get_status_display()}.')
+        return redirect('psa:requisition_detail', pk=item.pk)
+    # 116.7: conflicts in a category whose standard needs approval are
+    # accepted (recorded) before the requisition goes for approval.
+    from customer360.standards import blocking_findings, blocking_message
+    _blocking = blocking_findings('requisition', item)
+    if _blocking:
+        messages.error(request, blocking_message(_blocking))
         return redirect('psa:requisition_detail', pk=item.pk)
     item.status = 'submitted'
     item.save(update_fields=['status', 'updated_at'])
@@ -8161,9 +8198,13 @@ def po_detail(request, pk):
     if org is not None:
         qs = qs.filter(organization=org)
     item = get_object_or_404(qs, pk=pk)
+    from customer360.standards import document_context as _standards_context
+    line_items = list(item.line_items.all())
     return render(request, 'psa/po_detail.html', {
+        # 116.7: technology standards warnings for the order's customer.
+        **_standards_context(request, 'purchase_order', item, line_items),
         'item': item,
-        'line_items': item.line_items.all(),
+        'line_items': line_items,
         'receipts': item.receipts.all().select_related('received_by').prefetch_related('lines__po_line'),
         'open_back_orders': item.back_orders.filter(status='open').select_related('po_line'),
         'can_edit_po': user_has_perm(request.user, 'procurement_create_po'),
@@ -8195,7 +8236,9 @@ def po_form(request, pk=None):
     vendor_choices = ProcurementVendor.objects.filter(is_active=True).order_by('name')
 
     def _render():
+        from customer360.standards import document_context as _standards_context
         return render(request, 'psa/po_form.html', {
+            **(_standards_context(request, 'purchase_order', item) if item and item.pk else {}),
             'item': item,
             'client_orgs': client_orgs,
             'status_choices': PurchaseOrder.STATUS_CHOICES,

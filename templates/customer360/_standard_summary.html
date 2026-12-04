@@ -1,0 +1,33 @@
+{% comment %}One technology standard, read-only. Context: std (TechnologyStandard), entries (optional list).{% endcomment %}
+<dl class="row small mb-0">
+  {% if std.minimum_specifications or std.has_minimums %}
+  <dt class="col-sm-4">Minimum specifications</dt>
+  <dd class="col-sm-8">{{ std.minimum_specifications|linebreaksbr }}{% if std.has_minimums %}<div class="text-muted">{% if std.min_cpu_cores %}{{ std.min_cpu_cores }} CPU cores{% endif %}{% if std.min_ram_gb %} · {{ std.min_ram_gb }} GB RAM{% endif %}{% if std.min_storage_gb %} · {{ std.min_storage_gb }} GB storage{% endif %}</div>{% endif %}</dd>
+  {% endif %}
+  {% if std.standard_configuration %}
+  <dt class="col-sm-4">Standard configuration</dt>
+  <dd class="col-sm-8"><a href="{% url 'docs:document_detail' std.standard_configuration.slug %}">{{ std.standard_configuration.title }}</a></dd>
+  {% endif %}
+  {% if std.budget_amount is not None %}
+  <dt class="col-sm-4">Budget guideline</dt>
+  <dd class="col-sm-8">{{ std.budget_amount }} {{ std.budget_currency }}{% if std.budget_unit %} {{ std.budget_unit }}{% endif %}</dd>
+  {% endif %}
+  {% if std.warranty_years %}
+  <dt class="col-sm-4">Warranty</dt>
+  <dd class="col-sm-8">{{ std.warranty_years }} year{{ std.warranty_years|pluralize }}{% if std.warranty_type %}, {{ std.get_warranty_type_display|lower }}{% endif %}</dd>
+  {% endif %}
+  {% if std.replacement_months %}
+  <dt class="col-sm-4">Replacement lifecycle</dt>
+  <dd class="col-sm-8">{{ std.replacement_months }} months</dd>
+  {% endif %}
+  <dt class="col-sm-4">Approval</dt>
+  <dd class="col-sm-8">{{ std.get_approval_requirement_display }}</dd>
+  {% with distributors=std.approved_distributors.all %}{% if distributors %}
+  <dt class="col-sm-4">Approved distributors</dt>
+  <dd class="col-sm-8">{{ distributors|join:", " }}</dd>
+  {% endif %}{% endwith %}
+  {% if std.notes %}
+  <dt class="col-sm-4">Notes</dt>
+  <dd class="col-sm-8">{{ std.notes|linebreaksbr }}</dd>
+  {% endif %}
+</dl>

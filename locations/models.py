@@ -475,6 +475,16 @@ class WAN(BaseModel):
         blank=True,
         help_text="Account number with ISP"
     )
+    # Phase 116.5: the customer's ISP account in Customer 360. Optional; the
+    # text fields above stay the record for circuits without one.
+    vendor_account = models.ForeignKey(
+        'customer360.CustomerVendorAccount',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='wan_links',
+        help_text="The customer's ISP account (Customer 360)"
+    )
     isp_support_phone = models.CharField(
         max_length=50,
         blank=True,

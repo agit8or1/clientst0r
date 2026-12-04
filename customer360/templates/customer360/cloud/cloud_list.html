@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Cloud services - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Cloud services</li>
+    </ol>
+</nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="fas fa-cloud" aria-hidden="true"></i> {% if show_archived %}Archived cloud services{% else %}Cloud services{% endif %}</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:app_list' organization.pk %}">Applications</a>
+        {% if show_archived %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:cloud_list' organization.pk %}">Current</a>
+        {% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:cloud_list' organization.pk %}?archived=1">Archived</a>{% endif %}
+        {% if can_edit and not show_archived %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:cloud_create' organization.pk %}"><i class="fas fa-plus" aria-hidden="true"></i> Add cloud service</a>{% endif %}
+    </div>
+</div>
+{% if services %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <caption class="visually-hidden">Cloud services of {{ organization.name }}</caption>
+    <thead><tr><th scope="col">Service</th><th scope="col">Platform</th><th scope="col">Authentication</th><th scope="col">Backup</th><th scope="col">Renewal</th></tr></thead>
+    <tbody>
+    {% for s in services %}
+    <tr>
+        <td><a href="{% url 'customer360:cloud_detail' organization.pk s.pk %}">{{ s.name }}</a>{% if not s.is_active %} <span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+        <td>{{ s.get_platform_display }}</td>
+        <td>{{ s.get_auth_method_display }}</td>
+        <td>{{ s.get_backup_coverage_display }}</td>
+        <td>{% if s.renewal_date %}{{ s.renewal_date|date:"Y-m-d" }}{% if s.renewal_date < today %} <span class="badge bg-danger">Expired</span>{% endif %}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted">No cloud services recorded{% if show_archived %} in the archive{% endif %}.</p>
+{% endif %}
+{% endblock %}

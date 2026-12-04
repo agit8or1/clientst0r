@@ -13,7 +13,7 @@ All failures are collected and reported in one assertion message.
 import time
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import NoReverseMatch, reverse
 
 from accounts.models import Membership, Role
@@ -128,3 +128,19 @@ class NoGitHubOnPageLoadTests(TestCase):
                 response = self.client.get(reverse(name))
                 self.assertLess(response.status_code, 500)
                 self.assertEqual(net.attempts, [])
+
+
+class NetworkGuardUdpTests(SimpleTestCase):
+    """The guard also refuses UDP datagrams (DNS queries are sent with sendto, without connect())."""
+
+    def test_udp_sendto_is_refused_and_recorded(self):
+        import socket
+        from core.tests.standalone import OutboundBlocked
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.addCleanup(sock.close)
+        with no_network() as guard:
+            with self.assertRaises(OutboundBlocked):
+                sock.sendto(b'\x00', ('192.0.2.1', 53))
+            with self.assertRaises(OutboundBlocked):
+                sock.sendto(b'\x00', 0, ('192.0.2.1', 53))
+        self.assertEqual([a[0] for a in guard.attempts][:2], ['socket.sendto', 'socket.sendto'])

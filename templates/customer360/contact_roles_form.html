@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Contact roles – {{ contact.first_name }} {{ contact.last_name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li><li class="breadcrumb-item"><a href="{{ cancel_url }}">Contact roles</a></li><li class="breadcrumb-item active" aria-current="page">{{ contact.first_name }} {{ contact.last_name }}</li>{% endblock %}
+{% block content %}
+{% page_header title="Contact roles" icon="fas fa-user-tag" %}
+{% ph_subtitle %}{{ contact.first_name }} {{ contact.last_name }}{% if contact.title %} · {{ contact.title }}{% endif %} · {{ organization.name }}{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="post" class="card" style="max-width: 40rem;">
+    {% csrf_token %}
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">Roles</legend>
+            {% for choice in form.roles %}
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="{{ choice.data.name }}" value="{{ choice.data.value }}" id="{{ choice.id_for_label }}"{% if choice.data.selected %} checked{% endif %}>
+                <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+            </div>
+            {% endfor %}
+        </fieldset>
+        <div class="mb-3">
+            <label class="form-label" for="{{ form.preferred_channel.id_for_label }}">{{ form.preferred_channel.label }}</label>
+            {{ form.preferred_channel }}
+        </div>
+        <div class="mb-0">
+            <label class="form-label" for="{{ form.preference_note.id_for_label }}">{{ form.preference_note.label }}</label>
+            {{ form.preference_note }}
+            <div class="form-text">For example "mobile only after 5pm" or "copy the office manager".</div>
+        </div>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

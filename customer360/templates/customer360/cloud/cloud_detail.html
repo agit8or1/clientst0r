@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ svc.name }} - {{ organization.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:cloud_list' organization.pk %}">Cloud services</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ svc.name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">{{ svc.name }}</h1>
+        <div class="text-muted">{{ svc.get_platform_display }}
+            {% if svc.archived %}<span class="badge bg-secondary">Archived</span>{% elif not svc.is_active %}<span class="badge bg-secondary">Inactive</span>{% endif %}</div>
+        <div class="mt-2">{% include "customer360/_verification_badge.html" with v=verification can_verify=can_edit next=next %}</div>
+    </div>
+    {% if can_edit %}{% url 'customer360:cloud_edit' organization.pk svc.pk as edit_url %}{% url 'customer360:cloud_archive' organization.pk svc.pk as archive_url %}{% include "customer360/cloud/_archive_buttons.html" with obj=svc label="cloud service" %}{% endif %}
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="cs-tenant">
+            <h2 class="card-header h6 mb-0" id="cs-tenant">Tenant and accounts</h2>
+            <div class="card-body"><dl class="row mb-0">
+                <dt class="col-sm-5">Tenant / org id</dt>
+                <dd class="col-sm-7">{% if svc.tenant_identifier %}<code>{{ svc.tenant_identifier }}</code>{% elif m365 %}<code>{{ m365.tenant_id }}</code> <span class="text-muted small">(from the Microsoft 365 connection)</span>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Admin portal</dt>
+                <dd class="col-sm-7">{% if svc.admin_portal_url %}<a href="{{ svc.admin_portal_url }}" target="_blank" rel="noopener noreferrer">{{ svc.admin_portal_url|truncatechars:60 }}</a>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Provider account</dt>
+                <dd class="col-sm-7">{% if svc.vendor_account %}<a href="{% url 'customer360:vendor_account_detail' organization.pk svc.vendor_account.pk %}">{{ svc.vendor_account }}</a>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Reseller</dt>
+                <dd class="col-sm-7">{% if svc.reseller %}<a href="{% url 'customer360:vendor_account_detail' organization.pk svc.reseller.pk %}">{{ svc.reseller }}</a>{% else %}—{% endif %}</dd>
+                {% if m365 %}
+                <dt class="col-sm-5">Microsoft 365 connection</dt>
+                <dd class="col-sm-7">{{ m365.name }} — {% if m365.last_sync_at %}last sync {{ m365.last_sync_at|date:"Y-m-d H:i" }}{% if m365.last_sync_status %} ({{ m365.last_sync_status }}){% endif %}{% else %}never synced{% endif %}</dd>
+                {% endif %}
+                <dt class="col-sm-5">Credential</dt>
+                <dd class="col-sm-7">{% if not credential %}—{% elif credential.restricted %}<span class="text-muted">Linked vault entry (you do not have access to it)</span>{% else %}<a href="{% url 'vault:password_detail' credential.pk %}"><i class="fas fa-key" aria-hidden="true"></i> {{ credential.title }}</a>{% endif %}</dd>
+            </dl></div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="cs-access">
+            <h2 class="card-header h6 mb-0" id="cs-access">Administration, data and renewal</h2>
+            <div class="card-body"><dl class="row mb-0">
+                <dt class="col-sm-5">Administrators</dt>
+                <dd class="col-sm-7">{% for c in admin_contacts %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if admin_contacts and admin_users %}; {% endif %}{% for u in admin_users %}{{ u.get_full_name|default:u.username }} (MSP){% if not forloop.last %}, {% endif %}{% endfor %}{% if not admin_contacts and not admin_users %}—{% endif %}</dd>
+                <dt class="col-sm-5">Authentication</dt><dd class="col-sm-7">{{ svc.get_auth_method_display }}</dd>
+                <dt class="col-sm-5">Backup coverage</dt><dd class="col-sm-7">{{ svc.get_backup_coverage_display }}{% if svc.backup_provider %} — {{ svc.backup_provider }}{% endif %}</dd>
+                <dt class="col-sm-5">Data residency</dt><dd class="col-sm-7">{{ svc.data_residency|default:"—" }}</dd>
+                <dt class="col-sm-5">Renewal</dt><dd class="col-sm-7">{% if svc.renewal_date %}{{ svc.renewal_date|date:"Y-m-d" }}{% if svc.auto_renew %}, renews automatically{% endif %}{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Billing cycle</dt><dd class="col-sm-7">{{ svc.get_billing_cycle_display }}</dd>
+            </dl></div>
+        </section>
+    </div>
+</div>
+
+{% include "customer360/cloud/_licenses.html" %}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="cs-deps">
+            <h2 class="card-header h6 mb-0" id="cs-deps">Dependencies</h2>
+            <div class="card-body">
+                <h3 class="h6">Depends on</h3>
+                <ul class="mb-2">{% for d in depends_on %}<li><a href="{% url 'customer360:cloud_detail' organization.pk d.pk %}">{{ d.name }}</a></li>{% empty %}<li class="text-muted">Nothing recorded</li>{% endfor %}</ul>
+                <h3 class="h6">Needed by</h3>
+                <ul class="mb-0">
+                    {% for d in dependents %}<li><a href="{% url 'customer360:cloud_detail' organization.pk d.pk %}">{{ d.name }}</a> (cloud service)</li>{% endfor %}
+                    {% for a in applications %}<li><a href="{% url 'customer360:app_detail' organization.pk a.pk %}">{{ a.service.name }}</a> (application)</li>{% endfor %}
+                    {% if not dependents and not applications %}<li class="text-muted">Nothing recorded</li>{% endif %}
+                </ul>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="cs-docs">
+            <h2 class="card-header h6 mb-0" id="cs-docs">Documentation</h2>
+            <div class="card-body">
+                <ul class="mb-2">{% for d in documents %}<li><a href="{% url 'docs:document_detail' d.slug %}">{{ d.title }}</a></li>{% empty %}<li class="text-muted">No documents linked</li>{% endfor %}</ul>
+                {% if svc.notes %}<p class="c360-pre mb-0">{{ svc.notes }}</p>{% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

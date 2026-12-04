@@ -28,6 +28,8 @@ BASE_HTML = {
 }
 
 ALLOWED_UNLINKED = {
+    'customer360:vendor_catalog': 'reached from every vendor catalog entry (assets vendor detail, "Customers using this vendor") and each customer\'s Vendors section (116.5)',
+    'customer360:standards_defaults': 'reached from each customer\'s technology standards page (Install defaults button) and the Customer 360 Technology Standards section (116.6)',
     'connect:network': 'reached from connect:index (Network button) when Agit8or Connect is enabled',
     'connect:reauth': 'password confirmation step; reached only by redirect from a protected Connect action',
     'advisor:settings': 'reached from advisor:finding_list (Thresholds button) and per customer from the advisor pages',

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Link existing monitors – {{ org.name }}{% endblock %}
+{% block content %}
+<h1 class="h3"><i class="fas fa-link" aria-hidden="true"></i> Link existing monitors</h1>
+<p class="text-muted">Website monitors and expiration records of <a href="{% url 'customer360:domain_list' org.pk %}">{{ org.name }}</a> whose host name belongs to a registered domain and that are not linked yet. Linking only adds a reference: nothing is copied or changed on the monitor or expiration record. Review the preview and choose what to link.</p>
+{% if candidates %}
+<form method="post">
+    {% csrf_token %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <caption class="visually-hidden">Records that can be linked</caption>
+        <thead><tr><th scope="col">Link</th><th scope="col">Domain</th><th scope="col">Kind</th><th scope="col">Record</th><th scope="col">Current data</th></tr></thead>
+        <tbody>
+        {% for c in candidates %}
+            <tr>
+                <td><input class="form-check-input" type="checkbox" name="link" value="{{ c.value }}" id="link-{{ forloop.counter }}" checked
+                           aria-label="Link {{ c.label }} to {{ c.domain.display_name }}"></td>
+                <td>{{ c.domain.display_name }}</td>
+                <td>{{ c.kind }}</td>
+                <td><label for="link-{{ forloop.counter }}">{{ c.label }}</label></td>
+                <td>{{ c.detail }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="d-flex justify-content-end gap-2">
+        <a class="btn btn-secondary" href="{% url 'customer360:domain_list' org.pk %}">Cancel</a>
+        <button type="submit" class="btn btn-primary">Link selected</button>
+    </div>
+</form>
+{% else %}
+<div class="alert alert-secondary">Nothing to link: no unlinked website monitor or domain / certificate expiration record of this customer matches a registered domain.</div>
+<a href="{% url 'customer360:domain_list' org.pk %}">Back to domains</a>
+{% endif %}
+{% endblock %}

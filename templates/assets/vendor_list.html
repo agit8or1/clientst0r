@@ -21,6 +21,7 @@
                 <thead>
                     <tr>
                         <th>Vendor</th>
+                        <th>Category</th>
                         <th>Website</th>
                         <th>Support Phone</th>
                         <th>Equipment Models</th>
@@ -38,6 +39,7 @@
                             <br><small class="text-muted">{{ vendor.description|truncatewords:15 }}</small>
                             {% endif %}
                         </td>
+                        <td>{{ vendor.get_category_display|default:"—" }}</td>
                         <td>
                             {% if vendor.website %}
                             <a href="{{ vendor.website }}" target="_blank" rel="noopener">

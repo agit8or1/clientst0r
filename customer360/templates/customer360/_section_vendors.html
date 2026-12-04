@@ -1,0 +1,32 @@
+{# 116.5 Customer 360 Vendors section. Context: customer360.vendors_section.section_context #}
+<section class="card mb-3" aria-labelledby="c360-vendors-heading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-vendors-heading"><i class="fas fa-handshake" aria-hidden="true"></i> Vendors and providers
+            <span class="badge bg-secondary">{{ vendor_account_count }}{% if vendor_accounts_truncated %}+{% endif %}</span></h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:vendor_account_list' organization.pk %}">All vendors</a>
+            {% if can_edit_vendors %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:vendor_account_create' organization.pk %}">Add vendor account</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if vendor_renewals_due %}
+        <div class="alert alert-warning py-2" role="status">
+            <strong>Renewals due:</strong>
+            {% for r in vendor_renewals_due %}<a href="{% url 'customer360:vendor_account_detail' organization.pk r.account.pk %}">{{ r.account.vendor.name }}</a> ({% if r.expired %}expired {{ r.account.contract_end|date:"Y-m-d" }}{% else %}{{ r.account.contract_end|date:"Y-m-d" }}{% endif %}{% if r.account.auto_renew %}, auto-renews{% endif %}){% if not forloop.last %}; {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if vendor_accounts %}
+        <ul class="list-unstyled mb-0">
+            {% for a in vendor_accounts %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'customer360:vendor_account_detail' organization.pk a.pk %}">{{ a.vendor.name }}</a>
+                <span class="text-muted small">{{ a.vendor.get_category_display|default:"" }}{% if a.account_number %} · {{ a.account_number }}{% endif %}{% if not a.is_active %} · inactive{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if vendor_account_count > vendor_accounts|length %}<p class="small mb-0 mt-2"><a href="{% url 'customer360:vendor_account_list' organization.pk %}">Show all {{ vendor_account_count }}</a></p>{% endif %}
+        {% else %}
+        <p class="text-muted mb-0">No vendor accounts recorded yet.</p>
+        {% endif %}
+    </div>
+</section>

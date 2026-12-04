@@ -169,7 +169,7 @@ class SubnetForm(forms.ModelForm):
         model = Subnet
         fields = [
             'name', 'network', 'description', 'vlan',
-            'gateway', 'dns_servers', 'location',
+            'gateway', 'dns_servers', 'location', 'site',
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
@@ -178,11 +178,26 @@ class SubnetForm(forms.ModelForm):
             'vlan': forms.Select(attrs={'class': 'form-select'}),
             'gateway': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '192.168.1.1'}),
             'location': forms.TextInput(attrs={'class': 'form-control'}),
+            'site': forms.Select(attrs={'class': 'form-select'}),
         }
+        labels = {'site': 'Site'}
 
     def __init__(self, *args, **kwargs):
         organization = kwargs.pop('organization', None)
         super().__init__(*args, **kwargs)
+
+        # Site (Customer 360 116.14): only this client's own and shared locations.
+        from django.db.models import Q
+        from locations.models import Location
+        owner = organization or (self.instance.organization if self.instance.pk else None)
+        if owner:
+            self.fields['site'].queryset = (Location.objects.filter(
+                Q(organization=owner) | Q(associated_organizations=owner))
+                .distinct().order_by('name'))
+        else:
+            self.fields['site'].queryset = Location.objects.none()
+        self.fields['site'].required = False
+        self.fields['site'].empty_label = '-- No site --'
 
         # Filter VLANs by organization
         if organization:

@@ -99,9 +99,35 @@ class RackResourceAdmin(admin.ModelAdmin):
 
 @admin.register(Subnet)
 class SubnetAdmin(admin.ModelAdmin):
-    list_display = ('name', 'network', 'vlan_id', 'gateway', 'location', 'organization')
-    list_filter = ('organization',)
+    list_display = ('name', 'network', 'vlan_id', 'gateway', 'location', 'site', 'organization')
+    list_filter = ('organization', ('site', admin.EmptyFieldListFilter))
     search_fields = ('name', 'network', 'location')
+    raw_id_fields = ('site',)
+    actions = ['link_subnets_to_sites']
+
+    @admin.action(description='Link selected subnets to sites (exact location name; preview first)')
+    def link_subnets_to_sites(self, request, queryset):
+        """Customer 360 116.14: preview, then on confirmation link each
+        subnet whose location text names exactly one location of its own
+        customer (customer360.subnet_links). Never run during migrate."""
+        from django.contrib import messages
+        from django.template.response import TemplateResponse
+        from customer360 import subnet_links
+        queryset = queryset.select_related('site', 'organization').order_by('organization__name', 'network')
+        if request.POST.get('confirm') == 'yes':
+            linked = subnet_links.apply(queryset, user=request.user, request=request)
+            self.message_user(request, f'{len(linked)} subnet(s) linked to sites.', messages.SUCCESS)
+            return None
+        proposals = subnet_links.preview(queryset)
+        return TemplateResponse(request, 'admin/monitoring/subnet_link_sites.html', {
+            **self.admin_site.each_context(request),
+            'title': 'Link subnets to sites',
+            'opts': self.model._meta,
+            'proposals': proposals,
+            'will_link': sum(1 for p in proposals if p.will_link),
+            'selected': [str(s.pk) for s in queryset],
+            'action_checkbox_name': admin.helpers.ACTION_CHECKBOX_NAME,
+        })
 
 
 @admin.register(IPAddress)

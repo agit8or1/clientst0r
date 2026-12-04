@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{% if org %}Technology standards · {{ org.name }}{% else %}Technology standard defaults{% endif %}{% endblock %}
+{% block content %}
+{% if org %}
+{% page_header title="Technology standards" icon="fas fa-ruler-combined" title_suffix=org.name %}
+{% ph_subtitle %}What this customer buys, by category. A category follows the install default until it is customized for {{ org.name }}.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'accounts:organization_detail' org.pk %}">Customer page</a>
+  <a class="btn btn-outline-secondary" href="{% url 'customer360:standards_defaults' %}">Install defaults</a>
+{% endpage_header %}
+{% else %}
+{% page_header title="Technology standard defaults" icon="fas fa-ruler-combined" %}
+{% ph_subtitle %}Install-wide defaults. Every customer inherits these and can override a category.{% end_ph_subtitle %}
+{% endpage_header %}
+{% endif %}
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <caption class="visually-hidden">Technology standards by category</caption>
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          <th scope="col">Preferred</th>
+          <th scope="col">Prohibited</th>
+          <th scope="col">Warranty</th>
+          <th scope="col">Lifecycle</th>
+          <th scope="col">Approval</th>
+          {% if org %}<th scope="col">Source</th>{% endif %}
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% with eff=row.effective std=row.effective.standard %}
+        <tr>
+          <th scope="row" class="fw-normal">{{ row.category.name }}</th>
+          {% if eff %}
+          <td class="small">{% for e in std.entries.all %}{% if e.kind == 'preferred' %}<span class="d-block">{{ e.label }}</span>{% endif %}{% endfor %}</td>
+          <td class="small">{% for e in std.entries.all %}{% if e.kind == 'prohibited' %}<span class="d-block">{{ e.label }}</span>{% endif %}{% endfor %}</td>
+          <td class="small">{% if std.warranty_years %}{{ std.warranty_years }} yr{% if std.warranty_type %} {{ std.get_warranty_type_display|lower }}{% endif %}{% endif %}</td>
+          <td class="small">{% if std.replacement_months %}{{ std.replacement_months }} months{% endif %}</td>
+          <td class="small">{{ std.get_approval_requirement_display }}</td>
+          {% if org %}<td class="small">{% if eff.source == 'customer' %}<span class="badge text-bg-primary">Customer override</span>{% else %}<span class="badge text-bg-secondary">Install default</span>{% endif %}</td>{% endif %}
+          {% else %}
+          <td colspan="5" class="small text-muted">No standard set.</td>
+          {% if org %}<td></td>{% endif %}
+          {% endif %}
+          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ row.edit_url }}">{% if can_edit %}Edit<span class="visually-hidden"> {{ row.category.name }}</span>{% else %}View<span class="visually-hidden"> {{ row.category.name }}</span>{% endif %}</a></td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if category_form %}
+<div class="card">
+  <div class="card-header"><h2 class="h6 mb-0">Add a category</h2></div>
+  <div class="card-body">
+    <form method="post" action="{% url 'customer360:standards_category_add' %}" class="row g-2">
+      {% csrf_token %}
+      {% for field in category_form %}
+      <div class="col-md-4">
+        <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="col-12"><button type="submit" class="btn btn-sm btn-primary">Add category</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -829,6 +829,7 @@
                     </li>
                     {% endfor %}
                 </ul>
+                {% if standards_check.has_findings %}<div class="p-2">{% include "customer360/_standards_warnings.html" %}</div>{% endif %}
                 {% else %}
                 <p class="text-muted small mb-0 p-3">
                     Nothing listed yet. Add the tools and parts this job needs so

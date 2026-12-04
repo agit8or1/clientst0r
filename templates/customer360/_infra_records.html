@@ -1,0 +1,83 @@
+{% comment %}Customer 360 structured infrastructure records (116.14).
+Context: records (dict of [{obj, v}]), organization, can_edit, return_to, location (optional).{% endcomment %}
+<section class="card c360-sheet__wide" aria-labelledby="infra-dir-h">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="infra-dir-h"><i class="fas fa-sitemap" aria-hidden="true"></i> Directories and tenants</h2>
+        {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:infra_record_create' organization.pk 'directory' %}{% if location %}?location={{ location.pk }}{% endif %}">Add</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if records.directories %}
+        <ul class="c360-sheet__list">
+            {% for r in records.directories %}{% with d=r.obj %}
+            <li data-record="directory:{{ d.pk }}"><strong>{{ d.name }}</strong> <span class="c360-sheet__meta">{{ d.get_kind_display }}</span>
+                {% if can_edit %}<a class="small ms-1" href="{% url 'customer360:infra_record_edit' organization.pk 'directory' d.pk %}{% if location %}?location={{ location.pk }}{% endif %}" aria-label="Edit {{ d.name }}">Edit</a>{% endif %}
+                <div class="c360-sheet__meta">{% if d.primary_domain %}{% if d.kind == 'ad' %}NetBIOS{% else %}Primary domain{% endif %} {{ d.primary_domain }} · {% endif %}{% if d.functional_level %}Level {{ d.functional_level }} · {% endif %}{% if d.tenant_id %}Tenant {{ d.tenant_id }} · {% endif %}{% if d.admin_portal_url %}<a href="{{ d.admin_portal_url }}" rel="noopener noreferrer" target="_blank">Admin portal</a>{% endif %}</div>
+                {% if d.domain_controllers.all %}<div class="c360-sheet__meta">Domain controllers: {% for a in d.domain_controllers.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+                {% if d.notes %}<div class="c360-pre small">{{ d.notes }}</div>{% endif %}
+                <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        {% else %}<p class="mb-0 c360-sheet__meta">None recorded.</p>{% endif %}
+    </div>
+</section>
+
+<section class="card" aria-labelledby="infra-vpn-h">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="infra-vpn-h"><i class="fas fa-shield-halved" aria-hidden="true"></i> VPN, SD-WAN and private links</h2>
+        {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:infra_record_create' organization.pk 'vpn' %}{% if location %}?location={{ location.pk }}{% endif %}">Add</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if records.vpns %}
+        <ul class="c360-sheet__list">
+            {% for r in records.vpns %}{% with x=r.obj %}
+            <li data-record="vpn:{{ x.pk }}"><strong>{{ x.name }}</strong> <span class="c360-sheet__meta">{{ x.get_vpn_type_display }}{% if x.protocol %} · {{ x.protocol }}{% endif %}</span>
+                {% if can_edit %}<a class="small ms-1" href="{% url 'customer360:infra_record_edit' organization.pk 'vpn' x.pk %}{% if location %}?location={{ location.pk }}{% endif %}" aria-label="Edit {{ x.name }}">Edit</a>{% endif %}
+                <div class="c360-sheet__meta">{% if x.local_endpoint %}{{ x.local_endpoint }}{% else %}—{% endif %} ⇄ {% if x.remote_endpoint %}{{ x.remote_endpoint }}{% else %}—{% endif %}{% if x.gateway_asset %} · gateway <a href="{% url 'assets:asset_detail' x.gateway_asset.pk %}">{{ x.gateway_asset.name }}</a>{% endif %}</div>
+                <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        {% else %}<p class="mb-0 c360-sheet__meta">None recorded.</p>{% endif %}
+    </div>
+</section>
+
+<section class="card" aria-labelledby="infra-dhcp-h">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="infra-dhcp-h"><i class="fas fa-list-ol" aria-hidden="true"></i> DHCP scopes</h2>
+        {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:infra_record_create' organization.pk 'dhcp' %}{% if location %}?location={{ location.pk }}{% endif %}">Add</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if records.dhcp_scopes %}
+        <ul class="c360-sheet__list">
+            {% for r in records.dhcp_scopes %}{% with x=r.obj %}
+            <li data-record="dhcp:{{ x.pk }}"><strong>{{ x.name }}</strong> <span class="c360-sheet__meta">{{ x.range_start }} – {{ x.range_end }}</span>
+                {% if can_edit %}<a class="small ms-1" href="{% url 'customer360:infra_record_edit' organization.pk 'dhcp' x.pk %}{% if location %}?location={{ location.pk }}{% endif %}" aria-label="Edit {{ x.name }}">Edit</a>{% endif %}
+                <div class="c360-sheet__meta">{% if x.server %}Server <a href="{% url 'assets:asset_detail' x.server.pk %}">{{ x.server.name }}</a> · {% endif %}{% if x.subnet %}Subnet {{ x.subnet.network }} · {% endif %}{% if x.lease_time %}Lease {{ x.lease_time }}{% endif %}{% if x.failover %} · Failover {{ x.failover }}{% endif %}</div>
+                <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        {% else %}<p class="mb-0 c360-sheet__meta">None recorded.</p>{% endif %}
+    </div>
+</section>
+
+<section class="card" aria-labelledby="infra-ha-h">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="infra-ha-h"><i class="fas fa-clone" aria-hidden="true"></i> HA pairs and clusters</h2>
+        {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:infra_record_create' organization.pk 'ha' %}{% if location %}?location={{ location.pk }}{% endif %}">Add</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if records.ha_groups %}
+        <ul class="c360-sheet__list">
+            {% for r in records.ha_groups %}{% with x=r.obj %}
+            <li data-record="ha:{{ x.pk }}"><strong>{{ x.name }}</strong> <span class="c360-sheet__meta">{{ x.get_kind_display }}{% if x.virtual_address %} · {{ x.virtual_address }}{% endif %}</span>
+                {% if can_edit %}<a class="small ms-1" href="{% url 'customer360:infra_record_edit' organization.pk 'ha' x.pk %}{% if location %}?location={{ location.pk }}{% endif %}" aria-label="Edit {{ x.name }}">Edit</a>{% endif %}
+                <div class="c360-sheet__meta">Members: {% for a in x.members.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div>
+                <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        {% else %}<p class="mb-0 c360-sheet__meta">None recorded.</p>{% endif %}
+    </div>
+</section>

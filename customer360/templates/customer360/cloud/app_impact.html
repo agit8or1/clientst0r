@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Outage impact: {{ app.service.name }} - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:app_list' organization.pk %}">Applications</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:app_detail' organization.pk app.pk %}">{{ app.service.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Outage impact</li>
+    </ol>
+</nav>
+<h1 class="h3 mb-1">If {{ app.service.name }} is down</h1>
+<p class="text-muted">Built only from recorded links: application dependencies, asset relationships, sites and license assignments. Anything not recorded is not shown.</p>
+
+<div class="row g-3">
+<div class="col-lg-6">
+<section class="card h-100" aria-labelledby="imp-affected">
+    <h2 class="card-header h6 mb-0" id="imp-affected">Affected</h2>
+    <div class="card-body">
+        <h3 class="h6">Applications that depend on it</h3>
+        <ul data-impact="apps">
+            {% for d in impact.dependent_apps %}<li><a href="{% url 'customer360:app_detail' organization.pk d.app.pk %}">{{ d.app.service.name }}</a> <span class="text-muted small">({{ d.app.service.get_criticality_display }}{% if d.depth > 1 %}, through {{ d.via }}{% endif %})</span></li>
+            {% empty %}<li class="text-muted">None recorded</li>{% endfor %}
+        </ul>
+        {% if impact.dependent_apps_truncated %}<p class="small text-muted">Only the first {{ impact.dependent_apps|length }} are listed.</p>{% endif %}
+        <h3 class="h6">Assets that depend on it</h3>
+        <ul data-impact="assets">
+            {% for a in impact.dependent_assets %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}
+        </ul>
+        <h3 class="h6">Sites</h3>
+        <ul data-impact="sites">
+            {% for l in impact.sites %}<li>{{ l.name }} <span class="text-muted small">(uses it)</span></li>{% endfor %}
+            {% for l in impact.hosting_sites %}<li>{{ l.name }} <span class="text-muted small">(hosts its servers)</span></li>{% endfor %}
+            {% if not impact.sites and not impact.hosting_sites %}<li class="text-muted">None recorded</li>{% endif %}
+        </ul>
+        <h3 class="h6">Users</h3>
+        {% if impact.has_license_link %}
+        <p class="small mb-1" data-impact="user-count">{{ impact.user_count }} license assignment{{ impact.user_count|pluralize }} on linked subscriptions.</p>
+        <ul class="mb-0" data-impact="users">
+            {% for u in impact.users %}<li>{% if u.contact %}<a href="{% url 'assets:contact_detail' u.contact.pk %}">{{ u.assigned_to }}</a>{% else %}{{ u.assigned_to }}{% endif %} <span class="text-muted small">({{ u.subscription.product }})</span></li>{% endfor %}
+        </ul>
+        {% if impact.users_truncated %}<p class="small text-muted mb-0">Only the first {{ impact.users|length }} are listed.</p>{% endif %}
+        {% else %}
+        <p class="text-muted mb-0">No license subscription linked, so no user list is available.</p>
+        {% endif %}
+    </div>
+</section>
+</div>
+<div class="col-lg-6">
+<section class="card h-100" aria-labelledby="imp-needs">
+    <h2 class="card-header h6 mb-0" id="imp-needs">What it runs on (check these first)</h2>
+    <div class="card-body">
+        <h3 class="h6">Servers</h3>
+        <ul>{% for a in impact.servers %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}</ul>
+        <h3 class="h6">Databases</h3>
+        <ul>{% for a in impact.databases %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}</ul>
+        {% if impact.other_dependencies %}
+        <h3 class="h6">Other recorded service dependencies</h3>
+        <ul>{% for a in impact.other_dependencies %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a></li>{% endfor %}</ul>
+        {% endif %}
+        <h3 class="h6">Cloud service</h3>
+        <p>{% if impact.cloud_service %}<a href="{% url 'customer360:cloud_detail' organization.pk impact.cloud_service.pk %}">{{ impact.cloud_service.name }}</a>{% else %}<span class="text-muted">None recorded</span>{% endif %}</p>
+        <h3 class="h6">Applications it needs</h3>
+        <ul class="mb-0">{% for d in impact.needs_apps %}<li><a href="{% url 'customer360:app_detail' organization.pk d.pk %}">{{ d.service.name }}</a></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}</ul>
+    </div>
+</section>
+</div>
+</div>
+{% endblock %}

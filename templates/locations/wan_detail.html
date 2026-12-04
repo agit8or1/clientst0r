@@ -119,6 +119,12 @@
                         <th width="40%">Provider:</th>
                         <td>{{ wan.isp_name }}</td>
                     </tr>
+                    {% if wan.vendor_account_id and wan_vendor_account_visible %}
+                    <tr>
+                        <th>ISP account:</th>
+                        <td><a href="{% url 'customer360:vendor_account_detail' wan.organization_id wan.vendor_account_id %}">{{ wan.vendor_account }}</a></td>
+                    </tr>
+                    {% endif %}
                     {% if wan.isp_account_number %}
                     <tr>
                         <th>Account Number:</th>

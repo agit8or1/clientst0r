@@ -2555,6 +2555,19 @@
    "testing": "none",
    "title": "Service Intelligence branding and product pages"
   },
+  "115.18": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found while building Customer 360 (2026-12-04).",
+   "phase": "115",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-04 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Automatic closes checked against closure requirements"
+  },
   "115.2": {
    "implementation": "not_started",
    "implementation_evidence": [],
@@ -2714,19 +2727,24 @@
    "title": "Onsite visit preparation"
   },
   "116.1": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "docs/models.py",
-    "readiness/scoring.py"
+    "customer360/verification.py",
+    "customer360/models/foundation.py"
    ],
-   "implementation_note": "Documents carry owner, last_reviewed_at and review_interval_days (Phase 53); no verification metadata for any other record.",
+   "implementation_note": "shipped v3.17.848 — one RecordVerification table (source, owner, frequency, status, confidence, verified by/at) for every registered Customer 360 record; documents read through DocumentAdapter (verifying marks the document reviewed, nothing copied); stale after the frequency lapses; Verify action audited; badge include on each detail page.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_foundation.py::VerificationApiTests",
+    "customer360/tests/test_foundation.py::VerifyViewTests",
+    "customer360/tests/test_sites.py::FacilityCrudTests",
+    "customer360/tests/test_cloud.py::VerificationTests"
+   ],
+   "testing": "automated",
    "title": "Record verification metadata"
   },
   "116.10": {
@@ -2769,101 +2787,140 @@
    "title": "Policy checklists on tickets"
   },
   "116.13": {
-   "implementation": "early",
+   "implementation": "substantial",
    "implementation_evidence": [
-    "locations/models.py"
+    "customer360/models/sites.py",
+    "customer360/sites.py",
+    "customer360/views_sites.py"
    ],
-   "implementation_note": "Location has addresses, coordinates, building data, contact details, images and floor plans; access, parking, onsite contacts, closets, demarc and access-code references are not built.",
+   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. Not done: new equipment-photo uploads; 115.9 visit preparation and the mobile app do not read the site sheet yet.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_sites.py::FacilityCrudTests",
+    "customer360/tests/test_sites.py::AccessTests",
+    "customer360/tests/test_sites.py::VaultReferenceTests",
+    "customer360/tests/test_sites.py::SiteSheetContentTests",
+    "customer360/tests/test_sites.py::SectionAndA11yTests"
+   ],
+   "testing": "automated",
    "title": "Locations and facilities"
   },
   "116.14": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
-    "assets/models.py",
-    "monitoring/models.py",
-    "hardware/models.py",
-    "locations/models.py",
-    "network_discovery/models.py"
+    "customer360/models/sites.py",
+    "customer360/subnet_links.py",
+    "monitoring/migrations/0016_subnet_site.py"
    ],
-   "implementation_note": "Servers, network devices, ports, racks, VLANs, subnets, IP addresses, WAN circuits, diagrams and discovery imports exist; the per-location view, subnet location link and directory, VPN, DHCP and HA records are not built.",
+   "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. Not done: configuration backups in the view; RMM and network integrations do not fill the new records.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_sites.py::InfrastructureTests",
+    "customer360/tests/test_sites.py::SubnetLinkTests",
+    "customer360/tests/test_sites.py::SectionAndA11yTests"
+   ],
+   "testing": "automated",
    "title": "Infrastructure by location"
   },
   "116.15": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "licensing/models.py",
-    "integrations/models.py"
+    "customer360/models/cloud.py",
+    "customer360/cloud.py",
+    "customer360/views_cloud.py"
    ],
-   "implementation_note": "LicenseSubscription records quantities, cost, renewal and auto-renew; M365Connection keeps tenant id and one cached JSON row; no cloud tenant record.",
+   "implementation_note": "shipped v3.17.848 — CloudService per platform (tenant id, admin portal, administrators, reseller and provider accounts, authentication, data residency, backup coverage, dependencies) linked to license subscriptions and Microsoft 365 connections (read, never copied); seat figures and unused/redundant hints only from usage data, with source and sync time, stale after 2 days; renewal alerts through the expiry notifications. Linking a Microsoft 365 connection is manual (import and reconciliation are 116.25).",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_cloud.py::CloudCrudTests",
+    "customer360/tests/test_cloud.py::AccessTests",
+    "customer360/tests/test_cloud.py::CredentialTests",
+    "customer360/tests/test_cloud.py::RenewalTests",
+    "customer360/tests/test_cloud.py::LicenseFigureTests",
+    "customer360/tests/test_cloud.py::SectionTests",
+    "customer360/tests/test_cloud.py::A11yTests"
+   ],
+   "testing": "automated",
    "title": "Cloud services and subscriptions"
   },
   "116.16": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "assets/models.py",
-    "core/models.py"
+    "customer360/models/cloud.py",
+    "customer360/cloud.py",
+    "customer360/views_cloud.py"
    ],
-   "implementation_note": "assets.Service has criticality, status and owner; relationships can express dependencies; no application detail or impact view.",
+   "implementation_note": "shipped v3.17.848 — BusinessApplication profile on the existing customer services (version, vendor account, department, business owner, hosting, server and database assets, application dependencies, sites, licence, support contacts, documents, KB articles, recovery procedure, vault references, update/compatibility/backup notes, known issues); impact page from recorded links only. Users come only from licence assignments; server/database links are not drawn on the relationship map.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_cloud.py::ApplicationCrudTests",
+    "customer360/tests/test_cloud.py::ImpactTests",
+    "customer360/tests/test_cloud.py::AccessTests"
+   ],
+   "testing": "automated",
    "title": "Line-of-business applications"
   },
   "116.17": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "compliance/models.py",
-    "assets/models.py",
-    "security_alerts/models.py"
+    "customer360/models/security.py",
+    "customer360/security_profile.py",
+    "customer360/security_observed.py",
+    "customer360/secbak_views.py"
    ],
-   "implementation_note": "Compliance frameworks per customer, software allow/deny policies and security alerts exist; no control profile or required/observed/verified states.",
+   "implementation_note": "shipped v3.17.848 — SecurityControl per customer and area (23 areas) keeping required policy, documented configuration, observed state (read at render from stored security, SIEM, RMM and Microsoft 365 data, dated, never stored), verified compliance with evidence and validity, and unknown apart; compliant only when verified and current; exceptions with required expiry and revoke; append-only assessments; links compliance frameworks, software policies and cyber-insurance accounts. Areas with no integration data show \"No integration data\".",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_security_backup.py::FiveStatesTests",
+    "customer360/tests/test_security_backup.py::ObservedStateTests",
+    "customer360/tests/test_security_backup.py::SecurityEditTests",
+    "customer360/tests/test_security_backup.py::ExceptionTests",
+    "customer360/tests/test_security_backup.py::AccessTests",
+    "customer360/tests/test_security_backup.py::A11yTests"
+   ],
+   "testing": "automated",
    "title": "Security and compliance profile"
   },
   "116.18": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "backup_monitoring/models.py"
+    "customer360/models/backup_dr.py",
+    "customer360/backup_coverage.py",
+    "customer360/secbak_views.py"
    ],
-   "implementation_note": "Backup monitoring has protected systems linked to customers and assets, runs and restore tests; recovery plans and the coverage-gap list are not built.",
+   "implementation_note": "shipped v3.17.848 — BackupPlan, DisasterRecoveryPlan and RecoveryObjective (RTO, RPO, order, procedures, DR site, BCP, emergency contacts); restore tests recorded into backup_monitoring.RestoreTest plus a detail row; coverage gaps for servers, storage, DR-listed and critical-service assets (stale data, failures, no runs, not in a plan); works with backup monitoring off.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_security_backup.py::CoverageTests",
+    "customer360/tests/test_security_backup.py::BackupPageTests",
+    "customer360/tests/test_security_backup.py::AccessTests",
+    "customer360/tests/test_security_backup.py::A11yTests"
+   ],
+   "testing": "automated",
    "title": "Backup and DR profile"
   },
   "116.19": {
@@ -2884,19 +2941,23 @@
    "title": "Contracts, licensing and financial section"
   },
   "116.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "customer360/sections.py",
     "accounts/client_workspace.py",
     "accounts/views.py"
    ],
-   "implementation_note": "The client workspace has twelve permission-gated tabs (overview, tickets, assets, RMM, contacts, documents, passwords, contracts, billing, projects, activity, members); no section registry and most Customer 360 sections are missing.",
+   "implementation_note": "shipped v3.17.848 — section registry on the existing client workspace (key, icon, order, group, visible, context); sections appear only when the user may see them and they can hold data; existing tab URLs unchanged. Sections shipped: Profile, Locations, Infrastructure, Contact roles, Domains & DNS, Cloud & Applications, Vendors, Technology Standards, Security, Backup & DR; the remaining sections are tracked by their own items (116.19-116.24).",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_foundation.py::SectionRegistryTests",
+    "customer360/tests/test_section_render.py::SectionOnCustomerPageTests"
+   ],
+   "testing": "automated",
    "title": "Customer 360 sections on the customer page"
   },
   "116.20": {
@@ -3059,19 +3120,21 @@
    "title": "Change history, soft delete and approvals"
   },
   "116.3": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "core/models.py",
-    "psa/models.py"
+    "customer360/models/foundation.py",
+    "customer360/overview.py"
    ],
-   "implementation_note": "Organization has legal name, address, phone, website and primary-contact text fields; CustomerTechnicianPreference exists; DBA, industry, counts, account manager and glossary are not built.",
+   "implementation_note": "shipped v3.17.848 — CustomerProfile (DBA, industry, business type, account manager, employee count) and CustomerTerm glossary; workstation/server/location counts computed from assets and locations; critical services from service criticality; assigned technicians from 114.9 preferences; business hours read from the calendar when present.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_foundation.py::OverviewTests"
+   ],
+   "testing": "automated",
    "title": "Customer overview profile"
   },
   "116.30": {
@@ -3100,90 +3163,161 @@
    "testing": "none",
    "title": "Documentation, tests and acceptance"
   },
-  "116.4": {
+  "116.32": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation_note": "Found while building Customer 360 (2026-12-04).",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "reviewed": "2026-12-04 roadmap addition",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
+   "title": "Location page lists the location's assets"
+  },
+  "116.33": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found while building Customer 360 (2026-12-04).",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-04 roadmap addition",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer switcher limited to customers in scope"
+  },
+  "116.4": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/models/foundation.py",
+    "customer360/views.py"
+   ],
+   "implementation_note": "shipped v3.17.848 — structured contact roles and preferred channel; readiness contact-role requirement reads roles first, job title as fallback.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
+   "scope": "current",
+   "test_evidence": [
+    "customer360/tests/test_foundation.py::ContactRoleTests"
+   ],
+   "testing": "automated",
    "title": "Contact roles"
   },
   "116.5": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "assets/models.py",
-    "locations/models.py"
+    "customer360/models/vendors.py",
+    "customer360/vendor_accounts.py",
+    "customer360/views_vendors.py"
    ],
-   "implementation_note": "assets.Vendor is an install-wide catalog with support contacts and payment terms; ISP details exist only as text on WAN circuits; no per-customer vendor accounts.",
+   "implementation_note": "shipped v3.17.848 — vendor catalog categories (assets 0031); CustomerVendorAccount with account number, services, contacts, support channels, portal URL (http/https only), SLA, escalation, billing responsibility, contract dates, renewal terms, linked locations/assets/services and vault references (never the secret); renewal alerts through the existing expiry notifications; WAN circuits link to the ISP account (locations 0010).",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_vendors.py::CrudTests",
+    "customer360/tests/test_vendors.py::AccessTests",
+    "customer360/tests/test_vendors.py::CredentialTests",
+    "customer360/tests/test_vendors.py::RenewalTests",
+    "customer360/tests/test_vendors.py::WanLinkTests",
+    "customer360/tests/test_vendors.py::SectionTests"
+   ],
+   "testing": "automated",
    "title": "Vendor catalog and customer vendor accounts"
   },
   "116.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/standards.py",
+    "customer360/standards_views.py",
+    "customer360/models/standards.py"
+   ],
+   "implementation_note": "shipped v3.17.848 — per-category standards (preferred/approved/prohibited manufacturers and models, minimum specs, configuration, budget, warranty, lifecycle, distributors, approval, exceptions); install-wide defaults inherited and overridden per customer.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_standards.py::CategorySeedTests",
+    "customer360/tests/test_standards.py::InheritanceTests",
+    "customer360/tests/test_standards.py::StandardsPageTests",
+    "customer360/tests/test_standards.py::A11yTests"
+   ],
+   "testing": "automated",
    "title": "Technology standards"
   },
   "116.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/standards.py",
+    "psa/views.py",
+    "templates/customer360/_standards_warnings.html"
+   ],
+   "implementation_note": "shipped v3.17.848 — check_product warnings on quote lines, requisitions, purchase orders and ticket kit items (prohibited, not approved, below minimum, missing warranty); override with justification is audited; unknown products warn and never block.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_standards.py::CheckProductTests",
+    "customer360/tests/test_standards.py::DocumentWarningTests",
+    "customer360/tests/test_standards.py::OverrideTests"
+   ],
+   "testing": "automated",
    "title": "Standards conflict warnings in quotes and procurement"
   },
   "116.8": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "monitoring/models.py",
-    "monitoring/expiry_notifications.py"
+    "customer360/models/domains.py",
+    "customer360/domain_views.py"
    ],
-   "implementation_note": "WebsiteMonitor reads TLS issuer and expiry and stores a manually entered domain expiry and registrar, with expiry notifications; Expiration rows cover domain and certificate dates; no domain record.",
+   "implementation_note": "shipped v3.17.848 — CustomerDomain register (registrar account, dates, auto-renew, DNS/web/e-mail hosting, documented SPF/DKIM/DMARC/MTA-STS, platforms, responsible parties, documents, vault references); links existing website monitors and expiration records; expiry alerts through the existing expiry path.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_domains.py::PageTests",
+    "customer360/tests/test_domains.py::LinkMonitorTests",
+    "customer360/tests/test_domains.py::AccessTests",
+    "customer360/tests/test_domains.py::DocumentedDiscoveredTests"
+   ],
+   "testing": "automated",
    "title": "Domains register"
   },
   "116.9": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "monitoring/models.py"
+    "customer360/domain_discovery.py",
+    "customer360/domain_findings.py",
+    "core/migrations/0130_scheduledtask_customer360_domain_discovery.py"
    ],
-   "implementation_note": "Only the TLS certificate is read from the live site by WebsiteMonitor.check_status; no RDAP or DNS lookups exist.",
+   "implementation_note": "shipped v3.17.848 — opt-in RDAP, public DNS (NS, MX, SPF, DMARC, MTA-STS, given DKIM selectors) and certificate observations stored beside documented values; bounded timeouts, hourly scheduled task, never on page render; findings for expiry, nameserver mismatch, SPF/DMARC/DKIM problems, DNSSEC and certificate failures, mailed once to MSP staff only. Needs dnspython (requirements.txt); without it discovery reports the library missing.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone. Discovery has only run against simulated DNS in tests.",
+   "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_domains.py::NormalisationTests",
+    "customer360/tests/test_domains.py::ParsingTests",
+    "customer360/tests/test_domains.py::DiscoveryFindingTests",
+    "customer360/tests/test_domains.py::FailureTests",
+    "customer360/tests/test_domains.py::AlertTests",
+    "customer360/tests/test_domains.py::FindingRecipientTests",
+    "customer360/tests/test_domains.py::A11yAndStandaloneTests"
+   ],
+   "testing": "automated",
    "title": "Public DNS, RDAP and certificate discovery"
   },
   "12.1": {

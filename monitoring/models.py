@@ -771,8 +771,14 @@ class Subnet(BaseModel):
     # DNS servers
     dns_servers = models.JSONField(default=list, help_text="List of DNS server IPs")
 
-    # Location
+    # Location (free text, kept as entered) and, optionally, the client site
+    # it belongs to (Customer 360 116.14). Linking an existing subnet by its
+    # text is an explicit admin action with a preview
+    # (customer360.subnet_links), never done during migrate.
     location = models.CharField(max_length=255, blank=True)
+    site = models.ForeignKey(
+        'locations.Location', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='subnets', help_text='Client site this subnet is at')
 
     objects = OrganizationManager()
 

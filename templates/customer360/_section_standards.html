@@ -1,0 +1,18 @@
+{% comment %}Customer 360 section: Technology Standards (116.6). Context: standards_section from customer360.standards_section.section_context.{% endcomment %}
+{% if standards_section %}
+<section class="card mb-3" aria-labelledby="c360-standards-title">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h2 class="h6 mb-0" id="c360-standards-title"><i class="fas fa-ruler-combined" aria-hidden="true"></i> Technology standards</h2>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ standards_section.url }}">{% if standards_section.can_edit %}Manage{% else %}View{% endif %}<span class="visually-hidden"> technology standards</span></a>
+  </div>
+  <div class="card-body small">
+    {% if standards_section.covered_count %}
+    <p class="mb-1">{{ standards_section.covered_count }} of {{ standards_section.category_count }} categories have a standard:
+      {{ standards_section.customer_count }} customized for this customer, {{ standards_section.default_count }} from the <a href="{{ standards_section.defaults_url }}">install defaults</a>.</p>
+    <p class="text-muted mb-0">Quotes, requisitions, purchase orders and job kits for this customer are checked against them.</p>
+    {% else %}
+    <p class="text-muted mb-0">No technology standards yet. Set <a href="{{ standards_section.defaults_url }}">install defaults</a> or customize a category for this customer.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

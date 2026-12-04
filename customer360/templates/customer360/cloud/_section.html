@@ -1,0 +1,50 @@
+{# 116.15 / 116.16 Cloud & Applications section on the customer page. Context (ws): customer360.cloud.section_context #}
+<section class="card mb-3" aria-labelledby="c360-cloud-heading" data-c360-section="cloud">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-cloud-heading"><i class="fas fa-cloud" aria-hidden="true"></i> Cloud services</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:cloud_list' organization.pk %}">All cloud services</a>
+            {% if ws.can_edit %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:cloud_create' organization.pk %}">Add cloud service</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if ws.cloud_renewals_due %}
+        <div class="alert alert-warning py-2" role="status"><strong>Renewals due:</strong>
+            {% for r in ws.cloud_renewals_due %}<a href="{% url 'customer360:cloud_detail' organization.pk r.service.pk %}">{{ r.service.name }}</a> ({% if r.expired %}expired {% endif %}{{ r.service.renewal_date|date:"Y-m-d" }}{% if r.service.auto_renew %}, auto-renews{% endif %}){% if not forloop.last %}; {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if ws.cloud_services %}
+        <ul class="list-unstyled mb-0">
+            {% for s in ws.cloud_services %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'customer360:cloud_detail' organization.pk s.pk %}">{{ s.name }}</a>
+                <span class="text-muted small">{{ s.get_platform_display }} · {{ s.get_auth_method_display }} · backup: {{ s.get_backup_coverage_display|lower }}{% if not s.is_active %} · inactive{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if ws.cloud_more %}<p class="small mb-0 mt-2"><a href="{% url 'customer360:cloud_list' organization.pk %}">Show all cloud services</a></p>{% endif %}
+        {% else %}<p class="text-muted mb-0">No cloud services recorded yet.</p>{% endif %}
+    </div>
+</section>
+<section class="card mb-3" aria-labelledby="c360-apps-heading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-apps-heading"><i class="fas fa-window-restore" aria-hidden="true"></i> Line-of-business applications</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:app_list' organization.pk %}">All applications</a>
+            {% if ws.can_edit %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:app_create' organization.pk %}">Add application</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if ws.applications %}
+        <ul class="list-unstyled mb-0">
+            {% for a in ws.applications %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'customer360:app_detail' organization.pk a.pk %}">{{ a.service.name }}</a>
+                <span class="text-muted small">{{ a.service.get_criticality_display }}{% if a.version %} · {{ a.version }}{% endif %}{% if a.department %} · {{ a.department }}{% endif %} · {{ a.get_hosting_display }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if ws.applications_more %}<p class="small mb-0 mt-2"><a href="{% url 'customer360:app_list' organization.pk %}">Show all applications</a></p>{% endif %}
+        {% else %}<p class="text-muted mb-0">No applications recorded yet.</p>{% endif %}
+    </div>
+</section>

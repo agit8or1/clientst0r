@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ service.name }} - {{ organization.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:app_list' organization.pk %}">Applications</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ service.name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">{{ service.name }}{% if app.version %} <span class="text-muted h5">{{ app.version }}</span>{% endif %}</h1>
+        <div class="text-muted">{{ service.get_criticality_display }} criticality · {{ service.get_status_display }}
+            {% if app.archived %}<span class="badge bg-secondary">Archived</span>{% endif %}</div>
+        <div class="mt-2">{% include "customer360/_verification_badge.html" with v=verification can_verify=can_edit next=next %}</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-warning btn-sm" href="{% url 'customer360:app_impact' organization.pk app.pk %}"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Outage impact</a>
+        {% if can_edit %}{% url 'customer360:app_edit' organization.pk app.pk as edit_url %}{% url 'customer360:app_archive' organization.pk app.pk as archive_url %}{% include "customer360/cloud/_archive_buttons.html" with obj=app label="application" %}{% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="ba-about">
+            <h2 class="card-header h6 mb-0" id="ba-about">Application</h2>
+            <div class="card-body"><dl class="row mb-0">
+                <dt class="col-sm-5">Purpose</dt><dd class="col-sm-7 c360-pre">{{ service.description|default:"—" }}</dd>
+                <dt class="col-sm-5">Department</dt><dd class="col-sm-7">{{ app.department|default:"—" }}</dd>
+                <dt class="col-sm-5">Business owner</dt><dd class="col-sm-7">{% if app.business_owner %}<a href="{% url 'assets:contact_detail' app.business_owner.pk %}">{{ app.business_owner.first_name }} {{ app.business_owner.last_name }}</a>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Technical owner</dt><dd class="col-sm-7">{% if service.owner %}{{ service.owner.get_full_name|default:service.owner.username }}{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Vendor</dt><dd class="col-sm-7">{% if app.vendor_account %}<a href="{% url 'customer360:vendor_account_detail' organization.pk app.vendor_account.pk %}">{{ app.vendor_account }}</a>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Support contacts</dt><dd class="col-sm-7">{% for c in support_contacts %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                <dt class="col-sm-5">Credentials</dt>
+                <dd class="col-sm-7">{% for p in credentials.visible %}<a href="{% url 'vault:password_detail' p.pk %}"><i class="fas fa-key" aria-hidden="true"></i> {{ p.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if credentials.restricted %}<span class="text-muted">{% if credentials.visible %}; {% endif %}{{ credentials.restricted }} linked vault entr{{ credentials.restricted|pluralize:"y,ies" }} you do not have access to</span>{% endif %}{% if not credentials.visible and not credentials.restricted %}—{% endif %}</dd>
+            </dl></div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="ba-hosting">
+            <h2 class="card-header h6 mb-0" id="ba-hosting">Hosting</h2>
+            <div class="card-body"><dl class="row mb-0">
+                <dt class="col-sm-5">Hosting</dt><dd class="col-sm-7">{{ app.get_hosting_display }}</dd>
+                <dt class="col-sm-5">Cloud service</dt><dd class="col-sm-7">{% if app.cloud_service %}<a href="{% url 'customer360:cloud_detail' organization.pk app.cloud_service.pk %}">{{ app.cloud_service.name }}</a>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Servers</dt><dd class="col-sm-7">{% for a in app.server_assets.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                <dt class="col-sm-5">Databases</dt><dd class="col-sm-7">{% for a in app.database_assets.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                <dt class="col-sm-5">Depends on</dt><dd class="col-sm-7">{% for d in app.depends_on.all %}<a href="{% url 'customer360:app_detail' organization.pk d.pk %}">{{ d.service.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+                <dt class="col-sm-5">Used at</dt><dd class="col-sm-7">{% for l in locations %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+            </dl></div>
+        </section>
+    </div>
+</div>
+
+{% include "customer360/cloud/_licenses.html" %}
+
+<section class="card mb-3" aria-labelledby="ba-ops">
+    <h2 class="card-header h6 mb-0" id="ba-ops">Operations</h2>
+    <div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-3">Update requirements</dt><dd class="col-sm-9 c360-pre">{{ app.update_requirements|default:"—" }}</dd>
+        <dt class="col-sm-3">Compatibility restrictions</dt><dd class="col-sm-9 c360-pre">{{ app.compatibility_restrictions|default:"—" }}</dd>
+        <dt class="col-sm-3">Backup requirements</dt><dd class="col-sm-9 c360-pre">{{ app.backup_requirements|default:"—" }}</dd>
+        <dt class="col-sm-3">Recovery procedure</dt><dd class="col-sm-9">{% if recovery_doc %}{% if recovery_doc.is_global %}<a href="{% url 'docs:global_kb_detail' recovery_doc.slug %}">{{ recovery_doc.title }}</a>{% else %}<a href="{% url 'docs:document_detail' recovery_doc.slug %}">{{ recovery_doc.title }}</a>{% endif %}{% else %}—{% endif %}</dd>
+        <dt class="col-sm-3">Known issues</dt><dd class="col-sm-9 c360-pre">{{ app.known_issues|default:"—" }}</dd>
+    </dl></div>
+</section>
+
+<section class="card mb-3" aria-labelledby="ba-docs">
+    <h2 class="card-header h6 mb-0" id="ba-docs">Documentation</h2>
+    <div class="card-body">
+        <h3 class="h6">Install and configuration</h3>
+        <ul>{% for d in documents %}<li><a href="{% url 'docs:document_detail' d.slug %}">{{ d.title }}</a></li>{% empty %}<li class="text-muted">No documents linked</li>{% endfor %}</ul>
+        <h3 class="h6">KB articles</h3>
+        <ul class="mb-0">{% for d in kb_articles %}<li><a href="{% url 'docs:global_kb_detail' d.slug %}">{{ d.title }}</a></li>{% empty %}<li class="text-muted">No KB articles linked</li>{% endfor %}</ul>
+        {% if app.notes %}<p class="c360-pre mt-3 mb-0">{{ app.notes }}</p>{% endif %}
+    </div>
+</section>
+{% endblock %}

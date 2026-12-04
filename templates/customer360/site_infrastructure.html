@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Infrastructure: {{ location.name }} - {{ organization.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}"><link rel="stylesheet" href="{% static 'css/customer360_sites.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=infrastructure">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:infrastructure' organization.pk %}">Infrastructure</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ location.name }}</li>
+    </ol>
+</nav>
+<header class="mb-3">
+    <h1 class="h4 mb-1"><i class="fas fa-network-wired" aria-hidden="true"></i> Infrastructure at {{ location.name }}</h1>
+    <p class="c360-sheet__meta mb-2">Read from the asset, hardware, rack, IPAM, WAN, diagram and discovery records; nothing is copied.</p>
+    <div class="c360-sheet__actions"><a class="btn btn-outline-secondary" href="{% url 'customer360:site_sheet' organization.pk location.pk %}"><i class="fas fa-mobile-screen" aria-hidden="true"></i> Site sheet</a></div>
+</header>
+
+<div class="c360-sheet">
+    <section class="card c360-sheet__wide" aria-labelledby="infra-assets-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-assets-h">Assets by type ({{ asset_count }}{% if assets_truncated %}+{% endif %})</h2></div>
+        <div class="card-body">
+            {% if asset_groups %}
+            <dl>
+                {% for g in asset_groups %}
+                <dt data-asset-type="{{ g.label }}">{{ g.label }} ({{ g.assets|length }})</dt>
+                <dd>{% for a in g.assets %}<a href="{% url 'assets:asset_detail' a.pk %}" data-asset="{{ a.pk }}">{{ a.name }}</a>{% if a.ip_address %} <span class="c360-sheet__meta">{{ a.ip_address }}</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+                {% endfor %}
+            </dl>
+            {% else %}<p class="mb-0 c360-sheet__meta">No assets placed at this site.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="infra-hw-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-hw-h">Hardware devices</h2></div>
+        <div class="card-body">
+            {% if hardware %}
+            <ul class="c360-sheet__list">
+                {% for h in hardware %}
+                <li data-hardware="{{ h.pk }}"><a href="{% url 'hardware:device_detail' h.pk %}">{{ h.asset.name }}</a>
+                    <div class="c360-sheet__meta">{{ h.hardware_model.manufacturer.name }} {{ h.hardware_model.model }} · {{ h.get_status_display }}{% if h.room %} · {{ h.room }}{% endif %}{% if h.location_detail %} · {{ h.location_detail }}{% endif %}</div></li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="mb-0 c360-sheet__meta">No hardware devices at this site.</p>{% endif %}
+        </div>
+    </section>
+
+    {% if perms.monitoring %}
+    <section class="card" aria-labelledby="infra-racks-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-racks-h">Racks</h2></div>
+        <div class="card-body">
+            {% if racks %}
+            <ul class="c360-sheet__list">{% for r in racks %}<li data-rack="{{ r.pk }}"><a href="{% url 'monitoring:rack_detail' r.pk %}">{{ r.name }}</a> <span class="c360-sheet__meta">{{ r.get_rack_type_display }} · {{ r.units }}U · {{ r.device_count }} device{{ r.device_count|pluralize }}</span></li>{% endfor %}</ul>
+            {% else %}<p class="mb-0 c360-sheet__meta">No racks linked to this site.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="card c360-sheet__wide" aria-labelledby="infra-ip-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-ip-h">Subnets, VLANs and addresses</h2></div>
+        <div class="card-body">
+            {% if subnets %}
+            <div class="c360-table-wrap">
+            <table class="table table-sm align-middle mb-2">
+                <caption class="visually-hidden">Subnets at this site</caption>
+                <thead><tr><th scope="col">Subnet</th><th scope="col">Network</th><th scope="col">VLAN</th><th scope="col">Gateway</th><th scope="col">Addresses</th></tr></thead>
+                <tbody>{% for s in subnets %}
+                <tr data-subnet="{{ s.pk }}"><td><a href="{% url 'monitoring:subnet_detail' s.pk %}">{{ s.name }}</a></td><td>{{ s.network }}</td><td>{% if s.vlan %}{{ s.vlan.vlan_id }} {{ s.vlan.name }}{% else %}—{% endif %}</td><td>{{ s.gateway|default:"—" }}</td><td>{{ s.ip_assigned }} assigned / {{ s.ip_total }} recorded</td></tr>
+                {% endfor %}</tbody>
+            </table>
+            </div>
+            {% else %}<p class="c360-sheet__meta">No subnets linked to this site.</p>{% endif %}
+            {% if vlans %}<p class="mb-0"><strong>VLANs:</strong> {% for v in vlans %}<a href="{% url 'monitoring:vlan_detail' v.pk %}" data-vlan="{{ v.pk }}">{{ v.vlan_id }} {{ v.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="card" aria-labelledby="infra-wan-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-wan-h">WAN</h2></div>
+        <div class="card-body">
+            {% if wans %}
+            <ul class="c360-sheet__list">{% for w in wans %}
+                <li data-wan="{{ w.pk }}"><a href="{% url 'locations:wan_detail' location.pk w.pk %}">{{ w.name }}</a> <span class="c360-sheet__meta">{{ w.get_wan_type_display }} · {{ w.get_status_display }}{% if w.static_ip %} · {{ w.static_ip }}{% endif %}</span>
+                    <div class="c360-sheet__meta">{% if w.vendor_account %}ISP account <a href="{% url 'customer360:vendor_account_detail' organization.pk w.vendor_account.pk %}">{{ w.vendor_account }}</a>{% else %}ISP {{ w.isp_name }}{% endif %}</div></li>
+            {% endfor %}</ul>
+            {% else %}<p class="mb-0 c360-sheet__meta">No WAN links.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="infra-diag-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-diag-h">Diagrams and floor plans</h2></div>
+        <div class="card-body">
+            {% if floor_plans or diagrams %}
+            <ul class="c360-sheet__list">
+                {% for fp in floor_plans %}<li>{{ fp.floor_name }} <span class="c360-sheet__meta">{{ fp.dimensions_str }}</span></li>{% endfor %}
+                {% for d in diagrams %}<li data-diagram="{{ d.pk }}"><a href="{% url 'docs:diagram_detail' d.slug %}">{{ d.title }}</a> <span class="c360-sheet__meta">{{ d.get_diagram_type_display }}</span></li>{% endfor %}
+            </ul>
+            {% else %}<p class="mb-0 c360-sheet__meta">No floor plans or diagrams for this site.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="infra-disc-h">
+        <div class="card-header"><h2 class="h6 mb-0" id="infra-disc-h">Network discovery</h2></div>
+        <div class="card-body">
+            {% if discovery.collectors or discovery.imports %}
+            <ul class="c360-sheet__list">
+                {% for c in discovery.collectors %}<li>Collector {{ c.name }} <span class="c360-sheet__meta">{% if c.revoked_at %}revoked{% elif c.last_scan_at %}last scan {{ c.last_scan_at|date:"Y-m-d H:i" }}{% else %}no scan yet{% endif %}</span></li>{% endfor %}
+                {% for i in discovery.imports %}<li data-import="{{ i.pk }}"><a href="{% url 'network_discovery:import_detail' organization.pk location.pk i.pk %}">Import {{ i.created_at|date:"Y-m-d H:i" }}</a> <span class="c360-sheet__meta">{{ i.device_count }} devices · {{ i.imported_count }} new · {{ i.updated_count }} updated{% if i.is_dry_run %} · preview{% endif %}</span></li>{% endfor %}
+            </ul>
+            {% else %}<p class="mb-0 c360-sheet__meta">No discovery runs for this site.</p>{% endif %}
+            <p class="small mb-0 mt-2"><a href="{% url 'network_discovery:home' organization.pk location.pk %}">Network discovery for this site</a></p>
+        </div>
+    </section>
+
+    {% include "customer360/_infra_records.html" %}
+</div>
+{% endblock %}

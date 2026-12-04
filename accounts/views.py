@@ -954,7 +954,7 @@ def organization_detail(request, org_id):
     in_context = cw.follow_client(request, org)
     workspace = cw.Workspace(request, org, in_context=in_context)
     tab = (request.GET.get('tab') or 'overview').strip()
-    if tab not in cw.TAB_KEYS or not workspace.visible.get(tab):
+    if not workspace.is_tab(tab):
         from django.http import Http404
         raise Http404('No such tab for this client.')
     if not workspace.visible.get('members'):
@@ -979,6 +979,16 @@ def organization_detail(request, org_id):
     }
     if tab == 'overview':
         context['ws'] = workspace.overview()
+    elif tab in workspace.sections:
+        # A Customer 360 section (customer360.sections): only the open
+        # section's context is built.
+        context['c360_section'] = workspace.sections[tab]
+        context['ws'] = workspace.section_data(tab)
+        # Section templates may read their keys directly ({{ c360_domains }})
+        # as well as through `ws`; never overrides the page's own names.
+        if isinstance(context['ws'], dict):
+            for key, value in context['ws'].items():
+                context.setdefault(key, value)
     else:
         context['ws'] = workspace.tab_data(tab)
     from onboarding.access import can_use as _can_onboard

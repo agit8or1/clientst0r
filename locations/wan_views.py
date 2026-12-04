@@ -61,9 +61,15 @@ def wan_detail(request, location_id, wan_id):
         )
         wan = get_object_or_404(WAN, id=wan_id, location=location, organization=org)
 
+    wan_vendor_account_visible = False
+    if wan.vendor_account_id:
+        from customer360.vendor_accounts import can_view
+        wan_vendor_account_visible = can_view(request, wan.organization)
+
     return render(request, 'locations/wan_detail.html', {
         'location': location,
         'wan': wan,
+        'wan_vendor_account_visible': wan_vendor_account_visible,
         'current_organization': org,
         'in_global_view': in_global_view,
     })
@@ -90,7 +96,7 @@ def wan_create(request, location_id):
         effective_org = org
 
     if request.method == 'POST':
-        form = WANForm(request.POST, organization=effective_org, location=location)
+        form = WANForm(request.POST, organization=effective_org, location=location, user=request.user)
         if form.is_valid():
             wan = form.save(commit=False)
             wan.location = location
@@ -101,7 +107,7 @@ def wan_create(request, location_id):
             messages.success(request, f"WAN connection '{wan.name}' created successfully.")
             return redirect('locations:location_detail', location_id=location.id)
     else:
-        form = WANForm(organization=effective_org, location=location)
+        form = WANForm(organization=effective_org, location=location, user=request.user)
 
     return render(request, 'locations/wan_form.html', {
         'form': form,
@@ -132,13 +138,13 @@ def wan_edit(request, location_id, wan_id):
         wan = get_object_or_404(WAN, id=wan_id, location=location, organization=org)
 
     if request.method == 'POST':
-        form = WANForm(request.POST, instance=wan, organization=org, location=location)
+        form = WANForm(request.POST, instance=wan, organization=org, location=location, user=request.user)
         if form.is_valid():
             wan = form.save()
             messages.success(request, f"WAN connection '{wan.name}' updated successfully.")
             return redirect('locations:wan_detail', location_id=location.id, wan_id=wan.id)
     else:
-        form = WANForm(instance=wan, organization=org, location=location)
+        form = WANForm(instance=wan, organization=org, location=location, user=request.user)
 
     return render(request, 'locations/wan_form.html', {
         'form': form,

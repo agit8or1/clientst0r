@@ -1,0 +1,44 @@
+{% comment %}
+Verification badge for one registered record (customer360.verification).
+
+  {% include "customer360/_verification_badge.html" with v=info can_verify=True next=request.get_full_path %}
+
+`v` is a VerificationInfo (verification_for / verifications_for). With
+`can_verify`, a Verify button and a status form post to customer360:verify,
+which checks permission and customer scope again and writes the audit log.
+{% endcomment %}
+{% if v %}
+<span class="c360-verif" data-verification="{{ v.key }}:{{ v.pk }}" data-status="{{ v.status }}"{% if v.stale %} data-stale="1"{% endif %}>
+    <span class="ui-badge ui-badge--{{ v.tone }}">{% if v.status == 'verified' %}<i class="fas fa-circle-check" aria-hidden="true"></i> {% endif %}{{ v.status_label }}</span>
+    {% if v.stale %}<span class="ui-badge ui-badge--warn" title="Due for re-verification since {{ v.due_at|date:'Y-m-d' }}"><i class="fas fa-clock" aria-hidden="true"></i> Stale</span>{% endif %}
+    <span class="c360-verif__meta">
+        {% if v.last_verified_at %}{% if v.adapter == 'document' %}Reviewed{% else %}Verified{% endif %} {{ v.last_verified_at|date:"Y-m-d" }}{% if v.verified_by %} by {{ v.verified_by.get_full_name|default:v.verified_by.username }}{% endif %}{% else %}Never verified{% endif %}{% if v.source and v.source != 'manual' %} · {{ v.source_label }}{% endif %}{% if v.confidence %} · {{ v.confidence_label }} confidence{% endif %}{% if v.owner %} · owner {{ v.owner.get_full_name|default:v.owner.username }}{% endif %}
+    </span>
+    {% if can_verify %}
+    <form method="post" action="{{ v.verify_url }}" class="c360-verif__form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="verify">
+        <input type="hidden" name="source" value="manual">
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Verify {{ v.label|lower }} now">
+            <i class="fas fa-check" aria-hidden="true"></i> Verify
+        </button>
+    </form>
+    {% if v.status_options %}
+    <details class="c360-verif__more">
+        <summary>Status</summary>
+        <form method="post" action="{{ v.verify_url }}" class="c360-verif__status">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mark">
+            <input type="hidden" name="next" value="{{ next }}">
+            <label class="visually-hidden" for="c360-status-{{ v.key|slugify }}-{{ v.pk }}">Status of this {{ v.label|lower }}</label>
+            <select class="form-select form-select-sm" name="status" id="c360-status-{{ v.key|slugify }}-{{ v.pk }}">
+                {% for value, label in v.status_options %}<option value="{{ value }}"{% if value == v.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Set</button>
+        </form>
+    </details>
+    {% endif %}
+    {% endif %}
+</span>
+{% endif %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ category.name }} standard{% if org %} · {{ org.name }}{% endif %}{% endblock %}
+{% block content %}
+{% if org %}
+{% page_header title=category.name icon="fas fa-ruler-combined" title_suffix=org.name eyebrow="Technology standard" %}
+{% ph_subtitle %}{% if standard %}Customer override: {{ org.name }} uses this standard instead of the install default.{% elif default %}Follows the install default.{% else %}No install default and no customer standard yet.{% endif %}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{{ list_url }}">All categories</a>
+{% endpage_header %}
+{% else %}
+{% page_header title=category.name icon="fas fa-ruler-combined" eyebrow="Install default technology standard" %}
+{% ph_subtitle %}Every customer inherits this unless it customizes {{ category.name|lower }}.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{{ list_url }}">All categories</a>
+{% endpage_header %}
+{% endif %}
+
+{% if org and not standard %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Install default (inherited)</h2></div>
+  <div class="card-body">
+    {% if default %}
+      {% include "customer360/_standard_summary.html" with std=default %}
+      {% if default_entries %}
+      <ul class="list-unstyled small mt-2 mb-0">
+        {% for e in default_entries %}<li><span class="badge text-bg-light">{{ e.get_kind_display }}</span> {{ e.label }}{% if e.reason %} <span class="text-muted">— {{ e.reason }}</span>{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    {% else %}
+      <p class="text-muted small mb-0">There is no install default for {{ category.name|lower }}.</p>
+    {% endif %}
+  </div>
+  {% if can_edit %}
+  <div class="card-footer">
+    <form method="post" action="{% url 'customer360:customer_standard_customize' org.pk category.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-primary">Customize for {{ org.name }}</button>
+      <span class="small text-muted ms-2">{% if default %}Starts from a copy of the install default.{% else %}Starts from an empty standard.{% endif %}</span>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if standard and not form %}
+<div class="card mb-3"><div class="card-body">{% include "customer360/_standard_summary.html" with std=standard %}</div></div>
+{% endif %}
+
+{% if form %}
+<form method="post" class="card mb-3">
+  {% csrf_token %}
+  <div class="card-header"><h2 class="h6 mb-0">Standard</h2></div>
+  <div class="card-body">
+    {% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      {% for field in form %}
+      <div class="{% if field.name == 'minimum_specifications' or field.name == 'notes' %}col-12{% elif field.name == 'approved_distributors' or field.name == 'standard_configuration' %}col-md-6{% else %}col-md-3{% endif %}">
+        <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="text-danger small">{{ field.errors|join:" " }}</div>{% endif %}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card-footer"><button type="submit" class="btn btn-sm btn-primary">Save standard</button></div>
+</form>
+{% endif %}
+
+{% if standard %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Manufacturers and products</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <caption class="visually-hidden">Preferred, approved, prohibited and exception entries</caption>
+      <thead><tr><th scope="col">Kind</th><th scope="col">Manufacturer / product</th><th scope="col">Catalog link</th><th scope="col">Reason</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td><span class="badge {% if e.kind == 'prohibited' %}text-bg-danger{% elif e.kind == 'preferred' %}text-bg-success{% else %}text-bg-light{% endif %}">{{ e.get_kind_display }}</span></td>
+          <td>{{ e.label }}</td>
+          <td class="small text-muted">{% if e.price_book_item_id %}Price book{% endif %}{% if e.equipment_model_id %} Equipment catalog{% endif %}{% if e.hardware_model_id %} Hardware catalog{% endif %}{% if e.manufacturer_id and not e.hardware_model_id %} Manufacturer{% endif %}{% if not e.price_book_item_id and not e.equipment_model_id and not e.hardware_model_id and not e.manufacturer_id %}Name only{% endif %}</td>
+          <td class="small">{{ e.reason }}{% if e.expires_on %} <span class="text-muted">(until {{ e.expires_on }})</span>{% endif %}</td>
+          {% if can_edit %}
+          <td class="text-end">
+            <form method="post" action="{% url 'customer360:standard_entry_delete' e.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-link text-danger" data-confirm="Remove {{ e.label }}?">Remove<span class="visually-hidden"> {{ e.label }}</span></button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-muted small">No manufacturers or products listed. Without a preferred or approved list nothing is flagged as not approved.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if entry_form %}
+  <div class="card-body border-top">
+    <h3 class="h6">Add an entry</h3>
+    <form method="post" action="{% url 'customer360:standard_entry_add' standard.pk %}" class="row g-2">
+      {% csrf_token %}
+      {% for field in entry_form %}
+      <div class="col-md-3">
+        <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+      </div>
+      {% endfor %}
+      <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary">Add entry</button>
+        <span class="small text-muted ms-2">Names are linked to the hardware and equipment catalogs automatically when they match.</span></div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+{% if org and can_edit %}
+<form method="post" action="{% url 'customer360:customer_standard_revert' org.pk category.slug %}" class="mb-3">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Remove {{ org.name }}'s {{ category.name }} standard and use the install default?">Revert to install default</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

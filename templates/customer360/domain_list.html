@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Domains – {{ org.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="fas fa-globe" aria-hidden="true"></i> Domains</h1>
+        <p class="text-muted mb-0"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a> · domains, DNS, websites and e-mail</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if show_archived %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:domain_list' org.pk %}">Active domains</a>
+        {% elif archived_count %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:domain_list' org.pk %}?archived=1">Archived ({{ archived_count }})</a>
+        {% endif %}
+        {% if can_edit %}
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:domain_link_monitors' org.pk %}"><i class="fas fa-link" aria-hidden="true"></i> Link existing monitors</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'customer360:domain_create' org.pk %}"><i class="fas fa-plus" aria-hidden="true"></i> Add domain</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if rows %}
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <caption class="visually-hidden">Domains of {{ org.name }}</caption>
+    <thead>
+        <tr>
+            <th scope="col">Domain</th>
+            <th scope="col">Registrar</th>
+            <th scope="col">Domain expiry</th>
+            <th scope="col">Certificate expiry</th>
+            <th scope="col">DNS host</th>
+            <th scope="col">E-mail host</th>
+            <th scope="col">Open findings</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+        <tr data-domain="{{ row.domain.name }}">
+            <td><a href="{% url 'customer360:domain_detail' row.domain.pk %}">{{ row.domain.display_name }}</a>
+                {% if row.domain.discovery_enabled %}<span class="badge bg-info text-dark">discovery on</span>{% endif %}</td>
+            <td>{{ row.domain.registrar|default:"—" }}</td>
+            <td><span class="badge {{ row.domain_badge.css }}" data-expiry="{{ row.domain_badge.state }}">{{ row.domain_badge.label }}</span></td>
+            <td><span class="badge {{ row.cert_badge.css }}" data-expiry="{{ row.cert_badge.state }}">{{ row.cert_badge.label }}</span></td>
+            <td>{{ row.domain.dns_host|default:"—" }}</td>
+            <td>{{ row.domain.email_host|default:"—" }}</td>
+            <td>{% if row.domain.open_findings %}<span class="badge bg-warning text-dark">{{ row.domain.open_findings }}</span>{% else %}<span class="text-muted">none</span>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="small text-muted">Expiry dates come from the documented record first, then linked expiration records and website monitors; a date marked "discovered" comes from the last successful RDAP answer. Badges turn amber within 30 days.</p>
+{% else %}
+<div class="alert alert-secondary">
+    {% if show_archived %}No archived domains.{% else %}No domains are registered for {{ org.name }} yet.{% if can_edit %} <a href="{% url 'customer360:domain_create' org.pk %}">Add the first domain</a>.{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

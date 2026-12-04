@@ -1,0 +1,53 @@
+{% comment %}
+116.7 live check for line editors (quote and requisition forms). Include with
+check_url (customer360:standards_check for the document's customer, or ''),
+and optionally org_select (CSS selectors for the customer pickers, separated by |; the first with a value wins) and
+check_url_template (the same URL with 0 for the customer id). Read-only GETs;
+findings are shown under the lines in a polite live region.
+{% endcomment %}
+<div class="small mt-2" id="standards-live" aria-live="polite" data-check-url="{{ check_url|default:'' }}" data-check-template="{{ check_url_template|default:'' }}" data-org-select="{{ org_select|default:'' }}"></div>
+<script nonce="{{ csp_nonce }}">
+(function () {
+  const box = document.getElementById('standards-live');
+  if (!box) return;
+  const results = new Map();
+  function url() {
+    const sels = (box.dataset.orgSelect || '').split('|').filter(Boolean);
+    for (const s of sels) {
+      const sel = document.querySelector(s);
+      if (sel && sel.value && box.dataset.checkTemplate) return box.dataset.checkTemplate.replace('/0/', '/' + encodeURIComponent(sel.value) + '/');
+    }
+    return box.dataset.checkUrl;
+  }
+  function render() {
+    box.textContent = '';
+    results.forEach(function (findings, text) {
+      findings.forEach(function (f) {
+        const div = document.createElement('div');
+        div.className = 'text-' + (f.severity === 'danger' ? 'danger' : (f.severity === 'warning' ? 'warning-emphasis' : 'body-secondary'));
+        div.textContent = f.label + ' — ' + text + ': ' + f.message;
+        box.appendChild(div);
+      });
+    });
+  }
+  function check(input) {
+    const text = (input.value || '').trim();
+    const base = url();
+    if (!base) return;
+    if (!text) { results.delete(input.dataset.lastChecked || ''); render(); return; }
+    fetch(base + '?text=' + encodeURIComponent(text), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.ok ? r.json() : {findings: []}; })
+      .then(function (data) {
+        if (input.dataset.lastChecked) results.delete(input.dataset.lastChecked);
+        input.dataset.lastChecked = text;
+        const shown = (data.findings || []).filter(function (f) { return f.kind !== 'unknown' || f.category; });
+        if (shown.length) results.set(text, shown); else results.delete(text);
+        render();
+      }).catch(function () {});
+  }
+  document.addEventListener('change', function (ev) {
+    const t = ev.target;
+    if (t && t.matches && t.matches('input[name="li_description"]')) check(t);
+  });
+})();
+</script>

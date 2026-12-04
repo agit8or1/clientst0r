@@ -11,6 +11,7 @@
 
 <h4 class="mb-2">{% if item %}Edit PO {{ item.po_number }}{% else %}New Purchase Order{% endif %}</h4>
 
+{% include "customer360/_standards_warnings.html" %}
 <form method="post" class="card po-form">
     {% csrf_token %}
     <div class="card-body py-2">
@@ -182,6 +183,7 @@
                         <tr><td colspan="5" class="text-end"><strong>Total</strong></td><td class="text-end"><strong id="po-total">{{ item.total|default:'0.00' }}</strong></td><td></td></tr>
                     </tfoot>
                 </table>
+                {% url 'customer360:standards_check' 0 as std_check_tpl %}{% include "customer360/_standards_check_js.html" with check_url_template=std_check_tpl org_select="select[name=client_org]|select[name=organization_id]" %}
             </div>
             <div class="col-12">
                 <label class="form-label">Notes</label>

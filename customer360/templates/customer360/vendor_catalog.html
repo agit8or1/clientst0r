@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Vendor usage by customer{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="fas fa-handshake" aria-hidden="true"></i> Vendors by customer</h1>
+        <p class="text-muted mb-0">The shared vendor catalog and the customers with an account at each vendor. Only customers you may see are listed.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'assets:vendor_list' %}">Catalog</a>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3" role="search">
+    <div class="col-sm-6 col-md-4">
+        <label class="form-label" for="catalog-q">Vendor or customer</label>
+        <input class="form-control form-control-sm" type="search" id="catalog-q" name="q" value="{{ q }}">
+    </div>
+    <div class="col-sm-6 col-md-4">
+        <label class="form-label" for="catalog-category">Category</label>
+        <select class="form-select form-select-sm" id="catalog-category" name="category">
+            <option value="">All categories</option>
+            {% for value, label in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+    </div>
+    {% if vendor_filter %}<input type="hidden" name="vendor" value="{{ vendor_filter }}">{% endif %}
+    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button></div>
+    {% if vendor_filter or q or category %}<div class="col-auto"><a class="btn btn-link btn-sm" href="{% url 'customer360:vendor_catalog' %}">Clear</a></div>{% endif %}
+</form>
+
+{% if truncated %}<div class="alert alert-info" role="status">Showing the first results only; narrow the filter to see more.</div>{% endif %}
+
+{% for g in groups %}
+<section class="card mb-3" aria-labelledby="vendor-{{ g.vendor.pk }}">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+        <h2 class="h6 mb-0" id="vendor-{{ g.vendor.pk }}"><a href="{% url 'assets:vendor_detail' g.vendor.pk %}">{{ g.vendor.name }}</a></h2>
+        <span class="text-muted small">{{ g.vendor.get_category_display|default:"Uncategorised" }} · {{ g.accounts|length }} customer account{{ g.accounts|length|pluralize }}</span>
+    </div>
+    <ul class="list-group list-group-flush">
+        {% for a in g.accounts %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+            <a href="{% url 'customer360:vendor_account_detail' a.organization_id a.pk %}">{{ a.organization.name }}</a>
+            <span class="text-muted small">{% if a.account_number %}{{ a.account_number }}{% endif %}{% if a.contract_end %} · expires {{ a.contract_end|date:"Y-m-d" }}{% endif %}{% if not a.is_active %} · inactive{% endif %}</span>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% empty %}
+<p class="text-muted">No customer vendor accounts match.</p>
+{% endfor %}
+{% endblock %}

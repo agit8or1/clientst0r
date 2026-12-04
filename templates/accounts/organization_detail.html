@@ -4,7 +4,7 @@
 
 {% block title %}{{ organization.name }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
 
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/client_workspace.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/client_workspace.css' %}">{% if c360_section %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endif %}{% endblock %}
 
 {% block breadcrumb_tail %}{% for t in ws_tabs %}{% if t.active %}{% if t.key == 'overview' %}<li class="breadcrumb-item active" aria-current="page">{{ organization.name }}</li>{% else %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.id %}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ t.label }}</li>{% endif %}{% endif %}{% endfor %}{% endblock %}
 
@@ -108,7 +108,7 @@
 <nav class="cw-tabs" aria-label="Customer workspace">
     <ul class="cw-tabs__list" data-cw-tabs>
         {% for t in ws_tabs %}
-        <li class="cw-tabs__item" data-key="{{ t.key }}"{% if t.active %} data-active="1"{% endif %}>
+        <li class="cw-tabs__item" data-key="{{ t.key }}"{% if t.group %} data-group="{{ t.group }}"{% endif %}{% if t.active %} data-active="1"{% endif %}>
             <a class="cw-tabs__link{% if t.active %} is-active{% endif %}" href="{{ t.href }}"{% if t.active %} aria-current="page"{% endif %}>
                 <i class="fas {{ t.icon }}" aria-hidden="true"></i><span>{{ t.label }}</span>{% if t.key == 'members' %} <span class="cw-tabs__count">{{ members|length }}</span>{% endif %}
             </a>
@@ -127,6 +127,7 @@
 <div class="cw-pane" id="cw-pane-{{ ws_tab }}">
 {% if ws_tab == 'overview' %}{% include "accounts/workspace/_overview.html" %}
 {% elif ws_tab == 'members' %}{% include "accounts/workspace/_members.html" %}
+{% elif c360_section %}{% include c360_section.template %}
 {% else %}{% include "accounts/workspace/_tab_lists.html" %}{% endif %}
 </div>
 </div>

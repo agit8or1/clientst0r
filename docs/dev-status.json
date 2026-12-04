@@ -73,17 +73,17 @@
       "total": 7
     },
     {
-      "active": 0,
+      "active": 1,
       "completed": 12,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 12,
         "deferred": 0,
-        "in_progress": 2,
+        "in_progress": 3,
         "operational": 0,
         "partial": 1,
-        "planned": 4
+        "planned": 3
       },
       "key": "documentation",
       "label": "Documentation",
@@ -219,23 +219,23 @@
         "testing_pct": 93.9
       },
       {
-        "development_pct": 94.9,
-        "features": 102,
+        "development_pct": 93.9,
+        "features": 103,
         "implementation": {
           "complete": 93,
           "early": 0,
-          "not_started": 3,
+          "not_started": 4,
           "partial": 3,
           "substantial": 3
         },
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 83.3,
+        "readiness_pct": 82.5,
         "ready": 85,
         "tested": 97,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 95.1
+        "testing_pct": 94.2
       },
       {
         "development_pct": 87.2,
@@ -276,23 +276,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 83.4,
-        "features": 167,
+        "development_pct": 89.1,
+        "features": 169,
         "implementation": {
-          "complete": 131,
-          "early": 23,
-          "not_started": 9,
-          "partial": 2,
-          "substantial": 2
+          "complete": 144,
+          "early": 12,
+          "not_started": 8,
+          "partial": 1,
+          "substantial": 4
         },
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 68.9,
+        "readiness_pct": 68.0,
         "ready": 115,
-        "tested": 133,
-        "tested_share_of_implemented_pct": 99.2,
-        "testing_pct": 79.6
+        "tested": 148,
+        "tested_share_of_implemented_pct": 99.3,
+        "testing_pct": 87.6
       },
       {
         "development_pct": 96.7,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 91.5,
-      "features": 907,
+      "development_pct": 92.4,
+      "features": 910,
       "implementation": {
-        "complete": 788,
-        "early": 38,
+        "complete": 801,
+        "early": 27,
         "not_started": 32,
-        "partial": 19,
-        "substantial": 30
+        "partial": 18,
+        "substantial": 32
       },
       "implemented_untested": 4,
-      "readiness_pct": 79.8,
+      "readiness_pct": 79.6,
       "ready": 724,
       "scope": {
-        "current": 907,
+        "current": 910,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 834,
+      "tested": 849,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 92.0,
-      "total": 1048
+      "testing_pct": 93.3,
+      "total": 1051
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 4,
-      "inactive": 34,
+      "active": 5,
+      "inactive": 33,
       "not_started": 22
     },
     "completed": 51,
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 51,
       "deferred": 1,
-      "in_progress": 27,
+      "in_progress": 28,
       "operational": 0,
       "partial": 9,
-      "planned": 23
+      "planned": 22
     },
     "percent_complete": 45.1,
     "total": 113
@@ -1676,18 +1676,18 @@
       "workstream": "A"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "documentation"
       ],
-      "category": "planned",
-      "last_activity_version": "3.17.226",
+      "category": "in_progress",
+      "last_activity_version": "3.17.848",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.847",
+  "reference_version": "3.17.848",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

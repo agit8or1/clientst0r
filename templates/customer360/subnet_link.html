@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Link subnets to sites - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=infrastructure">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:infrastructure' organization.pk %}">Infrastructure</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Link subnets to sites</li>
+    </ol>
+</nav>
+{% include "customer360/_subnet_link_preview.html" %}
+{% if will_link %}
+<form method="post" class="mb-4">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Link {{ will_link }} subnet{{ will_link|pluralize }}</button>
+    <a class="btn btn-outline-secondary" href="{% url 'customer360:infrastructure' organization.pk %}">Cancel</a>
+</form>
+{% else %}
+<p><a class="btn btn-outline-secondary" href="{% url 'customer360:infrastructure' organization.pk %}">Back</a></p>
+{% endif %}
+{% endblock %}

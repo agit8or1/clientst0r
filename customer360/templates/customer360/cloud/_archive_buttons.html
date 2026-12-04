@@ -1,0 +1,16 @@
+{# obj, edit_url, archive_url, label #}
+<div class="d-flex gap-2">
+    {% if not obj.archived %}
+    <a class="btn btn-outline-primary btn-sm" href="{{ edit_url }}">Edit</a>
+    <form method="post" action="{{ archive_url }}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Archive this {{ label }}? It can be restored later.">Archive</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ archive_url }}">
+        {% csrf_token %}
+        <input type="hidden" name="restore" value="1">
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Restore</button>
+    </form>
+    {% endif %}
+</div>

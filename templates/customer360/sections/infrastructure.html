@@ -1,0 +1,44 @@
+{% comment %}
+Customer 360 Infrastructure section (116.14). `ws` comes from customer360.register_sites._infra_context.
+Assets, racks, subnets, WAN and diagrams are read from their own modules.
+{% endcomment %}
+<div class="cw-kpis" id="c360-infra-counts">
+    <div class="cw-kpi"><span class="cw-kpi__label">Directories / tenants</span><span class="cw-kpi__value" data-c360-count="directories">{{ ws.counts.directories }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">VPNs / links</span><span class="cw-kpi__value" data-c360-count="vpns">{{ ws.counts.vpns }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">DHCP scopes</span><span class="cw-kpi__value" data-c360-count="dhcp">{{ ws.counts.dhcp_scopes }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">HA groups</span><span class="cw-kpi__value" data-c360-count="ha">{{ ws.counts.ha_groups }}</span></div>
+</div>
+<div class="cw-grid">
+    <section class="card cw-panel" id="c360-infra-sites" aria-labelledby="c360-infra-sites-h">
+        <div class="card-header cw-panel__head">
+            <h2 class="h6 mb-0" id="c360-infra-sites-h"><i class="fas fa-network-wired" aria-hidden="true"></i> By location</h2>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:infrastructure' organization.pk %}">All infrastructure</a>
+        </div>
+        <div class="card-body">
+            {% if ws.locations %}
+            <ul class="list-unstyled mb-0">
+                {% for loc in ws.locations %}
+                <li class="mb-1"><a href="{% url 'customer360:site_infrastructure' organization.pk loc.pk %}">{{ loc.name }}</a>
+                    <span class="small text-body-secondary">{{ loc.hw_count }} device{{ loc.hw_count|pluralize }}{% if ws.monitoring %} · {{ loc.rack_count }} rack{{ loc.rack_count|pluralize }} · {{ loc.subnet_count }} subnet{{ loc.subnet_count|pluralize }}{% endif %}</span></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="small text-body-secondary mb-0">No locations recorded.</p>
+            {% endif %}
+            {% if ws.unlinked_subnets %}<p class="small mt-2 mb-0"><span class="ui-badge ui-badge--warn">{{ ws.unlinked_subnets }} subnet{{ ws.unlinked_subnets|pluralize }} not linked to a site</span></p>{% endif %}
+        </div>
+    </section>
+    <section class="card cw-panel" id="c360-infra-directories" aria-labelledby="c360-infra-dir-h">
+        <div class="card-header cw-panel__head">
+            <h2 class="h6 mb-0" id="c360-infra-dir-h"><i class="fas fa-sitemap" aria-hidden="true"></i> Directories and tenants</h2>
+            {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:infra_record_create' organization.pk 'directory' %}">Add</a>{% endif %}
+        </div>
+        <div class="card-body">
+            {% if ws.directories %}
+            <ul class="list-unstyled mb-0">{% for d in ws.directories %}<li>{{ d.get_kind_display }}: <strong>{{ d.name }}</strong>{% if d.primary_domain %} <span class="text-body-secondary">({{ d.primary_domain }})</span>{% endif %}</li>{% endfor %}</ul>
+            {% else %}
+            <p class="small text-body-secondary mb-0">No Active Directory domain or Entra tenant recorded.</p>
+            {% endif %}
+        </div>
+    </section>
+</div>

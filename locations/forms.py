@@ -194,6 +194,7 @@ class WANForm(forms.ModelForm):
         model = WAN
         fields = [
             'name', 'wan_type', 'circuit_id', 'is_primary', 'status',
+            'vendor_account',
             'isp_name', 'isp_account_number', 'isp_support_phone', 'isp_support_email',
             'bandwidth_download_mbps', 'bandwidth_upload_mbps',
             'static_ip', 'subnet_mask', 'gateway', 'dns_primary', 'dns_secondary',
@@ -208,6 +209,7 @@ class WANForm(forms.ModelForm):
             'is_primary': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
 
+            'vendor_account': forms.Select(attrs={'class': 'form-select'}),
             'isp_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Comcast, AT&T, Verizon'}),
             'isp_account_number': forms.TextInput(attrs={'class': 'form-control'}),
             'isp_support_phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+1-555-123-4567'}),
@@ -238,8 +240,44 @@ class WANForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.organization = kwargs.pop('organization', None)
         self.location = kwargs.pop('location', None)
+        self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
+        self._setup_vendor_account()
 
+    def _wan_org(self):
+        if self.instance.pk and self.instance.organization_id:
+            return self.instance.organization
+        if self.organization is not None:
+            return self.organization
+        return getattr(self.location, 'organization', None)
+
+    def _setup_vendor_account(self):
+        """116.5: offer this customer's ISP accounts (Customer 360). Only MSP
+        staff who may read the customer's vendor accounts see the choice;
+        for anyone else the field is left out and the stored link is kept."""
+        org = self._wan_org()
+        allowed = False
+        if org is not None and self.user is not None and getattr(self.user, 'is_authenticated', False):
+            from psa.visibility import is_msp_staff
+            from accounts.permission_utils import user_has_org_perm
+            allowed = is_msp_staff(self.user) and user_has_org_perm(self.user, org, 'assets_view')
+        if not allowed:
+            del self.fields['vendor_account']
+            return
+        from django.db.models import Q
+        from customer360.models import CustomerVendorAccount
+        qs = CustomerVendorAccount.objects.filter(
+            organization=org, archived=False, vendor__category='isp')
+        if self.instance.pk and self.instance.vendor_account_id:
+            qs = CustomerVendorAccount.objects.filter(
+                Q(pk__in=qs.values('pk')) | Q(pk=self.instance.vendor_account_id, organization=org))
+        field = self.fields['vendor_account']
+        field.queryset = qs.select_related('vendor').order_by('vendor__name', 'account_number')
+        field.label = 'ISP account (Customer 360)'
+        field.empty_label = 'Not linked'
+        field.required = False
+        # The ISP name can come from the linked account.
+        self.fields['isp_name'].required = False
 
     def clean_monitor_target(self):
         from locations.wan_checks import validate_target
@@ -256,4 +294,12 @@ class WANForm(forms.ModelForm):
         cleaned = super().clean()
         if cleaned.get('monitoring_enabled') and not cleaned.get('monitor_target'):
             self.add_error('monitor_target', 'Enter the IP address or hostname to check.')
+        account = cleaned.get('vendor_account')
+        if not (cleaned.get('isp_name') or '').strip():
+            if account is not None:
+                cleaned['isp_name'] = account.vendor.name[:255]
+            elif 'isp_name' not in self.errors:
+                self.add_error('isp_name', 'Enter the ISP name or link an ISP account.')
+        if account is not None and not (cleaned.get('isp_account_number') or '').strip() and account.account_number:
+            cleaned['isp_account_number'] = account.account_number[:255]
         return cleaned

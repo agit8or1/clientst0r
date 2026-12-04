@@ -58,6 +58,7 @@ COMMAND_TASKS = {
     'rmm_sync': ('sync_rmm', []),
     'poll_analysis_jobs': ('poll_analysis_jobs', []),
     'run_migration_rehearsals': ('run_migration_rehearsals', []),
+    'customer360_domain_discovery': ('customer360_discover_domains', []),
     'send_security_digests': ('send_security_digests', []),
     'psa_purge_secure_replies': ('psa_purge_secure_replies', []),
     'agreement_reminders': ('agreement_reminders', []),
@@ -300,9 +301,25 @@ class Command(BaseCommand):
         from core.models import SystemSetting
         from monitoring.expiry_notifications import check_domain_expiry
 
-        counts = check_domain_expiry(SystemSetting.get_settings(), log=self.stdout.write)
+        settings = SystemSetting.get_settings()
+        counts = check_domain_expiry(settings, log=self.stdout.write)
         self.stdout.write(
             f"    Domain expiry check: {counts['due']} within warning window, "
+            f"{counts['notified']} notified, {counts['skipped']} already sent"
+        )
+        # 116.5: Customer 360 vendor contract renewals ride on this task; each
+        # account sets its own warning window.
+        from monitoring.expiry_notifications import check_vendor_contract_expiry
+        counts = check_vendor_contract_expiry(settings, log=self.stdout.write)
+        self.stdout.write(
+            f"    Vendor contract renewals: {counts['due']} within warning window, "
+            f"{counts['notified']} notified, {counts['skipped']} already sent"
+        )
+        # 116.15: Customer 360 cloud service renewals ride on the same task.
+        from monitoring.expiry_notifications import check_cloud_service_renewals
+        counts = check_cloud_service_renewals(settings, log=self.stdout.write)
+        self.stdout.write(
+            f"    Cloud service renewals: {counts['due']} within warning window, "
             f"{counts['notified']} notified, {counts['skipped']} already sent"
         )
 

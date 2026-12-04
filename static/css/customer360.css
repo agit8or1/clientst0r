@@ -1,0 +1,21 @@
+/* Customer 360 sections on the customer page (customer360/sections.py).
+   Shared --ui-* tokens only, like client_workspace.css. */
+.c360-verif { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px var(--ui-2); font-size: var(--ui-text-sm); }
+.c360-verif__meta { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.c360-verif__form, .c360-verif__status { display: inline-flex; align-items: center; gap: var(--ui-1); margin: 0; }
+.c360-verif__more > summary { cursor: pointer; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.c360-verif__more[open] { flex-basis: 100%; }
+.c360-verif__status .form-select { width: auto; }
+.c360-roles { display: flex; flex-wrap: wrap; gap: 4px; }
+.c360-terms dt { font-weight: 600; }
+.c360-terms dd { margin: 0 0 var(--ui-1); color: var(--ui-text-color); }
+.c360-term-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--ui-1); align-items: end; }
+.c360-term-row { display: flex; justify-content: space-between; gap: var(--ui-2); align-items: flex-start; }
+.c360-pre { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+    .c360-term-form { grid-template-columns: minmax(0, 1fr); }
+    .c360-verif { align-items: flex-start; }
+}
+/* 116.13 Locations section */
+.c360-site-list__item { padding: var(--ui-2) 0; border-bottom: 1px solid var(--ui-border); }
+.c360-site-list__item:last-child { border-bottom: 0; }
