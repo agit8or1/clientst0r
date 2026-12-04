@@ -475,12 +475,12 @@ class WeightingTests(_Base):
         dims = {k: {'weight': cfg.dimension_weight(k), 'value': None, 'status': 'unknown'}
                 for k in registry.DIMENSION_KEYS}
         overall, status, known, total = scoring.overall_from(dims, cfg)
-        self.assertEqual((overall, status, known, total), (None, 'unknown', 0, 6))
+        self.assertEqual((overall, status, known, total), (None, 'unknown', 0, 7))
         dims['technical'].update(value=80.0, status='ok')
         dims['security'].update(value=40.0, status='critical')
         overall, status, known, total = scoring.overall_from(dims, cfg)
         self.assertEqual(overall, 60.0)            # equal weights 20/20
-        self.assertEqual((known, total), (2, 6))
+        self.assertEqual((known, total), (2, 7))
         self.assertEqual(status, 'warn')
 
     def test_custom_weights_and_off_dimensions(self):
@@ -491,10 +491,13 @@ class WeightingTests(_Base):
         dims['security'].update(value=40.0)
         overall, _s, known, total = scoring.overall_from(dims, cfg)
         self.assertEqual(overall, 70.0)            # (80*30 + 40*10) / 40
-        self.assertEqual(total, 5)                 # backup is off
+        self.assertEqual(total, 6)                 # backup is off
 
     def test_dimension_uses_signal_weights_and_skips_unscored(self):
-        cfg = HealthScoreConfig(signal_weights={'rmm_online': 3, 'rmm_checkin': 1, 'rmm_alerts': 0})
+        cfg = HealthScoreConfig(signal_weights={'rmm_online': 3, 'rmm_checkin': 1, 'rmm_alerts': 0,
+                                               # Customer 360 technical signals (116.21) off here
+                                               'domain_expiry': 0, 'certificate_expiry': 0,
+                                               'unsupported_hardware': 0, 'vendor_renewals': 0})
         self.device(self.a, 'x1')
         self.device(self.a, 'x2', online=False)
         self.device(self.a, 'x3', refreshed=NOW - timedelta(days=3))
@@ -531,7 +534,7 @@ class WeightingTests(_Base):
     def test_empty_client_has_no_score(self):
         data = scoring.compute_client(self.b, now=NOW)
         self.assertIsNone(data['overall'])
-        self.assertEqual((data['known_dimensions'], data['total_dimensions']), (0, 6))
+        self.assertEqual((data['known_dimensions'], data['total_dimensions']), (0, 7))
         self.assertEqual(data['status'], 'unknown')
 
     def test_registry_accepts_new_signals(self):
@@ -548,7 +551,7 @@ class SnapshotTests(_Base):
         self.device(self.a, 's1')
         snap = scoring.compute_and_save(self.a, now=NOW)
         self.assertEqual(snap.known_dimensions, 1)
-        self.assertEqual(snap.coverage_pct, 17)
+        self.assertEqual(snap.coverage_pct, 14)         # 1 of 7 dimensions
         again = scoring.compute_and_save(self.a, now=NOW)
         self.assertEqual(again.pk, snap.pk)
         self.assertEqual(CustomerHealthSnapshot.objects.filter(client=self.a).count(), 1)
@@ -674,14 +677,14 @@ class ViewTests(_Base):
     def test_staff_sees_workspace_panel(self):
         page = self.get(self.tech, 'accounts:organization_detail', self.a.pk)
         self.assertContains(page, 'id="client-health"')
-        self.assertContains(page, 'based on 1 of 5 dimension')
+        self.assertContains(page, 'based on 1 of 6 dimension')
 
     def test_list_shows_clients_and_filters(self):
         r = self.get(self.superuser, 'health_score:list')
         self.assertContains(r, f'/client-health/{self.a.pk}/')
         self.assertContains(r, f'/client-health/{self.b.pk}/')
         r = self.get(self.superuser, 'health_score:list', filter='unknown')
-        self.assertContains(r, f'/client-health/{self.a.pk}/')                    # 1 of 6 known = incomplete
+        self.assertContains(r, f'/client-health/{self.a.pk}/')                    # 1 of 7 known = incomplete
         r = self.get(self.superuser, 'health_score:list', filter='stale')
         self.assertNotContains(r, f'/client-health/{self.a.pk}/')
         RMMDevice.objects.filter(external_id='d').update(data_refreshed_at=NOW - timedelta(days=9))
@@ -718,8 +721,8 @@ class ViewTests(_Base):
         self.assertContains(both, 'Overdue invoices')
         self.assertContains(both, 'Profitability margin')
         # headline coverage is computed from what the viewer may see: no leakage
-        self.assertContains(without, 'based on 1 of 5 dimension')
-        self.assertContains(fin, 'based on 2 of 6 dimension')
+        self.assertContains(without, 'based on 1 of 6 dimension')
+        self.assertContains(fin, 'based on 2 of 7 dimension')
 
     def test_hidden_signals_do_not_leak_through_changes_or_list(self):
         CustomerHealthSnapshot.objects.filter(pk=self.snap_a.pk).update(date=timezone.localdate() - timedelta(days=1))

@@ -178,6 +178,8 @@
 </div>
 {% endif %}
 
+{% if is_msp_staff and c360_policy_notice %}{% include "customer360/_policy_ticket_alert.html" with n=c360_policy_notice %}{% endif %}
+
 {% if is_closed and ticket.resolution_summary %}
 <div class="alert alert-success mb-3">
     <strong><i class="fas fa-check-circle me-1"></i>Resolved

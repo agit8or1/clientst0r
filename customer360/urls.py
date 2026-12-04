@@ -47,3 +47,8 @@ urlpatterns += cloud_urls.urlpatterns  # 116.15 / 116.16 cloud services and appl
 
 from customer360 import secbak_urls  # noqa: E402
 urlpatterns += secbak_urls.urlpatterns  # 116.17 security profile / 116.18 backup and DR
+
+from customer360 import finance_urls  # noqa: E402
+urlpatterns += finance_urls.urlpatterns  # 116.19 budget lines / 116.20 lifecycle and roadmap
+from customer360 import policy_urls  # noqa: E402
+urlpatterns += policy_urls.urlpatterns  # 116.10 – 116.12 support policies

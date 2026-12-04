@@ -2763,42 +2763,63 @@
    "title": "Record verification metadata"
   },
   "116.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/models/policies.py",
+    "customer360/policies.py",
+    "customer360/views_policies.py"
+   ],
+   "implementation_note": "shipped v3.17.851 — versioned SupportPolicy per customer (one current version, history, change note, audit diff): support hours, SLA notes, requestor rule, change approval, maintenance windows, onsite/remote access, lifecycle procedures with runbook/document links, approvals, escalation, technician instructions; SLA targets, authorized requestors (116.4) and business hours read live; verifiable (365 days). Support hours are free text until the Phase 93 calendar exists.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.851",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_policies.py::PolicyCrudAndVersioningTests",
+    "customer360/tests/test_policies.py::PolicyAccessTests",
+    "customer360/tests/test_policies.py::PolicyA11yTests",
+    "customer360/tests/test_policies.py::PolicyPageBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Customer support policies"
   },
   "116.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/policies.py",
+    "psa/views.py",
+    "api_mobile/views_tickets.py",
+    "templates/customer360/_policy_ticket_alert.html"
+   ],
+   "implementation_note": "shipped v3.17.851 — critical instructions and requester-not-authorized notice on the ticket page, the Service Intelligence panel, the new-ticket form (reloads on client change) and the mobile API (staff only); acknowledgment per ticket, policy version and user, audited.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.851",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_policies.py::CriticalInstructionTests"
+   ],
+   "testing": "automated",
    "title": "Critical instructions on tickets"
   },
   "116.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/models/policies.py",
+    "customer360/policies.py"
+   ],
+   "implementation_note": "shipped v3.17.851 — PolicyChecklistRule (customer + optional ticket type and/or queue → 115.7 template family) attaches the approved active version on ticket creation, idempotent and audited; required steps block closing through psa.closeout.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Checklists attach only when a ticket is created, not when its type or queue changes later.",
+   "reviewed": "2026-12-04 v3.17.851",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_policies.py::PolicyChecklistTests"
+   ],
+   "testing": "automated",
    "title": "Policy checklists on tickets"
   },
   "116.13": {
@@ -2939,20 +2960,26 @@
    "title": "Backup and DR profile"
   },
   "116.19": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "accounts/client_workspace.py",
-    "psa/models.py",
-    "contracts/models.py"
+    "customer360/finance.py",
+    "customer360/models/finance.py",
+    "customer360/views_finance.py"
    ],
-   "implementation_note": "The client workspace shows contracts and invoices; no vendor contracts, budgets or financial permission on the profile.",
+   "implementation_note": "shipped v3.17.851 — Contracts & Licensing section over billing contracts, contract documents, licences, warranties and vendor contract dates (each under its own module rule), a 90-day renewal list, and technology budget lines (planned purchase, approved expenditure, capital item) behind reports_view_financial.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-04 v3.17.851",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_finance_roadmap.py::FinanceSectionTests",
+    "customer360/tests/test_finance_roadmap.py::BudgetCrudTests",
+    "customer360/tests/test_finance_roadmap.py::IsolationTests",
+    "customer360/tests/test_finance_roadmap.py::A11yTests",
+    "customer360/tests/test_finance_roadmap.py::PageBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Contracts, licensing and financial section"
   },
   "116.2": {
@@ -2976,51 +3003,79 @@
    "title": "Customer 360 sections on the customer page"
   },
   "116.20": {
-   "implementation": "early",
+   "implementation": "substantial",
    "implementation_evidence": [
-    "assets/models.py",
-    "reports/views.py"
+    "customer360/lifecycle.py",
+    "customer360/roadmap_section.py",
+    "customer360/views_finance.py"
    ],
-   "implementation_note": "Assets carry EOL, EOS, warranty and lifespan with a lifecycle score report; no roadmap items or conversions.",
+   "implementation_note": "shipped v3.17.851 — computed lifecycle findings (end of life, end of support, warranty, age, unsupported OS from a dated release table), roadmap items with linked assets and source finding, explicit idempotent conversion to a draft quote or a budget line; conversion to opportunity, project, ticket, requisition or customer approval not built; customer-facing roadmap is 116.26.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Conversions to opportunity, project, ticket, requisition and customer approval are planned.",
+   "reviewed": "2026-12-04 v3.17.851",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_finance_roadmap.py::LifecycleTests",
+    "customer360/tests/test_finance_roadmap.py::RoadmapCrudTests",
+    "customer360/tests/test_finance_roadmap.py::ConversionTests",
+    "customer360/tests/test_finance_roadmap.py::RoadmapSectionTests"
+   ],
+   "testing": "automated",
    "title": "Technology lifecycle and roadmap"
   },
   "116.21": {
-   "implementation": "early",
+   "implementation": "substantial",
    "implementation_evidence": [
+    "customer360/health_signals.py",
+    "customer360/register_health.py",
     "health_score/registry.py",
     "health_score/providers.py"
    ],
-   "implementation_note": "The health score (Phase 78) has technical, security, backup, service delivery, commercial and satisfaction dimensions with evidence; none of the profile signals or a documentation dimension.",
+   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. Unsupported operating systems are not scored.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Unsupported operating systems are not yet a health signal.",
+   "reviewed": "2026-12-04 v3.17.851",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_health_signals.py::DomainExpiryTests",
+    "customer360/tests/test_health_signals.py::CertificateExpiryTests",
+    "customer360/tests/test_health_signals.py::UnsupportedHardwareTests",
+    "customer360/tests/test_health_signals.py::DnsFindingTests",
+    "customer360/tests/test_health_signals.py::SecurityControlTests",
+    "customer360/tests/test_health_signals.py::BackupCoverageTests",
+    "customer360/tests/test_health_signals.py::VendorRenewalTests",
+    "customer360/tests/test_health_signals.py::DocumentationDimensionTests",
+    "customer360/tests/test_health_signals.py::ModuleSwitchTests",
+    "customer360/tests/test_health_signals.py::IsolationAndBoundsTests"
+   ],
+   "testing": "automated",
    "title": "Health and risk signals from the profile"
   },
   "116.22": {
-   "implementation": "early",
+   "implementation": "substantial",
    "implementation_evidence": [
-    "readiness/models.py",
-    "readiness/scoring.py"
+    "readiness/c360.py",
+    "readiness/scoring.py",
+    "customer360/completeness.py"
    ],
-   "implementation_note": "Documentation standards with requirements, weights and exceptions exist (Phase 53), scoped to all customers, a customer type or an asset type; no Customer 360 kinds, verification states or notifications.",
+   "implementation_note": "shipped v3.17.851 — readiness kinds c360_domains_documented, c360_isp_accounts, c360_records_verified, c360_recovery_plan, c360_security_reviewed with verified/stale/pending/unknown/missing/not-applicable states; exceptions apply. Support policy kind, industry/agreement scope and tickets or notifications for missing documentation not built.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Support policy requirement, industry and agreement scope and notifications are planned.",
+   "reviewed": "2026-12-04 v3.17.851",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_health_signals.py::DomainsDocumentedTests",
+    "customer360/tests/test_health_signals.py::IspAccountTests",
+    "customer360/tests/test_health_signals.py::RecordsVerifiedTests",
+    "customer360/tests/test_health_signals.py::RecoveryPlanTests",
+    "customer360/tests/test_health_signals.py::SecurityReviewedTests",
+    "customer360/tests/test_health_signals.py::ReadinessBoundsAndFormTests",
+    "customer360/tests/test_health_signals.py::ReadinessPageTests"
+   ],
+   "testing": "automated",
    "title": "Documentation completeness requirements"
   },
   "116.23": {
@@ -3214,6 +3269,22 @@
    ],
    "testing": "automated",
    "title": "Customer switcher limited to customers in scope"
+  },
+  "116.34": {
+   "implementation": "early",
+   "implementation_evidence": [
+    "core/models.py",
+    "psa/sla.py"
+   ],
+   "implementation_note": "Organization.sla_overrides and sla_override_for() exist and are shown on the support policy page; psa/sla.py compute_due_dates does not read them.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Overrides do not change due dates.",
+   "reviewed": "2026-12-04 v3.17.851",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer SLA overrides on ticket due dates"
   },
   "116.4": {
    "implementation": "complete",

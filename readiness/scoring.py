@@ -656,6 +656,11 @@ CHECKS = {
     R.KIND_RELATIONSHIP_PRESENT: _check_relationship_present,
 }
 
+# Customer 360 record kinds (116.22). Imported here, after the result types
+# above exist, because readiness.c360 builds Record / Fix from this module.
+from .c360 import CHECKS as _C360_CHECKS  # noqa: E402
+CHECKS.update(_C360_CHECKS)
+
 
 # ---------------------------------------------------------------------------
 # Entry points

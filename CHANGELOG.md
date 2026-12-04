@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.851] - 2026-12-04
+
+### Added
+
+- **Customer 360 — Support policy (116.10).** Each customer has one versioned support policy. It covers:
+  - support hours, SLA notes and the emergency procedure;
+  - who may request work, change approval, maintenance windows, and onsite and remote access;
+  - onboarding, offboarding, provisioning and disposal procedures, with links to runbooks and documents;
+  - software install and purchasing approval, escalation and notification requirements;
+  - technician instructions, which can be flagged as critical.
+
+  Saving a change adds a new version, with who saved it, when and a "what changed" note, and earlier versions stay
+  readable. The page also shows the SLA targets from priorities, the contract and the customer's overrides, the
+  contacts marked as authorized requestors, and the MSP support hours. Staff only; editing needs asset edit permission.
+- **Critical instructions on tickets (116.11).** A customer's critical instructions, and a notice when the requester is
+  not an authorized requestor, appear on the ticket page, in the Service Intelligence panel, on the new-ticket form and
+  in the mobile app API. Technicians can acknowledge them; the acknowledgment is recorded per ticket and policy
+  version. Customer users never see them.
+- **Policy checklists (116.12).** A support policy can attach a checklist template to new tickets of a given type
+  and/or queue. Only the approved, active version of the template is attached, never twice. Its required steps block
+  closing the ticket through the existing close-out rule.
+- **Customer 360 — Contracts & Licensing (116.19).** One section on the customer page over billing contracts, contract
+  documents, licences, asset warranties and vendor contract dates. It links to the existing records, and each group
+  follows its own module's permission. A list shows everything ending or renewing within 90 days. Technology budget
+  lines (planned purchases, approved expenditures and capital items, by fiscal year and quarter) can be linked to a
+  quote, requisition or roadmap item. Budget lines are visible only with the existing "view financial reports"
+  permission, and changing them also needs asset edit permission. Every change is audited.
+- **Customer 360 — Lifecycle & Roadmap (116.20).** Lifecycle findings are worked out from the existing asset data:
+  end of life, out of vendor support, warranty expired or expiring, age, and unsupported operating systems (from a
+  dated list of retired Windows, Windows Server, Ubuntu, CentOS and Debian releases). Each finding can be added to a
+  per-customer technology roadmap with priority, target quarter or date, estimated cost, status and linked assets.
+  A roadmap item turns into a draft quote or a planned budget line only when someone clicks to convert it; it is
+  linked both ways and the conversion is audited. Conversion to an opportunity, project, ticket, requisition or
+  customer approval is planned.
+- **Customer health score: Documentation dimension and Customer 360 signals (116.21).** A new Documentation dimension
+  (default weight 10) combines the documentation readiness score, profile completeness, the share of records verified
+  and the share of verifications that are not overdue. New signals score domain and certificate expiry, unsupported
+  hardware and vendor renewals (technical), open DNS findings and required security controls (security), and backup
+  coverage (backup). Every signal lists its records as evidence. Records with nothing to score are unknown, never
+  healthy. A signal whose data comes from a module that is switched off is skipped, and a dimension with every signal
+  off drops out of the overall score. Unsupported operating systems are not scored yet.
+- **Documentation readiness: Customer 360 requirement kinds (116.22).** Standards can require documented domains (with
+  chosen fields), an ISP vendor account for every WAN circuit, verified and current Customer 360 records, a recovery
+  plan for every high or critical service, and a reviewed security profile. Gaps show their verification state
+  (verified, stale, pending, unknown, missing or not applicable). Existing exceptions apply. Record names in the
+  results are shown only to staff who may see those records. A support-policy requirement, scope by industry or
+  agreement, and tickets or notifications for missing documentation are planned.
+
+### Changed
+
+- Health scores may change slightly once a customer has Customer 360 data, because the new signals count from then
+  on. Customers without Customer 360 data keep their scores; an empty profile is unknown rather than 0.
+- Roadmap: 116.34 added. Customer SLA overrides are recorded and shown on the support policy page but do not yet change
+  ticket due dates.
+
 ## [3.17.850] - 2026-12-04
 
 ### Fixed

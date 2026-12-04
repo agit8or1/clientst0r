@@ -11,3 +11,5 @@ from .cloud import BusinessApplication, CloudService  # noqa: F401  (116.15 / 11
 from .security import SecurityAssessment, SecurityControl, SecurityException  # noqa: F401  (116.17)
 from .backup_dr import (BackupPlan, DisasterRecoveryPlan, RecoveryObjective,  # noqa: F401  (116.18)
                         RestoreTestDetail)
+from .finance import TechnologyBudgetLine, TechnologyRoadmapItem  # noqa: F401  (116.19 / 116.20)
+from .policies import PolicyChecklistRule, PolicyInstructionAck, SupportPolicy  # noqa: F401  (116.10–116.12)

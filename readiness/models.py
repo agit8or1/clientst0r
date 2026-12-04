@@ -80,6 +80,12 @@ class StandardRequirement(models.Model):
     KIND_CONTACT_ROLE = 'contact_role'
     KIND_CREDENTIAL_REFERENCE = 'credential_reference'
     KIND_RELATIONSHIP_PRESENT = 'relationship_present'
+    # Customer 360 record kinds (Phase 116.22, readiness.c360).
+    KIND_C360_DOMAINS = 'c360_domains_documented'
+    KIND_C360_ISP_ACCOUNTS = 'c360_isp_accounts'
+    KIND_C360_RECORDS_VERIFIED = 'c360_records_verified'
+    KIND_C360_RECOVERY_PLAN = 'c360_recovery_plan'
+    KIND_C360_SECURITY_REVIEWED = 'c360_security_reviewed'
     KIND_CHOICES = [
         (KIND_DOCUMENT_EXISTS, 'Document exists'),
         (KIND_DOCUMENT_FRESH, 'Document reviewed recently'),
@@ -88,8 +94,15 @@ class StandardRequirement(models.Model):
         (KIND_CONTACT_ROLE, 'Contact with a role'),
         (KIND_CREDENTIAL_REFERENCE, 'Credential reference exists'),
         (KIND_RELATIONSHIP_PRESENT, 'Assets linked to docs/contacts'),
+        (KIND_C360_DOMAINS, 'Customer 360: domains documented'),
+        (KIND_C360_ISP_ACCOUNTS, 'Customer 360: ISP account for every WAN circuit'),
+        (KIND_C360_RECORDS_VERIFIED, 'Customer 360: records verified and current'),
+        (KIND_C360_RECOVERY_PLAN, 'Customer 360: recovery plan for critical systems'),
+        (KIND_C360_SECURITY_REVIEWED, 'Customer 360: security profile reviewed'),
     ]
     DOCUMENT_KINDS = (KIND_DOCUMENT_EXISTS, KIND_DOCUMENT_FRESH, KIND_DOCUMENT_OWNER)
+    C360_KINDS = (KIND_C360_DOMAINS, KIND_C360_ISP_ACCOUNTS, KIND_C360_RECORDS_VERIFIED,
+                  KIND_C360_RECOVERY_PLAN, KIND_C360_SECURITY_REVIEWED)
 
     standard = models.ForeignKey(
         DocumentationStandard, on_delete=models.CASCADE, related_name='requirements')

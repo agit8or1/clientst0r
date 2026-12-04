@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} roadmap item - {{ organization.name }}{% endblock %}
+
+{% block content %}
+{% url 'customer360:roadmap_list' organization.pk as parent_url %}
+{% include "customer360/finance/_crumbs.html" with parent_label="Technology roadmap" here=action %}
+<div class="row">
+<div class="col-lg-9 col-xl-8">
+    <h1 class="h3 mb-3">{{ action }} roadmap item</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Item</legend>
+            <div class="card-body">
+                {% with field=form.title %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.description %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                <div class="row">
+                    <div class="col-md-4">{% with field=form.category %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.priority %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.status %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Timing and estimate</legend>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">{% with field=form.target_year %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.target_quarter %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.target_date %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                {% with field=form.estimated_cost %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Assets and lifecycle finding</legend>
+            <div class="card-body">
+                {% with field=form.assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                <div class="row">
+                    <div class="col-md-6">{% with field=form.source_finding %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-6">{% with field=form.source_asset %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+            </div>
+        </fieldset>
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-secondary" href="{% if item %}{% url 'customer360:roadmap_detail' organization.pk item.pk %}{% else %}{% url 'customer360:roadmap_list' organization.pk %}{% endif %}">Cancel</a>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}

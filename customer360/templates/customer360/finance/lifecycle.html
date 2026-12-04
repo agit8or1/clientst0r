@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Lifecycle findings - {{ organization.name }}{% endblock %}
+
+{% block content %}
+{% include "customer360/finance/_crumbs.html" with here="Lifecycle findings" %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Lifecycle findings</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:roadmap_list' organization.pk %}">Roadmap</a>
+    </div>
+</div>
+<p class="text-muted small">Worked out from each asset's end-of-life, end-of-support and warranty dates, purchase date and operating system. Replaced assets are left out. Score is the Asset Lifecycle report's replacement score (0–100).</p>
+{% if truncated %}<div class="alert alert-info py-2" role="status">Only the first assets were checked; narrow the asset list to see the rest.</div>{% endif %}
+{% if summary %}<p>{% for s in summary %}{{ s.label }}: <strong>{{ s.count }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% if findings %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <caption class="visually-hidden">Lifecycle findings of {{ organization.name }}</caption>
+    <thead><tr><th scope="col">Asset</th><th scope="col">Finding</th><th scope="col">Detail</th><th scope="col" class="text-end">Score</th><th scope="col">Roadmap</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+    <tr>
+        <td><a href="{% url 'assets:asset_detail' f.asset.pk %}">{{ f.asset.name }}</a></td>
+        <td><span class="badge {% if f.severity == 'danger' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ f.label }}</span></td>
+        <td>{{ f.detail }}</td>
+        <td class="text-end">{{ f.score.total }}</td>
+        <td>{% if f.roadmap_item %}<a href="{% url 'customer360:roadmap_detail' organization.pk f.roadmap_item.pk %}">{{ f.roadmap_item.title }}</a>{% elif can_edit %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:roadmap_create' organization.pk %}?finding={{ f.kind }}&amp;asset={{ f.asset.pk }}">Add to roadmap<span class="visually-hidden">: {{ f.label }}, {{ f.asset.name }}</span></a>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted">No lifecycle findings from the recorded asset data.</p>
+{% endif %}
+{% endblock %}

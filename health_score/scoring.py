@@ -26,7 +26,8 @@ def _weighted(pairs):
 
 def compute_dimension(dimension, ctx, config):
     signals = []
-    for sig in signals_for(dimension):
+    enabled = [sig for sig in signals_for(dimension) if registry.signal_enabled(sig)]
+    for sig in enabled:
         out = run_signal(sig, ctx)
         out['weight'] = config.signal_weight(sig.key)
         signals.append(out)
@@ -40,9 +41,12 @@ def compute_dimension(dimension, ctx, config):
         status = 'stale'
     else:
         status = 'unknown'
+    # A dimension whose every signal belongs to a switched-off module is left
+    # out of the overall score and its coverage (weight 0), not counted unknown.
     return {
         'key': dimension, 'label': registry.DIMENSION_LABELS[dimension],
-        'weight': config.dimension_weight(dimension),
+        'weight': config.dimension_weight(dimension) if enabled else 0,
+        'disabled': not enabled,
         'value': value, 'status': status,
         'signals_scored': len(scored), 'signals_total': len(active),
         'signals': signals,

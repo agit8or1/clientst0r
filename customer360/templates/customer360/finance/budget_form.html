@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} budget line - {{ organization.name }}{% endblock %}
+
+{% block content %}
+{% url 'customer360:budget_list' organization.pk as parent_url %}
+{% include "customer360/finance/_crumbs.html" with parent_label="Technology budget" here=action %}
+<div class="row">
+<div class="col-lg-9 col-xl-8">
+    <h1 class="h3 mb-3">{{ action }} budget line</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Budget line</legend>
+            <div class="card-body">
+                {% with field=form.title %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                <div class="row">
+                    <div class="col-md-4">{% with field=form.kind %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.category %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.status %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">{% with field=form.amount %}{% include "customer360/cloud/_field.html" %}{% endwith %}<p class="small text-muted mt-n2">Amounts are in {{ currency }}.</p></div>
+                    <div class="col-md-4">{% with field=form.fiscal_year %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.fiscal_quarter %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Links (optional)</legend>
+            <div class="card-body">
+                {% with field=form.quote %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.requisition %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.roadmap_item %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.notes %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+            </div>
+        </fieldset>
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-secondary" href="{% url 'customer360:budget_list' organization.pk %}">Cancel</a>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% comment %}
+116.11 compact alert at the top of the ticket page (MSP staff only). `n` is customer360.policies.ticket_notice.
+{% endcomment %}
+{% if n %}
+<div class="alert alert-danger py-2 mb-3 c360-policy-alert" role="alert" data-c360-policy="{{ n.policy.version }}">
+    {% if n.critical %}
+    <div class="d-flex flex-wrap align-items-start gap-2">
+        <div class="flex-grow-1">
+            <strong><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>Critical customer instructions</strong>
+            <div class="small mt-1">{{ n.critical|linebreaksbr }}</div>
+        </div>
+        {% if n.acknowledged %}
+        <span class="ui-badge ui-badge--done"><i class="fas fa-circle-check" aria-hidden="true"></i> Acknowledged</span>
+        {% else %}
+        <form method="post" action="{{ n.ack_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Acknowledge</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% if n.requester_not_authorized %}
+    <div class="{% if n.critical %}mt-2 pt-2 border-top {% endif %}small" data-c360-requester="not-authorized">
+        <i class="fas fa-user-lock me-1" aria-hidden="true"></i><strong>{{ n.requester }}</strong> is not an authorized requestor for this customer.
+        Confirm with an authorized requestor before doing the work. <a href="{{ n.policy_url }}">Support policy</a>
+    </div>
+    {% endif %}
+</div>
+{% endif %}

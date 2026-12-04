@@ -1,0 +1,33 @@
+{% comment %}
+116.10 / 116.11 Support policy section of the Service Intelligence ticket panel. Context: c360_policy from
+customer360.policies.panel_context(request, ticket, page).
+{% endcomment %}
+{% if c360_policy %}
+<div class="small" data-si-section="policy">
+    {% with p=c360_policy.policy n=c360_policy.notice %}
+    {% if not p %}
+    <p class="text-muted mb-0">No support policy is recorded for this customer. <a href="{{ c360_policy.detail_url }}">Support policy</a></p>
+    {% else %}
+    {% if n.requester_not_authorized %}<p class="text-danger mb-1"><i class="fas fa-user-lock me-1" aria-hidden="true"></i>{{ n.requester }} is not an authorized requestor.</p>{% endif %}
+    {% if p.technician_instructions %}
+    <p class="mb-1">{% if p.instructions_critical %}<span class="badge bg-danger">critical</span> {% endif %}{{ p.technician_instructions|linebreaksbr }}</p>
+    {% if n.critical %}{% if n.acknowledged %}<p class="mb-1"><span class="badge bg-success">acknowledged</span></p>{% else %}
+    <form method="post" action="{{ n.ack_url }}" class="mb-1">{% csrf_token %}<input type="hidden" name="next" value="{{ c360_policy.next }}"><button type="submit" class="btn btn-sm btn-outline-danger">Acknowledge critical instructions</button></form>
+    {% endif %}{% endif %}
+    {% endif %}
+    <ul class="mb-1 ps-3">
+        {% if p.change_approval %}<li><strong>Change approval:</strong> {{ p.change_approval|truncatechars:200 }}</li>{% endif %}
+        {% if p.maintenance_windows %}<li><strong>Maintenance windows:</strong> {{ p.maintenance_windows|truncatechars:200 }}</li>{% endif %}
+        {% if p.remote_access %}<li><strong>Remote access:</strong> {{ p.remote_access|truncatechars:200 }}</li>{% endif %}
+        {% if p.onsite_access %}<li><strong>Onsite access:</strong> {{ p.onsite_access|truncatechars:200 }}</li>{% endif %}
+        {% if p.software_install_approval %}<li><strong>Software installs:</strong> {{ p.software_install_approval|truncatechars:200 }}</li>{% endif %}
+        {% if p.purchasing_approval %}<li><strong>Purchasing:</strong> {{ p.purchasing_approval|truncatechars:200 }}</li>{% endif %}
+        {% if p.escalation %}<li><strong>Escalation:</strong> {{ p.escalation|truncatechars:200 }}</li>{% endif %}
+        {% if p.notification_requirements %}<li><strong>Notifications:</strong> {{ p.notification_requirements|truncatechars:200 }}</li>{% endif %}
+    </ul>
+    {% if c360_policy.rules %}<p class="mb-1">Policy checklists for this ticket: {% for r in c360_policy.rules %}{{ r.template_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    <a href="{{ c360_policy.detail_url }}">Full support policy (v{{ p.version }})</a>
+    {% endif %}
+    {% endwith %}
+</div>
+{% endif %}

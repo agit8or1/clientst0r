@@ -1,0 +1,51 @@
+{% comment %}
+116.10 one support policy version. `p` is a SupportPolicy; `hours`, `sla` and `requestors` come from
+customer360.policies.section_context (read live, never copied into the policy).
+{% endcomment %}
+<dl class="cw-dl c360-policy" data-policy-version="{{ p.version }}">
+    {% if p.technician_instructions %}
+    <dt>Technician instructions</dt>
+    <dd>{% if p.instructions_critical %}<span class="ui-badge ui-badge--danger"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Critical</span> {% endif %}<span class="c360-pre">{{ p.technician_instructions|linebreaksbr }}</span></dd>
+    {% endif %}
+    <dt>Support hours</dt>
+    <dd>{% if p.support_hours %}<span class="c360-pre">{{ p.support_hours|linebreaksbr }}</span>{% else %}<span class="text-body-secondary">Not recorded</span>{% endif %}
+        {% if hours.msp_hours %}<div class="small text-body-secondary">MSP support hours: {{ hours.msp_hours.days }} {{ hours.msp_hours.start|time:"H:i" }}–{{ hours.msp_hours.end|time:"H:i" }} ({{ hours.msp_hours.timezone }})</div>{% endif %}
+        {% if hours.holidays %}<div class="small text-body-secondary">Next holidays: {% for h in hours.holidays|slice:":3" %}{{ h.name }} {{ h.date|date:"Y-m-d" }}{% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+    </dd>
+    <dt>SLA</dt>
+    <dd>
+        {% if sla.contract %}<div class="small">Contract: {{ sla.contract.name }}</div>{% else %}<div class="small text-body-secondary">No active contract; priority defaults apply.</div>{% endif %}
+        {% if sla.rows %}
+        <div class="ui-table-wrap"><table class="table table-sm mb-1">
+            <caption class="visually-hidden">Response and resolution targets in minutes</caption>
+            <thead><tr><th scope="col">Priority</th><th scope="col">Default</th><th scope="col">Contract</th><th scope="col">Customer override</th></tr></thead>
+            <tbody>{% for r in sla.rows %}<tr><th scope="row">{{ r.priority.code }}</th>
+                <td>{{ r.default.0 }} / {{ r.default.1 }}</td>
+                <td>{% if r.contract %}{{ r.contract.0|default:"—" }} / {{ r.contract.1|default:"—" }}{% else %}—{% endif %}</td>
+                <td>{% if r.override %}{{ r.override.0|default:"—" }} / {{ r.override.1|default:"—" }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="small text-body-secondary">Minutes: response / resolution.</div>
+        {% endif %}
+        {% if p.sla_notes %}<div class="c360-pre">{{ p.sla_notes|linebreaksbr }}</div>{% endif %}
+    </dd>
+    {% if p.emergency_procedure %}<dt>Emergency procedure</dt><dd class="c360-pre">{{ p.emergency_procedure|linebreaksbr }}</dd>{% endif %}
+    <dt>Who may request work</dt>
+    <dd>{{ p.get_requestor_rule_display }}
+        <div class="small">Authorized requestors: {% for c in requestors %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-body-secondary">nobody holds the role yet (Contact roles)</span>{% endfor %}</div>
+    </dd>
+    {% if p.change_approval %}<dt>Change approval</dt><dd class="c360-pre">{{ p.change_approval|linebreaksbr }}</dd>{% endif %}
+    {% if p.maintenance_windows %}<dt>Maintenance windows</dt><dd class="c360-pre">{{ p.maintenance_windows|linebreaksbr }}</dd>{% endif %}
+    {% if p.onsite_access %}<dt>Onsite access</dt><dd class="c360-pre">{{ p.onsite_access|linebreaksbr }}</dd>{% endif %}
+    {% if p.remote_access %}<dt>Remote access</dt><dd class="c360-pre">{{ p.remote_access|linebreaksbr }}</dd>{% endif %}
+    {% with procs=p.procedures %}{% if procs or p.procedure_notes %}
+    <dt>Procedures</dt>
+    <dd>{% for kind, label, process, document in procs %}<div>{{ label }}:
+        {% if process %}<a href="{% url 'processes:process_detail' process.slug %}">{{ process.title }}</a>{% endif %}{% if process and document %} · {% endif %}{% if document %}<a href="{% url 'docs:document_detail' document.slug %}">{{ document.title }}</a>{% endif %}</div>{% endfor %}
+        {% if p.procedure_notes %}<div class="c360-pre">{{ p.procedure_notes|linebreaksbr }}</div>{% endif %}</dd>
+    {% endif %}{% endwith %}
+    {% if p.software_install_approval %}<dt>Software install approval</dt><dd class="c360-pre">{{ p.software_install_approval|linebreaksbr }}</dd>{% endif %}
+    {% if p.purchasing_approval %}<dt>Purchasing approval</dt><dd class="c360-pre">{{ p.purchasing_approval|linebreaksbr }}</dd>{% endif %}
+    {% if p.escalation %}<dt>Escalation</dt><dd class="c360-pre">{{ p.escalation|linebreaksbr }}</dd>{% endif %}
+    {% if p.notification_requirements %}<dt>Notification requirements</dt><dd class="c360-pre">{{ p.notification_requirements|linebreaksbr }}</dd>{% endif %}
+</dl>
+<p class="small text-body-secondary mb-0">Version {{ p.version }} · saved {{ p.created_at|date:"Y-m-d H:i" }}{% if p.created_by %} by {{ p.created_by.get_full_name|default:p.created_by.username }}{% endif %}{% if p.change_note %} · {{ p.change_note }}{% endif %}</p>

@@ -355,15 +355,21 @@ def stale_rows(organization, now=None):
     (for table-backed models; frequency 0 never lapses)."""
     from .models import RecordVerification as RV
     now = now or timezone.now()
-    out = []
     rows = RV.objects.filter(organization=organization, status=RV.STATUS_VERIFIED,
                              last_verified_at__isnull=False).select_related('content_type')
-    for row in rows:
+    return [row for row in rows if row_is_stale(row, now)]
+
+
+def row_is_stale(row, now=None, key=None) -> bool:
+    """True when a verified RecordVerification row's frequency has lapsed
+    (frequency 0 never lapses). `key` ("app_label.model") saves resolving the
+    row's content type when the caller knows it."""
+    if row.status != 'verified' or row.last_verified_at is None:
+        return False
+    if key is None:
         key = f'{row.content_type.app_label}.{row.content_type.model}'
-        reg = _REGISTRY.get(key)
-        default = reg.default_frequency_days if reg else DEFAULT_FREQUENCY_DAYS
-        freq = default if row.frequency_days is None else row.frequency_days
-        due = _due(row.last_verified_at, freq)
-        if due is not None and now >= due:
-            out.append(row)
-    return out
+    reg = _REGISTRY.get(key)
+    default = reg.default_frequency_days if reg else DEFAULT_FREQUENCY_DAYS
+    freq = default if row.frequency_days is None else row.frequency_days
+    due = _due(row.last_verified_at, freq)
+    return due is not None and (now or timezone.now()) >= due

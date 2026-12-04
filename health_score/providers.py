@@ -539,3 +539,28 @@ def pulse_trend(ctx: Context):
     value = max(0.0, min(100.0, 75.0 + delta * 1.25))      # flat = 75, +20 points = 100, -60 = 0
     return result(value, ctx.grade(value), _latest(*[r.responded_at for r in r_rows]), src, [],
                   f'Pulse score moved {delta:+.0f} points ({previous:.0f} to {recent:.0f}).')
+
+
+# ------------------------------------------------------------ documentation
+# Customer 360 adds its own documentation signals (customer360.health_signals).
+
+@signal('documentation', 'documentation_readiness', 'Documentation readiness', weight=2,
+        module='readiness_enabled',
+        description='Score against the documentation standards that apply to this client (Documentation '
+                    'readiness); accepted exceptions count as met. Left out while Documentation readiness '
+                    'is switched off.')
+def documentation_readiness(ctx: Context):
+    src = 'Documentation readiness'
+    from readiness import scoring as readiness_scoring
+    res = readiness_scoring.evaluate(ctx.client, now=ctx.now)
+    url = _url('readiness:org_readiness', org_id=ctx.client.pk)
+    if res.score is None:
+        return unknown('No documentation standard with a checkable requirement applies to this client.', src,
+                       as_of=ctx.now)
+    unmet = res.unmet
+    refs = [{'model': 'readiness.standardrequirement', 'pk': r.requirement.pk,
+             'label': f'{s.standard.name}: {r.requirement.title}'[:200], 'url': url} for s, r in unmet][:MAX_LIST]
+    value = res.score
+    return result(value, ctx.grade(value), ctx.now, src, refs,
+                  f'{len(unmet)} documentation requirement(s) unmet; readiness {value:.0f}%.' if unmet
+                  else f'Every applicable documentation requirement is met ({value:.0f}%).')

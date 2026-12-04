@@ -1,0 +1,25 @@
+{% comment %}
+Customer 360 Support policy section (116.10 / 116.12). `ws` comes from customer360.policies.section_context.
+{% endcomment %}
+<section class="card cw-panel" id="c360-policy" aria-labelledby="c360-policy-heading">
+    <div class="card-header cw-panel__head d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-policy-heading"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Support policy
+            {% if ws.policy %}<span class="ui-badge ui-badge--neutral">v{{ ws.policy.version }}</span>{% endif %}
+            {% if ws.verification %}{% include "customer360/_verification_badge.html" with v=ws.verification can_verify=ws.can_edit next=ws.return_to %}{% endif %}</h2>
+        <div class="d-flex gap-2">
+            {% if ws.policy %}<a class="btn btn-sm btn-outline-secondary" href="{{ ws.detail_url }}">History and checklists</a>{% endif %}
+            {% if ws.can_edit %}<a class="btn btn-sm btn-primary" href="{{ ws.edit_url }}">{% if ws.policy %}Edit policy{% else %}Create policy{% endif %}</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if ws.policy %}
+        {% include "customer360/_policy_summary.html" with p=ws.policy hours=ws.hours sla=ws.sla requestors=ws.requestors %}
+        {% if ws.rules %}
+        <h3 class="h6 mt-3">Checklists attached to new tickets</h3>
+        <ul class="small mb-0">{% for r in ws.rules %}<li>{{ r }}{% if not r.is_active %} (off){% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+        {% else %}
+        {% include "core/_empty_state.html" with compact=True title="No support policy recorded for this customer yet." %}
+        {% endif %}
+    </div>
+</section>

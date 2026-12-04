@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Support policy - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ return_to }}">Support policy</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{% if shown and current and shown.pk != current.pk %}Version {{ shown.version }}{% else %}Current{% endif %}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Support policy{% if shown %} <span class="ui-badge ui-badge--neutral">v{{ shown.version }}</span>{% endif %}</h1>
+    {% if can_edit %}<a class="btn btn-primary" href="{{ edit_url }}">{% if current %}Edit policy{% else %}Create policy{% endif %}</a>{% endif %}
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <section class="card mb-3" aria-labelledby="policy-version-heading">
+            <div class="card-header"><h2 class="h6 mb-0" id="policy-version-heading">{% if shown and current and shown.pk != current.pk %}Version {{ shown.version }} (no longer current){% else %}Current policy{% endif %}</h2></div>
+            <div class="card-body">
+                {% if shown %}
+                {% include "customer360/_policy_summary.html" with p=shown %}
+                {% else %}
+                <p class="text-body-secondary mb-0">No support policy recorded for this customer yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="card mb-3" aria-labelledby="policy-rules-heading">
+            <div class="card-header"><h2 class="h6 mb-0" id="policy-rules-heading">Checklists attached to new tickets</h2></div>
+            <div class="card-body">
+                <p class="small text-body-secondary">A new ticket of this customer that matches a rule gets the template's approved version as checklist steps. Required steps must be completed before the ticket can be closed.</p>
+                {% if rules %}
+                <div class="ui-table-wrap"><table class="table table-sm align-middle">
+                    <thead><tr><th scope="col">Template</th><th scope="col">Ticket type</th><th scope="col">Queue</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+                    <tbody>{% for r in rules %}<tr>
+                        <td>{{ r.template_name }}</td><td>{{ r.ticket_type|default:"Any" }}</td><td>{{ r.queue|default:"Any" }}</td>
+                        {% if can_edit %}<td class="text-end"><form method="post" action="{% url 'customer360:policy_rule_delete' organization.pk r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove rule {{ r }}">Remove</button></form></td>{% endif %}
+                    </tr>{% endfor %}</tbody>
+                </table></div>
+                {% else %}<p class="text-body-secondary">No checklist rules.</p>{% endif %}
+                {% if rule_form %}
+                <form method="post" action="{% url 'customer360:policy_rule_add' organization.pk %}" class="row g-2 align-items-end">
+                    {% csrf_token %}
+                    {% for field in rule_form %}
+                    <div class="col-md-4">
+                        <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary">Add checklist rule</button>
+                        <span class="small text-body-secondary ms-2">{{ rule_form.template.help_text }}</span></div>
+                </form>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card" aria-labelledby="policy-history-heading">
+            <div class="card-header"><h2 class="h6 mb-0" id="policy-history-heading">History</h2></div>
+            <ul class="list-group list-group-flush">
+                {% for v in history %}
+                <li class="list-group-item small{% if shown and v.pk == shown.pk %} active{% endif %}"{% if shown and v.pk == shown.pk %} aria-current="true"{% endif %}>
+                    <a class="{% if shown and v.pk == shown.pk %}text-reset{% endif %}" href="?version={{ v.version }}">Version {{ v.version }}</a>{% if v.is_current %} (current){% endif %}
+                    <div>{{ v.created_at|date:"Y-m-d H:i" }}{% if v.created_by %} · {{ v.created_by.get_full_name|default:v.created_by.username }}{% endif %}</div>
+                    {% if v.change_note %}<div>{{ v.change_note }}</div>{% endif %}
+                </li>
+                {% empty %}<li class="list-group-item small text-body-secondary">No versions yet.</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}

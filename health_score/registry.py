@@ -35,6 +35,7 @@ DIMENSIONS = [
     ('service_delivery', 'Service delivery'),
     ('commercial', 'Commercial'),
     ('satisfaction', 'Satisfaction'),
+    ('documentation', 'Documentation'),
 ]
 DIMENSION_LABELS = dict(DIMENSIONS)
 DIMENSION_KEYS = [k for k, _l in DIMENSIONS]
@@ -42,6 +43,7 @@ DIMENSION_KEYS = [k for k, _l in DIMENSIONS]
 DEFAULT_DIMENSION_WEIGHTS = {
     'technical': 20, 'security': 20, 'backup': 15,
     'service_delivery': 20, 'commercial': 15, 'satisfaction': 10,
+    'documentation': 10,
 }
 
 SCORED = ('ok', 'warn', 'critical')
@@ -59,20 +61,32 @@ class Signal:
     weight: float = 1.0
     description: str = ''
     requires: str = ''      # '' | 'billing' | 'profitability': extra permission to see it
+    module: str = ''        # core.feature_gates module switch; while it is off the signal is not run
 
 
 _SIGNALS: Dict[str, Signal] = {}
 
 
-def signal(dimension, key, label, weight=1.0, description='', requires=''):
-    """Register a signal provider."""
+def signal(dimension, key, label, weight=1.0, description='', requires='', module=''):
+    """Register a signal provider. `module` names the Settings -> Modules
+    switch (core.feature_gates.MODULE_SWITCHES) its data belongs to: while
+    that module is off the signal is left out altogether, so a disabled
+    module contributes nothing instead of counting as unknown or bad."""
     if dimension not in DIMENSION_LABELS:
         raise ValueError(f'Unknown health dimension {dimension!r}')
 
     def deco(fn):
-        _SIGNALS[key] = Signal(dimension, key, label, fn, weight, description, requires)
+        _SIGNALS[key] = Signal(dimension, key, label, fn, weight, description, requires, module)
         return fn
     return deco
+
+
+def signal_enabled(sig: Signal) -> bool:
+    """False while the module switch the signal belongs to is off."""
+    if not sig.module:
+        return True
+    from core.feature_gates import feature_on
+    return feature_on(sig.module)
 
 
 def signals_for(dimension) -> List[Signal]:

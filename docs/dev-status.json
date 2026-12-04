@@ -276,23 +276,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 90.2,
-        "features": 169,
+        "development_pct": 92.9,
+        "features": 170,
         "implementation": {
-          "complete": 146,
-          "early": 12,
-          "not_started": 6,
+          "complete": 150,
+          "early": 9,
+          "not_started": 3,
           "partial": 1,
-          "substantial": 4
+          "substantial": 7
         },
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 68.0,
+        "readiness_pct": 67.6,
         "ready": 115,
-        "tested": 150,
+        "tested": 157,
         "tested_share_of_implemented_pct": 99.3,
-        "testing_pct": 88.8
+        "testing_pct": 92.4
       },
       {
         "development_pct": 96.7,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 92.7,
-      "features": 910,
+      "development_pct": 93.2,
+      "features": 911,
       "implementation": {
-        "complete": 804,
-        "early": 27,
-        "not_started": 29,
+        "complete": 808,
+        "early": 24,
+        "not_started": 26,
         "partial": 18,
-        "substantial": 32
+        "substantial": 35
       },
       "implemented_untested": 4,
-      "readiness_pct": 79.6,
+      "readiness_pct": 79.5,
       "ready": 724,
       "scope": {
-        "current": 910,
+        "current": 911,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 852,
+      "tested": 859,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 93.6,
-      "total": 1051
+      "testing_pct": 94.3,
+      "total": 1052
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.850",
+      "last_activity_version": "3.17.851",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.850",
+  "reference_version": "3.17.851",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

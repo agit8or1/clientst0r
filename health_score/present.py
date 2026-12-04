@@ -17,7 +17,9 @@ def restrict(dimensions, config, hidden_requires):
     Dimension values are recomputed from the visible signals."""
     out = {}
     for key, d in (dimensions or {}).items():
-        signals = [s for s in d.get('signals', []) if s.get('requires', '') not in hidden_requires]
+        if d.get('disabled'):
+            continue                # every signal belongs to a switched-off module
+        signals =[s for s in d.get('signals', []) if s.get('requires', '') not in hidden_requires]
         if d.get('signals') and not signals:
             continue
         d = dict(d, signals=signals)

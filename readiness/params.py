@@ -31,6 +31,23 @@ Parameters for each requirement kind, and their validation.
   relationship_present
       asset_type      as for asset_fields
       target_kinds    subset of ["document", "contact"] (default both)
+
+  Customer 360 kinds (116.22, checked by readiness.c360):
+  c360_domains_documented
+      min_count       documented (non-archived) domains needed (default 1)
+      domain_fields   CustomerDomain fields every domain must have
+                      (default registrar, expires_on, dns_host)
+  c360_isp_accounts
+      (no parameters) every active / down / maintenance WAN circuit is linked
+      to an active Customer 360 vendor account
+  c360_records_verified
+      record_types    verification keys of the record kinds to check
+                      (customer360.completeness.verifiable_choices; default all)
+      Every record must be verified and not overdue; not applicable is skipped
+  c360_recovery_plan
+      require_verified  the active DR plan must be verified and current (default false)
+  c360_security_reviewed
+      max_age_days    the latest security assessment must be this recent (optional)
 """
 from django.core.exceptions import ValidationError
 
@@ -124,6 +141,73 @@ def contact_role_keys():
     return {k for k, _ in contact_role_choices()}
 
 
+C360_DOMAIN_FIELDS = (
+    ('registrar', 'Registrar'),
+    ('expires_on', 'Expiry date'),
+    ('dns_host', 'DNS host'),
+    ('email_host', 'E-mail host'),
+    ('nameservers', 'Nameservers'),
+    ('credential', 'Vault entry'),
+)
+C360_DOMAIN_DEFAULT_FIELDS = ['registrar', 'expires_on', 'dns_host']
+
+
+def record_type_choices():
+    from customer360.completeness import verifiable_choices
+    return verifiable_choices()
+
+
+def _clean_list(value):
+    if isinstance(value, str):
+        value = [v.strip() for v in value.split(',')]
+    if not isinstance(value, (list, tuple)):
+        raise ValidationError('Expected a list.')
+    return list(dict.fromkeys(v for v in value if isinstance(v, str) and v))
+
+
+def _clean_bool(value):
+    if isinstance(value, str):
+        return value.strip().lower() in ('1', 'true', 'yes', 'on')
+    return bool(value)
+
+
+def _validate_c360(kind, params, out):
+    from .models import StandardRequirement as R
+    if kind == R.KIND_C360_DOMAINS:
+        try:
+            n = int(params.get('min_count') or 1)
+        except (TypeError, ValueError):
+            raise ValidationError('min_count must be a whole number.')
+        out['min_count'] = max(1, n)
+        fields = _clean_list(params.get('domain_fields') or C360_DOMAIN_DEFAULT_FIELDS)
+        valid = dict(C360_DOMAIN_FIELDS)
+        bad = [f for f in fields if f not in valid]
+        if bad:
+            raise ValidationError(f'Not a domain field that can be checked: {", ".join(bad)}.')
+        out['domain_fields'] = fields
+    elif kind == R.KIND_C360_RECORDS_VERIFIED:
+        types = _clean_list(params.get('record_types') or [])
+        valid = dict(record_type_choices())
+        bad = [t for t in types if t not in valid]
+        if bad:
+            raise ValidationError(f'Not a verifiable record kind: {", ".join(bad)}.')
+        if types:
+            out['record_types'] = types
+    elif kind == R.KIND_C360_RECOVERY_PLAN:
+        out['require_verified'] = _clean_bool(params.get('require_verified'))
+    elif kind == R.KIND_C360_SECURITY_REVIEWED:
+        raw = params.get('max_age_days')
+        if raw not in (None, ''):
+            try:
+                days = int(raw)
+            except (TypeError, ValueError):
+                raise ValidationError('max_age_days must be a whole number of days.')
+            if days < 1:
+                raise ValidationError('max_age_days must be at least 1.')
+            out['max_age_days'] = days
+    return out
+
+
 def split_alternatives(value):
     return [p.strip() for p in (value or '').split('|') if p.strip()]
 
@@ -208,6 +292,8 @@ def validate_params(kind, params):
                 out[key] = v
         if not out:
             raise ValidationError('Give a title or tag to match vault entries by.')
+    elif kind in R.C360_KINDS:
+        _validate_c360(kind, params, out)
     else:
         raise ValidationError(f'Unknown requirement kind "{kind}".')
     return out

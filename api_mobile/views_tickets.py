@@ -119,6 +119,20 @@ def _serialize_ticket(t, *, detail=False, viewer=None):
     return out
 
 
+def _detail_payload(ticket, user):
+    """Ticket detail; for MSP staff also `support_policy` (116.11): the
+    customer's critical instructions and the requester-not-authorized notice,
+    or null. Customer users never get the key."""
+    out = _serialize_ticket(ticket, detail=True, viewer=user)
+    if is_msp_staff(user):
+        try:
+            from customer360.policies import notice_as_dict, ticket_notice
+            out['support_policy'] = notice_as_dict(ticket_notice(ticket, user))
+        except Exception:  # noqa: BLE001 — never break the ticket detail
+            out['support_policy'] = None
+    return out
+
+
 @api_view(['GET', 'POST'])
 @authentication_classes([MobileTokenAuthentication])
 @permission_classes([IsAuthenticated])
@@ -189,7 +203,7 @@ def ticket_list_view(request):
             requester_name=data.get('requester_name', ''),
             requester_email=data.get('requester_email', ''),
         )
-        return Response(_serialize_ticket(ticket, detail=True, viewer=request.user), status=201)
+        return Response(_detail_payload(ticket, request.user), status=201)
 
     # GET
     qs = Ticket.objects.select_related(
@@ -296,7 +310,7 @@ def ticket_detail_view(request, pk: int):
         return Response({'detail': 'Not found'}, status=404)
 
     if request.method == 'GET':
-        return Response(_serialize_ticket(ticket, detail=True, viewer=request.user))
+        return Response(_detail_payload(ticket, request.user))
 
     # PATCH
     data = request.data or {}
@@ -453,7 +467,7 @@ def ticket_detail_view(request, pk: int):
             ticket=ticket, author=request.user, is_internal=False, is_system=True,
             body=f'Closed ({label}). Resolution: {ticket.resolution_summary}',
         )
-    return Response(_serialize_ticket(ticket, detail=True, viewer=request.user))
+    return Response(_detail_payload(ticket, request.user))
 
 
 @api_view(['POST'])
@@ -636,3 +650,28 @@ def _serialize_time_entry(t):
         'role_code': t.role_code,
         'notes': t.notes,
     }
+
+
+@api_view(['POST'])
+@authentication_classes([MobileTokenAuthentication])
+@permission_classes([IsAuthenticated])
+def ticket_policy_ack_view(request, pk: int):
+    """POST /api/mobile/v1/tickets/<id>/policy-ack/ — acknowledge the
+    customer's critical instructions on this ticket (116.11). MSP staff only;
+    the ticket must be one the user may open (same scope as the detail)."""
+    from psa.models import Ticket
+    if not is_msp_staff(request.user):
+        return Response({'detail': 'Not found'}, status=404)
+    base_qs = Ticket.objects.select_related('organization')
+    if not user_has_perm(request.user, 'tickets_view_all'):
+        base_qs = base_qs.filter(organization_id__in=accessible_org_ids(request.user))
+    try:
+        ticket = base_qs.get(pk=pk)
+    except Ticket.DoesNotExist:
+        return Response({'detail': 'Not found'}, status=404)
+    from customer360.policies import acknowledge, notice_as_dict, ticket_notice
+    ack = acknowledge(ticket, request.user, request=request)
+    if ack is None:
+        return Response({'detail': 'There are no critical instructions to acknowledge.'}, status=400)
+    return Response({'acknowledged_at': ack.acknowledged_at.isoformat(),
+                     'support_policy': notice_as_dict(ticket_notice(ticket, request.user))})

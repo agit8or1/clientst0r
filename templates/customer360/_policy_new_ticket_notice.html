@@ -1,0 +1,9 @@
+{% comment %}116.11 the new-ticket form's notice for the picked customer (MSP staff only). customer360.policies.org_notice.{% endcomment %}
+{% with n=c360_new_ticket_notice %}{% if n %}
+<div class="alert alert-danger py-2 mb-0" role="alert" data-c360-policy="{{ n.policy.version }}">
+    {% if n.critical %}<strong><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>Critical customer instructions</strong>
+    <div class="small mt-1">{{ n.critical|linebreaksbr }}</div>{% endif %}
+    {% if n.restricted %}<div class="small{% if n.critical %} mt-2{% endif %}" data-c360-requester="restricted"><i class="fas fa-user-lock me-1" aria-hidden="true"></i>Only authorized requestors may request work:
+        {% for c in n.requestors %}{{ c.first_name }} {{ c.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}nobody holds the role yet{% endfor %}.</div>{% endif %}
+</div>
+{% endif %}{% endwith %}

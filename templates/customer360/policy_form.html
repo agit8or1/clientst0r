@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Edit support policy - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:policy_detail' organization.pk %}">Support policy</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Edit</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <h1 class="h3 mb-1">{% if current %}Edit support policy{% else %}Create support policy{% endif %}</h1>
+        <p class="text-body-secondary">{% if current %}Saving adds version {{ current.version|add:1 }}; version {{ current.version }} stays in the history.{% else %}Saving creates version 1.{% endif %}
+            SLA targets are read from the contract and the customer's SLA overrides; authorized requestors are the contacts with the "Authorized requestor" role.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Technician instructions</legend>
+                <div class="card-body">
+                    {% with field=form.technician_instructions %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.instructions_critical %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                </div>
+            </fieldset>
+
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Hours, SLA and requests</legend>
+                <div class="card-body">
+                    {% with field=form.support_hours %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.sla_notes %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.emergency_procedure %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.requestor_rule %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.escalation %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.notification_requirements %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                </div>
+            </fieldset>
+
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Changes, access and approvals</legend>
+                <div class="card-body">
+                    {% with field=form.change_approval %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.maintenance_windows %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.onsite_access %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.remote_access %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.software_install_approval %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                    {% with field=form.purchasing_approval %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                </div>
+            </fieldset>
+
+            <fieldset class="card mb-3">
+                <legend class="card-header h6 mb-0">Procedures</legend>
+                <div class="card-body">
+                    <p class="small text-body-secondary">Link this customer's runbooks and documents (or installation-wide ones).</p>
+                    <div class="row">
+                        <div class="col-md-6">{% with field=form.onboarding_process %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                        <div class="col-md-6">{% with field=form.onboarding_document %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                        <div class="col-md-6">{% with field=form.offboarding_process %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                        <div class="col-md-6">{% with field=form.offboarding_document %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                        <div class="col-md-6">{% with field=form.provisioning_process %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                        <div class="col-md-6">{% with field=form.provisioning_document %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                        <div class="col-md-6">{% with field=form.disposal_process %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                        <div class="col-md-6">{% with field=form.disposal_document %}{% include "customer360/_vendor_field.html" %}{% endwith %}</div>
+                    </div>
+                    {% with field=form.procedure_notes %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+                </div>
+            </fieldset>
+
+            {% with field=form.change_note %}{% include "customer360/_vendor_field.html" %}{% endwith %}
+
+            <div class="d-flex gap-2 mb-4">
+                <button type="submit" class="btn btn-primary">Save new version</button>
+                <a class="btn btn-outline-secondary" href="{% url 'customer360:policy_detail' organization.pk %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

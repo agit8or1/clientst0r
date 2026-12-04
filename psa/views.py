@@ -418,7 +418,10 @@ def _can_edit_request_answers(user, ticket):
 @require_psa_enabled
 def ticket_detail(request, ticket_number):
     org = get_request_organization(request)
-    qs = _scoped_ticket_qs(request)
+    # 116.11: whether the customer has a support policy notice rides on the
+    # ticket's own query (no extra query when there is none).
+    from customer360.policies import notice_flag_annotation
+    qs = _scoped_ticket_qs(request).annotate(**notice_flag_annotation())
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
     # If the requester's active org doesn't match the ticket's org and the
     # user is not staff/superuser, refuse — defence-in-depth.
@@ -645,6 +648,10 @@ def ticket_detail(request, ticket_number):
             context.update(_standards_context(request, 'ticket_kit', ticket, kit_items))
         from .ticket_secure import thread_for_ticket
         context['secure_thread'] = thread_for_ticket(ticket)
+        # 116.11: the customer's critical instructions and the "requester is
+        # not an authorized requestor" notice (one query; staff only).
+        from customer360.policies import ticket_notice as _policy_notice
+        context['c360_policy_notice'] = _policy_notice(ticket, request.user)
         # Roadmap 52.21: the technician's own reminders on this ticket.
         context['ticket_reminders'] = list(ticket.reminders.filter(
             user=request.user, completed_at__isnull=True))
@@ -712,7 +719,7 @@ STAFF_ONLY_TICKET_CONTEXT = {
     'kit_items': [], 'kit_packed_count': 0, 'kit_tools': [], 'kit_inventory': [],
     'can_assign': False, 'eligible_assignees': [], 'hygiene': [], 'secure_thread': [],
     'charges': None, 'show_costs': False, 'can_choose_agreement': False, 'agreement_options': [],
-    'can_add_credit': False, 'catalog_items': [], 'stock_items': [],
+    'can_add_credit': False, 'catalog_items': [], 'stock_items': [], 'c360_policy_notice': None,
 }
 
 
@@ -1065,7 +1072,20 @@ def ticket_create(request):
             .order_by('username')
         )
 
+    # 116.11: the picked customer's critical instructions and requestor rule
+    # (technicians only; the form reloads it when another client is picked).
+    c360_staff = is_msp_staff(request.user)
+    c360_new_ticket_notice = None
+    if c360_staff and preselected_id:
+        from customer360.access import can_view as _c360_can_view
+        from customer360.policies import org_notice
+        _org = eligible_clients.filter(id=preselected_id).first()
+        if _org is not None and _c360_can_view(request, _org):
+            c360_new_ticket_notice = org_notice(_org)
+
     return render(request, 'psa/ticket_create.html', {
+        'c360_policy_notice_enabled': c360_staff,
+        'c360_new_ticket_notice': c360_new_ticket_notice,
         'queues': queues,
         'statuses': statuses,
         'priorities': priorities,

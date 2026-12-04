@@ -1,0 +1,45 @@
+{# 116.20 Lifecycle & Roadmap section on the customer page. Context (ws): customer360.roadmap_section.section_context #}
+{% if ws.show_findings %}
+<section class="card mb-3" aria-labelledby="c360-lifecycle-heading" data-c360-section="lifecycle">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-lifecycle-heading"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Lifecycle findings
+            <span class="badge bg-secondary">{{ ws.lifecycle_count }}{% if ws.lifecycle_truncated %}+{% endif %}</span></h2>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:lifecycle_findings' organization.pk %}">All findings</a>
+    </div>
+    <div class="card-body">
+        {% if ws.lifecycle_summary %}<p class="small mb-2">{% for s in ws.lifecycle_summary %}{{ s.label }}: {{ s.count }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        {% if ws.lifecycle_findings %}
+        <ul class="list-unstyled mb-0">
+            {% for f in ws.lifecycle_findings %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <span><a href="{% url 'assets:asset_detail' f.asset.pk %}">{{ f.asset.name }}</a> <span class="badge {% if f.severity == 'danger' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ f.label }}</span></span>
+                <span class="small text-muted">{{ f.detail }}{% if f.on_roadmap %} · on the roadmap{% elif ws.can_edit %} · <a href="{% url 'customer360:roadmap_create' organization.pk %}?finding={{ f.kind }}&amp;asset={{ f.asset.pk }}">Add to roadmap<span class="visually-hidden">: {{ f.label }}, {{ f.asset.name }}</span></a>{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-0">No lifecycle findings from the recorded asset dates and operating systems.</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+<section class="card mb-3" aria-labelledby="c360-roadmap-heading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-roadmap-heading"><i class="fas fa-road" aria-hidden="true"></i> Technology roadmap</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:roadmap_list' organization.pk %}">Whole roadmap</a>
+            {% if ws.can_edit %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:roadmap_create' organization.pk %}">Add roadmap item</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if ws.roadmap_items %}
+        <ul class="list-unstyled mb-0">
+            {% for i in ws.roadmap_items %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'customer360:roadmap_detail' organization.pk i.pk %}">{{ i.title }}</a>
+                <span class="text-muted small">{% if i.target_label %}{{ i.target_label }} · {% endif %}{{ i.get_priority_display }} · {{ i.get_status_display }}{% if i.cost_display %} · est. {{ i.cost_display }}{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if ws.roadmap_more %}<p class="small mb-0 mt-2"><a href="{% url 'customer360:roadmap_list' organization.pk %}">Show the whole roadmap</a></p>{% endif %}
+        {% else %}<p class="text-muted mb-0">No open roadmap items.</p>{% endif %}
+    </div>
+</section>

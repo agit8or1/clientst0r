@@ -52,6 +52,17 @@ _KIND_PERMS = {
     'credential': 'vault_view',
 }
 
+# Customer 360 records (116.22) are MSP-staff only, like Customer 360 itself:
+# named / linked only for staff holding every listed permission at the customer.
+_C360_KIND_PERMS = {
+    'domain': ('assets_view',),
+    'wan': ('assets_view',),
+    'record': ('assets_view',),
+    'service': ('assets_view',),
+    'dr_plan': ('assets_view', 'view_backup_status'),
+    'security_control': ('assets_view', 'security_alerts_view'),
+}
+
 
 class LinkPerms:
     """Which record kinds a viewer may see named / linked, per customer.
@@ -62,10 +73,14 @@ class LinkPerms:
         profile = getattr(user, 'profile', None)
         staff_profile = bool(profile is not None and profile.is_staff_user())
         everything = user.is_staff and not user.is_superuser and not staff_profile
+        self._staff = bool(user.is_superuser or user.is_staff or staff_profile)
+        perms = set(_KIND_PERMS.values())
+        if self._staff:
+            perms |= {p for ps in _C360_KIND_PERMS.values() for p in ps}
         self._allowed = {
             # Vault titles never ride on Django admin status alone (v3.17.653).
             perm: (None if everything and not perm.startswith('vault_') else orgs_with_perm(user, perm))
-            for perm in set(_KIND_PERMS.values())
+            for perm in perms
         }
 
     def kinds_for(self, org):
@@ -75,6 +90,10 @@ class LinkPerms:
             allowed = self._allowed[perm]
             if allowed is None or org_id in allowed:
                 out.add(kind)
+        if self._staff:
+            for kind, perms in _C360_KIND_PERMS.items():
+                if all(self._allowed[p] is None or org_id in self._allowed[p] for p in perms):
+                    out.add(kind)
         return out
 
 

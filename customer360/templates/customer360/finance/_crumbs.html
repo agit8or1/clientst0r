@@ -1,0 +1,7 @@
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        {% if parent_url %}<li class="breadcrumb-item"><a href="{{ parent_url }}">{{ parent_label }}</a></li>{% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ here }}</li>
+    </ol>
+</nav>

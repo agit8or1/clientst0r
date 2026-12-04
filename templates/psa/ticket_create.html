@@ -69,6 +69,10 @@
                 <div class="form-text">Only this client's assets are listed.</div>
             </div>
         </div>
+        {% if c360_policy_notice_enabled %}
+        <div id="c360-policy-notice" class="mb-3" aria-live="polite"
+             data-url="{% url 'customer360:policy_new_ticket_notice' %}">{% include "customer360/_policy_new_ticket_notice.html" %}</div>
+        {% endif %}
 
         {% if catalog_item and catalog_item.fields_json %}
         {# Structured form rendered from the catalog item's fields_json. #}
@@ -188,4 +192,5 @@
 
 {% block extra_js %}{{ block.super }}
 <script src="{% static 'js/ticket_asset_picker.js' %}" defer></script>
+{% if c360_policy_notice_enabled %}<script src="{% static 'js/customer360_policy_notice.js' %}" defer></script>{% endif %}
 {% endblock %}

@@ -1,0 +1,138 @@
+{# 116.19 Contracts & Licensing section on the customer page. Context (ws): customer360.finance.section_context #}
+{% if ws.renewals %}
+<div class="alert alert-warning py-2" role="status" data-c360-section="finance">
+    <strong>Ending or renewing within 90 days:</strong>
+    {% for r in ws.renewals %}{% if r.url %}<a href="{{ r.url }}">{{ r.what }}</a>{% else %}{{ r.what }}{% endif %} ({% if r.passed %}ended {% endif %}{{ r.date|date:"Y-m-d" }}){% if not forloop.last %}; {% endif %}{% endfor %}
+</div>
+{% endif %}
+{% if ws.nothing %}<p class="text-muted">Your role does not include any of the contract, licensing or warranty records of this customer.</p>{% endif %}
+
+{% if ws.billing_contracts %}
+<section class="card mb-3" aria-labelledby="c360-fin-billing-heading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-fin-billing-heading"><i class="fas fa-file-contract" aria-hidden="true"></i> Billing contracts</h2>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ ws.billing_contracts.list_url }}">All billing contracts</a>
+    </div>
+    <div class="card-body">
+        {% if ws.billing_contracts.rows %}
+        <ul class="list-unstyled mb-0">
+            {% for c in ws.billing_contracts.rows %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'psa:contract_detail' c.pk %}">{{ c.name }}</a>
+                <span class="text-muted small">{{ c.get_contract_type_display }} · {{ c.get_status_display }} · {{ c.start_date|date:"Y-m-d" }} – {% if c.end_date %}{{ c.end_date|date:"Y-m-d" }}{% else %}open-ended{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if ws.billing_contracts.more %}<p class="small mb-0 mt-2"><a href="{{ ws.billing_contracts.list_url }}">Show all billing contracts</a></p>{% endif %}
+        {% else %}<p class="text-muted mb-0">No billing contracts.</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if ws.contract_documents %}
+<section class="card mb-3" aria-labelledby="c360-fin-docs-heading">
+    <div class="card-header"><h2 class="h6 mb-0" id="c360-fin-docs-heading"><i class="fas fa-file-signature" aria-hidden="true"></i> Contract documents</h2></div>
+    <div class="card-body">
+        {% if ws.contract_documents.rows %}
+        <ul class="list-unstyled mb-0">
+            {% for d in ws.contract_documents.rows %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'contracts:detail' d.pk %}">{{ d.reference }} {{ d.title }}</a>
+                <span class="text-muted small">{{ d.get_status_display }}{% if d.expiration_date %} · expires {{ d.expiration_date|date:"Y-m-d" }}{% endif %}{% if d.auto_renew %} · auto-renews{% endif %}{% if ws.contract_documents.show_price and d.recurring_total %} · {{ d.recurring_total }} {{ d.currency }} recurring{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-0">No contract documents.</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if ws.licenses %}
+<section class="card mb-3" aria-labelledby="c360-fin-lic-heading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-fin-lic-heading"><i class="fas fa-key" aria-hidden="true"></i> Licences and subscriptions</h2>
+        {% if ws.licenses.link %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'licensing:customer' organization.pk %}">All licences</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if ws.licenses.rows %}
+        <ul class="list-unstyled mb-0">
+            {% for s in ws.licenses.rows %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                {% if ws.licenses.link %}<a href="{% url 'licensing:subscription_detail' s.pk %}">{{ s.product }}</a>{% else %}<span>{{ s.product }}</span>{% endif %}
+                <span class="text-muted small">{{ s.quantity_purchased }} purchased · {{ s.get_status_display }}{% if s.renewal_date %} · renews {{ s.renewal_date|date:"Y-m-d" }}{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-0">No licences recorded.</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if ws.warranties %}
+<section class="card mb-3" aria-labelledby="c360-fin-warranty-heading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-fin-warranty-heading"><i class="fas fa-shield-alt" aria-hidden="true"></i> Warranties</h2>
+        <span class="small text-muted">{{ ws.warranties.count }} asset{{ ws.warranties.count|pluralize }} with a warranty date · {{ ws.warranties.expired }} expired · {{ ws.warranties.expiring }} ending within {{ ws.warranties.window }} days</span>
+    </div>
+    <div class="card-body">
+        {% if ws.warranties.rows %}
+        <ul class="list-unstyled mb-0">
+            {% for a in ws.warranties.rows %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>
+                <span class="small {% if a.warranty_expiry < ws.warranties.today %}text-danger{% else %}text-muted{% endif %}">{% if a.warranty_expiry < ws.warranties.today %}expired{% else %}ends{% endif %} {{ a.warranty_expiry|date:"Y-m-d" }}{% if a.warranty_status %} · {{ a.warranty_status }}{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-0">No warranty expired or ending soon.</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if ws.vendor_contracts %}
+<section class="card mb-3" aria-labelledby="c360-fin-vendor-heading">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-fin-vendor-heading"><i class="fas fa-handshake" aria-hidden="true"></i> Vendor contracts</h2>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:vendor_account_list' organization.pk %}">All vendors</a>
+    </div>
+    <div class="card-body">
+        {% if ws.vendor_contracts.rows %}
+        <ul class="list-unstyled mb-0">
+            {% for v in ws.vendor_contracts.rows %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'customer360:vendor_account_detail' organization.pk v.pk %}">{{ v.vendor.name }}{% if v.account_number %} ({{ v.account_number }}){% endif %}</a>
+                <span class="text-muted small">{% if v.contract_start %}{{ v.contract_start|date:"Y-m-d" }}{% endif %} – {% if v.contract_end %}{{ v.contract_end|date:"Y-m-d" }}{% else %}open-ended{% endif %}{% if v.auto_renew %} · auto-renews{% endif %}{% if not v.is_active %} · inactive{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-0">No vendor contract dates recorded.</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if ws.budget %}
+<section class="card mb-3" aria-labelledby="c360-fin-budget-heading" data-c360-budget="1">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-fin-budget-heading"><i class="fas fa-coins" aria-hidden="true"></i> Technology budget</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:budget_list' organization.pk %}">All budget lines</a>
+            {% if ws.budget.can_edit %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:budget_create' organization.pk %}">Add budget line</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% for t in ws.budget.totals %}
+        <p class="small mb-1"><strong>FY{{ t.year }}</strong> ({{ t.currency }}): {% for r in t.rows %}{{ r.label }} {{ r.display }}{% if not forloop.last %} · {% endif %}{% endfor %} — total excluding cancelled {{ t.total_display }}</p>
+        {% endfor %}
+        {% if ws.budget.rows %}
+        <ul class="list-unstyled mb-0 mt-2">
+            {% for ln in ws.budget.rows %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <span>{{ ln.title }}</span>
+                <span class="text-muted small">{{ ln.period_label }} · {{ ln.get_kind_display }} · {{ ln.get_status_display }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% elif not ws.budget.totals %}<p class="text-muted mb-0">No budget lines yet.</p>{% endif %}
+    </div>
+</section>
+{% endif %}

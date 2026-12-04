@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Technology budget - {{ organization.name }}{% endblock %}
+
+{% block content %}
+{% include "customer360/finance/_crumbs.html" with here="Technology budget" %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="fas fa-coins" aria-hidden="true"></i> {% if show_archived %}Archived budget lines{% else %}Technology budget{% endif %}</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="get" class="d-flex gap-2 align-items-center">
+            {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}
+            <label class="visually-hidden" for="budget-year">Fiscal year</label>
+            <select class="form-select form-select-sm" id="budget-year" name="year">
+                <option value="">All years</option>
+                {% for y in years %}<option value="{{ y }}"{% if year == y|stringformat:"d" %} selected{% endif %}>FY{{ y }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Show</button>
+        </form>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:roadmap_list' organization.pk %}">Roadmap</a>
+        {% if show_archived %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:budget_list' organization.pk %}">Current</a>
+        {% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:budget_list' organization.pk %}?archived=1">Archived</a>{% endif %}
+        {% if can_edit and not show_archived %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:budget_create' organization.pk %}"><i class="fas fa-plus" aria-hidden="true"></i> Add budget line</a>{% endif %}
+    </div>
+</div>
+{% for t in totals %}
+<p class="mb-1"><strong>FY{{ t.year }}</strong> ({{ t.currency }}): {% for r in t.rows %}{{ r.label }} {{ r.display }}{% if not forloop.last %} · {% endif %}{% endfor %} — total excluding cancelled <strong>{{ t.total_display }}</strong></p>
+{% endfor %}
+{% if lines %}
+<div class="table-responsive mt-3">
+<table class="table table-hover align-middle">
+    <caption class="visually-hidden">Technology budget lines of {{ organization.name }}</caption>
+    <thead><tr><th scope="col">Line</th><th scope="col">Period</th><th scope="col">Type</th><th scope="col">Category</th><th scope="col" class="text-end">Amount</th><th scope="col">Status</th><th scope="col">Links</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for ln in lines %}
+    <tr>
+        <td>{{ ln.title }}{% if ln.notes %}<div class="small text-muted">{{ ln.notes|truncatechars:120 }}</div>{% endif %}</td>
+        <td>{{ ln.period_label }}</td>
+        <td>{{ ln.get_kind_display }}</td>
+        <td>{{ ln.get_category_display }}</td>
+        <td class="text-end">{{ ln.amount_display }}</td>
+        <td>{{ ln.get_status_display }}</td>
+        <td class="small">
+            {% if ln.quote %}<a href="{% url 'psa:quote_detail' ln.quote.pk %}">Quote {{ ln.quote.quote_number }}</a><br>{% endif %}
+            {% if ln.requisition %}<a href="{% url 'psa:requisition_detail' ln.requisition.pk %}">{{ ln.requisition.pr_number }}</a><br>{% endif %}
+            {% if ln.roadmap_item %}<a href="{% url 'customer360:roadmap_detail' organization.pk ln.roadmap_item.pk %}">Roadmap: {{ ln.roadmap_item.title }}</a>{% endif %}
+        </td>
+        {% if can_edit %}<td>{% url 'customer360:budget_edit' organization.pk ln.pk as edit_url %}{% url 'customer360:budget_archive' organization.pk ln.pk as archive_url %}{% include "customer360/cloud/_archive_buttons.html" with obj=ln label="budget line" %}</td>{% endif %}
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted">No budget lines{% if show_archived %} in the archive{% endif %}.</p>
+{% endif %}
+{% endblock %}

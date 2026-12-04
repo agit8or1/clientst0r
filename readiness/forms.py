@@ -6,8 +6,9 @@ from assets.models import Asset
 from core.models import Organization
 
 from .models import DocumentationStandard, StandardException, StandardRequirement as R
-from .params import (contact_role_choices, FRESH_BASES, RELATIONSHIP_TARGET_KINDS, asset_field_choices,
-                     custom_field_choices, validate_params)
+from .params import (C360_DOMAIN_DEFAULT_FIELDS, C360_DOMAIN_FIELDS, contact_role_choices, FRESH_BASES,
+                     RELATIONSHIP_TARGET_KINDS, asset_field_choices, custom_field_choices, record_type_choices,
+                     validate_params)
 
 
 class StandardForm(forms.ModelForm):
@@ -55,14 +56,17 @@ PARAM_FIELDS = {
     'p_tag': (f'{DOC_KINDS} {R.KIND_CREDENTIAL_REFERENCE}', 'tag'),
     'p_category': (DOC_KINDS, 'category'),
     'p_title_contains': (f'{DOC_KINDS} {R.KIND_CONTACT_ROLE} {R.KIND_CREDENTIAL_REFERENCE}', 'title_contains'),
-    'p_max_age_days': (R.KIND_DOCUMENT_FRESH, 'max_age_days'),
+    'p_max_age_days': (f'{R.KIND_DOCUMENT_FRESH} {R.KIND_C360_SECURITY_REVIEWED}', 'max_age_days'),
     'p_basis': (R.KIND_DOCUMENT_FRESH, 'basis'),
     'p_asset_type': (ASSET_KINDS, 'asset_type'),
     'p_fields': (R.KIND_ASSET_FIELDS, 'fields'),
     'p_custom_fields': (R.KIND_ASSET_FIELDS, 'custom_fields'),
     'p_role': (R.KIND_CONTACT_ROLE, 'role'),
-    'p_min_count': (R.KIND_CONTACT_ROLE, 'min_count'),
+    'p_min_count': (f'{R.KIND_CONTACT_ROLE} {R.KIND_C360_DOMAINS}', 'min_count'),
     'p_target_kinds': (R.KIND_RELATIONSHIP_PRESENT, 'target_kinds'),
+    'p_domain_fields': (R.KIND_C360_DOMAINS, 'domain_fields'),
+    'p_record_types': (R.KIND_C360_RECORDS_VERIFIED, 'record_types'),
+    'p_require_verified': (R.KIND_C360_RECOVERY_PLAN, 'require_verified'),
 }
 
 
@@ -94,6 +98,16 @@ class RequirementForm(forms.ModelForm):
         label='Linked to', required=False,
         choices=[(k, k.capitalize()) for k in RELATIONSHIP_TARGET_KINDS],
         widget=forms.CheckboxSelectMultiple)
+    p_domain_fields = forms.MultipleChoiceField(
+        label='Domain details that must be filled in', required=False, choices=C360_DOMAIN_FIELDS,
+        help_text='Checked on every documented domain. Default: registrar, expiry date and DNS host.',
+        widget=forms.CheckboxSelectMultiple)
+    p_record_types = forms.MultipleChoiceField(
+        label='Record kinds that must be verified', required=False,
+        help_text='Leave empty to check every verifiable Customer 360 record.',
+        widget=forms.SelectMultiple(attrs={'size': 6}))
+    p_require_verified = forms.BooleanField(
+        label='The DR plan must be verified and current', required=False)
 
     class Meta:
         model = R
@@ -104,6 +118,7 @@ class RequirementForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['p_fields'].choices = asset_field_choices()
         self.fields['p_role'].choices = [('', 'Any (title only)')] + contact_role_choices()
+        self.fields['p_record_types'].choices = record_type_choices()
         self.fields['p_custom_fields'].choices = custom_field_choices(
             include=(self.instance.params or {}).get('custom_fields') or ())
         for name, (kinds, _) in PARAM_FIELDS.items():
@@ -114,6 +129,7 @@ class RequirementForm(forms.ModelForm):
                 self.fields[name].initial = params[key]
         if not self.instance.pk:
             self.fields['p_basis'].initial = FRESH_BASES[0]
+            self.fields['p_domain_fields'].initial = C360_DOMAIN_DEFAULT_FIELDS
 
     def param_fields(self):
         return [(self[name], kinds) for name, (kinds, _) in PARAM_FIELDS.items()]

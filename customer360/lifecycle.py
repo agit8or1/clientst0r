@@ -1,0 +1,196 @@
+"""116.20 technology lifecycle findings, computed from the asset record.
+
+Nothing is stored: each finding is worked out from the existing asset fields
+with the existing asset logic, the same way the customer operations page
+(core.customer_ops.assets_section) and the asset lifecycle report
+(reports.views.asset_lifecycle_report, ``Asset.lifecycle_score``) do:
+
+* end of life — ``Asset.get_end_of_life_date()`` (the vendor's announced
+  date, otherwise purchase date + expected lifespan); passed, or within
+  core.customer_ops.EOL_WINDOW_DAYS;
+* end of support — ``vendor_end_of_support`` in the past;
+* warranty — ``warranty_expiry`` passed, or within
+  core.customer_ops.WARRANTY_WINDOW_DAYS;
+* age — when the asset has no end-of-life date and age warnings are on
+  (Settings: ``asset_age_warnings_enabled`` / ``asset_age_critical_years``),
+  as on the customer operations page;
+* unsupported operating system — ``os_name`` / ``os_version`` naming a
+  release whose publisher's end of support has passed (UNSUPPORTED_OS, the
+  only data this module adds; a match says which release and since when).
+
+Assets already replaced (``replaced_by`` set) raise no findings. Each finding
+carries the asset's lifecycle report score for ordering and the report link.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date
+
+from django.db.models import Q
+from django.utils import timezone
+
+KIND_LABELS = {
+    'end_of_life': 'End of life',
+    'end_of_life_soon': 'End of life approaching',
+    'end_of_support': 'Out of vendor support',
+    'warranty_expired': 'Warranty expired',
+    'warranty_expiring': 'Warranty expiring',
+    'unsupported_os': 'Unsupported operating system',
+    'age': 'Age',
+}
+KINDS = tuple(KIND_LABELS)
+_SEVERITY_RANK = {'danger': 0, 'warning': 1, 'info': 2}
+
+# Operating system releases past their publisher's end of (standard) support.
+# (pattern over "os_name os_version", lower case; label; end of support)
+UNSUPPORTED_OS = (
+    (r'windows\s+xp\b', 'Windows XP', date(2014, 4, 8)),
+    (r'windows\s+vista\b', 'Windows Vista', date(2017, 4, 11)),
+    (r'windows\s+7\b', 'Windows 7', date(2020, 1, 14)),
+    (r'windows\s+8\.1\b', 'Windows 8.1', date(2023, 1, 10)),
+    (r'windows\s+8\b(?!\.)', 'Windows 8', date(2016, 1, 12)),
+    (r'windows\s+10\b', 'Windows 10', date(2025, 10, 14)),
+    (r'windows\s+server\s+2003\b', 'Windows Server 2003', date(2015, 7, 14)),
+    (r'windows\s+server\s+2008\b', 'Windows Server 2008', date(2020, 1, 14)),
+    (r'windows\s+server\s+2012\b', 'Windows Server 2012', date(2023, 10, 10)),
+    (r'ubuntu\D*14\.04\b', 'Ubuntu 14.04', date(2019, 4, 30)),
+    (r'ubuntu\D*16\.04\b', 'Ubuntu 16.04', date(2021, 4, 30)),
+    (r'ubuntu\D*18\.04\b', 'Ubuntu 18.04', date(2023, 5, 31)),
+    (r'ubuntu\D*20\.04\b', 'Ubuntu 20.04', date(2025, 5, 31)),
+    (r'centos\D*6(?:\.\d+)?\b', 'CentOS 6', date(2020, 11, 30)),
+    (r'centos\D*7(?:\.\d+)?\b', 'CentOS 7', date(2024, 6, 30)),
+    (r'centos\D*8(?:\.\d+)?\b', 'CentOS 8', date(2021, 12, 31)),
+    (r'debian\D*9(?:\.\d+)?\b', 'Debian 9', date(2022, 6, 30)),
+    (r'debian\D*10(?:\.\d+)?\b', 'Debian 10', date(2024, 6, 30)),
+)
+_OS_PATTERNS = tuple((re.compile(p), label, end) for p, label, end in UNSUPPORTED_OS)
+
+ASSET_FIELDS = ('id', 'organization_id', 'name', 'asset_type', 'purchase_date', 'lifespan_years',
+                'vendor_end_of_life', 'vendor_end_of_support', 'warranty_expiry', 'os_name', 'os_version',
+                'firmware_version', 'firmware_latest', 'replaced_by_id')
+
+
+@dataclass
+class Finding:
+    kind: str
+    asset: object
+    severity: str
+    detail: str
+    when: object = None
+    score: dict = field(default_factory=dict)
+
+    @property
+    def label(self):
+        return KIND_LABELS[self.kind]
+
+    @property
+    def key(self):
+        return f'{self.kind}:{self.asset.pk}'
+
+
+def unsupported_os(asset, today=None):
+    """(label, end of support) when the asset runs a release past its end of
+    support, otherwise None."""
+    text = f'{asset.os_name or ""} {asset.os_version or ""}'.lower().strip()
+    if not text:
+        return None
+    today = today or timezone.localdate()
+    for pattern, label, end in _OS_PATTERNS:
+        if pattern.search(text):
+            return (label, end) if end < today else None
+    return None
+
+
+def _settings():
+    from core.models import SystemSetting
+    return SystemSetting.get_settings()
+
+
+def asset_findings(asset, today=None, settings=None):
+    """Lifecycle findings of one asset (empty for a replaced asset)."""
+    from core.customer_ops import EOL_WINDOW_DAYS, WARRANTY_WINDOW_DAYS
+    if getattr(asset, 'replaced_by_id', None):
+        return []
+    today = today or timezone.localdate()
+    settings = settings or _settings()
+    out = []
+
+    def add(kind, severity, detail, when):
+        out.append(Finding(kind, asset, severity, detail, when))
+
+    eol = asset.get_end_of_life_date()
+    if eol:
+        days = (eol - today).days
+        label = 'End of life' if asset.vendor_end_of_life else 'Estimated end of life'
+        if days < 0:
+            add('end_of_life', 'danger', f'{label} {eol:%Y-%m-%d} (passed)', eol)
+        elif days <= EOL_WINDOW_DAYS:
+            add('end_of_life_soon', 'warning', f'{label} in {days} day(s) ({eol:%Y-%m-%d})', eol)
+    elif settings.asset_age_warnings_enabled and asset.purchase_date:
+        critical = settings.asset_age_critical_years or 5
+        age = (today - asset.purchase_date).days / 365.25
+        if age >= critical:
+            add('age', 'warning', f'{age:.1f} years old (critical age {critical})', asset.purchase_date)
+    if asset.vendor_end_of_support and asset.vendor_end_of_support < today:
+        add('end_of_support', 'danger', f'Out of vendor support since {asset.vendor_end_of_support:%Y-%m-%d}',
+            asset.vendor_end_of_support)
+    if asset.warranty_expiry:
+        days = (asset.warranty_expiry - today).days
+        if days < 0:
+            add('warranty_expired', 'danger', f'Warranty expired {asset.warranty_expiry:%Y-%m-%d}',
+                asset.warranty_expiry)
+        elif days <= WARRANTY_WINDOW_DAYS:
+            add('warranty_expiring', 'warning', f'Warranty ends in {days} day(s) ({asset.warranty_expiry:%Y-%m-%d})',
+                asset.warranty_expiry)
+    os_hit = unsupported_os(asset, today)
+    if os_hit:
+        add('unsupported_os', 'danger', f'{os_hit[0]} — publisher support ended {os_hit[1]:%Y-%m-%d}', os_hit[1])
+    if out:
+        score = asset.lifecycle_score()
+        for f in out:
+            f.score = score
+    return out
+
+
+def candidate_assets(org):
+    """The customer's assets that can raise a finding (one query when listed)."""
+    from assets.models import Asset
+    q = (Q(warranty_expiry__isnull=False) | Q(vendor_end_of_life__isnull=False)
+         | Q(vendor_end_of_support__isnull=False) | Q(purchase_date__isnull=False) | ~Q(os_name=''))
+    return (Asset.objects.filter(organization=org, replaced_by__isnull=True).filter(q)
+            .only(*ASSET_FIELDS).order_by('name'))
+
+
+def findings_for(org, limit=None, today=None):
+    """(findings, truncated): every finding for the customer's assets, worst
+    first. `limit` caps the assets scanned (core.customer_ops.ASSET_SCAN_LIMIT
+    by default)."""
+    from core.customer_ops import ASSET_SCAN_LIMIT
+    limit = limit or ASSET_SCAN_LIMIT
+    rows = list(candidate_assets(org)[:limit + 1])
+    truncated = len(rows) > limit
+    today = today or timezone.localdate()
+    settings = _settings()
+    out = []
+    for a in rows[:limit]:
+        out.extend(asset_findings(a, today, settings))
+    out.sort(key=lambda f: (_SEVERITY_RANK.get(f.severity, 9), f.when or date.max, f.asset.name))
+    return out, truncated
+
+
+def find(org, kind, asset_id, today=None):
+    """The finding `kind` of the customer's asset `asset_id`, or None."""
+    if kind not in KIND_LABELS:
+        return None
+    asset = candidate_assets(org).filter(pk=asset_id).first()
+    if asset is None:
+        return None
+    return next((f for f in asset_findings(asset, today) if f.kind == kind), None)
+
+
+def summary(findings):
+    counts = {}
+    for f in findings:
+        counts[f.kind] = counts.get(f.kind, 0) + 1
+    return [{'kind': k, 'label': KIND_LABELS[k], 'count': counts[k]} for k in KINDS if k in counts]
