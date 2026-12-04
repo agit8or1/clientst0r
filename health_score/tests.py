@@ -497,7 +497,8 @@ class WeightingTests(_Base):
         cfg = HealthScoreConfig(signal_weights={'rmm_online': 3, 'rmm_checkin': 1, 'rmm_alerts': 0,
                                                # Customer 360 technical signals (116.21) off here
                                                'domain_expiry': 0, 'certificate_expiry': 0,
-                                               'unsupported_hardware': 0, 'vendor_renewals': 0})
+                                               'unsupported_hardware': 0, 'unsupported_os': 0,
+                                               'vendor_renewals': 0})
         self.device(self.a, 'x1')
         self.device(self.a, 'x2', online=False)
         self.device(self.a, 'x3', refreshed=NOW - timedelta(days=3))

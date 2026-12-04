@@ -746,3 +746,63 @@ class UserPasswordResetForm(forms.Form):
         if password1 and password2 and password1 != password2:
             raise forms.ValidationError("Passwords don't match")
         return password2
+
+
+class OrganizationSLAOverridesForm(forms.Form):
+    """Per-priority SLA overrides of one customer (Organization.sla_overrides,
+    the shape the onboarding wizard's SLA step writes:
+    ``{"P1": {"response_minutes": 15, "resolution_minutes": 240}}``).
+
+    Blank means no override for that target: the ticket gets the parent
+    customer's override, else the active contract's matrix, else the priority
+    default (psa.sla.compute_due_dates). The inherited value is shown as the
+    placeholder and help text. Entries for priority codes that no longer
+    exist are kept as they are."""
+
+    def __init__(self, *args, organization, **kwargs):
+        super().__init__(*args, **kwargs)
+        from psa.models import TicketPriority
+        from psa.sla import inherited_targets
+        self.organization = organization
+        self.priorities = list(TicketPriority.objects.order_by('sort_order', 'code'))
+        self.inherited = inherited_targets(organization, self.priorities)
+        current = organization.sla_overrides if isinstance(organization.sla_overrides, dict) else {}
+        self.rows = []
+        for p in self.priorities:
+            entry = current.get(p.code) or current.get((p.code or '').lower())
+            entry = entry if isinstance(entry, dict) else {}
+            row = {'priority': p, 'fields': []}
+            for key, label in (('response', 'first response'), ('resolution', 'resolution')):
+                name = f'{key}_{p.code}'
+                value, source = self.inherited.get(p.code, {}).get(key, (None, ''))
+                hint = f'Inherited: {value} min ({source})' if value else 'Inherited: no target'
+                self.fields[name] = forms.IntegerField(
+                    min_value=1, max_value=10_000_000, required=False,
+                    label=f'{p.code} {p.name}: {label} (minutes)', help_text=hint,
+                    initial=entry.get(f'{key}_minutes') or None,
+                    widget=forms.NumberInput(attrs={
+                        'class': 'form-control', 'min': 1, 'step': 1, 'inputmode': 'numeric',
+                        'aria-describedby': f'id_{name}-hint',
+                        'placeholder': str(value) if value else ''}))
+                row['fields'].append(name)
+            self.rows.append(row)
+
+    def bound_rows(self):
+        return [{'priority': r['priority'], 'fields': [self[n] for n in r['fields']]} for r in self.rows]
+
+    def overrides(self):
+        """The new sla_overrides value from cleaned_data."""
+        current = self.organization.sla_overrides if isinstance(self.organization.sla_overrides, dict) else {}
+        known = set()
+        for p in self.priorities:
+            known.update({p.code, (p.code or '').lower()})
+        out = {k: v for k, v in current.items() if k not in known}
+        for p in self.priorities:
+            entry = {}
+            for key in ('response', 'resolution'):
+                value = self.cleaned_data.get(f'{key}_{p.code}')
+                if value:
+                    entry[f'{key}_minutes'] = value
+            if entry:
+                out[p.code] = entry
+        return out

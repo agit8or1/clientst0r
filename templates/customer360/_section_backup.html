@@ -98,7 +98,7 @@ Backup health is read from backup_monitoring (optional); plans, DR plans and res
             <td class="small">{% if d and d.asset %}<a href="{% url 'assets:asset_detail' d.asset.pk %}">{{ d.asset.name }}</a>{% else %}{{ t.label }}{% endif %}{% if d and d.backup_plan %}<span class="d-block text-body-secondary">{{ d.backup_plan.name }}</span>{% endif %}</td>
             <td class="small"><span class="ui-badge ui-badge--{% if t.result == 'passed' %}active{% elif t.result == 'failed' %}danger{% else %}warn{% endif %}">{{ t.get_result_display }}</span></td>
             <td class="small">{% if d and d.duration_minutes is not None %}{{ d.duration_minutes }} min{% else %}—{% endif %}</td>
-            <td class="small">{{ t.verified_by_name|default:t.verified_by|default:"—" }}</td>
+            <td class="small" data-tested-by>{% if t.verified_by_name %}{{ t.verified_by_name }}{% elif t.verified_by %}{{ t.verified_by.get_full_name|default:t.verified_by.get_username }}{% else %}—{% endif %}</td>
             <td class="small"><span class="c360-pre">{{ t.notes|truncatechars:160 }}</span>{% if d and d.evidence_document %}<a class="d-block" href="{% url 'docs:document_detail' d.evidence_document.slug %}">Evidence: {{ d.evidence_document.title }}</a>{% endif %}</td></tr>
         {% endwith %}{% endfor %}</tbody>
     </table></div>

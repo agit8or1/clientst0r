@@ -86,6 +86,7 @@ class StandardRequirement(models.Model):
     KIND_C360_RECORDS_VERIFIED = 'c360_records_verified'
     KIND_C360_RECOVERY_PLAN = 'c360_recovery_plan'
     KIND_C360_SECURITY_REVIEWED = 'c360_security_reviewed'
+    KIND_C360_SUPPORT_POLICY = 'c360_support_policy'
     KIND_CHOICES = [
         (KIND_DOCUMENT_EXISTS, 'Document exists'),
         (KIND_DOCUMENT_FRESH, 'Document reviewed recently'),
@@ -99,10 +100,11 @@ class StandardRequirement(models.Model):
         (KIND_C360_RECORDS_VERIFIED, 'Customer 360: records verified and current'),
         (KIND_C360_RECOVERY_PLAN, 'Customer 360: recovery plan for critical systems'),
         (KIND_C360_SECURITY_REVIEWED, 'Customer 360: security profile reviewed'),
+        (KIND_C360_SUPPORT_POLICY, 'Customer 360: support policy present'),
     ]
     DOCUMENT_KINDS = (KIND_DOCUMENT_EXISTS, KIND_DOCUMENT_FRESH, KIND_DOCUMENT_OWNER)
     C360_KINDS = (KIND_C360_DOMAINS, KIND_C360_ISP_ACCOUNTS, KIND_C360_RECORDS_VERIFIED,
-                  KIND_C360_RECOVERY_PLAN, KIND_C360_SECURITY_REVIEWED)
+                  KIND_C360_RECOVERY_PLAN, KIND_C360_SECURITY_REVIEWED, KIND_C360_SUPPORT_POLICY)
 
     standard = models.ForeignKey(
         DocumentationStandard, on_delete=models.CASCADE, related_name='requirements')

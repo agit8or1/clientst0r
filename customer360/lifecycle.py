@@ -90,17 +90,27 @@ class Finding:
         return f'{self.kind}:{self.asset.pk}'
 
 
-def unsupported_os(asset, today=None):
-    """(label, end of support) when the asset runs a release past its end of
-    support, otherwise None."""
+def os_release(asset):
+    """(label, end of support) of the UNSUPPORTED_OS release the asset's
+    os_name / os_version names, or None when it names none of them (no OS
+    text, or a release this table does not know)."""
     text = f'{asset.os_name or ""} {asset.os_version or ""}'.lower().strip()
     if not text:
         return None
-    today = today or timezone.localdate()
     for pattern, label, end in _OS_PATTERNS:
         if pattern.search(text):
-            return (label, end) if end < today else None
+            return label, end
     return None
+
+
+def unsupported_os(asset, today=None):
+    """(label, end of support) when the asset runs a release past its end of
+    support, otherwise None."""
+    hit = os_release(asset)
+    if hit is None:
+        return None
+    today = today or timezone.localdate()
+    return hit if hit[1] < today else None
 
 
 def _settings():

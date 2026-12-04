@@ -48,6 +48,11 @@ Parameters for each requirement kind, and their validation.
       require_verified  the active DR plan must be verified and current (default false)
   c360_security_reviewed
       max_age_days    the latest security assessment must be this recent (optional)
+  c360_support_policy
+      (a current customer360.SupportPolicy version exists)
+      require_verified  the current version is verified and not overdue (default false)
+      required_fields   SupportPolicy fields that must be filled in (optional;
+                        support_policy_field_choices)
 """
 from django.core.exceptions import ValidationError
 
@@ -152,6 +157,22 @@ C360_DOMAIN_FIELDS = (
 C360_DOMAIN_DEFAULT_FIELDS = ['registrar', 'expires_on', 'dns_host']
 
 
+# SupportPolicy fields that can be missing: the text fields and the procedure
+# links. requestor_rule always has a value and instructions_critical is a flag.
+_POLICY_FIELD_EXCLUDE = {'requestor_rule', 'instructions_critical'}
+
+
+def support_policy_field_choices():
+    from customer360.models import SupportPolicy
+    out = []
+    for name in SupportPolicy.POLICY_FIELDS:
+        if name in _POLICY_FIELD_EXCLUDE:
+            continue
+        label = str(SupportPolicy._meta.get_field(name).verbose_name)
+        out.append((name, label[:1].upper() + label[1:]))
+    return out
+
+
 def record_type_choices():
     from customer360.completeness import verifiable_choices
     return verifiable_choices()
@@ -195,6 +216,15 @@ def _validate_c360(kind, params, out):
             out['record_types'] = types
     elif kind == R.KIND_C360_RECOVERY_PLAN:
         out['require_verified'] = _clean_bool(params.get('require_verified'))
+    elif kind == R.KIND_C360_SUPPORT_POLICY:
+        out['require_verified'] = _clean_bool(params.get('require_verified'))
+        fields = _clean_list(params.get('required_fields') or [])
+        valid = dict(support_policy_field_choices())
+        bad = [f for f in fields if f not in valid]
+        if bad:
+            raise ValidationError(f'Not a support policy field that can be checked: {", ".join(bad)}.')
+        if fields:
+            out['required_fields'] = fields
     elif kind == R.KIND_C360_SECURITY_REVIEWED:
         raw = params.get('max_age_days')
         if raw not in (None, ''):

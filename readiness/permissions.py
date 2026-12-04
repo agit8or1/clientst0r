@@ -61,6 +61,7 @@ _C360_KIND_PERMS = {
     'service': ('assets_view',),
     'dr_plan': ('assets_view', 'view_backup_status'),
     'security_control': ('assets_view', 'security_alerts_view'),
+    'support_policy': ('assets_view',),
 }
 
 

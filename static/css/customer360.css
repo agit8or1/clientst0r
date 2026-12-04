@@ -19,3 +19,10 @@
 /* 116.13 Locations section */
 .c360-site-list__item { padding: var(--ui-2) 0; border-bottom: 1px solid var(--ui-border); }
 .c360-site-list__item:last-child { border-bottom: 0; }
+/* 116.17 Security profile: Edit sits in the Documented / configured cell (it edits policy and
+   configuration) and Verify in the Verified compliance cell, instead of in a seventh
+   column, so the six state columns fit the content width at 1440 px (the action column was
+   cut off and the table scrolled sideways). On a phone the table scrolls inside
+   .ui-table-wrap, as every wide table does. */
+.c360-sec-actions { display: flex; flex-wrap: wrap; gap: var(--ui-1); margin-top: var(--ui-2); }
+.c360-sec-actions .btn { width: auto; }   /* custom.css makes every .btn full width below 768 px */

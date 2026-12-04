@@ -175,6 +175,15 @@
                         </div>
                     </div>
 
+                    {% if organization %}
+                    <!-- SLA overrides (own page: accounts:organization_sla_overrides) -->
+                    <h5 class="border-bottom pb-2 mb-3 mt-4"><i class="fas fa-stopwatch"></i> SLA overrides</h5>
+                    <p class="mb-3">
+                        {% if organization.sla_overrides %}This customer has its own SLA targets for {{ organization.sla_overrides|length }} priorit{{ organization.sla_overrides|length|pluralize:"y,ies" }}.{% else %}No customer SLA overrides: tickets use the parent customer, contract or priority targets.{% endif %}
+                        <a href="{% url 'accounts:organization_sla_overrides' organization.id %}">Edit SLA overrides</a>
+                    </p>
+                    {% endif %}
+
                     <!-- Status -->
                     <h5 class="border-bottom pb-2 mb-3 mt-4"><i class="fas fa-toggle-on"></i> Status</h5>
                     <div class="mb-3 form-check">

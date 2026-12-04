@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.4%** | 813 complete, 35 substantial, 18 partial, 22 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.5%** | 864 of 914 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **79.2%** | 724 of 914 features implemented, tested and without a known gap |
+| **Development completion** | **93.4%** | 815 complete, 34 substantial, 18 partial, 22 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.5%** | 865 of 915 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.1%** | 724 of 915 features implemented, tested and without a known gap |
 
-914 current features counted; 138 future and 3 withdrawn features are excluded (1055 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+915 current features counted; 138 future and 3 withdrawn features are excluded (1056 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 105 | 95.0% | 95.2% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 171 | 93.9% | 93.6% | 67.3% |
+| Documentation | 172 | 94.0% | 93.6% | 66.9% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 36 | 97.2% | 100.0% | 94.4% |
@@ -4178,8 +4178,8 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.18 Backup and DR profile** *(shipped v3.17.848)* — recovery plans per customer and per service or system (RTO, RPO, recovery order, DR locations, procedures, business continuity plan, emergency contacts) with restore-test history from backup monitoring, and a list of servers and critical systems without confirmed backup coverage. Provider health stays in Phase 74 (St0r and other providers optional).
 - **116.19 Contracts, licensing and financial section** *(shipped v3.17.851)* — one section over billing contracts, contract documents, licenses, warranties and vendor contracts, plus technology budget lines (planned purchases, approved expenditures, capital items) behind a separate financial permission.
 - **116.20 Technology lifecycle and roadmap** *(partial — lifecycle findings, roadmap items and conversion to a draft quote or budget line shipped v3.17.851; conversion to an opportunity, project, ticket, requisition or customer approval planned)* — lifecycle findings (end of life, end of support, warranty, unsupported operating systems, age) from the existing asset fields and lifecycle report; roadmap items per customer (priority, quarter, estimate, status, source) that convert into an opportunity, quote, project, ticket, requisition or customer approval with a link back; a customer-facing roadmap through 116.26.
-- **116.21 Health and risk signals from the profile** *(partial — documentation dimension and signals for domains, certificates, hardware support, vendor renewals, DNS findings, security controls, backup coverage and profile verification shipped v3.17.851; unsupported operating systems planned)* — new customer health signals and a documentation dimension: expiring domains, certificates and vendor contracts, unsupported hardware and operating systems, open security control gaps and documentation completeness; unknown is never healthy, every score drills down to its evidence.
-- **116.22 Documentation completeness requirements** *(partial — requirement kinds for domains, ISP accounts, verified records, recovery plans and security review, with verification states, shipped v3.17.851; support policy kind, industry and agreement scope and missing-documentation tickets or notifications planned)* — readiness requirement kinds for Customer 360 records (domain documented, ISP account, support policy, fresh verification, recovery plan), scope by industry and agreement, the states missing, unknown, not applicable, pending verification and verified, and optional tickets or notifications when critical documentation is missing or stale.
+- **116.21 Health and risk signals from the profile** *(shipped v3.17.856 — documentation dimension and signals for domains, certificates, hardware support, vendor renewals, DNS findings, security controls, backup coverage and profile verification shipped v3.17.851; unsupported operating systems v3.17.856)* — new customer health signals and a documentation dimension: expiring domains, certificates and vendor contracts, unsupported hardware and operating systems, open security control gaps and documentation completeness; unknown is never healthy, every score drills down to its evidence.
+- **116.22 Documentation completeness requirements** *(partial — requirement kinds for domains, ISP accounts, verified records, recovery plans and security review, with verification states, shipped v3.17.851; support policy kind shipped v3.17.856; industry and agreement scope and missing-documentation tickets or notifications planned)* — readiness requirement kinds for Customer 360 records (domain documented, ISP account, support policy, fresh verification, recovery plan), scope by industry and agreement, the states missing, unknown, not applicable, pending verification and verified, and optional tickets or notifications when critical documentation is missing or stale.
 - **116.23 Profile templates and custom sections** *(partial — flexible asset types with typed, validated fields exist; profile templates and custom sections planned)* — profile templates (small business, healthcare, financial, manufacturing, legal, retail, enterprise, co-managed, nonprofit, custom) choosing sections and readiness standards; custom sections and repeatable records on the existing flexible field engine with a credential-reference field type, conditional fields and section permissions, configured without code changes.
 - **116.24 Customer context on the ticket** *(shipped v3.17.855)* — profile summary, policies, vendor support for affected assets, maintenance windows, standards, critical services, known issues and related documents on the ticket page; a propose-documentation-update action from the resolution creating a reviewed change linked both ways.
 - **116.25 Sync provenance and reconciliation** *(partial — object mapping and sync health per connection exist; per-field provenance and reconciliation planned)* — per synced field: source, last sync, status, manual override and conflict; a review queue where a synchronized value that differs from a verified one is proposed, never applied silently; first for RMM asset fields, then domain discovery and cloud tenants (with 108.2).
@@ -4194,6 +4194,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.33 Customer switcher limited to customers in scope** *(shipped v3.17.850)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
 - **116.34 Customer SLA overrides on ticket due dates** *(shipped v3.17.852)* — customer SLA overrides (inherited from a parent customer) are recorded and shown on the support policy page, but ticket due dates use only the priority defaults and the contract matrix; apply the overrides when due dates are computed.
 - **116.35 Approvals limited to the technician's customers** *(shipped v3.17.855)* — with no customer selected, the Approvals page, My Work and the notification count listed approvals of every customer to technicians limited to selected customers, and such a technician with write access could decide them; they now follow the customer switcher's rule (client scope plus access-group customers).
+- **116.36 Edit customer SLA overrides outside onboarding** *(shipped v3.17.856)* — customer SLA overrides could only be set in the onboarding wizard, whose fields showed the priority defaults even where a contract or parent customer applied; an SLA overrides page per customer (owner with customer-settings permission, audited before and after) shows for each blank field the value it inherits and where from, linked from the customer edit form and the support policy section; the onboarding step shows the inherited values too.
 </details>
 
 ---

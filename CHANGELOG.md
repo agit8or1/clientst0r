@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.856] - 2026-12-04
+
+### Added
+
+- **Unsupported operating systems health signal (116.21).** Customer health now scores the operating systems on a
+  customer's assets against the end-of-support list: an asset on a release past its end of support counts against the
+  technical dimension, and the evidence lists those assets first, longest out of support first, each linked. Assets
+  whose release is not in the list are shown as unknown and never counted as healthy. The list currently holds only
+  releases already out of support, so assets on current releases show as unknown.
+- **Support policy readiness requirement (116.22).** A new Customer 360 requirement kind, "support policy present",
+  checks that the customer has a support policy, optionally that chosen policy details are filled in, and optionally
+  that the current version is verified and not overdue. Customer users do not see it.
+- **Edit a customer's SLA overrides (116.36).** Customer SLA overrides could only be set in the onboarding wizard. A
+  new SLA overrides page per customer, linked from the customer edit form and the Customer 360 support policy section,
+  sets response and resolution minutes per priority; a blank field shows the value it inherits and where from (parent
+  customer, contract or priority default). Only owners with customer-settings permission can change it, each change is
+  audited with before and after, and existing tickets keep their due dates. The onboarding SLA step now shows the
+  inherited values instead of the priority defaults.
+
+### Fixed
+
+- Superseded support-policy versions counted as unverified records in the documentation completeness and verified
+  records figures; only the current version counts now.
+- The Customer 360 documentation figures cost one database query per customer for support-policy labels.
+- A health-score test could fail in a parallel test run depending on which test ran first in a worker.
+- The Customer 360 security table scrolled sideways at 1440 px; Edit and Verify now sit in the cells they act on.
+- Restore tests showed "Tested by" as the username; they show the typed name, else the person's full name (also on the
+  backup monitoring restore test list).
+- A Customer 360 finance page query-count test could fail under a loaded full test run; it takes the lower of two counts.
+
 ## [3.17.855] - 2026-12-04
 
 ### Added

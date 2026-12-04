@@ -13,13 +13,14 @@ Customer 360 Support policy section (116.10 / 116.12). `ws` comes from customer3
     </div>
     <div class="card-body">
         {% if ws.policy %}
-        {% include "customer360/_policy_summary.html" with p=ws.policy hours=ws.hours sla=ws.sla requestors=ws.requestors %}
+        {% include "customer360/_policy_summary.html" with p=ws.policy hours=ws.hours sla=ws.sla requestors=ws.requestors sla_edit_url=ws.sla_edit_url %}
         {% if ws.rules %}
         <h3 class="h6 mt-3">Checklists attached to new tickets</h3>
         <ul class="small mb-0">{% for r in ws.rules %}<li>{{ r }}{% if not r.is_active %} (off){% endif %}</li>{% endfor %}</ul>
         {% endif %}
         {% else %}
         {% include "core/_empty_state.html" with compact=True title="No support policy recorded for this customer yet." %}
+        {% if ws.sla_edit_url %}<p class="small mb-0 mt-2"><a href="{{ ws.sla_edit_url }}">Edit SLA overrides</a></p>{% endif %}
         {% endif %}
     </div>
 </section>

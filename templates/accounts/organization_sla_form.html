@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}SLA overrides - {{ organization.name }} - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 offset-lg-1">
+        <div class="card">
+            <div class="card-header">
+                <h1 class="h4 mb-0"><i class="fas fa-stopwatch" aria-hidden="true"></i> SLA overrides: {{ organization.name }}</h1>
+            </div>
+            <div class="card-body">
+                <p class="text-body-secondary">Response and resolution targets in minutes for this customer's tickets, per priority.
+                    Leave a field blank for no override: the ticket then gets the inherited value shown under the field
+                    (a parent customer's override, else the active contract, else the priority default).</p>
+                <p class="small text-body-secondary" data-sla-recalc-note>Changes apply to new tickets and to priority changes.
+                    Existing tickets keep the due dates they already have.</p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                    {% for row in form.bound_rows %}
+                    <fieldset class="mb-3" data-sla-priority="{{ row.priority.code }}">
+                        <legend class="fs-6 fw-semibold border-bottom pb-1 mb-2">{{ row.priority.code }} {{ row.priority.name }}</legend>
+                        <div class="row g-3">
+                            {% for f in row.fields %}
+                            <div class="col-sm-6">
+                                <label class="form-label" for="{{ f.id_for_label }}">{% if forloop.first %}First response{% else %}Resolution{% endif %} (minutes)</label>
+                                {{ f }}
+                                <div class="form-text" id="{{ f.id_for_label }}-hint">{{ f.help_text }}</div>
+                                {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors|join:" " }}</div>{% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    {% empty %}
+                    {% include "core/_empty_state.html" with compact=True title="No ticket priorities are defined yet." %}
+                    {% endfor %}
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{% url 'accounts:organization_detail' organization.id %}" class="btn btn-secondary">Cancel</a>
+                        {% if form.priorities %}<button type="submit" class="btn btn-primary"><i class="fas fa-save" aria-hidden="true"></i> Save SLA overrides</button>{% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

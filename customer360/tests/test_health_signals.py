@@ -1,6 +1,6 @@
 """116.21 health and risk signals from the Customer 360 profile, and 116.22
 documentation completeness requirements (readiness kinds)."""
-from datetime import timedelta
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -14,11 +14,12 @@ from django.utils import timezone
 from accounts.models import Membership, RoleTemplate, UserType
 from assets.models import Asset, Relationship, Service, Vendor
 from core.models import Organization
-from customer360 import health_signals as hs, verification
+from customer360 import health_signals as hs, lifecycle, policies, verification
 from customer360.completeness import STALE, VERIFIED, profile_areas, record_states
 from customer360.models import (BackupPlan, BusinessApplication, CloudService, CustomerDomain,
                                 CustomerVendorAccount, DisasterRecoveryPlan, DomainFinding, RecordVerification,
-                                RecoveryObjective, SecurityAssessment, SecurityControl, SecurityException)
+                                RecoveryObjective, SecurityAssessment, SecurityControl, SecurityException,
+                                SupportPolicy)
 from docs.models import Document
 from health_score import registry, scoring
 from health_score.models import HealthScoreConfig
@@ -28,7 +29,8 @@ from psa.tests._base import TEST_MIDDLEWARE
 from readiness import scoring as rscoring
 from readiness.forms import RequirementForm
 from readiness.models import DocumentationStandard, StandardException, StandardRequirement as R
-from readiness.params import validate_params
+from readiness.params import support_policy_field_choices, validate_params
+from readiness.permissions import LinkPerms
 
 NOW = timezone.now()
 TODAY = timezone.localdate(NOW)
@@ -140,6 +142,88 @@ class UnsupportedHardwareTests(_Base):
         self.assertEqual(out['value'], 50.0)                   # (0 + 50 + 100) / 3
         self.assertEqual(self.refs(out)[0][:6], 'Old FW')      # worst first
         self.assertIn('1 asset(s) have no lifecycle date', out['explanation'])
+
+
+class UnsupportedOsSignalTests(_Base):
+    def os_asset(self, name, os_name='', os_version='', org=None, **kw):
+        return Asset.objects.create(organization=org or self.org, name=name, asset_type='workstation',
+                                    os_name=os_name, os_version=os_version, **kw)
+
+    def test_registered_in_the_technical_dimension(self):
+        self.assertIn('unsupported_os', [s.key for s in registry.signals_for('technical')])
+
+    def test_release_lookup_reuses_the_lifecycle_table(self):
+        self.assertEqual(lifecycle.os_release(Asset(os_name='Windows 10 Pro')), ('Windows 10', date(2025, 10, 14)))
+        self.assertIsNone(lifecycle.os_release(Asset(os_name='Windows 11 Pro')))
+        self.assertIsNone(lifecycle.os_release(Asset()))
+
+    def test_nothing_to_score_is_unknown(self):
+        self.assertIn('No assets', hs.unsupported_os(self.ctx())['explanation'])
+        self.os_asset('Bare')
+        out = hs.unsupported_os(self.ctx())
+        self.assertEqual((out['status'], out['value']), ('unknown', None))
+        self.assertIn('None of 1 asset(s) records an operating system', out['explanation'])
+
+    def test_unrecognised_releases_are_listed_never_healthy(self):
+        self.os_asset('Laptop', 'Windows 11 Pro')
+        self.os_asset('Box', '', '23H2')
+        out = hs.unsupported_os(self.ctx())
+        self.assertEqual((out['status'], out['value']), ('unknown', None))
+        self.assertEqual(self.refs(out), ['Box: "23H2" has no known end-of-support date',
+                                          'Laptop: "Windows 11 Pro" has no known end-of-support date'])
+
+    def test_past_end_of_support_scored_with_evidence(self):
+        self.os_asset('DC01', 'Windows Server 2012 R2 Standard')
+        self.os_asset('Front desk', 'Windows', '7 Professional')
+        self.os_asset('Web', 'Ubuntu', '24.04')                         # not in the table
+        self.os_asset('Printer')                                        # no OS text
+        new = self.os_asset('New PC', 'Windows 11')
+        self.os_asset('Old XP', 'Windows XP', replaced_by=new)          # replaced: left out
+        out = hs.unsupported_os(self.ctx())
+        self.assertEqual((out['value'], out['status']), (0.0, 'critical'))
+        self.assertEqual(self.refs(out), [
+            'Front desk: Windows 7, publisher support ended 2020-01-14',          # longest out of support first
+            'DC01: Windows Server 2012 R2, publisher support ended 2023-10-10',
+            'New PC: "Windows 11" has no known end-of-support date',
+            'Web: "Ubuntu 24.04" has no known end-of-support date',
+        ])
+        self.assertEqual(out['refs'][0]['model'], 'assets.asset')
+        self.assertTrue(out['refs'][0]['url'])
+        self.assertIn('2 of 2 asset(s) with a known OS release', out['explanation'])
+        self.assertIn('2 asset(s) run a release with no known end-of-support date', out['explanation'])
+        self.assertIn('1 asset(s) have no operating system recorded', out['explanation'])
+
+    def test_release_still_supported_scores_healthy(self):
+        # Before Windows 10's end of support it is a known, supported release.
+        then = datetime(2025, 1, 1, 12, tzinfo=dt_timezone.utc)
+        self.os_asset('W10', 'Windows 10 Pro')
+        out = hs.unsupported_os(self.ctx(now=then))
+        self.assertEqual((out['value'], out['status']), (100.0, 'ok'))
+        self.assertIn('All 1 asset(s) with a known OS release are supported', out['explanation'])
+        self.os_asset('W7', 'Windows 7')
+        self.assertEqual(hs.unsupported_os(self.ctx(now=then))['value'], 50.0)
+        self.assertEqual(hs.unsupported_os(self.ctx())['value'], 0.0)      # today both are past
+
+    def test_isolation_between_customers(self):
+        self.os_asset('Globex XP', 'Windows XP', org=self.other)
+        self.assertEqual(hs.unsupported_os(self.ctx())['status'], 'unknown')
+        self.os_asset('Acme W11', 'Windows 11')
+        self.assertNotIn('Globex', repr(hs.unsupported_os(self.ctx())))
+        self.assertEqual(self.refs(hs.unsupported_os(self.ctx(self.other)))[0][:9], 'Globex XP')
+
+    def test_query_count_flat(self):
+        self.os_asset('a0', 'Windows 7')
+        hs.unsupported_os(self.ctx())
+        with CaptureQueriesContext(connection) as few:
+            hs.unsupported_os(self.ctx())
+        for i in range(6):
+            self.os_asset(f'b{i}', 'Windows 8.1' if i % 2 else 'Windows 11')
+            self.os_asset(f'c{i}')
+        with CaptureQueriesContext(connection) as many:
+            out = hs.unsupported_os(self.ctx())
+        self.assertEqual(len(few), len(many))
+        self.assertEqual(len(many), 2)
+        self.assertEqual(len(out['refs']), 7)
 
 
 class DnsFindingTests(_Base):
@@ -293,6 +377,12 @@ class ModuleSwitchTests(_Base):
         self.assertIn('documentation_readiness', [s['key'] for s in dim['signals']])
 
     def test_dimension_of_switched_off_signals_is_left_out(self):
+        # Load the built-in providers before emptying the registry: imported for
+        # the first time inside patch.dict they would register into the emptied
+        # dict, be dropped when it is restored and never register again in this
+        # process (the readiness test above then fails when this class runs first
+        # in a fresh --parallel worker).
+        registry.all_signals()
         with mock.patch.dict(registry._SIGNALS, clear=True):
             @registry.signal('satisfaction', 'gated_x', 'Gated', module='pulse_enabled')
             def gated(ctx):
@@ -501,6 +591,104 @@ class SecurityReviewedTests(RequirementKindBase):
         self.assertIn('exception expired', r.records[0].note)
 
 
+class SupportPolicyRequirementTests(RequirementKindBase):
+    KIND = R.KIND_C360_SUPPORT_POLICY
+
+    def policy(self, org=None, **data):
+        return policies.save_version(org or self.org, data, self.user)[0]
+
+    def test_params_validated(self):
+        self.assertIn(self.KIND, R.C360_KINDS)
+        self.assertEqual(validate_params(self.KIND, {}), {'require_verified': False})
+        self.assertEqual(validate_params(self.KIND, {'require_verified': 'on', 'required_fields': 'support_hours'}),
+                         {'require_verified': True, 'required_fields': ['support_hours']})
+        for bad in (['nope'], ['instructions_critical'], ['requestor_rule'], ['organization']):
+            with self.assertRaises(ValidationError):
+                validate_params(self.KIND, {'required_fields': bad})
+        names = dict(support_policy_field_choices())
+        self.assertEqual(names['onboarding_document'], 'Onboarding document')
+        self.assertTrue(set(names) <= set(SupportPolicy.POLICY_FIELDS))
+
+    def test_missing_then_present(self):
+        std, _ = make_standard(self.KIND)
+        self.policy(org=self.other, support_hours='24/7')         # another customer's policy does not count
+        r = self.result(std)
+        self.assertEqual((r.status, r.records), (rscoring.UNMET, []))
+        self.assertIn('has no support policy', r.explanation)
+        self.assertIn('Auditors ask.', r.explanation)
+        self.assertEqual(r.fix.url, reverse('customer360:policy_edit', kwargs={'org_id': self.org.pk}))
+        pol = self.policy(support_hours='8-5')
+        r = self.result(std)
+        self.assertEqual(r.status, rscoring.MET)
+        self.assertEqual([(rec.kind, rec.id, rec.label) for rec in r.records],
+                         [('support_policy', pol.pk, 'Support policy v1')])
+
+    def test_required_fields(self):
+        std, _ = make_standard(self.KIND, {'required_fields': ['support_hours', 'emergency_procedure',
+                                                               'onboarding_document']})
+        self.policy(support_hours='8-5', emergency_procedure='   ')
+        r = self.result(std)
+        self.assertEqual(r.status, rscoring.UNMET)
+        self.assertEqual(r.records[0].note, 'missing emergency procedure, onboarding document')
+        self.assertEqual(r.fix.label, 'Complete the support policy')
+        doc = Document.objects.create(organization=self.org, title='Onboarding', slug='c360hs-onb', body='x')
+        self.policy(emergency_procedure='Call the owner', onboarding_document=doc)
+        r = self.result(std)
+        self.assertEqual(r.status, rscoring.MET)
+        self.assertEqual(r.records[0].label, 'Support policy v2')
+
+    def test_verified_and_stale_states(self):
+        std, _ = make_standard(self.KIND, {'require_verified': True})
+        v1 = self.policy(support_hours='8-5')
+        r = self.result(std)
+        self.assertEqual((r.status, r.records[0].note), (rscoring.UNMET, 'never verified'))
+        self.assertEqual(r.fix.label, 'Verify the support policy')
+        verification.verify(v1, self.user)
+        r = self.result(std)
+        self.assertEqual(r.status, rscoring.MET)
+        self.assertTrue(r.records[0].note.startswith('verified'))
+        verification.verify(v1, self.user, when=NOW - timedelta(days=400))      # yearly re-verification overdue
+        r = self.result(std)
+        self.assertEqual(r.status, rscoring.UNMET)
+        self.assertTrue(r.records[0].note.startswith('verification overdue'))
+        verification.mark(v1, RecordVerification.STATUS_PENDING, self.user)
+        self.assertEqual(self.result(std).records[0].note, 'pending verification')
+        verification.verify(v1, self.user)
+        v2 = self.policy(support_hours='24/7')       # a new version is not verified by the old one's record
+        r = self.result(std)
+        self.assertEqual((r.status, r.records[0].id, r.records[0].note), (rscoring.UNMET, v2.pk, 'never verified'))
+
+    def test_superseded_versions_are_not_live_records(self):
+        v1 = self.policy(support_hours='8-5')
+        v2 = self.policy(support_hours='24/7')
+        states = [s for s in record_states([self.org.pk], now=NOW)[self.org.pk] if s.key == 'customer360.supportpolicy']
+        self.assertEqual([s.obj.pk for s in states], [v2.pk])
+        self.assertNotEqual(v1.pk, v2.pk)
+        self.assertTrue(states[0].url.endswith('?tab=policy'))
+
+    def test_exception_applies(self):
+        std, req = make_standard(self.KIND)
+        StandardException.objects.create(standard=std, organization=self.org, requirement=req, reason='Break-fix only')
+        self.assertEqual(self.result(std).status, rscoring.EXCEPTED)
+        self.assertEqual(self.result(std, self.other).status, rscoring.UNMET)
+
+    def test_form_and_record_permissions(self):
+        form = RequirementForm()
+        self.assertTrue(form.fields['p_policy_fields'].label)
+        self.assertIn(('support_hours', 'Support hours'), form.fields['p_policy_fields'].choices)
+        self.assertIn(self.KIND, form.fields['p_require_verified'].widget.attrs['data-kinds'].split())
+        self.assertIn(R.KIND_C360_RECOVERY_PLAN, form.fields['p_require_verified'].widget.attrs['data-kinds'].split())
+        form = RequirementForm(data={'title': 'Policy', 'kind': self.KIND, 'weight': 1, 'order': 0,
+                                     'p_require_verified': 'on', 'p_policy_fields': ['support_hours', 'escalation']})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.instance.params, {'require_verified': True,
+                                                'required_fields': ['support_hours', 'escalation']})
+        form = RequirementForm(data={'title': 'Policy', 'kind': self.KIND, 'weight': 1, 'order': 0,
+                                     'p_policy_fields': ['instructions_critical']})
+        self.assertFalse(form.is_valid())
+        self.assertIn('support_policy', LinkPerms(self.user).kinds_for(self.org))
+
+
 class ReadinessBoundsAndFormTests(RequirementKindBase):
     def test_query_count_flat_across_customers(self):
         std = DocumentationStandard.objects.create(name='All C360')
@@ -514,6 +702,7 @@ class ReadinessBoundsAndFormTests(RequirementKindBase):
             Service.objects.create(organization=o, name='ERP', criticality='critical')
             loc = Location.objects.create(organization=o, name='HQ')
             WAN.objects.create(organization=o, location=loc, name='Fibre', isp_name='X')
+            policies.save_version(o, {'support_hours': '8-5'}, self.user)
         std = DocumentationStandard.objects.prefetch_related('requirements').get(pk=std.pk)
         rscoring.evaluate_many(orgs[:1], standards=[std], now=NOW)
         with CaptureQueriesContext(connection) as few:
@@ -521,7 +710,7 @@ class ReadinessBoundsAndFormTests(RequirementKindBase):
         with CaptureQueriesContext(connection) as many:
             res = rscoring.evaluate_many(orgs, standards=[std], now=NOW)
         self.assertEqual(len(few), len(many))
-        self.assertTrue(all(len(r.standards[0].results) == 5 for r in res.values()))
+        self.assertTrue(all(len(r.standards[0].results) == len(R.C360_KINDS) for r in res.values()))
 
     def test_form_offers_labelled_parameter_fields(self):
         form = RequirementForm()

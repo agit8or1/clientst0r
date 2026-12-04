@@ -3025,18 +3025,18 @@
    "title": "Technology lifecycle and roadmap"
   },
   "116.21": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "customer360/health_signals.py",
     "customer360/register_health.py",
     "health_score/registry.py",
     "health_score/providers.py"
    ],
-   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. Unsupported operating systems are not scored.",
+   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. v3.17.856 — unsupported_os signal (technical dimension) from asset OS text against lifecycle.UNSUPPORTED_OS via lifecycle.os_release; unmatched releases listed as unknown, never healthy; 2 queries per customer.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Unsupported operating systems are not yet a health signal.",
-   "reviewed": "2026-12-04 v3.17.851",
+   "readiness_gap": "The end-of-support table lists only releases already out of support, so assets on current releases (Windows 11, Server 2016–2022, current Ubuntu) are unknown and the signal can only be critical or unknown.",
+   "reviewed": "2026-12-04 v3.17.856",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_health_signals.py::DomainExpiryTests",
@@ -3048,7 +3048,8 @@
     "customer360/tests/test_health_signals.py::VendorRenewalTests",
     "customer360/tests/test_health_signals.py::DocumentationDimensionTests",
     "customer360/tests/test_health_signals.py::ModuleSwitchTests",
-    "customer360/tests/test_health_signals.py::IsolationAndBoundsTests"
+    "customer360/tests/test_health_signals.py::IsolationAndBoundsTests",
+    "customer360/tests/test_health_signals.py::UnsupportedOsSignalTests"
    ],
    "testing": "automated",
    "title": "Health and risk signals from the profile"
@@ -3056,15 +3057,16 @@
   "116.22": {
    "implementation": "substantial",
    "implementation_evidence": [
+    "customer360/completeness.py",
     "readiness/c360.py",
-    "readiness/scoring.py",
-    "customer360/completeness.py"
+    "readiness/params.py",
+    "readiness/scoring.py"
    ],
-   "implementation_note": "shipped v3.17.851 — readiness kinds c360_domains_documented, c360_isp_accounts, c360_records_verified, c360_recovery_plan, c360_security_reviewed with verified/stale/pending/unknown/missing/not-applicable states; exceptions apply. Support policy kind, industry/agreement scope and tickets or notifications for missing documentation not built.",
+   "implementation_note": "shipped v3.17.851 — readiness kinds c360_domains_documented, c360_isp_accounts, c360_records_verified, c360_recovery_plan, c360_security_reviewed with verified/stale/pending/unknown/missing/not-applicable states; exceptions apply. v3.17.856 — c360_support_policy kind (policy present, required fields, must be verified and current; readiness 0003). Industry/agreement scope and tickets or notifications for missing documentation not built.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Support policy requirement, industry and agreement scope and notifications are planned.",
-   "reviewed": "2026-12-04 v3.17.851",
+   "readiness_gap": "Industry and agreement scope and notifications for missing documentation are planned.",
+   "reviewed": "2026-12-04 v3.17.856",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_health_signals.py::DomainsDocumentedTests",
@@ -3073,7 +3075,8 @@
     "customer360/tests/test_health_signals.py::RecoveryPlanTests",
     "customer360/tests/test_health_signals.py::SecurityReviewedTests",
     "customer360/tests/test_health_signals.py::ReadinessBoundsAndFormTests",
-    "customer360/tests/test_health_signals.py::ReadinessPageTests"
+    "customer360/tests/test_health_signals.py::ReadinessPageTests",
+    "customer360/tests/test_health_signals.py::SupportPolicyRequirementTests"
    ],
    "testing": "automated",
    "title": "Documentation completeness requirements"
@@ -3287,8 +3290,8 @@
    "implementation_note": "shipped v3.17.852 — compute_due_dates applies the customer override (Organization.sla_override_for, parent inheritance) per target after the contract matrix and the priority default; blank/invalid values ignored; a failing lookup falls back. Stored due dates are not recomputed.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Tickets from several creation paths get no due dates at all (tracked by 93.3).",
-   "reviewed": "2026-12-04 v3.17.852",
+   "readiness_gap": "An override that sets only one target of a priority does not inherit the other target from the parent customer (inheritance is per priority entry, not per target).",
+   "reviewed": "2026-12-04 v3.17.856",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_overrides.py::CustomerSlaOverrideTests"
@@ -3314,6 +3317,29 @@
    ],
    "testing": "automated",
    "title": "Approvals limited to the technician's customers"
+  },
+  "116.36": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/forms.py",
+    "accounts/views.py",
+    "psa/sla.py",
+    "templates/accounts/organization_sla_form.html",
+    "onboarding/steps/core.py"
+   ],
+   "implementation_note": "shipped v3.17.856 — accounts:organization_sla_overrides (OrganizationSLAOverridesForm, require_owner + org_manage_settings, audit organization.sla_overrides_changed before/after, unknown priority keys kept); psa.sla.inherited_targets hint per target; links from the customer edit form and the Customer 360 policy section; onboarding SLA step placeholders use inherited values.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "The onboarding SLA step still replaces the whole override map and writes no before/after audit; not yet checked in a browser.",
+   "reviewed": "2026-12-04 v3.17.856",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_sla_override_form.py::InheritedTargetsTests",
+    "core/tests/test_sla_override_form.py::SLAOverrideFormViewTests",
+    "core/tests/test_sla_override_form.py::OnboardingPlaceholderTests"
+   ],
+   "testing": "automated",
+   "title": "Edit customer SLA overrides outside onboarding"
   },
   "116.4": {
    "implementation": "complete",

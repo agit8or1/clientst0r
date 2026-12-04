@@ -507,11 +507,17 @@ class PageBudgetTests(FinanceTestBase):
     """Query counts stay flat as the customer's rows grow."""
 
     def count(self, url):
+        """Lower of two warm counts: a fixed-lifetime cache can expire
+        between visits under a loaded run (see core.tests.test_page_budgets
+        warm_count); a per-row query is paid on every visit."""
         self.client.get(url)  # warm caches
-        with CaptureQueriesContext(connection) as ctx:
-            r = self.client.get(url)
-        self.assertEqual(r.status_code, 200, url)
-        return len(ctx.captured_queries)
+        counts = []
+        for _ in range(2):
+            with CaptureQueriesContext(connection) as ctx:
+                r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            counts.append(len(ctx.captured_queries))
+        return min(counts)
 
     def test_pages_are_independent_of_row_count(self):
         self.login(self.owner, self.org)

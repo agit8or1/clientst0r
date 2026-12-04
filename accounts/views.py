@@ -1087,6 +1087,48 @@ def organization_edit(request, org_id):
 
 @login_required
 @require_owner
+def organization_sla_overrides(request, org_id):
+    """Edit the customer's per-priority SLA overrides (Organization.sla_overrides).
+
+    Same permission as the customer edit form (org_manage_settings at this
+    customer). Changes are audited with before/after. Only new due-date
+    computations (ticket create, priority change) use them; existing tickets
+    keep their stored deadlines."""
+    org = get_object_or_404(Organization, id=org_id)
+    from .forms import OrganizationSLAOverridesForm
+    from .permission_utils import user_has_org_perm
+    from .role_audit import record as audit_record, record_denied
+    if not user_has_org_perm(request.user, org, 'org_manage_settings'):
+        record_denied(request, 'org_manage_settings', organization=org)
+        messages.error(request, "You don't have permission to change this organization's settings.")
+        return redirect('accounts:organization_detail', org_id=org.id)
+    before = dict(org.sla_overrides) if isinstance(org.sla_overrides, dict) else {}
+    if request.method == 'POST':
+        form = OrganizationSLAOverridesForm(request.POST, organization=org)
+        if form.is_valid():
+            after = form.overrides()
+            if after != before:
+                org.sla_overrides = after
+                org.save(update_fields=['sla_overrides', 'updated_at'])
+                audit_record('organization.sla_overrides_changed', target_type='organization', target_id=org.pk,
+                             target_repr=org.name, organization=org, request=request,
+                             before={'sla_overrides': before}, after={'sla_overrides': after},
+                             description=f'SLA overrides of {org.name} changed')
+                messages.success(request, 'SLA overrides saved. They apply to new tickets and priority changes; '
+                                          'existing tickets keep their current due dates.')
+            else:
+                messages.info(request, 'No SLA override changed.')
+            return redirect('accounts:organization_detail', org_id=org.id)
+    else:
+        form = OrganizationSLAOverridesForm(organization=org)
+    return render(request, 'accounts/organization_sla_form.html', {
+        'form': form,
+        'organization': org,
+    })
+
+
+@login_required
+@require_owner
 def organization_delete(request, org_id):
     """
     Delete organization: an owner of THIS organization or a superuser.

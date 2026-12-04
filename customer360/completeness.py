@@ -44,6 +44,7 @@ RECORD_TABS = {
     'customer360.securitycontrol': 'security',
     'customer360.backupplan': 'backup',
     'customer360.disasterrecoveryplan': 'backup',
+    'customer360.supportpolicy': 'policy',
 }
 
 # Related rows a record's label reads (so labelling never queries per record).
@@ -52,6 +53,7 @@ _LABEL_RELATED = {
     'customer360.contactrole': ('contact',),
     'customer360.locationfacility': ('location',),
     'customer360.businessapplication': ('service',),
+    'customer360.supportpolicy': ('organization',),    # str() names the customer
 }
 
 
@@ -76,7 +78,7 @@ def org_path(model):
 
 
 def live_records(model, org_ids):
-    """Current (not archived, active) records of these customers."""
+    """Current (not archived, active, current version) records of these customers."""
     path = org_path(model)
     if path is None:
         return None
@@ -88,6 +90,8 @@ def live_records(model, org_ids):
         qs = qs.filter(is_archived=False)
     if 'is_active' in names:
         qs = qs.filter(is_active=True)
+    if 'is_current' in names:
+        qs = qs.filter(is_current=True)     # versioned records (support policy): superseded versions are history
     return qs
 
 

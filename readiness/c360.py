@@ -12,8 +12,10 @@ is fine only when it is verified and its re-verification is not overdue;
 "never verified" (unknown), pending, missing and overdue are listed as gaps
 with their state, and not applicable records are skipped.
 
-A "support policy present" requirement is planned (116.22); the support
-policy record itself shipped with 116.10.
+"Support policy present" checks that the customer has a current support
+policy version (customer360.SupportPolicy, 116.10); optionally that this
+version is verified and not overdue, and that chosen policy fields are
+filled in.
 """
 from __future__ import annotations
 
@@ -310,10 +312,64 @@ def check_security_reviewed(req, std, org, data, now):
     return (UNMET, ' '.join(problems) + _why(req), gaps, Fix('Open the security profile', tab), None)
 
 
+# -- support policy present ------------------------------------------------------------------------------
+
+POLICY_STATE_KEY = 'customer360.supportpolicy'
+
+
+def _policies(data):
+    def load():
+        from customer360.models import SupportPolicy
+        return {p.organization_id: p for p in SupportPolicy.objects.filter(organization_id__in=data.org_ids,
+                                                                           is_current=True)}
+    return data._get('c360_policies', load)
+
+
+def _policy_value(policy, field):
+    if hasattr(policy, f'{field}_id'):          # a procedure link
+        return getattr(policy, f'{field}_id')
+    value = getattr(policy, field)
+    return value.strip() if isinstance(value, str) else value
+
+
+def check_support_policy(req, std, org, data, now):
+    Record, Fix = _record_cls()
+    from customer360.completeness import VERIFIED
+    from .params import support_policy_field_choices
+    p = req.params or {}
+    policy = _policies(data).get(org.pk)
+    edit_url = reverse('customer360:policy_edit', kwargs={'org_id': org.pk})
+    if policy is None:
+        return (UNMET, f'{org.name} has no support policy.{_why(req)}', [], Fix('Write the support policy', edit_url),
+                None)
+    labels = dict(support_policy_field_choices())
+    problems, notes = [], []
+    missing = [labels[f].lower() for f in p.get('required_fields') or () if f in labels
+               and not _policy_value(policy, f)]
+    if missing:
+        problems.append(f'The support policy (version {policy.version}) is missing: {", ".join(missing)}.')
+        notes.append('missing ' + ', '.join(missing))
+    state = next((st for st in _states(data, (POLICY_STATE_KEY,), now).get(org.pk, [])
+                  if st.obj.pk == policy.pk), None)
+    state_note = state.note if state is not None else 'never verified'
+    if p.get('require_verified') and (state is None or state.state != VERIFIED):
+        problems.append(f'The current version ({policy.version}) is not verified and current ({state_note}).')
+        notes.append(state_note)
+    detail_url = reverse('customer360:policy_detail', kwargs={'org_id': org.pk})
+    if not problems:
+        record = Record('support_policy', policy.pk, f'Support policy v{policy.version}', detail_url, state_note)
+        what = ' and verified' if p.get('require_verified') else ''
+        return (MET, f'Support policy version {policy.version} is in place{what}.', [record], None, None)
+    record = Record('support_policy', policy.pk, f'Support policy v{policy.version}', detail_url, '; '.join(notes))
+    fix = Fix('Complete the support policy', edit_url) if missing else Fix('Verify the support policy', detail_url)
+    return (UNMET, ' '.join(problems) + _why(req), [record], fix, None)
+
+
 CHECKS = {
     R.KIND_C360_DOMAINS: check_domains,
     R.KIND_C360_ISP_ACCOUNTS: check_isp_accounts,
     R.KIND_C360_RECORDS_VERIFIED: check_records_verified,
     R.KIND_C360_RECOVERY_PLAN: check_recovery_plan,
     R.KIND_C360_SECURITY_REVIEWED: check_security_reviewed,
+    R.KIND_C360_SUPPORT_POLICY: check_support_policy,
 }

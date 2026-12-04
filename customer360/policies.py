@@ -337,6 +337,15 @@ def section_visible(request, org):
     return SupportPolicy.objects.filter(organization=org).exists()
 
 
+def _sla_edit_url(request, org):
+    """Link to the customer's SLA override form (accounts), for users with the
+    same right as the customer edit form (org_manage_settings)."""
+    from accounts.permission_utils import user_has_org_perm
+    if not access.is_staff(request.user) or not user_has_org_perm(request.user, org, 'org_manage_settings'):
+        return ''
+    return reverse('accounts:organization_sla_overrides', args=[org.pk])
+
+
 def section_context(request, org):
     from .models import PolicyChecklistRule
     from .overview import business_hours
@@ -353,6 +362,7 @@ def section_context(request, org):
         'can_edit': can_edit,
         'detail_url': reverse('customer360:policy_detail', args=[org.pk]),
         'edit_url': reverse('customer360:policy_edit', args=[org.pk]) if can_edit else '',
+        'sla_edit_url': _sla_edit_url(request, org),
         'return_to': reverse('accounts:organization_detail', args=[org.pk]) + '?tab=policy',
     }
 

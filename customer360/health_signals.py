@@ -9,6 +9,8 @@ technical
   * domain_expiry       — documented / linked / discovered domain registration expiry
   * certificate_expiry  — TLS certificates of the client's domains and website monitors
   * unsupported_hardware — assets past the vendor's end of support or end of life
+  * unsupported_os      — assets running an operating system release past its publisher's
+                          end of support (customer360.lifecycle.UNSUPPORTED_OS)
   * vendor_renewals     — vendor contracts and cloud platform renewals ending soon or lapsed
                           (technical, not commercial: dates, no money, so no billing permission)
 security
@@ -32,7 +34,7 @@ two per source, shared through `ctx.extra`), whatever the number of records.
 """
 from __future__ import annotations
 
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.urls import NoReverseMatch, reverse
 
 from health_score.registry import Context, ref, result, signal, unknown
@@ -266,6 +268,60 @@ def unsupported_hardware(ctx: Context):
             if flagged else f'All {len(assets)} asset(s) with lifecycle dates are supported.')
     if total > len(assets):
         text += f' {total - len(assets)} asset(s) have no lifecycle date and are not counted.'
+    return result(value, ctx.grade(value), ctx.now, src, refs, text)
+
+
+# ---------------------------------------------------------- operating systems
+
+OS_FIELDS = ('id', 'organization_id', 'name', 'os_name', 'os_version')
+
+
+@signal('technical', 'unsupported_os', 'Unsupported operating systems', weight=1,
+        description="Assets whose operating system (OS name and version) is a release past its publisher's "
+                    'end of support, from the release table of the lifecycle findings. Assets without OS text, '
+                    'or naming a release the table does not know, are listed or counted, not scored.')
+def unsupported_os(ctx: Context):
+    from assets.models import Asset
+    from customer360.lifecycle import os_release
+    src = 'Assets (operating system)'
+    base = Asset.objects.filter(organization=ctx.client, replaced_by__isnull=True)
+    has_os = ~Q(os_name='', os_version='')          # any OS text counts
+    rows = list(base.filter(has_os).only(*OS_FIELDS).order_by('name')[:ASSET_SCAN_LIMIT])
+    counts = base.aggregate(total=Count('id'), with_os=Count('id', filter=has_os))
+    total, no_text = counts['total'], counts['total'] - counts['with_os']
+    today = ctx.today
+    scores, flagged, unrecognised = [], [], []
+    for a in rows:
+        url = _url('assets:asset_detail', a.pk)
+        hit = os_release(a)
+        if hit is None:
+            os_text = f'{a.os_name} {a.os_version}'.strip()
+            unrecognised.append(ref(a, f'{a.name}: "{os_text}" has no known end-of-support date', url))
+            continue
+        label, end = hit
+        if end < today:
+            scores.append(0.0)
+            flagged.append((end, ref(a, f'{a.name}: {label}, publisher support ended {end}', url)))
+        else:
+            scores.append(100.0)
+    refs = ([r for _end, r in sorted(flagged, key=lambda x: x[0])] + unrecognised)[:MAX_LIST]
+    if not scores:
+        if not total:
+            return unknown('No assets are recorded for this client.', src)
+        if not rows:
+            return unknown(f'None of {total} asset(s) records an operating system, so OS support is not '
+                           'measured.', src)
+        return unknown(f'None of {counts["with_os"]} asset(s) with an operating system names a release with a known '
+                       'end-of-support date, so OS support is not measured.', src, refs=refs)
+    value = sum(scores) / len(scores)
+    text = (f'{len(flagged)} of {len(scores)} asset(s) with a known OS release run one past its end of support.'
+            if flagged else f'All {len(scores)} asset(s) with a known OS release are supported.')
+    if unrecognised:
+        text += f' {len(unrecognised)} asset(s) run a release with no known end-of-support date and are not counted.'
+    if no_text:
+        text += f' {no_text} asset(s) have no operating system recorded and are not counted.'
+    if counts['with_os'] > len(rows):
+        text += f' Only the first {ASSET_SCAN_LIMIT} assets with an operating system are checked.'
     return result(value, ctx.grade(value), ctx.now, src, refs, text)
 
 

@@ -24,7 +24,7 @@ customer360.policies.section_context (read live, never copied into the policy).
                 <td>{% if r.contract %}{{ r.contract.0|default:"—" }} / {{ r.contract.1|default:"—" }}{% else %}—{% endif %}</td>
                 <td>{% if r.override %}{{ r.override.0|default:"—" }} / {{ r.override.1|default:"—" }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
         </table></div>
-        <div class="small text-body-secondary">Minutes: response / resolution.</div>
+        <div class="small text-body-secondary">Minutes: response / resolution.{% if sla_edit_url %} <a href="{{ sla_edit_url }}">Edit SLA overrides</a>{% endif %}</div>
         {% endif %}
         {% if p.sla_notes %}<div class="c360-pre">{{ p.sla_notes|linebreaksbr }}</div>{% endif %}
     </dd>

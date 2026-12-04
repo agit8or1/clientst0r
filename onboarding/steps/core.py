@@ -290,17 +290,27 @@ class ContractTemplateStep(Step):
 # --- 8. SLA -----------------------------------------------------------------------------------
 
 class SLAForm(StepForm):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, client=None, **kwargs):
         super().__init__(*args, **kwargs)
         from psa.models import TicketPriority
         self.priorities = list(TicketPriority.objects.all().order_by('sort_order'))
+        # Placeholders show what a blank field gives: the parent customer's
+        # override, else the active contract, else the priority default
+        # (psa.sla.inherited_targets — the precedence compute_due_dates uses).
+        inherited = {}
+        if client is not None:
+            from psa.sla import inherited_targets
+            inherited = inherited_targets(client, self.priorities)
         for p in self.priorities:
+            hint = inherited.get(p.code, {})
+            rt = hint.get('response', (p.response_target_minutes, ''))[0]
+            res = hint.get('resolution', (p.resolution_target_minutes, ''))[0]
             self.fields[f'response_{p.code}'] = forms.IntegerField(
                 min_value=1, required=False, label=f'{p.code} {p.name}: first response (minutes)',
-                widget=forms.NumberInput(attrs={'placeholder': str(p.response_target_minutes)}))
+                widget=forms.NumberInput(attrs={'placeholder': '' if rt is None else str(rt)}))
             self.fields[f'resolution_{p.code}'] = forms.IntegerField(
                 min_value=1, required=False, label=f'{p.code} {p.name}: resolution (minutes)',
-                widget=forms.NumberInput(attrs={'placeholder': str(p.resolution_target_minutes)}))
+                widget=forms.NumberInput(attrs={'placeholder': '' if res is None else str(res)}))
         for f in self.fields.values():
             f.widget.attrs.setdefault('class', 'form-control')
 
@@ -308,8 +318,13 @@ class SLAForm(StepForm):
 class SLAStep(Step):
     key = 'sla'
     title = 'SLA'
-    summary = 'Per-priority response and resolution targets for this customer. Blank keeps the default for that priority.'
+    summary = ('Per-priority response and resolution targets for this customer. Blank keeps the inherited target '
+               'shown in the field (parent customer, contract or priority default). Existing tickets keep their due '
+               'dates.')
     form_class = SLAForm
+
+    def form_kwargs(self, session, user):
+        return {'client': session.client}
 
     def initial(self, session):
         out = {}

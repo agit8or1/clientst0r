@@ -127,9 +127,10 @@ software install and purchasing approval, escalation, notification requirements 
 - **Versions.** Saving adds a new version with who saved it, when and a "what changed" note; the previous version
   stays readable under *History*. Saving with no change adds nothing.
 - **SLA.** The table shows, per priority, the priority default, the active contract's SLA matrix and the customer's
-  SLA override (inherited from a parent customer), read where they live. A customer's override is set in the SLA
-  step of the onboarding wizard (**Customers → Onboard Customer**, which can start from an existing customer); the
-  customer's own edit form has no field for it. When a ticket is created, or its priority changes, its due dates come from
+  SLA override (inherited from a parent customer), read where they live. A customer's override is set on the
+  customer's **SLA overrides** page (linked from the customer edit form and from this section, for owners with the
+  customer-settings permission) or in the SLA step of the onboarding wizard. A blank field there shows the value it
+  inherits and where from (parent customer, contract or priority default); every change is audited. When a ticket is created, or its priority changes, its due dates come from
   the customer override first, then the contract, then the priority default, for response and resolution separately.
   Every new ticket with a priority gets due dates, whatever created it (staff form, portal, e-mail, recurring
   schedules, the mobile app, alerts and the other creators). Due dates already stored are not recalculated.
@@ -395,7 +396,7 @@ duration and evidence.
 
 | Dimension | Signal | Weight |
 |---|---|---|
-| Technical | Domain registrations, TLS certificates, Unsupported hardware, Vendor and cloud renewals | 1 each |
+| Technical | Domain registrations, TLS certificates, Unsupported hardware, Unsupported operating systems, Vendor and cloud renewals | 1 each |
 | Security | DNS and e-mail findings | 1 |
 | Security | Required security controls (required controls not verified compliant) | 2 |
 | Backup | Backup coverage | 2 |
@@ -404,13 +405,17 @@ duration and evidence.
 | Documentation | Verified records, Verification freshness | 1 each |
 
 Every signal lists the records behind it. Nothing to score is Unknown, never healthy; a signal whose data comes
-from a module that is switched off is skipped. Unsupported operating systems are not scored yet (planned).
+from a module that is switched off is skipped. *Unsupported operating systems* scores the assets whose OS name and
+version name a release in the lifecycle release table (Lifecycle & Roadmap): a release past its publisher's end of
+support scores 0, one still supported 100. Assets without OS text, or naming a release the table does not know
+(for example a current Windows 11 build), are not scored: they are listed or counted in the explanation.
 
-**Documentation readiness** ([Documenting customers](msp-documentation.md)) gains five requirement kinds for
+**Documentation readiness** ([Documenting customers](msp-documentation.md)) gains six requirement kinds for
 standards: *domains documented* (with chosen fields), *ISP account for every WAN circuit*, *records verified and
-current*, *recovery plan for critical systems* and *security profile reviewed*. Gaps show their verification state
-(verified, stale, pending, unknown, missing or not applicable); existing exceptions apply. Planned: a support-policy
-requirement, scope by industry or agreement, and tickets or notifications when critical documentation is missing.
+current*, *recovery plan for critical systems*, *security profile reviewed* and *support policy present* (a current
+support policy version; optionally verified and not overdue, and with chosen policy fields filled in). Gaps show their verification state
+(verified, stale, pending, unknown, missing or not applicable); existing exceptions apply. Planned: scope by industry
+or agreement, and tickets or notifications when critical documentation is missing.
 
 ## Who can do what
 

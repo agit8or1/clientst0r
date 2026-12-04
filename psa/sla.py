@@ -124,6 +124,63 @@ def compute_due_dates(ticket):
     )
 
 
+def _active_contract_for_org(org):
+    from django.db.models import Q
+    from .models import Contract
+    today = timezone.localdate()
+    return (Contract.objects.filter(client_org=org, status='active', start_date__lte=today)
+            .filter(Q(end_date__isnull=True) | Q(end_date__gte=today)).first())
+
+
+def inherited_targets(org, priorities=None):
+    """What a new ticket for `org` would get per priority if `org` had no SLA
+    override of its own: a parent customer's override, else the active
+    contract's matrix, else the priority default — the same precedence as
+    `compute_due_dates`, response and resolution independently.
+
+    Returns ``{code: {'response': (minutes, source), 'resolution': (...)}}``
+    where `source` is a short label ('parent customer X', 'contract Y',
+    'priority default'). Used as the hint next to the override fields.
+    """
+    from .models import TicketPriority
+    if priorities is None:
+        priorities = list(TicketPriority.objects.order_by('sort_order', 'code'))
+    contract = _active_contract_for_org(org) if getattr(org, 'pk', None) else None
+    matrix = contract.sla_matrix if contract is not None and isinstance(contract.sla_matrix, dict) else {}
+    ancestors = org.ancestors if getattr(org, 'pk', None) else []
+    out = {}
+    for p in priorities:
+        code = p.code or ''
+        targets = {
+            'response': (int(p.response_target_minutes or 0) or None, 'priority default'),
+            'resolution': (int(p.resolution_target_minutes or 0) or None, 'priority default'),
+        }
+        entry = matrix.get(code) or matrix.get(code.lower())
+        if isinstance(entry, dict):
+            for key in ('response', 'resolution'):
+                value = _minutes(entry, f'{key}_minutes')
+                if value:
+                    targets[key] = (value, f'contract {contract.name}')
+        # Same lookup as Organization.sla_override_for, started at the parent
+        # (the exact code first, then the lower-case code, like _customer_override).
+        found = None
+        for key_code in (code, code.lower()):
+            for anc in ancestors:
+                data = anc.sla_overrides if isinstance(anc.sla_overrides, dict) else {}
+                if data.get(key_code):
+                    found = (anc, data[key_code])
+                    break
+            if found:
+                break
+        if found and isinstance(found[1], dict):
+            for key in ('response', 'resolution'):
+                value = _minutes(found[1], f'{key}_minutes')
+                if value:
+                    targets[key] = (value, f'parent customer {found[0].name}')
+        out[code] = targets
+    return out
+
+
 DUE_DATE_FIELDS = ('first_response_due_at', 'resolution_due_at')
 
 

@@ -8,7 +8,7 @@ from core.models import Organization
 from .models import DocumentationStandard, StandardException, StandardRequirement as R
 from .params import (C360_DOMAIN_DEFAULT_FIELDS, C360_DOMAIN_FIELDS, contact_role_choices, FRESH_BASES,
                      RELATIONSHIP_TARGET_KINDS, asset_field_choices, custom_field_choices, record_type_choices,
-                     validate_params)
+                     support_policy_field_choices, validate_params)
 
 
 class StandardForm(forms.ModelForm):
@@ -66,7 +66,8 @@ PARAM_FIELDS = {
     'p_target_kinds': (R.KIND_RELATIONSHIP_PRESENT, 'target_kinds'),
     'p_domain_fields': (R.KIND_C360_DOMAINS, 'domain_fields'),
     'p_record_types': (R.KIND_C360_RECORDS_VERIFIED, 'record_types'),
-    'p_require_verified': (R.KIND_C360_RECOVERY_PLAN, 'require_verified'),
+    'p_require_verified': (f'{R.KIND_C360_RECOVERY_PLAN} {R.KIND_C360_SUPPORT_POLICY}', 'require_verified'),
+    'p_policy_fields': (R.KIND_C360_SUPPORT_POLICY, 'required_fields'),
 }
 
 
@@ -107,7 +108,13 @@ class RequirementForm(forms.ModelForm):
         help_text='Leave empty to check every verifiable Customer 360 record.',
         widget=forms.SelectMultiple(attrs={'size': 6}))
     p_require_verified = forms.BooleanField(
-        label='The DR plan must be verified and current', required=False)
+        label='Must be verified and current', required=False,
+        help_text='Recovery plan: the DR plans covering the critical services. Support policy: its current '
+                  'version (verified and re-verification not overdue).')
+    p_policy_fields = forms.MultipleChoiceField(
+        label='Policy details that must be filled in', required=False,
+        help_text='Checked on the current version. Leave empty to require only that a policy exists.',
+        widget=forms.SelectMultiple(attrs={'size': 6}))
 
     class Meta:
         model = R
@@ -119,6 +126,7 @@ class RequirementForm(forms.ModelForm):
         self.fields['p_fields'].choices = asset_field_choices()
         self.fields['p_role'].choices = [('', 'Any (title only)')] + contact_role_choices()
         self.fields['p_record_types'].choices = record_type_choices()
+        self.fields['p_policy_fields'].choices = support_policy_field_choices()
         self.fields['p_custom_fields'].choices = custom_field_choices(
             include=(self.instance.params or {}).get('custom_fields') or ())
         for name, (kinds, _) in PARAM_FIELDS.items():
