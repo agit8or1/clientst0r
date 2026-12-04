@@ -200,15 +200,21 @@ class DigestAllClearTests(TestCase):
         self._enable()
         # "All clear" needs verified monitoring (82.9; events.tests_source_health
         # covers the unverified wording).
-        with mock.patch('security_alerts.digest._monitoring_verified', return_value=True):
+        # The unsubscribe link is signed with a timestamp: freeze the signing clock so the link
+        # built here matches the one in the e-mail even across a second boundary.
+        import time as _time
+        frozen = _time.time()
+        with mock.patch('security_alerts.digest._monitoring_verified', return_value=True), \
+                mock.patch('django.core.signing.time.time', return_value=frozen):
             out = self._send()
+            expected_link = digest.unsubscribe_url(self.sub, 'https://msp.example.com')
         self.assertEqual((out['sent'], out['all_clear']), (1, 1))
         self.assertEqual(len(mail.outbox), 1)
         msg = mail.outbox[0]
         self.assertEqual(msg.to, ['office@quiet.example'])
         self.assertIn('all clear', msg.subject)
         self.assertIn('no unresolved security alerts for Quiet Dental', msg.body)
-        self.assertIn(digest.unsubscribe_url(self.sub, 'https://msp.example.com'), msg.body)
+        self.assertIn(expected_link, msg.body)
         self.assertIn('List-Unsubscribe', msg.extra_headers)
 
     def test_all_clear_respects_the_weekly_guard(self):

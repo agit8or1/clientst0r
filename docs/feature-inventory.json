@@ -17874,19 +17874,22 @@
    "title": "SLA due dates on every ticket creation path"
   },
   "93.4": {
-   "implementation": "not_started",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/sla.py",
-    "psa/workflow_engine.py"
+    "psa/workflow_engine.py",
+    "psa_ai/services/action_applier.py"
    ],
-   "implementation_note": "apply_due_dates re-anchors at created_at without adding sla_paused_minutes; workflow set_priority (psa/workflow_engine.py) does not recompute due dates.",
+   "implementation_note": "shipped v3.17.854 — recompute_for_priority_change measures from created_at + sla_paused_minutes (open pause added at resume), keeps settled deadlines, single save; used by staff quick action, mobile PATCH, alert escalation, workflow set_priority and the AI priority action; dry run untouched.",
    "phase": "93",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-04 v3.17.853",
+   "readiness_gap": "Pause minutes are whole minutes, so a recompute can be up to 59 seconds earlier per pause; due dates are wall-clock until the Phase 93 calendars exist.",
+   "reviewed": "2026-12-04 v3.17.854",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_sla_priority_change.py::PriorityChangeSlaTests"
+   ],
+   "testing": "automated",
    "title": "Priority changes keep SLA pause credit and apply everywhere"
   },
   "94.1": {

@@ -114,10 +114,16 @@ def _set_priority(suggestion, actor):
     target = TicketPriority.objects.filter(code=target_code).first()
     if target is None:
         raise InvalidPayload(f'Unknown priority code: {target_code!r}')
+    from psa.sla import DUE_DATE_FIELDS, recompute_for_priority_change
     prev = ticket.priority.code if ticket.priority_id else '—'
+    prior_priority_id = ticket.priority_id
     ticket.priority = target
     ticket.updated_by = actor
-    ticket.save(update_fields=['priority', 'updated_by', 'updated_at'])
+    # 93.4: the SLA deadlines follow the new priority (pause credit kept).
+    fields = ['priority', 'updated_by', 'updated_at']
+    if recompute_for_priority_change(ticket, prior_priority_id, save=False):
+        fields[1:1] = DUE_DATE_FIELDS
+    ticket.save(update_fields=fields)
     TicketComment.objects.create(
         ticket=ticket, author=actor,
         body=f'[AI-suggested, applied by {actor.username}] Priority: {prev} → {target.code}',

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.854] - 2026-12-04
+
+### Fixed
+
+- **Priority changes keep SLA pause time (93.4).** Changing a ticket's priority recalculated its due dates from the
+  creation time and dropped the time the SLA clock had been paused, so a ticket that had been on hold could jump into
+  breach. The recalculation now adds the paused time back. A response or resolution deadline that was already met or
+  missed stays as it was. On a ticket that is paused right now, the paused time so far is added when it resumes, as
+  before.
+- The workflow "set priority" action and an accepted OPTIONAL AI priority suggestion changed the priority without
+  recalculating due dates; both now recalculate them like the ticket page, the mobile app and alert escalation do.
+- The ticket page's quick priority change saves the priority and the new due dates in one write instead of two.
+- A security digest test could fail when the e-mail and the expected unsubscribe link were signed in different seconds;
+  the test now freezes the signing clock.
+
 ## [3.17.853] - 2026-12-04
 
 ### Fixed

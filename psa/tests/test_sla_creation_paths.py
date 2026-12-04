@@ -225,7 +225,7 @@ class SlaCreationPathTests(TestCase):
         _login(c, admin)
         from psa import sla
         with mock.patch('psa.sla.apply_due_dates', wraps=sla.apply_due_dates) as hook, \
-                mock.patch('psa.views.apply_due_dates') as view_call:
+                mock.patch('psa.views.recompute_for_priority_change') as view_call:
             c.post(reverse('psa:ticket_create'), {
                 'client': self.org.pk, 'subject': 'Staff made', 'description': 'd',
                 'queue': Queue.objects.first().pk, 'status': TicketStatus.objects.get(slug='new').pk,

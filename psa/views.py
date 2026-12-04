@@ -58,7 +58,7 @@ from .models import (
     TicketType,
     TicketWatcher,
 )
-from .sla import apply_due_dates, hygiene_flags, status_chip
+from .sla import DUE_DATE_FIELDS, hygiene_flags, recompute_for_priority_change, status_chip
 
 logger = logging.getLogger('psa.views')
 
@@ -2558,8 +2558,9 @@ def _ticket_quick_action(request, ticket_number):
 
     elif action == 'set_priority':
         # Phase 114.6: from the dispatch board's quick view. The SLA deadlines
-        # follow the new priority (psa.sla.apply_due_dates, from the ticket's
-        # creation and the customer's contract SLA matrix, as on create).
+        # follow the new priority (psa.sla.recompute_for_priority_change: the
+        # contract SLA matrix and customer overrides as on create, pause
+        # credit kept — 93.4), written in the same save as the priority.
         target = TicketPriority.objects.filter(
             pk=request.POST.get('priority') if str(request.POST.get('priority') or '').isdigit() else 0).first()
         if target is None:
@@ -2571,8 +2572,8 @@ def _ticket_quick_action(request, ticket_number):
             return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
         ticket.priority = target
         ticket.updated_by = request.user
-        ticket.save(update_fields=['priority', 'updated_by', 'updated_at'])
-        apply_due_dates(ticket)
+        recompute_for_priority_change(ticket, prev.pk if prev else None, save=False)
+        ticket.save(update_fields=['priority', *DUE_DATE_FIELDS, 'updated_by', 'updated_at'])
         due = ticket.resolution_due_at or ticket.first_response_due_at
         TicketComment.objects.create(
             ticket=ticket, author=request.user,

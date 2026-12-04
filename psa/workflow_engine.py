@@ -332,8 +332,15 @@ def _run_action(ticket, action: Dict[str, Any]) -> None:
         code = action.get('code')
         p = TicketPriority.objects.filter(code=code).first()
         if p:
+            from .sla import DUE_DATE_FIELDS, recompute_for_priority_change
+            prior_priority_id = ticket.priority_id
             ticket.priority = p
-            ticket.save(update_fields=['priority', 'updated_at'])
+            # 93.4: the SLA deadlines follow the new priority (pause credit
+            # kept), in the same save; unchanged priority leaves them alone.
+            fields = ['priority', 'updated_at']
+            if recompute_for_priority_change(ticket, prior_priority_id, save=False):
+                fields[1:1] = DUE_DATE_FIELDS
+            ticket.save(update_fields=fields)
 
     elif atype == 'set_queue':
         name = action.get('name')

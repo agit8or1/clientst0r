@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.2%** | 810 complete, 35 substantial, 18 partial, 23 early, 27 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.3%** | 861 of 913 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **93.3%** | 811 complete, 35 substantial, 18 partial, 23 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.4%** | 862 of 913 features with test evidence; 4 implemented features awaiting tests |
 | **Production readiness** | **79.3%** | 724 of 913 features implemented, tested and without a known gap |
 
 913 current features counted; 138 future and 3 withdrawn features are excluded (1054 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -29,7 +29,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
-| Ticketing | 105 | 94.0% | 94.3% | 81.0% |
+| Ticketing | 105 | 95.0% | 95.2% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 170 | 93.4% | 92.9% | 67.6% |
@@ -3307,9 +3307,10 @@ Per-device and per-user billing that never bills an unverified count. Extends co
   ticket with a priority gets its due dates when it is created (customer portal, e-mail, recurring tickets, mobile API,
   service requests, alert and backup integrations as well as the staff form); before, tickets from several of those
   paths showed "No SLA". Found 2026-12-04 while building 116.34.
-- **93.4 Priority changes keep SLA pause credit and apply everywhere** *(planned)* — recomputing due dates after a priority
-  change re-anchors at creation and drops minutes the SLA clock was paused; the workflow "set priority" action changes
-  the priority without recomputing due dates at all. Found 2026-12-04 while building 93.3.
+- **93.4 Priority changes keep SLA pause credit and apply everywhere** *(shipped v3.17.854)* — a priority change
+  recalculates due dates with the time the SLA clock was paused, keeps a deadline already met or missed, and applies on
+  every path that changes priority (staff quick action, mobile API, alert escalation, workflow "set priority", OPTIONAL AI
+  priority suggestion). Found 2026-12-04 while building 93.3.
 
 **Added 2026-11-20 (planned):** several coverage schedules per contract (for example 8×5 for normal work and
 24×7 for priority 1), and an at-risk forecast from queue load and remaining working time.

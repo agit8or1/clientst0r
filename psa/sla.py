@@ -82,10 +82,20 @@ def compute_due_dates(ticket):
     the contract or the priority default. Only new computations (ticket
     create, priority change) use this; stored due dates are not
     recalculated.
+
+    Pause credit (93.4): the window is anchored at `created_at` plus every
+    completed pause (`sla_paused_minutes`), the same amount `resume_sla` has
+    already pushed the stored deadlines out by. A pause still open
+    (`sla_paused_at`) is not counted here: `resume_sla` adds it when the
+    ticket leaves the paused status, so counting it now would charge it
+    twice. A new ticket has no pause time, so create is unchanged.
     """
     if ticket.priority_id is None:
         return None, None
     base = ticket.created_at or timezone.now()
+    paused = int(getattr(ticket, 'sla_paused_minutes', 0) or 0)
+    if paused > 0:
+        base += timedelta(minutes=paused)
     rt = int(getattr(ticket.priority, 'response_target_minutes', 0) or 0)
     res = int(getattr(ticket.priority, 'resolution_target_minutes', 0) or 0)
     prio_key = _priority_key(ticket)
@@ -114,14 +124,49 @@ def compute_due_dates(ticket):
     )
 
 
-def apply_due_dates(ticket, *, save=True):
-    """Set the due-date columns from the priority. Used on create + when
-    priority changes."""
+DUE_DATE_FIELDS = ('first_response_due_at', 'resolution_due_at')
+
+
+def apply_due_dates(ticket, *, save=True, keep_settled=False):
+    """Set the due-date columns from the priority. Used on create, and on a
+    priority change through `recompute_for_priority_change`.
+
+    `keep_settled` (priority changes): a target already met or missed keeps
+    its deadline. Once the first response (`first_response_at`) or the
+    resolution (`resolved_at`) is recorded, that SLA was judged against the
+    deadline in force at the time and `resume_sla` stops moving it, so a
+    recompute — whose pause credit may include pauses after that point — must
+    not move it either.
+    """
     fr, res = compute_due_dates(ticket)
-    ticket.first_response_due_at = fr
-    ticket.resolution_due_at = res
+    if not (keep_settled and ticket.first_response_at):
+        ticket.first_response_due_at = fr
+    if not (keep_settled and ticket.resolved_at):
+        ticket.resolution_due_at = res
     if save:
-        ticket.save(update_fields=['first_response_due_at', 'resolution_due_at', 'updated_at'])
+        ticket.save(update_fields=[*DUE_DATE_FIELDS, 'updated_at'])
+
+
+def recompute_for_priority_change(ticket, prior_priority_id, *, save=True):
+    """Roadmap 93.4: the one place a priority change on an existing ticket
+    moves its SLA deadlines — staff quick action, mobile PATCH, alert
+    escalation, workflow `set_priority`, AI-suggested priority.
+
+    No-op (returns False) when the priority did not change, so a deadline
+    edited by hand survives a save that re-sends the same priority. Otherwise
+    the deadlines are recomputed from the new priority (contract matrix and
+    customer overrides as on create) with the pause credit kept (see
+    `compute_due_dates`) and settled targets left alone. `save=True` writes
+    the priority with the deadlines; with `save=False` the caller writes
+    `DUE_DATE_FIELDS` in its own save — one write, and a due date sent in the
+    same request can still be applied after this and win.
+    """
+    if ticket.priority_id == prior_priority_id:
+        return False
+    apply_due_dates(ticket, save=False, keep_settled=True)
+    if save:
+        ticket.save(update_fields=['priority', *DUE_DATE_FIELDS, 'updated_at'])
+    return True
 
 
 def pause_sla(ticket, *, now=None, save=True):

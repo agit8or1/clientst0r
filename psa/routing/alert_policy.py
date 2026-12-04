@@ -863,7 +863,7 @@ def _release(link_id, now, s):
 
 def _escalate(link_id, now):
     from psa.models import TicketPriority, Queue
-    from psa.sla import apply_due_dates
+    from psa.sla import DUE_DATE_FIELDS, recompute_for_priority_change
     from .service import _Applying
     with transaction.atomic():
         link = AlertTicketLink.objects.select_for_update().select_related('ticket', 'ticket__status').get(pk=link_id)
@@ -882,8 +882,12 @@ def _escalate(link_id, now):
         t.escalation_reason = f'Alert still open after {minutes} minutes with no response.'[:500]
         prio = TicketPriority.objects.filter(pk=snap.get('escalation_priority_id') or 0).first()
         if prio is not None and prio.pk != t.priority_id:
+            prior_priority_id = t.priority_id
             t.priority = prio
             fields.append('priority')
+            # 93.4: deadlines follow the new priority, pause credit kept; same save.
+            recompute_for_priority_change(t, prior_priority_id, save=False)
+            fields.extend(DUE_DATE_FIELDS)
         queue = Queue.objects.filter(pk=snap.get('escalation_queue_id') or 0, is_active=True).first()
         if queue is not None and queue.pk != t.queue_id:
             t.queue = queue
@@ -891,8 +895,6 @@ def _escalate(link_id, now):
         t.updated_by = None
         with _Applying():
             t.save(update_fields=fields)
-        if 'priority' in fields:
-            apply_due_dates(t)
         changes = ', '.join(x for x in (f'priority {prio.code}' if 'priority' in fields else '',
                                         f'queue {queue.name}' if 'queue' in fields else '') if x)
         note(t, f'Escalated by the alert policy: the alert is still open after {minutes} minutes and nobody '
