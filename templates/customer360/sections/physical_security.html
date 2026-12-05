@@ -1,0 +1,137 @@
+{% comment %}
+Customer 360 Physical security section (116.39). `ws` comes from customer360.physical_security.section_context.
+Door access control, video surveillance and intrusion alarms. Locations, assets, contacts and vendor accounts are
+links to their own records; logins, alarm codes and passcodes are vault references shown by title only.
+{% endcomment %}
+<div class="cw-kpis" id="c360-physsec-counts">
+    <div class="cw-kpi"><span class="cw-kpi__label">Access control systems</span><span class="cw-kpi__value" data-c360-count="access">{{ ws.counts.access }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">Doors / readers</span><span class="cw-kpi__value" data-c360-count="doors">{{ ws.counts.doors }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">Video systems</span><span class="cw-kpi__value" data-c360-count="video">{{ ws.counts.video }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">Cameras</span><span class="cw-kpi__value" data-c360-count="cameras">{{ ws.counts.cameras }}</span></div>
+    <div class="cw-kpi"><span class="cw-kpi__label">Alarm systems</span><span class="cw-kpi__value" data-c360-count="alarms">{{ ws.counts.alarms }}</span></div>
+</div>
+{% if ws.retention_missing %}
+<p class="small" data-retention-warning><span class="ui-badge ui-badge--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Retention not recorded</span> {{ ws.retention_missing }} video system{{ ws.retention_missing|pluralize }} without a recorded footage retention. Footage requests depend on it.</p>
+{% endif %}
+
+<section class="card cw-panel mb-3" id="c360-physsec-access" aria-labelledby="c360-physsec-access-h">
+    <div class="card-header cw-panel__head">
+        <h2 class="h6 mb-0" id="c360-physsec-access-h"><i class="fas fa-id-card" aria-hidden="true"></i> Door access control</h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:physsec_create' organization.pk 'access' %}">Add access control system</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if ws.access %}
+        <ul class="list-unstyled mb-0 c360-sheet__list">
+            {% for r in ws.access %}{% with s=r.obj %}
+            <li class="mb-3" data-record="access:{{ s.pk }}">
+                <strong>{{ s.name }}</strong> <span class="c360-sheet__meta">{% if s.platform %}{{ s.platform }} · {% endif %}{{ s.get_hosting_display }}</span>
+                {% if ws.can_edit %}<a class="small ms-1" href="{% url 'customer360:physsec_edit' organization.pk 'access' s.pk %}" aria-label="Edit {{ s.name }}">Edit</a>{% endif %}
+                <dl class="small mb-1 mt-1">
+                    {% if s.locations.all %}<dt>Locations</dt><dd>{% for l in s.locations.all %}<a href="{% url 'customer360:site_sheet' organization.pk l.pk %}">{{ l.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                    {% if s.provider_account %}<dt>Provider</dt><dd>{% include "customer360/_physsec_vendor.html" with a=s.provider_account %}</dd>{% endif %}
+                    {% if s.installer_account %}<dt>Installer</dt><dd>{% include "customer360/_physsec_vendor.html" with a=s.installer_account %}</dd>{% endif %}
+                    {% if s.monitoring_account %}<dt>Monitoring</dt><dd>{% include "customer360/_physsec_vendor.html" with a=s.monitoring_account %}</dd>{% endif %}
+                    {% if s.admin_portal_url or r.admin or r.admin_hidden %}<dt>Administration</dt><dd>{% if s.admin_portal_url %}<a href="{{ s.admin_portal_url }}" rel="noopener noreferrer" target="_blank">Admin portal</a> {% endif %}{% include "customer360/_physsec_vault.html" with refs=r.admin hidden=r.admin_hidden %}</dd>{% endif %}
+                    {% if s.controllers.all %}<dt>Controllers / panels</dt><dd>{% for a in s.controllers.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                    {% if s.credential_types %}<dt>Credential types</dt><dd>{{ s.credential_types|join:", " }}</dd>{% endif %}
+                    {% if s.authorized_contacts.all %}<dt>May request badge changes</dt><dd>{% include "customer360/_physsec_contacts.html" with contacts=s.authorized_contacts.all %}</dd>{% endif %}
+                    {% if s.provisioning_procedure %}<dt>Badge provisioning</dt><dd class="c360-pre">{{ s.provisioning_procedure }}</dd>{% endif %}
+                    {% if s.deprovisioning_procedure %}<dt>Badge deprovisioning</dt><dd class="c360-pre">{{ s.deprovisioning_procedure }}</dd>{% endif %}
+                    {% if s.integrations %}<dt>Integrations</dt><dd class="c360-pre">{{ s.integrations }}</dd>{% endif %}
+                    {% if s.notes %}<dt>Notes</dt><dd class="c360-pre">{{ s.notes }}</dd>{% endif %}
+                </dl>
+                <div class="small">
+                    <span class="fw-semibold">Doors and readers ({{ s.doors.all|length }})</span>
+                    {% if ws.can_edit %}<a class="ms-1" href="{% url 'customer360:physsec_create' organization.pk 'door' %}?system={{ s.pk }}" aria-label="Add a door to {{ s.name }}">Add door</a>{% endif %}
+                    {% if s.doors.all %}
+                    <ul class="mb-1">
+                        {% for d in s.doors.all %}
+                        <li data-record="door:{{ d.pk }}">{{ d.name }} <span class="c360-sheet__meta">{{ d.get_reader_type_display }}{% if d.location %} · {{ d.location.name }}{% endif %}{% if d.controller %} · controller <a href="{% url 'assets:asset_detail' d.controller.pk %}">{{ d.controller.name }}</a>{% endif %}{% if d.schedule %} · {{ d.schedule|truncatechars:80 }}{% endif %}</span>
+                            {% if ws.can_edit %}<a class="ms-1" href="{% url 'customer360:physsec_edit' organization.pk 'door' d.pk %}" aria-label="Edit door {{ d.name }}">Edit</a>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=ws.can_edit next=ws.return_to %}</div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-body-secondary mb-0">No door access control system recorded.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card cw-panel mb-3" id="c360-physsec-video" aria-labelledby="c360-physsec-video-h">
+    <div class="card-header cw-panel__head">
+        <h2 class="h6 mb-0" id="c360-physsec-video-h"><i class="fas fa-video" aria-hidden="true"></i> Video surveillance</h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:physsec_create' organization.pk 'video' %}">Add video system</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if ws.video %}
+        <ul class="list-unstyled mb-0 c360-sheet__list">
+            {% for r in ws.video %}{% with s=r.obj %}
+            <li class="mb-3" data-record="video:{{ s.pk }}">
+                <strong>{{ s.name }}</strong> <span class="c360-sheet__meta">{{ s.get_system_type_display }}{% if s.platform %} · {{ s.platform }}{% endif %}</span>
+                {% if s.retention_missing %}<span class="ui-badge ui-badge--warn" data-retention-missing>Retention not recorded</span>{% endif %}
+                {% if ws.can_edit %}<a class="small ms-1" href="{% url 'customer360:physsec_edit' organization.pk 'video' s.pk %}" aria-label="Edit {{ s.name }}">Edit</a>{% endif %}
+                <dl class="small mb-1 mt-1">
+                    {% if s.locations.all %}<dt>Locations</dt><dd>{% for l in s.locations.all %}<a href="{% url 'customer360:site_sheet' organization.pk l.pk %}">{{ l.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                    {% if s.retention_days is not None %}<dt>Retention</dt><dd>{{ s.retention_days }} day{{ s.retention_days|pluralize }}{% if s.storage %} · {{ s.storage }}{% endif %}</dd>{% elif s.storage %}<dt>Storage</dt><dd>{{ s.storage }}</dd>{% endif %}
+                    {% if s.recorders.all %}<dt>Recorders</dt><dd>{% for a in s.recorders.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+                    {% if s.provider_account %}<dt>Provider</dt><dd>{% include "customer360/_physsec_vendor.html" with a=s.provider_account %}</dd>{% endif %}
+                    {% if s.installer_account %}<dt>Installer</dt><dd>{% include "customer360/_physsec_vendor.html" with a=s.installer_account %}</dd>{% endif %}
+                    {% if s.admin_portal_url or r.admin or r.admin_hidden %}<dt>Administration</dt><dd>{% if s.admin_portal_url %}<a href="{{ s.admin_portal_url }}" rel="noopener noreferrer" target="_blank">Admin portal</a> {% endif %}{% include "customer360/_physsec_vault.html" with refs=r.admin hidden=r.admin_hidden %}</dd>{% endif %}
+                    {% if s.remote_viewing %}<dt>Remote viewing</dt><dd class="c360-pre">{{ s.remote_viewing }}</dd>{% endif %}
+                    {% if s.viewers.all %}<dt>May view footage</dt><dd>{% include "customer360/_physsec_contacts.html" with contacts=s.viewers.all %}</dd>{% endif %}
+                    {% if s.exporters.all %}<dt>May request / export footage</dt><dd>{% include "customer360/_physsec_contacts.html" with contacts=s.exporters.all %}</dd>{% endif %}
+                    {% if s.export_procedure %}<dt>Footage request procedure</dt><dd class="c360-pre">{{ s.export_procedure }}</dd>{% endif %}
+                    {% if s.notes %}<dt>Notes</dt><dd class="c360-pre">{{ s.notes }}</dd>{% endif %}
+                </dl>
+                <div class="small">
+                    <span class="fw-semibold">Cameras ({{ s.cameras.all|length }})</span>
+                    {% if ws.can_edit %}<a class="ms-1" href="{% url 'customer360:physsec_create' organization.pk 'camera' %}?system={{ s.pk }}" aria-label="Add a camera to {{ s.name }}">Add camera</a>{% endif %}
+                    {% if s.cameras.all %}
+                    <ul class="mb-1">
+                        {% for c in s.cameras.all %}
+                        <li data-record="camera:{{ c.pk }}">{{ c.name }} <span class="c360-sheet__meta">{{ c.get_camera_type_display }}{% if c.location %} · {{ c.location.name }}{% endif %}{% if c.placement %} · {{ c.placement }}{% endif %}{% if c.asset %} · <a href="{% url 'assets:asset_detail' c.asset.pk %}">{{ c.asset.name }}</a>{% endif %}{% if c.coverage_notes %} · {{ c.coverage_notes|truncatechars:80 }}{% endif %}</span>
+                            {% if ws.can_edit %}<a class="ms-1" href="{% url 'customer360:physsec_edit' organization.pk 'camera' c.pk %}" aria-label="Edit camera {{ c.name }}">Edit</a>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=ws.can_edit next=ws.return_to %}</div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-body-secondary mb-0">No video surveillance system recorded.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card cw-panel mb-3" id="c360-physsec-alarm" aria-labelledby="c360-physsec-alarm-h">
+    <div class="card-header cw-panel__head">
+        <h2 class="h6 mb-0" id="c360-physsec-alarm-h"><i class="fas fa-bell" aria-hidden="true"></i> Intrusion alarm</h2>
+        {% if ws.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:physsec_create' organization.pk 'alarm' %}">Add alarm system</a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% if ws.alarms %}
+        <ul class="list-unstyled mb-0 c360-sheet__list">
+            {% for r in ws.alarms %}{% with s=r.obj %}
+            <li class="mb-3" data-record="alarm:{{ s.pk }}">
+                <strong>{{ s.name }}</strong>{% if s.panel %} <span class="c360-sheet__meta">{{ s.panel }}</span>{% endif %}
+                {% if ws.can_edit %}<a class="small ms-1" href="{% url 'customer360:physsec_edit' organization.pk 'alarm' s.pk %}" aria-label="Edit {{ s.name }}">Edit</a>{% endif %}
+                {% include "customer360/_physsec_alarm_facts.html" with r=r %}
+                {% if s.zones %}<dl class="small mb-1"><dt>Zones</dt><dd class="c360-pre">{{ s.zones }}</dd></dl>{% endif %}
+                {% if s.installer_account %}<dl class="small mb-1"><dt>Installer / service</dt><dd>{% include "customer360/_physsec_vendor.html" with a=s.installer_account %}</dd></dl>{% endif %}
+                {% if s.notes %}<dl class="small mb-1"><dt>Notes</dt><dd class="c360-pre">{{ s.notes }}</dd></dl>{% endif %}
+                <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=ws.can_edit next=ws.return_to %}</div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-body-secondary mb-0">No intrusion alarm system recorded.</p>
+        {% endif %}
+    </div>
+</section>

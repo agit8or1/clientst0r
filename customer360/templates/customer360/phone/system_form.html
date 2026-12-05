@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} phone system - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=phone">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:phone_overview' organization.pk %}">Phone systems</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{% if system %}{{ system.name }}{% else %}Add{% endif %}</li>
+    </ol>
+</nav>
+<div class="row">
+<div class="col-lg-9 col-xl-8">
+    <h1 class="h3 mb-3">{{ action }} phone system</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">System</legend>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-7">{% with field=form.name %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-5">{% with field=form.platform %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-7">{% with field=form.product %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-5">{% with field=form.version %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+                {% with field=form.is_active %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.vendor_account %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                <p class="small text-muted">Support contacts, support phone, contract and renewal are kept on the vendor account.</p>
+                {% with field=form.admin_portal_url %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% if form.credential %}
+                {% with field=form.credential %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% elif form.hidden_vault_fields %}
+                <p class="small text-muted mb-3">A vault entry you are not allowed to see is linked as the admin credential; it is kept unchanged.</p>
+                {% endif %}
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Sites and equipment</legend>
+            <div class="card-body">
+                {% with field=form.locations %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.hardware_assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                <div class="row">
+                    <div class="col-md-8">{% with field=form.endpoint_assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                    <div class="col-md-4">{% with field=form.endpoint_count %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="card mb-3">
+            <legend class="card-header h6 mb-0">Call flow</legend>
+            <div class="card-body">
+                {% with field=form.business_hours_routing %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.after_hours_routing %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.holiday_routing %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.auto_attendant %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.ring_groups %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.voicemail %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.notes %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+            </div>
+        </fieldset>
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-secondary" href="{% if system %}{% url 'customer360:phone_system_detail' organization.pk system.pk %}{% else %}{% url 'customer360:phone_overview' organization.pk %}{% endif %}">Cancel</a>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}

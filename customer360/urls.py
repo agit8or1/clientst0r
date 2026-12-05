@@ -54,3 +54,9 @@ from customer360 import policy_urls  # noqa: E402
 urlpatterns += policy_urls.urlpatterns  # 116.10 – 116.12 support policies
 from customer360 import doc_proposal_urls  # noqa: E402
 urlpatterns += doc_proposal_urls.urlpatterns  # 116.24 documentation update proposals
+from customer360 import phone_urls  # noqa: E402
+urlpatterns += phone_urls.urlpatterns  # 116.38 phone systems
+from customer360 import physsec_urls  # noqa: E402
+urlpatterns += physsec_urls.urlpatterns  # 116.39 physical security systems
+from customer360 import hosting_urls  # noqa: E402
+urlpatterns += hosting_urls.urlpatterns  # 116.37 hostnames (FQDNs) and hosting services

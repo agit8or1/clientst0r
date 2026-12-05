@@ -14,3 +14,7 @@ from .backup_dr import (BackupPlan, DisasterRecoveryPlan, RecoveryObjective,  # 
 from .finance import TechnologyBudgetLine, TechnologyRoadmapItem  # noqa: F401  (116.19 / 116.20)
 from .policies import PolicyChecklistRule, PolicyInstructionAck, SupportPolicy  # noqa: F401  (116.10–116.12)
 from .doc_proposals import DocumentationProposal  # noqa: F401  (116.24)
+from .phone import PhoneNumber, PhoneSystem, PhoneTrunk  # noqa: F401  (116.38)
+from .physical_security import (AccessControlSystem, AccessDoor, Camera, IntrusionAlarmSystem,  # noqa: F401  (116.39)
+                                VideoSurveillanceSystem)
+from .hosting import CustomerHostname, HostingService, HostnameObservation  # noqa: F401  (116.37)

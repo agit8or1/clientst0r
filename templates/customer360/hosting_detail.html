@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }} – Hosting services – {{ org.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="fas fa-warehouse" aria-hidden="true"></i> {{ s.name }}
+            {% if s.is_archived %}<span class="badge bg-secondary">archived</span>{% endif %}</h1>
+        <p class="text-muted mb-0"><a href="{% url 'customer360:hosting_list' org.pk %}">Hosting services of {{ org.name }}</a> · {{ s.get_service_type_display }}</p>
+        <div class="mt-2">{% include "customer360/_verification_badge.html" with v=verification can_verify=can_edit next=next %}</div>
+    </div>
+    {% if can_edit %}
+    <div class="d-flex flex-wrap gap-2">
+        {% if not s.is_archived %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:hosting_edit' s.pk %}"><i class="fas fa-pen" aria-hidden="true"></i> Edit</a>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:hostname_create' org.pk %}?hosting={{ s.pk }}"><i class="fas fa-plus" aria-hidden="true"></i> Add host name</a>{% endif %}
+        <form method="post" action="{% url 'customer360:hosting_archive' s.pk %}">{% csrf_token %}
+            <input type="hidden" name="archive" value="{% if s.is_archived %}0{% else %}1{% endif %}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">{% if s.is_archived %}Restore{% else %}Archive{% endif %}</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% include "customer360/_domains_tabs.html" %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Renewal</h2>
+        <span class="badge {{ renewal_badge.css }}" data-expiry="{{ renewal_badge.state }}">{{ renewal_badge.label }}</span>
+        <p class="small text-muted mb-0 mt-1">Auto-renew: {% if s.auto_renew is None %}unknown{% elif s.auto_renew %}yes{% else %}no{% endif %}.</p>
+    </div></div></div>
+    <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Backups</h2>
+        <p class="small mb-1">{{ s.get_backup_responsibility_display }}{% if s.backup_details %} — {{ s.backup_details|linebreaksbr }}{% endif %}</p>
+        {% if backup_plans %}<ul class="list-unstyled small mb-0">{% for p in backup_plans %}<li>Backup plan: {{ p.name }}{% if not p.is_active %} (retired){% endif %}</li>{% endfor %}</ul>{% endif %}
+    </div></div></div>
+</div>
+
+<section class="mb-4" aria-labelledby="acct-h">
+    <h2 class="h5" id="acct-h">Account and server</h2>
+    <dl class="row small">
+        <dt class="col-sm-3">Provider</dt><dd class="col-sm-9">{% if vendor_account %}<a href="{% url 'customer360:vendor_account_detail' org.pk vendor_account.pk %}">{{ vendor_account }}</a>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-3">Plan / product</dt><dd class="col-sm-9">{{ s.plan|default:"—" }}</dd>
+        <dt class="col-sm-3">Account id</dt><dd class="col-sm-9">{{ s.account_id|default:"—" }}</dd>
+        <dt class="col-sm-3">Control panel</dt><dd class="col-sm-9">{% if s.control_panel_url %}<a href="{{ s.control_panel_url }}" target="_blank" rel="noopener noreferrer">{{ s.control_panel_url|truncatechars:60 }}</a>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-3">Admin credential</dt><dd class="col-sm-9">{% if not credential %}—{% elif credential.restricted %}<span class="text-muted">Linked vault entry (you do not have access to it)</span>{% else %}<a href="{% url 'vault:password_detail' credential.pk %}"><i class="fas fa-key" aria-hidden="true"></i> {{ credential.title }}</a>{% endif %}</dd>
+        <dt class="col-sm-3">Server / IP</dt><dd class="col-sm-9">{{ s.server|default:"—" }}</dd>
+        <dt class="col-sm-3">Data center / region</dt><dd class="col-sm-9">{{ s.region|default:"—" }}</dd>
+        <dt class="col-sm-3">Customer contacts</dt><dd class="col-sm-9">{% for c in contacts %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        <dt class="col-sm-3">Provider support</dt><dd class="col-sm-9">{{ s.provider_support|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ s.notes|default:"—"|linebreaksbr }}</dd>
+    </dl>
+</section>
+
+<section class="mb-4" aria-labelledby="linked-h">
+    <h2 class="h5" id="linked-h">Domains and host names</h2>
+    <p class="small mb-1"><strong>Domains:</strong> {% for d in domains %}<a href="{% url 'customer360:domain_detail' d.pk %}">{{ d.display_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">none linked</span>{% endfor %}</p>
+    <p class="small mb-0"><strong>Host names:</strong> {% for x in hostnames %}<a href="{% url 'customer360:hostname_detail' x.pk %}">{{ x.display_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">none — set "Hosting service" on a host name</span>{% endfor %}</p>
+</section>
+{% endblock %}

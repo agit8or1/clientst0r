@@ -60,6 +60,8 @@
         </div>
     </section>
 
+    {% include "customer360/_site_sheet_physical.html" %}
+
     <section class="card" aria-labelledby="sheet-contacts-h">
         <div class="card-header"><h2 class="h6 mb-0" id="sheet-contacts-h">Onsite contacts</h2></div>
         <div class="card-body">
@@ -124,6 +126,24 @@
             {% endif %}
         </div>
     </section>
+
+    {% if phone.systems or phone.main_numbers %}
+    <section class="card" aria-labelledby="sheet-phone-h" data-sheet-phone="1">
+        <div class="card-header"><h2 class="h6 mb-0" id="sheet-phone-h"><i class="fas fa-phone" aria-hidden="true"></i> Phones</h2></div>
+        <div class="card-body">
+            {% if phone.main_numbers %}
+            <ul class="c360-sheet__list">
+                {% for n in phone.main_numbers %}<li><a href="tel:{{ n.tel }}">{{ n.number }}</a>{% if n.assigned_to %} <span class="c360-sheet__meta">{{ n.assigned_to }}</span>{% endif %}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            {% for s in phone.systems %}
+            <div class="mt-2" data-phone-system="{{ s.pk }}"><a href="{% url 'customer360:phone_system_detail' organization.pk s.pk %}">{{ s.name }}</a> <span class="c360-sheet__meta">{{ s.get_platform_display }}</span>
+                {% if s.after_hours_routing %}<div class="c360-sheet__meta">After hours:</div><p class="mb-0 c360-pre">{{ s.after_hours_routing }}</p>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
     {% if perms.monitoring %}
     <section class="card" aria-labelledby="sheet-racks-h">

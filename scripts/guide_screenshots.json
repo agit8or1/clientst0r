@@ -7606,7 +7606,7 @@
         },
         {
           "selector": "section[aria-labelledby='c360-roadmap-heading'] ul",
-          "note": "Open roadmap items. Open one to turn it into a draft quote or a planned budget line."
+          "note": "Open roadmap items. Open one to turn it into a draft quote, a planned budget line, a ticket, a project, an opportunity, a requisition or a customer approval request."
         }
       ],
       "caption": "Customer page → Lifecycle & Roadmap."

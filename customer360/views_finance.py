@@ -21,14 +21,15 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import access, finance, lifecycle
+from . import access, finance, lifecycle, roadmap_conversions as conversions
 from .forms_finance import BudgetLineForm, RoadmapItemForm
 from .models import TechnologyBudgetLine, TechnologyRoadmapItem
 
 BUDGET_AUDITED = ('title', 'kind', 'category', 'amount', 'currency', 'fiscal_year', 'fiscal_quarter', 'status',
                   'quote_id', 'requisition_id', 'roadmap_item_id', 'notes')
 ROADMAP_AUDITED = ('title', 'description', 'category', 'priority', 'status', 'target_year', 'target_quarter',
-                   'target_date', 'estimated_cost', 'source_finding', 'source_asset_id', 'quote_id')
+                   'target_date', 'estimated_cost', 'source_finding', 'source_asset_id', 'quote_id', 'ticket_id',
+                   'project_id', 'opportunity_id', 'requisition_id', 'approval_id')
 
 
 def _snapshot(obj, fields, m2m=()):
@@ -175,8 +176,9 @@ def lifecycle_findings(request, org_id):
 # -- 116.20 roadmap items -------------------------------------------------------------------------
 
 def _item_or_404(org, pk):
-    return get_object_or_404(TechnologyRoadmapItem.objects.select_related('source_asset', 'quote'),
-                             pk=pk, organization=org)
+    return get_object_or_404(TechnologyRoadmapItem.objects.select_related(
+        'source_asset', 'quote', 'ticket__status', 'project', 'opportunity', 'requisition', 'approval'),
+        pk=pk, organization=org)
 
 
 @login_required
@@ -221,6 +223,9 @@ def roadmap_detail(request, org_id, pk):
         'show_budget': can_budget, 'budget_lines': budget_lines,
         'can_convert_quote': can_edit and not item.quote_id and not item.archived and finance.can_quote(request, org),
         'can_convert_budget': (not item.archived and not budget_lines and finance.can_edit_budget(request, org)),
+        'can_convert': {k: (can_edit and not item.archived and getattr(item, f'{k}_id') is None
+                            and conversions.can_convert(request, org, k)) for k in conversions.KINDS},
+        'conversion_links': conversions.links(request, item),
     })
 
 
@@ -398,4 +403,35 @@ def roadmap_to_budget(request, org_id, pk):
         finance.audit(request, 'update', org, 'roadmap_item', item, f'Roadmap item converted to budget line: {item}',
                       extra={'conversion': 'budget_line', 'budget_line_id': line.pk})
     messages.success(request, f'Budget line "{line}" added.')
+    return redirect(_detail_url(item))
+
+
+@login_required
+@require_POST
+def roadmap_convert(request, org_id, pk, kind):
+    """Create a ticket, project, opportunity, requisition or customer
+    approval from the roadmap item (customer360.roadmap_conversions). The
+    roadmap edit rule and the target's own rule (403 otherwise); a second
+    conversion leads to the existing target."""
+    if kind not in conversions.KINDS:
+        from django.http import Http404
+        raise Http404('No such conversion.')
+    org = access.get_org_or_404(request, org_id)
+    item = _item_or_404(org, pk)
+    access.require_edit(request, org)
+    if not conversions.can_convert(request, org, kind):
+        raise PermissionDenied(f'Your role may not create a {conversions.LABELS[kind]} for this customer.')
+    if item.archived:
+        messages.info(request, 'Restore the roadmap item first.')
+        return redirect(_detail_url(item))
+    label = conversions.LABELS[kind]
+    try:
+        obj, created = conversions.convert(request, org, item, kind)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect(_detail_url(item))
+    if created:
+        messages.success(request, f'{label[:1].upper()}{label[1:]} created from this roadmap item.')
+    else:
+        messages.info(request, f'This roadmap item already has a {label}.')
     return redirect(_detail_url(item))

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{% if record %}Edit{% else %}Add{% endif %} {{ label|lower }} - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=phone">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:phone_overview' organization.pk %}">Phone systems</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{% if record %}{{ record }}{% else %}Add {{ label|lower }}{% endif %}</li>
+    </ol>
+</nav>
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <h1 class="h4 mb-3">{% if record %}Edit{% else %}Add{% endif %} {{ label|lower }}</h1>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="return_system" value="{{ return_system }}">
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="card mb-3"><div class="card-body">
+                {% for field in form %}{% include "customer360/_vendor_field.html" %}{% endfor %}
+                {% if form.hidden_vault_fields %}<p class="small text-body-secondary mb-0">A vault entry you may not see is linked as the porting PIN; it is kept unchanged.</p>{% endif %}
+            </div></div>
+            <div class="d-flex gap-2 mb-3">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a class="btn btn-outline-secondary" href="{% url 'customer360:phone_overview' organization.pk %}">Cancel</a>
+            </div>
+        </form>
+        {% if record %}
+        <form method="post" action="{% url 'customer360:phone_record_archive' organization.pk kind record.pk %}" class="mb-4">
+            {% csrf_token %}
+            <input type="hidden" name="return_system" value="{{ return_system }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Archive this {{ label|lower }}? It can be restored later.">Archive {{ label|lower }}</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

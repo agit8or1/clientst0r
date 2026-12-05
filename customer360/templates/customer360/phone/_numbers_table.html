@@ -1,0 +1,22 @@
+{# rows: [{'obj': PhoneNumber, 'v': VerificationInfo, 'pin': vault reference}], can_edit, next, return_system #}
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">Phone numbers</caption>
+    <thead><tr><th scope="col">Number</th><th scope="col">Type</th><th scope="col">Rings</th><th scope="col">Carrier</th><th scope="col">E911 address</th><th scope="col">Porting</th><th scope="col">Verification</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for it in rows %}{% with n=it.obj %}
+    <tr data-number="{{ n.pk }}">
+        <td><a href="tel:{{ n.tel }}">{{ n.number }}</a>{% if n.phone_system and not hide_system %}<div class="small text-muted">{{ n.phone_system.name }}</div>{% endif %}</td>
+        <td>{{ n.get_number_type_display }}</td>
+        <td>{{ n.assigned_to|default:"—" }}</td>
+        <td>{% if n.carrier %}<a href="{% url 'customer360:vendor_account_detail' organization.pk n.carrier.pk %}">{{ n.carrier.vendor.name }}</a>{% else %}—{% endif %}</td>
+        <td>{% if n.emergency_location %}{{ n.emergency_location.name }}{% elif n.needs_emergency_address %}<span class="ui-badge ui-badge--warn" data-e911-missing="1"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> No emergency address</span>{% else %}—{% endif %}</td>
+        <td>{{ n.get_porting_status_display }}{% if n.porting_date %} {{ n.porting_date|date:"Y-m-d" }}{% endif %}
+            {% if it.pin %}<div class="small">{% if it.pin.restricted %}<span class="text-muted">PIN in a vault entry you do not have access to</span>{% else %}<a href="{% url 'vault:password_detail' it.pin.pk %}"><i class="fas fa-key" aria-hidden="true"></i> {{ it.pin.title }}</a>{% endif %}</div>{% endif %}</td>
+        <td>{% include "customer360/_verification_badge.html" with v=it.v can_verify=can_edit next=next %}</td>
+        {% if can_edit %}<td>{% if n.archived %}<form method="post" action="{% url 'customer360:phone_record_archive' organization.pk 'number' n.pk %}">{% csrf_token %}<input type="hidden" name="restore" value="1"><button type="submit" class="btn btn-outline-secondary btn-sm">Restore <span class="visually-hidden">{{ n.number }}</span></button></form>{% else %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:phone_record_edit' organization.pk 'number' n.pk %}{% if return_system %}?system={{ return_system }}{% endif %}">Edit <span class="visually-hidden">{{ n.number }}</span></a>{% endif %}</td>{% endif %}
+    </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+</table>
+</div>

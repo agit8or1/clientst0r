@@ -1355,6 +1355,13 @@ def approval_decide(request, pk):
             on_approval_decided(approval, request.user, decision == 'approve')
         except Exception:
             logger.exception('service request approval follow-up failed for #%s', approval.pk)
+    if approval.object_type == 'customer360.TechnologyRoadmapItem':
+        # 116.20: the customer's decision on a technology roadmap item.
+        try:
+            from customer360.roadmap_conversions import on_approval_decided as roadmap_decided
+            roadmap_decided(approval, request.user, decision == 'approve')
+        except Exception:
+            logger.exception('roadmap approval follow-up failed for #%s', approval.pk)
     if (approval.object_type == SERVICE_REQUEST_APPROVAL_TYPE
             and approval.related_ticket_id):
         # Put the decision on the request's timeline where the requester

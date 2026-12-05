@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{% if record %}Edit{% else %}Add{% endif %} {{ label|lower }} - {{ organization.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=physicalsecurity">Physical security</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{% if record %}{{ record }}{% else %}Add {{ label|lower }}{% endif %}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-9 col-xl-8">
+        <h1 class="h4 mb-3">{% if record %}Edit{% else %}Add{% endif %} {{ label|lower }}</h1>
+        <p class="small text-body-secondary">Logins, alarm codes and passcodes are recorded only as references to vault entries; the codes themselves stay in the vault. Nothing here controls the system.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="return_location" value="{{ return_location }}">
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="card mb-3"><div class="card-body">
+                {% for field in form %}{% include "customer360/_vendor_field.html" %}{% endfor %}
+                {% if kind == 'video' and form.instance.pk and form.instance.retention_missing %}<p class="small" data-retention-warning><span class="ui-badge ui-badge--warn">Retention not recorded</span> Record how many days footage is kept.</p>{% endif %}
+                {% if form.has_hidden_vault %}<p class="small text-body-secondary" data-hidden-vault>Vault entries you may not see are linked to this record; they are kept unchanged.</p>{% endif %}
+            </div></div>
+            <div class="d-flex gap-2 mb-3">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+            </div>
+        </form>
+        {% if record %}
+        <form method="post" action="{% url 'customer360:physsec_delete' organization.pk kind record.pk %}" class="mb-4" data-confirm="Delete this record?{% if kind == 'access' %} Its doors are deleted too.{% elif kind == 'video' %} Its cameras are deleted too.{% endif %} This cannot be undone.">
+            {% csrf_token %}
+            <input type="hidden" name="return_location" value="{{ return_location }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fas fa-trash" aria-hidden="true"></i> Delete {{ label|lower }}</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

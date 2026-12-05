@@ -1,0 +1,13 @@
+{% comment %}Intrusion alarm facts a technician needs (116.39), on the Physical security tab and the site sheet.
+Context: r ({obj, codes, codes_hidden, passcode, passcode_hidden}), organization. Codes are vault references only.{% endcomment %}{% with s=r.obj %}
+<dl class="small mb-1 mt-1">
+    {% if s.locations.all %}<dt>Locations</dt><dd>{% for l in s.locations.all %}<a href="{% url 'customer360:site_sheet' organization.pk l.pk %}">{{ l.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    {% if s.panel_location or s.panel_asset %}<dt>Panel and keypads</dt><dd>{{ s.panel_location }}{% if s.panel_asset %}{% if s.panel_location %} · {% endif %}<a href="{% url 'assets:asset_detail' s.panel_asset.pk %}">{{ s.panel_asset.name }}</a>{% endif %}</dd>{% endif %}
+    {% if s.monitoring_account %}<dt>Monitoring company</dt><dd>{% include "customer360/_physsec_vendor.html" with a=s.monitoring_account %}</dd>{% endif %}
+    {% if s.account_number %}<dt>Monitoring account number</dt><dd>{{ s.account_number }}</dd>{% endif %}
+    {% if r.codes or r.codes_hidden %}<dt>Alarm codes</dt><dd data-alarm-codes>{% include "customer360/_physsec_vault.html" with refs=r.codes hidden=r.codes_hidden %}</dd>{% endif %}
+    {% if r.passcode or r.passcode_hidden %}<dt>Verbal passcode</dt><dd data-alarm-passcode>{% include "customer360/_physsec_vault.html" with refs=r.passcode hidden=r.passcode_hidden %}</dd>{% endif %}
+    {% if s.schedule %}<dt>Arm / disarm schedule</dt><dd class="c360-pre">{{ s.schedule }}</dd>{% endif %}
+    {% if s.call_list.all %}<dt>Call list</dt><dd>{% include "customer360/_physsec_contacts.html" with contacts=s.call_list.all %}{% if s.call_order %}<div class="c360-pre">{{ s.call_order }}</div>{% endif %}</dd>{% elif s.call_order %}<dt>Call order</dt><dd class="c360-pre">{{ s.call_order }}</dd>{% endif %}
+    {% if s.alarm_procedure %}<dt>Procedure on an alarm</dt><dd class="c360-pre">{{ s.alarm_procedure }}</dd>{% endif %}
+</dl>{% endwith %}

@@ -45,6 +45,8 @@ RECORD_TABS = {
     'customer360.backupplan': 'backup',
     'customer360.disasterrecoveryplan': 'backup',
     'customer360.supportpolicy': 'policy',
+    'customer360.customerhostname': 'domains',
+    'customer360.hostingservice': 'domains',
 }
 
 # Related rows a record's label reads (so labelling never queries per record).

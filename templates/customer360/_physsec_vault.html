@@ -1,0 +1,2 @@
+{% comment %}Vault references (116.39): titles of entries the user may see, linked to the vault; never a secret.
+Context: refs ([{pk, title}]), hidden (int).{% endcomment %}{% for p in refs %}<span class="me-2"><i class="fas fa-key" aria-hidden="true"></i> <a href="{% url 'vault:password_detail' p.pk %}">{{ p.title }}</a></span>{% endfor %}{% if hidden %}<span class="c360-sheet__meta">{{ hidden }} vault entr{{ hidden|pluralize:"y,ies" }} you may not see</span>{% endif %}{% if refs %} <span class="c360-sheet__meta">(open in the vault to reveal)</span>{% endif %}

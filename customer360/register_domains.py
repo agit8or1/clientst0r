@@ -8,8 +8,12 @@ def _visible(request, org):
         return False
     if domain_access.can_edit(request, org):
         return True
-    from .models import CustomerDomain
-    return CustomerDomain.objects.filter(organization=org).exists()
+    from django.db.models import Q
+    from core.models import Organization
+    # Domains, hostnames or hosting services (116.37) — one query.
+    return Organization.objects.filter(pk=org.pk).filter(
+        Q(c360_domains__isnull=False) | Q(c360_hostnames__isnull=False)
+        | Q(c360_hosting_services__isnull=False)).exists()
 
 
 def _context(request, org):

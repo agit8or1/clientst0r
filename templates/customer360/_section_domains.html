@@ -23,5 +23,18 @@ customer360.domains_section.section_context(request, organization). Database onl
     {% else %}
     <p class="small text-muted mb-0">No domains recorded.{% if c360_domains.can_edit %} <a href="{{ c360_domains.create_url }}">Add a domain</a>.{% endif %}</p>
     {% endif %}
+    <p class="small mb-1 mt-2" data-c360-hostnames="{{ c360_domains.hostname_count }}">
+        <a href="{{ c360_domains.hostnames_url }}">Host names ({{ c360_domains.hostname_count }})</a> ·
+        <a href="{{ c360_domains.hosting_url }}">Hosting services ({{ c360_domains.hosting_count }})</a>
+        {% if c360_domains.hosting_expiring %}<span class="badge bg-warning text-dark">{{ c360_domains.hosting_expiring }} hosting renewal{{ c360_domains.hosting_expiring|pluralize }} due or overdue</span>{% endif %}
+    </p>
+    {% if c360_domains.hosting_rows %}
+    <ul class="list-unstyled small mb-0">
+        {% for r in c360_domains.hosting_rows %}
+        <li><a href="{{ r.url }}">{{ r.service.name }}</a> <span class="text-muted">{{ r.service.get_service_type_display }}</span>
+            <span class="badge {{ r.renewal_badge.css }}" title="Hosting renewal">Renewal: {{ r.renewal_badge.label }}</span></li>
+        {% endfor %}
+    </ul>
+    {% endif %}
 </section>
 {% endif %}

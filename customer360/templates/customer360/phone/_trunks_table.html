@@ -1,0 +1,21 @@
+{# rows: [{'obj': PhoneTrunk, 'v': VerificationInfo}], can_edit, next, return_system #}
+<div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">Trunks and circuits</caption>
+    <thead><tr><th scope="col">Trunk / circuit</th><th scope="col">Type</th><th scope="col">Carrier</th><th scope="col">Channels</th><th scope="col">Location</th><th scope="col">Circuit / WAN</th><th scope="col">Verification</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for it in rows %}{% with t=it.obj %}
+    <tr data-trunk="{{ t.pk }}">
+        <td>{{ t.name }}{% if t.phone_system and not hide_system %}<div class="small text-muted">{{ t.phone_system.name }}</div>{% endif %}</td>
+        <td>{{ t.get_trunk_type_display }}</td>
+        <td>{% if t.carrier %}<a href="{% url 'customer360:vendor_account_detail' organization.pk t.carrier.pk %}">{{ t.carrier.vendor.name }}</a>{% else %}—{% endif %}</td>
+        <td>{{ t.channels|default_if_none:"—" }}</td>
+        <td>{{ t.location.name|default:"—" }}</td>
+        <td>{% if t.circuit_id %}<code>{{ t.circuit_id }}</code>{% endif %}{% if t.wan_connection %}<div class="small"><a href="{% url 'locations:wan_detail' t.wan_connection.location_id t.wan_connection.pk %}">{{ t.wan_connection.name }}</a></div>{% endif %}{% if not t.circuit_id and not t.wan_connection %}—{% endif %}</td>
+        <td>{% include "customer360/_verification_badge.html" with v=it.v can_verify=can_edit next=next %}</td>
+        {% if can_edit %}<td>{% if t.archived %}<form method="post" action="{% url 'customer360:phone_record_archive' organization.pk 'trunk' t.pk %}">{% csrf_token %}<input type="hidden" name="restore" value="1"><button type="submit" class="btn btn-outline-secondary btn-sm">Restore <span class="visually-hidden">{{ t.name }}</span></button></form>{% else %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:phone_record_edit' organization.pk 'trunk' t.pk %}{% if return_system %}?system={{ return_system }}{% endif %}">Edit <span class="visually-hidden">{{ t.name }}</span></a>{% endif %}</td>{% endif %}
+    </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+</table>
+</div>

@@ -11,8 +11,11 @@ what had no home before:
   permission (customer360.finance.FINANCE_PERM) at the customer.
 * ``TechnologyRoadmapItem`` — a planned technology change for the customer,
   optionally raised from a lifecycle finding (customer360.lifecycle) and
-  converted on request into a draft quote or a budget line. Conversions keep
-  the link both ways (``quote`` here and the quote's ``c360_roadmap_items``;
+  converted on request into a draft quote, a budget line, a ticket, a
+  project, a sales opportunity, a purchase requisition or a customer
+  approval (customer360.roadmap_conversions). Conversions keep the link both
+  ways (``quote``/``ticket``/``project``/``opportunity``/``requisition``/
+  ``approval`` here and the target's ``c360_roadmap_items``;
   ``TechnologyBudgetLine.roadmap_item`` and ``budget_lines``).
 
 Money is Decimal with the currency it was entered in (the install's
@@ -124,6 +127,28 @@ class TechnologyRoadmapItem(_Tracked):
         'psa.Quote', on_delete=models.SET_NULL, null=True, blank=True, related_name='c360_roadmap_items',
         editable=False, help_text='Draft quote created from this item')
     converted_to_quote_at = models.DateTimeField(null=True, blank=True, editable=False)
+    ticket = models.ForeignKey(
+        'psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True, related_name='c360_roadmap_items',
+        editable=False, help_text='Ticket created from this item')
+    converted_to_ticket_at = models.DateTimeField(null=True, blank=True, editable=False)
+    project = models.ForeignKey(
+        'psa.Project', on_delete=models.SET_NULL, null=True, blank=True, related_name='c360_roadmap_items',
+        editable=False, help_text='Project created from this item')
+    converted_to_project_at = models.DateTimeField(null=True, blank=True, editable=False)
+    opportunity = models.ForeignKey(
+        'crm.Opportunity', on_delete=models.SET_NULL, null=True, blank=True, related_name='c360_roadmap_items',
+        editable=False, help_text='Sales opportunity created from this item')
+    converted_to_opportunity_at = models.DateTimeField(null=True, blank=True, editable=False)
+    requisition = models.ForeignKey(
+        'psa.PurchaseRequisition', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='c360_roadmap_items', editable=False, help_text='Purchase requisition created from this item')
+    converted_to_requisition_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # A customer sign-off (psa.PSAApproval, is_client_approval) decided in
+    # the portal; the approval's object_type/object_id name this item.
+    approval = models.ForeignKey(
+        'psa.PSAApproval', on_delete=models.SET_NULL, null=True, blank=True, related_name='c360_roadmap_items',
+        editable=False, help_text='Customer approval requested for this item')
+    converted_to_approval_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     objects = OrganizationManager()
 

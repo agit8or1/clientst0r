@@ -53,6 +53,11 @@ def _module_perms(request, org):
     }
 
 
+def _site_phone(request, org, location):
+    from customer360 import phone
+    return phone.site_phone(request, org, location)
+
+
 # -- 116.13 site sheet ----------------------------------------------------------------
 
 @login_required
@@ -84,11 +89,21 @@ def site_sheet(request, org_id, location_id):
         'floor_plans': floor_plans,
         'diagrams': sites.site_diagrams(org, location, floor_plans) if perms['docs'] else [],
         'photos': sites.site_photos(location, racks, assets),
+        'phone': _site_phone(request, org, location),  # 116.38
+        'physical': _physical(request, org, location),
         'perms': perms,
         'can_edit': can_edit,
         'shared': location.organization_id != org.pk,
         'return_to': request.get_full_path(),
     })
+
+
+def _physical(request, org, location):
+    """116.39: access control, video and alarm systems at this site."""
+    from customer360 import physical_security
+    data = physical_security.overview(request, org, location)
+    data['any'] = bool(data['access'] or data['video'] or data['alarms'])
+    return data
 
 
 @login_required

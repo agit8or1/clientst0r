@@ -57,6 +57,41 @@
             </form>
             {% endif %}
             {% endif %}
+            <p class="mb-2" data-c360-conv="ticket"><strong>Ticket:</strong> {% if item.ticket %}{% if conversion_links.ticket %}<a href="{{ conversion_links.ticket }}">{{ item.ticket.ticket_number }}</a>{% else %}{{ item.ticket.ticket_number }}{% endif %} ({{ item.ticket.status.name }}){% else %}none{% endif %}</p>
+            {% if can_convert.ticket %}
+            <form method="post" action="{% url 'customer360:roadmap_to_ticket' organization.pk item.pk %}" class="mb-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-primary btn-sm" data-confirm="Create a ticket from this roadmap item?">Create ticket</button>
+            </form>
+            {% endif %}
+            <p class="mb-2" data-c360-conv="project"><strong>Project:</strong> {% if item.project %}{% if conversion_links.project %}<a href="{{ conversion_links.project }}">{{ item.project.name }}</a>{% else %}{{ item.project.name }}{% endif %} ({{ item.project.get_status_display }}){% else %}none{% endif %}</p>
+            {% if can_convert.project %}
+            <form method="post" action="{% url 'customer360:roadmap_to_project' organization.pk item.pk %}" class="mb-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-primary btn-sm" data-confirm="Create a project from this roadmap item?">Create project</button>
+            </form>
+            {% endif %}
+            <p class="mb-2" data-c360-conv="opportunity"><strong>Opportunity:</strong> {% if item.opportunity %}{% if conversion_links.opportunity %}<a href="{{ conversion_links.opportunity }}">{{ item.opportunity.name }}</a>{% else %}{{ item.opportunity.name }}{% endif %} ({{ item.opportunity.get_stage_display }}){% else %}none{% endif %}</p>
+            {% if can_convert.opportunity %}
+            <form method="post" action="{% url 'customer360:roadmap_to_opportunity' organization.pk item.pk %}" class="mb-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-primary btn-sm" data-confirm="Create a sales opportunity from this roadmap item?">Create opportunity</button>
+            </form>
+            {% endif %}
+            <p class="mb-2" data-c360-conv="requisition"><strong>Requisition:</strong> {% if item.requisition %}{% if conversion_links.requisition %}<a href="{{ conversion_links.requisition }}">{{ item.requisition.pr_number }}</a>{% else %}{{ item.requisition.pr_number }}{% endif %} ({{ item.requisition.get_status_display }}){% else %}none{% endif %}</p>
+            {% if can_convert.requisition %}
+            <form method="post" action="{% url 'customer360:roadmap_to_requisition' organization.pk item.pk %}" class="mb-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-primary btn-sm" data-confirm="Create a draft purchase requisition from this roadmap item?">Create requisition</button>
+            </form>
+            {% endif %}
+            <p class="mb-2" data-c360-conv="approval"><strong>Customer approval:</strong> {% if item.approval %}{% if conversion_links.approval %}<a href="{{ conversion_links.approval }}">#{{ item.approval.pk }}</a>{% else %}#{{ item.approval.pk }}{% endif %} ({{ item.approval.get_status_display }}){% else %}none{% endif %}</p>
+            {% if can_convert.approval %}
+            <form method="post" action="{% url 'customer360:roadmap_to_approval' organization.pk item.pk %}" class="mb-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-primary btn-sm" data-confirm="Ask the customer to approve this roadmap item in the portal? They see its title, description, target and estimate.">Ask customer to approve</button>
+            </form>
+            {% endif %}
             <p class="small text-muted mt-3 mb-0">Nothing is converted automatically; each conversion is recorded in the audit log and linked both ways.</p>
         </div>
     </section>

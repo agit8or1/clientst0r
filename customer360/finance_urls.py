@@ -16,4 +16,9 @@ urlpatterns = [
     path('<int:org_id>/roadmap/<int:pk>/archive/', v.roadmap_archive, name='roadmap_archive'),
     path('<int:org_id>/roadmap/<int:pk>/quote/', v.roadmap_to_quote, name='roadmap_to_quote'),
     path('<int:org_id>/roadmap/<int:pk>/budget/', v.roadmap_to_budget, name='roadmap_to_budget'),
+    path('<int:org_id>/roadmap/<int:pk>/ticket/', v.roadmap_convert, {'kind': 'ticket'}, name='roadmap_to_ticket'),
+    path('<int:org_id>/roadmap/<int:pk>/project/', v.roadmap_convert, {'kind': 'project'}, name='roadmap_to_project'),
+    path('<int:org_id>/roadmap/<int:pk>/opportunity/', v.roadmap_convert, {'kind': 'opportunity'}, name='roadmap_to_opportunity'),
+    path('<int:org_id>/roadmap/<int:pk>/requisition/', v.roadmap_convert, {'kind': 'requisition'}, name='roadmap_to_requisition'),
+    path('<int:org_id>/roadmap/<int:pk>/approval/', v.roadmap_convert, {'kind': 'approval'}, name='roadmap_to_approval'),
 ]

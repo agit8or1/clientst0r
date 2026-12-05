@@ -1,0 +1,1 @@
+{% comment %}A vendor account (116.5) with its support phone. Context: a (CustomerVendorAccount), organization.{% endcomment %}<a href="{% url 'customer360:vendor_account_detail' organization.pk a.pk %}">{{ a }}</a>{% if a.support_phone %} · <a href="tel:{{ a.support_phone }}">{{ a.support_phone }}</a>{% endif %}

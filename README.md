@@ -29,8 +29,8 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.1%** | 816 complete, 34 substantial, 18 partial, 22 early, 29 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.2%** | 866 of 919 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **93.5%** | 820 complete, 33 substantial, 18 partial, 22 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.6%** | 869 of 919 features with test evidence; 4 implemented features awaiting tests |
 | **Production readiness** | **79.0%** | 726 of 919 features implemented, tested and without a known gap |
 
 919 current features counted; 138 future and 3 withdrawn features are excluded (1060 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
@@ -41,7 +41,7 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 | Ticketing | 105 | 95.0% | 95.2% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 92.4% | 92.0% | 66.3% |
+| Documentation | 175 | 94.3% | 93.7% | 66.3% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
@@ -152,7 +152,7 @@ Full list with status, configuration and limitations: **[FEATURES.md](FEATURES.m
 - **Service desk (PSA):** tickets, queues, SLAs with pause, time and expenses, My Work, email-to-ticket, service catalog with guided portal requests, problems, changes, workflow rules, optional rule-based routing. Off until you turn on `psa_enabled`.
 - **Service Intelligence:** reply rules with supervisor approval, customer communication preferences, ticket checklists with IF/THEN branches and versioned templates, onsite visit sheets that work offline on a phone, and closure requirements checked on every close — none of it needs AI; OPTIONAL AI suggested solutions and internal notes, off by default. See [docs/SERVICE_INTELLIGENCE.md](docs/SERVICE_INTELLIGENCE.md).
 - **Clients:** one workspace per customer, parent/child organizations, locations, an onboarding wizard, a customer operations page.
-- **Customer 360:** the customer page as a full IT profile — business profile and contact roles, a versioned support policy whose critical instructions and checklists reach tickets, site sheets, infrastructure by location, a domain register with opt-in DNS / RDAP / certificate discovery, vendor accounts, cloud services and applications, security controls kept apart from verified compliance, backup coverage and DR plans, technology standards with quote warnings, lifecycle findings and a roadmap, budget lines, and record verification feeding the health score. Staff only, no integration needed. See [docs/CUSTOMER_360.md](docs/CUSTOMER_360.md).
+- **Customer 360:** the customer page as a full IT profile — business profile and contact roles, a versioned support policy whose critical instructions and checklists reach tickets, site sheets, infrastructure by location, a domain register with opt-in DNS / RDAP / certificate discovery, host names and hosting services, vendor accounts, cloud services and applications, phone systems, physical security (door access, cameras, alarms), security controls kept apart from verified compliance, backup coverage and DR plans, technology standards with quote warnings, lifecycle findings and a roadmap, budget lines, and record verification feeding the health score. Staff only, no integration needed. See [docs/CUSTOMER_360.md](docs/CUSTOMER_360.md).
 - **Documentation:** WYSIWYG or Markdown documents, templates, versions with compare and restore, review and approval, a global knowledge base shared with chosen customers, documentation readiness scores, draw.io diagrams, agreements.
 - **Password vault:** encrypted entries, folders, access rules, reveal approval, break-glass, breach checks, per-entry portal visibility.
 - **Assets and network:** assets with custom types and fields, a hardware catalog with panel artwork, ports, cables, racks, IPAM and VLANs, network config backups, network controller sync.

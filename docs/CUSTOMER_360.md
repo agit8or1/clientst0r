@@ -11,8 +11,8 @@ It is not a separate application. Every section is a tab on the customer page yo
 read the records other modules keep (assets, locations, contracts, licences, backup monitoring, website monitors,
 the vault) instead of copying them. New records exist only where nothing held the information before: the business
 profile, contact roles, vendor accounts, domains, facility details, infrastructure records, cloud services,
-application profiles, security controls, backup and recovery plans, technology standards, support policies,
-roadmap items and budget lines. Every screenshot is a capture of the application against a demo database; the
+application profiles, phone systems, phone numbers and trunks, security controls, physical security systems, backup
+and recovery plans, technology standards, support policies, roadmap items and budget lines. Every screenshot is a capture of the application against a demo database; the
 customers, people and domains in it are invented.
 
 Customer 360 is for **MSP staff only**. Customer users never see a section, and every Customer 360 address answers
@@ -20,7 +20,7 @@ Customer 360 is for **MSP staff only**. Customer users never see a section, and 
 backup monitoring, security connections or Microsoft 365 is shown only as an optional, dated extra.
 
 **Planned, not available yet** (roadmap [Phase 116](ROADMAP.md#phase-116)): profile templates and custom sections
-(116.23), customer context on the ticket page itself (116.24), per-field sync provenance and a reconciliation queue
+(116.23), per-field sync provenance and a reconciliation queue
 (116.25), profile sections in the customer portal (116.26), search within one customer's profile and per-user section
 visibility (116.27), spreadsheet import, export, bulk edit, REST endpoints and webhooks for the new records (116.28),
 field-level change history, soft delete and approvals for verified records (116.29), OPTIONAL AI customer
@@ -57,12 +57,14 @@ one. There are no placeholder tabs, and no tab exists only for an integration yo
 | Support policy | The versioned support policy and its checklist rules | Support policy, checklist rules | MSP staff who may open the customer | *Edit assets* |
 | Domains & DNS | The domain register, discovery and findings | Domains | *View monitors* | *Edit monitors* |
 | Cloud & Applications | Cloud services and application profiles | Cloud services, application profiles | MSP staff who may open the customer | *Edit assets* |
+| Phone systems | Phone systems, numbers and DIDs, trunks and circuits, call flow, E911 warnings | Phone systems, numbers, trunks | *View assets* | *Edit assets* |
 | Contracts & Licensing | Billing contracts, contract documents, licences, warranties, vendor contracts, technology budget | Budget lines | Each group under its own module's permission; budget lines need *View financial reports* | Budget lines: *View financial reports* and *Edit assets* |
 | Vendors | The customer's vendor accounts | Vendor accounts | *View assets* | *Edit assets* |
 | Lifecycle & Roadmap | Lifecycle findings and the technology roadmap | Roadmap items | Findings: *View assets* | *Edit assets* |
 | Technology Standards | The customer's standards and the install defaults it inherits | Customer standards | *View assets* | *Edit assets* |
 | Security | Security and compliance profile, exceptions, assessments | Controls, exceptions, assessments | *View assets* and *View security alerts* | Also *Edit assets* |
 | Backup & DR | Backup coverage, backup plans, DR plans, restore tests | Backup plans, DR plans | *View backup monitoring* | *Manage backup connections* |
+| Physical security | Door access control with doors and readers, video surveillance with cameras, intrusion alarms | Access control systems, doors, video systems, cameras, alarm systems | *View assets* | *Edit assets* |
 
 "MSP staff who may open the customer" means the customer is inside your client scope or you hold an active
 membership there, the same rule as the customer page. Permissions are the role permissions of
@@ -80,7 +82,7 @@ discovered), confidence, an owner and how often it must be verified again. A rec
 - **Verify** confirms the record is accurate now; **Status** sets one of the other states. Both need the record's
   edit permission (the table above), and both are audited.
 - Default re-verification: profile and support policy 365 days; contact roles, facility details, directories, VPNs,
-  cloud services, application profiles and backup plans 180 days; DHCP scopes, HA groups, security control records
+  cloud services, application profiles, hosting services and backup plans 180 days; host names 365 days; DHCP scopes, HA groups, security control records
   and DR plans 365 days.
 - Documents keep their own owner and review dates: verifying a document marks it reviewed.
 - Domains, vendor accounts, technology standards, roadmap items and budget lines carry no verification badge.
@@ -165,6 +167,20 @@ MSP staff see an alert at the top of the customer's tickets. Customer users neve
   and writes an audit entry. A new policy version asks again.
 - Acknowledging is optional: it never blocks working or closing the ticket.
 
+### Customer context and documentation proposals on tickets
+
+- The Service Intelligence panel on a ticket has a **Customer context** section for MSP staff: the customer's profile
+  summary, scheduled maintenance, vendor support for the affected assets, the standards that apply to them and any
+  deviations, critical services and applications that depend on them, known problems with their workarounds, and
+  related documents. Each part follows its own module permission and the customer scope; it loads when the panel
+  opens and works with AI switched off.
+- **Propose documentation update** (in the resolution box of a resolved ticket) proposes a change to a Customer 360
+  record, a document or a vendor account, or new documentation; the reason starts from the resolution summary. The
+  proposal goes to **Approvals**. The reviewer needs edit permission on that record and cannot review their own
+  proposal; it is decided once. The ticket and the proposal link to each other, the ticket gets a note at each step,
+  and every step is audited. Approving records the decision; the reviewer then changes the record itself. A
+  customer's proposals are listed at `/customers/360/<id>/doc-proposals/`.
+
 ## Locations and infrastructure
 
 **Locations** lists the customer's locations with their facility details: shipping address, building access, parking,
@@ -244,6 +260,42 @@ discovery once, within 10 seconds, at most once a minute. Nothing is looked up w
 the `dnspython` package (in `requirements.txt`); without it DNS is recorded as unavailable and RDAP and the certificate
 still run.
 
+### Host names and hosting services
+
+The Domains & DNS pages have three tabs: **Domains**, **Host names** and **Hosting services**.
+
+**Host names** list the customer's individual names (FQDNs) such as `www.example.com`, `mail.example.com`,
+`vpn.example.com` or `dc01.corp.local`: purpose (website, mail, remote access / VPN, portal, API, autodiscover,
+single sign-on, application, other), public or internal, what it points to (IP addresses or a CNAME target, as
+documented), what serves it (an asset, a hosting service, a cloud service or a line-of-business application of the
+same customer), the TLS certificate provider and expiry, the customer contact who owns it, who maintains it, notes
+and a verification badge. A pasted URL is reduced to its host name; IP addresses and wildcards are refused. A name
+under one of the customer's registered domains is linked to that domain automatically (the longest match wins, so
+`www.shop.example.com` links to `shop.example.com` when both are registered). Internal names (`.local`, `.corp`,
+single labels and the like) are always marked internal; a public-looking name can be marked internal too (split DNS).
+
+When a website monitor of the customer already checks a URL on the host, the host name shows that monitor, its
+status and the certificate expiry it read; nothing is checked twice. Otherwise the certificate badge uses the
+documented expiry. Badges use the SSL expiry warning window.
+
+**Check DNS** on a public host name reads A, AAAA and CNAME once, with the same bounded resolver and time limit as
+the domain discovery, at most once a minute, and only when someone with *Edit monitors* presses it — there is no
+scheduled run and nothing is looked up while a page loads. The answer is stored with its time beside the documented
+*points to* value and never overwrites it; **differs** marks a different answer, and a failed, timed-out or
+unavailable check is shown as such, never as healthy. Internal and archived host names are never looked up.
+
+**Hosting services** record shared web hosting, managed WordPress, VPS, dedicated servers, colocation, app
+platforms and e-mail hosting: the provider (one of the customer's vendor accounts), plan, account id, control panel,
+the admin login as a vault reference (only the entry's title is shown, and only to people who may see it), server or
+IP, data center or region, renewal date and auto-renew, who backs it up and how (with links to the customer's backup
+plans), the domains it hosts, the customer contacts, the provider's support contact, notes and a verification badge.
+Its host names are the ones whose *Hosting service* is set to it. Renewal badges use the same states and warning
+window as domain expiry, and the Domains & DNS panel on the customer page counts renewals that are due or overdue.
+
+Host names and hosting services follow the domain register's permissions (*View monitors* / *Edit monitors*), are
+archived rather than deleted and every change is audited. Hosting renewals do not yet send e-mail or create
+expiration records.
+
 ## Vendors
 
 **Vendors** lists the customer's vendor accounts: the vendor (from the install-wide vendor catalog, which now has
@@ -267,6 +319,33 @@ synced licence data and say when it was synced; renewals reach the Expirations p
 owner, hosting, servers and databases it runs on, other applications it needs, locations, licence, support contacts,
 documents and KB articles, recovery procedure, update and compatibility requirements, backup requirements, known
 issues and vault references. **Outage impact** lists what an outage of the application touches, from recorded links only.
+
+## Phone systems
+
+**Phone systems** records how the customer's phones work, without connecting to the phone system itself: nothing
+is read from or sent to a PBX or carrier. It links to records that already exist instead of repeating them.
+
+- **Phone system**: name, platform (hosted / cloud PBX, on-premises PBX, hybrid, Teams Phone, other), product and
+  version, the provider as one of the customer's vendor accounts (its support contacts, support phone, contract end
+  and renewal are shown from the account), admin portal, the admin login as a vault reference, the locations it
+  serves, PBX and gateway hardware as links to existing assets, handsets as linked assets and/or a count of endpoints
+  that are not inventoried, and notes.
+- **Call flow**, as text: business-hours, after-hours and holiday routing, the auto attendant / IVR menu, ring groups
+  and queues, and voicemail and voicemail-to-email delivery.
+- **Numbers**: the number, type (main, DID, toll-free, fax, E911 callback), what it rings (department, user, ring
+  group, auto attendant), the carrier as a vendor account, porting status and date, the porting PIN as a vault
+  reference, and the **E911 / emergency address** as one of the customer's locations. A number with no emergency
+  address is flagged on the section, the phone pages and when it is saved; toll-free numbers are inbound only and
+  are not flagged. The same number written differently (spaces, brackets, dashes) cannot be recorded twice.
+- **Trunks and circuits**: SIP trunk, PRI or POTS lines with the carrier account, channel count, location, circuit id
+  and, when one is recorded, the WAN link it uses.
+
+The **Phone systems** tab lists the systems, the main numbers and the count of numbers without an emergency address;
+**Numbers, trunks and systems** opens the full list (with an archive), and each system has its own page with its
+numbers and trunks. A location's **site sheet** shows the main numbers and the after-hours routing of the systems
+that serve it. Vault references show only the entry's title, and only to people the vault allows. Systems, numbers
+and trunks can be verified like other Customer 360 records (systems every 180 days, numbers and trunks yearly) and
+are archived, never deleted. Customer users do not see phone records.
 
 ## Contracts & Licensing
 
@@ -308,7 +387,7 @@ finding). Replaced assets raise none.
 2. Add to roadmap starts a roadmap item from the finding.
 3. A finding that is already on the roadmap.
 4. Add roadmap item: priority, target quarter or date, estimate, status and linked assets.
-5. Open roadmap items. Open one to turn it into a draft quote or a planned budget line.
+5. Open roadmap items. Open one to turn it into a draft quote, a planned budget line, a ticket, a project, an opportunity, a requisition or a customer approval request.
 <!-- /guide-figure -->
 
 **Roadmap items** have a priority, target year and quarter or date, estimated cost, status (proposed, approved,
@@ -317,10 +396,27 @@ scheduled, done, declined), category, linked assets and the finding they came fr
 
 - **Create draft quote** — a draft quote for the customer with one line at the estimate, for people who may draft
   quotes there (PSA on, *Manage the sales pipeline*);
-- **Add to budget** — a planned budget line with the estimate, category and target period (financial permission).
+- **Add to budget** — a planned budget line with the estimate, category and target period (financial permission);
+- **Create ticket** — a staff-only ticket for the customer with the item's title and description, the priority
+  matching the item's (critical P1, high P2, medium P3, low P4), the default queue and the New status, and the
+  asset the item was raised from; SLA due dates are set as for any new ticket (PSA on for the customer, *Create
+  tickets*);
+- **Create project** — a project in Planning for the customer, with you as owner, the target date (or the end of the
+  target quarter or year) as due date and the estimate as money budget (PSA on, Projects module on);
+- **Create opportunity** — a sales opportunity in Discovery with the estimate as value, the target date as expected
+  close date, you as owner and the item's quote attached when it has one (CRM module on, *Manage the sales
+  pipeline*);
+- **Create requisition** — a draft purchase requisition with one line at the estimate, linked to the item's ticket
+  and project when they exist (PSA on, Procurement module on, *Create purchase requisitions*);
+- **Ask customer to approve** — a customer sign-off in the portal (Approvals) showing the item's title, description,
+  target, estimate and priority (PSA on and Customer approvals turned on in the portal settings). The customer
+  decides it; staff cannot. When the item is still Proposed, the decision moves it to Approved or Declined.
 
-Nothing converts by itself: each conversion is a button press, linked both ways and audited. Conversion to an
-opportunity, project, ticket, requisition or customer approval, and a customer-facing roadmap, are planned.
+Each button is shown only to people who may change the roadmap and may create that record for the customer. Nothing
+converts by itself: each conversion is a button press, recorded in the audit log (on the item and on the new
+record), and linked both ways: the item's Conversions card links to the record, and the record's description (for
+an approval, the record it names) leads back to the item. An item has at most one record of each kind; pressing a
+button again leads to the existing one. A customer-facing roadmap is planned.
 
 ## Technology Standards
 
@@ -392,6 +488,39 @@ criteria, procedure and business continuity documents, emergency contacts, and p
 and RPO. **Restore tests** recorded here go into the backup monitoring restore history, with the system, plan,
 duration and evidence.
 
+## Physical security
+
+The **Physical security** tab documents the customer's building security systems: door access control, video
+surveillance and intrusion alarms. Access control here means physical doors and badges; IT access controls (MFA,
+conditional access and the others) belong to the **Security** tab. Nothing is copied: locations, assets, contacts and
+vendor accounts are links to their own records. Nothing is controlled remotely and nothing is called — these are
+documentation records.
+
+- **Access control systems** record the platform, hosted or on premises, the provider, installer and monitoring
+  company (vendor accounts from the Vendors tab), the admin portal and admin login, the locations covered, the
+  controllers and panels (assets), the credential types in use (cards, fobs, mobile, PIN, biometric), the contacts
+  who may request adding or removing badges, the badge provisioning and deprovisioning procedure for onboarding and
+  offboarding, and integrations such as directory sync. Each system lists its **doors and readers**: name, location,
+  reader type, unlock schedule and the controller the door is wired to.
+- **Video surveillance systems** record the type (NVR, VMS, cloud), the provider and installer, the recorders
+  (assets), retention in days and storage, remote viewing, who may view footage and who may request or export it,
+  the footage request procedure and the admin login. Each system lists its **cameras**: name, location, placement,
+  type, an optional asset and coverage notes. A system without a recorded retention is flagged **Retention not
+  recorded**, on the tab and on its edit page, because footage requests depend on it.
+- **Intrusion alarm systems** record the panel and where it and the keypads are, the monitoring company and its
+  account number, the installer, zones, the arm and disarm schedule, the call list (contacts) and call order, and
+  what a technician does when the alarm goes off.
+
+Admin logins, alarm codes and the verbal passcode are **references to vault entries only**; no field holds a code.
+The tab, the site sheet and the edit forms show a referenced entry's title, linked to the vault, only to people the
+vault allows; others see that an entry exists that they may not see, and saving the form keeps it unchanged. Each
+system has a verification badge (re-verify every 180 days by default).
+
+The **site sheet** of a location shows the systems at that site — those covering the location, or with a door or
+camera there — with what a field technician needs: the alarm's monitoring company and phone, account number, where
+the panel is, the call list and the procedure on an alarm; who to call about doors and who may request badge
+changes; the recorders, who may export footage and the retention. Codes appear only as vault links.
+
 ## Health and readiness
 
 **Customer health score** ([Client health](CLIENT_HEALTH.md)). Customer 360 adds a **Documentation** dimension
@@ -426,18 +555,25 @@ or agreement, and tickets or notifications when critical documentation is missin
 Role permission names, with their keys: *View assets* (`assets_view`), *Edit assets* (`assets_edit`), *View
 monitors* (`monitoring_view`), *Edit monitors* (`monitoring_edit`), *View security alerts* (`security_alerts_view`),
 *View backup monitoring* (`view_backup_status`), *Manage backup connections* (`manage_backup_integrations`), *View
-financial reports* (`reports_view_financial`), *Manage the sales pipeline* (`crm_manage_pipeline`), *Approve purchase
-requisitions* (`procurement_approve_pr`), *Change organization settings* (`org_manage_settings`).
+financial reports* (`reports_view_financial`), *Manage the sales pipeline* (`crm_manage_pipeline`), *Create tickets*
+(`tickets_create`), *Create purchase requisitions* (`procurement_create_pr`), *Approve purchase requisitions*
+(`procurement_approve_pr`), *Change organization settings* (`org_manage_settings`).
 
 | Action | Who |
 |---|---|
 | See any Customer 360 section | MSP staff who may open the customer; customer users never |
-| Change profile, contact roles, locations, infrastructure, vendors, cloud, applications, support policy, roadmap, customer standards | *Edit assets* at the customer |
-| See / change domains, Check now, Accept, link monitors | *View monitors* / *Edit monitors* |
+| Change profile, contact roles, locations, infrastructure, vendors, cloud, applications, phone systems, support policy, roadmap, customer standards | *Edit assets* at the customer |
+| See / change domains, host names and hosting services, Check now, Check DNS, Accept, link monitors | *View monitors* / *Edit monitors* |
 | See / change the security profile | *View assets* and *View security alerts* / plus *Edit assets* |
 | See / change backup and DR | *View backup monitoring* / *Manage backup connections* |
+| See / change physical security systems | *View assets* / *Edit assets* (vault entries: the vault's own rule) |
 | See / change budget lines | *View financial reports* / plus *Edit assets* |
 | Create a draft quote from a roadmap item | PSA on for the customer and *Manage the sales pipeline* |
+| Create a ticket from a roadmap item | *Edit assets*, PSA on for the customer and *Create tickets* |
+| Create a project from a roadmap item | *Edit assets*, PSA on for the customer and the Projects module on |
+| Create an opportunity from a roadmap item | *Edit assets*, the CRM module on and *Manage the sales pipeline* |
+| Create a requisition from a roadmap item | *Edit assets*, PSA on, the Procurement module on and *Create purchase requisitions* |
+| Ask the customer to approve a roadmap item | *Edit assets*, PSA on for the customer and portal Customer approvals on |
 | Accept a standards conflict | *Approve purchase requisitions* at the customer |
 | Install-wide technology standards | Superusers and *Change organization settings* |
 | Verify a record | The record's edit permission (documents: their own edit rule) |

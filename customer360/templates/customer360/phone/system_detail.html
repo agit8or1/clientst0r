@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ system.name }} - {{ organization.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=phone">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:phone_overview' organization.pk %}">Phone systems</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ system.name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">{{ system.name }}</h1>
+        <div class="text-muted">{{ system.get_platform_display }}{% if system.product %} · {{ system.product }}{% endif %}{% if system.version %} {{ system.version }}{% endif %}
+            {% if system.archived %}<span class="badge bg-secondary">Archived</span>{% elif not system.is_active %}<span class="badge bg-secondary">Inactive</span>{% endif %}</div>
+        <div class="mt-2">{% include "customer360/_verification_badge.html" with v=verification can_verify=can_edit next=next %}</div>
+    </div>
+    {% if can_edit %}{% url 'customer360:phone_system_edit' organization.pk system.pk as edit_url %}{% url 'customer360:phone_system_archive' organization.pk system.pk as archive_url %}{% include "customer360/cloud/_archive_buttons.html" with obj=system label="phone system" %}{% endif %}
+</div>
+
+{% if missing_emergency %}
+<div class="alert alert-warning" role="status" data-e911-warning="{{ missing_emergency }}"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+    <strong>{{ missing_emergency }} number{{ missing_emergency|pluralize }} on this system without an E911 / emergency address.</strong>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="ps-provider">
+            <h2 class="card-header h6 mb-0" id="ps-provider">Provider and administration</h2>
+            <div class="card-body"><dl class="row mb-0">
+                <dt class="col-sm-5">Provider</dt>
+                <dd class="col-sm-7">{% if account %}<a href="{% url 'customer360:vendor_account_detail' organization.pk account.pk %}">{{ account }}</a>{% else %}—{% endif %}</dd>
+                {% if account %}
+                <dt class="col-sm-5">Provider support</dt>
+                <dd class="col-sm-7">{% if account.support_phone %}<a href="tel:{{ account.support_phone }}">{{ account.support_phone }}</a>{% endif %}{% if account.support_phone and account.support_email %} · {% endif %}{% if account.support_email %}<a href="mailto:{{ account.support_email }}">{{ account.support_email }}</a>{% endif %}{% if not account.support_phone and not account.support_email %}—{% endif %}</dd>
+                <dt class="col-sm-5">Contract</dt>
+                <dd class="col-sm-7">{% if account.contract_end %}ends {{ account.contract_end|date:"Y-m-d" }}{% if account.auto_renew %}, renews automatically{% endif %}{% else %}—{% endif %}</dd>
+                {% endif %}
+                <dt class="col-sm-5">Admin portal</dt>
+                <dd class="col-sm-7">{% if system.admin_portal_url %}<a href="{{ system.admin_portal_url }}" target="_blank" rel="noopener noreferrer">{{ system.admin_portal_url|truncatechars:60 }}</a>{% else %}—{% endif %}</dd>
+                <dt class="col-sm-5">Admin credential</dt>
+                <dd class="col-sm-7">{% if not credential %}—{% elif credential.restricted %}<span class="text-muted">Linked vault entry (you do not have access to it)</span>{% else %}<a href="{% url 'vault:password_detail' credential.pk %}"><i class="fas fa-key" aria-hidden="true"></i> {{ credential.title }}</a>{% endif %}</dd>
+            </dl></div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="ps-sites">
+            <h2 class="card-header h6 mb-0" id="ps-sites">Sites and equipment</h2>
+            <div class="card-body">
+                <h3 class="h6">Locations served</h3>
+                <ul class="mb-2">{% for l in locations %}<li><a href="{% url 'customer360:site_sheet' organization.pk l.pk %}">{{ l.name }}</a></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}</ul>
+                <h3 class="h6">PBX / gateway hardware</h3>
+                <ul class="mb-2">{% for a in hardware %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a> <span class="text-muted small">{{ a.get_asset_type_display }}</span></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}</ul>
+                <h3 class="h6">Handsets and endpoints</h3>
+                <p class="mb-1">{{ endpoints|length }} recorded as assets{% if system.endpoint_count is not None %}; {{ system.endpoint_count }} more counted{% endif %}.</p>
+                {% if endpoints %}<ul class="mb-0">{% for a in endpoints|slice:":25" %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a></li>{% endfor %}{% if endpoints|length > 25 %}<li class="text-muted">and {{ endpoints|length|add:"-25" }} more</li>{% endif %}</ul>{% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+
+<section class="card mb-3" aria-labelledby="ps-flow">
+    <h2 class="card-header h6 mb-0" id="ps-flow">Call flow</h2>
+    <div class="card-body">
+        {% if system.has_call_flow %}
+        <dl class="row mb-0">
+            {% if system.business_hours_routing %}<dt class="col-sm-3">Business hours</dt><dd class="col-sm-9 c360-pre">{{ system.business_hours_routing }}</dd>{% endif %}
+            {% if system.after_hours_routing %}<dt class="col-sm-3">After hours</dt><dd class="col-sm-9 c360-pre">{{ system.after_hours_routing }}</dd>{% endif %}
+            {% if system.holiday_routing %}<dt class="col-sm-3">Holidays</dt><dd class="col-sm-9 c360-pre">{{ system.holiday_routing }}</dd>{% endif %}
+            {% if system.auto_attendant %}<dt class="col-sm-3">Auto attendant / IVR</dt><dd class="col-sm-9 c360-pre">{{ system.auto_attendant }}</dd>{% endif %}
+            {% if system.ring_groups %}<dt class="col-sm-3">Ring groups and queues</dt><dd class="col-sm-9 c360-pre">{{ system.ring_groups }}</dd>{% endif %}
+            {% if system.voicemail %}<dt class="col-sm-3">Voicemail</dt><dd class="col-sm-9 c360-pre">{{ system.voicemail }}</dd>{% endif %}
+        </dl>
+        {% else %}<p class="text-muted mb-0">No call flow recorded.</p>{% endif %}
+        {% if system.notes %}<h3 class="h6 mt-3">Notes</h3><p class="c360-pre mb-0">{{ system.notes }}</p>{% endif %}
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="ps-numbers">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="ps-numbers">Numbers</h2>
+        {% if can_edit and not system.archived %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:phone_record_create' organization.pk 'number' %}?system={{ system.pk }}">Add number</a>{% endif %}
+    </div>
+    {% if numbers %}{% include "customer360/phone/_numbers_table.html" with rows=numbers hide_system=True return_system=system.pk %}
+    {% else %}<div class="card-body"><p class="text-muted mb-0">No numbers recorded on this system.</p></div>{% endif %}
+</section>
+
+<section class="card mb-3" aria-labelledby="ps-trunks">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="ps-trunks">Trunks and circuits</h2>
+        {% if can_edit and not system.archived %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:phone_record_create' organization.pk 'trunk' %}?system={{ system.pk }}">Add trunk / circuit</a>{% endif %}
+    </div>
+    {% if trunks %}{% include "customer360/phone/_trunks_table.html" with rows=trunks hide_system=True return_system=system.pk %}
+    {% else %}<div class="card-body"><p class="text-muted mb-0">No trunks or circuits recorded on this system.</p></div>{% endif %}
+</section>
+{% endblock %}

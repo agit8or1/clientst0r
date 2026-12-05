@@ -41,8 +41,24 @@ def section_context(request, organization):
                     .values_list('severity').annotate(n=Count('id')))
     attention = sum(1 for r in rows if 'expired' in (r['domain_badge']['state'], r['cert_badge']['state'])
                     or 'soon' in (r['domain_badge']['state'], r['cert_badge']['state']))
+    # 116.37: hostnames and hosting services (two queries, no lookups).
+    from customer360.hostnames import renewal_badge
+    from customer360.models import CustomerHostname, HostingService
+    hostname_count = CustomerHostname.objects.filter(organization=organization, is_archived=False).count()
+    hosting = [{'service': s, 'renewal_badge': renewal_badge(s, dom_days),
+                'url': reverse('customer360:hosting_detail', args=[s.pk])}
+               for s in HostingService.objects.filter(organization=organization, is_archived=False)
+               .only('id', 'name', 'service_type', 'renewal_date').order_by('name')]
+    hosting_attention = sum(1 for h in hosting if h['renewal_badge']['state'] in ('expired', 'soon'))
+    hosting.sort(key=lambda h: (order[h['renewal_badge']['state']], h['service'].name))
     return {'c360_domains': {
         'visible': True,
+        'hostname_count': hostname_count,
+        'hostnames_url': reverse('customer360:hostname_list', args=[organization.pk]),
+        'hosting_count': len(hosting),
+        'hosting_rows': hosting[:PANEL_LIMIT],
+        'hosting_expiring': hosting_attention,
+        'hosting_url': reverse('customer360:hosting_list', args=[organization.pk]),
         'count': len(rows),
         'rows': rows[:PANEL_LIMIT],
         'expiring': attention,

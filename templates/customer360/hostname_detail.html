@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ h.display_name }} – Host names – {{ org.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="fas fa-server" aria-hidden="true"></i> {{ h.display_name }}
+            {% if h.is_archived %}<span class="badge bg-secondary">archived</span>{% endif %}
+            {% if h.is_internal %}<span class="badge bg-secondary">internal</span>{% else %}<span class="badge bg-info text-dark">public</span>{% endif %}</h1>
+        <p class="text-muted mb-0"><a href="{% url 'customer360:hostname_list' org.pk %}">Host names of {{ org.name }}</a>{% if h.display_name != h.fqdn %} · ASCII: <code>{{ h.fqdn }}</code>{% endif %}</p>
+        <div class="mt-2">{% include "customer360/_verification_badge.html" with v=verification can_verify=can_edit next=next %}</div>
+    </div>
+    {% if can_edit %}
+    <div class="d-flex flex-wrap gap-2">
+        {% if not h.is_archived %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:hostname_edit' h.pk %}"><i class="fas fa-pen" aria-hidden="true"></i> Edit</a>{% endif %}
+        {% if can_check %}
+        <form method="post" action="{% url 'customer360:hostname_check' h.pk %}">{% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="fas fa-rotate" aria-hidden="true"></i> Check DNS</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'customer360:hostname_archive' h.pk %}">{% csrf_token %}
+            <input type="hidden" name="archive" value="{% if h.is_archived %}0{% else %}1{% endif %}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">{% if h.is_archived %}Restore{% else %}Archive{% endif %}</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% include "customer360/_domains_tabs.html" %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">TLS certificate</h2>
+        <span class="badge {{ tls_badge.css }}" data-expiry="{{ tls_badge.state }}">{{ tls_badge.label }}</span>
+        <p class="small text-muted mb-0 mt-1">{% if tls_badge.source == 'monitor' %}Read by the website monitor below{% elif tls_badge.source == 'documented' %}Documented expiry{% else %}No certificate data{% endif %}.{% if h.tls_provider %} Provider: {{ h.tls_provider }}.{% endif %}</p>
+    </div></div></div>
+    <div class="col-md-6"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Website monitors</h2>
+        {% if monitors %}
+        <ul class="list-unstyled small mb-0">
+            {% for m in monitors %}
+            <li data-monitor="{{ m.pk }}"><a href="{% url 'monitoring:website_monitor_detail' m.pk %}">{{ m.name }}</a> — {{ m.get_status_display }}{% if m.ssl_expires_at %}; TLS expires {{ m.ssl_expires_at|date:"Y-m-d" }}{% if m.ssl_issuer %} ({{ m.ssl_issuer }}){% endif %}{% endif %}{% if m.last_checked_at %}; checked {{ m.last_checked_at|date:"Y-m-d H:i" }}{% else %}; not checked yet{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small text-muted mb-0">No website monitor checks a URL on this host.</p>
+        {% endif %}
+    </div></div></div>
+</div>
+
+<section class="mb-4" aria-labelledby="dns-h">
+    <h2 class="h5" id="dns-h">Points to: documented and discovered</h2>
+    <p class="small text-muted">The documented value is what your team recorded. "Check DNS" reads A, AAAA and CNAME from public DNS once; the answer is stored with its time beside the documented value and never overwrites it.{% if h.is_internal %} Internal host names are never looked up.{% endif %}</p>
+    <dl class="row small mb-2">
+        <dt class="col-sm-3">Documented</dt><dd class="col-sm-9 text-break">{{ h.points_to|default:"—" }}</dd>
+        <dt class="col-sm-3">Discovered</dt>
+        <dd class="col-sm-9 text-break" data-discovered="{% if discovered is None %}none{% else %}{{ discovered|join:' ' }}{% endif %}">
+            {% if latest_ok %}
+                {% if latest_ok.parsed.nxdomain %}<span class="badge bg-danger">does not exist in public DNS</span>{% endif %}
+                {% if latest_ok.parsed.cname %}CNAME {{ latest_ok.parsed.cname|join:", " }}{% endif %}
+                {% if latest_ok.parsed.a %}{% if latest_ok.parsed.cname %}; {% endif %}A {{ latest_ok.parsed.a|join:", " }}{% endif %}
+                {% if latest_ok.parsed.aaaa %}; AAAA {{ latest_ok.parsed.aaaa|join:", " }}{% endif %}
+                {% if not discovered and not latest_ok.parsed.nxdomain %}no records{% endif %}
+                {% if differs %} <span class="badge bg-warning text-dark" data-differs="1">differs</span>{% endif %}
+                <span class="text-muted">· {{ latest_ok.observed_at|date:"Y-m-d H:i" }}{% if latest_ok.is_stale %} <span class="badge bg-secondary" data-stale="1">stale</span>{% endif %}</span>
+            {% else %}<span class="text-muted">not checked</span>{% endif %}
+        </dd>
+        {% if latest and latest.status != 'ok' %}
+        <dt class="col-sm-3">Last attempt</dt>
+        <dd class="col-sm-9" data-status="{{ latest.status }}">{{ latest.observed_at|date:"Y-m-d H:i" }} · <span class="badge {% if latest.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %}">{{ latest.get_status_display }}</span> <span class="text-muted">{{ latest.error }}</span></dd>
+        {% endif %}
+    </dl>
+</section>
+
+<section class="mb-4" aria-labelledby="doc-h">
+    <h2 class="h5" id="doc-h">Documented details</h2>
+    <dl class="row small">
+        <dt class="col-sm-3">Purpose</dt><dd class="col-sm-9">{{ h.get_purpose_display }}</dd>
+        <dt class="col-sm-3">Registered domain</dt><dd class="col-sm-9">{% if h.domain %}<a href="{% url 'customer360:domain_detail' h.domain.pk %}">{{ h.domain.display_name }}</a>{% else %}<span class="text-muted">not under a registered domain of this customer</span>{% endif %}</dd>
+        <dt class="col-sm-3">Served by</dt><dd class="col-sm-9">{% include "customer360/_hostname_served_by.html" %}</dd>
+        <dt class="col-sm-3">Certificate</dt><dd class="col-sm-9">{{ h.tls_provider|default:"—" }}{% if h.tls_expires_on %} · expires {{ h.tls_expires_on|date:"Y-m-d" }}{% endif %}</dd>
+        <dt class="col-sm-3">Owner</dt><dd class="col-sm-9">{% if h.owner_contact %}<a href="{% url 'assets:contact_detail' h.owner_contact.pk %}">{{ h.owner_contact.first_name }} {{ h.owner_contact.last_name }}</a>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-3">Responsible</dt><dd class="col-sm-9">{{ h.responsible|default:"—" }}</dd>
+        <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ h.notes|default:"—"|linebreaksbr }}</dd>
+    </dl>
+</section>
+{% endblock %}

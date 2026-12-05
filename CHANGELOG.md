@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.858] - 2026-12-05
+
+### Added
+
+- **Phone systems in Customer 360 (116.38).** A Phone systems section per customer records each phone system
+  (hosted, on-premises, hybrid or Teams; provider account, admin portal, credential as a vault reference, locations,
+  PBX hardware and handsets), its numbers and DIDs (type, carrier, porting status, date and PIN as a vault reference,
+  emergency address per number) and trunks (SIP, PRI or analogue lines, carrier, channels, circuit). Business-hours,
+  after-hours and holiday call routing, the auto attendant, ring groups and voicemail are written down per system.
+  Numbers without an emergency (E911) address are flagged. A location's site sheet shows its main numbers and
+  after-hours routing. This is documentation only; nothing is changed on a phone system.
+- **Physical security systems in Customer 360 (116.39).** A Physical security section records door access control
+  (platform, controllers, doors and readers, card, fob, mobile, PIN or biometric credentials, who may request badge
+  changes, provisioning and removal procedures), video surveillance (recorders, cameras by location, footage
+  retention with a warning when it is not recorded, who may view or export footage and how) and intrusion alarms
+  (monitoring company, account, panel, zones, call list and procedure). Alarm codes and passcodes are only ever vault
+  references. A location's site sheet shows what a field technician needs there, without codes.
+- **Host names and hosting services in Customer 360 (116.37).** The Domains section gains Host names (every public
+  or internal name, its purpose, what it points to, what serves it — asset, hosting service, cloud tenant or
+  application — its certificate, owner, and the status of a website monitor on it, linked to its registered domain)
+  and Hosting services (provider account, type, plan, control panel, credential as a vault reference, server, region,
+  renewal date with an expiry badge, backups, domains and contacts). An optional Check DNS action looks up a public
+  name and stores the answer beside the documented value, never over it.
+- **Roadmap items become tickets, projects, opportunities, requisitions or customer approvals (116.20).** Besides a
+  draft quote or budget line, a Customer 360 roadmap item can now be turned into a ticket (priority from the item, SLA
+  due dates as usual), a project, a sales opportunity, a draft purchase requisition or an approval request the
+  customer decides in the portal (their decision updates the item). Each needs the permission for that record, links
+  both ways, is audited, and a second click opens the record already created instead of making another.
+
+All four are for MSP staff only, follow the customer scope and record verification, and need no integration.
+
 ## [3.17.857] - 2026-12-05
 
 ### Fixed

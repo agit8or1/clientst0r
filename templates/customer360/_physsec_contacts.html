@@ -1,0 +1,1 @@
+{% comment %}Contacts with tap-to-call (116.39). Context: contacts.{% endcomment %}{% for c in contacts %}<a href="{% url 'assets:contact_detail' c.pk %}">{{ c.first_name }} {{ c.last_name }}</a>{% if c.phone %} (<a href="tel:{{ c.phone }}" aria-label="Call {{ c.first_name }} {{ c.last_name }}">{{ c.phone }}</a>){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}

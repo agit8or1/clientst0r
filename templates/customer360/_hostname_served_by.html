@@ -1,0 +1,6 @@
+{% comment %}What serves hostname `h`: asset, hosting service, cloud service, application.{% endcomment %}
+{% if h.asset %}<div>Asset: <a href="{% url 'assets:asset_detail' h.asset.pk %}">{{ h.asset.name }}</a></div>{% endif %}
+{% if h.hosting_service %}<div>Hosting: <a href="{% url 'customer360:hosting_detail' h.hosting_service.pk %}">{{ h.hosting_service.name }}</a></div>{% endif %}
+{% if h.cloud_service %}<div>Cloud: <a href="{% url 'customer360:cloud_detail' h.organization_id h.cloud_service.pk %}">{{ h.cloud_service.name }}</a></div>{% endif %}
+{% if h.application %}<div>Application: <a href="{% url 'customer360:app_detail' h.organization_id h.application.pk %}">{{ h.application.service.name }}</a></div>{% endif %}
+{% if not h.asset and not h.hosting_service and not h.cloud_service and not h.application %}<span class="text-muted">—</span>{% endif %}

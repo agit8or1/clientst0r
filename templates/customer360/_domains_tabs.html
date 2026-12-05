@@ -1,0 +1,8 @@
+{% comment %}116.37 sub-tabs of Domains & DNS: domains, host names, hosting services. Context: org, tab.{% endcomment %}
+<nav aria-label="Domains and DNS records" class="mb-3">
+    <ul class="nav nav-tabs">
+        <li class="nav-item"><a class="nav-link{% if not tab or tab == 'domains' %} active{% endif %}" {% if not tab or tab == 'domains' %}aria-current="page" {% endif %}href="{% url 'customer360:domain_list' org.pk %}">Domains</a></li>
+        <li class="nav-item"><a class="nav-link{% if tab == 'hostnames' %} active{% endif %}" {% if tab == 'hostnames' %}aria-current="page" {% endif %}href="{% url 'customer360:hostname_list' org.pk %}">Host names</a></li>
+        <li class="nav-item"><a class="nav-link{% if tab == 'hosting' %} active{% endif %}" {% if tab == 'hosting' %}aria-current="page" {% endif %}href="{% url 'customer360:hosting_list' org.pk %}">Hosting services</a></li>
+    </ul>
+</nav>

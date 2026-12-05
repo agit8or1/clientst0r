@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Hosting services – {{ org.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="fas fa-warehouse" aria-hidden="true"></i> Hosting services</h1>
+        <p class="text-muted mb-0"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a> · web, server, colocation and e-mail hosting</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if show_archived %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:hosting_list' org.pk %}">Active services</a>
+        {% elif archived_count %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:hosting_list' org.pk %}?archived=1">Archived ({{ archived_count }})</a>
+        {% endif %}
+        {% if can_edit %}
+        <a class="btn btn-primary btn-sm" href="{% url 'customer360:hosting_create' org.pk %}"><i class="fas fa-plus" aria-hidden="true"></i> Add hosting service</a>
+        {% endif %}
+    </div>
+</div>
+{% include "customer360/_domains_tabs.html" %}
+
+{% if rows %}
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <caption class="visually-hidden">Hosting services of {{ org.name }}</caption>
+    <thead>
+        <tr>
+            <th scope="col">Service</th>
+            <th scope="col">Type</th>
+            <th scope="col">Provider</th>
+            <th scope="col">Server / region</th>
+            <th scope="col">Renewal</th>
+            <th scope="col">Domains / host names</th>
+            <th scope="col">Verification</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}{% with s=row.s %}
+        <tr data-hosting="{{ s.pk }}">
+            <td><a href="{% url 'customer360:hosting_detail' s.pk %}">{{ s.name }}</a>{% if s.plan %}<div class="small text-muted">{{ s.plan }}</div>{% endif %}</td>
+            <td>{{ s.get_service_type_display }}</td>
+            <td>{{ s.vendor_account|default:"—" }}</td>
+            <td class="small">{{ s.server|default:"—" }}{% if s.region %} · {{ s.region }}{% endif %}</td>
+            <td><span class="badge {{ row.renewal_badge.css }}" data-expiry="{{ row.renewal_badge.state }}">{{ row.renewal_badge.label }}</span>{% if s.auto_renew %} <span class="small text-muted">auto-renew</span>{% endif %}</td>
+            <td>{{ s.domain_count }} / {{ s.hostname_count }}</td>
+            <td><span class="small">{{ row.verification.status_label }}{% if row.verification.stale %} (stale){% endif %}</span></td>
+        </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="small text-muted">Renewal badges turn amber within the domain expiry warning window, the same window as the domain list.</p>
+{% else %}
+<div class="alert alert-secondary">
+    {% if show_archived %}No archived hosting services.{% else %}No hosting services are recorded for {{ org.name }} yet.{% if can_edit %} <a href="{% url 'customer360:hosting_create' org.pk %}">Add the first hosting service</a>.{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{# 116.38 Phone systems section on the customer page. Context (ws): customer360.phone.section_context #}
+<section class="card mb-3" aria-labelledby="c360-phone-heading" data-c360-section="phone">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-phone-heading"><i class="fas fa-phone" aria-hidden="true"></i> Phone systems</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:phone_overview' organization.pk %}">Numbers, trunks and systems</a>
+            {% if ws.can_edit %}<a class="btn btn-primary btn-sm" href="{% url 'customer360:phone_system_create' organization.pk %}">Add phone system</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if ws.missing_emergency %}
+        <div class="alert alert-warning py-2" role="status" data-e911-warning="{{ ws.missing_emergency }}"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+            <strong>{{ ws.missing_emergency }} number{{ ws.missing_emergency|pluralize }} without an E911 / emergency address.</strong>
+            <a href="{% url 'customer360:phone_overview' organization.pk %}#phone-numbers-h">Review numbers</a>
+        </div>
+        {% endif %}
+        {% if ws.systems %}
+        <ul class="list-unstyled mb-2">
+            {% for s in ws.systems %}
+            <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
+                <a href="{% url 'customer360:phone_system_detail' organization.pk s.pk %}">{{ s.name }}</a>
+                <span class="text-muted small">{{ s.get_platform_display }}{% if s.vendor_account %} · {{ s.vendor_account.vendor.name }}{% endif %} · {{ s.number_count }} number{{ s.number_count|pluralize }} · {{ s.location_count }} location{{ s.location_count|pluralize }}{% if not s.is_active %} · inactive{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if ws.systems_more %}<p class="small mb-2"><a href="{% url 'customer360:phone_overview' organization.pk %}">Show all phone systems</a></p>{% endif %}
+        {% else %}<p class="text-muted mb-2">No phone systems recorded yet.</p>{% endif %}
+        {% if ws.main_numbers %}
+        <h3 class="h6 mt-3">Main numbers</h3>
+        <ul class="list-unstyled mb-2">
+            {% for n in ws.main_numbers %}
+            <li class="py-1"><a href="tel:{{ n.tel }}">{{ n.number }}</a>{% if n.assigned_to %} <span class="text-muted small">· {{ n.assigned_to }}</span>{% endif %}{% if n.emergency_location %} <span class="text-muted small">· E911: {{ n.emergency_location.name }}</span>{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <p class="small text-muted mb-0">{{ ws.number_count }} number{{ ws.number_count|pluralize }} · {{ ws.trunk_count }} trunk{{ ws.trunk_count|pluralize }} / circuit{{ ws.trunk_count|pluralize }} recorded.</p>
+    </div>
+</section>
