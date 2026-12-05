@@ -143,6 +143,27 @@ class UnsupportedHardwareTests(_Base):
         self.assertEqual(self.refs(out)[0][:6], 'Old FW')      # worst first
         self.assertIn('1 asset(s) have no lifecycle date', out['explanation'])
 
+    def test_scan_limit_does_not_count_dated_assets_as_undated(self):
+        # Past the scan limit the list is truncated; the undated remainder is
+        # counted in the database, not as total minus the scanned list.
+        for i in range(3):
+            Asset.objects.create(organization=self.org, name=f'Dated {i}', asset_type='server',
+                                 vendor_end_of_life=TODAY + timedelta(days=500))
+        Asset.objects.create(organization=self.org, name='Undated', asset_type='server')
+        with mock.patch.object(hs, 'ASSET_SCAN_LIMIT', 2):
+            out = hs.unsupported_hardware(self.ctx())
+        self.assertEqual(out['value'], 100.0)
+        self.assertIn('All 2 asset(s) with lifecycle dates are supported.', out['explanation'])
+        self.assertIn(' 1 asset(s) have no lifecycle date', out['explanation'])
+        self.assertNotIn('2 asset(s) have no lifecycle date', out['explanation'])
+        self.assertIn('Only the first 2 assets with lifecycle dates are checked', out['explanation'])
+
+    def test_no_truncation_note_under_the_limit(self):
+        Asset.objects.create(organization=self.org, name='Dated', asset_type='server',
+                             vendor_end_of_life=TODAY + timedelta(days=500))
+        out = hs.unsupported_hardware(self.ctx())
+        self.assertEqual(out['explanation'], 'All 1 asset(s) with lifecycle dates are supported.')
+
 
 class UnsupportedOsSignalTests(_Base):
     def os_asset(self, name, os_name='', os_version='', org=None, **kw):
@@ -175,7 +196,7 @@ class UnsupportedOsSignalTests(_Base):
     def test_past_end_of_support_scored_with_evidence(self):
         self.os_asset('DC01', 'Windows Server 2012 R2 Standard')
         self.os_asset('Front desk', 'Windows', '7 Professional')
-        self.os_asset('Web', 'Ubuntu', '24.04')                         # not in the table
+        self.os_asset('Web', 'FreeBSD', '14.1')                         # not in the table
         self.os_asset('Printer')                                        # no OS text
         new = self.os_asset('New PC', 'Windows 11')
         self.os_asset('Old XP', 'Windows XP', replaced_by=new)          # replaced: left out
@@ -185,7 +206,7 @@ class UnsupportedOsSignalTests(_Base):
             'Front desk: Windows 7, publisher support ended 2020-01-14',          # longest out of support first
             'DC01: Windows Server 2012 R2, publisher support ended 2023-10-10',
             'New PC: "Windows 11" has no known end-of-support date',
-            'Web: "Ubuntu 24.04" has no known end-of-support date',
+            'Web: "FreeBSD 14.1" has no known end-of-support date',
         ])
         self.assertEqual(out['refs'][0]['model'], 'assets.asset')
         self.assertTrue(out['refs'][0]['url'])
@@ -203,6 +224,33 @@ class UnsupportedOsSignalTests(_Base):
         self.os_asset('W7', 'Windows 7')
         self.assertEqual(hs.unsupported_os(self.ctx(now=then))['value'], 50.0)
         self.assertEqual(hs.unsupported_os(self.ctx())['value'], 0.0)      # today both are past
+
+    def test_current_releases_with_a_fixed_date_score_healthy(self):
+        then = datetime(2026, 1, 1, 12, tzinfo=dt_timezone.utc)
+        for name, os_name, version in (('S16', 'Windows Server 2016 Standard', ''),
+                                       ('S19', 'Microsoft Windows Server 2019 Datacenter', '10.0.17763'),
+                                       ('S22', 'Windows Server 2022', '10.0.20348'),
+                                       ('U22', 'Ubuntu', '22.04.4 LTS'), ('U24', 'Ubuntu 24.04 LTS', ''),
+                                       ('D12', 'Debian GNU/Linux', '12 (bookworm)')):
+            self.os_asset(name, os_name, version)
+        out = hs.unsupported_os(self.ctx(now=then))
+        self.assertEqual((out['value'], out['status']), (100.0, 'ok'))
+        self.assertEqual(out['refs'], [])
+        self.assertIn('All 6 asset(s) with a known OS release are supported', out['explanation'])
+
+    def test_release_within_the_warning_band_scores_half(self):
+        # Windows Server 2016 support ends 2027-01-12: 30 days before is the warning band.
+        then = datetime(2026, 12, 13, 12, tzinfo=dt_timezone.utc)
+        self.os_asset('S16', 'Windows Server 2016')
+        self.os_asset('S22', 'Windows Server 2022')
+        out = hs.unsupported_os(self.ctx(now=then))
+        self.assertEqual(out['value'], 75.0)                            # (50 + 100) / 2
+        self.assertEqual(self.refs(out), ['S16: Windows Server 2016, publisher support ends 2027-01-12 (in 30 day(s))'])
+        self.assertIn('0 of 2 asset(s) with a known OS release run one past its end of support.', out['explanation'])
+        self.assertIn('1 run a release whose support ends within 180 days', out['explanation'])
+        # Outside the band: healthy; after the date: unsupported.
+        self.assertEqual(hs.unsupported_os(self.ctx(now=then - timedelta(days=200)))['value'], 100.0)
+        self.assertEqual(hs.unsupported_os(self.ctx(now=then + timedelta(days=60)))['value'], 50.0)
 
     def test_isolation_between_customers(self):
         self.os_asset('Globex XP', 'Windows XP', org=self.other)

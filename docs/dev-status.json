@@ -127,7 +127,7 @@
       "total": 14
     },
     {
-      "active": 0,
+      "active": 1,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -276,23 +276,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 94.0,
-        "features": 172,
+        "development_pct": 92.4,
+        "features": 175,
         "implementation": {
           "complete": 155,
           "early": 7,
-          "not_started": 3,
+          "not_started": 6,
           "partial": 1,
           "substantial": 6
         },
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 66.9,
-        "ready": 115,
+        "readiness_pct": 66.3,
+        "ready": 116,
         "tested": 161,
         "tested_share_of_implemented_pct": 99.4,
-        "testing_pct": 93.6
+        "testing_pct": 92.0
       },
       {
         "development_pct": 96.7,
@@ -333,10 +333,10 @@
         "testing_pct": 83.3
       },
       {
-        "development_pct": 97.2,
-        "features": 36,
+        "development_pct": 97.3,
+        "features": 37,
         "implementation": {
-          "complete": 34,
+          "complete": 35,
           "early": 0,
           "not_started": 0,
           "partial": 2,
@@ -345,9 +345,9 @@
         "implemented_untested": 0,
         "key": "reporting",
         "label": "Reporting",
-        "readiness_pct": 94.4,
-        "ready": 34,
-        "tested": 36,
+        "readiness_pct": 94.6,
+        "ready": 35,
+        "tested": 37,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.4,
-      "features": 915,
+      "development_pct": 93.1,
+      "features": 919,
       "implementation": {
-        "complete": 815,
+        "complete": 816,
         "early": 22,
-        "not_started": 26,
+        "not_started": 29,
         "partial": 18,
         "substantial": 34
       },
       "implemented_untested": 4,
-      "readiness_pct": 79.1,
-      "ready": 724,
+      "readiness_pct": 79.0,
+      "ready": 726,
       "scope": {
-        "current": 915,
+        "current": 919,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 865,
+      "tested": 866,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 94.5,
-      "total": 1056
+      "testing_pct": 94.2,
+      "total": 1060
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 6,
-      "inactive": 33,
+      "active": 7,
+      "inactive": 32,
       "not_started": 21
     },
     "completed": 51,
@@ -1223,12 +1223,12 @@
       "workstream": "D"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "reporting"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.768",
+      "last_activity_version": "3.17.857",
       "number": "75",
       "title": "Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard",
       "workstream": "H"
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.856",
+      "last_activity_version": "3.17.857",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.856",
+  "reference_version": "3.17.857",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

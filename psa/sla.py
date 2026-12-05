@@ -50,14 +50,15 @@ def _priority_key(ticket):
 
 
 def _customer_override(ticket, prio_key):
-    """The customer's SLA override entry for this priority (116.34):
-    `Organization.sla_override_for`, which walks up the parent chain, so a
-    child customer inherits its parent's overrides. None when unset."""
+    """The customer's effective SLA override for this priority (116.34):
+    `Organization.sla_override_for`, per target — the customer's own value,
+    else the nearest parent customer's value for that target. None when
+    unset."""
     org = getattr(ticket, 'organization', None) if ticket.organization_id else None
     if org is None or not prio_key:
         return None
     try:
-        entry = org.sla_override_for(prio_key) or org.sla_override_for(prio_key.lower())
+        entry = org.sla_override_for(prio_key)
     except Exception:  # noqa: BLE001 — a malformed override must not block ticket saves
         return None
     return entry if isinstance(entry, dict) else None
@@ -69,8 +70,9 @@ def compute_due_dates(ticket):
 
     Precedence, per target (response and resolution independently):
 
-    1. The customer's SLA override (`Organization.sla_overrides`, inherited
-       from the parent customer through `Organization.sla_override_for`).
+    1. The customer's SLA override (`Organization.sla_overrides`; a target
+       the customer leaves unset takes the nearest parent customer's value
+       for that target, `Organization.sla_override_for`).
        The field's help text says it is used "instead of the contract /
        queue defaults"; until 116.34 nothing here read it.
     2. The active contract's per-priority SLA matrix
@@ -147,7 +149,6 @@ def inherited_targets(org, priorities=None):
         priorities = list(TicketPriority.objects.order_by('sort_order', 'code'))
     contract = _active_contract_for_org(org) if getattr(org, 'pk', None) else None
     matrix = contract.sla_matrix if contract is not None and isinstance(contract.sla_matrix, dict) else {}
-    ancestors = org.ancestors if getattr(org, 'pk', None) else []
     out = {}
     for p in priorities:
         code = p.code or ''
@@ -161,22 +162,11 @@ def inherited_targets(org, priorities=None):
                 value = _minutes(entry, f'{key}_minutes')
                 if value:
                     targets[key] = (value, f'contract {contract.name}')
-        # Same lookup as Organization.sla_override_for, started at the parent
-        # (the exact code first, then the lower-case code, like _customer_override).
-        found = None
-        for key_code in (code, code.lower()):
-            for anc in ancestors:
-                data = anc.sla_overrides if isinstance(anc.sla_overrides, dict) else {}
-                if data.get(key_code):
-                    found = (anc, data[key_code])
-                    break
-            if found:
-                break
-        if found and isinstance(found[1], dict):
-            for key in ('response', 'resolution'):
-                value = _minutes(found[1], f'{key}_minutes')
-                if value:
-                    targets[key] = (value, f'parent customer {found[0].name}')
+        # Same per-target lookup as Organization.sla_override_for, started at
+        # the parent: each target from the nearest ancestor that sets it.
+        if getattr(org, 'pk', None):
+            for key, (value, anc) in org.sla_override_sources(code, include_self=False).items():
+                targets[key.replace('_minutes', '')] = (value, f'parent customer {anc.name}')
         out[code] = targets
     return out
 

@@ -77,6 +77,34 @@ class InheritedTargetsTests(_Base):
         self.assertEqual(t['response'], (30, 'parent customer Parent Co'))
         self.assertEqual(t['resolution'], (480, 'contract Gold'))
 
+    def test_each_target_from_the_nearest_ancestor_that_sets_it(self):
+        grand = Organization.objects.create(name='Group Co', slug='slaform-group')
+        Organization.objects.filter(pk=self.parent.pk).update(parent=grand)
+        grand.sla_overrides = {'SFP1': {'response_minutes': 45, 'resolution_minutes': 450}}
+        grand.save()
+        Organization.objects.filter(pk=self.parent.pk).update(sla_overrides={'SFP1': {'resolution_minutes': 300}})
+        org = Organization.objects.get(pk=self.org.pk)
+        t = sla.inherited_targets(org)['SFP1']
+        self.assertEqual(t['response'], (45, 'parent customer Group Co'))
+        self.assertEqual(t['resolution'], (300, 'parent customer Parent Co'))
+
+    def test_hint_matches_what_a_ticket_gets(self):
+        """inherited_targets and compute_due_dates follow the same per-target rule."""
+        from psa.models import Queue, Ticket, TicketStatus, TicketType
+        self.parent.sla_overrides = {'SFP1': {'response_minutes': 30, 'resolution_minutes': 600}}
+        self.parent.save()
+        self.org.sla_overrides = {'SFP1': {'response_minutes': 15}}
+        self.org.save()
+        org = Organization.objects.get(pk=self.org.pk)
+        self.assertEqual(sla.inherited_targets(org)['SFP1']['resolution'], (600, 'parent customer Parent Co'))
+        t = Ticket.objects.create(organization=org, subject='Hint', priority=self.p1,
+                                  status=TicketStatus.objects.create(name='Open', slug='slaform-open'),
+                                  ticket_type=TicketType.objects.create(name='slaform-type'),
+                                  queue=Queue.objects.create(name='slaform-queue'))
+        fr, res = sla.compute_due_dates(t)
+        self.assertEqual(((fr - t.created_at).total_seconds() / 60, (res - t.created_at).total_seconds() / 60),
+                         (15, 600))
+
     def test_own_override_is_not_part_of_the_inherited_value(self):
         self.org.sla_overrides = {'SFP1': {'response_minutes': 5, 'resolution_minutes': 50}}
         self.org.save()

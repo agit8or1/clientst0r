@@ -132,6 +132,8 @@ software install and purchasing approval, escalation, notification requirements 
   customer-settings permission) or in the SLA step of the onboarding wizard. A blank field there shows the value it
   inherits and where from (parent customer, contract or priority default); every change is audited. When a ticket is created, or its priority changes, its due dates come from
   the customer override first, then the contract, then the priority default, for response and resolution separately.
+  A target the customer leaves blank takes the nearest parent customer's value for that target, so a child that
+  overrides only the response keeps its parent's resolution.
   Every new ticket with a priority gets due dates, whatever created it (staff form, portal, e-mail, recurring
   schedules, the mobile app, alerts and the other creators). Due dates already stored are not recalculated.
 - **Who may request work.** *Anyone at the customer*, or *Only authorized requestors*: the contacts holding the
@@ -295,8 +297,9 @@ never deleted.
 
 **Lifecycle findings** are worked out from the asset records each time: end of life (the vendor's date, or purchase
 date plus expected lifespan) passed or approaching, out of vendor support, warranty expired or expiring, age (when
-age warnings are on in settings), and unsupported operating systems from a dated list of retired Windows, Windows
-Server, Ubuntu, CentOS and Debian releases. Replaced assets raise none.
+age warnings are on in settings), and unsupported operating systems from a dated list of Windows, Windows Server,
+Ubuntu, CentOS and Debian releases and their publisher's end-of-support date (only a date already passed raises a
+finding). Replaced assets raise none.
 
 <!-- guide-figure: guide-c360-lifecycle -->
 ![The Lifecycle & Roadmap tab of a customer page with numbered callouts on the lifecycle findings, Add to roadmap, a finding already on the roadmap, Add roadmap item and the roadmap items](images/guides/guide-c360-lifecycle.png "Customer page → Lifecycle & Roadmap.")
@@ -407,8 +410,9 @@ duration and evidence.
 Every signal lists the records behind it. Nothing to score is Unknown, never healthy; a signal whose data comes
 from a module that is switched off is skipped. *Unsupported operating systems* scores the assets whose OS name and
 version name a release in the lifecycle release table (Lifecycle & Roadmap): a release past its publisher's end of
-support scores 0, one still supported 100. Assets without OS text, or naming a release the table does not know
-(for example a current Windows 11 build), are not scored: they are listed or counted in the explanation.
+support scores 0, one whose support ends within 180 days 50, one still supported 100. Assets without OS text, or
+naming a release the table does not know (Windows 11, whose servicing ends per feature version and edition, and
+macOS, which has no published end-of-support date), are not scored: they are listed or counted in the explanation.
 
 **Documentation readiness** ([Documenting customers](msp-documentation.md)) gains six requirement kinds for
 standards: *domains documented* (with chosen fields), *ISP account for every WAN circuit*, *records verified and

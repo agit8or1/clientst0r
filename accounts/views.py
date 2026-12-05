@@ -1097,23 +1097,16 @@ def organization_sla_overrides(request, org_id):
     org = get_object_or_404(Organization, id=org_id)
     from .forms import OrganizationSLAOverridesForm
     from .permission_utils import user_has_org_perm
-    from .role_audit import record as audit_record, record_denied
+    from .role_audit import record_denied
     if not user_has_org_perm(request.user, org, 'org_manage_settings'):
         record_denied(request, 'org_manage_settings', organization=org)
         messages.error(request, "You don't have permission to change this organization's settings.")
         return redirect('accounts:organization_detail', org_id=org.id)
-    before = dict(org.sla_overrides) if isinstance(org.sla_overrides, dict) else {}
     if request.method == 'POST':
         form = OrganizationSLAOverridesForm(request.POST, organization=org)
         if form.is_valid():
-            after = form.overrides()
-            if after != before:
-                org.sla_overrides = after
-                org.save(update_fields=['sla_overrides', 'updated_at'])
-                audit_record('organization.sla_overrides_changed', target_type='organization', target_id=org.pk,
-                             target_repr=org.name, organization=org, request=request,
-                             before={'sla_overrides': before}, after={'sla_overrides': after},
-                             description=f'SLA overrides of {org.name} changed')
+            from .sla_overrides import save as save_sla_overrides
+            if save_sla_overrides(org, form.overrides(), request=request):
                 messages.success(request, 'SLA overrides saved. They apply to new tickets and priority changes; '
                                           'existing tickets keep their current due dates.')
             else:

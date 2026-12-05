@@ -28,7 +28,10 @@ class StepForm(forms.Form):
         for field in self.fields.values():
             w = field.widget
             css = w.attrs.get('class', '')
-            if isinstance(w, forms.CheckboxInput):
+            if isinstance(w, (forms.CheckboxInput, forms.RadioSelect)):
+                # RadioSelect covers CheckboxSelectMultiple too: each option is
+                # a check/radio input, never a text box (form-control drew them
+                # as blank boxes that could not be seen to change).
                 w.attrs['class'] = (css + ' form-check-input').strip()
             elif isinstance(w, (forms.Select, forms.SelectMultiple)):
                 w.attrs['class'] = (css + ' form-select').strip()

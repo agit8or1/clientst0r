@@ -791,18 +791,6 @@ class OrganizationSLAOverridesForm(forms.Form):
         return [{'priority': r['priority'], 'fields': [self[n] for n in r['fields']]} for r in self.rows]
 
     def overrides(self):
-        """The new sla_overrides value from cleaned_data."""
-        current = self.organization.sla_overrides if isinstance(self.organization.sla_overrides, dict) else {}
-        known = set()
-        for p in self.priorities:
-            known.update({p.code, (p.code or '').lower()})
-        out = {k: v for k, v in current.items() if k not in known}
-        for p in self.priorities:
-            entry = {}
-            for key in ('response', 'resolution'):
-                value = self.cleaned_data.get(f'{key}_{p.code}')
-                if value:
-                    entry[f'{key}_minutes'] = value
-            if entry:
-                out[p.code] = entry
-        return out
+        """The new sla_overrides value from cleaned_data (accounts.sla_overrides.merged)."""
+        from .sla_overrides import merged
+        return merged(self.organization, self.priorities, self.cleaned_data)

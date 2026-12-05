@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.4%** | 815 complete, 34 substantial, 18 partial, 22 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.5%** | 865 of 915 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **79.1%** | 724 of 915 features implemented, tested and without a known gap |
+| **Development completion** | **93.1%** | 816 complete, 34 substantial, 18 partial, 22 early, 29 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.2%** | 866 of 919 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.0%** | 726 of 919 features implemented, tested and without a known gap |
 
-915 current features counted; 138 future and 3 withdrawn features are excluded (1056 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+919 current features counted; 138 future and 3 withdrawn features are excluded (1060 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,10 +32,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 105 | 95.0% | 95.2% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 172 | 94.0% | 93.6% | 66.9% |
+| Documentation | 175 | 92.4% | 92.0% | 66.3% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
-| Reporting | 36 | 97.2% | 100.0% | 94.4% |
+| Reporting | 37 | 97.3% | 100.0% | 94.6% |
 | Usability | 77 | 97.7% | 100.0% | 87.0% |
 
 <!-- /generated:progress -->
@@ -2650,6 +2650,9 @@ Customer-portal backup status is 77.8; backup billing from verified counts is 92
 - **75.6 Executive dashboard drill-down** *(shipped v3.17.693)* — drill from every metric to the
   underlying records, with date, customer, service-line and location filters; estimates labelled as not
   accounting-certified.
+- **75.7 Onboarding choice lists usable** *(shipped v3.17.857)* — the wizard's radio and checkbox lists (customer
+  step "Create a new customer / Use an existing customer", add-ons, distributors) were styled as text boxes and showed
+  as blank boxes that never looked selected; they render as labelled radio and check inputs.
 
 **Sizing:** **L** — depends on Phases 68–74.
 
@@ -4178,7 +4181,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.18 Backup and DR profile** *(shipped v3.17.848)* — recovery plans per customer and per service or system (RTO, RPO, recovery order, DR locations, procedures, business continuity plan, emergency contacts) with restore-test history from backup monitoring, and a list of servers and critical systems without confirmed backup coverage. Provider health stays in Phase 74 (St0r and other providers optional).
 - **116.19 Contracts, licensing and financial section** *(shipped v3.17.851)* — one section over billing contracts, contract documents, licenses, warranties and vendor contracts, plus technology budget lines (planned purchases, approved expenditures, capital items) behind a separate financial permission.
 - **116.20 Technology lifecycle and roadmap** *(partial — lifecycle findings, roadmap items and conversion to a draft quote or budget line shipped v3.17.851; conversion to an opportunity, project, ticket, requisition or customer approval planned)* — lifecycle findings (end of life, end of support, warranty, unsupported operating systems, age) from the existing asset fields and lifecycle report; roadmap items per customer (priority, quarter, estimate, status, source) that convert into an opportunity, quote, project, ticket, requisition or customer approval with a link back; a customer-facing roadmap through 116.26.
-- **116.21 Health and risk signals from the profile** *(shipped v3.17.856 — documentation dimension and signals for domains, certificates, hardware support, vendor renewals, DNS findings, security controls, backup coverage and profile verification shipped v3.17.851; unsupported operating systems v3.17.856)* — new customer health signals and a documentation dimension: expiring domains, certificates and vendor contracts, unsupported hardware and operating systems, open security control gaps and documentation completeness; unknown is never healthy, every score drills down to its evidence.
+- **116.21 Health and risk signals from the profile** *(shipped v3.17.856 — documentation dimension and signals for domains, certificates, hardware support, vendor renewals, DNS findings, security controls, backup coverage and profile verification shipped v3.17.851; unsupported operating systems v3.17.856; current releases with their end-of-support dates and a warning band v3.17.857)* — new customer health signals and a documentation dimension: expiring domains, certificates and vendor contracts, unsupported hardware and operating systems, open security control gaps and documentation completeness; unknown is never healthy, every score drills down to its evidence.
 - **116.22 Documentation completeness requirements** *(partial — requirement kinds for domains, ISP accounts, verified records, recovery plans and security review, with verification states, shipped v3.17.851; support policy kind shipped v3.17.856; industry and agreement scope and missing-documentation tickets or notifications planned)* — readiness requirement kinds for Customer 360 records (domain documented, ISP account, support policy, fresh verification, recovery plan), scope by industry and agreement, the states missing, unknown, not applicable, pending verification and verified, and optional tickets or notifications when critical documentation is missing or stale.
 - **116.23 Profile templates and custom sections** *(partial — flexible asset types with typed, validated fields exist; profile templates and custom sections planned)* — profile templates (small business, healthcare, financial, manufacturing, legal, retail, enterprise, co-managed, nonprofit, custom) choosing sections and readiness standards; custom sections and repeatable records on the existing flexible field engine with a credential-reference field type, conditional fields and section permissions, configured without code changes.
 - **116.24 Customer context on the ticket** *(shipped v3.17.855)* — profile summary, policies, vendor support for affected assets, maintenance windows, standards, critical services, known issues and related documents on the ticket page; a propose-documentation-update action from the resolution creating a reviewed change linked both ways.
@@ -4192,9 +4195,12 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 
 - **116.32 Location page lists the location's assets** *(shipped v3.17.850)* — the existing location detail page filters assets by a location field assets do not have, so it always shows none; read them the way the 116.13 site sheet does (hardware placed at the site, rack-mounted devices, asset ↔ location relationships).
 - **116.33 Customer switcher limited to customers in scope** *(shipped v3.17.850)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
-- **116.34 Customer SLA overrides on ticket due dates** *(shipped v3.17.852)* — customer SLA overrides (inherited from a parent customer) are recorded and shown on the support policy page, but ticket due dates use only the priority defaults and the contract matrix; apply the overrides when due dates are computed.
+- **116.34 Customer SLA overrides on ticket due dates** *(shipped v3.17.852; per-target inheritance v3.17.857)* — customer SLA overrides (inherited from a parent customer) are recorded and shown on the support policy page, but ticket due dates use only the priority defaults and the contract matrix; apply the overrides when due dates are computed.
 - **116.35 Approvals limited to the technician's customers** *(shipped v3.17.855)* — with no customer selected, the Approvals page, My Work and the notification count listed approvals of every customer to technicians limited to selected customers, and such a technician with write access could decide them; they now follow the customer switcher's rule (client scope plus access-group customers).
 - **116.36 Edit customer SLA overrides outside onboarding** *(shipped v3.17.856)* — customer SLA overrides could only be set in the onboarding wizard, whose fields showed the priority defaults even where a contract or parent customer applied; an SLA overrides page per customer (owner with customer-settings permission, audited before and after) shows for each blank field the value it inherits and where from, linked from the customer edit form and the support policy section; the onboarding step shows the inherited values too.
+- **116.37 Hostnames (FQDNs) and hosting services** *(planned)* — per customer, every hostname in use (public and internal: website, mail, remote access, portals, SSO, applications) with what it points to and what serves it (asset, hosting service, cloud tenant or application), certificate and owner, linked to its registered domain and website monitor; hosting services (shared, managed, VPS, dedicated, colocation, platform) with provider account, plan, control panel, credential reference, region, renewal and backups; optional bounded DNS lookups stored beside the manual values.
+- **116.38 Phone systems** *(planned)* — per customer, the phone system (hosted, on-premises, hybrid; provider account, admin portal, credential reference, locations, PBX hardware), numbers and DIDs with porting details and emergency (E911) address per number, trunks and circuits, business-hours, after-hours and holiday call flow, auto attendant, ring groups and voicemail routing; documentation only, nothing is changed on a PBX.
+- **116.39 Physical security systems** *(planned)* — per customer, door access control (platform, controllers, doors and readers, credential types, who may add or remove badges, provisioning procedure), video surveillance (recorders, cameras by location, retention, who may view or export footage) and intrusion alarm (monitoring company, account, panel, call list; codes only as vault references); field facts per location on the site sheet without codes.
 </details>
 
 ---

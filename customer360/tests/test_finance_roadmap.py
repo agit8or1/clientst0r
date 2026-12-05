@@ -307,6 +307,35 @@ class LifecycleTests(FinanceTestBase):
         # Only a release whose end of support has passed.
         self.assertIsNone(lifecycle.unsupported_os(Asset(os_name='Windows 10'), date(2025, 1, 1)))
 
+    def test_current_releases_are_known_but_raise_no_finding_before_their_date(self):
+        cases = (('Windows Server 2016 Standard', '', 'Windows Server 2016', date(2027, 1, 12)),
+                 ('Windows Server 2019', '10.0.17763', 'Windows Server 2019', date(2029, 1, 9)),
+                 ('Windows Server 2022', '10.0.20348', 'Windows Server 2022', date(2031, 10, 14)),
+                 ('Ubuntu', '22.04.5 LTS', 'Ubuntu 22.04', date(2027, 4, 30)),
+                 ('Ubuntu 24.04 LTS', '', 'Ubuntu 24.04', date(2029, 4, 30)),
+                 ('Debian GNU/Linux', '11 (bullseye)', 'Debian 11', date(2026, 8, 31)),
+                 ('Debian GNU/Linux', '12', 'Debian 12', date(2028, 6, 30)))
+        for name, version, label, end in cases:
+            asset = Asset(os_name=name, os_version=version)
+            self.assertEqual(lifecycle.os_release(asset), (label, end), name)
+            day_before = end - timedelta(days=1)
+            self.assertIsNone(lifecycle.unsupported_os(asset, day_before), name)
+            self.assertIsNone(lifecycle.unsupported_os(asset, end), name)          # the last day is still supported
+            self.assertEqual(lifecycle.unsupported_os(asset, end + timedelta(days=1)), (label, end), name)
+            # The lifecycle findings report it only once the date has passed.
+            self.assertNotIn('unsupported_os', {f.kind for f in lifecycle.asset_findings(asset, day_before)})
+            self.assertIn('unsupported_os',
+                          {f.kind for f in lifecycle.asset_findings(asset, end + timedelta(days=1))})
+
+    def test_releases_without_a_fixed_date_stay_unknown(self):
+        for name, version in (('Windows 11 Pro', '23H2'), ('macOS', '14.5'), ('Windows Server 2025', '')):
+            self.assertIsNone(lifecycle.os_release(Asset(os_name=name, os_version=version)), name)
+        # Specific patterns win: 2012 R2 is not 2012, 2016 is not 2012/2019.
+        self.assertEqual(lifecycle.os_release(Asset(os_name='Windows Server 2012 R2'))[0], 'Windows Server 2012 R2')
+        self.assertEqual(lifecycle.os_release(Asset(os_name='Windows Server', os_version='2016'))[0],
+                         'Windows Server 2016')
+        self.assertEqual(lifecycle.os_release(Asset(os_name='Debian', os_version='10.13'))[0], 'Debian 10')
+
     def test_scores_come_from_the_lifecycle_report_logic(self):
         f = lifecycle.asset_findings(self.server, self.today)[0]
         self.assertEqual(f.score, self.server.lifecycle_score())

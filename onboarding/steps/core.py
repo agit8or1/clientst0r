@@ -338,20 +338,19 @@ class SLAStep(Step):
         return need(user, session.client, 'org_manage_settings', 'changing the customer\'s SLA')
 
     def apply(self, session, cleaned, user, request=None):
+        # Same merge and audit as the customer's SLA overrides page
+        # (accounts.sla_overrides): entries for priority codes that no longer
+        # exist are kept, a blank field removes that target, and a change is
+        # audited with before/after.
+        from accounts import sla_overrides
         from psa.models import TicketPriority
-        matrix = {}
-        for p in TicketPriority.objects.all():
-            entry = {}
-            if cleaned.get(f'response_{p.code}'):
-                entry['response_minutes'] = cleaned[f'response_{p.code}']
-            if cleaned.get(f'resolution_{p.code}'):
-                entry['resolution_minutes'] = cleaned[f'resolution_{p.code}']
-            if entry:
-                matrix[p.code] = entry
         client = session.client
-        client.sla_overrides = matrix
-        client.save(update_fields=['sla_overrides', 'updated_at'])
-        return f'SLA overrides set for {len(matrix)} priorit{"y" if len(matrix) == 1 else "ies"}'
+        priorities = list(TicketPriority.objects.all())
+        after = sla_overrides.merged(client, priorities, cleaned)
+        changed = sla_overrides.save(client, after, request=request, actor=user)
+        n = sum(1 for p in priorities if p.code in after)
+        label = f'{n} priorit{"y" if n == 1 else "ies"}'
+        return f'SLA overrides set for {label}' if changed else f'SLA overrides unchanged ({label})'
 
 
 # --- 9. account manager -----------------------------------------------------------------------

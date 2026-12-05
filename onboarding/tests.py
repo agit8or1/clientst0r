@@ -405,6 +405,31 @@ class CoreStepTests(Base):
         self.client_org.refresh_from_db()
         self.assertEqual(self.client_org.sla_overrides, {code: {'response_minutes': 30, 'resolution_minutes': 240}})
 
+    def test_sla_merges_like_the_overrides_page_and_audits(self):
+        """The SLA step keeps entries for priority codes that no longer exist,
+        a blank field removes that target, and a change writes the same
+        before/after audit entry as accounts:organization_sla_overrides."""
+        from psa.models import TicketPriority
+        code = TicketPriority.objects.first().code
+        event = 'organization.sla_overrides_changed'
+        Organization.objects.filter(pk=self.client_org.pk).update(sla_overrides={
+            code: {'response_minutes': 10, 'resolution_minutes': 100}, 'GONE': {'response_minutes': 1}})
+        self.s.client.refresh_from_db()
+        self.apply(self.s, 'sla', {f'response_{code}': 30})
+        self.client_org.refresh_from_db()
+        self.assertEqual(self.client_org.sla_overrides, {code: {'response_minutes': 30},
+                                                         'GONE': {'response_minutes': 1}})
+        log = AuditLog.objects.get(extra_data__event=event)
+        self.assertEqual((log.organization_id, log.user), (self.client_org.pk, self.tech))
+        self.assertEqual(log.extra_data['before']['sla_overrides'][code],
+                         {'response_minutes': 10, 'resolution_minutes': 100})
+        self.assertEqual(log.extra_data['after']['sla_overrides'],
+                         {code: {'response_minutes': 30}, 'GONE': {'response_minutes': 1}})
+        # Applying the same values again changes and audits nothing.
+        summary = self.apply(self.s, 'sla', {f'response_{code}': 30})
+        self.assertIn('unchanged', summary)
+        self.assertEqual(AuditLog.objects.filter(extra_data__event=event).count(), 1)
+
     def test_account_manager_billing_and_terms_land_on_the_draft(self):
         mgr = User.objects.create_user('mgr', 'mgr@example.com', 'pw', first_name='Mia')
         mgr.profile.user_type = UserType.STAFF
@@ -861,6 +886,31 @@ class ViewTests(Base):
         with without('pricing'):
             page = self.client.get(reverse('onboarding:step', args=[s.pk, 'service_plan']))
         self.assertContains(page, 'Available once the price book is enabled')
+
+    def test_choice_lists_render_as_visible_radio_and_check_inputs(self):
+        """Radio and checkbox lists got the text-box class and showed as blank
+        boxes that never looked selected (reported on the customer step)."""
+        import re
+        from django import forms as djforms
+        from onboarding.registry import StepForm
+        s = self.new_session()
+        page = self.client.get(reverse('onboarding:step', args=[s.pk, 'customer'])).content.decode()
+        radios = re.findall(r'<input[^>]*type="radio"[^>]*>', page)
+        self.assertEqual(len(radios), 2, page)
+        for tag in radios:
+            self.assertIn('form-check-input', tag)
+            self.assertNotIn('form-control', tag)
+        self.assertIn('<legend class="form-label fs-6">Mode</legend>', page)
+        self.assertRegex(page, r'<label class="form-check-label" for="id_mode_1">Use an existing customer</label>')
+
+        class Both(StepForm):
+            many = djforms.MultipleChoiceField(choices=[('a', 'A')], widget=djforms.CheckboxSelectMultiple)
+            one = djforms.BooleanField(required=False)
+            text = djforms.CharField()
+        f = Both()
+        self.assertEqual(f.fields['many'].widget.attrs['class'], 'form-check-input')
+        self.assertEqual(f.fields['one'].widget.attrs['class'], 'form-check-input')
+        self.assertEqual(f.fields['text'].widget.attrs['class'], 'form-control')
 
     def test_form_errors_re_render_the_step(self):
         s = self.new_session()

@@ -41,8 +41,16 @@
                 {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
                 {% for field in form %}
                 <div class="mb-3">
-                    {% if field.field.widget.input_type == 'checkbox' %}
+                    {% if field.field.widget.input_type == 'checkbox' and not field.field.widget.allow_multiple_selected %}
                         <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+                    {% elif field.field.widget.input_type == 'radio' or field.field.widget.allow_multiple_selected and field.field.widget.input_type == 'checkbox' %}
+                        <fieldset>
+                            <legend class="form-label fs-6">{{ field.label }}</legend>
+                            {% for opt in field %}
+                            <div class="form-check">{{ opt.tag }} <label class="form-check-label" for="{{ opt.id_for_label }}">{{ opt.choice_label }}</label></div>
+                            {% empty %}<p class="small text-body-secondary mb-0">None to choose from.</p>
+                            {% endfor %}
+                        </fieldset>
                     {% else %}
                         <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
                     {% endif %}

@@ -10,7 +10,8 @@ technical
   * certificate_expiry  — TLS certificates of the client's domains and website monitors
   * unsupported_hardware — assets past the vendor's end of support or end of life
   * unsupported_os      — assets running an operating system release past its publisher's
-                          end of support (customer360.lifecycle.UNSUPPORTED_OS)
+                          end of support, or within OS_WARNING_DAYS of it
+                          (customer360.lifecycle.OS_END_OF_SUPPORT)
   * vendor_renewals     — vendor contracts and cloud platform renewals ending soon or lapsed
                           (technical, not commercial: dates, no money, so no billing permission)
 security
@@ -241,7 +242,11 @@ def unsupported_hardware(ctx: Context):
                | Q(purchase_date__isnull=False, lifespan_years__isnull=False)
                | Q(equipment_model__eos_date__isnull=False))
     assets = list(base.filter(dated_q).select_related('equipment_model').order_by('name')[:ASSET_SCAN_LIMIT])
-    total = base.count()
+    # Counted in the database, not from the scanned list: past ASSET_SCAN_LIMIT
+    # the list is truncated and `total - len(assets)` would call dated assets
+    # undated (the same approach as unsupported_os).
+    counts = base.aggregate(total=Count('id'), dated=Count('id', filter=dated_q))
+    total, undated = counts['total'], counts['total'] - counts['dated']
     if not assets:
         if total:
             return unknown(f'None of {total} asset(s) has an end-of-support or end-of-life date, so hardware '
@@ -266,20 +271,26 @@ def unsupported_hardware(ctx: Context):
     refs = [r for _rank, r in sorted(flagged, key=lambda x: x[0])][:MAX_LIST]
     text = (f'{len(flagged)} of {len(assets)} asset(s) with lifecycle dates are out of support or past end of life.'
             if flagged else f'All {len(assets)} asset(s) with lifecycle dates are supported.')
-    if total > len(assets):
-        text += f' {total - len(assets)} asset(s) have no lifecycle date and are not counted.'
+    if undated:
+        text += f' {undated} asset(s) have no lifecycle date and are not counted.'
+    if counts['dated'] > len(assets):
+        text += f' Only the first {ASSET_SCAN_LIMIT} assets with lifecycle dates are checked.'
     return result(value, ctx.grade(value), ctx.now, src, refs, text)
 
 
 # ---------------------------------------------------------- operating systems
 
 OS_FIELDS = ('id', 'organization_id', 'name', 'os_name', 'os_version')
+# A release whose end of support is this close scores 50 (warning band);
+# further out it scores 100, past it 0.
+OS_WARNING_DAYS = 180
 
 
 @signal('technical', 'unsupported_os', 'Unsupported operating systems', weight=1,
         description="Assets whose operating system (OS name and version) is a release past its publisher's "
-                    'end of support, from the release table of the lifecycle findings. Assets without OS text, '
-                    'or naming a release the table does not know, are listed or counted, not scored.')
+                    'end of support (scored 0) or within 180 days of it (scored 50), from the release table of '
+                    'the lifecycle findings. Assets without OS text, or naming a release the table does not '
+                    'know, are listed or counted, not scored.')
 def unsupported_os(ctx: Context):
     from assets.models import Asset
     from customer360.lifecycle import os_release
@@ -290,7 +301,7 @@ def unsupported_os(ctx: Context):
     counts = base.aggregate(total=Count('id'), with_os=Count('id', filter=has_os))
     total, no_text = counts['total'], counts['total'] - counts['with_os']
     today = ctx.today
-    scores, flagged, unrecognised = [], [], []
+    scores, flagged, ending, unrecognised = [], [], [], []
     for a in rows:
         url = _url('assets:asset_detail', a.pk)
         hit = os_release(a)
@@ -302,9 +313,14 @@ def unsupported_os(ctx: Context):
         if end < today:
             scores.append(0.0)
             flagged.append((end, ref(a, f'{a.name}: {label}, publisher support ended {end}', url)))
+        elif (end - today).days <= OS_WARNING_DAYS:
+            scores.append(50.0)
+            ending.append((end, ref(a, f'{a.name}: {label}, publisher support ends {end} '
+                                       f'(in {(end - today).days} day(s))', url)))
         else:
             scores.append(100.0)
-    refs = ([r for _end, r in sorted(flagged, key=lambda x: x[0])] + unrecognised)[:MAX_LIST]
+    refs = ([r for _end, r in sorted(flagged, key=lambda x: x[0])]
+            + [r for _end, r in sorted(ending, key=lambda x: x[0])] + unrecognised)[:MAX_LIST]
     if not scores:
         if not total:
             return unknown('No assets are recorded for this client.', src)
@@ -314,8 +330,13 @@ def unsupported_os(ctx: Context):
         return unknown(f'None of {counts["with_os"]} asset(s) with an operating system names a release with a known '
                        'end-of-support date, so OS support is not measured.', src, refs=refs)
     value = sum(scores) / len(scores)
-    text = (f'{len(flagged)} of {len(scores)} asset(s) with a known OS release run one past its end of support.'
-            if flagged else f'All {len(scores)} asset(s) with a known OS release are supported.')
+    if flagged or ending:
+        text = f'{len(flagged)} of {len(scores)} asset(s) with a known OS release run one past its end of support.'
+        if ending:
+            text += (f' {len(ending)} run a release whose support ends within {OS_WARNING_DAYS} days '
+                     '(scored half).')
+    else:
+        text = f'All {len(scores)} asset(s) with a known OS release are supported.'
     if unrecognised:
         text += f' {len(unrecognised)} asset(s) run a release with no known end-of-support date and are not counted.'
     if no_text:

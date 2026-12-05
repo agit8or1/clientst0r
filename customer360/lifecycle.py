@@ -15,8 +15,10 @@ with the existing asset logic, the same way the customer operations page
   (Settings: ``asset_age_warnings_enabled`` / ``asset_age_critical_years``),
   as on the customer operations page;
 * unsupported operating system — ``os_name`` / ``os_version`` naming a
-  release whose publisher's end of support has passed (UNSUPPORTED_OS, the
-  only data this module adds; a match says which release and since when).
+  release whose publisher's end of support has passed (OS_END_OF_SUPPORT, the
+  only data this module adds, also lists current releases with their future
+  date; only a date already passed raises a finding, which says which release
+  and since when).
 
 Assets already replaced (``replaced_by`` set) raise no findings. Each finding
 carries the asset's lifecycle report score for ordering and the report link.
@@ -42,9 +44,17 @@ KIND_LABELS = {
 KINDS = tuple(KIND_LABELS)
 _SEVERITY_RANK = {'danger': 0, 'warning': 1, 'info': 2}
 
-# Operating system releases past their publisher's end of (standard) support.
+# Operating system releases with their publisher's published end-of-support
+# date — releases already past it and current releases with a fixed date.
 # (pattern over "os_name os_version", lower case; label; end of support)
-UNSUPPORTED_OS = (
+# Windows: end of extended support. Ubuntu: end of standard support (not
+# Ubuntu Pro / ESM). Debian: end of Debian LTS. CentOS: end of life.
+# Releases without a fixed date are deliberately absent and stay "unknown":
+# macOS (no published end-of-support policy) and Windows 11 (servicing ends
+# per feature version and edition, which the OS text does not reliably carry).
+# The first matching pattern wins, so a more specific pattern (2012 R2)
+# precedes a less specific one (2012).
+OS_END_OF_SUPPORT = (
     (r'windows\s+xp\b', 'Windows XP', date(2014, 4, 8)),
     (r'windows\s+vista\b', 'Windows Vista', date(2017, 4, 11)),
     (r'windows\s+7\b', 'Windows 7', date(2020, 1, 14)),
@@ -55,17 +65,24 @@ UNSUPPORTED_OS = (
     (r'windows\s+server\s+2008\b', 'Windows Server 2008', date(2020, 1, 14)),
     (r'windows\s+server\s+2012\s*r2\b', 'Windows Server 2012 R2', date(2023, 10, 10)),
     (r'windows\s+server\s+2012\b', 'Windows Server 2012', date(2023, 10, 10)),
+    (r'windows\s+server\s+2016\b', 'Windows Server 2016', date(2027, 1, 12)),
+    (r'windows\s+server\s+2019\b', 'Windows Server 2019', date(2029, 1, 9)),
+    (r'windows\s+server\s+2022\b', 'Windows Server 2022', date(2031, 10, 14)),
     (r'ubuntu\D*14\.04\b', 'Ubuntu 14.04', date(2019, 4, 30)),
     (r'ubuntu\D*16\.04\b', 'Ubuntu 16.04', date(2021, 4, 30)),
     (r'ubuntu\D*18\.04\b', 'Ubuntu 18.04', date(2023, 5, 31)),
     (r'ubuntu\D*20\.04\b', 'Ubuntu 20.04', date(2025, 5, 31)),
+    (r'ubuntu\D*22\.04\b', 'Ubuntu 22.04', date(2027, 4, 30)),
+    (r'ubuntu\D*24\.04\b', 'Ubuntu 24.04', date(2029, 4, 30)),
     (r'centos\D*6(?:\.\d+)?\b', 'CentOS 6', date(2020, 11, 30)),
     (r'centos\D*7(?:\.\d+)?\b', 'CentOS 7', date(2024, 6, 30)),
     (r'centos\D*8(?:\.\d+)?\b', 'CentOS 8', date(2021, 12, 31)),
     (r'debian\D*9(?:\.\d+)?\b', 'Debian 9', date(2022, 6, 30)),
     (r'debian\D*10(?:\.\d+)?\b', 'Debian 10', date(2024, 6, 30)),
+    (r'debian\D*11(?:\.\d+)?\b', 'Debian 11', date(2026, 8, 31)),
+    (r'debian\D*12(?:\.\d+)?\b', 'Debian 12', date(2028, 6, 30)),
 )
-_OS_PATTERNS = tuple((re.compile(p), label, end) for p, label, end in UNSUPPORTED_OS)
+_OS_PATTERNS = tuple((re.compile(p), label, end) for p, label, end in OS_END_OF_SUPPORT)
 
 ASSET_FIELDS = ('id', 'organization_id', 'name', 'asset_type', 'purchase_date', 'lifespan_years',
                 'vendor_end_of_life', 'vendor_end_of_support', 'warranty_expiry', 'os_name', 'os_version',
@@ -91,9 +108,9 @@ class Finding:
 
 
 def os_release(asset):
-    """(label, end of support) of the UNSUPPORTED_OS release the asset's
-    os_name / os_version names, or None when it names none of them (no OS
-    text, or a release this table does not know)."""
+    """(label, end of support) of the OS_END_OF_SUPPORT release the asset's
+    os_name / os_version names — past or future date — or None when it names
+    none of them (no OS text, or a release this table does not know)."""
     text = f'{asset.os_name or ""} {asset.os_version or ""}'.lower().strip()
     if not text:
         return None

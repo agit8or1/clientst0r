@@ -3032,24 +3032,24 @@
     "health_score/registry.py",
     "health_score/providers.py"
    ],
-   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. v3.17.856 — unsupported_os signal (technical dimension) from asset OS text against lifecycle.UNSUPPORTED_OS via lifecycle.os_release; unmatched releases listed as unknown, never healthy; 2 queries per customer.",
+   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. v3.17.856 — unsupported_os signal (technical dimension) from asset OS text against lifecycle.UNSUPPORTED_OS via lifecycle.os_release; unmatched releases listed as unknown, never healthy; 2 queries per customer. v3.17.857 — table renamed OS_END_OF_SUPPORT with current releases (Server 2016/2019/2022, Ubuntu 22.04/24.04, Debian 11/12); 180-day warning band scores 50; unsupported_hardware counts dated assets in the database (scan-limit note).",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "The end-of-support table lists only releases already out of support, so assets on current releases (Windows 11, Server 2016–2022, current Ubuntu) are unknown and the signal can only be critical or unknown.",
-   "reviewed": "2026-12-04 v3.17.856",
+   "readiness_gap": "Windows 11, macOS and Windows Server 2025 have no fixed end-of-support date in the table and stay unknown; an os_version holding a server build number with os_name \"Windows\" can match the Windows 10 entry.",
+   "reviewed": "2026-12-04 v3.17.857",
    "scope": "current",
    "test_evidence": [
-    "customer360/tests/test_health_signals.py::DomainExpiryTests",
-    "customer360/tests/test_health_signals.py::CertificateExpiryTests",
-    "customer360/tests/test_health_signals.py::UnsupportedHardwareTests",
-    "customer360/tests/test_health_signals.py::DnsFindingTests",
-    "customer360/tests/test_health_signals.py::SecurityControlTests",
     "customer360/tests/test_health_signals.py::BackupCoverageTests",
-    "customer360/tests/test_health_signals.py::VendorRenewalTests",
+    "customer360/tests/test_health_signals.py::CertificateExpiryTests",
+    "customer360/tests/test_health_signals.py::DnsFindingTests",
     "customer360/tests/test_health_signals.py::DocumentationDimensionTests",
-    "customer360/tests/test_health_signals.py::ModuleSwitchTests",
+    "customer360/tests/test_health_signals.py::DomainExpiryTests",
     "customer360/tests/test_health_signals.py::IsolationAndBoundsTests",
-    "customer360/tests/test_health_signals.py::UnsupportedOsSignalTests"
+    "customer360/tests/test_health_signals.py::ModuleSwitchTests",
+    "customer360/tests/test_health_signals.py::SecurityControlTests",
+    "customer360/tests/test_health_signals.py::UnsupportedHardwareTests",
+    "customer360/tests/test_health_signals.py::UnsupportedOsSignalTests",
+    "customer360/tests/test_health_signals.py::VendorRenewalTests"
    ],
    "testing": "automated",
    "title": "Health and risk signals from the profile"
@@ -3287,11 +3287,10 @@
     "psa/sla.py",
     "core/models.py"
    ],
-   "implementation_note": "shipped v3.17.852 — compute_due_dates applies the customer override (Organization.sla_override_for, parent inheritance) per target after the contract matrix and the priority default; blank/invalid values ignored; a failing lookup falls back. Stored due dates are not recomputed.",
+   "implementation_note": "shipped v3.17.852 — compute_due_dates applies the customer override (Organization.sla_override_for, parent inheritance) per target after the contract matrix and the priority default; blank/invalid values ignored; a failing lookup falls back. Stored due dates are not recomputed. v3.17.857 — inheritance per target: Organization.sla_override_sources resolves response and resolution separately from the nearest customer that sets each.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "An override that sets only one target of a priority does not inherit the other target from the parent customer (inheritance is per priority entry, not per target).",
-   "reviewed": "2026-12-04 v3.17.856",
+   "readiness": "ready",
+   "reviewed": "2026-12-04 v3.17.857",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_overrides.py::CustomerSlaOverrideTests"
@@ -3322,24 +3321,65 @@
    "implementation": "complete",
    "implementation_evidence": [
     "accounts/forms.py",
+    "accounts/sla_overrides.py",
     "accounts/views.py",
+    "onboarding/steps/core.py",
     "psa/sla.py",
-    "templates/accounts/organization_sla_form.html",
-    "onboarding/steps/core.py"
+    "templates/accounts/organization_sla_form.html"
    ],
-   "implementation_note": "shipped v3.17.856 — accounts:organization_sla_overrides (OrganizationSLAOverridesForm, require_owner + org_manage_settings, audit organization.sla_overrides_changed before/after, unknown priority keys kept); psa.sla.inherited_targets hint per target; links from the customer edit form and the Customer 360 policy section; onboarding SLA step placeholders use inherited values.",
+   "implementation_note": "shipped v3.17.856 — accounts:organization_sla_overrides (OrganizationSLAOverridesForm, require_owner + org_manage_settings, audit organization.sla_overrides_changed before/after, unknown priority keys kept); psa.sla.inherited_targets hint per target; links from the customer edit form and the Customer 360 policy section; onboarding SLA step placeholders use inherited values. v3.17.857 — accounts/sla_overrides.py merged/save shared by the page and the onboarding SLA step (keeps unknown priority keys, audits only real changes).",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "The onboarding SLA step still replaces the whole override map and writes no before/after audit; not yet checked in a browser.",
-   "reviewed": "2026-12-04 v3.17.856",
+   "readiness_gap": "Not yet checked in a browser.",
+   "reviewed": "2026-12-04 v3.17.857",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_sla_override_form.py::InheritedTargetsTests",
+    "core/tests/test_sla_override_form.py::OnboardingPlaceholderTests",
     "core/tests/test_sla_override_form.py::SLAOverrideFormViewTests",
-    "core/tests/test_sla_override_form.py::OnboardingPlaceholderTests"
+    "onboarding/tests.py::CoreStepTests"
    ],
    "testing": "automated",
    "title": "Edit customer SLA overrides outside onboarding"
+  },
+  "116.37": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Domains register has a website host field only; no hostname inventory or hosting service records.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-04 roadmap addition (owner request)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Hostnames (FQDNs) and hosting services"
+  },
+  "116.38": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Only a VoIP/telecom vendor category exists; no phone system, number or call flow records.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-04 roadmap addition (owner request)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Phone systems"
+  },
+  "116.39": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Only vendor categories and technology standards for cameras and access control exist; no system, door, camera or alarm records.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-04 roadmap addition (owner request)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Physical security systems"
   },
   "116.4": {
    "implementation": "complete",
@@ -15286,6 +15326,28 @@
    ],
    "testing": "automated",
    "title": "Executive dashboard drill-down"
+  },
+  "75.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "onboarding/registry.py",
+    "templates/onboarding/step.html"
+   ],
+   "implementation_note": "shipped v3.17.857 — StepForm gives RadioSelect/CheckboxSelectMultiple form-check-input instead of form-control; step.html renders them as a fieldset of labelled form-check inputs.",
+   "phase": "75",
+   "readiness": "ready",
+   "reviewed": "2026-12-04 v3.17.857",
+   "scope": "current",
+   "test_evidence": [
+    "onboarding/tests.py::ViewTests"
+   ],
+   "testing": "automated",
+   "title": "Onboarding choice lists usable",
+   "verification": {
+    "by": "Claude (lead)",
+    "date": "2026-12-04",
+    "note": "Private demo copy, Playwright: whole new-customer wizard walked (customer created, every step saved or skipped, no server or script errors), existing-customer path, radios 14x14 and selectable, buttons readable in all 13 themes."
+   }
   },
   "76.1": {
    "implementation": "complete",

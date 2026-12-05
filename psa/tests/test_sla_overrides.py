@@ -86,6 +86,37 @@ class CustomerSlaOverrideTests(TestCase):
         self._set(self.org, {'response_minutes': 5, 'resolution_minutes': 90})
         self.assertEqual(self._minutes(self._ticket()), (5, 90))
 
+    def test_child_response_only_override_keeps_parent_resolution(self):
+        """Per-target inheritance: a child that overrides only the response
+        takes the parent's resolution, not the contract's or the default."""
+        self._contract()
+        self._set(self.parent, {'response_minutes': 20, 'resolution_minutes': 200})
+        self._set(self.org, {'response_minutes': 5})
+        self.assertEqual(self._minutes(self._ticket()), (5, 200))
+        self.assertEqual(self.org.sla_override_for(self.priority.code),
+                         {'response_minutes': 5, 'resolution_minutes': 200})
+
+    def test_each_target_from_the_nearest_ancestor_that_sets_it(self):
+        grand = Organization.objects.create(name='Group', slug='ovr-group')
+        Organization.objects.filter(pk=self.parent.pk).update(parent=grand)
+        self._set(grand, {'response_minutes': 40, 'resolution_minutes': 400})
+        self._set(self.parent, {'resolution_minutes': 300})
+        org = Organization.objects.get(pk=self.org.pk)
+        self.assertEqual(self._minutes(self._ticket(org)), (40, 300))
+        found = org.sla_override_sources(self.priority.code)
+        self.assertEqual({k: (v, o.pk) for k, (v, o) in found.items()},
+                         {'response_minutes': (40, grand.pk), 'resolution_minutes': (300, self.parent.pk)})
+
+    def test_child_blank_or_invalid_target_inherits_parent_value(self):
+        self._set(self.parent, {'response_minutes': 20, 'resolution_minutes': 200})
+        self._set(self.org, {'response_minutes': 'soon', 'resolution_minutes': 90})
+        self.assertEqual(self._minutes(self._ticket()), (20, 90))
+
+    def test_lower_case_code_entry_is_read(self):
+        self.org.sla_overrides = {self.priority.code.lower(): {'response_minutes': 7}}
+        self.org.save(update_fields=['sla_overrides'])
+        self.assertEqual(self._minutes(self._ticket()), (7, 4320))
+
     def test_response_only_override_leaves_resolution_to_contract(self):
         self._contract()
         self._set(self.org, {'response_minutes': 15})

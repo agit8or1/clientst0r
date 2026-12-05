@@ -29,11 +29,11 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.4%** | 815 complete, 34 substantial, 18 partial, 22 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.5%** | 865 of 915 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **79.1%** | 724 of 915 features implemented, tested and without a known gap |
+| **Development completion** | **93.1%** | 816 complete, 34 substantial, 18 partial, 22 early, 29 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.2%** | 866 of 919 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **79.0%** | 726 of 919 features implemented, tested and without a known gap |
 
-915 current features counted; 138 future and 3 withdrawn features are excluded (1056 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+919 current features counted; 138 future and 3 withdrawn features are excluded (1060 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -41,10 +41,10 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 | Ticketing | 105 | 95.0% | 95.2% | 81.0% |
 | Billing | 98 | 87.2% | 95.9% | 64.3% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 172 | 94.0% | 93.6% | 66.9% |
+| Documentation | 175 | 92.4% | 92.0% | 66.3% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
-| Reporting | 36 | 97.2% | 100.0% | 94.4% |
+| Reporting | 37 | 97.3% | 100.0% | 94.6% |
 | Usability | 77 | 97.7% | 100.0% | 87.0% |
 
 <!-- /generated:progress -->

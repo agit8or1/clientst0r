@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.857] - 2026-12-05
+
+### Fixed
+
+- **Onboarding choices could not be seen or picked (75.7).** In the customer onboarding wizard the "Create a new
+  customer / Use an existing customer" choice, and the add-on and distributor lists, were drawn as blank boxes that
+  never looked selected. They are now ordinary labelled radio buttons and checkboxes. Checked by walking the whole
+  new-customer wizard and the existing-customer path in a browser, in every theme.
+- The onboarding SLA step replaced the customer's whole override map, dropping entries for priorities that no longer
+  exist, and kept no before/after record; it now saves like the SLA overrides page and audits only real changes.
+- The unsupported hardware health signal counted assets as undated when there were more than 2,000 dated assets.
+
+### Changed
+
+- **SLA overrides inherit each target separately (116.34).** A customer override that set only the response time
+  left the resolution to the contract or priority default; each target now comes from the customer's own value, else
+  the nearest parent customer that sets it. The SLA overrides page hint follows the same rule.
+- **Current operating systems are known (116.21).** The end-of-support list adds Windows Server 2016, 2019 and 2022,
+  Ubuntu 22.04 and 24.04 and Debian 11 and 12 with their published dates, so assets on them score healthy instead of
+  unknown; support ending within 180 days scores as a warning. Lifecycle findings still report only releases already
+  out of support. Windows 11, macOS and Windows Server 2025 stay unknown (no single fixed date).
+- Roadmap: Customer 360 gains three planned sections requested by the owner: hostnames (FQDNs) and hosting services
+  (116.37), phone systems (116.38) and physical security systems — door access control, cameras and alarms (116.39).
+
 ## [3.17.856] - 2026-12-04
 
 ### Added

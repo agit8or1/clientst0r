@@ -189,20 +189,53 @@ class Organization(models.Model):
         chain.append(self)
         return ' → '.join(o.name for o in chain)
 
-    def sla_override_for(self, priority_code: str):
-        """Phase 18 v7 (v3.17.282): look up the per-priority SLA
-        override for this org, walking up the parent chain when not
-        set locally. Returns a dict like
-        ``{"response_minutes": N, "resolution_minutes": M}`` or None
-        when nothing is configured at any level."""
+    SLA_OVERRIDE_TARGETS = ('response_minutes', 'resolution_minutes')
+
+    def sla_override_sources(self, priority_code: str, *, include_self=True):
+        """Per-target SLA override lookup (116.34), walking up the parent
+        chain: ``{'response_minutes': (minutes, org), 'resolution_minutes':
+        (minutes, org)}`` with only the targets some level sets.
+
+        Each target is resolved on its own: this customer's value, else the
+        nearest ancestor's value for that target. A child that overrides only
+        the response still inherits its parent's resolution. At each level the
+        exact priority code is read first, then its lower-case form. Only
+        positive whole minutes count; blank or invalid values are skipped.
+        `include_self=False` starts at the parent (the inherited value shown
+        next to a customer's own override fields)."""
+        out = {}
         if not priority_code:
-            return None
-        for org in [self] + self.ancestors:
-            data = org.sla_overrides or {}
-            entry = data.get(priority_code)
-            if entry:
-                return entry
-        return None
+            return out
+        chain = ([self] if include_self else []) + self.ancestors
+        codes = [priority_code] + ([priority_code.lower()] if priority_code.lower() != priority_code else [])
+        for org in chain:
+            data = org.sla_overrides if isinstance(org.sla_overrides, dict) else {}
+            for code in codes:
+                entry = data.get(code)
+                if not isinstance(entry, dict):
+                    continue
+                for key in self.SLA_OVERRIDE_TARGETS:
+                    if key in out:
+                        continue
+                    try:
+                        value = int(entry.get(key) or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    if value > 0:
+                        out[key] = (value, org)
+            if len(out) == len(self.SLA_OVERRIDE_TARGETS):
+                break
+        return out
+
+    def sla_override_for(self, priority_code: str):
+        """Phase 18 v7 (v3.17.282): the effective per-priority SLA override
+        of this customer, ``{"response_minutes": N, "resolution_minutes": M}``
+        with only the targets set somewhere in the parent chain, or None when
+        no level sets either. Per target since 116.34 follow-up: own value,
+        else the nearest ancestor's value for that target
+        (`sla_override_sources`)."""
+        found = self.sla_override_sources(priority_code)
+        return {key: value for key, (value, _org) in found.items()} or None
 
     @property
     def normalized_region(self) -> str:
