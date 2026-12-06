@@ -357,6 +357,34 @@ class DocProposalTests(TicketContextBase):
         p.save(update_fields=['status'])
         self.assertContains(self.client.get(detail), '1 pending proposal<')
 
+    def test_vendor_account_and_document_pages_link_pending_proposals(self):
+        t = self.ticket(assets=[self.server, self.laptop])
+        self.login(self.tech)
+        vendor_page = reverse('customer360:vendor_account_detail', args=[self.org.pk, self.vacct.pk])
+        doc_page = reverse('docs:document_detail', args=[self.doc.slug])
+        self.assertNotContains(self.client.get(vendor_page), 'pending proposal')
+        self.assertNotContains(self.client.get(doc_page), 'pending proposal')
+        self.propose(t, target=f'customer360.customervendoraccount:{self.vacct.pk}')
+        self.propose(t, target=f'docs.document:{self.doc.pk}')
+        self.propose(t, target=f'docs.document:{self.doc.pk}', summary='Second')
+        base = reverse('customer360:doc_proposal_list', args=[self.org.pk])
+        r = self.client.get(vendor_page)
+        self.assertContains(r, '1 pending proposal<')
+        self.assertContains(r, f'{base}?status=pending&amp;target=customer360.customervendoraccount'
+                               f'&amp;target_id={self.vacct.pk}')
+        self.assertEqual(check_html(r.content.decode()), [])
+        r = self.client.get(doc_page)
+        self.assertContains(r, '2 pending proposals')
+        self.assertContains(r, f'{base}?status=pending&amp;target=docs.document&amp;target_id={self.doc.pk}')
+        # Only staff who can read this customer's proposals get the link.
+        for user in (self.customer, self.outsider):
+            self.assertIsNone(doc_proposals.pending_link(self.request(user), self.doc), user)
+        self.assertEqual(doc_proposals.pending_link(self.request(self.tech), self.doc)['count'], 2)
+        # Decided proposals drop off.
+        DocumentationProposal.objects.filter(target_key='customer360.customervendoraccount').update(
+            status=DocumentationProposal.STATUS_APPROVED)
+        self.assertNotContains(self.client.get(vendor_page), 'pending proposal')
+
     def test_other_customers_record_refused(self):
         t = self.ticket()
         self.login(self.tech)

@@ -244,8 +244,8 @@ class PhoneSystemSerializer(C360Serializer):
         model = PhoneSystem
         fields = COMMON + (
             'name', 'platform', 'product', 'version', 'vendor_account', 'admin_portal_url', 'locations',
-            'hardware_assets', 'endpoint_assets', 'endpoint_count', 'business_hours_routing',
-            'after_hours_routing', 'holiday_routing', 'auto_attendant', 'ring_groups', 'voicemail', 'notes',
+            'default_emergency_location', 'hardware_assets', 'endpoint_assets', 'endpoint_count',
+            'business_hours_routing', 'after_hours_routing', 'holiday_routing', 'auto_attendant', 'ring_groups', 'voicemail', 'notes',
             'is_active', 'archived', 'archived_at')
 
 

@@ -42,6 +42,7 @@
             <legend class="card-header h6 mb-0">Sites and equipment</legend>
             <div class="card-body">
                 {% with field=form.locations %}{% include "customer360/cloud/_field.html" %}{% endwith %}
+                {% with field=form.default_emergency_location %}{% include "customer360/cloud/_field.html" %}{% endwith %}
                 {% with field=form.hardware_assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}
                 <div class="row">
                     <div class="col-md-8">{% with field=form.endpoint_assets %}{% include "customer360/cloud/_field.html" %}{% endwith %}</div>

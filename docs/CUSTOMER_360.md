@@ -201,8 +201,10 @@ MSP staff see an alert at the top of the customer's tickets. Customer users neve
   proposal goes to **Approvals**. The reviewer needs edit permission on that record and cannot review their own
   proposal; it is decided once. The ticket and the proposal link to each other, the ticket gets a note at each step,
   and every step is audited. Approving records the decision; the reviewer then changes the record itself. A
-  customer's proposals are listed at `/customers/360/<id>/doc-proposals/`, and a Customer 360 record with proposals
-  awaiting review shows **N pending proposals** beside its verification badge, linking to them.
+  customer's proposals are listed at `/customers/360/<id>/doc-proposals/`. A Customer 360 record with proposals
+  awaiting review shows **N pending proposals** beside its verification badge, and a vendor account or document shows
+  it beside its title; the link opens those proposals. Only staff who can see the customer's Customer 360 records see
+  it.
 
 ## Locations and infrastructure
 
@@ -379,9 +381,10 @@ is read from or sent to a PBX or carrier. It links to records that already exist
   and queues, and voicemail and voicemail-to-email delivery.
 - **Numbers**: the number, type (main, DID, toll-free, fax, E911 callback), what it rings (department, user, ring
   group, auto attendant), the carrier as a vendor account, porting status and date, the porting PIN as a vault
-  reference, and the **E911 / emergency address** as one of the customer's locations. A number with no emergency
-  address is flagged on the section, the phone pages and when it is saved; toll-free numbers are inbound only and
-  are not flagged. The same number written differently (spaces, brackets, dashes) cannot be recorded twice.
+  reference, and the **E911 / emergency address** as one of the customer's locations. A phone system can name a
+  **default E911 / emergency address**: its numbers without an address of their own use it, marked *(system
+  default)*, and a number's own address always wins. A number with neither is flagged on the section, the phone
+  pages and when it is saved; toll-free numbers are inbound only and are not flagged. The same number written differently (spaces, brackets, dashes) cannot be recorded twice.
 - **Trunks and circuits**: SIP trunk, PRI or POTS lines with the carrier account, channel count, location, circuit id
   and, when one is recorded, the WAN link it uses.
 

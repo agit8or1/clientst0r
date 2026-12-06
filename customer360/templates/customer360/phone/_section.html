@@ -29,7 +29,7 @@
         <h3 class="h6 mt-3">Main numbers</h3>
         <ul class="list-unstyled mb-2">
             {% for n in ws.main_numbers %}
-            <li class="py-1"><a href="tel:{{ n.tel }}">{{ n.number }}</a>{% if n.assigned_to %} <span class="text-muted small">· {{ n.assigned_to }}</span>{% endif %}{% if n.emergency_location %} <span class="text-muted small">· E911: {{ n.emergency_location.name }}</span>{% endif %}</li>
+            <li class="py-1"><a href="tel:{{ n.tel }}">{{ n.number }}</a>{% if n.assigned_to %} <span class="text-muted small">· {{ n.assigned_to }}</span>{% endif %}{% with e=n.effective_emergency_location %}{% if e %} <span class="text-muted small">· E911: {{ e.name }}{% if not n.emergency_location_id %} (system default){% endif %}</span>{% endif %}{% endwith %}</li>
             {% endfor %}
         </ul>
         {% endif %}

@@ -314,8 +314,19 @@ def document_detail(request, slug):
         'version_total': version_total,
         'has_write_permission': has_write_permission,
         'in_global_view': in_global_view,
+        'pending_proposals': _pending_proposals(request, document),
         **_lifecycle_context(request, document),
     })
+
+
+def _pending_proposals(request, document):
+    """116.24: the link to this document's documentation proposals awaiting
+    review (Customer 360), for staff who can read them; None otherwise."""
+    from django.apps import apps
+    if not apps.is_installed('customer360'):
+        return None
+    from customer360 import doc_proposals
+    return doc_proposals.pending_link(request, document)
 
 
 def _require_live_or_editor(request, document):

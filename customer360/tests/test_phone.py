@@ -302,6 +302,45 @@ class E911Tests(PhoneTestBase):
         self.assertNotContains(self.client.get(self.url('phone_overview')), 'data-e911-warning')
 
 
+    def test_system_default_emergency_address(self):
+        branch = Location.objects.create(organization=self.org, name='Branch office')
+        system = self.make_system()
+        own = self.make_number('555 0400', number_type='did', phone_system=system, emergency_location=branch)
+        inherits = self.make_number('555 0401', number_type='main', phone_system=system)
+        loose = self.make_number('555 0402', number_type='did')
+        self.assertEqual(list(phone.numbers_missing_emergency(self.org).order_by('number')), [inherits, loose])
+        self.login(self.tech, self.org)
+        # Set the default through the form; only this customer's locations are offered.
+        r = self.client.get(self.url('phone_system_edit', None, system.pk))
+        self.assertContains(r, 'Default E911 / emergency address')
+        self.assertNotContains(r, 'Globex HQ')
+        r = self.client.post(self.url('phone_system_edit', None, system.pk),
+                             self.system_payload(name='Phones', default_emergency_location=self.other_loc.pk))
+        self.assertEqual(r.status_code, 200)   # another customer's location is refused
+        r = self.client.post(self.url('phone_system_edit', None, system.pk),
+                             self.system_payload(name='Phones', default_emergency_location=self.hq.pk))
+        self.assertEqual(r.status_code, 302, getattr(r, 'context', None) and r.context['form'].errors)
+        system.refresh_from_db()
+        self.assertEqual(system.default_emergency_location, self.hq)
+        # The number without its own address uses the default; its own address wins; no system → still missing.
+        self.assertEqual(list(phone.numbers_missing_emergency(self.org)), [loose])
+        inherits = PhoneNumber.objects.get(pk=inherits.pk)
+        own = PhoneNumber.objects.get(pk=own.pk)
+        self.assertEqual((inherits.effective_emergency_location, inherits.needs_emergency_address), (self.hq, False))
+        self.assertEqual((own.effective_emergency_location, own.system_emergency_location), (branch, None))
+        r = self.client.get(self.url('phone_system_detail', None, system.pk))
+        self.assertContains(r, f'data-e911-default="{self.hq.pk}"')
+        self.assertContains(r, 'data-e911-from-system="1"', count=1)
+        self.assertNotContains(r, 'data-e911-warning')
+        self.assertEqual(check_html(r.content.decode()), [])
+        r = self.client.get(self.url('phone_overview'))
+        self.assertContains(r, 'data-e911-warning="1"')   # only the number with no system
+        # The default location's site sheet lists the main number registered there through the system.
+        r = self.client.get(self.url('site_sheet', None, self.hq.pk))
+        self.assertContains(r, 'href="tel:5550401"')
+        r = self.client.get(reverse('accounts:organization_detail', args=[self.org.pk]) + '?tab=phone')
+        self.assertContains(r, 'E911: HQ (system default)')
+
 class PhoneVerificationTests(PhoneTestBase):
 
     def test_records_verifiable_and_stale(self):

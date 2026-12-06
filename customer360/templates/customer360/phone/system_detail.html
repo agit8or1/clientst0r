@@ -55,6 +55,8 @@
             <div class="card-body">
                 <h3 class="h6">Locations served</h3>
                 <ul class="mb-2">{% for l in locations %}<li><a href="{% url 'customer360:site_sheet' organization.pk l.pk %}">{{ l.name }}</a></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}</ul>
+                <h3 class="h6">Default E911 / emergency address</h3>
+                <p class="mb-2" data-e911-default="{{ system.default_emergency_location_id|default:'' }}">{% if system.default_emergency_location %}<a href="{% url 'customer360:site_sheet' organization.pk system.default_emergency_location.pk %}">{{ system.default_emergency_location.name }}</a> <span class="text-muted small">· used by this system's numbers that have no address of their own</span>{% else %}<span class="text-muted">None — each number needs its own</span>{% endif %}</p>
                 <h3 class="h6">PBX / gateway hardware</h3>
                 <ul class="mb-2">{% for a in hardware %}<li><a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a> <span class="text-muted small">{{ a.get_asset_type_display }}</span></li>{% empty %}<li class="text-muted">None recorded</li>{% endfor %}</ul>
                 <h3 class="h6">Handsets and endpoints</h3>

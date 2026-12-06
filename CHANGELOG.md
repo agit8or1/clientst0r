@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.863] - 2026-12-06
+
+### Added
+- **Pending proposals on vendor account and document pages (Customer 360, 116.24).** A customer's vendor account or
+  document with documentation proposals awaiting review now shows **N pending proposals** beside its title, linking to
+  those proposals, as Customer 360 records already did beside their verification badge. Only staff who can see the
+  customer's Customer 360 records see the link; customers in the portal never do.
+- **Default emergency address per phone system (Customer 360, 116.38).** A phone system can name a default E911 /
+  emergency address, one of the customer's locations. Its numbers without an address of their own use it and show
+  it as *(system default)*; a number's own address always wins. Numbers covered by the default are no longer flagged
+  as missing an emergency address, the default location's site sheet lists the main numbers registered there, and
+  the read-only API includes the field. Upgrading adds one database column (migration `customer360 0017`).
+
 ## [3.17.862] - 2026-12-06
 
 ### Added

@@ -1,0 +1,9 @@
+{% comment %}
+116.24: link to a record's documentation proposals awaiting review, for pages
+without the verification badge (vendor accounts, documents).
+
+  {% include "customer360/_pending_proposals_link.html" with p=pending_proposals %}
+
+`p` comes from customer360.doc_proposals.pending_link (None renders nothing).
+{% endcomment %}
+{% if p %}<a class="ui-badge ui-badge--open text-decoration-none" href="{{ p.url }}" data-pending-proposals="{{ p.count }}" title="Documentation proposals from tickets awaiting review"><i class="fas fa-file-pen" aria-hidden="true"></i> {{ p.count }} pending proposal{{ p.count|pluralize }}</a>{% endif %}

@@ -17,6 +17,7 @@
         <div class="text-muted">
             {{ account.vendor.get_category_display|default:"Uncategorised" }}
             {% if account.archived %}<span class="badge bg-secondary">Archived</span>{% elif not account.is_active %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+            {% include "customer360/_pending_proposals_link.html" with p=pending_proposals %}
         </div>
     </div>
     {% if can_edit %}

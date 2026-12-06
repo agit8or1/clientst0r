@@ -47,7 +47,8 @@ def _set_archived(obj, user, restore):
 
 def _numbers_qs(org, archived=False):
     return (PhoneNumber.objects.filter(organization=org, archived=archived)
-            .select_related('phone_system', 'carrier__vendor', 'emergency_location').order_by('number'))
+            .select_related('phone_system__default_emergency_location', 'carrier__vendor', 'emergency_location')
+            .order_by('number'))
 
 
 def _trunks_qs(org, archived=False):
@@ -93,7 +94,8 @@ def phone_overview(request, org_id):
 # -- phone systems ----------------------------------------------------------------------------
 
 def _system_or_404(org, pk):
-    return get_object_or_404(PhoneSystem.objects.select_related('vendor_account__vendor'), pk=pk, organization=org)
+    return get_object_or_404(PhoneSystem.objects.select_related('vendor_account__vendor', 'default_emergency_location'),
+                             pk=pk, organization=org)
 
 
 @login_required

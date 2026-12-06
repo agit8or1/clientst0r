@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from customer360 import doc_proposals
 from customer360 import vendor_accounts as va
 from customer360.forms_vendors import CustomerVendorAccountForm
 from customer360.models import CustomerVendorAccount
@@ -72,6 +73,7 @@ def vendor_account_detail(request, org_id, pk):
         'linked_assets': account.assets.all(),
         'linked_services': account.services.all(),
         'wan_links': account.wan_links.select_related('location').filter(organization=org),
+        'pending_proposals': doc_proposals.pending_link(request, account),
         'can_edit': va.can_edit(request, org),
         'today': timezone.localdate(),
     })

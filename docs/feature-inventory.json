@@ -3169,13 +3169,13 @@
     "customer360/ticket_context.py",
     "customer360/register_ticket_context.py",
     "customer360/doc_proposals.py",
-    "customer360/views_doc_proposals.py"
+    "customer360/views_doc_proposals.py",
+    "customer360/templates/customer360/_pending_proposals_link.html"
    ],
-   "implementation_note": "shipped v3.17.855 — Customer context section in the Service Intelligence ticket panel (profile, scheduled maintenance, vendor support for affected assets, standards and deviations, critical services, known problems, related documents; each under its module permission, lazy, staff only); DocumentationProposal from a ticket reviewed through PSAApproval (record edit permission, no self-approval, decided once), linked both ways with ticket notes and audit. Approval records the decision; the reviewer edits the record. v3.17.862 — verification_for / verifications_for carry pending proposal counts (one grouped query per record kind); the verification badge links to the filtered proposal list.",
+   "implementation_note": "shipped v3.17.855 — Customer context section in the Service Intelligence ticket panel (profile, scheduled maintenance, vendor support for affected assets, standards and deviations, critical services, known problems, related documents; each under its module permission, lazy, staff only); DocumentationProposal from a ticket reviewed through PSAApproval (record edit permission, no self-approval, decided once), linked both ways with ticket notes and audit. Approval records the decision; the reviewer edits the record. v3.17.862 — verification_for / verifications_for carry pending proposal counts (one grouped query per record kind); the verification badge links to the filtered proposal list. v3.17.863 — vendor account and document pages link their pending proposals too (doc_proposals.pending_link, staff with Customer 360 read access only).",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Vendor account and document pages do not show their pending proposals (Customer 360 records do).",
-   "reviewed": "2026-12-06 v3.17.862",
+   "readiness": "ready",
+   "reviewed": "2026-12-06 v3.17.863",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_ticket_context.py::TicketContextPanelTests",
@@ -3509,11 +3509,10 @@
     "customer360/register_phone.py",
     "customer360/migrations/0013_phone_systems.py"
    ],
-   "implementation_note": "shipped v3.17.858 — PhoneSystem (platform, provider vendor account, admin portal, vault credential, locations, PBX and handset assets, business-hours/after-hours/holiday routing, auto attendant, ring groups, voicemail), PhoneNumber (type, carrier, porting status/date/PIN as vault reference, E911 location with warning, duplicate check), PhoneTrunk (SIP/PRI/POTS, carrier, channels, circuit, WAN); archive, audit, verification; Phones block on the site sheet.",
+   "implementation_note": "shipped v3.17.858 — PhoneSystem (platform, provider vendor account, admin portal, vault credential, locations, PBX and handset assets, business-hours/after-hours/holiday routing, auto attendant, ring groups, voicemail), PhoneNumber (type, carrier, porting status/date/PIN as vault reference, E911 location with warning, duplicate check), PhoneTrunk (SIP/PRI/POTS, carrier, channels, circuit, WAN); archive, audit, verification; Phones block on the site sheet. v3.17.863 — PhoneSystem.default_emergency_location: numbers without their own E911 address use the system default (shown as system default; own address wins); missing-address checks, site sheet and API follow it.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "No system-wide default emergency address.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness": "ready",
+   "reviewed": "2026-12-06 v3.17.863",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_phone.py::PhoneCrudTests",

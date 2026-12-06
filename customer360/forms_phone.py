@@ -77,7 +77,7 @@ class PhoneSystemForm(_VaultFieldMixin, forms.ModelForm):
         model = PhoneSystem
         fields = [
             'name', 'platform', 'product', 'version', 'is_active', 'vendor_account', 'admin_portal_url',
-            'credential', 'locations', 'hardware_assets', 'endpoint_assets', 'endpoint_count',
+            'credential', 'locations', 'default_emergency_location', 'hardware_assets', 'endpoint_assets', 'endpoint_count',
             'business_hours_routing', 'after_hours_routing', 'holiday_routing', 'auto_attendant', 'ring_groups',
             'voicemail', 'notes',
         ]
@@ -88,6 +88,7 @@ class PhoneSystemForm(_VaultFieldMixin, forms.ModelForm):
             'admin_portal_url': 'Admin portal URL',
             'credential': 'Admin credential (vault entry)',
             'locations': 'Locations served',
+            'default_emergency_location': 'Default E911 / emergency address (location)',
             'hardware_assets': 'PBX / gateway hardware (assets)',
             'endpoint_assets': 'Handsets and endpoints (assets)',
             'endpoint_count': 'Other endpoints (count)',
@@ -113,6 +114,7 @@ class PhoneSystemForm(_VaultFieldMixin, forms.ModelForm):
         inst = self.instance
         self.fields['vendor_account'].queryset = _vendor_accounts(organization, (inst.vendor_account_id,))
         self.fields['locations'].queryset = _locations(organization)
+        self.fields['default_emergency_location'].queryset = _locations(organization)
         assets = Asset.objects.filter(organization=organization).order_by('name')
         self.fields['hardware_assets'].queryset = assets
         current_endpoints = list(inst.endpoint_assets.values_list('pk', flat=True)) if inst.pk else []

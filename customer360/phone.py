@@ -91,7 +91,9 @@ def vault_references(user, org, password_ids):
 
 def missing_emergency_q():
     from .models import PhoneNumber
-    return (Q(archived=False, emergency_location__isnull=True)
+    # No address of its own and none from its phone system (also when it has no system).
+    return (Q(archived=False, emergency_location__isnull=True,
+              phone_system__default_emergency_location__isnull=True)
             & ~Q(number_type__in=PhoneNumber.NO_EMERGENCY_TYPES))
 
 
@@ -137,7 +139,8 @@ def section_context(request, org):
                              number_count=Count('numbers', filter=Q(numbers__archived=False), distinct=True))
                    .order_by('name')[:SECTION_ROWS + 1])
     main_numbers = list(PhoneNumber.objects.filter(organization=org, archived=False, number_type='main')
-                        .select_related('emergency_location').order_by('number')[:SECTION_ROWS])
+                        .select_related('emergency_location', 'phone_system__default_emergency_location')
+                        .order_by('number')[:SECTION_ROWS])
     counts = PhoneNumber.objects.filter(organization=org, archived=False).aggregate(
         total=Count('id'), missing=Count('id', filter=missing_emergency_q()))
     return {
@@ -164,6 +167,7 @@ def site_phone(request, org, location):
                    .only('id', 'organization_id', 'name', 'platform', 'after_hours_routing',
                          'business_hours_routing').order_by('name'))
     numbers = list(PhoneNumber.objects.filter(organization=org, archived=False, number_type='main')
-                   .filter(Q(emergency_location=location) | Q(phone_system__in=[s.pk for s in systems]))
+                   .filter(Q(emergency_location=location) | Q(phone_system__in=[s.pk for s in systems])
+                           | Q(emergency_location__isnull=True, phone_system__default_emergency_location=location))
                    .distinct().order_by('number'))
     return {'systems': systems, 'main_numbers': numbers}

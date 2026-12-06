@@ -121,6 +121,26 @@ def target_url(proposal_or_key, obj=None):
     return ''
 
 
+def pending_link(request, obj):
+    """{'count', 'url'} for a record's pending proposals when the viewer may
+    read the customer's proposals and there are any; None otherwise. One query
+    (the count) for a staff viewer of a customer record; none for anyone else.
+    Used on pages outside Customer 360's verification badge (vendor accounts,
+    documents)."""
+    org = getattr(obj, 'organization', None) if getattr(obj, 'organization_id', None) else None
+    if org is None or getattr(obj, 'is_global', False) or not access.can_view(request, org):
+        return None
+    from .models import DocumentationProposal
+    key = _key(obj)
+    count = DocumentationProposal.objects.filter(
+        organization=org, target_key=key, target_id=obj.pk,
+        status=DocumentationProposal.STATUS_PENDING).count()
+    if not count:
+        return None
+    url = reverse('customer360:doc_proposal_list', args=[org.pk])
+    return {'count': count, 'url': f'{url}?status=pending&target={key}&target_id={obj.pk}'}
+
+
 def target_of(proposal):
     """The proposal's record, or None (new documentation, or gone)."""
     if not proposal.target_key:

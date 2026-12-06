@@ -74,6 +74,10 @@ class PhoneSystem(_PhoneRecord):
         help_text='Vault entry with the admin login (a reference; nothing secret is stored here)')
     locations = models.ManyToManyField('locations.Location', blank=True, related_name='phone_systems',
                                        help_text='Sites this system serves')
+    default_emergency_location = models.ForeignKey(
+        'locations.Location', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='default_emergency_phone_systems',
+        help_text="E911 / emergency address for this system's numbers that have none of their own")
     hardware_assets = models.ManyToManyField(
         'assets.Asset', blank=True, related_name='phone_systems',
         help_text='On-premises PBX, gateways and other phone hardware (existing assets)')
@@ -173,8 +177,21 @@ class PhoneNumber(_PhoneRecord):
         return ('+' if (self.number or '').strip().startswith('+') else '') + self.digits
 
     @property
+    def system_emergency_location(self):
+        """The phone system's default emergency address, when this number has
+        none of its own (None otherwise)."""
+        if self.emergency_location_id or not self.phone_system_id:
+            return None
+        return self.phone_system.default_emergency_location
+
+    @property
+    def effective_emergency_location(self):
+        return self.emergency_location or self.system_emergency_location
+
+    @property
     def needs_emergency_address(self):
         return (not self.archived and not self.emergency_location_id
+                and not (self.phone_system_id and self.phone_system.default_emergency_location_id)
                 and self.number_type not in self.NO_EMERGENCY_TYPES)
 
 
