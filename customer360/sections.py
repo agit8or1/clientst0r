@@ -29,6 +29,11 @@ Rules:
 * ``group`` is one of GROUPS; it labels the section in the workspace
   (``data-group`` on the tab) and keeps related sections together when they
   share an order range.
+* ``show_tab=False`` keeps a section out of the tab strip: it opens at
+  ``?tab=<key>`` from a control of its own (the profile search, 116.27).
+* ``is_visible`` answers are memoized on the request (per customer), so
+  a section whose rule depends on other sections' (the profile search)
+  repeats no query.
 * Keys are lowercase letters only (the workspace tab strip and its tests
   read ``data-key="[a-z]+"``) and may not reuse a built-in tab key.
 
@@ -57,20 +62,39 @@ class Section:
     context: Callable
     group: str
     seq: int = 0
+    show_tab: bool = True
 
     def is_visible(self, request, org) -> bool:
+        memo = _visibility_memo(request)
+        key = (self.key, id(self), getattr(org, 'pk', None))
+        if memo is not None and key in memo:
+            return memo[key]
         try:
-            return bool(self.visible(request, org))
+            answer = bool(self.visible(request, org))
         except Exception:  # noqa: BLE001 — a broken section never breaks the customer page
             import logging
             logging.getLogger(__name__).exception('Customer 360 section %s visibility failed', self.key)
-            return False
+            answer = False
+        if memo is not None:
+            memo[key] = answer
+        return answer
 
     def build_context(self, request, org) -> dict:
         return dict(self.context(request, org) or {})
 
 
 _SECTIONS: dict[str, Section] = {}
+
+
+def _visibility_memo(request):
+    memo = getattr(request, '_c360_section_visible', None)
+    if memo is None:
+        memo = {}
+        try:
+            request._c360_section_visible = memo
+        except AttributeError:
+            return None
+    return memo
 
 
 def _builtin_keys():
@@ -86,7 +110,8 @@ def _empty(request, org):
     return {}
 
 
-def register_section(key, title, icon, template, order=200, visible=None, context=None, group='profile'):
+def register_section(key, title, icon, template, order=200, visible=None, context=None, group='profile',
+                     show_tab=True):
     """Add (or replace, same key) a Customer 360 section. `visible` defaults
     to never visible, so a section without a rule is not shown."""
     if not _KEY_RE.match(key or ''):
@@ -97,7 +122,8 @@ def register_section(key, title, icon, template, order=200, visible=None, contex
         raise ValueError(f'Section group {group!r} must be one of {", ".join(GROUPS)}.')
     seq = _SECTIONS[key].seq if key in _SECTIONS else len(_SECTIONS)
     section = Section(key=key, title=str(title), icon=icon, template=template, order=int(order),
-                      visible=visible or _deny, context=context or _empty, group=group, seq=seq)
+                      visible=visible or _deny, context=context or _empty, group=group, seq=seq,
+                      show_tab=bool(show_tab))
     _SECTIONS[key] = section
     return section
 

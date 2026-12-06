@@ -1,0 +1,35 @@
+{% comment %}
+Search within one customer (116.27). `ws` comes from customer360.profile_search.section_context:
+results grouped by section, each only from a section this user may see. Every value is plain
+text and is escaped here; vault entries are never searched.
+{% endcomment %}
+<section class="card cw-panel c360-search" aria-labelledby="c360-search-title">
+    <div class="card-header"><h2 class="h6 mb-0" id="c360-search-title"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> {% if ws.c360_query %}Results for “{{ ws.c360_query }}”{% else %}Search this customer{% endif %}</h2></div>
+    <div class="card-body">
+        {% if ws.too_short %}
+        <p class="mb-0" role="status">Type at least {{ ws.min_query }} characters in the search box to search this customer's profile, contacts, locations, domains, vendors, cloud services, phone systems, policies, security, backup, physical security and roadmap records.</p>
+        {% elif not ws.groups %}
+        {% include "core/_empty_state.html" with compact=True title="No matching records." text="Only sections you may open are searched. Passwords, PINs and alarm codes are never searched." %}
+        {% else %}
+        <p class="mb-0 small text-body-secondary" role="status">{{ ws.total }} matching record{{ ws.total|pluralize }} in {{ ws.groups|length }} section{{ ws.groups|length|pluralize }}. Only sections you may open are searched; passwords, PINs and alarm codes never are.</p>
+        {% endif %}
+    </div>
+</section>
+{% for g in ws.groups %}
+<section class="card cw-panel mt-3" data-search-section="{{ g.key }}" aria-labelledby="c360-search-{{ g.key }}">
+    <div class="card-header cw-panel__head">
+        <h3 class="h6 mb-0" id="c360-search-{{ g.key }}"><i class="fas {{ g.icon }}" aria-hidden="true"></i> {{ g.title }} <span class="cw-count">{{ g.items|length }}</span></h3>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ g.href }}" aria-label="Open the {{ g.title }} section">Open section</a>
+    </div>
+    {% if g.more %}<div class="cw-strip">More records match than are shown here: refine the search.</div>{% endif %}
+    <ul class="list-unstyled mb-0 card-body c360-search__list">
+        {% for i in g.items %}
+        <li class="c360-search__item">
+            <span class="ui-badge ui-badge--info">{{ i.kind }}</span>
+            {% if i.url %}<a href="{{ i.url }}">{{ i.title }}</a>{% else %}<span class="fw-semibold">{{ i.title }}</span>{% endif %}
+            {% if i.field %}<div class="small text-body-secondary c360-search__snippet"><span class="c360-search__field">{{ i.field|capfirst }}:</span> {{ i.pre }}{% if i.match %}<mark>{{ i.match }}</mark>{% endif %}{{ i.post }}</div>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endfor %}

@@ -26,3 +26,12 @@
    .ui-table-wrap, as every wide table does. */
 .c360-sec-actions { display: flex; flex-wrap: wrap; gap: var(--ui-1); margin-top: var(--ui-2); }
 .c360-sec-actions .btn { width: auto; }   /* custom.css makes every .btn full width below 768 px */
+
+/* Secondary text after a record name (also in customer360_sites.css for the site pages). */
+.c360-sheet__meta { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+/* 116.27 Search within one customer */
+.c360-search__item { padding: var(--ui-1) 0; border-bottom: 1px solid var(--ui-border); }
+.c360-search__item:last-child { border-bottom: 0; }
+.c360-search__snippet { overflow-wrap: anywhere; }
+.c360-search__field { font-weight: 600; }

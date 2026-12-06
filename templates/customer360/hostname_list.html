@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endblock %}
 {% block title %}Host names – {{ org.name }}{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -45,7 +47,7 @@
             <td class="small">{% include "customer360/_hostname_served_by.html" %}</td>
             <td><span class="badge {{ row.tls_badge.css }}" data-expiry="{{ row.tls_badge.state }}">{{ row.tls_badge.label }}</span>{% if row.tls_badge.source == 'monitor' %} <span class="small text-muted">monitor</span>{% endif %}</td>
             <td class="small">{% for m in row.monitors %}<a href="{% url 'monitoring:website_monitor_detail' m.pk %}">{{ m.name }}</a> ({{ m.get_status_display }}){% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">none</span>{% endfor %}</td>
-            <td><span class="small">{{ row.verification.status_label }}{% if row.verification.stale %} (stale){% endif %}</span></td>
+            <td>{% include "customer360/_verification_badge.html" with v=row.verification can_verify=False %}</td>
         </tr>
     {% endwith %}{% endfor %}
     </tbody>

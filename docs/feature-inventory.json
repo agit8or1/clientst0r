@@ -3158,36 +3158,54 @@
    "title": "Customer portal exposure"
   },
   "116.27": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
+    "customer360/profile_search.py",
+    "customer360/register_search.py",
+    "templates/customer360/sections/search.html",
+    "templates/accounts/organization_detail.html",
     "core/palette.py",
     "core/models.py"
    ],
-   "implementation_note": "The Ctrl+K palette, favourites, recent clients and saved views exist globally; no search or visibility settings inside the customer profile.",
+   "implementation_note": "Per-customer search (v3.17.860): search box on the customer page opens a hidden Customer 360 section that searches one registry of text fields per record type across profile, roles, policy, facilities, domains, host names, hosting, cloud, applications, phone, vendors, roadmap, standards overrides, security, backup/DR and physical security; each source only when its section is visible to the user (the section's own rule, memoized), one capped query per source, vault-reaching or secret-named fields refused at registration, output escaped. The Ctrl+K palette, favourites, recent clients and saved views exist globally. Collapsible sections, per-user section visibility, profile favourites, quick actions, inline editing and phone layout not built.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Only search is built; collapsible sections, per-user visibility, favourites, quick actions, inline editing and phone layout are planned. Not yet checked in a browser or on a phone.",
+   "reviewed": "2026-12-06 per-customer search",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_profile_search.py::SearchResultsTests",
+    "customer360/tests/test_profile_search.py::SearchPermissionTests",
+    "customer360/tests/test_profile_search.py::SearchSecretsTests",
+    "customer360/tests/test_profile_search.py::SearchEscapingTests",
+    "customer360/tests/test_profile_search.py::SearchBudgetTests",
+    "customer360/tests/test_profile_search.py::SearchA11yTests"
+   ],
+   "testing": "automated",
    "title": "Profile search, favourites and quick actions"
   },
   "116.28": {
-   "implementation": "early",
+   "implementation": "partial",
    "implementation_evidence": [
-    "imports/models.py",
+    "customer360/api.py",
     "api/urls.py",
+    "imports/models.py",
     "core/models.py"
    ],
-   "implementation_note": "Importers (IT Glue, Hudu, CSV/XLSX) with staging and rollback, the REST API for organizations, contacts, assets, documents and passwords, and webhooks exist; nothing for the new records.",
+   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, export, bulk edit, write endpoints and webhook events for the new records not built.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Import, export, bulk edit, write endpoints and webhook events for the Customer 360 records are planned.",
+   "reviewed": "2026-12-06 116.28 REST endpoints",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_api.py::C360APIListDetailTests",
+    "customer360/tests/test_api.py::C360APIIsolationTests",
+    "customer360/tests/test_api.py::C360APISecretTests",
+    "customer360/tests/test_api.py::C360APIQueryBudgetTests",
+    "customer360/tests/test_api.py::C360APIDocTests"
+   ],
+   "testing": "automated",
    "title": "Import, export, bulk edit, API and webhooks"
   },
   "116.29": {
@@ -3358,11 +3376,11 @@
     "customer360/register_hosting.py",
     "customer360/migrations/0015_fqdns_hosting.py"
    ],
-   "implementation_note": "shipped v3.17.858 — CustomerHostname (public/internal, purpose, points to, served by asset/hosting/cloud/application, auto-linked registered domain, website monitor status and certificate), HostingService (provider vendor account, plan, control panel, vault credential, region, renewal badge, backups, domains, contacts), opt-in DNS check (A/AAAA/CNAME via domain_discovery, stored beside the documented value); verification; tabs on the Domains section.",
+   "implementation_note": "shipped v3.17.858 — CustomerHostname (public/internal, purpose, points to, served by asset/hosting/cloud/application, auto-linked registered domain, website monitor status and certificate), HostingService (provider vendor account, plan, control panel, vault credential, region, renewal badge, backups, domains, contacts), opt-in DNS check (A/AAAA/CNAME via domain_discovery, stored beside the documented value); verification; tabs on the Domains section. v3.17.860 — host name and hosting pages load customer360.css (verification badge laid out inline as elsewhere); lists use the shared verification badge.",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Hosting renewals show as badges only (no e-mail, expiration record or health signal); no scheduled DNS check; not yet checked in a browser; no guide figures.",
-   "reviewed": "2026-12-04 v3.17.858",
+   "reviewed": "2026-12-06 v3.17.860",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_fqdns_hosting.py::HostnameCrudTests",
@@ -3370,7 +3388,8 @@
     "customer360/tests/test_fqdns_hosting.py::AccessTests",
     "customer360/tests/test_fqdns_hosting.py::DiscoveryTests",
     "customer360/tests/test_fqdns_hosting.py::QueryBudgetTests",
-    "customer360/tests/test_fqdns_hosting.py::A11yTests"
+    "customer360/tests/test_fqdns_hosting.py::A11yTests",
+    "customer360/tests/test_fqdns_hosting.py::StylingTests"
    ],
    "testing": "automated",
    "title": "Hostnames (FQDNs) and hosting services"
@@ -3412,11 +3431,11 @@
     "customer360/register_physical_security.py",
     "customer360/migrations/0014_physical_security.py"
    ],
-   "implementation_note": "shipped v3.17.858 — AccessControlSystem and AccessDoor (credential types, controllers, who may change badges, provisioning procedures), VideoSurveillanceSystem and Camera (recorders, retention with warning, viewers and exporters, export procedure), IntrusionAlarmSystem (monitoring company, account, panel, zones, call list; codes and passcode only as vault references); audit, verification; per-site facts on the site sheet without codes.",
+   "implementation_note": "shipped v3.17.858 — AccessControlSystem and AccessDoor (credential types, controllers, who may change badges, provisioning procedures), VideoSurveillanceSystem and Camera (recorders, retention with warning, viewers and exporters, export procedure), IntrusionAlarmSystem (monitoring company, account, panel, zones, call list; codes and passcode only as vault references); audit, verification; per-site facts on the site sheet without codes. v3.17.860 — secondary text after door, camera and system names is muted on the customer page (style was only in the site-sheet stylesheet).",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Reading uses the assets view permission like site details; not counted in profile completeness or documentation readiness; not yet checked in a browser; no guide figures.",
-   "reviewed": "2026-12-04 v3.17.858",
+   "reviewed": "2026-12-06 v3.17.860",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_physical_security.py::RegistryTests",

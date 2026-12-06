@@ -72,6 +72,25 @@ membership there, the same rule as the customer page. Permissions are the role p
 your reach, or a record of another customer reached through this customer's address, answers "not found", so its
 existence is not confirmed. Every change is recorded in the audit log.
 
+### Searching a customer
+
+The search box above the customer page's tabs searches that one customer's Customer 360 records: profile and
+terminology, contact roles, support policy, facility details, domains, host names and hosting services, cloud
+services and application profiles, phone systems, numbers and trunks, vendor accounts, roadmap items, standards
+overrides, security controls, backup and DR plans, and physical security systems, doors, cameras and alarms. Type at
+least two characters; matching ignores case.
+
+- Results are grouped by section. Each shows the record type, a link to the record (or to its section when the record
+  has no page of its own) and the matching text with the match highlighted. **Open section** opens the section tab.
+- Only sections you may open are searched, by the same rule as the section tab in the table above, and only this
+  customer's records. The box is shown when at least one searchable section is visible to you.
+- Passwords, PINs, alarm codes and other vault entries are never searched or shown, nor are account numbers.
+  Archived records are left out.
+- Each section type lists at most eight matches; when more match, the section says so: refine the search.
+
+Planned: collapsible sections, per-user section visibility, favourites and recent records on the profile, quick
+actions, inline editing and a phone layout.
+
 ## Record verification
 
 Most Customer 360 records carry the same verification details: status (**Verified**, **Pending verification**,
@@ -637,6 +656,18 @@ financial reports* (`reports_view_financial`), *Manage the sales pipeline* (`crm
 | Install-wide technology standards | Superusers and *Change organization settings* |
 | Verify a record | The record's edit permission (documents: their own edit rule) |
 | Acknowledge critical instructions | MSP staff who may open the ticket |
+
+## API
+
+Read-only REST endpoints under `/api/customer360/` list and show the Customer 360 records: profiles, contact roles,
+domains, host names, hosting services, vendor accounts, cloud services, business applications, phone systems,
+numbers and trunks, access control systems and doors, video systems and cameras, alarm systems, backup plans, DR
+plans (with recovery objectives), security controls and roadmap items. They use the existing API keys, pagination
+and customer filter (`?organization=<id|slug|all>`), plus `?updated_since=` and `?include_archived=true`. Only MSP
+staff may call them, and each record needs the same read permission as its section above (the table under *Who can do
+what*). No secret is ever returned: vault references show the entry's title only to users the vault allows, and
+`{"restricted": true}` otherwise. The endpoint list is in the API guide (`user-guide/api.md`).
+Writes, import, export, bulk edit and webhooks for these records are planned.
 
 ## Related guides
 

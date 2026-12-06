@@ -284,7 +284,7 @@ class Workspace:
             if not self.visible.get(key):
                 continue
             entries.append(((TAB_ORDER[key], 0, 0), {
-                'key': key, 'label': label, 'icon': icon, 'group': '',
+                'key': key, 'label': label, 'icon': icon, 'group': '', 'hidden': False,
                 'href': base if key == 'overview' else f'{base}?tab={key}',
                 'active': key == active,
             }))
@@ -292,6 +292,9 @@ class Workspace:
             entries.append(((section.order, 1, section.seq), {
                 'key': section.key, 'label': section.title, 'icon': section.icon, 'group': section.group,
                 'href': f'{base}?tab={section.key}', 'active': section.key == active,
+                # A section without a tab (the profile search) still names
+                # the breadcrumb when it is open.
+                'hidden': not section.show_tab,
             }))
         entries.sort(key=lambda e: e[0])
         return [e[1] for e in entries]

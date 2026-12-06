@@ -1,6 +1,6 @@
 # API & Integrations
 
-A JSON REST API for assets, contacts, documents, passwords, tags and organizations; an optional GraphQL endpoint; outgoing webhooks; and RMM integrations.
+A JSON REST API for assets, contacts, documents, passwords, tags, organizations and (read-only) Customer 360 records; an optional GraphQL endpoint; outgoing webhooks; and RMM integrations.
 
 ---
 
@@ -128,6 +128,38 @@ List and read tags; create, update and delete for superusers. Search covers name
 | GET | `/api/organizations/{id}/` | Organization detail |
 
 Read-only. A multi-organization integration can use it to find which customers it can query.
+
+### Customer 360 — `/api/customer360/…`
+
+Read-only list and detail (`GET /api/customer360/<records>/` and `GET /api/customer360/<records>/{id}/`) for the Customer 360 records. Writes, import, export, bulk edit and webhooks for these records are planned.
+
+| Records | Endpoint | Read permission (in that customer) |
+|---------|----------|-------------------------------|
+| Customer profile | `/api/customer360/profiles/` | View assets |
+| Contact roles | `/api/customer360/contact-roles/` | View assets |
+| Domains | `/api/customer360/domains/` | View monitors |
+| Host names | `/api/customer360/hostnames/` | View monitors |
+| Hosting services | `/api/customer360/hosting-services/` | View monitors |
+| Vendor accounts | `/api/customer360/vendor-accounts/` | View assets |
+| Cloud services | `/api/customer360/cloud-services/` | View assets |
+| Business applications | `/api/customer360/business-applications/` | View assets |
+| Phone systems | `/api/customer360/phone-systems/` | View assets |
+| Phone numbers | `/api/customer360/phone-numbers/` | View assets |
+| Phone trunks | `/api/customer360/phone-trunks/` | View assets |
+| Access control systems | `/api/customer360/access-control-systems/` | View assets |
+| Doors | `/api/customer360/access-doors/` | View assets |
+| Video surveillance systems | `/api/customer360/video-systems/` | View assets |
+| Cameras | `/api/customer360/cameras/` | View assets |
+| Intrusion alarm systems | `/api/customer360/alarm-systems/` | View assets |
+| Backup plans | `/api/customer360/backup-plans/` | View backup monitoring |
+| Disaster recovery plans (with recovery objectives) | `/api/customer360/dr-plans/` | View backup monitoring |
+| Security controls | `/api/customer360/security-controls/` | View assets and View the security alert triage list |
+| Technology roadmap items | `/api/customer360/roadmap-items/` | View assets |
+
+- **MSP staff only**, as in the web app: any other user (and their keys) gets 403. Every Permission Level can read these records.
+- Rows follow the customer scoping above (`?organization=`) and the technician's client scope; rows of a customer where you lack the read permission are left out and answer 404.
+- `?updated_since=<ISO date or date-time>` returns rows changed at or after that time (400 when it can't be read). Archived rows are left out unless `?include_archived=true`. Ordering: `id` (default), `created_at`, `updated_at`.
+- Related records appear as ids. **No secrets**: vault references (admin logins, porting PINs, alarm codes, the alarm passcode) appear as `{"id", "title", "restricted": false}` when you may see that vault entry, otherwise as `{"restricted": true}`; never a username, password, PIN or code.
 
 ### Not in the REST API
 

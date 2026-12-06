@@ -2003,6 +2003,7 @@ def help_api(request):
             <tr><td>Passwords</td><td><code>/api/passwords/</code></td><td>GET, POST, PUT, PATCH, DELETE; <code>?reveal=true</code>, <code>POST {id}/reveal/</code>, <code>GET {id}/otp/</code></td></tr>
             <tr><td>Tags</td><td><code>/api/tags/</code></td><td>GET; writes for superusers</td></tr>
             <tr><td>Organizations</td><td><code>/api/organizations/</code></td><td>GET</td></tr>
+            <tr><td>Customer 360 records (MSP staff)</td><td><code>/api/customer360/&lt;records&gt;/</code></td><td>GET (list and detail; vault references by title only, never secrets)</td></tr>
         </tbody>
     </table>
     <p>Other modules (monitors, WAN connections, locations, tickets) have no REST endpoints.</p>

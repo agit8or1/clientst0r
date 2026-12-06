@@ -976,6 +976,8 @@ def organization_detail(request, org_id):
         'ws_can_global_view': has_all_client_access(request),
         'ws_actions': workspace.quick_actions(),
         'ws_visible': workspace.visible,
+        # Search within this customer (customer360.profile_search, 116.27).
+        'ws_c360_search': 'search' in workspace.sections,
     }
     if tab == 'overview':
         context['ws'] = workspace.overview()

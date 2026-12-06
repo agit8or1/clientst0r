@@ -157,3 +157,6 @@ main .cw-grid > .card { margin-bottom: 0; }
     .cw-dl dt { margin-top: 4px; }
 }
 .cw .ui-table-wrap .ui-primary-cell { min-width: 220px; }
+/* 116.27 Search within one customer (shown when a searchable Customer 360 section is visible) */
+.cw-search { max-width: 32rem; margin-bottom: var(--ui-2); }
+.cw-search .btn { width: auto; white-space: nowrap; }

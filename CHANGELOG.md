@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.860] - 2026-12-06
+
+### Added
+
+- **Search within one customer (116.27).** A search box above the customer page's tabs searches that customer's
+  Customer 360 records across the sections: profile and terminology, contact roles, support policy, facilities,
+  domains, host names and hosting services, cloud services and applications, phone systems, numbers and trunks,
+  vendor accounts, roadmap items, standards overrides, security controls, backup and DR plans and physical security.
+  Results are grouped by section with a link and the matching text highlighted. A section's records appear only for
+  people who can open that section; vault entries, credentials, PINs, alarm codes and account numbers are never
+  searched or shown.
+- **Read-only REST API for Customer 360 (116.28).** List and detail endpoints under `/api/customer360/` for 20 record
+  types (profiles, contact roles, domains, host names, hosting services, vendor accounts, cloud services, business
+  applications, phone systems, numbers and trunks, access control systems, doors, video systems, cameras, alarm
+  systems, backup plans, DR plans, security controls and roadmap items), with the existing API keys, pagination,
+  throttles and `?organization=` filter, plus `?updated_since=`, `?include_archived=true` and `?ordering=`. For MSP
+  staff only; each record type needs its section's read permission for that customer; vault references appear as an
+  id and title only when the caller may see that entry, and no secret is ever returned. Write endpoints, import,
+  export, bulk edit and webhooks remain planned.
+
+### Fixed
+
+- Customer 360 physical security: the details after a door, camera or system name (reader type, location, platform)
+  are shown as muted secondary text again instead of running into the name.
+- Customer 360 host name and hosting service pages show the verification badge inline, as on the other sections,
+  and their lists use the same verification badge.
+
 ## [3.17.859] - 2026-12-06
 
 ### Added

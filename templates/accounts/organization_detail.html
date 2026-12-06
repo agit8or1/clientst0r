@@ -104,16 +104,28 @@
 </div>
 {% endif %}
 
+{# ---- search within this customer (Customer 360, 116.27) ------------------ #}
+{% if ws_c360_search %}
+<form class="cw-search" method="get" action="{% url 'accounts:organization_detail' organization.id %}" role="search" aria-label="Search this customer">
+    <input type="hidden" name="tab" value="search">
+    <label class="visually-hidden" for="cw-search-q">Search this customer's records</label>
+    <div class="input-group input-group-sm">
+        <input type="search" class="form-control" id="cw-search-q" name="q" value="{{ c360_query|default:'' }}" maxlength="100" placeholder="Search this customer's records" autocomplete="off">
+        <button type="submit" class="btn btn-outline-secondary"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Search</button>
+    </div>
+</form>
+{% endif %}
+
 {# ---- tabs ---------------------------------------------------------------- #}
 <nav class="cw-tabs" aria-label="Customer workspace">
     <ul class="cw-tabs__list" data-cw-tabs>
-        {% for t in ws_tabs %}
+        {% for t in ws_tabs %}{% if not t.hidden %}
         <li class="cw-tabs__item" data-key="{{ t.key }}"{% if t.group %} data-group="{{ t.group }}"{% endif %}{% if t.active %} data-active="1"{% endif %}>
             <a class="cw-tabs__link{% if t.active %} is-active{% endif %}" href="{{ t.href }}"{% if t.active %} aria-current="page"{% endif %}>
                 <i class="fas {{ t.icon }}" aria-hidden="true"></i><span>{{ t.label }}</span>{% if t.key == 'members' %} <span class="cw-tabs__count">{{ members|length }}</span>{% endif %}
             </a>
         </li>
-        {% endfor %}
+        {% endif %}{% endfor %}
         <li class="cw-tabs__item cw-tabs__more dropdown" data-cw-more hidden>
             <button type="button" class="cw-tabs__link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
                     aria-label="More customer workspace tabs">

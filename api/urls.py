@@ -26,6 +26,11 @@ router.register(r'hardware/devices', DeviceViewSet, basename='hardware-device')
 router.register(r'hardware/ports', PortViewSet, basename='hardware-port')
 router.register(r'hardware/cables', CableViewSet, basename='hardware-cable')
 
+# Customer 360 records (read-only, 116.28; MSP staff only)
+from customer360.api import ROUTES as C360_ROUTES  # noqa: E402
+for _segment, _viewset, _basename in C360_ROUTES:
+    router.register(f'customer360/{_segment}', _viewset, basename=_basename)
+
 app_name = 'api'
 
 urlpatterns = [

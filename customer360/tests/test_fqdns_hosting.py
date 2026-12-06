@@ -434,6 +434,23 @@ class QueryBudgetTests(HostingBase):
         self.assertEqual(len(ctx.captured_queries), big)
 
 
+class StylingTests(HostingBase):
+    """The verification badge is laid out by customer360.css, so every page
+    that shows one loads it; the lists use the same badge as other sections."""
+
+    def test_pages_load_the_customer360_styles_and_badge(self):
+        s = self.hosting()
+        h = self.hostname(hosting_service=s)
+        c = self.login(self.su)
+        for path in (reverse('customer360:hostname_list', args=[self.org.pk]),
+                     reverse('customer360:hostname_detail', args=[h.pk]),
+                     reverse('customer360:hosting_list', args=[self.org.pk]),
+                     reverse('customer360:hosting_detail', args=[s.pk])):
+            html = c.get(path).content.decode()
+            self.assertIn('css/customer360.css', html, path)
+            self.assertIn('class="c360-verif"', html, path)
+
+
 class A11yTests(HostingBase):
 
     def test_pages_and_section(self):
