@@ -123,6 +123,13 @@ class LeadFormRateLimitTests(_CacheClean, TestCase):
         return self.client.post('/crm/leads/capture/', {'website_url': 'x'}, HTTP_X_FORWARDED_FOR=ip)
 
     def test_visitors_behind_the_proxy_have_their_own_limit(self):
+        # The limiter counts per fixed clock minute; pin the window so a slow
+        # run crossing a minute boundary does not start a fresh count.
+        from unittest import mock
+        with mock.patch('django_ratelimit.core._get_window', lambda value, period: 4102444800):
+            self._limit_per_visitor()
+
+    def _limit_per_visitor(self):
         for _ in range(10):
             self.assertEqual(self.post('203.0.113.7').status_code, 200)
         self.assertEqual(self.post('203.0.113.7').status_code, 429)

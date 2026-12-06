@@ -328,7 +328,7 @@ class LifecycleTests(FinanceTestBase):
                           {f.kind for f in lifecycle.asset_findings(asset, end + timedelta(days=1))})
 
     def test_releases_without_a_fixed_date_stay_unknown(self):
-        for name, version in (('Windows 11 Pro', '23H2'), ('macOS', '14.5'), ('Windows Server 2025', '')):
+        for name, version in (('Windows 11 Pro', '23H2'), ('macOS', '14.5'), ('Windows', '10.0.26100')):
             self.assertIsNone(lifecycle.os_release(Asset(os_name=name, os_version=version)), name)
         # Specific patterns win: 2012 R2 is not 2012, 2016 is not 2012/2019.
         self.assertEqual(lifecycle.os_release(Asset(os_name='Windows Server 2012 R2'))[0], 'Windows Server 2012 R2')

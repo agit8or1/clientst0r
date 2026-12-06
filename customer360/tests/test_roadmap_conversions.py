@@ -161,6 +161,30 @@ class IdempotencyTests(ConversionBase):
             self.assertEqual(getattr(item, f'{kind}_id'), first, kind)
             self.assertEqual(MODELS[kind].objects.count(), 1, kind)
 
+    def test_opportunity_link_selects_the_customer_first(self):
+        # CRM pages show the selected customer's records only: with another
+        # customer selected, a plain link would 404.
+        from django.test import RequestFactory
+
+        from customer360 import roadmap_conversions as conv
+        item = self.item()
+        self.login(self.owner)
+        self.convert('opportunity', item)
+        item.refresh_from_db()
+        from django.urls import reverse
+        plain = reverse('crm:opportunity_detail', args=[item.opportunity_id])
+        req = RequestFactory().get('/')
+        req.user = self.owner
+        req.current_organization = self.org
+        self.assertTrue(conv.links(req, item)['opportunity'].endswith(plain))
+        req.current_organization = self.other
+        link = conv.links(req, item)['opportunity']
+        self.assertTrue(link.startswith(f'/accounts/switch/{self.org.pk}/?next='), link)
+        self.login(self.owner, org=self.other)
+        r = self.client.get(link)
+        self.assertEqual((r.status_code, r['Location']), (302, plain))
+        self.assertEqual(self.client.get(plain).status_code, 200)
+
     def test_archived_item_is_not_converted(self):
         item = self.item(archived=True)
         self.login(self.owner)
@@ -274,6 +298,34 @@ class CustomerDecisionTests(ConversionBase):
         item.refresh_from_db()
         self.portal_decide(item, 'deny')
         self.assertEqual((item.approval.status, item.status), ('denied', TechnologyRoadmapItem.STATUS_DECLINED))
+
+    def test_after_a_denial_the_customer_can_be_asked_again(self):
+        item = self.item()
+        self.login(self.owner)
+        self.convert('approval', item)
+        item.refresh_from_db()
+        first = item.approval
+        self.portal_decide(item, 'deny')
+        self.login(self.owner)
+        page = self.client.get(self.url('roadmap_detail', None, item.pk))
+        self.assertContains(page, 'Ask customer again')
+        self.convert('approval', item)
+        item.refresh_from_db()
+        self.assertNotEqual(item.approval_id, first.pk)
+        self.assertEqual((item.approval.status, item.status), ('pending', TechnologyRoadmapItem.STATUS_PROPOSED))
+        first.refresh_from_db()
+        self.assertEqual(first.status, 'denied')  # the earlier request stays in the history
+        self.portal_decide(item, 'approve')
+        self.assertEqual(item.status, TechnologyRoadmapItem.STATUS_APPROVED)
+
+    def test_a_pending_approval_is_not_asked_again(self):
+        item = self.item()
+        self.login(self.owner)
+        self.convert('approval', item)
+        self.convert('approval', item)
+        self.assertEqual(PSAApproval.objects.filter(object_id=item.pk,
+                                                    object_type='customer360.TechnologyRoadmapItem').count(), 1)
+        self.assertNotContains(self.client.get(self.url('roadmap_detail', None, item.pk)), 'Ask customer')
 
     def test_staff_cannot_decide_it(self):
         item = self.item()

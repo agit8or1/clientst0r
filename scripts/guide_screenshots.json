@@ -7645,6 +7645,181 @@
         }
       ],
       "caption": "Customer page → Contracts & Licensing."
+    },
+    {
+      "name": "guide-c360-phone",
+      "guide": "docs/CUSTOMER_360.md",
+      "route": "/customers/360/2/phone/systems/1/",
+      "theme": "light",
+      "max_h": 1660,
+      "alt": "A phone system page with numbered callouts on the emergency address warning, the provider and administration, the sites and equipment, the call flow, a number without an emergency address, a ported number with its porting PIN as a vault reference, and the trunks and circuits",
+      "annotate": [
+        {
+          "selector": "[data-e911-warning]",
+          "note": "Numbers on this system without an E911 / emergency address. Toll-free numbers are inbound only and are not counted."
+        },
+        {
+          "selector": "section[aria-labelledby='ps-provider']",
+          "note": "The provider is one of the customer's vendor accounts: support phone, contract end and renewal are read from the account. The admin login is a vault reference."
+        },
+        {
+          "selector": "section[aria-labelledby='ps-sites']",
+          "note": "Locations served, PBX and gateway hardware as existing assets, and handsets recorded as assets or only counted."
+        },
+        {
+          "selector": "section[aria-labelledby='ps-flow']",
+          "note": "Call flow as text: business hours, after hours, holidays, auto attendant, ring groups and voicemail."
+        },
+        {
+          "selector": "section[aria-labelledby='ps-numbers'] tr:has-text('937 555 0160') td:nth-child(5)",
+          "note": "A number with no emergency address is flagged here, on the Phone systems tab and when it is saved."
+        },
+        {
+          "selector": "section[aria-labelledby='ps-numbers'] tr:has-text('614 555 0100') td:nth-child(6)",
+          "note": "Porting status and date; the porting PIN is a vault reference, shown only to people the vault allows."
+        },
+        {
+          "selector": "section[aria-labelledby='ps-trunks']",
+          "note": "Trunks and circuits with the carrier account, channels, location, circuit id and, when recorded, the WAN link."
+        }
+      ],
+      "caption": "Customer page → Phone systems → a phone system."
+    },
+    {
+      "name": "guide-c360-hostnames",
+      "guide": "docs/CUSTOMER_360.md",
+      "route": "/customers/360/2/hostnames/",
+      "theme": "light",
+      "max_h": 1000,
+      "alt": "The Host names list of a customer with numbered callouts on the Domains, Host names and Hosting services tabs, an internal host name, a host name linked to its registered domain, what serves a name, and a certificate expiry badge",
+      "annotate": [
+        {
+          "selector": "nav[aria-label='Domains and DNS records']",
+          "note": "Domains & DNS has three tabs: Domains, Host names and Hosting services."
+        },
+        {
+          "selector": "tr[data-hostname='dc01.corp.northwind.local'] td:nth-child(1)",
+          "note": "Internal names are always marked internal and are never looked up."
+        },
+        {
+          "selector": "tr[data-hostname='mail.northwind-logistics.example'] td:nth-child(1)",
+          "note": "A public name under one of the customer's registered domains is linked to that domain automatically."
+        },
+        {
+          "selector": "tr[data-hostname='www.northwind-logistics.example'] td:nth-child(4)",
+          "note": "What serves the name: an asset, a hosting service, a cloud service or an application of the same customer."
+        },
+        {
+          "selector": "tr[data-hostname='vpn.northwind-logistics.example'] td:nth-child(5)",
+          "note": "Certificate expiry from a website monitor that checks the host, otherwise the documented date; amber within the SSL expiry warning window."
+        }
+      ],
+      "caption": "Customer page → Domains & DNS → Host names."
+    },
+    {
+      "name": "guide-c360-hostname",
+      "guide": "docs/CUSTOMER_360.md",
+      "route": "/customers/360/hostnames/3/",
+      "theme": "light",
+      "max_h": 880,
+      "alt": "A host name page with numbered callouts on Check DNS, the certificate card, the website monitors card, and the documented value beside the discovered answer marked as differing",
+      "annotate": [
+        {
+          "selector": "button:has-text('Check DNS')",
+          "note": "Check DNS reads A, AAAA and CNAME once, at most once a minute, only when someone with Edit monitors presses it."
+        },
+        {
+          "selector": "h2:text-is('TLS certificate') >> xpath=..",
+          "note": "The certificate expiry and where it comes from."
+        },
+        {
+          "selector": "h2:text-is('Website monitors') >> xpath=..",
+          "note": "A website monitor of the customer that already checks a URL on the host, with its status; nothing is checked twice."
+        },
+        {
+          "selector": "section[aria-labelledby='dns-h'] dl",
+          "note": "The documented points-to value and the last answer with its time. The answer never overwrites the documented value; differs marks a different answer, and a failed check is shown as failed."
+        }
+      ],
+      "caption": "Customer page → Domains & DNS → Host names → a host name."
+    },
+    {
+      "name": "guide-c360-physical-security",
+      "guide": "docs/CUSTOMER_360.md",
+      "route": "/accounts/organizations/2/?tab=physicalsecurity",
+      "theme": "light",
+      "max_h": 2520,
+      "alt": "The Physical security tab of a customer page with numbered callouts on the counts, the retention warning, the doors and readers, who may request badge changes, the video retention, a video system without a recorded retention, the alarm codes as vault references and the procedure on an alarm",
+      "annotate": [
+        {
+          "selector": "#c360-physsec-counts",
+          "note": "Access control systems, doors and readers, video systems, cameras and alarm systems."
+        },
+        {
+          "selector": "[data-retention-warning]",
+          "note": "Video systems without a recorded footage retention."
+        },
+        {
+          "selector": "#c360-physsec-access dd:has-text('Mei Tanaka') >> nth=0",
+          "note": "The contacts who may request adding or removing badges; the provisioning and deprovisioning procedures follow."
+        },
+        {
+          "selector": "#c360-physsec-access li[data-record^='door:'] >> nth=0 >> xpath=..",
+          "note": "Doors and readers: reader type, location, unlock schedule and controller."
+        },
+        {
+          "selector": "#c360-physsec-video dd:has-text('30 days')",
+          "note": "Retention and storage, then who may view footage, who may request or export it and the footage request procedure."
+        },
+        {
+          "selector": "[data-retention-missing]",
+          "note": "Retention not recorded: footage requests depend on it."
+        },
+        {
+          "selector": "#c360-physsec-alarm dd:has-text('Alarm arm / disarm code')",
+          "note": "Alarm codes and the verbal passcode are references to vault entries only, shown to people the vault allows."
+        },
+        {
+          "selector": "#c360-physsec-alarm dd:has-text('Do not reset the panel')",
+          "note": "The call list, call order and what a technician does when the alarm goes off; the same appears on the site sheet."
+        }
+      ],
+      "caption": "Customer page → Physical security."
+    },
+    {
+      "name": "guide-c360-roadmap-item",
+      "guide": "docs/CUSTOMER_360.md",
+      "route": "/customers/360/2/roadmap/1/",
+      "theme": "light",
+      "max_h": 1080,
+      "alt": "A roadmap item page with numbered callouts on the plan, the finding the item was raised from, the linked budget line, the ticket and project created from the item, and the buttons for the remaining conversions",
+      "annotate": [
+        {
+          "selector": "section[aria-labelledby='rm-plan-heading']",
+          "note": "Status, priority, category, target and estimate."
+        },
+        {
+          "selector": "section[aria-labelledby='rm-assets-heading']",
+          "note": "Linked assets and the lifecycle finding the item was raised from."
+        },
+        {
+          "selector": "[data-c360-conv='ticket']",
+          "note": "A record created from the item is linked here, and the record leads back to the item. Pressing a button again leads to the existing record."
+        },
+        {
+          "selector": "[data-c360-conv='project']",
+          "note": "A project in Planning with the target as due date and the estimate as budget."
+        },
+        {
+          "selector": "[data-c360-conv='opportunity']",
+          "note": "Each button is shown only to people who may create that record for the customer; here the CRM module is off, so there is no Create opportunity button."
+        },
+        {
+          "selector": "button:has-text('Ask customer to approve')",
+          "note": "Ask customer to approve: a sign-off the customer decides in the portal; a proposed item then becomes Approved or Declined."
+        }
+      ],
+      "caption": "Customer page → Lifecycle & Roadmap → a roadmap item."
     }
   ]
 }

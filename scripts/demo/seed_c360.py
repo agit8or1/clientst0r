@@ -5,7 +5,10 @@ contact roles, a versioned support policy with critical instructions and a
 policy checklist, an SLA override, a ticket from a contact who is not an
 authorized requestor, a domain with discovered observations and findings,
 facility details for a site, vendor accounts, a cloud service, security
-controls, backup and DR plans, lifecycle data, roadmap items and budget lines.
+controls, backup and DR plans, lifecycle data, roadmap items (one converted to a
+ticket and a project) and budget lines, a phone system with numbers and trunks,
+door access, video and alarm systems (codes only as vault references to
+placeholder entries), host names and a hosting service.
 
 Isolated demo database only (demo_settings). The demo settings treat the
 reserved .example TLD as a public suffix so the domain is not shown as an
@@ -405,4 +408,202 @@ if not TechnologyRoadmapItem.objects.filter(organization=org).exists():
                                         fiscal_year=today.year + 1, fiscal_quarter=2, status='planned',
                                         created_by=lead)
 say('roadmap and budget')
+
+# -- shared helpers for the later sections ---------------------------------------------------
+
+def vault_ref(title, username='', notes=''):
+    """A vault entry the records below point at; the value is a placeholder."""
+    from vault.models import Password
+    p = Password.objects.filter(organization=org, title=title).first()
+    if p is None:
+        p = Password(title=title, organization=org, username=username, notes=notes, created_by=lead)
+        p.set_password('Demo-Placeholder-0000')
+        p.save()
+    return p
+
+
+def vendor_account(name, category, **kw):
+    acct, _ = CustomerVendorAccount.objects.get_or_create(organization=org, vendor=vendor(name, category),
+                                                          defaults=dict(kw, created_by=lead))
+    return acct
+
+
+dayton = Location.objects.get(organization=org, name='Dayton Depot')
+
+# -- roadmap item conversions (116.20) -------------------------------------------------------
+
+from django.test import RequestFactory  # noqa: E402
+from customer360 import roadmap_conversions  # noqa: E402
+
+app02_item = TechnologyRoadmapItem.objects.filter(organization=org, source_finding='unsupported_os').first()
+if app02_item is not None and not app02_item.ticket_id:
+    rq = RequestFactory().post('/customers/360/roadmap/convert/', REMOTE_ADDR='127.0.0.1')
+    rq.user = lead
+    for kind in ('ticket', 'project'):
+        try:
+            roadmap_conversions.convert(rq, org, app02_item, kind)
+        except Exception as exc:  # noqa: BLE001 — the demo keeps going without it
+            say(f'roadmap conversion {kind} skipped: {exc}')
+say('roadmap conversions')
+
+# -- phone systems (116.38) ------------------------------------------------------------------
+
+from customer360.models import PhoneNumber, PhoneSystem, PhoneTrunk  # noqa: E402
+
+voip = vendor_account('Bluefield Voice', 'voip', services_provided='Hosted PBX, 42 seats, SIP trunk at the Dayton '
+                      'Depot', account_number='BFV-310552', support_phone='800-555-0147',
+                      contract_start=date(2023, 9, 1), contract_end=today + timedelta(days=210),
+                      renewal_terms='12-month renewal, 30 days notice', auto_renew=True, primary_contact=mei)
+phone_admin = vault_ref('Bluefield Voice admin portal', 'admin@northwind.example', 'Hosted PBX administrator.')
+port_pin = vault_ref('Bluefield Voice port-out PIN', notes='Account PIN for porting numbers out.')
+pbx, created = PhoneSystem.objects.get_or_create(organization=org, name='Northwind hosted phones', defaults=dict(
+    platform='hosted', product='Bluefield Cloud PBX', version='2026.3', vendor_account=voip,
+    admin_portal_url='https://portal.bluefield-voice.example/', credential=phone_admin, endpoint_count=6,
+    business_hours_routing='Main number rings the auto attendant. 1 Dispatch, 2 Accounts, 3 Warehouse; '
+                           '0 rings the front desk.',
+    after_hours_routing='After 18:00: the auto attendant offers 1 for the night dispatcher (Dayton Depot) and '
+                        'sends everything else to the general voicemail.',
+    holiday_routing='Holiday schedule from the portal: closed greeting, then the night dispatcher.',
+    auto_attendant='"Thank you for calling Northwind Logistics. For dispatch press 1, accounts 2, the warehouse 3."',
+    ring_groups='Dispatch: 4 desks at Columbus HQ, 30 s, then the dispatch queue. Warehouse: the dock leads\' '
+                'handsets at both sites.',
+    voicemail='General voicemail goes to frontdesk@northwind.example; personal boxes e-mail their owners.',
+    notes='Desk phones are provisioned from the Bluefield portal; softphones for the drivers.', created_by=lead))
+if created:
+    pbx.locations.set([hq, dayton])
+    V.verify(pbx, lead, confidence='high', note='Checked the routing in the provider portal')
+NUMBERS = [
+    ('+1 614 555 0100', 'main', 'Auto attendant', hq, 'complete', ''),
+    ('+1 614 555 0101', 'did', 'Dispatch ring group', hq, 'none', ''),
+    ('+1 937 555 0160', 'did', 'Dayton Depot dock lead', None, 'none',
+     'Moved to the Dayton Depot in October; the emergency address still has to be registered.'),
+    ('+1 614 555 0109', 'fax', 'Accounts fax to e-mail', hq, 'none', ''),
+    ('+1 800 555 0175', 'toll_free', 'Auto attendant', None, 'complete', 'Customer service line'),
+]
+for number, ntype, assigned, e911, porting, notes in NUMBERS:
+    if not PhoneNumber.objects.filter(organization=org, number=number).exists():
+        PhoneNumber.objects.create(organization=org, phone_system=pbx, number=number, number_type=ntype,
+                                   assigned_to=assigned, carrier=voip, porting_status=porting,
+                                   porting_date=date(2023, 9, 14) if porting == 'complete' else None,
+                                   porting_pin=port_pin if porting == 'complete' else None,
+                                   emergency_location=e911, notes=notes, created_by=lead)
+if not PhoneTrunk.objects.filter(organization=org).exists():
+    PhoneTrunk.objects.create(organization=org, phone_system=pbx, name='Dayton Depot SIP trunk', trunk_type='sip',
+                              carrier=voip, channels=8, location=dayton, circuit_id='BFV-SIP-7782',
+                              notes='Fails over to the hosted PBX if the depot loses internet.', created_by=lead)
+    PhoneTrunk.objects.create(organization=org, phone_system=pbx, name='Fire panel and elevator lines',
+                              trunk_type='pots', channels=2, location=hq, circuit_id='POTS 614-555-0190/0191',
+                              notes='Copper lines kept for the fire panel and the elevator.',
+                              created_by=lead)
+say('phone systems')
+
+# -- physical security (116.39) --------------------------------------------------------------
+
+from customer360.models import (  # noqa: E402
+    AccessControlSystem, AccessDoor, Camera, IntrusionAlarmSystem, VideoSurveillanceSystem)
+
+secco = vendor_account('Keystone Security Integrators', 'security', services_provided='Door access and cameras, '
+                       'installed and serviced', account_number='KSI-5583', support_phone='614-555-0133')
+monitor_co = vendor_account('Sentinel Alarm Monitoring', 'alarm', services_provided='24/7 alarm monitoring',
+                            account_number='SAM-88120', support_phone='800-555-0122', primary_contact=dana)
+acs, created = AccessControlSystem.objects.get_or_create(organization=org, name='Columbus HQ door access', defaults=dict(
+    platform='Keystone Access Cloud', hosting='hosted', provider_account=secco, installer_account=secco,
+    admin_portal_url='https://access.keystone-security.example/',
+    admin_credential=vault_ref('Door access admin portal', 'it@northwind.example'),
+    uses_cards=True, uses_mobile=True,
+    provisioning_procedure='New hire ticket: Mei Tanaka requests the badge; issue a card from the stock in room 104 '
+                           'and add the warehouse group only for warehouse staff.',
+    deprovisioning_procedure='Leaver ticket: disable the badge in the portal the same day and collect the card.',
+    integrations='Directory sync from Microsoft 365 for names only; badges are assigned by hand.', created_by=lead))
+if created:
+    acs.locations.set([hq])
+    acs.authorized_contacts.set([dana, mei])
+    for name, reader, sched in [('Front entrance', 'card', 'Unlocked 07:00–18:00 weekdays; badge otherwise.'),
+                                ('Warehouse dock door', 'card_keypad', 'Badge and PIN at all times.'),
+                                ('Server room 104', 'card', 'IT and the office manager only.')]:
+        AccessDoor.objects.create(organization=org, system=acs, name=name, location=hq, reader_type=reader,
+                                  schedule=sched, created_by=lead)
+    V.verify(acs, lead, confidence='medium', note='Walked the doors on the site visit')
+vss, created = VideoSurveillanceSystem.objects.get_or_create(organization=org, name='Columbus HQ cameras', defaults=dict(
+    system_type='nvr', platform='Keystone NVR 16', installer_account=secco, retention_days=30,
+    storage='16 TB in the NVR, room 104', remote_viewing='Keystone mobile app over the HQ VPN only.',
+    export_procedure='Footage requests by e-mail from Dana Whitfield; export to an encrypted USB stick and log it '
+                     'on the ticket.',
+    admin_credential=vault_ref('Camera NVR admin', 'admin'), created_by=lead))
+if created:
+    vss.locations.set([hq])
+    vss.viewers.set([dana, mei])
+    vss.exporters.set([dana])
+    for name, place, ctype in [('Front entrance', 'Above the north door', 'dome'),
+                               ('Dock 1–3', 'Warehouse wall, facing the dock doors', 'bullet'),
+                               ('Parking lot', 'North-east corner pole', 'ptz')]:
+        Camera.objects.create(organization=org, system=vss, name=name, location=hq, placement=place,
+                              camera_type=ctype, created_by=lead)
+dvss, created = VideoSurveillanceSystem.objects.get_or_create(organization=org, name='Dayton Depot cameras',
+                                                              defaults=dict(system_type='cloud',
+                                                                            platform='Keystone Cloud Video',
+                                                                            provider_account=secco, created_by=lead))
+if created:
+    dvss.locations.set([dayton])
+    Camera.objects.create(organization=org, system=dvss, name='Depot gate', location=dayton, camera_type='bullet',
+                          placement='Gate post', created_by=lead)
+alarm, created = IntrusionAlarmSystem.objects.get_or_create(organization=org, name='Columbus HQ alarm', defaults=dict(
+    panel='Keystone IP panel KP-200', panel_location='Panel in room 104; keypads at the north door and dock 1',
+    monitoring_account=monitor_co, installer_account=secco, account_number='SAM-88120-01',
+    zones='1 North door, 2 Dock doors, 3 Office motion, 4 Server room door',
+    schedule='Armed 22:00–06:00 when the warehouse is closed; the night pick disarms the dock zone only.',
+    passcode=vault_ref('Alarm monitoring verbal passcode', notes='Verbal passcode for Sentinel.'),
+    call_order='Dana Whitfield, then Mei Tanaka; after hours the monitoring company calls the on-call technician.',
+    alarm_procedure='Do not reset the panel. Call Sentinel with the account number, give the verbal passcode from '
+                    'the vault, then tell Dana Whitfield.', created_by=lead))
+if created:
+    alarm.locations.set([hq])
+    alarm.call_list.set([dana, mei])
+    alarm.alarm_codes.set([vault_ref('Alarm arm / disarm code (IT)', notes='Code for the IT user.')])
+    V.verify(alarm, lead, confidence='high', note='Call list confirmed with Sentinel')
+say('physical security')
+
+# -- host names and hosting services (116.37) -----------------------------------------------
+
+from customer360.models import CustomerHostname, HostingService, HostnameObservation  # noqa: E402
+
+webhost = vendor_account('Brightpath Hosting', 'web_host', services_provided='Managed WordPress for the website',
+                         account_number='BPH-40117', support_phone='888-555-0164')
+site_host, created = HostingService.objects.get_or_create(organization=org, name='Website hosting', defaults=dict(
+    service_type='managed_wordpress', vendor_account=webhost, plan='Business WP', account_id='BPH-40117',
+    control_panel_url='https://my.brightpath-hosting.example/',
+    credential=vault_ref('Website hosting control panel', 'it@northwind.example'),
+    server='203.0.113.40', region='US East', renewal_date=today + timedelta(days=24), auto_renew=False,
+    backup_responsibility='provider', backup_details='Daily snapshots kept 14 days by the provider.',
+    provider_support='support@brightpath-hosting.example, 888-555-0164', created_by=lead))
+if created:
+    site_host.domains.set([dom])
+    site_host.contacts.set([mei])
+    V.verify(site_host, lead, confidence='high', note='Plan and renewal checked in the control panel')
+HOSTS = [
+    ('www.northwind-logistics.example', 'website', False, '203.0.113.40', site_host, None,
+     "Let's Encrypt", today + timedelta(days=62), 'Brightpath Hosting'),
+    ('mail.northwind-logistics.example', 'mail', False, 'northwind-logistics-example.mail.protection.outlook.example',
+     None, None, 'Microsoft', None, 'Beacon Managed IT'),
+    ('vpn.northwind-logistics.example', 'remote_access', False, '198.51.100.17', None, 'NWL-FW01',
+     'Harborline Domains', today + timedelta(days=12), 'Beacon Managed IT'),
+    ('wms.northwind-logistics.example', 'application', False, '198.51.100.21', None, 'NWL-APP02',
+     "Let's Encrypt", today + timedelta(days=75), 'RouteLedger support'),
+    ('dc01.corp.northwind.local', 'other', True, '10.20.0.10', None, 'NWL-DC01', '', None, 'Beacon Managed IT'),
+]
+for fqdn, purpose, internal, points, hosting, asset_name, tls, tls_exp, resp in HOSTS:
+    if CustomerHostname.objects.filter(organization=org, fqdn=fqdn).exists():
+        continue
+    h = CustomerHostname.objects.create(
+        organization=org, fqdn=fqdn, domain=None if internal else dom, is_internal=internal, purpose=purpose,
+        points_to=points, hosting_service=hosting,
+        asset=Asset.objects.filter(organization=org, name=asset_name).first() if asset_name else None,
+        tls_provider=tls, tls_expires_on=tls_exp, owner_contact=mei, responsible=resp, created_by=lead)
+    if fqdn.startswith(('vpn.', 'www.')):
+        # Check DNS against the in-process fake resolver; the VPN answer differs from the documented address.
+        from customer360 import hostnames as hn
+        answer = '198.51.100.18' if fqdn.startswith('vpn.') else points
+        hn.check_hostname(h, budget_seconds=5, triggered_by='check_now',
+                          dns_client=FakeDns({(fqdn, 'A'): [answer]}))
+say('host names and hosting')
 print('Customer 360 demo data ready for', org.name)

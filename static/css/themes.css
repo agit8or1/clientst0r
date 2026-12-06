@@ -822,6 +822,9 @@ body {
 /* Secondary outline buttons: Bootstrap's #6c757d grey is under 4.5:1 on most
    theme grounds; the theme's secondary text colour is above it on all of them. */
 [data-theme] .btn-outline-secondary { --bs-btn-color: var(--text-secondary); }
+/* Link-style buttons read like links: Bootstrap's link colour is the primary
+   colour, too dark on dark themes (Dracula's 3.8:1 "Reopen this step"). */
+[data-theme] .btn-link { --bs-btn-color: var(--link-color, var(--bs-link-color)); --bs-btn-hover-color: var(--link-hover, var(--link-color, var(--bs-link-hover-color))); }
 
 .sidebar {
     background-color: var(--sidebar-bg);

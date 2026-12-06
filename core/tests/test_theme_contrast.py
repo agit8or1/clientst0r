@@ -97,3 +97,14 @@ class ThemeButtonContrastTests(SimpleTestCase):
         hover = re.search(r'\n\.btn-primary:hover \{(.*?)\}', css, re.S).group(1)
         self.assertIn('var(--btn-primary-hover-bg, var(--primary-hover))', hover)
         self.assertIn('[data-theme] .btn-outline-secondary { --bs-btn-color: var(--text-secondary); }', css)
+
+    def test_link_buttons_use_the_readable_link_colour(self):
+        css = THEMES_CSS.read_text()
+        self.assertIn('[data-theme] .btn-link { --bs-btn-color: var(--link-color, var(--bs-link-color));', css)
+        for name in all_themes():
+            v = theme_vars(name)
+            if 'link-color' not in v:
+                continue
+            for surface in ('background', 'surface', 'card-bg'):
+                with self.subTest(theme=name, surface=surface):
+                    self.assertGreaterEqual(contrast(v['link-color'], v[surface]), 4.5)

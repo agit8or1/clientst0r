@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.845",
+      "last_activity_version": "3.17.859",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.858",
+      "last_activity_version": "3.17.859",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.858",
+  "reference_version": "3.17.859",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

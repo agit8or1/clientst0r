@@ -274,6 +274,16 @@ under one of the customer's registered domains is linked to that domain automati
 `www.shop.example.com` links to `shop.example.com` when both are registered). Internal names (`.local`, `.corp`,
 single labels and the like) are always marked internal; a public-looking name can be marked internal too (split DNS).
 
+<!-- guide-figure: guide-c360-hostnames -->
+![The Host names list of a customer with numbered callouts on the Domains, Host names and Hosting services tabs, an internal host name, a host name linked to its registered domain, what serves a name, and a certificate expiry badge](images/guides/guide-c360-hostnames.png "Customer page → Domains & DNS → Host names.")
+
+1. Domains & DNS has three tabs: Domains, Host names and Hosting services.
+2. Internal names are always marked internal and are never looked up.
+3. A public name under one of the customer's registered domains is linked to that domain automatically.
+4. What serves the name: an asset, a hosting service, a cloud service or an application of the same customer.
+5. Certificate expiry from a website monitor that checks the host, otherwise the documented date; amber within the SSL expiry warning window.
+<!-- /guide-figure -->
+
 When a website monitor of the customer already checks a URL on the host, the host name shows that monitor, its
 status and the certificate expiry it read; nothing is checked twice. Otherwise the certificate badge uses the
 documented expiry. Badges use the SSL expiry warning window.
@@ -283,6 +293,15 @@ the domain discovery, at most once a minute, and only when someone with *Edit mo
 scheduled run and nothing is looked up while a page loads. The answer is stored with its time beside the documented
 *points to* value and never overwrites it; **differs** marks a different answer, and a failed, timed-out or
 unavailable check is shown as such, never as healthy. Internal and archived host names are never looked up.
+
+<!-- guide-figure: guide-c360-hostname -->
+![A host name page with numbered callouts on Check DNS, the certificate card, the website monitors card, and the documented value beside the discovered answer marked as differing](images/guides/guide-c360-hostname.png "Customer page → Domains & DNS → Host names → a host name.")
+
+1. Check DNS reads A, AAAA and CNAME once, at most once a minute, only when someone with Edit monitors presses it.
+2. The certificate expiry and where it comes from.
+3. A website monitor of the customer that already checks a URL on the host, with its status; nothing is checked twice.
+4. The documented points-to value and the last answer with its time. The answer never overwrites the documented value; differs marks a different answer, and a failed check is shown as failed.
+<!-- /guide-figure -->
 
 **Hosting services** record shared web hosting, managed WordPress, VPS, dedicated servers, colocation, app
 platforms and e-mail hosting: the provider (one of the customer's vendor accounts), plan, account id, control panel,
@@ -339,6 +358,18 @@ is read from or sent to a PBX or carrier. It links to records that already exist
   are not flagged. The same number written differently (spaces, brackets, dashes) cannot be recorded twice.
 - **Trunks and circuits**: SIP trunk, PRI or POTS lines with the carrier account, channel count, location, circuit id
   and, when one is recorded, the WAN link it uses.
+
+<!-- guide-figure: guide-c360-phone -->
+![A phone system page with numbered callouts on the emergency address warning, the provider and administration, the sites and equipment, the call flow, a number without an emergency address, a ported number with its porting PIN as a vault reference, and the trunks and circuits](images/guides/guide-c360-phone.png "Customer page → Phone systems → a phone system.")
+
+1. Numbers on this system without an E911 / emergency address. Toll-free numbers are inbound only and are not counted.
+2. The provider is one of the customer's vendor accounts: support phone, contract end and renewal are read from the account. The admin login is a vault reference.
+3. Locations served, PBX and gateway hardware as existing assets, and handsets recorded as assets or only counted.
+4. Call flow as text: business hours, after hours, holidays, auto attendant, ring groups and voicemail.
+5. A number with no emergency address is flagged here, on the Phone systems tab and when it is saved.
+6. Porting status and date; the porting PIN is a vault reference, shown only to people the vault allows.
+7. Trunks and circuits with the carrier account, channels, location, circuit id and, when recorded, the WAN link.
+<!-- /guide-figure -->
 
 The **Phone systems** tab lists the systems, the main numbers and the count of numbers without an emergency address;
 **Numbers, trunks and systems** opens the full list (with an archive), and each system has its own page with its
@@ -411,12 +442,25 @@ scheduled, done, declined), category, linked assets and the finding they came fr
 - **Ask customer to approve** — a customer sign-off in the portal (Approvals) showing the item's title, description,
   target, estimate and priority (PSA on and Customer approvals turned on in the portal settings). The customer
   decides it; staff cannot. When the item is still Proposed, the decision moves it to Approved or Declined.
+  After a denial or a cancellation the button reads **Ask customer again**: it sends a new request, returns a
+  Declined item to Proposed, and keeps the earlier request in the approval history.
+
+<!-- guide-figure: guide-c360-roadmap-item -->
+![A roadmap item page with numbered callouts on the plan, the finding the item was raised from, the linked budget line, the ticket and project created from the item, and the buttons for the remaining conversions](images/guides/guide-c360-roadmap-item.png "Customer page → Lifecycle & Roadmap → a roadmap item.")
+
+1. Status, priority, category, target and estimate.
+2. Linked assets and the lifecycle finding the item was raised from.
+3. A record created from the item is linked here, and the record leads back to the item. Pressing a button again leads to the existing record.
+4. A project in Planning with the target as due date and the estimate as budget.
+5. Each button is shown only to people who may create that record for the customer; here the CRM module is off, so there is no Create opportunity button.
+6. Ask customer to approve: a sign-off the customer decides in the portal; a proposed item then becomes Approved or Declined.
+<!-- /guide-figure -->
 
 Each button is shown only to people who may change the roadmap and may create that record for the customer. Nothing
 converts by itself: each conversion is a button press, recorded in the audit log (on the item and on the new
 record), and linked both ways: the item's Conversions card links to the record, and the record's description (for
-an approval, the record it names) leads back to the item. An item has at most one record of each kind; pressing a
-button again leads to the existing one. A customer-facing roadmap is planned.
+an approval, the record it names) leads back to the item. An item has at most one record of each kind (apart from approvals asked
+again); pressing a button again leads to the existing one. A customer-facing roadmap is planned.
 
 ## Technology Standards
 
@@ -511,6 +555,19 @@ documentation records.
   account number, the installer, zones, the arm and disarm schedule, the call list (contacts) and call order, and
   what a technician does when the alarm goes off.
 
+<!-- guide-figure: guide-c360-physical-security -->
+![The Physical security tab of a customer page with numbered callouts on the counts, the retention warning, the doors and readers, who may request badge changes, the video retention, a video system without a recorded retention, the alarm codes as vault references and the procedure on an alarm](images/guides/guide-c360-physical-security.png "Customer page → Physical security.")
+
+1. Access control systems, doors and readers, video systems, cameras and alarm systems.
+2. Video systems without a recorded footage retention.
+3. The contacts who may request adding or removing badges; the provisioning and deprovisioning procedures follow.
+4. Doors and readers: reader type, location, unlock schedule and controller.
+5. Retention and storage, then who may view footage, who may request or export it and the footage request procedure.
+6. Retention not recorded: footage requests depend on it.
+7. Alarm codes and the verbal passcode are references to vault entries only, shown to people the vault allows.
+8. The call list, call order and what a technician does when the alarm goes off; the same appears on the site sheet.
+<!-- /guide-figure -->
+
 Admin logins, alarm codes and the verbal passcode are **references to vault entries only**; no field holds a code.
 The tab, the site sheet and the edit forms show a referenced entry's title, linked to the vault, only to people the
 vault allows; others see that an entry exists that they may not see, and saving the form keeps it unchanged. Each
@@ -542,6 +599,8 @@ version name a release in the lifecycle release table (Lifecycle & Roadmap): a r
 support scores 0, one whose support ends within 180 days 50, one still supported 100. Assets without OS text, or
 naming a release the table does not know (Windows 11, whose servicing ends per feature version and edition, and
 macOS, which has no published end-of-support date), are not scored: they are listed or counted in the explanation.
+A bare kernel version such as "Windows 10.0.17763", which servers and Windows 11 also report, is not read as
+Windows 10.
 
 **Documentation readiness** ([Documenting customers](msp-documentation.md)) gains six requirement kinds for
 standards: *domains documented* (with chosen fields), *ISP account for every WAN circuit*, *records verified and

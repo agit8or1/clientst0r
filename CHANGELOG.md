@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.859] - 2026-12-06
+
+### Added
+
+- **Ask the customer again after a denied roadmap approval (116.20).** When a customer denies a Customer 360 roadmap
+  item's approval request, or it is cancelled, the item's Conversions card offers **Ask customer again**: a new
+  request goes to the portal, a Declined item returns to Proposed so the new decision updates it, and the earlier
+  request stays in the approval history.
+- **Windows Server 2025 end of support (116.21).** The lifecycle release table knows Windows Server 2025 (extended
+  support ends 10 October 2034).
+
+### Changed
+
+- The Customer 360 guide has annotated screenshots of phone systems, physical security, host names (the list and a
+  host name with Check DNS) and a roadmap item's conversions.
+
+### Fixed
+
+- An asset whose operating system reads only as the kernel version ("Windows 10.0.17763", which servers and
+  Windows 11 report too) is no longer counted as Windows 10 by the unsupported operating systems signal.
+- The opportunity link on a roadmap item opened "not found" when another customer was selected; it now selects the
+  item's customer first.
+- Link-style buttons (such as **Reopen this step** in onboarding) use the theme's readable link colour in every
+  theme; in Dracula the text was below the 4.5:1 contrast minimum.
+- A lead form rate-limit test could fail when a slow run crossed a minute boundary; the test now holds the limiter's
+  window fixed.
+
 ## [3.17.858] - 2026-12-05
 
 ### Added

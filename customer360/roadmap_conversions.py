@@ -133,7 +133,8 @@ def links(request, item):
     if item.project_id:
         out['project'] = _url('psa:project_detail', item.project_id)
     if item.opportunity_id:
-        out['opportunity'] = _url('crm:opportunity_detail', item.opportunity_id) if _setting('crm_enabled') else ''
+        out['opportunity'] = (_opportunity_url(request, item, _url('crm:opportunity_detail', item.opportunity_id))
+                              if _setting('crm_enabled') else '')
     if item.requisition_id:
         out['requisition'] = _url('psa:requisition_detail', item.requisition_id)
     if item.approval_id:
@@ -142,6 +143,19 @@ def links(request, item):
 
 
 # -- helpers ------------------------------------------------------------------------
+
+def _opportunity_url(request, item, url):
+    """CRM pages show the selected customer's records only, so with another
+    customer selected the link selects this one first (the same switch link
+    with ?next= the customer picker uses; the switch checks access again)."""
+    from urllib.parse import quote
+
+    from django.urls import reverse
+    current = getattr(request, 'current_organization', None)
+    if not url or request.user.is_superuser or getattr(current, 'pk', None) == item.organization_id:
+        return url
+    return f"{reverse('accounts:switch_organization', args=[item.organization_id])}?next={quote(url)}"
+
 
 def detail_url(item):
     return reverse('customer360:roadmap_detail', args=[item.organization_id, item.pk])
@@ -286,16 +300,29 @@ CONVERTERS = {'ticket': to_ticket, 'project': to_project, 'opportunity': to_oppo
               'requisition': to_requisition, 'approval': to_approval}
 
 
+def replaceable(kind, target) -> bool:
+    """A customer approval the customer denied, or that was cancelled, can be
+    asked for again; the earlier request stays in the approval history. Every
+    other conversion is made once."""
+    return kind == 'approval' and target is not None and target.status in ('denied', 'cancelled')
+
+
 def convert(request, org, item, kind):
     """(target, created). An item already converted to `kind` returns its
-    existing target with created False; nothing is duplicated."""
+    existing target with created False; nothing is duplicated, except a
+    denied or cancelled customer approval, which a new request replaces."""
     from .models import TechnologyRoadmapItem
     with transaction.atomic():
         locked = (TechnologyRoadmapItem.objects.select_for_update()
                   .select_related('source_asset', 'project', 'ticket', 'quote').get(pk=item.pk))
         existing = getattr(locked, kind)
-        if existing is not None:
+        if existing is not None and not replaceable(kind, existing):
             return existing, False
+        if existing is not None and locked.status == locked.STATUS_DECLINED:
+            # Asking again after a refusal: the item is a proposal again, so
+            # the customer's new decision can update it (on_approval_decided).
+            locked.status = locked.STATUS_PROPOSED
+            locked.save(update_fields=['status', 'updated_at'])
         obj, label = CONVERTERS[kind](request, org, locked)
         _link(request, org, locked, kind, obj, label)
     return obj, True

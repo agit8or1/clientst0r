@@ -89,7 +89,7 @@
             {% if can_convert.approval %}
             <form method="post" action="{% url 'customer360:roadmap_to_approval' organization.pk item.pk %}" class="mb-3">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-outline-primary btn-sm" data-confirm="Ask the customer to approve this roadmap item in the portal? They see its title, description, target and estimate.">Ask customer to approve</button>
+                <button type="submit" class="btn btn-outline-primary btn-sm" data-confirm="Ask the customer to approve this roadmap item in the portal? They see its title, description, target and estimate.">{% if item.approval %}Ask customer again{% else %}Ask customer to approve{% endif %}</button>
             </form>
             {% endif %}
             <p class="small text-muted mt-3 mb-0">Nothing is converted automatically; each conversion is recorded in the audit log and linked both ways.</p>

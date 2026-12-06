@@ -1936,11 +1936,11 @@
    "implementation_evidence": [
     "static/css/themes.css"
    ],
-   "implementation_note": "shipped v3.17.834 — per-theme --btn-primary-bg/-hover-bg/-color; secondary outline uses --text-secondary",
+   "implementation_note": "shipped v3.17.834 — per-theme --btn-primary-bg/-hover-bg/-color; secondary outline uses --text-secondary; v3.17.859 — .btn-link uses --link-color in every theme (Dracula \"Reopen this step\" was 3.8:1)",
    "phase": "113",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-02 v3.17.834",
+   "reviewed": "2026-12-06 v3.17.859",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_theme_contrast.py::ThemeButtonContrastTests"
@@ -3011,11 +3011,11 @@
     "customer360/roadmap_section.py",
     "customer360/views_finance.py"
    ],
-   "implementation_note": "shipped v3.17.851 — computed lifecycle findings (end of life, end of support, warranty, age, unsupported OS from a dated release table), roadmap items with linked assets and source finding, explicit idempotent conversion to a draft quote or a budget line; conversion to opportunity, project, ticket, requisition or customer approval not built; customer-facing roadmap is 116.26. v3.17.858 — customer360/roadmap_conversions.py: ticket (psa.Ticket, SLA via save), project (psa.Project), opportunity (crm.Opportunity), requisition (psa.PurchaseRequisition) and customer approval (psa.PSAApproval is_client_approval; portal decision updates the item); POST only, row lock, idempotent, audited both ways, links back (customer360 0012).",
+   "implementation_note": "shipped v3.17.851 — computed lifecycle findings (end of life, end of support, warranty, age, unsupported OS from a dated release table), roadmap items with linked assets and source finding, explicit idempotent conversion to a draft quote or a budget line; conversion to opportunity, project, ticket, requisition or customer approval not built; customer-facing roadmap is 116.26. v3.17.858 — customer360/roadmap_conversions.py: ticket (psa.Ticket, SLA via save), project (psa.Project), opportunity (crm.Opportunity), requisition (psa.PurchaseRequisition) and customer approval (psa.PSAApproval is_client_approval; portal decision updates the item); POST only, row lock, idempotent, audited both ways, links back (customer360 0012). v3.17.859 — a denied or cancelled customer approval can be requested again (roadmap_conversions.replaceable); a Declined item returns to Proposed. The opportunity link selects the item’s customer first when another is selected (CRM pages are per selected customer).",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "A denied customer approval cannot be re-requested from the item; target pages other than the description do not show the roadmap item; the customer-facing roadmap view is planned; not yet checked in a browser.",
-   "reviewed": "2026-12-04 v3.17.858",
+   "readiness_gap": "Target pages other than the description do not show the roadmap item; the customer-facing roadmap view is planned; not yet checked in a browser.",
+   "reviewed": "2026-12-06 v3.17.859",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_finance_roadmap.py::ConversionTests",
@@ -3039,11 +3039,11 @@
     "health_score/registry.py",
     "health_score/providers.py"
    ],
-   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. v3.17.856 — unsupported_os signal (technical dimension) from asset OS text against lifecycle.UNSUPPORTED_OS via lifecycle.os_release; unmatched releases listed as unknown, never healthy; 2 queries per customer. v3.17.857 — table renamed OS_END_OF_SUPPORT with current releases (Server 2016/2019/2022, Ubuntu 22.04/24.04, Debian 11/12); 180-day warning band scores 50; unsupported_hardware counts dated assets in the database (scan-limit note).",
+   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. v3.17.856 — unsupported_os signal (technical dimension) from asset OS text against lifecycle.UNSUPPORTED_OS via lifecycle.os_release; unmatched releases listed as unknown, never healthy; 2 queries per customer. v3.17.857 — table renamed OS_END_OF_SUPPORT with current releases (Server 2016/2019/2022, Ubuntu 22.04/24.04, Debian 11/12); 180-day warning band scores 50; unsupported_hardware counts dated assets in the database (scan-limit note). v3.17.859 — Windows Server 2025 added; the Windows 10 entry no longer matches the NT kernel version \"Windows 10.0.x\" that servers and Windows 11 report.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Windows 11, macOS and Windows Server 2025 have no fixed end-of-support date in the table and stay unknown; an os_version holding a server build number with os_name \"Windows\" can match the Windows 10 entry.",
-   "reviewed": "2026-12-04 v3.17.857",
+   "readiness_gap": "Windows 11 (servicing ends per feature version and edition) and macOS (no published policy) have no fixed end-of-support date in the table and stay unknown.",
+   "reviewed": "2026-12-06 v3.17.859",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_health_signals.py::BackupCoverageTests",

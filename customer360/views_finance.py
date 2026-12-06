@@ -223,7 +223,9 @@ def roadmap_detail(request, org_id, pk):
         'show_budget': can_budget, 'budget_lines': budget_lines,
         'can_convert_quote': can_edit and not item.quote_id and not item.archived and finance.can_quote(request, org),
         'can_convert_budget': (not item.archived and not budget_lines and finance.can_edit_budget(request, org)),
-        'can_convert': {k: (can_edit and not item.archived and getattr(item, f'{k}_id') is None
+        'can_convert': {k: (can_edit and not item.archived
+                            and (getattr(item, f'{k}_id') is None
+                                 or conversions.replaceable(k, getattr(item, k)))
                             and conversions.can_convert(request, org, k)) for k in conversions.KINDS},
         'conversion_links': conversions.links(request, item),
     })

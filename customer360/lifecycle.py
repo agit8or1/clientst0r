@@ -60,7 +60,9 @@ OS_END_OF_SUPPORT = (
     (r'windows\s+7\b', 'Windows 7', date(2020, 1, 14)),
     (r'windows\s+8\.1\b', 'Windows 8.1', date(2023, 1, 10)),
     (r'windows\s+8\b(?!\.)', 'Windows 8', date(2016, 1, 12)),
-    (r'windows\s+10\b', 'Windows 10', date(2025, 10, 14)),
+    # Not "Windows 10.0.17763": that is the NT kernel version every release
+    # since Windows 10 reports (Server 2016-2025, Windows 11), not Windows 10.
+    (r'windows\s+10\b(?!\.\d)', 'Windows 10', date(2025, 10, 14)),
     (r'windows\s+server\s+2003\b', 'Windows Server 2003', date(2015, 7, 14)),
     (r'windows\s+server\s+2008\b', 'Windows Server 2008', date(2020, 1, 14)),
     (r'windows\s+server\s+2012\s*r2\b', 'Windows Server 2012 R2', date(2023, 10, 10)),
@@ -68,6 +70,7 @@ OS_END_OF_SUPPORT = (
     (r'windows\s+server\s+2016\b', 'Windows Server 2016', date(2027, 1, 12)),
     (r'windows\s+server\s+2019\b', 'Windows Server 2019', date(2029, 1, 9)),
     (r'windows\s+server\s+2022\b', 'Windows Server 2022', date(2031, 10, 14)),
+    (r'windows\s+server\s+2025\b', 'Windows Server 2025', date(2034, 10, 10)),
     (r'ubuntu\D*14\.04\b', 'Ubuntu 14.04', date(2019, 4, 30)),
     (r'ubuntu\D*16\.04\b', 'Ubuntu 16.04', date(2021, 4, 30)),
     (r'ubuntu\D*18\.04\b', 'Ubuntu 18.04', date(2023, 5, 31)),

@@ -178,6 +178,17 @@ class UnsupportedOsSignalTests(_Base):
         self.assertIsNone(lifecycle.os_release(Asset(os_name='Windows 11 Pro')))
         self.assertIsNone(lifecycle.os_release(Asset()))
 
+    def test_kernel_version_is_not_windows_10(self):
+        # Servers and Windows 11 report the NT kernel version "10.0.x".
+        self.assertIsNone(lifecycle.os_release(Asset(os_name='Windows', os_version='10.0.17763')))
+        self.assertIsNone(lifecycle.os_release(Asset(os_name='Microsoft Windows 10.0.26100')))
+        self.assertEqual(lifecycle.os_release(Asset(os_name='Windows 10 Pro', os_version='10.0.19045'))[0],
+                         'Windows 10')
+        self.assertEqual(lifecycle.os_release(Asset(os_name='Windows Server 2019', os_version='10.0.17763'))[0],
+                         'Windows Server 2019')
+        self.assertEqual(lifecycle.os_release(Asset(os_name='Windows Server 2025 Standard')),
+                         ('Windows Server 2025', date(2034, 10, 10)))
+
     def test_nothing_to_score_is_unknown(self):
         self.assertIn('No assets', hs.unsupported_os(self.ctx())['explanation'])
         self.os_asset('Bare')
