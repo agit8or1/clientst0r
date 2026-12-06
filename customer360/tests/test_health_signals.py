@@ -603,6 +603,32 @@ class RecordsVerifiedTests(RequirementKindBase):
         self.assertEqual(later[self.org.pk][0].state, STALE)
 
 
+    def test_every_record_kind_links_to_its_own_tab(self):
+        # A record listed by a readiness result or a health signal opens the tab that shows it.
+        from customer360.completeness import RECORD_TABS
+        from customer360.sections import get_section
+        for key, reg in verification.registered().items():
+            if reg.adapter is None:
+                self.assertIn(key, RECORD_TABS, key)
+                self.assertIsNotNone(get_section(RECORD_TABS[key]), key)
+
+    def test_phone_and_physical_security_records_count(self):
+        from customer360.models import AccessControlSystem, PhoneSystem
+        std, _ = make_standard(R.KIND_C360_RECORDS_VERIFIED, {'record_types': [
+            'customer360.accesscontrolsystem', 'customer360.phonesystem']})
+        self.assertEqual(self.result(std).status, rscoring.NOT_APPLICABLE)
+        door = AccessControlSystem.objects.create(organization=self.org, name='Front door access')
+        phones = PhoneSystem.objects.create(organization=self.org, name='Main phones')
+        r = self.result(std)
+        self.assertEqual(r.status, rscoring.UNMET)
+        urls = {rec.label: rec.url for rec in r.records}
+        base = reverse('accounts:organization_detail', args=[self.org.pk])
+        self.assertEqual(urls['Access control system: Front door access'], base + '?tab=physicalsecurity')
+        self.assertEqual(urls['Phone system: Main phones'], base + '?tab=phone')
+        verification.verify(door, self.user)
+        verification.verify(phones, self.user)
+        self.assertEqual(self.result(std).status, rscoring.MET)
+
 class RecoveryPlanTests(RequirementKindBase):
     def test_states(self):
         std, _ = make_standard(R.KIND_C360_RECOVERY_PLAN, {'require_verified': True})

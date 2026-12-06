@@ -56,12 +56,17 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 from django.contrib.auth import get_user_model  # noqa: E402
-from django.contrib.sessions.backends.db import SessionStore  # noqa: E402
 from django.urls import reverse  # noqa: E402
 
 assert str(settings.DATABASES['default']['NAME']).startswith(os.environ['DEMO_DIR'])
 
 from playwright.sync_api import sync_playwright  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from acceptance_lib import (  # noqa: E402
+    CONTRAST_JS, LAYOUT_JS, LIGHT_DARK, THEMES, WIDTHS, SI_PANEL_BUTTON, Run, make_session, new_page,
+    open_si_panel)
+from acceptance_lib import set_theme as lib_set_theme  # noqa: E402
 
 from core.models import Organization  # noqa: E402
 from customer360 import models as M  # noqa: E402
@@ -71,10 +76,6 @@ QUICK = os.environ.get('C360_ACCEPT_QUICK') == '1'
 BASE = f"http://127.0.0.1:{os.environ.get('DEMO_PORT', '8095')}"
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
-THEMES = ['professional', 'default', 'dark', 'dracula', 'green', 'gruvbox', 'monokai', 'nord', 'ocean',
-          'purple', 'solarized', 'sunset', 'system']
-LIGHT_DARK = ('default', 'professional')
-WIDTHS = (390, 1280)
 SEARCH_TERM = 'SIP'
 POLICY_TICKET = 'Dock 4 scanner keeps dropping off Wi-Fi'  # seed_c360.py: requester not authorized (116.11)  # a seeded phone trunk / system value (scripts/demo/seed_c360.py)
 
@@ -193,177 +194,39 @@ def customer_tabs():
 
 
 def session():
-    s = SessionStore()
-    s['_auth_user_id'] = str(user.pk)
-    s['_auth_user_backend'] = 'django.contrib.auth.backends.ModelBackend'
-    s['_auth_user_hash'] = user.get_session_auth_hash()
-    s['current_organization_id'] = org.pk
-    s['organization_id'] = org.pk
-    s['2fa_prompted'] = True
-    d = user.totpdevice_set.first()
-    if d:
-        s['otp_device_id'] = f'otp_totp.totpdevice/{d.pk}'
-    s.create()
-    return s.session_key
+    return make_session(user, org)
 
 
 def set_theme(name):
-    p = user.profile
-    p.theme = name
-    p.save(update_fields=['theme'])
+    lib_set_theme(user, name)
 
 
-# Visible text inside the page content against its effective background
-# (layers composited up the tree). Disabled controls are exempt (WCAG 1.4.3).
-CONTRAST_JS = r"""
-() => {
-  function rgb(s){const m=s.match(/rgba?\(([^)]+)\)/); if(!m) return null; const p=m[1].split(',').map(x=>parseFloat(x)); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1};}
-  function lum(c){const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b);}
-  function bg(el){let layers=[];while(el){const c=rgb(getComputedStyle(el).backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=1)break;}el=el.parentElement;}
-    let out={r:255,g:255,b:255}; if(layers.length && layers[layers.length-1].a>=1){out=layers.pop();}
-    for(let i=layers.length-1;i>=0;i--){const c=layers[i];out={r:c.r*c.a+out.r*(1-c.a),g:c.g*c.a+out.g*(1-c.a),b:c.b*c.a+out.b*(1-c.a)};}
-    return out;}
-  function faded(el){while(el){if(parseFloat(getComputedStyle(el).opacity)<0.5) return true; el=el.parentElement;} return false;}
-  const bad=[]; let n=0;
-  for(const el of document.querySelectorAll('#main-content *')){
-    const own=[...el.childNodes].some(c=>c.nodeType===3&&c.textContent.trim());
-    if(!own) continue;
-    const r=el.getBoundingClientRect(); if(r.width<2||r.height<2) continue;
-    const cs=getComputedStyle(el); if(cs.visibility==='hidden') continue;
-    if(el.closest('[disabled], .disabled, [aria-disabled="true"], .visually-hidden, option')) continue;
-    if(faded(el)) continue;
-    const fg=rgb(cs.color); if(!fg) continue; const b=bg(el);
-    const c={r:fg.r*fg.a+b.r*(1-fg.a),g:fg.g*fg.a+b.g*(1-fg.a),b:fg.b*fg.a+b.b*(1-fg.a)};
-    const L1=lum(c),L2=lum(b); const ratio=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05);
-    n++;
-    const size=parseFloat(cs.fontSize); const bold=parseInt(cs.fontWeight)>=700;
-    const need=(size>=24||(size>=18.66&&bold))?3:4.5;
-    if(ratio<need-0.005) bad.push({text:el.textContent.trim().slice(0,50),tag:el.tagName,cls:typeof el.className==='string'?el.className.slice(0,60):'',
-                             ratio:Math.round(ratio*100)/100,need,fg:cs.color,bg:`rgb(${Math.round(b.r)}, ${Math.round(b.g)}, ${Math.round(b.b)})`});
-  }
-  return {checked:n, bad:bad.slice(0,30), bad_count:bad.length};
-}
-"""
-
-# Page overflow and controls outside the viewport that no scrolling frame can
-# bring back (a control inside a frame that scrolls sideways is reachable).
-LAYOUT_JS = r"""
-() => {
-  const W = window.innerWidth;
-  function inFrame(el){let a=el.parentElement; while(a && a!==document.body){const ox=getComputedStyle(a).overflowX;
-     if(ox==='auto'||ox==='scroll') return true; a=a.parentElement;} return false;}
-  const off=[];
-  for(const el of document.querySelectorAll('#main-content a[href], #main-content button, #main-content input:not([type=hidden]), #main-content select, #main-content textarea, #main-content summary')){
-    const r=el.getBoundingClientRect(); if(r.width<2||r.height<2) continue;
-    const cs=getComputedStyle(el); if(cs.visibility==='hidden') continue;
-    if(el.closest('.visually-hidden, .visually-hidden-focusable')) continue;
-    // Content of a closed <details> is not shown (the pass opens them separately).
-    const d=el.closest('details'); if(d && !d.open && !el.closest('summary')) continue;
-    if((r.right>W+1 || r.left<-1) && !inFrame(el))
-      off.push({tag:el.tagName, text:(el.getAttribute('aria-label')||el.textContent||el.name||'').trim().slice(0,40), left:Math.round(r.left), right:Math.round(r.right)});
-  }
-  // Elements wider than the page (the usual cause of sideways scroll).
-  const wide=[];
-  if(document.documentElement.scrollWidth > W + 1){
-    for(const el of document.querySelectorAll('#main-content *')){
-      const r=el.getBoundingClientRect(); if(r.right>W+1 && !inFrame(el)) wide.push((el.tagName+'.'+(typeof el.className==='string'?el.className:'')).slice(0,70));
-      if(wide.length>8) break;
-    }
-  }
-  return {overflow: document.documentElement.scrollWidth - W, off: off.slice(0,15), off_count: off.length, wide,
-          has_main: !!document.querySelector('#main-content'), title: document.title};
-}
-"""
-
-OPEN_DETAILS_JS = r"""
-() => { let n=0; for (const d of document.querySelectorAll('#main-content details:not([open])')) {
-          if (d.getBoundingClientRect().width < 2) continue; d.open = true; d.dataset.accOpened = '1'; n++; } return n; }
-"""
-CLOSE_DETAILS_JS = r"""
-() => { for (const d of document.querySelectorAll('details[data-acc-opened]')) { d.open = false; delete d.dataset.accOpened; } }
-"""
-
-report = {'pages': {}, 'flows': {}, 'missing': []}
-failures = []
+RUN = Run(OUT)
+report = RUN.report
+failures = RUN.failures
 
 
 def panel_open(pg, errors, theme, width):
     """The ticket page with its Service Intelligence panel open (Customer
     context, 116.24): the panel body loads on open, so check it again."""
     key = f'ticket-si-panel/{theme}@{width}'
-    btn = pg.locator('#serviceIntelligencePanel [data-bs-target="#serviceIntelligenceBody"]')
-    problems, res = [], {'path': pg.url, 'status': 200, 'signed_in': True, 'errors': []}
-    if not btn.count():
-        problems.append('no Service Intelligence panel')
-    else:
-        errors.clear()
-        btn.first.click()
-        try:
-            pg.wait_for_function("() => { const b = document.querySelector('[data-si-panel-body]');"
-                                 " return b && !b.querySelector('[data-si-panel-status]'); }", timeout=15000)
-        except Exception as exc:  # noqa: BLE001
-            problems.append(f'panel did not load: {exc}'[:200])
-        pg.wait_for_timeout(300)
-        lay, con = pg.evaluate(LAYOUT_JS), pg.evaluate(CONTRAST_JS)
-        body = pg.locator('[data-si-panel-body]').inner_text()
-        res.update(layout=lay, contrast=con, errors=list(errors), customer_context='Customer context' in body)
-        pg.locator('#serviceIntelligencePanel').screenshot(path=os.path.join(OUT, f'ticket-si-panel-{theme}-{width}.png'))
-        if 'Customer context' not in body:
-            problems.append('Customer context section missing')
-        if lay['overflow'] > 1:
-            problems.append(f"overflow {lay['overflow']}px {lay['wide'][:3]}")
-        if lay['off_count']:
-            problems.append(f"{lay['off_count']} controls off screen {lay['off'][:3]}")
-        if con['bad_count']:
-            problems.append(f"{con['bad_count']} low-contrast texts {con['bad'][:3]}")
-        if errors:
-            problems.append(f'errors {errors[:3]}')
-    res['problems'] = problems
-    report['pages'][key] = res
-    if problems:
-        failures.append((key, problems))
+    errors.clear()
+    problem = open_si_panel(pg)
+    if problem:
+        report['pages'][key] = {'path': pg.url, 'status': 200, 'signed_in': True, 'errors': list(errors),
+                                'problems': [problem]}
+        failures.append((key, [problem]))
+        return
+    body = pg.locator('[data-si-panel-body]').inner_text()
+    res = RUN.check_state(pg, errors, key,
+                          shot=(pg.locator('#serviceIntelligencePanel'), f'ticket-si-panel-{theme}-{width}.png'),
+                          extra_problems=[] if 'Customer context' in body else ['Customer context section missing'])
+    res['customer_context'] = 'Customer context' in body
 
 
 def visit(pg, errors, name, path, theme, width, shot=True):
-    errors.clear()
-    resp = pg.goto(BASE + path, wait_until='networkidle')
-    pg.wait_for_timeout(150)
-    lay = pg.evaluate(LAYOUT_JS)
-    con = pg.evaluate(CONTRAST_JS)
-    # Open every disclosure (verification Status, "more" panels) and check the
-    # controls inside them fit the page too, then close them again.
-    opened = pg.evaluate(OPEN_DETAILS_JS)
-    if opened:
-        pg.wait_for_timeout(100)
-        lay_open = pg.evaluate(LAYOUT_JS)
-        pg.evaluate(CLOSE_DETAILS_JS)
-        lay['details_opened'] = opened
-        lay['off'] += [dict(o, opened=True) for o in lay_open['off']]
-        lay['off_count'] += lay_open['off_count']
-        lay['overflow'] = max(lay['overflow'], lay_open['overflow'])
-        lay['wide'] = lay['wide'] or lay_open['wide']
-    key = f'{name}/{theme}@{width}'
-    if shot:
-        pg.screenshot(path=os.path.join(OUT, f'{name}-{theme}-{width}.png'), full_page=False)
-    signed_in = '/login' not in pg.url and '/account/login' not in pg.url
-    res = {'path': path, 'status': resp.status if resp else None, 'signed_in': signed_in, 'layout': lay,
-           'contrast': con, 'errors': list(errors)}
-    problems = []
-    if res['status'] != 200 or not signed_in:
-        problems.append(f"status {res['status']} url {pg.url}")
-    if lay['overflow'] > 1:
-        problems.append(f"overflow {lay['overflow']}px {lay['wide'][:3]}")
-    if lay['off_count']:
-        problems.append(f"{lay['off_count']} controls off screen {lay['off'][:3]}")
-    if con['bad_count']:
-        problems.append(f"{con['bad_count']} low-contrast texts {con['bad'][:3]}")
-    if errors:
-        problems.append(f'errors {errors[:3]}')
-    res['problems'] = problems
-    report['pages'][key] = res
-    if problems:
-        failures.append((key, problems))
-    return res
+    return RUN.visit(pg, errors, BASE, name, path, theme, width, shot=shot)
+
 
 
 def run():
@@ -375,14 +238,7 @@ def run():
         browser = p.chromium.launch()
 
         def page_at(width):
-            ctx = browser.new_context(viewport={'width': width, 'height': 844 if width == 390 else 1000})
-            ctx.add_cookies([{'name': settings.SESSION_COOKIE_NAME, 'value': key, 'url': BASE}])
-            pg = ctx.new_page()
-            errors = []
-            pg.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
-            pg.on('console', lambda m: errors.append(f'console {m.type}: {m.text}') if m.type == 'error' else None)
-            pg.on('dialog', lambda d: d.accept())
-            return ctx, pg, errors
+            return new_page(browser, BASE, key, width)
 
         try:
             # 1. Customer page tabs + record pages, light and dark, phone and desktop.
@@ -498,18 +354,11 @@ def flows(pg, errors):
         alert = pg.locator('#main-content .c360-policy-alert')
         ft['policy_alert'] = alert.count()
         ft['policy_alert_text'] = alert.first.inner_text()[:160] if alert.count() else ''
-        panel = pg.locator('#serviceIntelligencePanel [data-bs-target="#serviceIntelligenceBody"]')
-        ft['si_panel'] = panel.count()
-        if panel.count():
-            panel.first.click()
-            try:
-                pg.wait_for_function("() => { const b = document.querySelector('[data-si-panel-body]');"
-                                     " return b && !b.querySelector('[data-si-panel-status]'); }", timeout=15000)
-                body = pg.locator('[data-si-panel-body]').inner_text()
-                ft['customer_context_section'] = 'Customer context' in body
-            except Exception as exc:  # noqa: BLE001
-                ft['customer_context_section'] = f'panel did not load: {exc}'[:200]
-            pg.wait_for_timeout(300)
+        ft['si_panel'] = pg.locator(SI_PANEL_BUTTON).count()
+        if ft['si_panel']:
+            problem = open_si_panel(pg)
+            ft['customer_context_section'] = problem or (
+                'Customer context' in pg.locator('[data-si-panel-body]').inner_text())
             lay, con = pg.evaluate(LAYOUT_JS), pg.evaluate(CONTRAST_JS)
             ft['panel_open_overflow'], ft['panel_open_off'] = lay['overflow'], lay['off_count']
             ft['panel_open_low_contrast'] = con['bad'][:5]
@@ -537,12 +386,6 @@ def flows(pg, errors):
             failures.append((f'flow:{name}', [json.dumps(res, default=str)[:400]]))
 
 
+
 run()
-with open(os.path.join(OUT, 'report.json'), 'w') as fh:
-    json.dump(report, fh, indent=1, default=str)
-print(f"pages checked: {len(report['pages'])}; with problems: "
-      f"{sum(1 for v in report['pages'].values() if v['problems'])}; missing demo rows: {report['missing']}")
-print('flows:', json.dumps({k: v.get('ok') for k, v in report['flows'].items()}))
-for what, probs in failures[:80]:
-    print('FAIL', what, ' | '.join(probs)[:500])
-sys.exit(1 if failures else 0)
+sys.exit(RUN.finish())

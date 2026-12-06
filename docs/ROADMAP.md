@@ -20,19 +20,19 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.6%** | 820 complete, 33 substantial, 21 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.9%** | 872 of 919 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **81.3%** | 747 of 919 features implemented, tested and without a known gap |
+| **Development completion** | **93.5%** | 820 complete, 33 substantial, 21 partial, 20 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.8%** | 872 of 920 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **81.5%** | 750 of 920 features implemented, tested and without a known gap |
 
-919 current features counted; 138 future and 3 withdrawn features are excluded (1060 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+920 current features counted; 138 future and 3 withdrawn features are excluded (1061 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
-| Ticketing | 105 | 95.0% | 95.2% | 81.0% |
-| Billing | 98 | 87.2% | 95.9% | 64.3% |
+| Ticketing | 105 | 95.0% | 95.2% | 81.9% |
+| Billing | 99 | 86.4% | 94.9% | 63.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 94.9% | 95.4% | 78.3% |
+| Documentation | 175 | 94.9% | 95.4% | 79.4% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
@@ -2463,6 +2463,7 @@ request catalog (`ServiceCatalogItem`).
   date across.
 - **70.4 Bill bundle items and recurring charges** *(planned)*.
 - **70.5 Database uniqueness for recurring invoices** *(shipped v3.17.690)* — constraint on contract and billing period.
+- **70.6 Quote and requisition pages with a customer selected** *(planned — found by the browser acceptance pass 2026-12-06)* — with a client customer selected, the quote and requisition detail pages return 404 because they look the record up under the selected customer instead of the MSP that owns it (the edit pages open); the quote form labels both the owning organization and the client "Customer".
 
 **Sizing:** **M** — conversions and the recurring-billing hardening.
 
@@ -4071,7 +4072,7 @@ parallel engines. Full requirements, the reuse map and open decisions:
 <details markdown="1">
 <summary>Details and acceptance criteria</summary>
 
-- **115.1 Communication rules** *(shipped v3.17.847 — non-AI rules; AI-backed checks arrive with 115.2)* — rules for customer replies with an enforcement level each (off,
+- **115.1 Communication rules** *(shipped v3.17.847 — non-AI rules; AI-backed checks arrive with 115.2; rule pages and the reply check browser-checked 2026-12-06 v3.17.866)* — rules for customer replies with an enforcement level each (off,
   informational, warn, acknowledge, correct before sending, supervisor approval), set per installation, team or
   queue, customer, contact, technician or role, category and priority; most specific wins unless an installation
   rule is mandatory. Deterministic rules (credential requests, secrets in a reply, missing next steps) need no AI;
@@ -4082,7 +4083,7 @@ parallel engines. Full requirements, the reuse map and open decisions:
   next steps (never judgments of intent), a score, highlighted wording with reasons and suggestions, and rewrite
   actions (professional, simpler, more empathetic, concise, more technical, explain simply, spelling and grammar),
   each accepted or rejected individually. Never sends on its own; never invents findings, actions or times.
-- **115.3 Customer and contact communication preferences** *(shipped v3.17.847)* — technical level, length and format per
+- **115.3 Customer and contact communication preferences** *(shipped v3.17.847; browser-checked 2026-12-06 v3.17.866)* — technical level, length and format per
   customer and contact, shown in the reply editor and used by 115.2.
 - **115.4 Communication quality reporting** **OPTIONAL AI** *(planned)* — recurring concerns, scores, triggered
   rules, acknowledgments and overrides, customer trends and coaching opportunities; coaching input, not a basis for
@@ -4099,7 +4100,7 @@ parallel engines. Full requirements, the reuse map and open decisions:
   recommended by classification; steps with instructions, assignee, required or optional, times, dependencies,
   approvals, evidence, photos, pass or fail, customer acknowledgment, skip and failure reasons, rollback, and linked
   assets, KB articles and procedures (never run).
-- **115.8 Branching and process-flow view** *(shipped v3.17.847)* — IF/THEN branches on step outcomes, dependencies and
+- **115.8 Branching and process-flow view** *(shipped v3.17.847; browser-checked 2026-12-06 v3.17.866)* — IF/THEN branches on step outcomes, dependencies and
   approval gates; checklist view by default, flow view on demand.
 - **115.9 Onsite visit preparation** *(shipped v3.17.847)* — a checklist tied to a dispatch appointment: site, contact, access,
   tools, parts, documents, pre-visit diagnostics, photos, customer verification and follow-up; completed from a
@@ -4122,7 +4123,7 @@ parallel engines. Full requirements, the reuse map and open decisions:
   cross-customer analysis, credentials redacted before any provider call, ticket and document content treated as
   untrusted data (prompt-injection tests), no command execution or automatic customer messages, rate limits, audit
   and retention.
-- **115.15 Service Intelligence panel on the ticket** *(shipped v3.17.847)* — one collapsible panel (Response Review, Suggested Solutions,
+- **115.15 Service Intelligence panel on the ticket** *(shipped v3.17.847; browser-checked 2026-12-06 v3.17.866)* — one collapsible panel (Response Review, Suggested Solutions,
   Checklist, Process Flow, Related Resolutions, Closure Review); AI controls only when switched on; authored,
   suggested, verified, approved, pending and completed content visibly distinct; checklist progress on the ticket
   and the dispatch board.
@@ -4167,7 +4168,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.4 Contact roles** *(shipped v3.17.848)* — structured roles per contact (decision-maker, authorized requestor, billing, emergency, purchasing approval, security and compliance, technical, after-hours) and a preferred channel; the readiness contact-role requirement reads roles first and the job title as fallback; communication style stays with 115.3.
 - **116.5 Vendor catalog and customer vendor accounts** *(shipped v3.17.848)* — the existing install-wide vendor catalog gains categories (ISP, telecom, VoIP, registrar, DNS, web, cloud, colocation, software, hardware, printers, security, alarm, access control, backup, cyber insurance, line-of-business, consultants, other IT providers); per-customer vendor accounts hold account numbers, services, primary, technical and authorized contacts, support channels, portal URLs, SLA, escalation, billing responsibility, contract dates and renewal terms, linked locations, assets and services, and vault credential references; renewal alerts through the existing expiry notifications; WAN circuits link to the ISP account.
 - **116.6 Technology standards** *(shipped v3.17.848)* — per category (computers, servers, storage, firewalls, switches, access points, UPS, printers, monitors, docks, mobile, phones, cameras, access control, operating systems, productivity, virtualization, cloud, backup, endpoint security): preferred, approved alternative and prohibited manufacturers and models (linked to the hardware catalog and price book where possible), minimum specifications, standard configuration, budget guideline, warranty requirement, replacement lifecycle, approved distributors, approval requirement and exceptions with reasons; install-wide defaults a customer inherits and overrides.
-- **116.7 Standards conflict warnings in quotes and procurement** *(shipped v3.17.848)* — quote lines, requisition and purchase-order lines and ticket kit items that conflict with the customer's standards (prohibited, not approved, below minimum, missing warranty) show a warning; an authorized override records its justification in the audit log; unknown products warn and never block.
+- **116.7 Standards conflict warnings in quotes and procurement** *(shipped v3.17.848; quote and requisition warnings browser-checked at phone and desktop width 2026-12-06 v3.17.866)* — quote lines, requisition and purchase-order lines and ticket kit items that conflict with the customer's standards (prohibited, not approved, below minimum, missing warranty) show a warning; an authorized override records its justification in the audit log; unknown products warn and never block.
 - **116.8 Domains register** *(shipped v3.17.848)* — multiple domains per customer with registrar (vendor account), registration and expiry, auto-renew, ownership, DNS host, nameservers, DNSSEC, website host, developer and maintainer, CMS and version, CDN or proxy, TLS provider, e-mail host and filtering, documented SPF, DKIM, DMARC and MTA-STS, marketing and delivery platforms, portal URLs, responsible parties, documents and credential references; links the existing website monitors and expiration records instead of copying them; expiry alerts reuse the existing expiry notifications.
 - **116.9 Public DNS, RDAP and certificate discovery** *(shipped v3.17.848)* — opt-in per domain: RDAP (registrar, dates, status, nameservers, DNSSEC), public DNS (NS, MX, SPF, DMARC, MTA-STS, given DKIM selectors) and the certificate already read by the website check, stored as dated discovered observations beside — never over — verified values; bounded timeouts and retries, scheduled, never on page render; alerts for expiry, nameserver changes, missing or broken SPF or DMARC, DNSSEC failures and certificate mismatches.
 - **116.10 Customer support policies** *(shipped v3.17.851)* — a versioned policy per customer: support hours (Phase 93 calendar), SLA read from the contract and customer overrides, authorized requestors (116.4), change approval, maintenance windows, onsite and remote access requirements, onboarding, offboarding, provisioning and disposal procedures (linked runbooks and documents), software install and purchasing approvals, escalation, notification requirements and technician instructions with a critical flag. Coordinated with Phase 115 rather than duplicating its rules.
@@ -4194,13 +4195,13 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.31 Documentation, tests and acceptance** *(partial — user guide with screenshots (docs/CUSTOMER_360.md) and per-area tests shipped with the increments; scripted browser acceptance pass `scripts/ux/c360_acceptance.py` (2026-12-06): every Customer 360 tab and the list, detail and form pages of every record type at 390 and 1280 px in a light and a dark theme, the customer page in all 13 themes, and search, create/archive, Verify, ticket policy and Customer context flows; its findings fixed (muted text, badges and warning alerts below 4.5:1 in the other themes; ticket page controls cut off at phone width); API documentation, a tenant-isolation matrix, sync and AI tests and a standalone pass with no integration configured planned)* — user and API documentation, guides with screenshots and release notes per increment; permission and tenant-isolation tests for every section, sync and reconciliation tests, prompt-injection and leakage tests for 116.30, phone layout and accessibility checks, and a standalone acceptance pass with no integration configured.
 
 - **116.32 Location page lists the location's assets** *(shipped v3.17.850)* — the existing location detail page filters assets by a location field assets do not have, so it always shows none; read them the way the 116.13 site sheet does (hardware placed at the site, rack-mounted devices, asset ↔ location relationships).
-- **116.33 Customer switcher limited to customers in scope** *(shipped v3.17.850)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
+- **116.33 Customer switcher limited to customers in scope** *(shipped v3.17.850; browser-checked 2026-12-06 v3.17.866)* — the customer switcher lists customers outside a technician's client scope (opening them is refused); list only customers the user may open.
 - **116.34 Customer SLA overrides on ticket due dates** *(shipped v3.17.852; per-target inheritance v3.17.857)* — customer SLA overrides (inherited from a parent customer) are recorded and shown on the support policy page, but ticket due dates use only the priority defaults and the contract matrix; apply the overrides when due dates are computed.
 - **116.35 Approvals limited to the technician's customers** *(shipped v3.17.855)* — with no customer selected, the Approvals page, My Work and the notification count listed approvals of every customer to technicians limited to selected customers, and such a technician with write access could decide them; they now follow the customer switcher's rule (client scope plus access-group customers).
 - **116.36 Edit customer SLA overrides outside onboarding** *(shipped v3.17.856)* — customer SLA overrides could only be set in the onboarding wizard, whose fields showed the priority defaults even where a contract or parent customer applied; an SLA overrides page per customer (owner with customer-settings permission, audited before and after) shows for each blank field the value it inherits and where from, linked from the customer edit form and the support policy section; the onboarding step shows the inherited values too.
 - **116.37 Hostnames (FQDNs) and hosting services** *(shipped v3.17.858; display polish v3.17.860; hosting renewal e-mails, expiration records and health signal v3.17.861; daily DNS check of host names under opted-in domains v3.17.864; hosting service guide figure v3.17.865)* — per customer, every hostname in use (public and internal: website, mail, remote access, portals, SSO, applications) with what it points to and what serves it (asset, hosting service, cloud tenant or application), certificate and owner, linked to its registered domain and website monitor; hosting services (shared, managed, VPS, dedicated, colocation, platform) with provider account, plan, control panel, credential reference, region, renewal and backups; optional bounded DNS lookups stored beside the manual values.
 - **116.38 Phone systems** *(shipped v3.17.858; per-system default emergency address v3.17.863)* — per customer, the phone system (hosted, on-premises, hybrid; provider account, admin portal, credential reference, locations, PBX hardware), numbers and DIDs with porting details and emergency (E911) address per number, trunks and circuits, business-hours, after-hours and holiday call flow, auto attendant, ring groups and voicemail routing; documentation only, nothing is changed on a PBX.
-- **116.39 Physical security systems** *(shipped v3.17.858; display polish v3.17.860)* — per customer, door access control (platform, controllers, doors and readers, credential types, who may add or remove badges, provisioning procedure), video surveillance (recorders, cameras by location, retention, who may view or export footage) and intrusion alarm (monitoring company, account, panel, call list; codes only as vault references); field facts per location on the site sheet without codes.
+- **116.39 Physical security systems** *(shipped v3.17.858; display polish v3.17.860; readiness and health entries link to the Physical security tab v3.17.866)* — per customer, door access control (platform, controllers, doors and readers, credential types, who may add or remove badges, provisioning procedure), video surveillance (recorders, cameras by location, retention, who may view or export footage) and intrusion alarm (monitoring company, account, panel, call list; codes only as vault references); field facts per location on the site sheet without codes.
 </details>
 
 ---

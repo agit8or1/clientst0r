@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.866] - 2026-12-06
+
+### Added
+- **Browser acceptance pass for Service Intelligence (`scripts/ux/si_acceptance.py`).** On a private demo copy, it
+  checks communication rules, communication preferences, the reply check, the ticket checklist and its process-flow
+  view, the Service Intelligence panel, the customer switcher for a technician limited to some customers, and the
+  technology standards warnings on quotes and requisitions. Each runs at phone and desktop widths in light and dark
+  themes: 88 pages and 24 flows, with no problems. The checks it shares with the Customer 360 pass now live in
+  `scripts/ux/acceptance_lib.py`, and new demo data is in `scripts/demo/seed_si.py`. Communication preferences
+  (115.3), the scoped customer switcher (116.33) and standards warnings (116.7) no longer have open gaps.
+
+### Fixed
+- **Customer 360: phone and physical security records link to the right tab.** In documentation readiness results
+  (the "records verified" requirement) and the verification health signals, phone systems, numbers, trunks and the
+  access control, video surveillance and intrusion alarm systems opened the customer's Profile tab. They now open the
+  Phone systems or Physical security tab that shows them. A test now checks that every verifiable record kind has
+  its own tab.
+
 ## [3.17.865] - 2026-12-06
 
 ### Changed

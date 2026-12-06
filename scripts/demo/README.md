@@ -198,6 +198,12 @@ unsupported server and roadmap items with budget lines. It is idempotent and
 runs only against the demo database. `demo_settings.py` stops treating
 `.example` as an internal name so the demo domain reads like a public one.
 
+`seed_si.py` (after `seed_c360.py`) adds what `scripts/ux/si_acceptance.py`
+checks: communication rules and preferences, a ticket with a branching
+checklist, a laptop standard with a conflicting quote and requisition, and a
+technician (demo.cmorgan) whose client scope is two customers. Idempotent,
+demo database only.
+
 Every organization, person, hostname, address, IP and credential in it is
 invented. Domains use the reserved `.example` TLD (the sample records from
 `seed_demo_data`, kept in the Beacon tenant, use `.demo`) and addresses are

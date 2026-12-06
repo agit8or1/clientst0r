@@ -47,6 +47,12 @@ RECORD_TABS = {
     'customer360.supportpolicy': 'policy',
     'customer360.customerhostname': 'domains',
     'customer360.hostingservice': 'domains',
+    'customer360.phonesystem': 'phone',
+    'customer360.phonenumber': 'phone',
+    'customer360.phonetrunk': 'phone',
+    'customer360.accesscontrolsystem': 'physicalsecurity',
+    'customer360.videosurveillancesystem': 'physicalsecurity',
+    'customer360.intrusionalarmsystem': 'physicalsecurity',
 }
 
 # Related rows a record's label reads (so labelling never queries per record).

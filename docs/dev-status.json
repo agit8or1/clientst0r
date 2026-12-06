@@ -231,30 +231,30 @@
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 81.0,
-        "ready": 85,
+        "readiness_pct": 81.9,
+        "ready": 86,
         "tested": 100,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 95.2
       },
       {
-        "development_pct": 87.2,
-        "features": 98,
+        "development_pct": 86.4,
+        "features": 99,
         "implementation": {
           "complete": 77,
           "early": 5,
-          "not_started": 4,
+          "not_started": 5,
           "partial": 7,
           "substantial": 5
         },
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 64.3,
+        "readiness_pct": 63.6,
         "ready": 63,
         "tested": 94,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 95.9
+        "testing_pct": 94.9
       },
       {
         "development_pct": 100.0,
@@ -288,8 +288,8 @@
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 78.3,
-        "ready": 137,
+        "readiness_pct": 79.4,
+        "ready": 139,
         "tested": 167,
         "tested_share_of_implemented_pct": 99.4,
         "testing_pct": 95.4
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.6,
-      "features": 919,
+      "development_pct": 93.5,
+      "features": 920,
       "implementation": {
         "complete": 820,
         "early": 20,
-        "not_started": 25,
+        "not_started": 26,
         "partial": 21,
         "substantial": 33
       },
       "implemented_untested": 4,
-      "readiness_pct": 81.3,
-      "ready": 747,
+      "readiness_pct": 81.5,
+      "ready": 750,
       "scope": {
-        "current": 919,
+        "current": 920,
         "future": 138,
         "withdrawn": 3
       },
       "tested": 872,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 94.9,
-      "total": 1060
+      "testing_pct": 94.8,
+      "total": 1061
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1670,7 +1670,7 @@
         "ticketing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.850",
+      "last_activity_version": "3.17.866",
       "number": "115",
       "title": "Clientst0r Service Intelligence",
       "workstream": "A"
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.865",
+      "last_activity_version": "3.17.866",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.865",
+  "reference_version": "3.17.866",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -2388,7 +2388,7 @@
    "implementation_note": "shipped v3.17.847 — rules with six enforcement levels at installation, queue, category, priority, technician role, technician, customer and contact scope (most specific wins; mandatory installation rules always apply); deterministic checks need no AI; the gate runs on public replies from the ticket page and the mobile API; correct-before-sending blocks, supervisor approval holds the reply (HeldReply, approve/reject/withdraw), acknowledgment re-submits; a check that fails fails closed for mandatory/correct/approval rules; superuser exception with reason, audited; preview page shows where each rule came from",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet checked in a browser (the reply-check script has no browser test); the role scope uses the technician's global role only; the rule form lists every contact.",
+   "readiness_gap": "The role scope uses the technician's global role only; the rule form lists every contact.",
    "reviewed": "2026-12-03 v3.17.847",
    "scope": "current",
    "test_evidence": [
@@ -2400,7 +2400,12 @@
     "service_intelligence/tests/test_communication.py::AccessibilityTests"
    ],
    "testing": "automated",
-   "title": "Communication rules"
+   "title": "Communication rules",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_acceptance.py)",
+    "date": "2026-12-06",
+    "note": "Rule list, new-rule and contact-rule edit forms, configuration preview for the ticket and held replies pages; on the ticket page a public reply asking for a password, saying \"ASAP\" and using \"SSID\" unexplained got the three seeded findings (Require correction, Require acknowledgment, Warn before sending, each with its source) and \"needs a change before it can be sent\"; the composer was re-checked with the findings shown. Nothing was posted. Private copy of the demo instance seeded with scripts/demo/seed_si.py; 390 and 1280 px in Default Blue and Professional Dark; HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen (also with disclosures opened), WCAG 2.2 AA text contrast; 88 page checks and 24 flows, no problems."
+   }
   },
   "115.10": {
    "implementation": "not_started",
@@ -2514,7 +2519,7 @@
    "implementation_note": "shipped v3.17.847 — one collapsible panel on the ticket (closed by default; sections load when opened, so the ticket page pays no query): Communication, Checklist, Visit preparation, Suggested solutions, AI internal note, Closure readiness; AI sections only when switched on; checklist progress on the ticket and the dispatch board",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Response Review and Related Resolutions sections arrive with 115.2 and 115.12; not yet checked in a browser.",
+   "readiness_gap": "Response Review and Related Resolutions sections arrive with 115.2 and 115.12.",
    "reviewed": "2026-12-03 v3.17.847",
    "scope": "current",
    "test_evidence": [
@@ -2522,7 +2527,12 @@
     "service_intelligence/tests/test_hub.py::TicketPagePanelTests"
    ],
    "testing": "automated",
-   "title": "Service Intelligence panel on the ticket"
+   "title": "Service Intelligence panel on the ticket",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_acceptance.py)",
+    "date": "2026-12-06",
+    "note": "The panel on the ticket page opened and its sections loaded (Communication, Checklist, Visit preparation, Closure readiness, with the Customer 360 sections); layout and contrast checked again while open. Private copy of the demo instance seeded with scripts/demo/seed_si.py; 390 and 1280 px in Default Blue and Professional Dark; HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen (also with disclosures opened), WCAG 2.2 AA text contrast; 88 page checks and 24 flows, no problems."
+   }
   },
   "115.16": {
    "implementation": "partial",
@@ -2605,15 +2615,19 @@
    ],
    "implementation_note": "shipped v3.17.847 — CommunicationPreference per customer and per contact (blank inherits), shown beside the reply editor and in the ticket panel",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Not yet checked in a browser.",
+   "readiness": "ready",
    "reviewed": "2026-12-03 v3.17.847",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_communication.py::PreferenceTests"
    ],
    "testing": "automated",
-   "title": "Customer and contact communication preferences"
+   "title": "Customer and contact communication preferences",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_acceptance.py)",
+    "date": "2026-12-06",
+    "note": "Customer preferences list and the customer and contact preference forms; the composer hint on the ticket showed the merged preference (Technical and Step by step from the contact, Short from the customer, the contact's note), also in the panel's Communication section. Private copy of the demo instance seeded with scripts/demo/seed_si.py; 390 and 1280 px in Default Blue and Professional Dark; HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen (also with disclosures opened), WCAG 2.2 AA text contrast; 88 page checks and 24 flows, no problems."
+   }
   },
   "115.4": {
    "implementation": "not_started",
@@ -2708,14 +2722,19 @@
    "implementation_note": "shipped v3.17.847 — branch steps on a deciding step's outcome (pass / fail), untaken branches become not applicable and are restored on reopen, dependencies and approval gates; checklist view by default, process-flow view (?view=flow) on demand",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Flow view is read-only and on tickets only (not on templates); not yet checked in a browser.",
+   "readiness_gap": "Flow view is read-only and on tickets only (not on templates).",
    "reviewed": "2026-12-03 v3.17.847",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_workflows.py::BranchingTests"
    ],
    "testing": "automated",
-   "title": "Branching and process-flow view"
+   "title": "Branching and process-flow view",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_acceptance.py)",
+    "date": "2026-12-06",
+    "note": "Ticket checklist and process-flow view (?view=flow) of a ticket with a pass/fail branch whose deciding step passed: 7 nodes, If passed / If failed shown, the untaken branch shown as not applicable; the checklist template page. Private copy of the demo instance seeded with scripts/demo/seed_si.py; 390 and 1280 px in Default Blue and Professional Dark; HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen (also with disclosures opened), WCAG 2.2 AA text contrast; 88 page checks and 24 flows, no problems."
+   }
   },
   "115.9": {
    "implementation": "complete",
@@ -3384,15 +3403,19 @@
    ],
    "implementation_note": "shipped v3.17.850 — the org context processor builds the switcher list for MSP staff from core.client_switcher.authorized_organizations, which uses accounts.permission_utils.navigable_org_ids, the rule accounts.views.switch_organization refuses with; a scoped technician sees only their client scope plus access-group customers, superusers and unscoped staff every active customer. authorized_organizations no longer drops to an empty list when an access group covers every customer.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Not yet checked in a browser.",
+   "readiness": "ready",
    "reviewed": "2026-12-04 v3.17.850",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_client_switcher_scope.py::ClientSwitcherScopeTests"
    ],
    "testing": "automated",
-   "title": "Customer switcher limited to customers in scope"
+   "title": "Customer switcher limited to customers in scope",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_acceptance.py)",
+    "date": "2026-12-06",
+    "note": "Customer switcher opened as a staff technician whose client scope is two of six customers (demo.cmorgan): the menu listed exactly those two (Northwind Logistics, Ridgeline Dental Group) and no Global View; the open menu checked for layout and contrast, also at phone width inside the collapsed navigation. Private copy of the demo instance seeded with scripts/demo/seed_si.py; 390 and 1280 px in Default Blue and Professional Dark; HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen (also with disclosures opened), WCAG 2.2 AA text contrast; 88 page checks and 24 flows, no problems."
+   }
   },
   "116.34": {
    "implementation": "complete",
@@ -3539,11 +3562,11 @@
     "customer360/register_physical_security.py",
     "customer360/migrations/0014_physical_security.py"
    ],
-   "implementation_note": "shipped v3.17.858 — AccessControlSystem and AccessDoor (credential types, controllers, who may change badges, provisioning procedures), VideoSurveillanceSystem and Camera (recorders, retention with warning, viewers and exporters, export procedure), IntrusionAlarmSystem (monitoring company, account, panel, zones, call list; codes and passcode only as vault references); audit, verification; per-site facts on the site sheet without codes. v3.17.860 — secondary text after door, camera and system names is muted on the customer page (style was only in the site-sheet stylesheet).",
+   "implementation_note": "shipped v3.17.858 — AccessControlSystem and AccessDoor (credential types, controllers, who may change badges, provisioning procedures), VideoSurveillanceSystem and Camera (recorders, retention with warning, viewers and exporters, export procedure), IntrusionAlarmSystem (monitoring company, account, panel, zones, call list; codes and passcode only as vault references); audit, verification; per-site facts on the site sheet without codes. v3.17.860 — secondary text after door, camera and system names is muted on the customer page (style was only in the site-sheet stylesheet). v3.17.866 — audit: the systems already counted in the verification-based health signals and the \"records verified\" readiness requirement (they are registered verifiable records); their entries now link to the Physical security tab instead of the Profile tab (completeness.RECORD_TABS, also for phone records).",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Reading uses the assets view permission like site details; not counted in profile completeness or documentation readiness.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness_gap": "Reading uses the assets view permission like site details (awaiting an owner decision on Customer 360 read permissions); the profile completeness signal has no physical security area, because whether a customer needs one cannot be told from the records.",
+   "reviewed": "2026-12-06 v3.17.866",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_physical_security.py::RegistryTests",
@@ -3652,8 +3675,7 @@
    ],
    "implementation_note": "shipped v3.17.848 — check_product warnings on quote lines, requisitions, purchase orders and ticket kit items (prohibited, not approved, below minimum, missing warranty); override with justification is audited; unknown products warn and never block.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Not yet checked in a browser or on a phone.",
+   "readiness": "ready",
    "reviewed": "2026-12-04 v3.17.848",
    "scope": "current",
    "test_evidence": [
@@ -3662,7 +3684,12 @@
     "customer360/tests/test_standards.py::OverrideTests"
    ],
    "testing": "automated",
-   "title": "Standards conflict warnings in quotes and procurement"
+   "title": "Standards conflict warnings in quotes and procurement",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_acceptance.py)",
+    "date": "2026-12-06",
+    "note": "Quote and requisition detail and edit pages (Global View) for a customer whose laptop standard prohibits Acer: the Technology standards warning named the prohibited Acer laptop line, at phone and desktop width; the pages also checked with the Accept with a justification disclosure opened. Private copy of the demo instance seeded with scripts/demo/seed_si.py; 390 and 1280 px in Default Blue and Professional Dark; HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen (also with disclosures opened), WCAG 2.2 AA text contrast; 88 page checks and 24 flows, no problems."
+   }
   },
   "116.8": {
    "implementation": "complete",
@@ -14829,6 +14856,21 @@
    ],
    "testing": "automated",
    "title": "Database uniqueness for recurring invoices"
+  },
+  "70.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [
+    "psa/views.py"
+   ],
+   "implementation_note": "quote_detail and requisition_detail filter organization=<selected customer>; quotes and requisitions are owned by the MSP with the customer as client_org, so they 404 while a customer is selected. quote_form shows two fields labelled Customer.",
+   "phase": "70",
+   "readiness": "not_ready",
+   "readiness_gap": "Not fixed yet.",
+   "reviewed": "2026-12-06 browser acceptance pass (scripts/ux/si_acceptance.py)",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Quote and requisition pages with a customer selected"
   },
   "71.1": {
    "implementation": "complete",
