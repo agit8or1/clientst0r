@@ -7726,7 +7726,7 @@
       "annotate": [
         {
           "selector": "button:has-text('Check DNS')",
-          "note": "Check DNS reads A, AAAA and CNAME once, at most once a minute, only when someone with Edit monitors presses it."
+          "note": "Check DNS reads A, AAAA and CNAME once, at most once a minute, when someone with Edit monitors presses it; names under a domain with discovery on are also checked daily."
         },
         {
           "selector": "h2:text-is('TLS certificate') >> xpath=..",

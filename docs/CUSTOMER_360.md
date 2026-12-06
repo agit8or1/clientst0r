@@ -314,15 +314,16 @@ status and the certificate expiry it read; nothing is checked twice. Otherwise t
 documented expiry. Badges use the SSL expiry warning window.
 
 **Check DNS** on a public host name reads A, AAAA and CNAME once, with the same bounded resolver and time limit as
-the domain discovery, at most once a minute, and only when someone with *Edit monitors* presses it — there is no
-scheduled run and nothing is looked up while a page loads. The answer is stored with its time beside the documented
+the domain discovery, at most once a minute, when someone with *Edit monitors* presses it. A host name under a
+domain with discovery switched on is also checked by the hourly *Customer Domain Discovery and Findings* task, once a
+day; nothing is looked up while a page loads. The answer is stored with its time beside the documented
 *points to* value and never overwrites it; **differs** marks a different answer, and a failed, timed-out or
 unavailable check is shown as such, never as healthy. Internal and archived host names are never looked up.
 
 <!-- guide-figure: guide-c360-hostname -->
 ![A host name page with numbered callouts on Check DNS, the certificate card, the website monitors card, and the documented value beside the discovered answer marked as differing](images/guides/guide-c360-hostname.png "Customer page → Domains & DNS → Host names → a host name.")
 
-1. Check DNS reads A, AAAA and CNAME once, at most once a minute, only when someone with Edit monitors presses it.
+1. Check DNS reads A, AAAA and CNAME once, at most once a minute, when someone with Edit monitors presses it; names under a domain with discovery on are also checked daily.
 2. The certificate expiry and where it comes from.
 3. A website monitor of the customer that already checks a URL on the host, with its status; nothing is checked twice.
 4. The documented points-to value and the last answer with its time. The answer never overwrites the documented value; differs marks a different answer, and a failed check is shown as failed.

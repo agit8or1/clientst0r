@@ -453,6 +453,36 @@ class DiscoveryTests(HostingBase):
         self.assertTrue(AuditLog.objects.filter(object_type='customer360.CustomerHostname', object_id=h.pk,
                                                 description__startswith='Public DNS check').exists())
 
+    def test_scheduled_run_checks_host_names_of_opted_in_domains(self):
+        import io
+        from django.core.management import call_command
+        from customer360.models import CustomerDomain
+        CustomerDomain.objects.filter(organization=self.org, name=NAME).delete()
+        self.make(discovery_enabled=True)
+        CustomerDomain.objects.create(organization=self.org, name='quiet-c360.com')
+        h = self.hostname(points_to='198.51.100.1')
+        internal = self.hostname(fqdn='intranet.' + NAME, is_internal=True)
+        quiet = self.hostname(fqdn='www.quiet-c360.com')
+        loose = self.hostname(fqdn='www.unregistered-c360.org')
+        self.assertIsNotNone(h.domain_id)
+        self.assertIsNotNone(quiet.domain_id)
+        zone = self.zone()
+        out = io.StringIO()
+        with mock.patch.object(dd, 'DnsClient', lambda budget: FakeDns(zone)), \
+                mock.patch.object(dd, 'discover_domain') as discover_domain, no_network():
+            call_command('customer360_discover_domains', '--no-notify', stdout=out)
+            call_command('customer360_discover_domains', '--no-notify', stdout=io.StringIO())
+        self.assertIn('host names checked: 1', out.getvalue())
+        # Only the opted-in domain itself is discovered (the mock never stamps it, so twice).
+        self.assertEqual({c.args[0].name for c in discover_domain.call_args_list}, {NAME})
+        obs = HostnameObservation.objects.get(hostname=h)      # once: not due again within a day
+        self.assertEqual((obs.triggered_by, obs.status), ('schedule', 'ok'))
+        for other in (internal, quiet, loose):
+            self.assertFalse(HostnameObservation.objects.filter(hostname=other).exists(), other.fqdn)
+        h.refresh_from_db()
+        self.assertEqual(h.points_to, '198.51.100.1')
+        self.assertTrue(hn.differs(h.points_to, obs))
+
     def test_observations_pruned(self):
         h = self.hostname()
         for _ in range(hn.KEEP_OBSERVATIONS + 3):

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.864] - 2026-12-06
+
+### Added
+- **Daily DNS check of host names (Customer 360, 116.37).** The hourly *Customer Domain Discovery and Findings* task
+  now also checks public host names that sit under a domain with discovery switched on. Each is checked once a day,
+  oldest first, at most 100 per run, using the same time-limited resolver as **Check DNS**. The answer is stored
+  beside the documented *points to* value and never overwrites it. Internal and archived host names are never looked
+  up, and names under domains without discovery are left alone.
+
 ## [3.17.863] - 2026-12-06
 
 ### Added

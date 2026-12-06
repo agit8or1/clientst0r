@@ -2221,7 +2221,8 @@ class ScheduledTask(models.Model):
             # the hourly run spreads them out. Nothing to do without domains.
             'task_type': 'customer360_domain_discovery',
             'description': 'Public DNS, RDAP and certificate discovery for registered customer domains '
-                           '(opt-in per domain), and e-mails for new domain / DNS findings',
+                           '(opt-in per domain) and DNS checks of their host names, and e-mails for new '
+                           'domain / DNS findings',
             'interval_minutes': 60,
             'enabled': True,
         },
