@@ -5,6 +5,7 @@ from django.db import connection
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Membership, Role
 from assets.models import Contact
@@ -409,6 +410,58 @@ class PolicyChecklistTests(PolicyTestBase):
         self.assertEqual(self.ticket(queue=other_queue).checklist_items.count(), 0)
         self.assertEqual(self.ticket(org=self.other).checklist_items.count(), 0)
         self.assertEqual(self.ticket().checklist_items.count(), 2)
+
+    def test_type_or_queue_change_attaches_the_checklist(self):
+        t = self.approved_template()
+        self.rule(t, ticket_type=self.ttype)
+        ticket = self.ticket(ticket_type=self.other_type)
+        self.assertEqual(ticket.checklist_items.count(), 0)
+        ticket.subject = 'Printer still down'
+        ticket.save()                                          # nothing routed differently
+        self.assertEqual(ticket.checklist_items.count(), 0)
+        # Reloaded (as a view would) and retyped.
+        ticket = Ticket.objects.get(pk=ticket.pk)
+        ticket.ticket_type = self.ttype
+        ticket.save()
+        self.assertEqual(ticket.checklist_items.count(), 2)
+        self.assertTrue(AuditLog.objects.filter(object_type='support_policy_checklist',
+                                                object_id=ticket.pk).exists())
+        # Back and forth again: the family is already there, nothing is added or removed.
+        ticket.ticket_type = self.other_type
+        ticket.save()
+        ticket.ticket_type = self.ttype
+        ticket.save(update_fields=['ticket_type'])
+        self.assertEqual(ticket.checklist_items.count(), 2)
+
+    def test_queue_change_with_update_fields_and_closed_tickets(self):
+        t = self.approved_template()
+        other_queue = Queue.objects.exclude(pk=self.queue.pk).first() or Queue.objects.create(name='Q2', slug='q2')
+        self.rule(t, queue=self.queue)
+        ticket = self.ticket(queue=other_queue)
+        self.assertEqual(ticket.checklist_items.count(), 0)
+        ticket.queue = self.queue
+        ticket.save(update_fields=['subject'])                 # the queue was not written
+        self.assertEqual(ticket.checklist_items.count(), 0)
+        ticket.save(update_fields=['queue'])
+        self.assertEqual(ticket.checklist_items.count(), 2)
+        closed = self.ticket(queue=other_queue, closed_at=timezone.now())
+        closed.queue = self.queue
+        closed.save()
+        self.assertEqual(closed.checklist_items.count(), 0)    # a closed ticket gets no new steps
+
+    def test_deferred_load_never_counts_as_a_change(self):
+        t = self.approved_template()
+        self.rule(t, ticket_type=self.ttype)
+        ticket = self.ticket(ticket_type=self.other_type)
+        partial = Ticket.objects.only('id', 'subject').get(pk=ticket.pk)
+        partial.subject = 'Renamed'
+        from unittest import mock
+        with mock.patch.object(policies, 'matching_rules', wraps=policies.matching_rules) as lookup:
+            partial.save(update_fields=['subject'])
+            partial.ticket_type_id = self.ttype.pk             # set after a deferred load: old value unknown
+            partial.save()
+        self.assertEqual(lookup.call_count, 0)
+        self.assertEqual(ticket.checklist_items.count(), 0)
 
     def test_only_approved_active_versions_are_attached(self):
         t = self.approved_template()

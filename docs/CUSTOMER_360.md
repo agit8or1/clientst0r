@@ -142,7 +142,7 @@ software install and purchasing approval, escalation, notification requirements 
 3. Technician instructions flagged Critical: shown on the customer's tickets and the new-ticket form.
 4. SLA targets per priority: the default, the active contract and the customer's override, read live (minutes, response / resolution).
 5. Who may request work, and the contacts holding the Authorized requestor role.
-6. Checklists attached to new tickets: an approved checklist template per ticket type and / or queue.
+6. Checklists attached to tickets: an approved checklist template per ticket type and / or queue.
 7. History: every version with who saved it, when and what changed; earlier versions stay readable.
 <!-- /guide-figure -->
 
@@ -160,9 +160,11 @@ software install and purchasing approval, escalation, notification requirements 
   schedules, the mobile app, alerts and the other creators). Due dates already stored are not recalculated.
 - **Who may request work.** *Anyone at the customer*, or *Only authorized requestors*: the contacts holding the
   Authorized requestor role. With the second, a ticket whose requester is not one of them gets a notice.
-- **Checklists attached to new tickets.** A rule maps a ticket type and / or queue to a Service Intelligence checklist
+- **Checklists attached to tickets.** A rule maps a ticket type and / or queue to a Service Intelligence checklist
   template. A new ticket of this customer that matches gets the template's approved, active version as checklist
-  steps, never twice; a later approved version is used once it is approved. Required steps block closing through the
+  steps, never twice; a later approved version is used once it is approved. An open ticket whose type or queue is
+  changed so that it matches a rule gets that checklist too; steps already on the ticket stay, and a closed ticket
+  gets nothing new. Required steps block closing through the
   ticket's existing close-out rules (see [Service Intelligence](SERVICE_INTELLIGENCE.md)).
 
 ### Critical instructions on tickets
@@ -199,7 +201,8 @@ MSP staff see an alert at the top of the customer's tickets. Customer users neve
   proposal goes to **Approvals**. The reviewer needs edit permission on that record and cannot review their own
   proposal; it is decided once. The ticket and the proposal link to each other, the ticket gets a note at each step,
   and every step is audited. Approving records the decision; the reviewer then changes the record itself. A
-  customer's proposals are listed at `/customers/360/<id>/doc-proposals/`.
+  customer's proposals are listed at `/customers/360/<id>/doc-proposals/`, and a Customer 360 record with proposals
+  awaiting review shows **N pending proposals** beside its verification badge, linking to them.
 
 ## Locations and infrastructure
 

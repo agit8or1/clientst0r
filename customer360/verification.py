@@ -122,6 +122,15 @@ class VerificationInfo:
     due_at: object = None
     stale: bool = False
     statuses: list = field(default_factory=list)   # statuses `mark` accepts
+    pending_proposals: int = 0       # 116.24 documentation proposals awaiting review
+
+    @property
+    def proposals_url(self):
+        from django.urls import reverse
+        if not self.organization_id:
+            return ''
+        url = reverse('customer360:doc_proposal_list', args=[self.organization_id])
+        return f'{url}?status=pending&target={self.key}&target_id={self.pk}'
 
     @property
     def is_verified(self):
@@ -234,29 +243,51 @@ def _row_for(obj):
             .filter(content_type=ct, object_id=obj.pk).first())
 
 
+def _pending_proposals(key, pks):
+    """{pk: count} of pending 116.24 documentation proposals for records of
+    one kind, in one query."""
+    from django.db.models import Count
+    from .models import DocumentationProposal
+    if not pks:
+        return {}
+    return dict(DocumentationProposal.objects.filter(
+        target_key=key, target_id__in=list(pks), status=DocumentationProposal.STATUS_PENDING)
+        .values_list('target_id').annotate(n=Count('pk')).values_list('target_id', 'n'))
+
+
 def verification_for(obj, now=None) -> VerificationInfo:
-    """The verification state of `obj` (a registered record)."""
+    """The verification state of `obj` (a registered record), with its count
+    of pending documentation proposals."""
     reg = _require(obj)
     if reg.adapter is not None:
-        return reg.adapter.info(reg, obj, now)
-    return _info_from_row(reg, obj, _row_for(obj), now)
+        info = reg.adapter.info(reg, obj, now)
+    else:
+        info = _info_from_row(reg, obj, _row_for(obj), now)
+    info.pending_proposals = _pending_proposals(reg.key, [obj.pk]).get(obj.pk, 0)
+    return info
 
 
 def verifications_for(objs, now=None) -> dict:
     """{pk: VerificationInfo} for records of one registered model, in one
-    query (plus none for adapter-backed models)."""
+    query (plus none for adapter-backed models), plus one for their pending
+    documentation proposals."""
     objs = list(objs)
     if not objs:
         return {}
     reg = _require(objs[0])
+    pending = _pending_proposals(reg.key, [o.pk for o in objs])
     if reg.adapter is not None:
-        return {o.pk: reg.adapter.info(reg, o, now) for o in objs}
-    from django.contrib.contenttypes.models import ContentType
-    from .models import RecordVerification
-    ct = ContentType.objects.get_for_model(type(objs[0]))
-    rows = {r.object_id: r for r in RecordVerification.objects.select_related('verified_by', 'owner')
-            .filter(content_type=ct, object_id__in=[o.pk for o in objs])}
-    return {o.pk: _info_from_row(reg, o, rows.get(o.pk), now) for o in objs}
+        out = {o.pk: reg.adapter.info(reg, o, now) for o in objs}
+    else:
+        from django.contrib.contenttypes.models import ContentType
+        from .models import RecordVerification
+        ct = ContentType.objects.get_for_model(type(objs[0]))
+        rows = {r.object_id: r for r in RecordVerification.objects.select_related('verified_by', 'owner')
+                .filter(content_type=ct, object_id__in=[o.pk for o in objs])}
+        out = {o.pk: _info_from_row(reg, o, rows.get(o.pk), now) for o in objs}
+    for pk, info in out.items():
+        info.pending_proposals = pending.get(pk, 0)
+    return out
 
 
 def _get_or_new_row(reg, obj):

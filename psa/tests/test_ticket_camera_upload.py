@@ -65,6 +65,16 @@ class TicketCameraUploadTests(TestCase):
         self.assertIn('capture="environment"', form)
         self.assertNotIn('is_internal', form)
 
+    def test_controls_fit_a_phone_width(self):
+        """116.31 acceptance pass (scripts/ux/c360_acceptance.py, 390 px): the
+        photo input, the conversation header buttons and the canned-reply row
+        ran past the card edge and were cut off by the page's overflow clip."""
+        html = self._web(self.tech).get(self._url('psa:ticket_detail')).content.decode()
+        self.assertRegex(self._photo_form(html), r'id="attachPhotoInput" class="[^"]*\bmw-100\b')
+        header = re.search(r'<div class="card" id="conversation">\s*<div class="([^"]+)"', html).group(1)
+        self.assertIn('flex-wrap', header.split())
+        self.assertIn('<div class="d-flex flex-wrap align-items-center gap-2">', html)
+
     def test_photo_is_attached_to_the_ticket(self):
         photo = SimpleUploadedFile('image.jpg', JPEG, content_type='image/jpeg')
         r = self._web(self.tech).post(self._url('psa:ticket_attach'), {'file': photo, 'is_internal': '1'})

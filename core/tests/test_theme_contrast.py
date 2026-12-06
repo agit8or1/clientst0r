@@ -108,3 +108,50 @@ class ThemeButtonContrastTests(SimpleTestCase):
             for surface in ('background', 'surface', 'card-bg'):
                 with self.subTest(theme=name, surface=surface):
                     self.assertGreaterEqual(contrast(v['link-color'], v[surface]), 4.5)
+
+
+def token_muted(name):
+    """The theme's --cs-color-text-muted (generated region of themes.css), resolved to a hex value."""
+    css = THEMES_CSS.read_text()
+    block = re.search(r':root\[data-theme="%s"\]\s*\{(.*?)\}' % name, css, re.S)
+    value = re.search(r'--cs-color-text-muted:\s*([^;]+);', block.group(1)).group(1).strip() if block else ''
+    if value.startswith('#'):
+        return value
+    return theme_vars(name)['text-muted']
+
+
+class ThemeMutedTextAndBadgeContrastTests(SimpleTestCase):
+    """116.31 — found by the Customer 360 acceptance pass
+    (scripts/ux/c360_acceptance.py): muted text, solid badges and warning
+    alerts stayed in Bootstrap's generic colours in the themes other than
+    Default Blue and Professional Dark."""
+
+    def test_muted_text_follows_the_theme_token(self):
+        css = THEMES_CSS.read_text()
+        rule = re.search(r':root\[data-theme\]:not\(\[data-theme="professional"\]\):not\(\[data-theme="default"\]\) \{(.*?)\}',
+                         css, re.S).group(1)
+        self.assertIn('--bs-secondary-color: var(--cs-color-text-muted);', rule)
+        self.assertIn('--gray-500: var(--cs-color-text-muted);', rule)
+
+    def test_muted_token_meets_aa_on_page_and_cards(self):
+        for name in all_themes():
+            if name in ('professional', 'default'):
+                continue
+            v = theme_vars(name)
+            for surface in ('background', 'surface', 'card-bg'):
+                with self.subTest(theme=name, surface=surface):
+                    self.assertGreaterEqual(contrast(token_muted(name), v[surface]), 4.5)
+
+    def test_solid_badges_meet_aa(self):
+        css = THEMES_CSS.read_text()
+        rules = re.findall(r'\[data-theme="([\w-]+)"\] \.badge\.bg-(danger|secondary) \{ background-color: (#[0-9a-f]{6}) !important;'
+                           r'(?: color: (#[0-9a-f]{6}) !important;)? \}', css)
+        self.assertGreaterEqual(len(rules), 7)
+        for theme, kind, fill, text in rules:
+            with self.subTest(theme=theme, badge=kind):
+                self.assertGreaterEqual(contrast(text or '#ffffff', fill), 4.5)
+
+    def test_warning_alert_bold_text_is_not_white(self):
+        custom = (THEMES_CSS.parent / 'custom.css').read_text()
+        rule = re.search(r'\[data-bs-theme="dark"\] \.alert-warning strong \{(.*?)\}', custom, re.S).group(1)
+        self.assertNotIn('#fff', rule)

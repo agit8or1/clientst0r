@@ -7402,7 +7402,7 @@
         },
         {
           "selector": "section[aria-labelledby='policy-rules-heading']",
-          "note": "Checklists attached to new tickets: an approved checklist template per ticket type and / or queue."
+          "note": "Checklists attached to tickets: an approved checklist template per ticket type and / or queue."
         },
         {
           "selector": "section[aria-labelledby='policy-history-heading']",

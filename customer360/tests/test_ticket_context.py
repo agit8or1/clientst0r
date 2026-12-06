@@ -335,6 +335,28 @@ class DocProposalTests(TicketContextBase):
                             f'?status=all&target=docs.document&target_id={self.doc.pk}')
         self.assertContains(r, 'Add SQL restart steps')
 
+    def test_record_page_links_its_pending_proposals(self):
+        from customer360.verification import verification_for, verifications_for
+        t = self.ticket(assets=[self.server])
+        self.login(self.tech)
+        detail = reverse('customer360:app_detail', args=[self.org.pk, self.app.pk])
+        self.assertNotContains(self.client.get(detail), 'pending proposal')
+        self.propose(t, target=f'customer360.businessapplication:{self.app.pk}')
+        self.propose(t, target=f'customer360.businessapplication:{self.app.pk}', summary='Second')
+        self.assertEqual(verification_for(self.app).pending_proposals, 2)
+        self.assertEqual(verifications_for([self.app])[self.app.pk].pending_proposals, 2)
+        r = self.client.get(detail)
+        self.assertContains(r, '2 pending proposals')
+        link = (reverse('customer360:doc_proposal_list', args=[self.org.pk]) +
+                f'?status=pending&amp;target=customer360.businessapplication&amp;target_id={self.app.pk}')
+        self.assertContains(r, link)
+        self.assertEqual(check_html(r.content.decode()), [])
+        # Decided proposals drop off.
+        p = DocumentationProposal.objects.order_by('pk').first()
+        p.status = DocumentationProposal.STATUS_REJECTED
+        p.save(update_fields=['status'])
+        self.assertContains(self.client.get(detail), '1 pending proposal<')
+
     def test_other_customers_record_refused(self):
         t = self.ticket()
         self.login(self.tech)

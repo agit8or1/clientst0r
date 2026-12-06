@@ -137,14 +137,15 @@ class VerificationApiTests(Base):
         with self.assertRaises(LookupError):
             V.verification_for(self.ca)
 
-    def test_bulk_lookup_is_one_query(self):
+    def test_bulk_lookup_is_two_queries(self):
         roles = [ContactRole.objects.create(contact=self.ca, role=r)
                  for r in (ContactRole.BILLING, ContactRole.TECHNICAL, ContactRole.EMERGENCY)]
         V.verify(roles[0], self.su)
         V.verifications_for(roles)   # warm the content type cache
         with CaptureQueriesContext(connection) as ctx:
             infos = V.verifications_for(roles)
-        self.assertEqual(len(ctx.captured_queries), 1)
+        # The verification rows, and the pending documentation proposals (116.24).
+        self.assertEqual(len(ctx.captured_queries), 2)
         self.assertEqual(infos[roles[0].pk].status, 'verified')
         self.assertEqual(infos[roles[1].pk].status, 'unknown')
 

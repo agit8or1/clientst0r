@@ -1346,8 +1346,10 @@ nav[aria-label="breadcrumb"]:not(.card *) > .breadcrumb {
     color: var(--warning-yellow);
 }
 
+/* Solid warning alerts keep dark text in every theme (yellow / orange fill);
+   white bold text on them read at 1.1-2.2:1 (116.31 acceptance pass). */
 [data-bs-theme="dark"] .alert-warning strong {
-    color: #fff;
+    color: inherit;
 }
 
 [data-bs-theme="dark"] .alert-warning hr {

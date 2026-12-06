@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.862] - 2026-12-06
+
+### Added
+
+- **Pending documentation proposals on record pages (116.24).** A Customer 360 record with documentation proposals
+  from tickets awaiting review shows **N pending proposals** beside its verification badge, on its page and in the
+  customer page sections, linking to those proposals.
+- **Customer 360 browser acceptance pass (116.31).** `scripts/ux/c360_acceptance.py` opens every Customer 360 tab
+  and the list, detail and form pages of every record type on a private demo copy, at phone (390 px) and desktop
+  (1280 px) width in a light and a dark theme, and the customer page in all 13 themes. It reports page and console
+  errors, sideways scrolling, controls cut off and text below WCAG AA contrast, and checks search, creating and
+  archiving a host name, Verify, critical instructions on the ticket and the new-ticket policy notice. The final run
+  checked 545 pages with no problems.
+
+### Changed
+
+- **Policy checklists follow ticket changes (116.12).** An open ticket whose type or queue is changed so that it
+  matches one of its customer's support policy checklist rules now gets that checklist, as a new ticket does. Steps
+  already on the ticket are kept, a checklist is never added twice, and closed tickets get nothing new.
+
+### Fixed
+
+- Muted grey text (such as "· current customer", plan names and service types) was hard to read in the Dracula,
+  Monokai, Nord, Ocean, Purple, Solarized, Sunset and Gruvbox themes; it now uses each theme's own muted colour.
+- Bold text on yellow warning notices was white in the Dark, Dracula and Monokai themes and nearly unreadable (for
+  example "1 number without an E911 / emergency address").
+- Red and grey count and status badges reach readable contrast in the Dark, Dracula, Monokai, Nord, Sunset, Gruvbox
+  and Solarized themes; Dracula's status badges, counters and Remove / Revoke buttons are easier to read.
+- Orange warning badges (for example "Retention not recorded") are darker, so they stay readable on every light theme.
+- On a phone, the ticket page no longer cuts off the photo upload field, the Analyze and Compare buttons or the
+  canned-reply "manage" link.
+
 ## [3.17.861] - 2026-12-06
 
 ### Added

@@ -1947,3 +1947,34 @@ html:not([data-theme="professional"]) body .alert-info.small { color: #052c36 !i
 html:not([data-theme="professional"]) body .alert-warning.small { color: #000 !important; }
 html:not([data-theme="professional"]) body .alert-success.small,
 html:not([data-theme="professional"]) body .alert-danger.small { color: #fff !important; }
+
+/* Contrast fixes found by the Customer 360 acceptance pass (116.31,
+   scripts/ux/c360_acceptance.py), every theme at 1280 px:
+   - .text-body-secondary reads Bootstrap's --bs-secondary-color and .text-muted
+     custom.css's --gray-500, which only Default Blue and Professional Dark
+     tied to their palettes; the other themes kept a generic grey
+     (3.2-4.5:1 on their surfaces). They now use the theme's checked muted
+     text token. Default Blue keeps its own grey (already >= 4.5:1).
+   - Solid red / grey badges whose fill was too light for white text. */
+:root[data-theme]:not([data-theme="professional"]):not([data-theme="default"]) {
+    --bs-secondary-color: var(--cs-color-text-muted);
+    --gray-500: var(--cs-color-text-muted); /* custom.css .text-muted */
+}
+[data-theme="dark"] .badge.bg-danger { background-color: #c0392b !important; }
+[data-theme="dracula"] .badge.bg-danger { background-color: #ff5555 !important; color: #21222c !important; }
+[data-theme="monokai"] .badge.bg-danger { background-color: #c41a5b !important; }
+[data-theme="nord"] .badge.bg-danger { background-color: #a5494f !important; }
+[data-theme="sunset"] .badge.bg-danger { background-color: #c62a37 !important; }
+[data-theme="gruvbox"] .badge.bg-secondary { background-color: #7c6f64 !important; }
+[data-theme="solarized"] .badge.bg-secondary { background-color: #586e75 !important; }
+/* Dracula's surface (#44475a) is lighter than the other dark themes': muted
+   text and the tinted status badges need lighter ink to reach 4.5:1. */
+html[data-theme="dracula"] { --ui-muted: #d4d4d4; }
+html[data-theme="dracula"] .ui-badge--info,
+html[data-theme="dracula"] .ui-badge--open { color: #a8cbff; }
+html[data-theme="dracula"] .ui-badge--warn { color: #ffc27a; }
+html[data-theme="dracula"] .ui-badge--danger,
+html[data-theme="dracula"] main table td .btn.btn-outline-danger,
+html[data-theme="dracula"] main .ui-actions .btn.btn-outline-danger { color: #ffb3ba !important; }
+html[data-theme="dracula"] .ui-badge--neutral,
+html[data-theme="dracula"] .ui-badge--done { color: #c3cad5; }

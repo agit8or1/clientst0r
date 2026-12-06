@@ -523,7 +523,7 @@ main .table th.ui-actions {
 .ui-badge--info    { background: rgba(13, 110, 253, .10); color: #0b5ed7; border-color: rgba(13, 110, 253, .20); }
 .ui-badge--open    { background: rgba(13, 110, 253, .10); color: #0b5ed7; border-color: rgba(13, 110, 253, .20); }
 .ui-badge--active  { background: rgba(25, 135, 84, .12); color: #146c43; border-color: rgba(25, 135, 84, .22); }
-.ui-badge--warn    { background: rgba(255, 140, 0, .14); color: #a35b00; border-color: rgba(255, 140, 0, .26); }
+.ui-badge--warn    { background: rgba(255, 140, 0, .14); color: #8a4d00; border-color: rgba(255, 140, 0, .26); }
 .ui-badge--danger  { background: rgba(220, 53, 69, .12); color: #b02a37; border-color: rgba(220, 53, 69, .22); }
 .ui-badge--done    { background: rgba(100, 112, 132, .10); color: var(--ui-muted); border-color: rgba(100, 112, 132, .18); }
 
