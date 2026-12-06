@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.865] - 2026-12-06
+
+### Changed
+- **Customer 360 guide: hosting services.** `docs/CUSTOMER_360.md` now has an annotated screenshot of a hosting
+  service page: verification, the renewal card with its e-mail warning, the provider vendor account, the admin login
+  as a vault reference, and the linked domains and host names.
+- **Application pages checked in a browser (116.16).** The demo data now includes a business application, and its
+  detail, outage impact and edit pages passed the Customer 360 acceptance check at phone and desktop widths in light
+  and dark themes (557 page checks, no problems). No application changes.
+
 ## [3.17.864] - 2026-12-06
 
 ### Added

@@ -145,7 +145,7 @@
       "total": 9
     },
     {
-      "active": 2,
+      "active": 1,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -288,8 +288,8 @@
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 77.1,
-        "ready": 135,
+        "readiness_pct": 78.3,
+        "ready": 137,
         "tested": 167,
         "tested_share_of_implemented_pct": 99.4,
         "testing_pct": 95.4
@@ -390,8 +390,8 @@
         "substantial": 33
       },
       "implemented_untested": 4,
-      "readiness_pct": 81.1,
-      "ready": 745,
+      "readiness_pct": 81.3,
+      "ready": 747,
       "scope": {
         "current": 919,
         "future": 138,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 7,
-      "inactive": 32,
+      "active": 6,
+      "inactive": 33,
       "not_started": 21
     },
     "completed": 51,
@@ -1455,7 +1455,7 @@
       "workstream": "C"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "usability"
       ],
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.864",
+      "last_activity_version": "3.17.865",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.864",
+  "reference_version": "3.17.865",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

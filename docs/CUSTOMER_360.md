@@ -341,6 +341,16 @@ the dashboard, is e-mailed by the *Domain Expiry Check* task once inside the ser
 unless set) and again when it lapses, and counts in the *Vendor, cloud and hosting renewals* health signal. Archiving
 the service or clearing its date removes the record.
 
+<!-- guide-figure: guide-c360-hosting -->
+![A hosting service page with numbered callouts on the verification badge, the renewal card with its e-mail warning, the provider vendor account, the admin login shown as a vault reference, and the linked domains and host names](images/guides/guide-c360-hosting.png "Customer page → Domains & DNS → Hosting services → a hosting service.")
+
+1. Who last verified the record and when; Verify records a new check, the status menu marks it outdated or wrong.
+2. The renewal badge uses the domain expiry states; the service is e-mailed the set number of days before renewal (30 unless changed) and again when it lapses.
+3. The provider is one of the customer's vendor accounts, with its account number and support details.
+4. The admin login is a vault reference: only the entry's title is shown, and only to people who may see it.
+5. The domains it hosts and the host names whose Hosting service is set to it.
+<!-- /guide-figure -->
+
 Host names and hosting services follow the domain register's permissions (*View monitors* / *Edit monitors*), are
 archived rather than deleted and every change is audited.
 

@@ -2930,9 +2930,8 @@
    ],
    "implementation_note": "shipped v3.17.848 — BusinessApplication profile on the existing customer services (version, vendor account, department, business owner, hosting, server and database assets, application dependencies, sites, licence, support contacts, documents, KB articles, recovery procedure, vault references, update/compatibility/backup notes, known issues); impact page from recorded links only. Users come only from licence assignments; server/database links are not drawn on the relationship map.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Application detail page not yet checked in a browser (the demo has no application record).",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness": "ready",
+   "reviewed": "2026-12-06 browser check",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_cloud.py::ApplicationCrudTests",
@@ -2944,7 +2943,7 @@
    "verification": {
     "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
     "date": "2026-12-06",
-    "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 545 page checks, none failed: at 390 and 1280 px in Default Blue and Professional Dark, and in all 13 themes at 1280 px for the customer page tabs, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA. Application list and new-application form (the demo has no application record; detail page not checked)."
+    "note": "Private copy of the demo instance (127.0.0.1:8095) with a seeded RouteLedger WMS application for Northwind Logistics (scripts/demo/seed_c360.py: vendor account, business owner, server and database assets, sites, support contacts, a vault reference, operations notes, verification). 557 page checks, none failed. Application list, new form, detail, outage impact and edit pages at 390 and 1280 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA."
    }
   },
   "116.17": {
@@ -3478,9 +3477,8 @@
    ],
    "implementation_note": "shipped v3.17.858 — CustomerHostname (public/internal, purpose, points to, served by asset/hosting/cloud/application, auto-linked registered domain, website monitor status and certificate), HostingService (provider vendor account, plan, control panel, vault credential, region, renewal badge, backups, domains, contacts), opt-in DNS check (A/AAAA/CNAME via domain_discovery, stored beside the documented value); verification; tabs on the Domains section. v3.17.860 — host name and hosting pages load customer360.css (verification badge laid out inline as elsewhere); lists use the shared verification badge. v3.17.861 — hosting renewals: renewal warning days, one monitoring.Expiration row per dated, unarchived service (hostnames.sync_renewal; migration 0016 backfills), e-mailed by the Domain Expiry Check task (expiry_notifications.check_hosting_renewals), counted in the vendor_renewals health signal. v3.17.864 — the scheduled customer360_discover_domains run also checks public host names under domains with discovery switched on, once per refresh period (--hostname-limit per run, oldest first; internal and archived names never).",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "No guide figure of a hosting service.",
-   "reviewed": "2026-12-06 v3.17.864",
+   "readiness": "ready",
+   "reviewed": "2026-12-06 guide figure",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_fqdns_hosting.py::HostnameCrudTests",
@@ -3497,7 +3495,7 @@
    "verification": {
     "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
     "date": "2026-12-06",
-    "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 545 page checks, none failed: at 390 and 1280 px in Default Blue and Professional Dark, and in all 13 themes at 1280 px for the customer page tabs, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA. Host name list, detail, new and edit forms; hosting list, detail, new and edit forms; a host name created through the form and archived with its own Archive button (test row removed afterwards)."
+    "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 557 page checks, none failed: host name list, detail, new and edit forms and hosting list, detail, new and edit forms at 390 and 1280 px in Default Blue and Professional Dark, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen, every visible text at WCAG 2.2 AA; a host name created through the form and archived with its own Archive button. Annotated guide figure of a hosting service (guide-c360-hosting in docs/CUSTOMER_360.md: verification, renewal with e-mail warning, provider vendor account, admin login as vault reference, linked domains and host names)."
    }
   },
   "116.38": {

@@ -9,7 +9,7 @@ deployment) and checks Customer 360 the way a technician sees it:
   1280 px;
 - the main list, detail and form pages of every record type (domains, host
   names, hosting, vendors, sites and infrastructure, cloud services,
-  applications, phone systems, numbers and trunks, physical security, security
+  applications (with the outage impact page), phone systems, numbers and trunks, physical security, security
   controls, backup and DR plans, standards, contracts and licensing, lifecycle
   and roadmap items, support policy, documentation proposals and the customer's
   SLA overrides page) at 390 and 1280 px in both themes.
@@ -152,8 +152,11 @@ def build_pages():
     add('site-infrastructure', lambda pk: r('site_infrastructure', o, pk), loc)
     add('cloud-detail', lambda pk: r('cloud_detail', o, pk), first(M.CloudService))
     add('cloud-edit', lambda pk: r('cloud_edit', o, pk), first(M.CloudService))
-    add('app-detail', lambda pk: r('app_detail', o, pk), M.BusinessApplication.objects.filter(service__organization=org).order_by('pk')
-        .values_list('pk', flat=True).first())
+    app_pk = M.BusinessApplication.objects.filter(service__organization=org).order_by('pk').values_list(
+        'pk', flat=True).first()
+    add('app-detail', lambda pk: r('app_detail', o, pk), app_pk)
+    add('app-impact', lambda pk: r('app_impact', o, pk), app_pk)
+    add('app-edit', lambda pk: r('app_edit', o, pk), app_pk)
     add('phone-system-detail', lambda pk: r('phone_system_detail', o, pk), first(M.PhoneSystem))
     add('phone-system-edit', lambda pk: r('phone_system_edit', o, pk), first(M.PhoneSystem))
     add('phone-number-edit', lambda pk: r('phone_record_edit', o, 'number', pk), first(M.PhoneNumber))

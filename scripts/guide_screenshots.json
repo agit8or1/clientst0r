@@ -7744,6 +7744,37 @@
       "caption": "Customer page → Domains & DNS → Host names → a host name."
     },
     {
+      "name": "guide-c360-hosting",
+      "guide": "docs/CUSTOMER_360.md",
+      "route": "/customers/360/hosting/1/",
+      "theme": "light",
+      "max_h": 900,
+      "alt": "A hosting service page with numbered callouts on the verification badge, the renewal card with its e-mail warning, the provider vendor account, the admin login shown as a vault reference, and the linked domains and host names",
+      "annotate": [
+        {
+          "selector": ".c360-verif",
+          "note": "Who last verified the record and when; Verify records a new check, the status menu marks it outdated or wrong."
+        },
+        {
+          "selector": "h2:text-is('Renewal') >> xpath=..",
+          "note": "The renewal badge uses the domain expiry states; the service is e-mailed the set number of days before renewal (30 unless changed) and again when it lapses."
+        },
+        {
+          "selector": "dt:text-is('Provider') + dd a",
+          "note": "The provider is one of the customer's vendor accounts, with its account number and support details."
+        },
+        {
+          "selector": "dt:text-is('Admin credential') + dd a",
+          "note": "The admin login is a vault reference: only the entry's title is shown, and only to people who may see it."
+        },
+        {
+          "selector": "section[aria-labelledby='linked-h']",
+          "note": "The domains it hosts and the host names whose Hosting service is set to it."
+        }
+      ],
+      "caption": "Customer page → Domains & DNS → Hosting services → a hosting service."
+    },
+    {
       "name": "guide-c360-physical-security",
       "guide": "docs/CUSTOMER_360.md",
       "route": "/accounts/organizations/2/?tab=physicalsecurity",

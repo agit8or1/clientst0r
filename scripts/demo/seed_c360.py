@@ -8,7 +8,7 @@ facility details for a site, vendor accounts, a cloud service, security
 controls, backup and DR plans, lifecycle data, roadmap items (one converted to a
 ticket and a project) and budget lines, a phone system with numbers and trunks,
 door access, video and alarm systems (codes only as vault references to
-placeholder entries), host names and a hosting service.
+placeholder entries), host names, a hosting service and a business application.
 
 Isolated demo database only (demo_settings). The demo settings treat the
 reserved .example TLD as a public suffix so the domain is not shown as an
@@ -583,6 +583,8 @@ if created:
 HOSTS = [
     ('www.northwind-logistics.example', 'website', False, '203.0.113.40', site_host, None,
      "Let's Encrypt", today + timedelta(days=62), 'Brightpath Hosting'),
+    ('track.northwind-logistics.example', 'website', False, '203.0.113.40', site_host, None,
+     "Let's Encrypt", today + timedelta(days=48), 'Brightpath Hosting'),
     ('mail.northwind-logistics.example', 'mail', False, 'northwind-logistics-example.mail.protection.outlook.example',
      None, None, 'Microsoft', None, 'Beacon Managed IT'),
     ('vpn.northwind-logistics.example', 'remote_access', False, '198.51.100.17', None, 'NWL-FW01',
@@ -606,4 +608,35 @@ for fqdn, purpose, internal, points, hosting, asset_name, tls, tls_exp, resp in 
         hn.check_hostname(h, budget_seconds=5, triggered_by='check_now',
                           dns_client=FakeDns({(fqdn, 'A'): [answer]}))
 say('host names and hosting')
+
+# -- business application (116.16) ----------------------------------------------------------
+
+from customer360.models import BusinessApplication  # noqa: E402
+
+wms_vendor = vendor_account('RouteLedger', 'line_of_business',
+                            services_provided='RouteLedger WMS licences and vendor support',
+                            account_number='RL-77310', support_phone='877-555-0133',
+                            contract_end=today + timedelta(days=150), renewal_terms='Annual, 60 days notice',
+                            primary_contact=mei)
+wms_service, _ = Service.objects.get_or_create(organization=org, name='RouteLedger WMS', defaults=dict(
+    description='Warehouse management: receiving, pick lists, dock scheduling and shipping labels for both sites.',
+    status='operational', criticality='critical', owner=lead))
+if not BusinessApplication.objects.filter(service=wms_service).exists():
+    wms = BusinessApplication.objects.create(
+        service=wms_service, version='11.4.2', vendor_account=wms_vendor, department='Warehouse operations',
+        business_owner=dana, hosting='on_prem',
+        update_requirements='Vendor-approved builds only; RouteLedger applies updates remotely in the '
+                            'Sunday 02:00–05:00 window after a database backup.',
+        compatibility_restrictions='Label printing needs the Zebra ZPL driver 5.x; the client runs on '
+                                   'Windows 10/11 only.',
+        backup_requirements='Nightly SQL backup before 01:00 and a copy kept off the server for 30 days.',
+        known_issues='Dock 4 scanners lose their session after Wi-Fi roaming; re-sign in on the scanner.',
+        notes='Moving to a new virtual server with the NWL-APP02 replacement (roadmap).', created_by=lead)
+    wms.server_assets.set(Asset.objects.filter(organization=org, name='NWL-APP02'))
+    wms.database_assets.set(Asset.objects.filter(organization=org, name='NWL-FS01'))
+    wms.locations.set([hq, dayton])
+    wms.support_contacts.set([mei, aaron])
+    wms.credentials.set([vault_ref('RouteLedger WMS administrator', 'wmsadmin', 'Application administrator.')])
+    V.verify(wms, lead, confidence='high', note='Version and servers checked with RouteLedger support')
+say('business application')
 print('Customer 360 demo data ready for', org.name)
