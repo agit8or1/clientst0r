@@ -21,8 +21,9 @@ backup monitoring, security connections or Microsoft 365 is shown only as an opt
 
 **Planned, not available yet** (roadmap [Phase 116](ROADMAP.md#phase-116)): profile templates and custom sections
 (116.23), per-field sync provenance and a reconciliation queue
-(116.25), profile sections in the customer portal (116.26), search within one customer's profile and per-user section
-visibility (116.27), spreadsheet import, export, bulk edit, REST endpoints and webhooks for the new records (116.28),
+(116.25), profile sections in the customer portal (116.26), per-user section visibility, favourites and quick actions
+(116.27; search within one customer is available), spreadsheet import, export, bulk edit, write endpoints and webhooks
+for the new records (116.28; read-only REST endpoints are available),
 field-level change history, soft delete and approvals for verified records (116.29), OPTIONAL AI customer
 intelligence (116.30), and the remaining documentation, tests and acceptance work (116.31). Parts of shipped items
 are also still planned; they are named in each section below.
@@ -325,14 +326,17 @@ unavailable check is shown as such, never as healthy. Internal and archived host
 **Hosting services** record shared web hosting, managed WordPress, VPS, dedicated servers, colocation, app
 platforms and e-mail hosting: the provider (one of the customer's vendor accounts), plan, account id, control panel,
 the admin login as a vault reference (only the entry's title is shown, and only to people who may see it), server or
-IP, data center or region, renewal date and auto-renew, who backs it up and how (with links to the customer's backup
+IP, data center or region, renewal date, auto-renew and renewal warning (days), who backs it up and how (with links to the customer's backup
 plans), the domains it hosts, the customer contacts, the provider's support contact, notes and a verification badge.
 Its host names are the ones whose *Hosting service* is set to it. Renewal badges use the same states and warning
 window as domain expiry, and the Domains & DNS panel on the customer page counts renewals that are due or overdue.
+A hosting service with a renewal date gets an expiration record, so the renewal appears on the Expirations page and
+the dashboard, is e-mailed by the *Domain Expiry Check* task once inside the service's renewal warning (30 days
+unless set) and again when it lapses, and counts in the *Vendor, cloud and hosting renewals* health signal. Archiving
+the service or clearing its date removes the record.
 
 Host names and hosting services follow the domain register's permissions (*View monitors* / *Edit monitors*), are
-archived rather than deleted and every change is audited. Hosting renewals do not yet send e-mail or create
-expiration records.
+archived rather than deleted and every change is audited.
 
 ## Vendors
 
@@ -604,7 +608,7 @@ changes; the recorders, who may export footage and the retention. Codes appear o
 
 | Dimension | Signal | Weight |
 |---|---|---|
-| Technical | Domain registrations, TLS certificates, Unsupported hardware, Unsupported operating systems, Vendor and cloud renewals | 1 each |
+| Technical | Domain registrations, TLS certificates, Unsupported hardware, Unsupported operating systems, Vendor, cloud and hosting renewals | 1 each |
 | Security | DNS and e-mail findings | 1 |
 | Security | Required security controls (required controls not verified compliant) | 2 |
 | Backup | Backup coverage | 2 |

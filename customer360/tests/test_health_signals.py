@@ -376,6 +376,18 @@ class VendorRenewalTests(_Base):
         self.assertEqual(out['value'], 70.0)                   # (40 + 100) / 2, archived ignored
         self.assertIn('A1', self.refs(out)[0])
 
+    def test_hosting_renewals_scored(self):
+        from customer360.models import HostingService
+        HostingService.objects.create(organization=self.org, name='Web hosting',
+                                      renewal_date=TODAY - timedelta(days=3))
+        HostingService.objects.create(organization=self.org, name='Old hosting', is_archived=True,
+                                      renewal_date=TODAY - timedelta(days=3))
+        out = hs.vendor_renewals(self.ctx())
+        self.assertNotEqual(out['status'], 'unknown')
+        self.assertEqual(len(out['refs']), 1)
+        self.assertIn('Web hosting: hosting renewal', self.refs(out)[0])
+        self.assertIn('/customers/360/hosting/', out['refs'][0]['url'])
+
 
 class DocumentationDimensionTests(_Base):
     def test_profile_not_started_is_unknown(self):

@@ -27,7 +27,7 @@
     <div class="col-md-6"><div class="card h-100"><div class="card-body">
         <h2 class="h6">Renewal</h2>
         <span class="badge {{ renewal_badge.css }}" data-expiry="{{ renewal_badge.state }}">{{ renewal_badge.label }}</span>
-        <p class="small text-muted mb-0 mt-1">Auto-renew: {% if s.auto_renew is None %}unknown{% elif s.auto_renew %}yes{% else %}no{% endif %}.</p>
+        <p class="small text-muted mb-0 mt-1">Auto-renew: {% if s.auto_renew is None %}unknown{% elif s.auto_renew %}yes{% else %}no{% endif %}.{% if s.renewal_date %} E-mailed {{ s.renewal_notice_days }} day{{ s.renewal_notice_days|pluralize }} before renewal.{% endif %}</p>
     </div></div></div>
     <div class="col-md-6"><div class="card h-100"><div class="card-body">
         <h2 class="h6">Backups</h2>

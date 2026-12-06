@@ -454,14 +454,14 @@ def backup_coverage(ctx: Context):
 
 # ---------------------------------------------------------- vendor renewals
 
-@signal('technical', 'vendor_renewals', 'Vendor and cloud renewals', weight=1,
+@signal('technical', 'vendor_renewals', 'Vendor, cloud and hosting renewals', weight=1,
         description="Contract end dates of the client's active vendor accounts and renewal dates of its cloud "
-                    'platforms: lapsed or inside their notice period without auto-renew. Accounts without a '
+                    'platforms and hosting services: lapsed or inside their notice period without auto-renew. Accounts without a '
                     'date are listed, not scored.')
 def vendor_renewals(ctx: Context):
     from customer360.models import CloudService, CustomerVendorAccount
     from customer360 import domain_findings as df
-    src = 'Customer 360 vendors and cloud services'
+    src = 'Customer 360 vendors, cloud and hosting services'
     items = []
     accounts = list(CustomerVendorAccount.objects.filter(organization=ctx.client, archived=False, is_active=True)
                     .select_related('vendor'))
@@ -477,8 +477,14 @@ def vendor_renewals(ctx: Context):
                                          renewal_date__isnull=False):
         score, problem = _grade_expiry(df._aware(s.renewal_date), ctx.now, s.renewal_notice_days, s.auto_renew)
         items.append((score, ref(s, f'{s.name}: renewal {problem or "ok"}', curl), problem))
+    from django.urls import reverse
+    from customer360.models import HostingService
+    for h in HostingService.objects.filter(organization=ctx.client, is_archived=False, renewal_date__isnull=False):
+        score, problem = _grade_expiry(df._aware(h.renewal_date), ctx.now, h.renewal_notice_days, h.auto_renew)
+        items.append((score, ref(h, f'{h.name}: hosting renewal {problem or "ok"}',
+                                 reverse('customer360:hosting_detail', args=[h.pk])), problem))
     return _score_items(ctx, items, src, 'contract',
-                        'No active vendor account or cloud renewal is recorded for this client.')
+                        'No active vendor account, cloud or hosting renewal is recorded for this client.')
 
 
 # ------------------------------------------------------------ documentation

@@ -80,6 +80,57 @@ def renewal_badge(service, soon_days):
     return badge(_aware(service.renewal_date), 'documented', soon_days)
 
 
+def renewal_label(service):
+    label = f'{service.name} hosting renewal'
+    if service.vendor_account_id and service.vendor_account:
+        label = f'{service.name} hosting renewal ({service.vendor_account.vendor.name})'
+    return label[:255]
+
+
+def sync_renewal(service):
+    """Keep exactly one monitoring.Expiration row (type "contract") for a
+    hosting service that is not archived and has a renewal date; remove it
+    otherwise. The Expirations page, dashboard panel and expiry e-mails
+    (monitoring.expiry_notifications.check_hosting_renewals) read it, under the
+    service's own warning window. Changing the date re-arms the e-mail through
+    the notification key (it contains the expiry)."""
+    from datetime import datetime, time
+    from django.urls import reverse
+    from django.utils import timezone
+    from monitoring.models import Expiration
+
+    current = Expiration.objects.filter(pk=service.expiration_id).first() if service.expiration_id else None
+    if not (service.renewal_date and not service.is_archived):
+        if current is not None:
+            current.delete()
+        if service.expiration_id:
+            service.expiration = None
+            type(service).objects.filter(pk=service.pk).update(expiration=None)
+        return None
+
+    path = reverse('customer360:hosting_detail', args=[service.pk])
+    values = {
+        'organization_id': service.organization_id,
+        'name': renewal_label(service),
+        'expiration_type': 'contract',
+        'expires_at': timezone.make_aware(datetime.combine(service.renewal_date, time.min)),
+        'warning_days': service.renewal_notice_days,
+        'auto_renew': bool(service.auto_renew),
+        'notes': f'Hosting service from Customer 360 ({path}). Edit the hosting service to change it.',
+    }
+    if current is None:
+        current = Expiration.objects.create(**values)
+        service.expiration = current
+        type(service).objects.filter(pk=service.pk).update(expiration=current)
+    else:
+        changed = [k for k, v in values.items() if getattr(current, k) != v]
+        if changed:
+            for k in changed:
+                setattr(current, k, values[k])
+            current.save(update_fields=changed + ['updated_at'])
+    return current
+
+
 # -- discovery (opt-in "Check") ---------------------------------------------------------
 
 def _clean(records):

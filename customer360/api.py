@@ -184,7 +184,8 @@ class HostingServiceSerializer(C360Serializer):
         model = HostingService
         fields = COMMON + (
             'name', 'service_type', 'vendor_account', 'plan', 'account_id', 'control_panel_url', 'server',
-            'region', 'renewal_date', 'auto_renew', 'backup_responsibility', 'backup_details', 'backup_plans',
+            'region', 'renewal_date', 'auto_renew', 'renewal_notice_days', 'backup_responsibility', 'backup_details',
+            'backup_plans',
             'domains', 'contacts', 'provider_support', 'notes', 'is_archived', 'archived_at')
 
 

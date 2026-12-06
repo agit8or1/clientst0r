@@ -141,7 +141,7 @@ class HostnameForm(forms.ModelForm):
 HOSTING_GROUPS = [
     ('Service', ['name', 'service_type', 'vendor_account', 'plan', 'account_id', 'control_panel_url', 'credential']),
     ('Server', ['server', 'region']),
-    ('Renewal', ['renewal_date', 'auto_renew']),
+    ('Renewal', ['renewal_date', 'auto_renew', 'renewal_notice_days']),
     ('Backups', ['backup_responsibility', 'backup_details', 'backup_plans']),
     ('Linked domains and people', ['domains', 'contacts', 'provider_support']),
     ('Notes', ['notes']),
@@ -152,6 +152,13 @@ class HostingServiceForm(forms.ModelForm):
     auto_renew = forms.NullBooleanField(
         required=False, label='Auto-renew', widget=forms.NullBooleanSelect(attrs={'class': 'form-select'}))
     contacts = _ContactMultiChoice(queryset=None, required=False, label='Customer contacts')
+    renewal_notice_days = forms.IntegerField(
+        required=False, min_value=0, max_value=365, initial=30, label='Renewal warning (days)',
+        help_text='Days before the renewal date to e-mail and flag it (empty: 30)')
+
+    def clean_renewal_notice_days(self):
+        value = self.cleaned_data.get('renewal_notice_days')
+        return 30 if value is None else value
 
     class Meta:
         model = HostingService
@@ -162,7 +169,7 @@ class HostingServiceForm(forms.ModelForm):
             'credential': 'Admin credential (vault entry)', 'server': 'Server / IP', 'region': 'Data center / region',
             'backup_responsibility': 'Who backs it up', 'backup_details': 'How it is backed up',
             'backup_plans': 'Backup plans', 'domains': 'Domains hosted here',
-            'provider_support': 'Provider support contact',
+            'provider_support': 'Provider support contact', 'renewal_notice_days': 'Renewal warning (days)',
         }
         widgets = {'renewal_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
 

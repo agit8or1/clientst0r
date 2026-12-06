@@ -243,6 +243,81 @@ class HostingServiceTests(HostingBase):
         self.assertIn(reverse('vault:password_detail', args=[mine.pk]), html)
 
 
+class HostingRenewalTests(HostingBase):
+    """A hosting renewal reaches the Expirations page and the expiry e-mails
+    through one monitoring.Expiration row kept by hostnames.sync_renewal."""
+
+    def post(self, c, url, **extra):
+        data = {'name': 'Acme web hosting', 'service_type': 'shared', 'vendor_account': self.vacct.pk,
+                'backup_responsibility': 'provider',
+                'renewal_date': (timezone.localdate() + timedelta(days=10)).isoformat(),
+                'renewal_notice_days': '14'}
+        data.update(extra)
+        return c.post(url, data)
+
+    def test_save_edit_archive_keep_one_expiration_row(self):
+        from monitoring.models import Expiration
+        c = self.login(self.editor)
+        r = self.post(c, reverse('customer360:hosting_create', args=[self.org.pk]))
+        self.assertEqual(r.status_code, 302, r.content.decode()[:2000])
+        s = HostingService.objects.get(organization=self.org)
+        e = Expiration.objects.get()
+        self.assertEqual((s.expiration, e.organization, e.expiration_type, e.warning_days),
+                         (e, self.org, 'contract', 14))
+        self.assertEqual(e.name, 'Acme web hosting hosting renewal (HostCo)')
+        self.assertEqual(timezone.localtime(e.expires_at).date(), timezone.localdate() + timedelta(days=10))
+        self.assertIn('E-mailed 14 days before renewal.',
+                      c.get(reverse('customer360:hosting_detail', args=[s.pk])).content.decode())
+
+        edit = reverse('customer360:hosting_edit', args=[s.pk])
+        later = timezone.localdate() + timedelta(days=60)
+        self.post(c, edit, renewal_date=later.isoformat(), renewal_notice_days='')
+        e.refresh_from_db()
+        self.assertEqual((Expiration.objects.count(), e.warning_days), (1, 30))   # empty warning: 30 days
+        self.assertEqual(timezone.localtime(e.expires_at).date(), later)
+
+        c.post(reverse('customer360:hosting_archive', args=[s.pk]), {'archive': '1'})
+        self.assertEqual(Expiration.objects.count(), 0)
+        c.post(reverse('customer360:hosting_archive', args=[s.pk]), {'archive': '0'})
+        self.assertEqual(Expiration.objects.count(), 1)
+        self.post(c, edit, renewal_date='')
+        self.assertEqual(Expiration.objects.count(), 0)
+        s.refresh_from_db()
+        self.assertIsNone(s.expiration_id)
+
+    def test_expiry_email_sent_once_inside_the_warning_window(self):
+        from core.models import SystemSetting
+        from monitoring import expiry_notifications as en
+        today = timezone.localdate()
+        soon = self.hosting('Soon', renewal_date=today + timedelta(days=5), renewal_notice_days=10)
+        hn.sync_renewal(soon)
+        hn.sync_renewal(self.hosting('Later', renewal_date=today + timedelta(days=20), renewal_notice_days=10))
+        hn.sync_renewal(self.hosting('Undated'))
+        settings = SystemSetting.get_settings()
+        due = en.collect_hosting_renewal_due(settings)
+        self.assertEqual([d.label for d in due], ['Soon hosting renewal'])
+        self.assertEqual(due[0].path, f'/customers/360/hosting/{soon.pk}/')
+        self.assertEqual(en.collect_vendor_contract_due(settings), [])   # not also sent as a vendor contract
+        with mock.patch.object(en, 'get_smtp_connection', return_value=object()), \
+                mock.patch.object(en, 'notification_recipients', return_value=['ops@x.test']), \
+                mock.patch.object(en, 'send_to_recipients', return_value=1) as send:
+            first = en.check_hosting_renewals(settings)
+            second = en.check_hosting_renewals(settings)
+        self.assertEqual(first['notified'], 1)
+        self.assertEqual((second['notified'], second['skipped']), (0, 1))
+        self.assertEqual(send.call_count, 1)
+
+    def test_scheduler_task_runs_the_hosting_check(self):
+        from io import StringIO
+        from core.management.commands.run_scheduler import Command
+        cmd = Command(stdout=StringIO())
+        with mock.patch('monitoring.expiry_notifications.check_hosting_renewals',
+                        return_value={'due': 0, 'notified': 0, 'skipped': 0}) as check:
+            cmd.run_domain_expiry_check()
+        self.assertEqual(check.call_count, 1)
+        self.assertIn('Hosting renewals', cmd.stdout.getvalue())
+
+
 class AccessTests(HostingBase):
 
     def urls(self, h, s, org):

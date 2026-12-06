@@ -30,7 +30,8 @@ HOSTNAME_AUDITED = ('fqdn', 'is_internal', 'purpose', 'points_to', 'domain_id', 
                     'cloud_service_id', 'application_id', 'tls_provider', 'tls_expires_on', 'owner_contact_id',
                     'responsible', 'notes')
 HOSTING_AUDITED = ('name', 'service_type', 'vendor_account_id', 'plan', 'account_id', 'control_panel_url',
-                   'credential_id', 'server', 'region', 'renewal_date', 'auto_renew', 'backup_responsibility',
+                   'credential_id', 'server', 'region', 'renewal_date', 'auto_renew', 'renewal_notice_days',
+                   'backup_responsibility',
                    'backup_details', 'provider_support', 'notes')
 HOSTING_M2M = ('backup_plans', 'domains', 'contacts')
 
@@ -245,6 +246,7 @@ def hosting_create(request, org_id):
                 s.created_by = s.updated_by = request.user
                 s.save()
                 form.save_m2m()
+                hn.sync_renewal(s)
                 hn.audit(request, 'create', s, f'Hosting service {s} added',
                          {'after': _snapshot(s, HOSTING_AUDITED, HOSTING_M2M)})
             messages.success(request, f'{s} added.')
@@ -271,6 +273,7 @@ def hosting_edit(request, pk):
                 s.updated_by = request.user
                 s.save()
                 form.save_m2m()
+                hn.sync_renewal(s)
                 hn.audit(request, 'update', s, f'Hosting service {s} updated',
                          {'changed_fields': _changed(before, _snapshot(s, HOSTING_AUDITED, HOSTING_M2M))})
             messages.success(request, 'Saved.')
@@ -304,5 +307,7 @@ def hosting_detail(request, pk):
 @require_POST
 def hosting_archive(request, pk):
     s = _record_or_404(request, HostingService, pk, edit=True)
-    _archive(request, s, 'Hosting service')
+    with transaction.atomic():
+        _archive(request, s, 'Hosting service')
+        hn.sync_renewal(s)
     return redirect('customer360:hosting_detail', pk=s.pk)

@@ -63,6 +63,13 @@ class HostingService(BaseModel):
     region = models.CharField(max_length=120, blank=True, help_text='Data center or region')
     renewal_date = models.DateField(null=True, blank=True)
     auto_renew = models.BooleanField(null=True, blank=True, help_text='Empty means unknown')
+    renewal_notice_days = models.PositiveSmallIntegerField(default=30, help_text='Days before renewal to warn')
+    # One monitoring.Expiration row per service with a renewal date
+    # (customer360.hostnames.sync_renewal): the Expirations page, dashboard
+    # panel and expiry e-mails read it.
+    expiration = models.OneToOneField(
+        'monitoring.Expiration', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='hosting_service', editable=False)
     backup_responsibility = models.CharField(max_length=12, choices=BACKUP_CHOICES, default='unknown')
     backup_details = models.TextField(blank=True, help_text='How it is backed up: schedule, retention, where to')
     backup_plans = models.ManyToManyField('customer360.BackupPlan', blank=True, related_name='hosting_services')

@@ -322,6 +322,13 @@ class Command(BaseCommand):
             f"    Cloud service renewals: {counts['due']} within warning window, "
             f"{counts['notified']} notified, {counts['skipped']} already sent"
         )
+        # 116.37: Customer 360 hosting service renewals ride on the same task.
+        from monitoring.expiry_notifications import check_hosting_renewals
+        counts = check_hosting_renewals(settings, log=self.stdout.write)
+        self.stdout.write(
+            f"    Hosting renewals: {counts['due']} within warning window, "
+            f"{counts['notified']} notified, {counts['skipped']} already sent"
+        )
 
     def run_vault_password_expiry(self):
         """Check for expiring vault passwords and send email notifications."""

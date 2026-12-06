@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.861] - 2026-12-06
+
+### Added
+
+- **Hosting renewal alerts (116.37).** A Customer 360 hosting service with a renewal date now gets an expiration
+  record: the renewal appears on the Expirations page and the dashboard, and the *Domain Expiry Check* task e-mails it
+  once inside the service's new **Renewal warning (days)** (30 unless set) and again when it lapses. Archiving the
+  service or clearing its date removes the record; existing hosting services with a renewal date get theirs when the
+  update is applied. Hosting renewals also count in the renewals health signal, now named *Vendor, cloud and hosting
+  renewals*. The Customer 360 API returns the warning days.
+
+### Changed
+
+- FEATURES, the README and the Customer 360 guide describe search within one customer and the read-only Customer 360
+  API as available.
+
 ## [3.17.860] - 2026-12-06
 
 ### Added

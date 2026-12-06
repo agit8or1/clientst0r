@@ -371,6 +371,49 @@ def collect_cloud_service_due(settings):
     return due
 
 
+def collect_hosting_renewal_due(settings):
+    """Customer 360 hosting service renewals (116.37).
+
+    Each hosting service with a renewal date keeps exactly one `Expiration`
+    row of type 'contract' (customer360.hostnames.sync_renewal); only those
+    rows are read here, each under the service's own warning window.
+    """
+    from django.core.exceptions import FieldError
+    from monitoring.models import Expiration
+
+    now = timezone.now()
+    try:
+        rows = list(Expiration.objects.filter(
+            expiration_type='contract', expires_at__isnull=False, hosting_service__isnull=False,
+        ).select_related('organization', 'hosting_service'))
+    except FieldError:  # customer360 not installed
+        return []
+
+    due = []
+    for e in rows:
+        if not _within_window(e.expires_at, int(e.warning_days or 0), now):
+            continue
+        service = e.hosting_service
+        due.append(Due(
+            obj=e,
+            key_field='notification_key',
+            org_id=e.organization_id,
+            label=e.name,
+            expires_at=e.expires_at,
+            path=f'/customers/360/hosting/{service.pk}/',
+            extra='auto-renew is on' if e.auto_renew else '',
+        ))
+    return due
+
+
+def check_hosting_renewals(settings, log=None):
+    """E-mail hosting service renewals (runs with the Domain Expiry Check task)."""
+    return notify(
+        'hosting renewal', collect_hosting_renewal_due(settings), settings, log=log,
+        review_path='/monitoring/expirations/',
+    )
+
+
 def check_cloud_service_renewals(settings, log=None):
     """E-mail cloud service renewals (runs with the Domain Expiry Check task)."""
     return notify(
