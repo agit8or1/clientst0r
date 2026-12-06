@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.5%** | 820 complete, 33 substantial, 21 partial, 20 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.8%** | 872 of 920 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **81.5%** | 750 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **93.6%** | 821 complete, 33 substantial, 21 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.9%** | 873 of 920 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **81.6%** | 751 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 138 future and 3 withdrawn features are excluded (1061 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -30,7 +30,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
 | Ticketing | 105 | 95.0% | 95.2% | 81.9% |
-| Billing | 99 | 86.4% | 94.9% | 63.6% |
+| Billing | 99 | 87.4% | 96.0% | 64.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 94.9% | 95.4% | 79.4% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
@@ -2463,7 +2463,7 @@ request catalog (`ServiceCatalogItem`).
   date across.
 - **70.4 Bill bundle items and recurring charges** *(planned)*.
 - **70.5 Database uniqueness for recurring invoices** *(shipped v3.17.690)* — constraint on contract and billing period.
-- **70.6 Quote and requisition pages with a customer selected** *(planned — found by the browser acceptance pass 2026-12-06)* — with a client customer selected, the quote and requisition detail pages return 404 because they look the record up under the selected customer instead of the MSP that owns it (the edit pages open); the quote form labels both the owning organization and the client "Customer".
+- **70.6 Quote and requisition pages with a customer selected** *(shipped v3.17.867 — found by the browser acceptance pass 2026-12-06)* — with a customer selected, quote and requisition pages (list, detail and actions) open records where that customer is the owning organization or the client, and stay closed to every other customer; customer users still see only records their organizations own. The quote form labels its fields Owning organization and Client.
 
 **Sizing:** **M** — conversions and the recurring-billing hardening.
 

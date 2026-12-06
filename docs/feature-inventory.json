@@ -14858,18 +14858,21 @@
    "title": "Database uniqueness for recurring invoices"
   },
   "70.6": {
-   "implementation": "not_started",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/views.py",
+    "templates/psa/quote_form.html"
    ],
-   "implementation_note": "quote_detail and requisition_detail filter organization=<selected customer>; quotes and requisitions are owned by the MSP with the customer as client_org, so they 404 while a customer is selected. quote_form shows two fields labelled Customer.",
+   "implementation_note": "psa.views._quote_scope: with a customer selected, the quote and requisition list, detail, PDF, email, signature evidence, accept, approval, invoice, contract, purchase order and requisition submit/decide pages match the owning organization or the client; customer users stay limited to records their organizations own (_for_customer), also with no customer selected. The quote form labels its fields Owning organization and Client.",
    "phase": "70",
-   "readiness": "not_ready",
-   "readiness_gap": "Not fixed yet.",
-   "reviewed": "2026-12-06 browser acceptance pass (scripts/ux/si_acceptance.py)",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-06 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_authz_ops.py::QuoteRequisitionScopeTests"
+   ],
+   "testing": "automated",
    "title": "Quote and requisition pages with a customer selected"
   },
   "71.1": {

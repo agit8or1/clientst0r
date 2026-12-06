@@ -102,6 +102,22 @@ def _for_customer(request, qs):
     return qs.filter(organization_id__in=_member_org_ids(request))
 
 
+def _quote_scope(request, qs):
+    """70.6: quotes and requisitions for the selected customer.
+
+    A record has an owning organization (`organization`) and a client
+    (`client_org`); with a customer selected, either side matching shows it,
+    so the list, detail and action pages agree with the edit page. Customer
+    users stay limited to records their own organizations own
+    (`_for_customer`), with or without a selection."""
+    from django.db.models import Q
+    qs = _for_customer(request, qs)
+    org = get_request_organization(request)
+    if org is not None:
+        qs = qs.filter(Q(organization=org) | Q(client_org=org))
+    return qs
+
+
 def _scoped_ticket_qs(request):
     """
     Tickets visible to the current request — PSA is now a global tool.
@@ -4654,7 +4670,7 @@ def quote_list(request):
     org = get_request_organization(request)
     qs = Quote.objects.select_related('client_org', 'created_by', 'signature')
     if org is not None:
-        qs = qs.filter(organization=org)
+        qs = _quote_scope(request, qs)
     elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
         qs = qs.none()
     status = request.GET.get('status')
@@ -4839,8 +4855,7 @@ def quote_accept(request, pk):
     _require_quote_writer(request)
     org = get_request_organization(request)
     qs = Quote.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     _require_org_perm(request, item.organization_id, 'crm_manage_pipeline')
     # Phase 20 v7 (v3.17.275): block acceptance while approvals are open.
@@ -4947,8 +4962,7 @@ def quote_send_for_approval(request, pk):
     _require_quote_writer(request)
     org = get_request_organization(request)
     qs = Quote.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     _require_org_perm(request, item.organization_id, 'crm_manage_pipeline')
 
@@ -6999,10 +7013,8 @@ def invoice_push_to_accounting(request, pk):
 def quote_pdf(request, pk):
     from django.http import HttpResponse
     from .pdf import render_quote_pdf
-    org = get_request_organization(request)
     qs = Quote.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     quote = get_object_or_404(qs.select_related('client_org', 'organization'), pk=pk)
     from core.portal_surface import portal_absolute_url
     sign_url = portal_absolute_url(
@@ -7044,10 +7056,8 @@ def invoice_pdf(request, pk):
 def quote_email(request, pk):
     from .pdf import email_quote
     _require_quote_writer(request)
-    org = get_request_organization(request)
     qs = Quote.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     quote = get_object_or_404(qs.select_related('client_org', 'organization'), pk=pk)
     _require_org_perm(request, quote.organization_id, 'crm_manage_pipeline')
     recipient = (request.POST.get('recipient') or '').strip()
@@ -7161,10 +7171,8 @@ def invoice_email(request, pk):
 def quote_detail(request, pk):
     from accounts.permission_utils import user_has_perm
     from . import doc_views
-    org = get_request_organization(request)
     qs = Quote.objects.select_related('client_org', 'organization', 'created_by')
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     sig = QuoteSignature.objects.filter(quote=item).first()
     from core import workflow_links
@@ -7201,10 +7209,8 @@ def quote_signature_evidence(request, pk):
     import zipfile
     from django.http import HttpResponse
     _staff_or_403(request)
-    org = get_request_organization(request)
     qs = Quote.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     sig = get_object_or_404(QuoteSignature, quote=item)
     if not sig.is_bound:
@@ -7890,7 +7896,7 @@ def requisition_list(request):
     org = get_request_organization(request)
     qs = PurchaseRequisition.objects.select_related('client_org', 'requested_by', 'approver')
     if org is not None:
-        qs = qs.filter(organization=org)
+        qs = _quote_scope(request, qs)
     elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
         qs = qs.none()
     status = request.GET.get('status')
@@ -7924,13 +7930,11 @@ def requisition_list(request):
 def requisition_detail(request, pk):
     from .models import PurchaseRequisition
     from accounts.permission_utils import user_has_perm
-    org = get_request_organization(request)
     qs = PurchaseRequisition.objects.select_related(
         'client_org', 'organization', 'requested_by', 'approver',
         'source_ticket', 'source_project',
     )
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     from customer360.standards import document_context as _standards_context
     line_items = list(item.line_items.all())
@@ -8054,10 +8058,8 @@ def requisition_form(request, pk=None):
 @require_http_methods(['POST'])
 def requisition_submit(request, pk):
     from .models import PurchaseRequisition
-    org = get_request_organization(request)
     qs = PurchaseRequisition.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     if item.status != 'draft':
         messages.error(request, f'Cannot submit — already {item.get_status_display()}.')
@@ -8090,10 +8092,8 @@ def requisition_submit(request, pk):
 @require_http_methods(['POST'])
 def requisition_decide(request, pk):
     from .models import PurchaseRequisition
-    org = get_request_organization(request)
     qs = PurchaseRequisition.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     if item.status != 'submitted':
         messages.error(request, f'Cannot decide — requisition is {item.get_status_display()}.')
@@ -8147,10 +8147,8 @@ def requisition_to_po(request, pk):
     from .models import (
         PurchaseRequisition, PurchaseOrder, PurchaseOrderLineItem,
     )
-    org = get_request_organization(request)
     qs = PurchaseRequisition.objects.all()
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     pr = get_object_or_404(qs, pk=pk)
     if pr.status != 'approved':
         messages.error(request, f'Cannot convert — requisition is {pr.get_status_display()}.')
@@ -8903,10 +8901,8 @@ def quote_to_po(request, pk):
     """
     from .models import Quote, PurchaseOrder, PurchaseOrderLineItem
 
-    org = get_request_organization(request)
     qs = Quote.objects.select_related('client_org', 'organization')
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     quote = get_object_or_404(qs, pk=pk)
 
     if quote.status != 'accepted':
@@ -12543,10 +12539,8 @@ def quote_invoice(request, pk):
     from . import quote_invoicing as qi
     if not _is_msp_staff(request):
         raise PermissionDenied
-    org = get_request_organization(request)
     qs = Quote.objects.select_related('client_org', 'organization')
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     quote = get_object_or_404(qs, pk=pk)
     if not has_perm_for_org(request.user, quote.client_org_id, 'billing_send_invoices'):
         raise PermissionDenied("You don't have the 'billing_send_invoices' permission for this customer.")
@@ -12583,10 +12577,8 @@ def quote_contract(request, pk):
     from . import quote_contracting as qc
     if not _is_msp_staff(request):
         raise PermissionDenied
-    org = get_request_organization(request)
     qs = Quote.objects.select_related('client_org', 'organization')
-    if org is not None:
-        qs = qs.filter(organization=org)
+    qs = _quote_scope(request, qs)
     quote = get_object_or_404(qs, pk=pk)
     if not has_perm_for_org(request.user, quote.client_org_id, 'billing_send_invoices'):
         raise PermissionDenied("You don't have the 'billing_send_invoices' permission for this customer.")

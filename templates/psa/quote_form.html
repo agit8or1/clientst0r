@@ -16,9 +16,9 @@
     {% csrf_token %}
     <div class="card-body py-2">
         <div class="mb-2 small">
-            <label class="form-label">Customer</label>
-            <select name="client_org_id" class="form-select form-select-sm" {% if not item %}required{% endif %}>
-                <option value="">-- Select client --</option>
+            <label class="form-label" for="quote-owner">Owning organization</label>
+            <select name="client_org_id" id="quote-owner" class="form-select form-select-sm" {% if not item %}required{% endif %}>
+                <option value="">-- Select --</option>
                 {% for o in client_orgs %}
                 <option value="{{ o.pk }}"
                         {% if item and item.organization_id == o.pk %}selected{% elif selected_client_org_id == o.pk %}selected{% endif %}>
@@ -26,7 +26,7 @@
                 </option>
                 {% endfor %}
             </select>
-            {% if item %}<small class="text-muted">Changing the client will reassign this quote.</small>{% endif %}
+            {% if item %}<small class="text-muted">Changing the owning organization will reassign this quote.</small>{% endif %}
         </div>
         <div class="row g-2 small">
             <div class="col-md-5">
@@ -34,8 +34,8 @@
                 <input type="text" name="title" class="form-control form-control-sm" required value="{{ item.title|default:'' }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label">Customer</label>
-                <select name="client_org" class="form-select form-select-sm" required>
+                <label class="form-label" for="quote-client">Client</label>
+                <select name="client_org" id="quote-client" class="form-select form-select-sm" required>
                     {% for o in client_orgs %}
                     <option value="{{ o.pk }}" {% if item.client_org_id == o.pk %}selected{% endif %}>{{ o.name }}</option>
                     {% endfor %}

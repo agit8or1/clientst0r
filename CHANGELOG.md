@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.867] - 2026-12-06
+
+### Fixed
+- **Quotes and requisitions open with a customer selected (70.6).** With a customer selected, the quote and
+  requisition pages looked records up only under their owning organization. A quote or requisition for that customer
+  as the client returned "not found" from its detail, PDF, email, accept, approval, invoice, contract and purchase
+  order pages, even though its edit page opened. They now open records where the selected customer is either the
+  owning organization or the client, and the lists show the same records. Every other customer still gets "not
+  found". Customer users still see only records their own organizations own.
+- **Quote form labels.** The quote form had two fields labelled "Customer". They are now "Owning organization" and
+  "Client".
+
 ## [3.17.866] - 2026-12-06
 
 ### Added

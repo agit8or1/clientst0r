@@ -368,6 +368,52 @@ class CommercialRecordTests(AuthzOpsBase):
         self.assertNotIn(self.b, [row['client'] for row in r.context['rows']])
 
 
+class QuoteRequisitionScopeTests(AuthzOpsBase):
+    """70.6: with a customer selected, quotes and requisitions open from either
+    side (owning organization or client) and stay closed to every other
+    customer; customer users stay limited to records their organizations own."""
+
+    def setUp(self):
+        from psa.models import PurchaseRequisition
+        self.c_org = Organization.objects.create(name='Authz C', slug='authz-c')
+        _enable_psa_for(self.c_org)
+        # Owned by A, for client B.
+        self.quote = Quote.objects.create(organization=self.a, client_org=self.b, title='Switches')
+        self.pr = PurchaseRequisition.objects.create(
+            organization=self.a, client_org=self.b, title='Switch stock',
+            requested_by=self.superuser, tax_rate=Decimal('0'))
+
+    def test_client_side_selection_opens_detail_pages(self):
+        for org in (self.a, self.b):
+            c = self._c(self.superuser, org)
+            self.assertEqual(c.get(f'/psa/quotes/{self.quote.pk}/').status_code, 200, org)
+            self.assertEqual(c.get(f'/psa/requisitions/{self.pr.pk}/').status_code, 200, org)
+            self.assertIn(self.quote, list(c.get('/psa/quotes/').context['quotes']), org)
+            self.assertIn(self.pr, list(c.get('/psa/requisitions/').context['requisitions']), org)
+
+    def test_unrelated_customer_selection_is_refused(self):
+        c = self._c(self.superuser, self.c_org)
+        self.assertEqual(c.get(f'/psa/quotes/{self.quote.pk}/').status_code, 404)
+        self.assertEqual(c.get(f'/psa/quotes/{self.quote.pk}/pdf/').status_code, 404)
+        self.assertEqual(c.post(f'/psa/quotes/{self.quote.pk}/accept/').status_code, 404)
+        self.assertEqual(c.get(f'/psa/requisitions/{self.pr.pk}/').status_code, 404)
+        self.assertNotIn(self.quote, list(c.get('/psa/quotes/').context['quotes']))
+        self.assertNotIn(self.pr, list(c.get('/psa/requisitions/').context['requisitions']))
+        self.quote.refresh_from_db()
+        self.assertNotEqual(self.quote.status, 'accepted')
+
+    def test_customer_users_see_only_quotes_their_organization_owns(self):
+        owner_b = User.objects.create_user('az_owner_b', 'owner@b.test', 'pw-az-123')
+        Membership.objects.create(user=owner_b, organization=self.b, role=Role.OWNER, is_active=True)
+        # B is the client but not the owner: the MSP's quote stays out of the portal-side view.
+        self.assertEqual(self._c(owner_b, self.b).get(f'/psa/quotes/{self.quote.pk}/').status_code, 404)
+        # A's owner reads it with A selected or with no customer selected.
+        self.assertEqual(self._c(self.owner_a, self.a).get(f'/psa/quotes/{self.quote.pk}/').status_code, 200)
+        other = Quote.objects.create(organization=self.c_org, client_org=self.c_org, title='Other')
+        self.assertEqual(self._c(self.owner_a).get(f'/psa/quotes/{other.pk}/').status_code, 404)
+        self.assertEqual(self._c(self.owner_a, self.a).get(f'/psa/quotes/{other.pk}/').status_code, 404)
+
+
 class SeparationOfDutiesTests(AuthzOpsBase):
 
     def test_requester_cannot_approve_own_request(self):
