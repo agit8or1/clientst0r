@@ -247,6 +247,97 @@ class InheritanceTests(Base):
         self.assertEqual([er.source for er in out['effective']], ['Customer: Acme Dental'])
 
 
+class RoleScopeTests(Base):
+    """115.1: a role rule applies to every role a technician works under at the
+    ticket's customer, not only the global role."""
+
+    def setUp(self):
+        from accounts.models import RoleTemplate
+        self.role = RoleTemplate.objects.create(name='Field technicians')
+        self.rule('too_long', 'warn', scope='role', role=self.role, params={'words': 5})
+
+    def keys(self, user, ticket=None):
+        return {er.rule.rule_key for er in comm.effective_rules(ticket or self.ticket, user)}
+
+    def test_access_group_role_applies_only_at_its_customers(self):
+        from tech_access.models import TechnicianGroup
+        group = TechnicianGroup.objects.create(name='Acme field team', role_template=self.role,
+                                                all_customers=False)
+        group.customers.set([self.org])
+        group.members.add(self.peer)
+        peer = User.objects.get(pk=self.peer.pk)
+        self.assertEqual(self.keys(peer), {'too_long'})
+        self.assertEqual(self.keys(peer, make_ticket(self.other)), set())
+        # An all-customers group applies everywhere.
+        group.customers.clear()
+        group.all_customers = True
+        group.save()
+        self.assertEqual(self.keys(User.objects.get(pk=self.peer.pk), make_ticket(self.other)), {'too_long'})
+
+    def test_membership_role_counts_without_a_global_role(self):
+        m = Membership.objects.get(user=self.peer, organization=self.org)
+        m.role_template = self.role
+        m.save()
+        self.assertEqual(self.keys(User.objects.get(pk=self.peer.pk)), {'too_long'})
+        # With a global role, the global role decides (as for permissions).
+        from accounts.models import RoleTemplate
+        other_role = RoleTemplate.objects.create(name='Desk')
+        profile = self.peer.profile
+        profile.global_role_template = other_role
+        profile.save()
+        self.assertEqual(self.keys(User.objects.get(pk=self.peer.pk)), set())
+
+    def test_other_technicians_unaffected(self):
+        self.assertEqual(self.keys(self.tech), set())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class RuleFormContactListTests(Base):
+    """115.1: the rule form lists one customer's contacts."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.other_contact = Contact.objects.create(organization=cls.other, first_name='Otto', last_name='Other')
+
+    def test_new_rule_lists_no_contacts_until_a_customer_is_chosen(self):
+        r = self.login(self.admin).get(reverse('service_intelligence:communication_rule_create'))
+        self.assertEqual(list(r.context['form'].fields['contact'].queryset), [])
+        self.assertNotContains(r, 'Otto')
+        self.assertContains(r, 'rule_contacts.js')
+
+    def test_edit_lists_only_the_rule_contacts_customer(self):
+        rule = self.rule('too_long', 'warn', scope='contact', contact=self.contact, params={'words': 10})
+        r = self.login(self.admin).get(reverse('service_intelligence:communication_rule_edit', args=[rule.pk]))
+        form = r.context['form']
+        self.assertEqual(list(form.fields['contact'].queryset), [self.contact])
+        self.assertEqual(form.initial['contact_customer'], self.org.pk)
+
+    def test_contact_must_belong_to_the_chosen_customer(self):
+        c = self.login(self.admin)
+        url = reverse('service_intelligence:communication_rule_create')
+        base = {'name': 'Short', 'rule_key': 'too_long', 'level': 'warn', 'scope': 'contact',
+                'words': '10', 'is_active': 'on'}
+        r = c.post(url, {**base, 'contact_customer': self.org.pk, 'contact': self.other_contact.pk})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('contact', r.context['form'].errors)
+        r = c.post(url, {**base})
+        self.assertIn('contact_customer', r.context['form'].errors)
+        r = c.post(url, {**base, 'contact_customer': self.org.pk, 'contact': self.contact.pk})
+        self.assertEqual(r.status_code, 302)
+        # Without the customer (scripts off), the contact's own customer is used.
+        r = c.post(url, {**base, 'name': 'Otto rule', 'contact': self.other_contact.pk})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(CommunicationRule.objects.filter(scope='contact').count(), 2)
+
+    def test_contacts_endpoint_is_rules_admin_only(self):
+        url = reverse('service_intelligence:communication_rule_contacts')
+        self.assertEqual(self.login(self.tech).get(url, {'customer': self.org.pk}).status_code, 404)
+        data = self.login(self.admin).get(url, {'customer': self.org.pk}).json()
+        self.assertEqual(data['contacts'], [{'id': self.contact.pk, 'name': 'Cara Contact'}])
+        self.assertEqual(self.login(self.admin).get(url, {'customer': 'x'}).json(), {'contacts': []})
+
+
 class PreferenceTests(Base):
 
     def test_contact_overrides_customer_field_by_field(self):

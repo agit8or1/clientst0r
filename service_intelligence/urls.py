@@ -15,6 +15,7 @@ urlpatterns = [
     # Communication Intelligence (115.1 / 115.3)
     path('communication/rules/', comm_views.rules, name='communication_rules'),
     path('communication/rules/new/', comm_views.rule_edit, name='communication_rule_create'),
+    path('communication/rules/contacts/', comm_views.rule_contacts, name='communication_rule_contacts'),
     path('communication/rules/<int:pk>/edit/', comm_views.rule_edit, name='communication_rule_edit'),
     path('communication/rules/<int:pk>/delete/', comm_views.rule_delete, name='communication_rule_delete'),
     path('communication/preferences/', comm_views.preferences, name='communication_preferences'),

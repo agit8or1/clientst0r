@@ -167,6 +167,22 @@ def rule_edit(request, pk=None):
 
 @login_required
 @require_psa_enabled
+def rule_contacts(request):
+    """115.1: one customer's contacts for the rule form's contact list
+    (JSON). Rules administrators only, like the form."""
+    _require_rules_admin(request)
+    from assets.models import Contact
+    from .communication_forms import contact_label
+    raw = request.GET.get('customer') or ''
+    if not raw.isdigit():
+        return JsonResponse({'contacts': []})
+    rows = Contact.objects.filter(organization_id=int(raw), organization__is_active=True) \
+        .order_by('last_name', 'first_name')[:1000]
+    return JsonResponse({'contacts': [{'id': c.pk, 'name': contact_label(c)} for c in rows]})
+
+
+@login_required
+@require_psa_enabled
 @require_POST
 def rule_delete(request, pk):
     _require_rules_admin(request)

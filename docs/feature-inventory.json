@@ -2379,25 +2379,29 @@
   "115.1": {
    "implementation": "complete",
    "implementation_evidence": [
+    "api_mobile/views_tickets.py",
+    "psa/views.py",
     "service_intelligence/communication.py",
+    "service_intelligence/communication_forms.py",
     "service_intelligence/communication_views.py",
     "service_intelligence/models/communication.py",
-    "psa/views.py",
-    "api_mobile/views_tickets.py"
+    "static/js/service_intelligence/rule_contacts.js"
    ],
-   "implementation_note": "shipped v3.17.847 — rules with six enforcement levels at installation, queue, category, priority, technician role, technician, customer and contact scope (most specific wins; mandatory installation rules always apply); deterministic checks need no AI; the gate runs on public replies from the ticket page and the mobile API; correct-before-sending blocks, supervisor approval holds the reply (HeldReply, approve/reject/withdraw), acknowledgment re-submits; a check that fails fails closed for mandatory/correct/approval rules; superuser exception with reason, audited; preview page shows where each rule came from",
+   "implementation_note": "shipped v3.17.847 — rules with six enforcement levels at installation, queue, category, priority, technician role, technician, customer and contact scope (most specific wins; mandatory installation rules always apply); deterministic checks need no AI; the gate runs on public replies from the ticket page and the mobile API; correct-before-sending blocks, supervisor approval holds the reply (HeldReply, approve/reject/withdraw), acknowledgment re-submits; a check that fails fails closed for mandatory/correct/approval rules; superuser exception with reason, audited; preview page shows where each rule came from; v3.17.868: a technician-role rule matches every role the technician works under at the ticket's customer (global role, roles of access groups covering that customer, and membership role templates for staff without a global role); the rule form's contact list shows only the contacts of the chosen \"Contact's customer\" (loaded by service_intelligence:communication_rule_contacts, rules administrators only)",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "The role scope uses the technician's global role only; the rule form lists every contact.",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-06 v3.17.868",
    "scope": "current",
    "test_evidence": [
+    "service_intelligence/tests/test_communication.py::AccessibilityTests",
+    "service_intelligence/tests/test_communication.py::BoundaryAndPermissionTests",
     "service_intelligence/tests/test_communication.py::DeterministicCheckTests",
     "service_intelligence/tests/test_communication.py::InheritanceTests",
-    "service_intelligence/tests/test_communication.py::TicketPageGateTests",
     "service_intelligence/tests/test_communication.py::MobileApiGateTests",
-    "service_intelligence/tests/test_communication.py::BoundaryAndPermissionTests",
-    "service_intelligence/tests/test_communication.py::AccessibilityTests"
+    "service_intelligence/tests/test_communication.py::RoleScopeTests",
+    "service_intelligence/tests/test_communication.py::RuleFormContactListTests",
+    "service_intelligence/tests/test_communication.py::TicketPageGateTests"
    ],
    "testing": "automated",
    "title": "Communication rules",

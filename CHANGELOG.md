@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.868] - 2026-12-07
+
+### Changed
+- **Communication rules for a technician role cover every role the technician works under (115.1).** Until now a
+  rule set for a technician role applied only to technicians with that global role. It now also applies through the
+  role of an access group that covers the ticket's customer (or every customer). For staff without a global role, it
+  also applies through the role on their membership for that customer. As with permissions, a technician's global
+  role decides and memberships don't add to it. The configuration preview uses the same matching.
+- **The rule form lists one customer's contacts.** For a contact rule, choose the "Contact's customer" first and the
+  contact list shows only that customer's contacts, instead of every contact of every customer. The form rejects a
+  contact from another customer. With scripts turned off, a posted contact is checked against its own customer.
+
 ## [3.17.867] - 2026-12-06
 
 ### Fixed

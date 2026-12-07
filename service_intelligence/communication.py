@@ -320,17 +320,44 @@ class Target:
     ticket_type_id: int | None = None
     priority_id: int | None = None
     user_id: int | None = None
-    role_id: int | None = None
+    role_ids: frozenset = frozenset()
 
 
-def _role_id(user):
+def _role_ids(user, organization_id=None):
+    """Every role template `user` works under at `organization_id`: the
+    global role, the roles of access groups covering that customer (every
+    customer for an all-customers group; only those when no customer is
+    known) and, for staff without a global role, the role templates of
+    memberships covering it. A role-scope rule applies when it names any of
+    them."""
     if user is None:
-        return None
+        return frozenset()
+    ids = set()
     try:
         profile = user.profile
     except Exception:
-        return None
-    return getattr(profile, 'global_role_template_id', None)
+        profile = None
+    global_id = getattr(profile, 'global_role_template_id', None) if profile is not None else None
+    if global_id:
+        ids.add(global_id)
+    try:
+        from accounts import access_groups
+        for g in access_groups.group_grants(user):
+            if g.role is None:
+                continue
+            if g.org_ids is None or (organization_id is not None and organization_id in g.org_ids):
+                ids.add(g.role.pk)
+    except Exception:
+        pass
+    if not global_id and organization_id is not None:
+        try:
+            from accounts.permission_utils import memberships_covering
+            for m in memberships_covering(user, organization_id):
+                if m.role_template_id:
+                    ids.add(m.role_template_id)
+        except Exception:
+            pass
+    return frozenset(ids)
 
 
 def target_for(ticket=None, user=None, organization=None, contact=None):
@@ -347,13 +374,12 @@ def target_for(ticket=None, user=None, organization=None, contact=None):
         t.contact_id = getattr(contact, 'pk', contact)
     if user is not None:
         t.user_id = user.pk
-        t.role_id = _role_id(user)
+        t.role_ids = _role_ids(user, t.organization_id)
     return t
 
 
 _TARGET_ATTR = {'queue': 'queue_id', 'ticket_type': 'ticket_type_id', 'priority': 'priority_id',
-                'role': 'role_id', 'technician': 'user_id', 'customer': 'organization_id',
-                'contact': 'contact_id'}
+                'technician': 'user_id', 'customer': 'organization_id', 'contact': 'contact_id'}
 
 
 def _matching_rules(target):
@@ -364,6 +390,8 @@ def _matching_rules(target):
         value = getattr(target, attr)
         if value is not None:
             q |= Q(scope=scope, **{f'{SCOPE_FIELD[scope]}_id': value})
+    if target.role_ids:
+        q |= Q(scope='role', **{f"{SCOPE_FIELD['role']}_id__in": sorted(target.role_ids)})
     return list(CommunicationRule.objects.filter(is_active=True).filter(q)
                 .select_related('queue', 'ticket_type', 'priority', 'role', 'technician', 'organization',
                                 'contact'))

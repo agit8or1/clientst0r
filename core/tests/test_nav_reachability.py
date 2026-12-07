@@ -65,6 +65,7 @@ ALLOWED_UNLINKED = {
     'docs:template_list': 'reached from docs:document_list',
     'field_ops:my_location_history': 'reached from field_ops:dispatch_sharing',
     'psa:dispatch_changes': 'JSON polled by the dispatch board (psa:dispatch_board) for changes by other dispatchers',
+    'service_intelligence:communication_rule_contacts': 'JSON fetched by the communication rule form (service_intelligence:communication_rule_create / _edit) for one customer\'s contacts (115.1)',
     'hardware:coverage': 'reached from hardware:catalog',
     'hardware:import_jobs': 'reached from hardware:catalog',
     'hardware:model_requests': 'reached from hardware:catalog',

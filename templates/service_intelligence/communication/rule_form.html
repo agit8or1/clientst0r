@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if rule.pk %}Edit{% else %}New{% endif %} reply rule{% endblock %}
 {% block content %}
 <h1 class="h3 mb-3">{% if rule.pk %}Edit reply rule{% else %}New reply rule{% endif %}</h1>
 {% include "service_intelligence/communication/_nav.html" with active='rules' %}
-<form method="post" class="card"><div class="card-body">
+<form method="post" class="card" data-contacts-url="{% url 'service_intelligence:communication_rule_contacts' %}"><div class="card-body">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
     <div class="row g-3">
@@ -34,3 +35,4 @@
 {% for c in checkers %}<dt>{{ c.label }}</dt><dd class="text-muted">{{ c.help }}</dd>{% endfor %}
 </dl></details>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/service_intelligence/rule_contacts.js' %}" nonce="{{ csp_nonce }}" defer></script>{% endblock %}
