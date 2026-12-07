@@ -15,10 +15,17 @@
             return list.scrollWidth <= list.clientWidth + 1;
         }
 
+        // Rows the server put in the menu (tabs this user moved under More,
+        // "Choose tabs") stay; only the overflow rows are rebuilt.
+        var fixed = menu.querySelector('[data-cw-static]');
+        var keepMore = !!fixed;
+
         function layout() {
             items.forEach(function (li) { li.hidden = false; });
-            more.hidden = true;
-            menu.textContent = '';
+            more.hidden = !keepMore;
+            Array.prototype.slice.call(menu.querySelectorAll('[data-cw-overflow]')).forEach(function (row) {
+                row.remove();
+            });
             if (fits()) return;
             more.hidden = false;
             var hidden = [];
@@ -36,8 +43,9 @@
                 var icon = src.querySelector('i');
                 if (icon) a.appendChild(icon.cloneNode(true));
                 a.appendChild(document.createTextNode(' ' + (src.querySelector('span') || src).textContent.trim()));
+                row.setAttribute('data-cw-overflow', '');
                 row.appendChild(a);
-                menu.appendChild(row);
+                menu.insertBefore(row, fixed);
             });
         }
 

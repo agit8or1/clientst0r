@@ -194,3 +194,32 @@ def contact_roles(request, org_id, contact_id):
         'organization': org, 'contact': contact, 'form': form,
         'cancel_url': _section_url(org, 'roles'),
     })
+
+
+# -- 116.27 per-user tab visibility ------------------------------------------------
+
+@login_required
+def workspace_tabs(request, org_id):
+    """Choose which Customer 360 sections this user sees as tabs on the
+    customer page; the others stay one click away under More. A personal
+    display preference: it hides nothing from anyone and changes no record.
+    Sections not offered here (not visible at this customer) keep their
+    current choice."""
+    from customer360.sections import visible_sections
+    org = access.get_org_or_404(request, org_id)
+    sections = [s for s in visible_sections(request, org) if s.show_tab]
+    profile = request.user.profile
+    tucked = {k for k in (profile.workspace_tucked_tabs or []) if isinstance(k, str)}
+    back = reverse('accounts:organization_detail', args=[org.pk])
+    if request.method == 'POST':
+        shown = set(request.POST.getlist('show'))
+        offered = {s.key for s in sections}
+        tucked = (tucked - offered) | {k for k in offered if k not in shown}
+        profile.workspace_tucked_tabs = sorted(tucked)
+        profile.save(update_fields=['workspace_tucked_tabs'])
+        messages.success(request, 'Tabs saved. Sections you unticked are under More.')
+        return redirect(back)
+    return render(request, 'customer360/workspace_tabs.html', {
+        'organization': org, 'back': back,
+        'rows': [{'section': s, 'shown': s.key not in tucked} for s in sections],
+    })

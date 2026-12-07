@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.874] - 2026-12-07
+
+### Added — Choose which Customer 360 sections show as tabs (116.27)
+
+- **More → Choose tabs** on the customer page lists the Customer 360 sections you can see for that customer; unticked sections move from the tab strip into the **More** menu on every customer page, for you only. Nothing is hidden from anyone else and no record changes; a section opened from More shows as a tab while it is open. Customer users and customers outside your reach get a 404, as for every Customer 360 page.
+
+### Changed
+
+- The customer page's **More** menu is always shown when Customer 360 sections are visible (it holds Choose tabs); tabs that don't fit on one row still move into it as before.
+- Adds migration `accounts.0072_profile_workspace_tucked_tabs` (one JSON column on the user profile).
+
 ## [3.17.873] - 2026-12-07
 
 ### Added — Visit sheet shows the site sheet (116.13)

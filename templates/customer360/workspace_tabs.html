@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% comment %}116.27 Choose which Customer 360 sections show as tabs (customer360.views.workspace_tabs).{% endcomment %}
+{% block title %}Choose tabs – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Choose tabs</li>{% endblock %}
+{% block content %}
+{% page_header title="Choose tabs" icon="fas fa-sliders-h" %}
+{% ph_subtitle %}{{ organization.name }}{% end_ph_subtitle %}
+{% endpage_header %}
+<form method="post" class="card" style="max-width: 40rem;">
+    {% csrf_token %}
+    <fieldset class="card-body">
+        <legend class="h6">Customer 360 sections shown as tabs</legend>
+        <p class="form-text">Unticked sections move to the <strong>More</strong> menu on every customer page, for you only. Nothing is hidden from anyone and no record changes.</p>
+        {% for r in rows %}
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="show" value="{{ r.section.key }}" id="tab-{{ r.section.key }}"{% if r.shown %} checked{% endif %}>
+            <label class="form-check-label" for="tab-{{ r.section.key }}"><i class="fas {{ r.section.icon }} me-1" aria-hidden="true"></i>{{ r.section.title }}</label>
+        </div>
+        {% empty %}
+        <p class="text-muted mb-0">No Customer 360 sections are shown for this customer.</p>
+        {% endfor %}
+    </fieldset>
+    <div class="card-footer d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="{{ back }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

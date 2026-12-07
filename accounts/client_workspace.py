@@ -175,6 +175,12 @@ class Workspace:
             return {}
         return {s.key: s for s in visible_sections(self.request, self.org)}
 
+    def tucked_tabs(self):
+        """Customer 360 section keys this user keeps under More (116.27)."""
+        profile = getattr(self.user, 'profile', None)
+        keys = getattr(profile, 'workspace_tucked_tabs', None) or []
+        return {k for k in keys if isinstance(k, str)}
+
     def is_tab(self, key):
         """True when `key` is a tab this user may open here: a visible
         built-in tab or a visible Customer 360 section."""
@@ -288,8 +294,11 @@ class Workspace:
                 'href': base if key == 'overview' else f'{base}?tab={key}',
                 'active': key == active,
             }))
+        tucked = self.tucked_tabs()
         for section in self.sections.values():
             entries.append(((section.order, 1, section.seq), {
+                # 116.27: kept in the "More" menu by this user's choice.
+                'tucked': section.key in tucked and section.key != active,
                 'key': section.key, 'label': section.title, 'icon': section.icon, 'group': section.group,
                 'href': f'{base}?tab={section.key}', 'active': section.key == active,
                 # A section without a tab (the profile search) still names

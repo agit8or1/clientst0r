@@ -21,8 +21,8 @@ backup monitoring, security connections or Microsoft 365 is shown only as an opt
 
 **Planned, not available yet** (roadmap [Phase 116](ROADMAP.md#phase-116)): profile templates and custom sections
 (116.23), per-field sync provenance and a reconciliation queue
-(116.25), profile sections in the customer portal (116.26), per-user section visibility, favourites and quick actions
-(116.27; search within one customer is available), spreadsheet import, export, bulk edit, write endpoints and webhooks
+(116.25), profile sections in the customer portal (116.26), favourites and quick actions
+(116.27; search within one customer and choosing your tabs are available), spreadsheet import, export, bulk edit, write endpoints and webhooks
 for the new records (116.28; read-only REST endpoints are available),
 field-level change history, soft delete and approvals for verified records (116.29), OPTIONAL AI customer
 intelligence (116.30), and the remaining documentation, tests and acceptance work (116.31). Parts of shipped items
@@ -89,8 +89,15 @@ least two characters; matching ignores case.
   Archived records are left out.
 - Each section type lists at most eight matches; when more match, the section says so: refine the search.
 
-Planned: collapsible sections, per-user section visibility, favourites and recent records on the profile, quick
-actions, inline editing and a phone layout.
+### Choosing your tabs
+
+**More → Choose tabs** on the customer page lists the Customer 360 sections you can see for that customer. Untick
+the ones you rarely use: they move from the tab strip to the **More** menu on every customer page, for you only.
+Nothing is hidden from anyone else, no record changes, and a section opened from More (or a link) shows as a tab
+while it is open. Tick it again to bring the tab back.
+
+Planned: collapsible sections, favourites and recent records on the profile, quick actions, inline editing and a
+phone layout.
 
 ## Record verification
 

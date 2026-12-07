@@ -747,6 +747,12 @@ class UserProfile(BaseModel):
         default=dict, blank=True,
         help_text='Per-user Global View dashboard widget order, hidden widgets and sizes.',
     )
+    # 116.27: Customer 360 section keys this user keeps in the customer
+    # page's "More" menu instead of the tab strip (still reachable there).
+    workspace_tucked_tabs = models.JSONField(
+        default=list, blank=True,
+        help_text='Customer 360 sections shown under More on the customer page instead of as tabs.',
+    )
 
     # v3.17.233 — Customer-portal notification preferences.
     portal_notify_ticket_reply = models.BooleanField(

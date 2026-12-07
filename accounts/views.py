@@ -978,6 +978,8 @@ def organization_detail(request, org_id):
         'ws_visible': workspace.visible,
         # Search within this customer (customer360.profile_search, 116.27).
         'ws_c360_search': 'search' in workspace.sections,
+        # 116.27: Customer 360 sections this user may move into More.
+        'ws_c360_tabs': any(sec.show_tab for sec in workspace.sections.values()),
     }
     if tab == 'overview':
         context['ws'] = workspace.overview()

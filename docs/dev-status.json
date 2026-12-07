@@ -19,7 +19,7 @@
       "total": 14
     },
     {
-      "active": 2,
+      "active": 1,
       "completed": 8,
       "counts": {
         "awaiting_verification": 0,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 7,
-      "inactive": 32,
+      "active": 6,
+      "inactive": 33,
       "not_started": 21
     },
     "completed": 51,
@@ -1422,7 +1422,7 @@
       "workstream": "B"
     },
     {
-      "activity": "active",
+      "activity": "inactive",
       "areas": [
         "ticketing"
       ],
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.873",
+      "last_activity_version": "3.17.874",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.873",
+  "reference_version": "3.17.874",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

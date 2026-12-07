@@ -3262,13 +3262,16 @@
     "templates/customer360/sections/search.html",
     "templates/accounts/organization_detail.html",
     "core/palette.py",
-    "core/models.py"
+    "core/models.py",
+    "customer360/views.py",
+    "accounts/client_workspace.py",
+    "templates/customer360/workspace_tabs.html"
    ],
-   "implementation_note": "Per-customer search (v3.17.860): search box on the customer page opens a hidden Customer 360 section that searches one registry of text fields per record type across profile, roles, policy, facilities, domains, host names, hosting, cloud, applications, phone, vendors, roadmap, standards overrides, security, backup/DR and physical security; each source only when its section is visible to the user (the section's own rule, memoized), one capped query per source, vault-reaching or secret-named fields refused at registration, output escaped. The Ctrl+K palette, favourites, recent clients and saved views exist globally. Collapsible sections, per-user section visibility, profile favourites, quick actions, inline editing and phone layout not built.",
+   "implementation_note": "Per-customer search (v3.17.860): search box on the customer page opens a hidden Customer 360 section that searches one registry of text fields per record type across profile, roles, policy, facilities, domains, host names, hosting, cloud, applications, phone, vendors, roadmap, standards overrides, security, backup/DR and physical security; each source only when its section is visible to the user (the section's own rule, memoized), one capped query per source, vault-reaching or secret-named fields refused at registration, output escaped. The Ctrl+K palette, favourites, recent clients and saved views exist globally. Per-user section visibility (v3.17.874): More → Choose tabs (customer360.views.workspace_tabs) stores the Customer 360 sections a user keeps under More (UserProfile.workspace_tucked_tabs); the workspace renders them in the More menu, the open section stays a tab, nothing is hidden from others. Collapsible sections, profile favourites, quick actions, inline editing and phone layout not built.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Only search is built; collapsible sections, per-user visibility, favourites, quick actions, inline editing and phone layout are planned.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness_gap": "Search and choosing tabs are built; collapsible sections, favourites, quick actions, inline editing and phone layout are planned.",
+   "reviewed": "2026-12-07 v3.17.874",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_profile_search.py::SearchResultsTests",
@@ -3276,7 +3279,8 @@
     "customer360/tests/test_profile_search.py::SearchSecretsTests",
     "customer360/tests/test_profile_search.py::SearchEscapingTests",
     "customer360/tests/test_profile_search.py::SearchBudgetTests",
-    "customer360/tests/test_profile_search.py::SearchA11yTests"
+    "customer360/tests/test_profile_search.py::SearchA11yTests",
+    "customer360/tests/test_workspace_tabs.py::WorkspaceTabsTests"
    ],
    "testing": "automated",
    "title": "Profile search, favourites and quick actions",
