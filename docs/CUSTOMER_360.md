@@ -96,8 +96,14 @@ the ones you rarely use: they move from the tab strip to the **More** menu on ev
 Nothing is hidden from anyone else, no record changes, and a section opened from More (or a link) shows as a tab
 while it is open. Tick it again to bring the tab back.
 
-Planned: collapsible sections, favourites and recent records on the profile, quick actions, inline editing and a
-phone layout.
+### Folding cards
+
+Every card on the customer page (Overview and each Customer 360 tab) folds away: click its title, or the chevron
+next to it when the title holds a badge or button. Folded cards stay folded on every customer in this browser until
+you open them again; nothing is hidden from anyone else. Keyboard users reach the title with Tab and fold it with
+Enter or Space.
+
+Planned: favourites and recent records on the profile, quick actions, inline editing and a phone layout.
 
 ## Record verification
 

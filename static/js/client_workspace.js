@@ -60,8 +60,92 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
     }
 
+    /* 116.27: every card in the workspace pane with a heading can be folded
+       away; which ones are folded is remembered per tab in this browser
+       (the same for every customer). Without this script all stay open. */
+    var STORE = 'cw-collapsed:';
+
+    function readFolded(tab) {
+        try {
+            var raw = window.localStorage.getItem(STORE + tab);
+            var list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list : [];
+        } catch (e) { return []; }
+    }
+
+    function writeFolded(tab, list) {
+        try { window.localStorage.setItem(STORE + tab, JSON.stringify(list)); } catch (e) { /* private mode */ }
+    }
+
+    var INTERACTIVE = 'a, button, details, summary, input, select, textarea, form, [tabindex]';
+
+    function titleOf(heading) {
+        var text = '';
+        for (var n = heading.firstChild; n; n = n.nextSibling) {
+            if (n.nodeType === 3) text += n.textContent;
+            else if (n.nodeType === 1 && !n.matches(INTERACTIVE) && !n.querySelector(INTERACTIVE)) text += n.textContent;
+            else break;
+        }
+        return text.replace(/\s+/g, ' ').trim() || 'this section';
+    }
+
+    function keyFor(card, heading) {
+        if (card.id) return card.id;
+        return (heading.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60);
+    }
+
+    function setupFolding(pane) {
+        var tab = (pane.id || '').replace(/^cw-pane-/, '') || 'overview';
+        var folded = readFolded(tab);
+        var seen = 0;
+        pane.querySelectorAll('section.card').forEach(function (card) {
+            var head = card.firstElementChild;
+            if (!head || !head.classList.contains('card-header')) return;
+            var heading = head.querySelector('h2, h3');
+            if (!heading || heading.querySelector('[data-cw-fold]')) return;
+            var key = keyFor(card, heading);
+            if (!key) return;
+            seen += 1;
+            if (!card.id) card.id = 'cw-fold-' + tab + '-' + seen;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cw-fold';
+            btn.setAttribute('data-cw-fold', key);
+            btn.setAttribute('aria-controls', card.id);
+            var chevron = document.createElement('i');
+            chevron.className = 'fas fa-chevron-down cw-fold__icon';
+            chevron.setAttribute('aria-hidden', 'true');
+            if (heading.querySelector(INTERACTIVE)) {
+                // Controls in the heading (verification badge, links) cannot
+                // go inside a button: add a separate chevron button instead.
+                btn.classList.add('cw-fold--icon');
+                btn.setAttribute('aria-label', 'Show or hide ' + titleOf(heading));
+                btn.appendChild(chevron);
+                heading.insertBefore(btn, heading.firstChild);
+            } else {
+                while (heading.firstChild) btn.appendChild(heading.firstChild);
+                btn.appendChild(chevron);
+                heading.appendChild(btn);
+            }
+
+            function apply(isFolded) {
+                card.classList.toggle('is-folded', isFolded);
+                btn.setAttribute('aria-expanded', isFolded ? 'false' : 'true');
+            }
+            apply(folded.indexOf(key) !== -1);
+            btn.addEventListener('click', function () {
+                var now = !card.classList.contains('is-folded');
+                apply(now);
+                var list = readFolded(tab).filter(function (k) { return k !== key; });
+                if (now) list.push(key);
+                writeFolded(tab, list);
+            });
+        });
+    }
+
     function init() {
         document.querySelectorAll('[data-cw-tabs]').forEach(setup);
+        document.querySelectorAll('.cw-pane').forEach(setupFolding);
     }
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);

@@ -3269,13 +3269,14 @@
     "core/models.py",
     "customer360/views.py",
     "accounts/client_workspace.py",
-    "templates/customer360/workspace_tabs.html"
+    "templates/customer360/workspace_tabs.html",
+    "static/js/client_workspace.js"
    ],
-   "implementation_note": "Per-customer search (v3.17.860): search box on the customer page opens a hidden Customer 360 section that searches one registry of text fields per record type across profile, roles, policy, facilities, domains, host names, hosting, cloud, applications, phone, vendors, roadmap, standards overrides, security, backup/DR and physical security; each source only when its section is visible to the user (the section's own rule, memoized), one capped query per source, vault-reaching or secret-named fields refused at registration, output escaped. The Ctrl+K palette, favourites, recent clients and saved views exist globally. Per-user section visibility (v3.17.874): More → Choose tabs (customer360.views.workspace_tabs) stores the Customer 360 sections a user keeps under More (UserProfile.workspace_tucked_tabs); the workspace renders them in the More menu, the open section stays a tab, nothing is hidden from others. Collapsible sections, profile favourites, quick actions, inline editing and phone layout not built.",
+   "implementation_note": "Per-customer search (v3.17.860): search box on the customer page opens a hidden Customer 360 section that searches one registry of text fields per record type across profile, roles, policy, facilities, domains, host names, hosting, cloud, applications, phone, vendors, roadmap, standards overrides, security, backup/DR and physical security; each source only when its section is visible to the user (the section's own rule, memoized), one capped query per source, vault-reaching or secret-named fields refused at registration, output escaped. The Ctrl+K palette, favourites, recent clients and saved views exist globally. Per-user section visibility (v3.17.874): More → Choose tabs (customer360.views.workspace_tabs) stores the Customer 360 sections a user keeps under More (UserProfile.workspace_tucked_tabs); the workspace renders them in the More menu, the open section stays a tab, nothing is hidden from others. Collapsible sections (v3.17.878): static/js/client_workspace.js turns the heading of every card in the workspace pane into a fold button (aria-expanded, aria-controls; a separate labelled chevron button when the heading holds controls), folded cards remembered per tab in this browser (localStorage, guarded). Not built: profile favourites, quick actions, inline editing and phone layout not built.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Search and choosing tabs are built; collapsible sections, favourites, quick actions, inline editing and phone layout are planned.",
-   "reviewed": "2026-12-07 v3.17.874",
+   "readiness_gap": "Search, choosing tabs and folding cards are built; favourites, quick actions, inline editing and phone layout are planned.",
+   "reviewed": "2026-12-07 v3.17.878",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_profile_search.py::SearchResultsTests",
@@ -3284,14 +3285,15 @@
     "customer360/tests/test_profile_search.py::SearchEscapingTests",
     "customer360/tests/test_profile_search.py::SearchBudgetTests",
     "customer360/tests/test_profile_search.py::SearchA11yTests",
-    "customer360/tests/test_workspace_tabs.py::WorkspaceTabsTests"
+    "customer360/tests/test_workspace_tabs.py::WorkspaceTabsTests",
+    "customer360/tests/test_workspace_folding.py::WorkspaceFoldingTests"
    ],
    "testing": "automated",
    "title": "Profile search, favourites and quick actions",
    "verification": {
-    "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
-    "date": "2026-12-06",
-    "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 545 page checks, none failed: at 390 and 1280 px in Default Blue and Professional Dark, and in all 13 themes at 1280 px for the customer page tabs, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA. Search with a query (customer page ?tab=search&q=SIP) at both widths; typing in the search box returned matching results."
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py and a folding check)",
+    "date": "2026-12-07",
+    "note": "Private copy of the demo instance (127.0.0.1:8097, Northwind Logistics seeded by scripts/demo/seed_c360.py). C360_ACCEPT_QUICK pass: 225 page checks, none failed (customer page tabs at 390 and 1280 px in Default Blue and Professional Dark and every theme at 1280 px: HTTP 200, no page or console errors, no sideways scroll, no control off screen, WCAG 2.2 AA text) and the four flows. Folding check on Overview, Support policy and Phone at 390 and 1280 px: clicking a card title hides its body and sets aria-expanded=false, the state survives a reload, Enter reopens it, no nested interactive controls, no overflow or console errors. The first pass found the policy heading's verification controls moved inside the fold button (off screen at 390 px); fixed with the separate chevron button before this pass."
    }
   },
   "116.28": {

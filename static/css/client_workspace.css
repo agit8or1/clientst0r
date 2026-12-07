@@ -160,3 +160,13 @@ main .cw-grid > .card { margin-bottom: 0; }
 /* 116.27 Search within one customer (shown when a searchable Customer 360 section is visible) */
 .cw-search { max-width: 32rem; margin-bottom: var(--ui-2); }
 .cw-search .btn { width: auto; white-space: nowrap; }
+
+/* 116.27 foldable cards (static/js/client_workspace.js) */
+.cw-fold { all: unset; cursor: pointer; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ui-2); max-width: 100%; min-width: 0; }
+.cw-fold--icon { margin-right: var(--ui-2); padding: 0 .15em; }
+.cw-fold:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; border-radius: 2px; }
+.cw-fold__icon { font-size: .75em; opacity: .7; transition: transform .15s ease; }
+.is-folded .cw-fold__icon { transform: rotate(-90deg); }
+.cw-pane section.card.is-folded > .card-header ~ * { display: none !important; }
+.cw-pane section.card.is-folded > .card-header { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .cw-fold__icon { transition: none; } }

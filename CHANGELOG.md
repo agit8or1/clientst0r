@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.878] - 2026-12-07
+
+### Added — Fold cards on the customer page (116.27)
+- Every card on the customer page (Overview and each Customer 360 tab) can be folded away by clicking its title. When the title holds a badge with controls, such as a verification button, a separate chevron button does the folding.
+- Folded cards stay folded on every customer in this browser until opened again, and nothing is hidden from anyone else.
+- The fold control is a real button with its open or closed state announced, and it works with Enter or Space.
+- Still planned for 116.27: favourites and recent records on the profile, quick actions, inline editing and a phone layout.
+
 ## [3.17.877] - 2026-12-07
 
 ### Added — Configuration backups in Customer 360 infrastructure (116.14)
