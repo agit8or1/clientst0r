@@ -42,6 +42,25 @@
 </div>
 {% if template.description %}<p>{{ template.description|linebreaksbr }}</p>{% endif %}
 
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link{% if view == 'list' %} active{% endif %}" {% if view == 'list' %}aria-current="page"{% endif %} href="{% url 'service_intelligence:workflow_template_detail' template.pk %}">Steps</a></li>
+    <li class="nav-item"><a class="nav-link{% if view == 'flow' %} active{% endif %}" {% if view == 'flow' %}aria-current="page"{% endif %} href="{% url 'service_intelligence:workflow_template_detail' template.pk %}?view=flow">Process flow</a></li>
+</ul>
+
+{% if view == 'flow' %}
+<div class="card mb-3">
+    <div class="card-header"><strong>Process flow</strong> <span class="small text-muted">read-only; dependencies and IF/THEN branches</span></div>
+    <div class="card-body si-flow">
+        {% if flow %}
+        <ul class="list-unstyled mb-0">
+            {% for node in flow %}{% include "service_intelligence/workflows/_flow_node.html" with node=node template_view=True %}{% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">No steps yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% else %}
 <div class="card mb-3">
     <div class="card-header"><strong>Steps</strong> <span class="small text-muted">{{ steps|length }}</span></div>
     {% if steps %}
@@ -88,6 +107,7 @@
     <div class="card-body text-muted">No steps yet.</div>
     {% endif %}
 </div>
+{% endif %}
 
 <div class="card">
     <div class="card-header"><strong>Versions</strong></div>

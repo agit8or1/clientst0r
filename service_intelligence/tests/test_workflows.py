@@ -391,6 +391,20 @@ class ViewTests(_Base):
         step = draft.steps.first()
         self.assert_a11y(c.get(self.url('workflow_template_step_edit', draft.pk, step.pk)))
 
+    def test_template_flow_view(self):
+        # 115.8: the template page shows the same IF/THEN process flow as a ticket.
+        t = self.approved(steps=GATEWAY)
+        c = self.client_for(self.tech)
+        r = c.get(self.url('workflow_template_detail', t.pk) + '?view=flow')
+        self.assert_a11y(r)
+        self.assertContains(r, 'Process flow')
+        self.assertContains(r, 'If passed')
+        self.assertContains(r, 'If failed')
+        self.assertContains(r, 'Ping gateway')
+        self.assertNotContains(r, 'Pending')       # templates have no step status
+        r = c.get(self.url('workflow_template_detail', t.pk))
+        self.assertNotContains(r, 'If passed')
+
     def test_editing_approved_template_starts_new_version(self):
         t = self.approved()
         c = self.client_for(self.admin)

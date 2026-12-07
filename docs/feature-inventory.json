@@ -2721,16 +2721,20 @@
    "implementation": "complete",
    "implementation_evidence": [
     "service_intelligence/workflows.py",
+    "service_intelligence/workflows_views.py",
+    "templates/service_intelligence/workflows/_flow_node.html",
+    "templates/service_intelligence/workflows/template_detail.html",
     "templates/service_intelligence/workflows/ticket_checklist.html"
    ],
-   "implementation_note": "shipped v3.17.847 — branch steps on a deciding step's outcome (pass / fail), untaken branches become not applicable and are restored on reopen, dependencies and approval gates; checklist view by default, process-flow view (?view=flow) on demand",
+   "implementation_note": "shipped v3.17.847 — branch steps on a deciding step's outcome (pass / fail), untaken branches become not applicable and are restored on reopen, dependencies and approval gates; checklist view by default, process-flow view (?view=flow) on demand; v3.17.870: checklist templates have the same read-only process-flow view (template detail ?view=flow, wf.flow_tree over the template steps, without step status)",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Flow view is read-only and on tickets only (not on templates).",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-07 v3.17.870",
    "scope": "current",
    "test_evidence": [
-    "service_intelligence/tests/test_workflows.py::BranchingTests"
+    "service_intelligence/tests/test_workflows.py::BranchingTests",
+    "service_intelligence/tests/test_workflows.py::ViewTests"
    ],
    "testing": "automated",
    "title": "Branching and process-flow view",

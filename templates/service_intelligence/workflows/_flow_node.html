@@ -1,8 +1,14 @@
 <li class="si-flow-node mb-2">
+    {% if template_view %}
+    <div class="border rounded px-2 py-1 d-inline-block">
+        <span>{{ node.item.title }}</span> <span class="badge text-bg-light border">{% if node.item.required %}required{% else %}optional{% endif %}</span>{% if node.item.requires_approval %} <span class="badge text-bg-light border">needs approval</span>{% endif %}
+    </div>
+    {% else %}
     <div class="border rounded px-2 py-1 d-inline-block{% if node.item.status == 'not_applicable' %} text-muted{% endif %}">
         {% include "service_intelligence/workflows/_status_badge.html" with item=node.item %}
         <span>{{ node.item.label }}</span>{% if node.item.is_required %} <span class="badge text-bg-light border">required</span>{% endif %}
     </div>
+    {% endif %}
     {% if node.then %}
     <div class="small text-muted ms-3 mt-1"><i class="fas fa-arrow-down me-1" aria-hidden="true"></i>then</div>
     <ul class="list-unstyled ms-4 mt-1 border-start ps-2">{% for child in node.then %}{% include "service_intelligence/workflows/_flow_node.html" with node=child %}{% endfor %}</ul>

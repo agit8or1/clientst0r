@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.870] - 2026-12-07
+
+### Added
+- **Process flow on checklist templates (115.8).** A checklist template's page has a **Process flow** tab next to
+  **Steps**. It shows the template's steps as the same read-only tree of dependencies and "If passed" / "If failed"
+  branches as a ticket's process flow, without step status. Reviewers can see a branching template's paths before
+  approving it.
+
 ## [3.17.869] - 2026-12-07
 
 ### Added

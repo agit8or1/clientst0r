@@ -231,8 +231,8 @@
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 82.9,
-        "ready": 87,
+        "readiness_pct": 83.8,
+        "ready": 88,
         "tested": 100,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 95.2
@@ -390,8 +390,8 @@
         "substantial": 33
       },
       "implemented_untested": 4,
-      "readiness_pct": 81.7,
-      "ready": 752,
+      "readiness_pct": 81.8,
+      "ready": 753,
       "scope": {
         "current": 920,
         "future": 138,
@@ -1670,7 +1670,7 @@
         "ticketing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.868",
+      "last_activity_version": "3.17.870",
       "number": "115",
       "title": "Clientst0r Service Intelligence",
       "workstream": "A"
@@ -1687,7 +1687,7 @@
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.869",
+  "reference_version": "3.17.870",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -363,8 +363,11 @@ def template_detail(request, pk):
     steps = list(template.steps.select_related('depends_on', 'kb_article'))
     versions = list(ChecklistTemplate.objects.filter(family=template.family)
                     .select_related('approved_by').order_by('-version'))
+    # 115.8: the same read-only process flow as on a ticket (?view=flow).
+    view = 'flow' if request.GET.get('view') == 'flow' else 'list'
     return render(request, 'service_intelligence/workflows/template_detail.html', {
         'template': template, 'steps': steps, 'versions': versions,
+        'view': view, 'flow': wf.flow_tree(steps) if view == 'flow' else None,
         'can_edit': wf.can_edit_template(request.user, template),
         'can_manage': wf.can_manage_templates(request.user),
         'tickets_using': template.ticket_steps.values('ticket_id').distinct().count(),

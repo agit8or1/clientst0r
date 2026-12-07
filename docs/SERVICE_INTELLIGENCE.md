@@ -256,6 +256,8 @@ checklist page) shows the steps as a read-only tree of dependencies and branches
   example) — are installed as inactive drafts marked *Example — review before use*. Review and approve them before
   they are offered on tickets. `python manage.py si_seed_workflow_examples` puts back any example that was deleted.
 - Template steps can be placed *before the visit*, *on site* or *after the visit* for onsite visit sheets.
+- The **Process flow** tab on a template shows its steps as the same read-only tree of dependencies and *If
+  passed* / *If failed* branches as a ticket's process flow, without step status.
 
 ## Field Service Intelligence: onsite visits
 
