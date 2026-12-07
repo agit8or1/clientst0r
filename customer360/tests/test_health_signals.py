@@ -405,6 +405,20 @@ class DocumentationDimensionTests(_Base):
         areas = {k: state for k, _l, _t, state in profile_areas(self.org)}
         self.assertIs(areas['facilities'], False)
         self.assertIs(areas['isp'], False)
+        self.assertIsNone(areas['badges'])
+
+    def test_badge_procedures_area_applies_with_access_control(self):
+        from customer360.models import AccessControlSystem
+        acs = AccessControlSystem.objects.create(organization=self.org, name='Doors',
+                                                 provisioning_procedure='Request via portal')
+        AccessControlSystem.objects.create(organization=self.other, name='Theirs')
+        areas = {k: (state, tab) for k, _l, tab, state in profile_areas(self.org)}
+        self.assertEqual(areas['badges'], (False, 'physicalsecurity'))
+        acs.deprovisioning_procedure = 'Disable the card the same day'
+        acs.save()
+        self.assertIs({k: st for k, _l, _t, st in profile_areas(self.org)}['badges'], True)
+        # The other customer's system (no procedures) counts only for that customer.
+        self.assertIs({k: st for k, _l, _t, st in profile_areas(self.other)}['badges'], False)
 
     def test_verification_coverage_and_freshness(self):
         a = BackupPlan.objects.create(organization=self.org, name='A')

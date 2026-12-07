@@ -492,7 +492,8 @@ def vendor_renewals(ctx: Context):
 @signal('documentation', 'profile_completeness', 'Profile completeness', weight=2,
         description='Share of the Customer 360 profile areas that are documented: profile, key contact roles, '
                     'domains, vendors, facilities, ISP accounts, cloud services, backup and DR plans, security '
-                    'requirements. An area that does not apply (no locations, no WAN circuits) is left out; a '
+                    'requirements, badge procedures. An area that does not apply (no locations, no WAN circuits, '
+                    'no access control system) is left out; a '
                     'missing area counts against the score once any area is documented.')
 def profile_completeness(ctx: Context):
     from customer360.completeness import profile_areas

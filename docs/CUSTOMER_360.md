@@ -630,7 +630,7 @@ changes; the recorders, who may export footage and the retention. Codes appear o
 | Security | Required security controls (required controls not verified compliant) | 2 |
 | Backup | Backup coverage | 2 |
 | Documentation | Documentation readiness | 2 |
-| Documentation | Profile completeness (profile, key contact roles, domains, vendor accounts, facility details, ISP accounts, cloud services, backup and DR plans, security requirements) | 2 |
+| Documentation | Profile completeness (profile, key contact roles, domains, vendor accounts, facility details, ISP accounts, cloud services, backup and DR plans, security requirements, badge procedures for access control systems) | 2 |
 | Documentation | Verified records, Verification freshness | 1 each |
 
 Every signal lists the records behind it. Nothing to score is Unknown, never healthy; a signal whose data comes

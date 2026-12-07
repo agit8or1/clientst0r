@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.866",
+      "last_activity_version": "3.17.869",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.868",
+  "reference_version": "3.17.869",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.869] - 2026-12-07
+
+### Added
+- **Customer 360: badge procedures count toward profile completeness (116.39).** The profile completeness health
+  signal has a new area: badge provisioning and deprovisioning procedures for every access control system. These
+  procedures are part of onboarding and offboarding. The area applies only to customers with an access control
+  system recorded, so customers without one are not marked down. A missing procedure is listed in the signal with a
+  link to the Physical security tab.
+
 ## [3.17.868] - 2026-12-07
 
 ### Changed

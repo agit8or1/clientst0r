@@ -184,8 +184,9 @@ def profile_areas(client):
     (missing) or None (does not apply). A fixed number of queries."""
     from locations.models import WAN, Location
 
-    from .models import (BackupPlan, CloudService, ContactRole, CustomerDomain, CustomerProfile,
-                         CustomerVendorAccount, DisasterRecoveryPlan, LocationFacility, SecurityControl)
+    from .models import (AccessControlSystem, BackupPlan, CloudService, ContactRole, CustomerDomain,
+                         CustomerProfile, CustomerVendorAccount, DisasterRecoveryPlan, LocationFacility,
+                         SecurityControl)
 
     prof = CustomerProfile.objects.filter(organization=client).first()
     has_profile = bool(prof and (prof.industry or prof.business_type or prof.employee_count is not None
@@ -197,6 +198,10 @@ def profile_areas(client):
                   .values_list('location_id', flat=True)) if loc_ids else set()
     wans = list(WAN.objects.filter(organization=client, status__in=('active', 'down', 'maintenance'))
                 .values_list('vendor_account_id', 'vendor_account__archived'))
+    # 116.39: badge procedures are part of onboarding and offboarding; the area
+    # applies only to customers with an access control system recorded.
+    badge = list(AccessControlSystem.objects.filter(organization=client)
+                 .values_list('provisioning_procedure', 'deprovisioning_procedure'))
     return [
         ('profile', 'Customer profile (industry, business type, size or instructions)', 'profile', has_profile),
         ('roles', 'IT decision maker and emergency contact roles', 'roles',
@@ -218,4 +223,6 @@ def profile_areas(client):
         ('security', 'Security requirements recorded', 'security',
          SecurityControl.objects.filter(organization=client).exclude(requirement=SecurityControl.REQ_UNKNOWN)
          .exists()),
+        ('badges', 'Badge provisioning and deprovisioning for every access control system', 'physicalsecurity',
+         all((p or '').strip() and (d or '').strip() for p, d in badge) if badge else None),
     ]
