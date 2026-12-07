@@ -36,7 +36,7 @@ Effective MSP operations rely on accurate, accessible documentation. Clientst0r 
 - SOPs and runbooks
 
 ### Documentation Readiness
-- Standards for what every client (or every client of a type) must have documented
+- Standards for what every client (or every client of a type, with assets of a type, in an industry or with an active agreement of a type) must have documented
 - A per-client score with a plain explanation and a fix link for every gap
 - A repair queue across clients, audited exceptions, and a broken-relationships report
 

@@ -676,8 +676,11 @@ Windows 10.
 standards: *domains documented* (with chosen fields), *ISP account for every WAN circuit*, *records verified and
 current*, *recovery plan for critical systems*, *security profile reviewed* and *support policy present* (a current
 support policy version; optionally verified and not overdue, and with chosen policy fields filled in). Gaps show their verification state
-(verified, stale, pending, unknown, missing or not applicable); existing exceptions apply. Planned: scope by industry
-or agreement, and tickets or notifications when critical documentation is missing.
+(verified, stale, pending, unknown, missing or not applicable); existing exceptions apply. A standard can also be
+scoped to **customers in an industry** (the industry on the Customer 360 profile, ignoring case and extra spaces) or
+to **customers with an active agreement of a given type** (a PSA agreement marked active whose dates include today:
+block of hours, monthly retainer, managed services or per-incident), next to every customer, customers of a type and
+customers with assets of a type. Planned: tickets or notifications when critical documentation is missing.
 
 ## Who can do what
 

@@ -17,6 +17,10 @@ class StandardForm(forms.ModelForm):
         choices=[c for c in Organization.ORGANIZATION_TYPE_CHOICES if c[0]])
     asset_type = forms.ChoiceField(
         label='Asset type', required=False, choices=[('', '---------')] + list(Asset.ASSET_TYPES))
+    industry = forms.CharField(
+        label='Industry', required=False, max_length=120,
+        help_text='Matched against the industry on the Customer 360 profile, ignoring case.')
+    agreement_type = forms.ChoiceField(label='Agreement type', required=False, choices=())
 
     class Meta:
         model = DocumentationStandard
@@ -25,12 +29,37 @@ class StandardForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from .models import agreement_types
+        self.fields['agreement_type'].choices = [('', '---------')] + list(agreement_types().items())
         inst = self.instance
         if inst.pk:
             if inst.scope == DocumentationStandard.SCOPE_ORG_TYPE:
                 self.fields['org_type'].initial = inst.scope_value
             elif inst.scope == DocumentationStandard.SCOPE_ASSET_TYPE:
                 self.fields['asset_type'].initial = inst.scope_value
+            elif inst.scope == DocumentationStandard.SCOPE_INDUSTRY:
+                self.fields['industry'].initial = inst.scope_value
+            elif inst.scope == DocumentationStandard.SCOPE_AGREEMENT:
+                self.fields['agreement_type'].initial = inst.scope_value
+
+    SCOPE_FIELDS = {
+        DocumentationStandard.SCOPE_ORG_TYPE: 'org_type',
+        DocumentationStandard.SCOPE_ASSET_TYPE: 'asset_type',
+        DocumentationStandard.SCOPE_INDUSTRY: 'industry',
+        DocumentationStandard.SCOPE_AGREEMENT: 'agreement_type',
+    }
+
+    def _update_errors(self, errors):
+        # The model validates scope_value, which is not a form field: show its
+        # message on the field the chosen scope uses (once).
+        if hasattr(errors, 'error_dict') and 'scope_value' in errors.error_dict:
+            messages = errors.error_dict.pop('scope_value')
+            target = self.SCOPE_FIELDS.get(self.cleaned_data.get('scope'))
+            if target and not self.has_error(target):
+                errors.error_dict.setdefault(target, []).extend(messages)
+            if not errors.error_dict:
+                return
+        super()._update_errors(errors)
 
     def clean(self):
         data = super().clean()
@@ -43,6 +72,15 @@ class StandardForm(forms.ModelForm):
             if not data.get('asset_type'):
                 self.add_error('asset_type', 'Choose an asset type.')
             self.instance.scope_value = data.get('asset_type') or ''
+        elif scope == DocumentationStandard.SCOPE_INDUSTRY:
+            value = ' '.join((data.get('industry') or '').split())
+            if not value:
+                self.add_error('industry', 'Enter an industry.')
+            self.instance.scope_value = value
+        elif scope == DocumentationStandard.SCOPE_AGREEMENT:
+            if not data.get('agreement_type'):
+                self.add_error('agreement_type', 'Choose an agreement type.')
+            self.instance.scope_value = data.get('agreement_type') or ''
         else:
             self.instance.scope_value = ''
         return data

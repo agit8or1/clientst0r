@@ -287,6 +287,33 @@ class _Data:
         return self._get('asset_types_present', load)
 
     @property
+    def industries(self):
+        """{org_id: industry} from the Customer 360 profile, whitespace
+        collapsed and case-folded — for industry-scoped standards."""
+        def load():
+            from customer360.models import CustomerProfile
+            return {org_id: ' '.join((ind or '').split()).casefold()
+                    for org_id, ind in CustomerProfile.objects.filter(
+                        organization_id__in=self.org_ids).values_list('organization_id', 'industry')}
+        return self._get('industries', load)
+
+    @property
+    def active_agreements(self):
+        """{org_id: set(contract_type)} of active PSA agreements in force
+        today — for agreement-scoped standards."""
+        def load():
+            from psa.models import Contract
+            today = timezone.localdate()
+            out = defaultdict(set)
+            for org_id, t in (Contract.objects.filter(client_org_id__in=self.org_ids, status='active',
+                                                       start_date__lte=today)
+                              .filter(Q(end_date__isnull=True) | Q(end_date__gte=today))
+                              .values_list('client_org_id', 'contract_type').distinct()):
+                out[org_id].add(t)
+            return out
+        return self._get('active_agreements', load)
+
+    @property
     def asset_links(self):
         """{asset_id: {'document', 'contact'}} — kinds an asset is linked to
         through a live Relationship (either direction)."""
@@ -676,6 +703,11 @@ def standard_applies(standard, org, data):
         return (org.organization_type or '') == standard.scope_value
     if standard.scope == DocumentationStandard.SCOPE_ASSET_TYPE:
         return standard.scope_value in data.asset_types_present.get(org.pk, ())
+    if standard.scope == DocumentationStandard.SCOPE_INDUSTRY:
+        return bool(standard.scope_value) and (
+            data.industries.get(org.pk, '') == ' '.join(standard.scope_value.split()).casefold())
+    if standard.scope == DocumentationStandard.SCOPE_AGREEMENT:
+        return standard.scope_value in data.active_agreements.get(org.pk, ())
     return True
 
 

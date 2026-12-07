@@ -15,22 +15,34 @@ from django.utils import timezone
 from core.models import Organization
 
 
+def agreement_types():
+    """{contract_type: label} of the PSA service agreements (psa.Contract)."""
+    from psa.models import Contract
+    return dict(Contract.CONTRACT_TYPES)
+
+
 class DocumentationStandard(models.Model):
     SCOPE_ALL = 'all'
     SCOPE_ORG_TYPE = 'org_type'
     SCOPE_ASSET_TYPE = 'asset_type'
+    SCOPE_INDUSTRY = 'industry'
+    SCOPE_AGREEMENT = 'agreement'
     SCOPE_CHOICES = [
         (SCOPE_ALL, 'Every customer'),
         (SCOPE_ORG_TYPE, 'Customers of a given type'),
         (SCOPE_ASSET_TYPE, 'Customers with assets of a given type'),
+        (SCOPE_INDUSTRY, 'Customers in an industry'),
+        (SCOPE_AGREEMENT, 'Customers with an active agreement of a given type'),
     ]
 
     name = models.CharField(max_length=200, unique=True)
     description = models.TextField(blank=True)
     scope = models.CharField(max_length=20, choices=SCOPE_CHOICES, default=SCOPE_ALL)
     # Organization.organization_type value for SCOPE_ORG_TYPE, Asset.asset_type
-    # value for SCOPE_ASSET_TYPE, blank for SCOPE_ALL.
-    scope_value = models.CharField(max_length=50, blank=True)
+    # value for SCOPE_ASSET_TYPE, the industry (Customer 360 profile, matched
+    # without regard to case) for SCOPE_INDUSTRY, a psa.Contract.contract_type
+    # for SCOPE_AGREEMENT, blank for SCOPE_ALL.
+    scope_value = models.CharField(max_length=120, blank=True)
     is_active = models.BooleanField(default=True)
     version = models.PositiveIntegerField(
         default=1, help_text='Bumped every time the standard or its requirements are edited.')
@@ -59,6 +71,13 @@ class DocumentationStandard(models.Model):
             valid = {k for k, _ in Asset.ASSET_TYPES}
             if self.scope_value not in valid:
                 raise ValidationError({'scope_value': 'Choose an asset type.'})
+        elif self.scope == self.SCOPE_INDUSTRY:
+            self.scope_value = ' '.join((self.scope_value or '').split())
+            if not self.scope_value:
+                raise ValidationError({'scope_value': 'Enter an industry.'})
+        elif self.scope == self.SCOPE_AGREEMENT:
+            if self.scope_value not in agreement_types():
+                raise ValidationError({'scope_value': 'Choose an agreement type.'})
 
     @property
     def scope_label(self):
@@ -69,6 +88,11 @@ class DocumentationStandard(models.Model):
             from assets.models import Asset
             label = dict(Asset.ASSET_TYPES).get(self.scope_value, self.scope_value)
             return f'Customers with {label} assets'
+        if self.scope == self.SCOPE_INDUSTRY:
+            return f'Customers in the "{self.scope_value}" industry'
+        if self.scope == self.SCOPE_AGREEMENT:
+            label = agreement_types().get(self.scope_value, self.scope_value)
+            return f'Customers with an active "{label}" agreement'
         return 'Every customer'
 
 

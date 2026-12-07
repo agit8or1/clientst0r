@@ -379,6 +379,47 @@ class ExceptionScopeAndScoreTests(TestCase):
         self.assertEqual(len(res[self.managed.pk].standards), 0)
         self.assertEqual(len(res[self.breakfix.pk].standards), 1)
 
+    def test_scope_by_industry(self):
+        from customer360.models import CustomerProfile
+        std = make_standard(scope=DocumentationStandard.SCOPE_INDUSTRY, scope_value='Health  care',
+                            reqs=[(R.KIND_DOCUMENT_EXISTS, {'tag': 'hipaa'}, 1)])
+        CustomerProfile.objects.create(organization=self.managed, industry='HEALTH care')
+        CustomerProfile.objects.create(organization=self.breakfix, industry='Healthcare staffing')
+        res = scoring.evaluate_many([self.managed, self.breakfix], [std])
+        self.assertEqual(len(res[self.managed.pk].standards), 1)
+        self.assertEqual(len(res[self.breakfix.pk].standards), 0)
+        self.assertEqual(std.scope_label, 'Customers in the "Health  care" industry')
+
+    def test_scope_by_active_agreement(self):
+        from psa.models import Contract
+        std = make_standard(scope=DocumentationStandard.SCOPE_AGREEMENT, scope_value='managed_services',
+                            reqs=[(R.KIND_DOCUMENT_EXISTS, {'tag': 'msa'}, 1)])
+        today = timezone.localdate()
+        Contract.objects.create(organization=self.managed, client_org=self.managed, name='MSA',
+                                contract_type='managed_services', status='active', start_date=today)
+        # Expired by date, a different type, and a draft: none of them count.
+        Contract.objects.create(organization=self.breakfix, client_org=self.breakfix, name='Old',
+                                contract_type='managed_services', status='active',
+                                start_date=today - timedelta(days=400), end_date=today - timedelta(days=1))
+        Contract.objects.create(organization=self.breakfix, client_org=self.breakfix, name='Hours',
+                                contract_type='block_hours', status='active', start_date=today)
+        Contract.objects.create(organization=self.breakfix, client_org=self.breakfix, name='Draft',
+                                contract_type='managed_services', status='draft', start_date=today)
+        res = scoring.evaluate_many([self.managed, self.breakfix], [std])
+        self.assertEqual(len(res[self.managed.pk].standards), 1)
+        self.assertEqual(len(res[self.breakfix.pk].standards), 0)
+        self.assertEqual(std.scope_label, 'Customers with an active "Managed Services" agreement')
+
+    def test_new_scopes_validate_value(self):
+        for scope, value in ((DocumentationStandard.SCOPE_INDUSTRY, '   '),
+                             (DocumentationStandard.SCOPE_AGREEMENT, 'nope')):
+            with self.assertRaises(ValidationError):
+                DocumentationStandard(name='x', scope=scope, scope_value=value).clean()
+        std = DocumentationStandard(name='x', scope=DocumentationStandard.SCOPE_INDUSTRY,
+                                    scope_value='  Legal   services ')
+        std.clean()
+        self.assertEqual(std.scope_value, 'Legal services')
+
     def test_standard_clean_validates_scope_value(self):
         std = DocumentationStandard(name='x', scope=DocumentationStandard.SCOPE_ORG_TYPE, scope_value='nope')
         with self.assertRaises(ValidationError):
@@ -742,3 +783,27 @@ class SeedCommandTests(TestCase):
         r = scoring.evaluate(org)
         self.assertEqual(r.score, 0.0)
         self.assertTrue(all(x.explanation for x in r.standards[0].results))
+
+
+class StandardFormScopeTests(TestCase):
+    """116.22: the standard form takes an industry or an agreement type."""
+
+    def form(self, **data):
+        from readiness.forms import StandardForm
+        base = {'name': 'Scoped', 'description': '', 'is_active': 'on'}
+        base.update(data)
+        return StandardForm(data=base)
+
+    def test_industry_scope_saves_value(self):
+        f = self.form(scope='industry', industry='  Legal   services ')
+        self.assertTrue(f.is_valid(), f.errors)
+        std = f.save()
+        self.assertEqual((std.scope, std.scope_value), ('industry', 'Legal services'))
+
+    def test_agreement_scope_requires_known_type(self):
+        f = self.form(scope='agreement', agreement_type='retainer')
+        self.assertTrue(f.is_valid(), f.errors)
+        self.assertEqual(f.save().scope_value, 'retainer')
+        self.assertFalse(self.form(scope='agreement', agreement_type='').is_valid())
+        self.assertFalse(self.form(scope='agreement', agreement_type='bogus').is_valid())
+        self.assertFalse(self.form(scope='industry', industry=' ').is_valid())

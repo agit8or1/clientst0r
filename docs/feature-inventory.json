@@ -3162,14 +3162,16 @@
    "implementation_evidence": [
     "customer360/completeness.py",
     "readiness/c360.py",
+    "readiness/forms.py",
+    "readiness/migrations/0004_standard_scope_industry_agreement.py",
     "readiness/params.py",
     "readiness/scoring.py"
    ],
-   "implementation_note": "shipped v3.17.851 — readiness kinds c360_domains_documented, c360_isp_accounts, c360_records_verified, c360_recovery_plan, c360_security_reviewed with verified/stale/pending/unknown/missing/not-applicable states; exceptions apply. v3.17.856 — c360_support_policy kind (policy present, required fields, must be verified and current; readiness 0003). Industry/agreement scope and tickets or notifications for missing documentation not built.",
+   "implementation_note": "shipped v3.17.851 — readiness kinds c360_domains_documented, c360_isp_accounts, c360_records_verified, c360_recovery_plan, c360_security_reviewed with verified/stale/pending/unknown/missing/not-applicable states; exceptions apply. v3.17.856 — c360_support_policy kind (policy present, required fields, must be verified and current; readiness 0003). v3.17.879 — DocumentationStandard scopes 'industry' (CustomerProfile.industry, case and whitespace insensitive) and 'agreement' (active psa.Contract of a contract_type in force today), form fields and validation (readiness 0004). Tickets or notifications for missing documentation not built.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Industry and agreement scope and notifications for missing documentation are planned.",
-   "reviewed": "2026-12-04 v3.17.856",
+   "readiness_gap": "Tickets or notifications for missing documentation are planned.",
+   "reviewed": "2026-12-07 v3.17.879",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_health_signals.py::DomainsDocumentedTests",
@@ -3179,7 +3181,9 @@
     "customer360/tests/test_health_signals.py::SecurityReviewedTests",
     "customer360/tests/test_health_signals.py::ReadinessBoundsAndFormTests",
     "customer360/tests/test_health_signals.py::ReadinessPageTests",
-    "customer360/tests/test_health_signals.py::SupportPolicyRequirementTests"
+    "customer360/tests/test_health_signals.py::SupportPolicyRequirementTests",
+    "readiness/tests.py::ExceptionScopeAndScoreTests",
+    "readiness/tests.py::StandardFormScopeTests"
    ],
    "testing": "automated",
    "title": "Documentation completeness requirements"

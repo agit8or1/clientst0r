@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.879] - 2026-12-07
+
+### Added — Documentation standards scoped by industry or agreement (116.22)
+- A documentation readiness standard can now apply to **customers in an industry** (the industry on the Customer 360 profile, ignoring case and extra spaces).
+- A standard can also apply to **customers with an active agreement of a given type**: block of hours, monthly retainer, managed services or per-incident. The agreement must be marked active and its dates must include today.
+- These sit next to the existing scopes (every customer, customers of a type, customers with assets of a type). The standard form validates the industry and agreement type. Migration: readiness 0004.
+- Still planned for 116.22: tickets or notifications when critical documentation is missing.
+
 ## [3.17.878] - 2026-12-07
 
 ### Added — Fold cards on the customer page (116.27)
