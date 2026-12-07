@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.873] - 2026-12-07
+
+### Added — Visit sheet shows the site sheet (116.13)
+
+- The onsite **visit sheet** (Service Intelligence) now has a **Site** card read from the location's Customer 360 site sheet: building access, parking, office hours, server room, network closets, demarc, emergency procedures, onsite contacts with tap-to-call, and access codes as links to the vault entries the viewer may open (never the code itself), with a link to the full site sheet. It appears only to people who may read that customer's sites, the same rule as the site sheet, and only for a location of the ticket's customer.
+
 ## [3.17.872] - 2026-12-07
 
 ### Added — Blocked automatic closes list (115.18)

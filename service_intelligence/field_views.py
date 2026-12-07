@@ -188,7 +188,10 @@ def visit_sheet(request, ticket_number, pk):
     location = (appointment.site if appointment is not None and appointment.site_id else None) or ticket.site
     contact = prep.site_contact or ticket.contact
     can_work = field.can_prepare(request.user, ticket)
+    from customer360.sites import visit_summary  # 116.13: the location's site sheet
+    site = visit_summary(request, ticket.organization, location)
     return render(request, 'service_intelligence/field/sheet.html', {
+        'site': site,
         'ticket': ticket, 'prep': prep, 'appointment': appointment,
         'arrival': field.arrival(appointment) if appointment is not None else None,
         'location': location, 'address': field.site_address(location), 'contact': contact,

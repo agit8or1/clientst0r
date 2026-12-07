@@ -256,3 +256,42 @@ def site_photos(location, racks, assets):
         if a.photo:
             photos.append({'url': a.photo.url, 'label': a.name})
     return photos
+
+
+SUMMARY_FIELDS = [
+    ('building_access', 'Building access'),
+    ('parking', 'Parking'),
+    ('office_hours', 'Office hours'),
+    ('server_room', 'Server room'),
+    ('network_closets', 'Network closets'),
+    ('demarc', 'Internet demarcation point'),
+    ('emergency_procedures', 'Emergency procedures'),
+]
+
+
+def visit_summary(request, org, location):
+    """116.13 → 115.9: what the site sheet records about `location`, for the
+    onsite visit sheet. None when there is no location, it isn't this
+    customer's, or the viewer may not read the customer's sites (the same
+    rule as the site sheet). Access codes are vault references the viewer
+    may see, titles only."""
+    from django.urls import reverse
+    if org is None or location is None or not can_view(request, org):
+        return None
+    from locations.models import Location
+    if not Location.objects.filter(pk=location.pk).filter(
+            Q(organization=org) | Q(associated_organizations=org)).exists():
+        return None
+    facility = facility_for(org, location)
+    summary = {
+        'url': reverse('customer360:site_sheet', args=[org.pk, location.pk]),
+        'facility': facility, 'fields': [], 'contacts': [], 'access_codes': [], 'hidden_access_codes': 0,
+    }
+    if facility is None:
+        return summary
+    summary['fields'] = [(label, getattr(facility, name)) for name, label in SUMMARY_FIELDS
+                         if getattr(facility, name)]
+    summary['contacts'] = list(facility.onsite_contacts.all())
+    summary['access_codes'], summary['hidden_access_codes'] = vault_references(
+        request.user, org, list(facility.access_codes.values_list('pk', flat=True)))
+    return summary

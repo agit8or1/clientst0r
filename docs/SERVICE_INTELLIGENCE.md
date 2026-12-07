@@ -283,6 +283,12 @@ lets see it.
 arrival time in your own time zone), the site contact with a tap-to-call number, access, tools and parts, documents
 to review, then the steps grouped as before the visit, on site and after the visit.
 
+When the visit's location has a Customer 360 [site sheet](CUSTOMER_360.md), a **Site** card shows what it records:
+building access, parking, office hours, server room, network closets, demarc, emergency procedures, the onsite
+contacts (tap to call) and access codes as links to vault entries you may open, with **Full site sheet** for
+directions, racks, equipment, floor plans and photos. It appears only to people who may read that customer's sites
+(*View assets*).
+
 <!-- guide-figure: guide-si-visit-sheet -->
 ![The onsite visit sheet on a phone with numbered callouts on where and when, access, tools and parts, the step progress and a step's Done button](images/guides/guide-si-visit-sheet.png "The visit sheet on a phone.")
 

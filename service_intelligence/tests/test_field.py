@@ -546,3 +546,58 @@ class PanelTests(_Base):
         section = _REGISTRY['field']
         self.assertEqual(section.title, 'Visit preparation')
         self.assertTrue(section.visible(self._request(self.tech), self._fresh()))
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class SheetSiteTests(_Base):
+    """116.13 → 115.9: the visit sheet reads the location's Customer 360 site sheet."""
+
+    def setUp(self):
+        super().setUp()
+        from customer360.models import LocationFacility
+        self.prep, _ = self.prepare()
+        self.sheet_url = self.url('visit_sheet', self.ticket.ticket_number, self.prep.pk)
+        self.facility = LocationFacility.objects.create(
+            organization=self.org, location=self.site, building_access='Sign in at the lobby desk.',
+            parking='Visitor bays behind the building.', emergency_procedures='Muster point: car park B.')
+        self.onsite = Contact.objects.create(organization=self.org, first_name='Riley', last_name='Facilities',
+                                             phone='555-0222')
+        self.facility.onsite_contacts.add(self.onsite)
+        self.code = Password.objects.create(organization=self.org, title='Lockbox code', username='lockbox-user')
+        self.code.set_password('Lockbox-9911')
+        self.code.save()
+        self.facility.access_codes.add(self.code)
+
+    def test_sheet_shows_site_details_and_vault_links_only(self):
+        r = self.client_for(self.tech).get(self.sheet_url)
+        self.assert_a11y(r)
+        html = r.content.decode()
+        for text in ('Sign in at the lobby desk.', 'Visitor bays behind the building.', 'Muster point: car park B.',
+                     'Riley Facilities', 'tel:555-0222', 'Lockbox code',
+                     reverse('customer360:site_sheet', args=[self.org.pk, self.site.pk]),
+                     reverse('vault:password_detail', args=[self.code.pk])):
+            self.assertIn(text, html)
+        self.assertNotIn('Lockbox-9911', html)
+        self.assertNotIn('lockbox-user', html)
+
+    def test_no_facility_still_links_the_site_sheet(self):
+        self.facility.delete()
+        html = self.client_for(self.tech).get(self.sheet_url).content.decode()
+        self.assertIn('Nothing recorded for this site yet.', html)
+        self.assertIn(reverse('customer360:site_sheet', args=[self.org.pk, self.site.pk]), html)
+
+    def test_location_of_another_customer_is_not_read(self):
+        from customer360.sites import visit_summary
+        other_site = Location.objects.create(organization=self.other_org, name='Elsewhere')
+        request = RequestFactory().get('/')
+        request.user = self.admin
+        self.assertIsNone(visit_summary(request, self.org, other_site))
+        self.assertIsNotNone(visit_summary(request, self.org, self.site))
+
+    def test_customer_user_gets_no_site_summary(self):
+        from customer360.sites import visit_summary
+        customer = User.objects.create_user('cust_sifield', password='pw')
+        Membership.objects.create(user=customer, organization=self.org, role=Role.OWNER, is_active=True)
+        request = RequestFactory().get('/')
+        request.user = customer
+        self.assertIsNone(visit_summary(request, self.org, self.site))

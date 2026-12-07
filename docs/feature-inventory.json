@@ -2871,20 +2871,22 @@
    "implementation_evidence": [
     "customer360/models/sites.py",
     "customer360/sites.py",
-    "customer360/views_sites.py"
+    "customer360/views_sites.py",
+    "service_intelligence/field_views.py"
    ],
-   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. Not done: new equipment-photo uploads; 115.9 visit preparation and the mobile app do not read the site sheet yet.",
+   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). Not done: new equipment-photo uploads; the mobile app does not read the site sheet yet.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "New equipment-photo uploads are not built; 115.9 visit preparation and the mobile app do not read the site sheet yet.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness_gap": "New equipment-photo uploads are not built; the mobile app does not read the site sheet yet.",
+   "reviewed": "2026-12-07 v3.17.873",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_sites.py::FacilityCrudTests",
     "customer360/tests/test_sites.py::AccessTests",
     "customer360/tests/test_sites.py::VaultReferenceTests",
     "customer360/tests/test_sites.py::SiteSheetContentTests",
-    "customer360/tests/test_sites.py::SectionAndA11yTests"
+    "customer360/tests/test_sites.py::SectionAndA11yTests",
+    "service_intelligence/tests/test_field.py::SheetSiteTests"
    ],
    "testing": "automated",
    "title": "Locations and facilities",

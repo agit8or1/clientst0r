@@ -44,6 +44,22 @@
     </div>
 </section>
 
+{% if site %}
+<section class="card mb-3" aria-labelledby="vs-site" id="vs-site-card">
+    <div class="card-body">
+        <h2 class="h6" id="vs-site">Site</h2>
+        {% if site.fields or site.contacts or site.access_codes %}
+        <dl class="small mb-2">
+            {% for label, value in site.fields %}<dt>{{ label }}</dt><dd class="vs-pre">{{ value }}</dd>{% endfor %}
+            {% if site.contacts %}<dt>Onsite contacts</dt><dd><ul class="list-unstyled mb-0">{% for c in site.contacts %}<li>{{ c.first_name }} {{ c.last_name }}{% if c.phone %} · <a href="tel:{{ c.phone }}">{{ c.phone }}</a>{% endif %}</li>{% endfor %}</ul></dd>{% endif %}
+            {% if site.access_codes %}<dt>Access codes (in the vault)</dt><dd><ul class="list-unstyled mb-0">{% for v in site.access_codes %}<li><a href="{% url 'vault:password_detail' v.pk %}"><i class="fas fa-key me-1" aria-hidden="true"></i>{{ v.title }}</a></li>{% endfor %}</ul></dd>{% endif %}
+        </dl>
+        {% if site.hidden_access_codes %}<p class="small text-muted mb-2">{{ site.hidden_access_codes }} access code{{ site.hidden_access_codes|pluralize }} in the vault your role does not let you see.</p>{% endif %}
+        {% else %}<p class="text-muted small mb-2">Nothing recorded for this site yet.</p>{% endif %}
+        <a class="small" href="{{ site.url }}">Full site sheet</a> <span class="small text-muted">(directions, racks, equipment, floor plans, photos)</span>
+    </div>
+</section>
+{% endif %}
 <section class="card mb-3" aria-labelledby="vs-bring">
     <div class="card-body">
         <h2 class="h6" id="vs-bring">Tools, equipment and parts</h2>
