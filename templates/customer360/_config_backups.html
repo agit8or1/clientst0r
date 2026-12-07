@@ -1,0 +1,32 @@
+{% if config_on %}
+<section class="card c360-sheet__wide" aria-labelledby="infra-cfg-h" id="infra-config-backups">
+    <div class="card-header"><h2 class="h6 mb-0" id="infra-cfg-h">Configuration backups</h2></div>
+    <div class="card-body">
+        {% if config_backups %}
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <caption class="visually-hidden">Latest configuration backup per device</caption>
+                <thead><tr><th scope="col">Device</th><th scope="col">Last captured</th><th scope="col">Last confirmed</th><th scope="col">Drift</th><th scope="col">Baseline</th></tr></thead>
+                <tbody>
+                {% for r in config_backups %}
+                <tr data-config-asset="{{ r.asset.pk }}">
+                    <td><a href="{% url 'netconfig:device_detail' r.asset.pk %}">{{ r.asset.name }}</a> <span class="c360-sheet__meta">{{ r.asset.get_asset_type_display }}</span></td>
+                    {% if r.backup %}
+                    <td>{{ r.backup.captured_at|date:"Y-m-d H:i" }} <span class="c360-sheet__meta">{{ r.backup.get_source_display }}</span></td>
+                    <td>{{ r.backup.last_seen_at|date:"Y-m-d H:i" }}{% if r.stale %} <span class="badge text-bg-warning" data-config-stale>Older than {{ config_stale_days }} days</span>{% endif %}</td>
+                    <td>{% if r.backup.drift_state == 'unauthorized' %}<span class="badge text-bg-danger">{{ r.backup.get_drift_state_display }}</span>{% elif r.backup.drift_state %}{{ r.backup.get_drift_state_display }}{% else %}<span class="c360-sheet__meta">Not classified</span>{% endif %}</td>
+                    <td>{% if r.has_baseline %}Approved{% else %}<span class="c360-sheet__meta">None</span>{% endif %}</td>
+                    {% else %}
+                    <td colspan="4"><span class="badge text-bg-secondary" data-config-missing>No backup</span></td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if config_truncated %}<p class="small c360-sheet__meta mb-0 mt-2">Showing the first 200 devices.</p>{% endif %}
+        {% else %}<p class="mb-0 c360-sheet__meta">No network devices and no configuration backups{% if location %} at this site{% endif %}.</p>{% endif %}
+        <p class="small mb-0 mt-2 c360-sheet__meta">Times and drift only; open a device to read or compare its configuration (needs permission to view passwords).</p>
+    </div>
+</section>
+{% endif %}

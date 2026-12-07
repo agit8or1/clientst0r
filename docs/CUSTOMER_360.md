@@ -252,8 +252,14 @@ are written to the audit log. Planned: the mobile app reading the sheet.
 and network discovery results by location, per site and for the whole customer, and adds four records: directory
 environments (Active Directory or Entra), VPN and private links, DHCP scopes and high-availability groups.
 Subnets can be linked to a location: **Link subnets to sites** proposes a link only when a subnet's location text
-equals the name of exactly one of the customer's locations, shows a preview first and links nothing else. Planned:
-RMM and network integrations filling the new records.
+equals the name of exactly one of the customer's locations, shows a preview first and links nothing else.
+**Configuration backups** lists, per site and for the whole customer, every network device (switch, router, firewall,
+access point and similar) and every other asset that has a stored configuration: when its latest configuration was
+captured and how, when it was last confirmed unchanged (flagged when that is more than seven days ago), its drift
+result and whether an approved baseline exists. Devices without any backup are marked. The list shows times and
+drift only, never the configuration text; opening a device goes to Configuration Backups, which keeps its own rule
+for reading configurations (*View passwords*). The section is hidden while the Configuration Backups or Monitoring
+module is switched off. Planned: RMM and network integrations filling the new records.
 
 ## Domains & DNS
 

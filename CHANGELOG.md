@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.877] - 2026-12-07
+
+### Added — Configuration backups in Customer 360 infrastructure (116.14)
+- The site and customer Infrastructure views now have a Configuration backups section. It lists every network device and every other asset with a stored configuration. For each one it shows when the latest configuration was captured and how, when it was last confirmed unchanged (flagged after seven days), its drift result and whether an approved baseline exists.
+- Devices without any backup are marked "No backup".
+- The section shows times and drift only, never configuration text. Opening a device goes to Configuration Backups, which still needs *View passwords* to read a configuration.
+- The section is hidden while the Configuration Backups or Monitoring module is off.
+- Still planned for 116.14: RMM and network integrations filling the directory, VPN, DHCP and HA records.
+
 ## [3.17.876] - 2026-12-07
 
 ### Added — Equipment and site photos on the site sheet (116.13)

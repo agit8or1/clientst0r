@@ -295,3 +295,65 @@ def visit_summary(request, org, location):
     summary['access_codes'], summary['hidden_access_codes'] = vault_references(
         request.user, org, list(facility.access_codes.values_list('pk', flat=True)))
     return summary
+
+
+CONFIG_STALE_DAYS = 7
+
+
+def config_backups_on():
+    """Configuration Backups is on (it requires Monitoring)."""
+    from core.feature_gates import feature_on
+    return feature_on('netconfig_enabled') and feature_on('monitoring_enabled')
+
+
+def config_backups(org, assets):
+    """116.14: the latest configuration backup of each network device among
+    `assets` (and of any other asset that has backups), metadata only: when
+    it was captured and last confirmed unchanged, how, the drift result and
+    whether an approved baseline exists. Never the configuration text; the
+    Configuration Backups pages keep their own rule for reading it. Empty
+    when the module is switched off."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    if not assets or not config_backups_on():
+        return []
+    from netconfig.models import ConfigBackup
+    from netconfig.views import NETWORK_ASSET_TYPES
+    by_id = {a.pk: a for a in assets}
+    latest, approved = {}, set()
+    for b in (ConfigBackup.objects.filter(organization=org, asset_id__in=list(by_id))
+              .only('id', 'asset_id', 'captured_at', 'last_seen_at', 'source', 'drift_state', 'is_approved',
+                    'firmware_version')
+              .order_by('asset_id', '-captured_at')):
+        latest.setdefault(b.asset_id, b)
+        if b.is_approved:
+            approved.add(b.asset_id)
+    cutoff = timezone.now() - timedelta(days=CONFIG_STALE_DAYS)
+    rows = []
+    for a in assets:
+        b = latest.get(a.pk)
+        if b is None and a.asset_type not in NETWORK_ASSET_TYPES:
+            continue
+        rows.append({'asset': a, 'backup': b, 'has_baseline': a.pk in approved,
+                     'stale': b is not None and b.last_seen_at < cutoff})
+    rows.sort(key=lambda r: (r['backup'] is not None, r['asset'].name.lower()))
+    return rows
+
+
+def customer_config_backups(org, limit=200):
+    """(rows, truncated): config_backups() for every network device of the
+    customer and every asset of it that has a backup."""
+    if not config_backups_on():
+        return [], False
+    from assets.models import Asset
+    from netconfig.models import ConfigBackup
+    from netconfig.views import NETWORK_ASSET_TYPES
+    with_backups = ConfigBackup.objects.filter(organization=org).values('asset_id')
+    assets = list(Asset.objects.filter(organization=org)
+                  .filter(Q(asset_type__in=NETWORK_ASSET_TYPES) | Q(pk__in=with_backups))
+                  .only('id', 'name', 'asset_type', 'hostname', 'ip_address', 'organization_id')
+                  .order_by('name')[:limit + 1])
+    truncated = len(assets) > limit
+    return config_backups(org, assets[:limit]), truncated

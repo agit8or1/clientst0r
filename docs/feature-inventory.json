@@ -2903,18 +2903,20 @@
    "implementation_evidence": [
     "customer360/models/sites.py",
     "customer360/subnet_links.py",
-    "monitoring/migrations/0016_subnet_site.py"
+    "monitoring/migrations/0016_subnet_site.py",
+    "templates/customer360/_config_backups.html"
    ],
-   "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. Not done: configuration backups in the view; RMM and network integrations do not fill the new records.",
+   "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. v3.17.877: configuration backups in the site and customer views (customer360.sites.config_backups: latest ConfigBackup per network device or backed-up asset, capture and last-confirmed times, stale after 7 days, drift, baseline, devices without a backup; metadata only, never the body; hidden when netconfig or monitoring is off). Not done: RMM and network integrations do not fill the new records.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Configuration backups are not in the view; RMM and network integrations do not fill the new records.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness_gap": "RMM and network integrations do not fill the new records.",
+   "reviewed": "2026-12-07 v3.17.877",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_sites.py::InfrastructureTests",
     "customer360/tests/test_sites.py::SubnetLinkTests",
-    "customer360/tests/test_sites.py::SectionAndA11yTests"
+    "customer360/tests/test_sites.py::SectionAndA11yTests",
+    "customer360/tests/test_config_backups.py::ConfigBackupViewTests"
    ],
    "testing": "automated",
    "title": "Infrastructure by location",

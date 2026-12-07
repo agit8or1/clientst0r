@@ -166,6 +166,9 @@ def site_infrastructure(request, org_id, location_id):
         'floor_plans': floor_plans,
         'diagrams': sites.site_diagrams(org, location, floor_plans) if perms['docs'] else [],
         'discovery': sites.site_discovery(org, location),
+        'config_backups': sites.config_backups(org, assets),
+        'config_stale_days': sites.CONFIG_STALE_DAYS,
+        'config_on': sites.config_backups_on(),
         'records': _with_verification(records),
         'perms': perms,
         'can_edit': sites.can_edit(request, org),
@@ -204,8 +207,13 @@ def infrastructure(request, org_id):
     from django.db.models import Count, Q
     locations = list(sites.customer_locations(org).annotate(
         wan_count=Count('wan_connections', filter=Q(wan_connections__organization=org), distinct=True)))
+    config_rows, config_truncated = sites.customer_config_backups(org)
     return render(request, 'customer360/infrastructure.html', {
         'organization': org,
+        'config_backups': config_rows,
+        'config_truncated': config_truncated,
+        'config_stale_days': sites.CONFIG_STALE_DAYS,
+        'config_on': sites.config_backups_on(),
         'locations': locations,
         'records': _with_verification(records),
         'diagrams': sites.customer_diagrams(org) if perms['docs'] else [],
