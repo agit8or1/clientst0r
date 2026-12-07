@@ -11,7 +11,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from customer360 import sites
+from customer360 import site_photos, sites
 from customer360 import verification as V
 from customer360.forms_sites import (DHCPScopeForm, DirectoryEnvironmentForm, HAGroupForm, LocationFacilityForm,
                                      VPNConnectionForm)
@@ -89,6 +89,10 @@ def site_sheet(request, org_id, location_id):
         'floor_plans': floor_plans,
         'diagrams': sites.site_diagrams(org, location, floor_plans) if perms['docs'] else [],
         'photos': sites.site_photos(location, racks, assets),
+        'uploaded_photos': (list(site_photos.for_location(org, location))
+                            if site_photos.can_see(request, org) else []),
+        'can_upload_photos': site_photos.can_upload(request, org),
+        'can_delete_photos': site_photos.can_delete(request, org),
         'phone': _site_phone(request, org, location),  # 116.38
         'physical': _physical(request, org, location),
         'perms': perms,
@@ -306,3 +310,56 @@ def subnet_link(request, org_id):
         'proposals': proposals,
         'will_link': sum(1 for p in proposals if p.will_link),
     })
+
+
+# -- 116.13 site photo uploads ------------------------------------------------------------
+
+@login_required
+@require_POST
+def site_photo_upload(request, org_id, location_id):
+    from django.core.exceptions import ValidationError
+
+    org = sites.org_or_404(request, org_id)
+    location = sites.location_or_404(org, location_id)
+    if not site_photos.can_upload(request, org):
+        raise Http404('No such page.')
+    uploads = request.FILES.getlist('photo')[:10]
+    if not uploads:
+        messages.error(request, 'Choose a photo to upload.')
+    caption = request.POST.get('caption', '')
+    saved = 0
+    for upload in uploads:
+        try:
+            att = site_photos.store(request, org, location, upload, caption)
+        except ValidationError as exc:
+            messages.error(request, f'{(upload.name or "Photo")[:80]}: {" ".join(exc.messages)}')
+            continue
+        saved += 1
+        _audit(request, 'create', org, 'c360_site_photo', att, f'Site photo added: {location.name}',
+               {'location_id': location.pk, 'caption': att.description})
+    if saved:
+        messages.success(request, f'{saved} photo{"s" if saved != 1 else ""} added to {location.name}.')
+    return redirect(f"{_sheet_url(org, location)}#sheet-photos-h")
+
+
+@login_required
+@require_POST
+def site_photo_delete(request, org_id, location_id, pk):
+    org = sites.org_or_404(request, org_id)
+    location = sites.location_or_404(org, location_id)
+    if not site_photos.can_delete(request, org):
+        raise Http404('No such page.')
+    att = site_photos.for_location(org, location).filter(pk=pk).first()
+    if att is None:
+        raise Http404('No such photo.')
+    _audit(request, 'delete', org, 'c360_site_photo', att, f'Site photo deleted: {location.name}',
+           {'location_id': location.pk, 'caption': att.description})
+    att.file.delete(save=False)
+    att.delete()
+    messages.success(request, 'Photo deleted.')
+    return redirect(f"{_sheet_url(org, location)}#sheet-photos-h")
+
+
+def _sheet_url(org, location):
+    from django.urls import reverse
+    return reverse('customer360:site_sheet', args=[org.pk, location.pk])

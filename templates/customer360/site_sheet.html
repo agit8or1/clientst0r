@@ -199,14 +199,32 @@
     <section class="card" aria-labelledby="sheet-photos-h">
         <div class="card-header"><h2 class="h6 mb-0" id="sheet-photos-h">Photos</h2></div>
         <div class="card-body">
-            {% if photos %}
-            <div class="c360-photos">
+            {% if uploaded_photos or photos %}
+            <div class="c360-photos" id="sheet-photo-list">
+                {% for a in uploaded_photos %}
+                <figure data-site-photo="{{ a.pk }}"><a href="{{ a.file.url }}" target="_blank" rel="noopener"><img src="{{ a.file.url }}" alt="{{ a.description|default:'Site photo' }}" loading="lazy"></a>
+                    <figcaption>{{ a.description|default:"Site photo" }}<span class="d-block c360-sheet__meta">{{ a.created_at|date:"Y-m-d" }}{% if a.uploaded_by %} · {{ a.uploaded_by.get_full_name|default:a.uploaded_by.username }}{% endif %}</span>
+                    {% if can_delete_photos %}<form method="post" action="{% url 'customer360:site_photo_delete' organization.pk location.pk a.pk %}" class="d-inline" data-confirm="Delete this photo? This cannot be undone.">{% csrf_token %}<button type="submit" class="btn btn-link btn-sm p-0 text-danger">Delete</button></form>{% endif %}</figcaption></figure>
+                {% endfor %}
                 {% for p in photos %}
                 <figure><a href="{{ p.url }}" target="_blank" rel="noopener"><img src="{{ p.url }}" alt="{{ p.label }}" loading="lazy"></a><figcaption>{{ p.label }}</figcaption></figure>
                 {% endfor %}
             </div>
             {% else %}
-            <p class="mb-0 c360-sheet__meta">No photos yet. Building imagery comes from the location page; equipment photos from the rack and asset records.</p>
+            <p class="mb-0 c360-sheet__meta">No photos yet. Add equipment and site photos here; building imagery also comes from the location page, and equipment photos from the rack and asset records.</p>
+            {% endif %}
+            {% if can_upload_photos %}
+            <form method="post" enctype="multipart/form-data" action="{% url 'customer360:site_photo_upload' organization.pk location.pk %}" class="mt-3" id="sheet-photo-form">
+                {% csrf_token %}
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-md-5"><label class="form-label small" for="sheet-photo-file">Add photos</label>
+                        <input class="form-control form-control-sm" type="file" id="sheet-photo-file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" multiple required></div>
+                    <div class="col-12 col-md-5"><label class="form-label small" for="sheet-photo-caption">Caption <span class="c360-sheet__meta">(optional)</span></label>
+                        <input class="form-control form-control-sm" type="text" id="sheet-photo-caption" name="caption" maxlength="200" placeholder="e.g. Main closet, rack front"></div>
+                    <div class="col-12 col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Upload</button></div>
+                </div>
+                <p class="small c360-sheet__meta mb-0 mt-1">JPEG, PNG, WebP or GIF, up to 15 MB each, ten at a time. Location data in the photo is removed.</p>
+            </form>
             {% endif %}
         </div>
     </section>

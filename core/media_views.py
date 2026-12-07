@@ -211,6 +211,9 @@ def _files_attachment(user, att):
         return False
     if att.entity_type == 'password':
         return _has_perm_for_org(user, att.organization_id, 'vault_view')
+    if att.entity_type == 'location':
+        # 116.13 site photos: the site sheet's rule (MSP staff, assets_view).
+        return is_msp_staff(user) and _has_perm_for_org(user, att.organization_id, 'assets_view')
     if att.entity_type == 'document':
         # An attachment is as private as its document: drafts stay with
         # editors/staff and internal-only documentation stays with staff.

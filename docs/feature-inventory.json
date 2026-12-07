@@ -2872,13 +2872,14 @@
     "customer360/models/sites.py",
     "customer360/sites.py",
     "customer360/views_sites.py",
-    "service_intelligence/field_views.py"
+    "service_intelligence/field_views.py",
+    "customer360/site_photos.py"
    ],
-   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). Not done: new equipment-photo uploads; the mobile app does not read the site sheet yet.",
+   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). v3.17.876: equipment and site photo uploads from the site sheet (customer360.site_photos: files.Attachment entity_type 'location' per customer, re-encoded by core.image_safety.sanitize_image, served by core.media_views with the site sheet's rule, audited). Not done: the mobile app does not read the site sheet yet.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "New equipment-photo uploads are not built; the mobile app does not read the site sheet yet.",
-   "reviewed": "2026-12-07 v3.17.873",
+   "readiness_gap": "The mobile app does not read the site sheet yet.",
+   "reviewed": "2026-12-07 v3.17.876",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_sites.py::FacilityCrudTests",
@@ -2886,7 +2887,8 @@
     "customer360/tests/test_sites.py::VaultReferenceTests",
     "customer360/tests/test_sites.py::SiteSheetContentTests",
     "customer360/tests/test_sites.py::SectionAndA11yTests",
-    "service_intelligence/tests/test_field.py::SheetSiteTests"
+    "service_intelligence/tests/test_field.py::SheetSiteTests",
+    "customer360/tests/test_site_photos.py::SitePhotoTests"
    ],
    "testing": "automated",
    "title": "Locations and facilities",

@@ -5,6 +5,9 @@ from customer360 import views_sites as V
 
 urlpatterns = [
     path('<int:org_id>/sites/<int:location_id>/', V.site_sheet, name='site_sheet'),
+    path('<int:org_id>/sites/<int:location_id>/photos/', V.site_photo_upload, name='site_photo_upload'),
+    path('<int:org_id>/sites/<int:location_id>/photos/<int:pk>/delete/', V.site_photo_delete,
+         name='site_photo_delete'),
     path('<int:org_id>/sites/<int:location_id>/facility/', V.facility_edit, name='facility_edit'),
     path('<int:org_id>/sites/<int:location_id>/infrastructure/', V.site_infrastructure,
          name='site_infrastructure'),

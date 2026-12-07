@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.876] - 2026-12-07
+
+### Added — Equipment and site photos on the site sheet (116.13)
+- The Customer 360 site sheet's Photos section now takes uploads: equipment and site photos (JPEG, PNG, WebP or GIF, up to 15 MB each, ten at a time, 40 per site) with an optional caption. On a phone the file picker offers the camera.
+- Every photo is decoded and saved again, which removes its metadata, including the phone's location.
+- Photos belong to the customer whose sheet they were added on, so a location shared by several customers keeps each customer's photos apart.
+- Adding photos needs *Edit assets*, *View files* and *Upload files* for the customer; deleting needs *Delete files*. Photos are shown to MSP staff with *View assets* and *View files* and are served through the access-checked media view. Adding and deleting are written to the audit log.
+- Still planned for 116.13: the mobile app reading the site sheet.
+
 ## [3.17.875] - 2026-12-07
 
 ### Added — Export a customer's Customer 360 records (116.28)

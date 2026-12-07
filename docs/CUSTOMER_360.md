@@ -238,8 +238,15 @@ stored for the site. Each part that lives in another module keeps that module's 
 *View monitors*, diagrams *View documents*). The location page in Locations lists the same equipment. An onsite
 [visit sheet](SERVICE_INTELLIGENCE.md#the-visit-sheet-on-a-phone) shows the site's building access, parking, office
 hours, equipment rooms, emergency procedures, onsite contacts and access-code vault links, with a link to the full
-site sheet, to anyone who may read the customer's sites. Planned: uploading new equipment photos from the sheet, and
-the mobile app reading the sheet.
+site sheet, to anyone who may read the customer's sites.
+
+**Site photos.** Under Photos on the site sheet, anyone who may edit the customer's sites (*Edit assets*) and holds
+*View files* and *Upload files* can add equipment and site photos (JPEG, PNG, WebP or GIF, up to 15 MB, ten at a time,
+40 per site) with an optional caption; on a phone the file picker offers the camera. Each photo is decoded and saved
+again, which removes its metadata, including the phone's location. Photos belong to the customer whose sheet they
+were added on, so a location shared by several customers keeps each customer's photos apart. They are shown to MSP
+staff with *View assets* and *View files* for the customer; deleting one needs *Delete files*. Adding and deleting
+are written to the audit log. Planned: the mobile app reading the sheet.
 
 **Infrastructure** groups the existing assets, hardware, racks, subnets, VLANs, IP addresses, WAN circuits, diagrams
 and network discovery results by location, per site and for the whole customer, and adds four records: directory
