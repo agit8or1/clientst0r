@@ -3296,20 +3296,23 @@
     "customer360/api.py",
     "api/urls.py",
     "imports/models.py",
-    "core/models.py"
+    "core/models.py",
+    "customer360/export.py",
+    "customer360/views.py"
    ],
-   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, export, bulk edit, write endpoints and webhook events for the new records not built.",
+   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, bulk edit, write endpoints and webhook events for the new records not built. 2026-12-07: the owner confirmed the API permission model (key level checked against View assets; section permissions against the key's user; key level must allow View assets on every endpoint). v3.17.875: per-customer JSON export (customer360.export.build, view customer360:export, More menu on the customer page) reusing the API viewsets (Customer360ReadOnlyViewSet.queryset_for) for one customer: same permission filters and serializers, record types the user may not read listed under omitted, audited (action export), no-store.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Import, export, bulk edit, write endpoints and webhook events for the Customer 360 records are planned.",
-   "reviewed": "2026-12-06 116.28 REST endpoints",
+   "readiness_gap": "Import, bulk edit, write endpoints and webhook events for the Customer 360 records are planned.",
+   "reviewed": "2026-12-07 v3.17.875",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_api.py::C360APIListDetailTests",
     "customer360/tests/test_api.py::C360APIIsolationTests",
     "customer360/tests/test_api.py::C360APISecretTests",
     "customer360/tests/test_api.py::C360APIQueryBudgetTests",
-    "customer360/tests/test_api.py::C360APIDocTests"
+    "customer360/tests/test_api.py::C360APIDocTests",
+    "customer360/tests/test_export.py::C360ExportTests"
    ],
    "testing": "automated",
    "title": "Import, export, bulk edit, API and webhooks"
@@ -3580,11 +3583,11 @@
     "customer360/register_physical_security.py",
     "customer360/migrations/0014_physical_security.py"
    ],
-   "implementation_note": "shipped v3.17.858 — AccessControlSystem and AccessDoor (credential types, controllers, who may change badges, provisioning procedures), VideoSurveillanceSystem and Camera (recorders, retention with warning, viewers and exporters, export procedure), IntrusionAlarmSystem (monitoring company, account, panel, zones, call list; codes and passcode only as vault references); audit, verification; per-site facts on the site sheet without codes. v3.17.860 — secondary text after door, camera and system names is muted on the customer page (style was only in the site-sheet stylesheet). v3.17.866 — audit: the systems already counted in the verification-based health signals and the \"records verified\" readiness requirement (they are registered verifiable records); their entries now link to the Physical security tab instead of the Profile tab (completeness.RECORD_TABS, also for phone records). — v3.17.869: profile completeness has a badge procedures area (provisioning and deprovisioning for every access control system); it applies only when the customer has an access control system, since whether a customer needs physical security cannot be told from the records.",
+   "implementation_note": "shipped v3.17.858 — AccessControlSystem and AccessDoor (credential types, controllers, who may change badges, provisioning procedures), VideoSurveillanceSystem and Camera (recorders, retention with warning, viewers and exporters, export procedure), IntrusionAlarmSystem (monitoring company, account, panel, zones, call list; codes and passcode only as vault references); audit, verification; per-site facts on the site sheet without codes. v3.17.860 — secondary text after door, camera and system names is muted on the customer page (style was only in the site-sheet stylesheet). v3.17.866 — audit: the systems already counted in the verification-based health signals and the \"records verified\" readiness requirement (they are registered verifiable records); their entries now link to the Physical security tab instead of the Profile tab (completeness.RECORD_TABS, also for phone records). — v3.17.869: profile completeness has a badge procedures area (provisioning and deprovisioning for every access control system); it applies only when the customer has an access control system, since whether a customer needs physical security cannot be told from the records. 2026-12-07: the owner confirmed the read permission (View assets, like site details) and the Customer 360 API permission model, so no gap remains.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Reading uses the assets view permission like site details (awaiting an owner decision on Customer 360 read permissions).",
-   "reviewed": "2026-12-06 v3.17.866",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-07 owner decision on read permissions",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_health_signals.py::DocumentationDimensionTests",

@@ -223,3 +223,35 @@ def workspace_tabs(request, org_id):
         'organization': org, 'back': back,
         'rows': [{'section': s, 'shown': s.key not in tucked} for s in sections],
     })
+
+
+# -- 116.28 export -----------------------------------------------------------------
+
+@login_required
+def export_records(request, org_id):
+    """Download this customer's Customer 360 records as JSON (customer360.export),
+    audited."""
+    import json
+
+    from django.core.serializers.json import DjangoJSONEncoder
+    from django.http import HttpResponse
+    from django.utils.text import slugify
+
+    from . import export
+    org = access.get_org_or_404(request, org_id)
+    payload = export.build(request, org)
+    _audit(request, 'export', org, 'records', org,
+           f'Customer 360 records of {org.name} exported ({sum(payload["counts"].values())} records).',
+           counts=payload['counts'], omitted=payload['omitted'])
+    body = json.dumps(payload, cls=DjangoJSONEncoder, indent=1, ensure_ascii=False)
+    response = HttpResponse(body, content_type='application/json; charset=utf-8')
+    name = slugify(org.name) or f'customer-{org.pk}'
+    response['Content-Disposition'] = (f'attachment; filename="customer360-{name}-'
+                                       f'{timezone_now_date()}.json"')
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
+def timezone_now_date():
+    from django.utils import timezone
+    return timezone.localdate().isoformat()

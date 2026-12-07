@@ -22,8 +22,8 @@ backup monitoring, security connections or Microsoft 365 is shown only as an opt
 **Planned, not available yet** (roadmap [Phase 116](ROADMAP.md#phase-116)): profile templates and custom sections
 (116.23), per-field sync provenance and a reconciliation queue
 (116.25), profile sections in the customer portal (116.26), favourites and quick actions
-(116.27; search within one customer and choosing your tabs are available), spreadsheet import, export, bulk edit, write endpoints and webhooks
-for the new records (116.28; read-only REST endpoints are available),
+(116.27; search within one customer and choosing your tabs are available), spreadsheet import, bulk edit, write endpoints and webhooks
+for the new records (116.28; read-only REST endpoints and a per-customer JSON export are available),
 field-level change history, soft delete and approvals for verified records (116.29), OPTIONAL AI customer
 intelligence (116.30), and the remaining documentation, tests and acceptance work (116.31). Parts of shipped items
 are also still planned; they are named in each section below.
@@ -699,7 +699,18 @@ and customer filter (`?organization=<id|slug|all>`), plus `?updated_since=` and 
 staff may call them, and each record needs the same read permission as its section above (the table under *Who can do
 what*). No secret is ever returned: vault references show the entry's title only to users the vault allows, and
 `{"restricted": true}` otherwise. The endpoint list is in the API guide (`user-guide/api.md`).
-Writes, import, export, bulk edit and webhooks for these records are planned.
+
+Two deliberate choices (confirmed by the owner, 2026-12-07): an API key's own permission level must allow *View
+assets* for every endpoint, while each section's own permissions (monitoring, security, backup) are checked against
+the key's user, so a key never reads more than its user. And profiles, contact roles, cloud services, applications
+and roadmap items need *View assets* from the user through the API, although their web pages don't: the API errs on
+the strict side.
+
+**Export** (customer page → **More** → **Export Customer 360 records**) downloads one JSON file with that customer's
+records, built exactly as the endpoints above return them, so the same permissions and secret rules apply. A record
+type you may not read is left out and named under `omitted`; archived rows are included with
+`?include_archived=1`. Each export is recorded in the audit log.
+Writes, import, bulk edit and webhooks for these records are planned.
 
 ## Related guides
 

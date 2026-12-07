@@ -26,7 +26,8 @@ appears as ``{"id", "title", "restricted": false}`` only when the caller may
 see that vault entry (vault.permissions.visible_passwords), as
 ``{"restricted": true}`` otherwise, and never with a username or secret.
 
-Write, import, export, bulk edit and webhooks are not part of this release.
+Write, import, bulk edit and webhooks are not part of this release; the per-customer
+export (customer360.export) reuses these viewsets.
 """
 from __future__ import annotations
 
@@ -385,9 +386,14 @@ class Customer360ReadOnlyViewSet(viewsets.ReadOnlyModelViewSet):
     prefetch = ()
 
     def get_queryset(self):
+        return self.queryset_for(resolve_scope_org_ids(self.request))
+
+    def queryset_for(self, org_ids):
+        """The rows of customers `org_ids` this request may read (also used
+        by the per-customer export, customer360.export)."""
         qs = self.model.objects.select_related(*self.org_related(), *self.select)
         qs = qs.prefetch_related(*self.prefetch_list())
-        qs = qs.filter(**{f'{self.org_field}_id__in': resolve_scope_org_ids(self.request)})
+        qs = qs.filter(**{f'{self.org_field}_id__in': list(org_ids)})
         for perm in self.view_perms:
             qs = filter_by_org_perm(qs, self.request.user, perm, field=self.org_field)
         params = self.request.query_params

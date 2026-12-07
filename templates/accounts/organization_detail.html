@@ -134,7 +134,8 @@
             <ul class="dropdown-menu dropdown-menu-end" data-cw-more-menu>
                 {% for t in ws_tabs %}{% if t.tucked %}<li data-cw-static data-key="{{ t.key }}"><a class="dropdown-item" href="{{ t.href }}"><i class="fas {{ t.icon }}" aria-hidden="true"></i> {{ t.label }}</a></li>{% endif %}{% endfor %}
                 {% if ws_c360_tabs %}<li data-cw-static><hr class="dropdown-divider"></li>
-                <li data-cw-static><a class="dropdown-item" href="{% url 'customer360:workspace_tabs' organization.id %}"><i class="fas fa-sliders-h" aria-hidden="true"></i> Choose tabs</a></li>{% endif %}
+                <li data-cw-static><a class="dropdown-item" href="{% url 'customer360:workspace_tabs' organization.id %}"><i class="fas fa-sliders-h" aria-hidden="true"></i> Choose tabs</a></li>
+                <li data-cw-static><a class="dropdown-item" href="{% url 'customer360:export' organization.id %}" download><i class="fas fa-file-export" aria-hidden="true"></i> Export Customer 360 records</a></li>{% endif %}
             </ul>
         </li>
     </ul>

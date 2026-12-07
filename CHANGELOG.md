@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.875] - 2026-12-07
+
+### Added — Export a customer's Customer 360 records (116.28)
+
+- **Customer page → More → Export Customer 360 records** downloads one JSON file with that customer's Customer 360 records (profile, contact roles, domains, host names, hosting, vendor accounts, cloud services, applications, phone systems, numbers and trunks, physical security, backup and DR plans, security controls, roadmap items). It is built exactly as the read-only REST API returns them, so the same permissions and secret rules apply: a record type you may not read is left out and named under `omitted`, vault references show only an entry title you may see (never a username or secret), and archived rows are included only with `?include_archived=1`. Each export is recorded in the audit log; the response is not cached.
+
+### Changed
+
+- Customer 360 read permissions are confirmed as they are (owner decision): an API key's level must allow *View assets* on every Customer 360 endpoint while section permissions are checked against the key's user, and the API keeps requiring *View assets* where some web pages don't. Physical security systems (116.39) are now recorded as ready. The Customer 360 guide describes both choices.
+
 ## [3.17.874] - 2026-12-07
 
 ### Added — Choose which Customer 360 sections show as tabs (116.27)
