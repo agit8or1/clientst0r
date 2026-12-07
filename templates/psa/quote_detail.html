@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ item.quote_number }} — Service Desk Quote{% endblock %}
 {% block content %}
+{% load customer360_roadmap %}{% roadmap_origin item %}
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>

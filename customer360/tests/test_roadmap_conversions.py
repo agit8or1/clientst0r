@@ -337,6 +337,50 @@ class CustomerDecisionTests(ConversionBase):
         self.assertEqual(item.approval.status, 'pending')
 
 
+class OriginLinkTests(ConversionBase):
+    """116.20: the pages of a converted item's targets link back to it."""
+
+    def test_target_pages_link_back_to_the_roadmap_item(self):
+        from django.urls import reverse
+        item = self.item()
+        self.login(self.owner)
+        for kind in ('ticket', 'project', 'opportunity', 'requisition', 'quote'):
+            self.assertEqual(self.convert(kind, item).status_code, 302, kind)
+        item.refresh_from_db()
+        back = self.url('roadmap_detail', None, item.pk)
+        pages = {
+            'ticket': reverse('psa:ticket_detail', args=[item.ticket.ticket_number]),
+            'project': reverse('psa:project_detail', args=[item.project_id]),
+            'opportunity': reverse('crm:opportunity_detail', args=[item.opportunity_id]),
+            'requisition': reverse('psa:requisition_detail', args=[item.requisition_id]),
+            'quote': reverse('psa:quote_detail', args=[item.quote_id]),
+        }
+        for kind, path in pages.items():
+            r = self.client.get(path)
+            self.assertEqual(r.status_code, 200, kind)
+            self.assertContains(r, 'From the technology roadmap', msg_prefix=kind)
+            self.assertContains(r, f'href="{back}"', msg_prefix=kind)
+
+    def test_no_link_for_archived_items_or_viewers_outside_customer_360(self):
+        from django.test import RequestFactory
+
+        from customer360.templatetags.customer360_roadmap import origin_links
+        item = self.item()
+        self.login(self.owner)
+        self.convert('ticket', item)
+        item.refresh_from_db()
+        def req(user):  # a new request each time: access checks are memoized per request
+            r = RequestFactory().get('/')
+            r.user = user
+            return r
+        self.assertEqual(len(origin_links(req(self.owner), item.ticket)), 1)
+        customer = User.objects.create_user('c360orig-cust', password='pw')
+        Membership.objects.create(user=customer, organization=self.org, role=Role.OWNER)
+        self.assertEqual(origin_links(req(customer), item.ticket), [])
+        TechnologyRoadmapItem.objects.filter(pk=item.pk).update(archived=True)
+        self.assertEqual(origin_links(req(self.owner), Ticket.objects.get(pk=item.ticket_id)), [])
+
+
 class ConversionPageBudgetTests(ConversionBase):
 
     def count(self, url):

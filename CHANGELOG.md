@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.871] - 2026-12-07
+
+### Added
+- **Customer 360: records made from a roadmap item link back to it (116.20).** The page of a ticket, project, quote,
+  requisition or opportunity created from a technology roadmap item now shows "From the technology roadmap" with a
+  link to the item and its status. Before, only the record's description mentioned the item. The line is shown to
+  staff who may read that customer in Customer 360, and not for archived items.
+
 ## [3.17.870] - 2026-12-07
 
 ### Added

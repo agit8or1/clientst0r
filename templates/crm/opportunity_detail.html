@@ -2,6 +2,7 @@
 {% load humanize %}
 {% block title %}Opportunity — {{ opp.name }}{% endblock %}
 {% block content %}
+{% load customer360_roadmap %}{% roadmap_origin opp %}
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{% url 'crm:home' %}">CRM</a></li>

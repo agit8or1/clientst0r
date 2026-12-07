@@ -9,6 +9,7 @@
 {% block extra_css %}{{ block.super }}<link href="{% static 'css/ticket_conversation.css' %}" rel="stylesheet">{% endblock %}
 {% block breadcrumb_tail %}<li class="breadcrumb-item active" aria-current="page">{{ ticket.ticket_number }}</li>{% endblock %}
 {% block content %}
+{% load customer360_roadmap %}{% roadmap_origin ticket %}
 {% if ticket.ticket_type and ticket.ticket_type.slug == 'change' %}
 {% with cr=ticket.change_request %}
 <div class="alert alert-info d-flex justify-content-between align-items-center mb-3">

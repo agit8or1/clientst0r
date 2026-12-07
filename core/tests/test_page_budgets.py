@@ -45,7 +45,9 @@ BUDGETS = {
     'assets:asset_list': (29, 33),
     'docs:document_list': (24, 28),
     'integrations:integration_list': (35, 39),
-    'psa:ticket_detail': (104, 108),
+    # 116.20 (v3.17.871): +1 for the technician — the ticket's roadmap items
+    # ("From the technology roadmap" link, customer360_roadmap.roadmap_origin).
+    'psa:ticket_detail': (104, 109),
     'psa:billing_review': (34, 39),
     'connect:index': (27, None),
     'vault:password_list': (19, 24),

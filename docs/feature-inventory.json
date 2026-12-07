@@ -3090,13 +3090,14 @@
     "customer360/migrations/0012_roadmap_conversions.py",
     "customer360/roadmap_conversions.py",
     "customer360/roadmap_section.py",
+    "customer360/templatetags/customer360_roadmap.py",
     "customer360/views_finance.py"
    ],
-   "implementation_note": "shipped v3.17.851 — computed lifecycle findings (end of life, end of support, warranty, age, unsupported OS from a dated release table), roadmap items with linked assets and source finding, explicit idempotent conversion to a draft quote or a budget line; conversion to opportunity, project, ticket, requisition or customer approval not built; customer-facing roadmap is 116.26. v3.17.858 — customer360/roadmap_conversions.py: ticket (psa.Ticket, SLA via save), project (psa.Project), opportunity (crm.Opportunity), requisition (psa.PurchaseRequisition) and customer approval (psa.PSAApproval is_client_approval; portal decision updates the item); POST only, row lock, idempotent, audited both ways, links back (customer360 0012). v3.17.859 — a denied or cancelled customer approval can be requested again (roadmap_conversions.replaceable); a Declined item returns to Proposed. The opportunity link selects the item’s customer first when another is selected (CRM pages are per selected customer).",
+   "implementation_note": "shipped v3.17.851 — computed lifecycle findings (end of life, end of support, warranty, age, unsupported OS from a dated release table), roadmap items with linked assets and source finding, explicit idempotent conversion to a draft quote or a budget line; conversion to opportunity, project, ticket, requisition or customer approval not built; customer-facing roadmap is 116.26. v3.17.858 — customer360/roadmap_conversions.py: ticket (psa.Ticket, SLA via save), project (psa.Project), opportunity (crm.Opportunity), requisition (psa.PurchaseRequisition) and customer approval (psa.PSAApproval is_client_approval; portal decision updates the item); POST only, row lock, idempotent, audited both ways, links back (customer360 0012). v3.17.859 — a denied or cancelled customer approval can be requested again (roadmap_conversions.replaceable); a Declined item returns to Proposed. The opportunity link selects the item’s customer first when another is selected (CRM pages are per selected customer). v3.17.871: the ticket, project, quote, requisition and opportunity pages show \"From the technology roadmap\" with a link to the item (customer360/templatetags/customer360_roadmap.py roadmap_origin; staff who may read the customer in Customer 360; archived items left out).",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Target pages other than the description do not show the roadmap item; the customer-facing roadmap view is planned.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-07 v3.17.871 (customer-facing roadmap counted under 116.26)",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_finance_roadmap.py::ConversionTests",
@@ -3107,6 +3108,7 @@
     "customer360/tests/test_roadmap_conversions.py::ConversionPageBudgetTests",
     "customer360/tests/test_roadmap_conversions.py::CustomerDecisionTests",
     "customer360/tests/test_roadmap_conversions.py::IdempotencyTests",
+    "customer360/tests/test_roadmap_conversions.py::OriginLinkTests",
     "customer360/tests/test_roadmap_conversions.py::PermissionTests"
    ],
    "testing": "automated",

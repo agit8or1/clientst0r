@@ -499,7 +499,9 @@ scheduled, done, declined), category, linked assets and the finding they came fr
 Each button is shown only to people who may change the roadmap and may create that record for the customer. Nothing
 converts by itself: each conversion is a button press, recorded in the audit log (on the item and on the new
 record), and linked both ways: the item's Conversions card links to the record, and the record's description (for
-an approval, the record it names) leads back to the item. An item has at most one record of each kind (apart from approvals asked
+an approval, the record it names) leads back to the item. The page of a ticket, project, quote, requisition or
+opportunity made from an item also shows **From the technology roadmap** with a link to the item, for staff who may
+read that customer in Customer 360. An item has at most one record of each kind (apart from approvals asked
 again); pressing a button again leads to the existing one. A customer-facing roadmap is planned.
 
 ## Technology Standards

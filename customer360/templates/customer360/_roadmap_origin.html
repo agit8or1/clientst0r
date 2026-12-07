@@ -1,0 +1,6 @@
+{% if roadmap_links %}
+<div class="alert alert-light border small py-2 mb-3" data-c360-roadmap-origin>
+    <i class="fas fa-route me-1" aria-hidden="true"></i>From the technology roadmap:
+    {% for r in roadmap_links %}<a href="{{ r.url }}">{{ r.title }}</a> <span class="text-muted">({{ r.status }})</span>{% if not forloop.last %}, {% endif %}{% endfor %}
+</div>
+{% endif %}
