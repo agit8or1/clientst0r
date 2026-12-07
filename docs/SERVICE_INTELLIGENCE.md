@@ -49,7 +49,7 @@ the way into every Service Intelligence configuration page.
 <!-- /guide-figure -->
 
 - **Configure** links to the configuration pages described below: Reply rules, Customer communication preferences,
-  Replies waiting for approval, Checklist templates and Closure requirements.
+  Replies waiting for approval, Checklist templates, Closure requirements and Blocked automatic closes.
 - **AI assistance** lists eleven switches, all off by default. While AI is off for the installation they are shown
   greyed out and cannot be changed; what was set is kept. Today only two of them have an effect:
   - **Troubleshooting suggestions** — the *Suggested solutions* section and on-demand AI notes (115.5).
@@ -330,6 +330,13 @@ for technicians. The most specific rule wins: customer → queue → category �
 **Required** to relax an inherited requirement at that scope. An installation-wide rule marked **Mandatory** cannot
 be relaxed by any more specific rule. **Preview for a ticket** shows what applies to one ticket and where each
 requirement came from.
+
+Automatic closes (the customer follow-up auto-close, monitoring alert recovery and connected application recovery)
+are checked against the same requirements. When one is not met the ticket stays open with an internal note, and
+**Blocked automatic closes** (a button on this page, also under **Configure**; any MSP technician can open it at
+`/service-intelligence/quality/blocked/`) lists those open tickets in your scope: the automatic close that was
+blocked, the requirements not met and a link to the ticket's closure readiness. A ticket leaves the list when it is
+closed or reopened.
 
 These come on top of the standard close-out checks (resolution summary, closure category, sign-off, required
 checklist steps) described in [Closing a ticket](TICKETS.md#closing-a-ticket). With no rules, tickets close exactly

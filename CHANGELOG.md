@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.872] - 2026-12-07
+
+### Added — Blocked automatic closes list (115.18)
+
+- **Service Intelligence → Quality → Blocked automatic closes** lists open tickets that a customer follow-up auto-close, a monitoring alert recovery or a connected application recovery left open because closure requirements were not met: the automatic close that was blocked, the requirements not met, when, and a link to the ticket's closure readiness. MSP staff only; tickets come from the viewer's own ticket scope. A ticket leaves the list when it is closed or reopened into a new closure cycle. Linked from the Closure requirements page and the Service Intelligence settings page.
+
 ## [3.17.871] - 2026-12-07
 
 ### Added

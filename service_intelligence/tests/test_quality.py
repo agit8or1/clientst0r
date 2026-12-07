@@ -657,3 +657,54 @@ class AutomaticCloseCheckTests(_Fixture, TestCase):
             problems = self._check()
         self.assertEqual([p['key'] for p in problems], ['unavailable'])
         self.assertEqual(self._blocked_logs().count(), 1)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class BlockedAutomaticCloseListTests(_Fixture, TestCase):
+    """115.18: the list of open tickets an automatic close left open."""
+
+    def setUp(self):
+        self.make_world()
+        self.url = reverse('service_intelligence:quality_blocked')
+        _policy('root_cause_documented')
+
+    def _block(self, ticket, source='followup'):
+        from psa.closeout import automatic_close_problems
+        return automatic_close_problems(ticket, source=source, summary=LONG_SUMMARY)
+
+    def _rows(self, user):
+        r = self.login(user).get(self.url)
+        self.assertEqual(r.status_code, 200)
+        return [(row['ticket'].ticket_number, row['source']) for row in r.context['rows']]
+
+    def test_lists_blocked_open_tickets_in_scope_only(self):
+        other = self._ticket(self.other_org, subject='Elsewhere')
+        self.assertTrue(self._block(self.ticket))
+        self._block(self.ticket, source='alert_recovery')
+        self._block(other)
+        rows = self._rows(self.tech)
+        self.assertEqual(sorted(rows), sorted([(self.ticket.ticket_number, 'customer follow-up auto-close'),
+                                               (self.ticket.ticket_number, 'monitoring alert recovery')]))
+        r = self.login(self.tech).get(self.url)
+        self.assertContains(r, 'Root cause')
+        self.assertNotContains(r, other.ticket_number)
+
+    def test_closed_or_reopened_tickets_drop_off(self):
+        self._block(self.ticket)
+        self.assertEqual(len(self._rows(self.tech)), 1)
+        AuditLog.objects.filter(extra_data__event='automatic_close_blocked').update(
+            timestamp=timezone.now() - timedelta(minutes=5))
+        TicketClosureRecord.objects.update_or_create(
+            ticket=self.ticket, defaults={'cycle_started_at': timezone.now() - timedelta(minutes=1)})
+        self.assertEqual(self._rows(self.tech), [])
+        self._block(self.ticket)  # blocked again in the new cycle
+        self.assertEqual(len(self._rows(self.tech)), 1)
+        if self.closed is not None:
+            self.ticket.status = self.closed
+            self.ticket.save(update_fields=['status'])
+            self.assertEqual(self._rows(self.tech), [])
+
+    def test_customer_users_are_refused(self):
+        customer = User.objects.create_user('qi_cust', 'c@x.com', 'pw')
+        Membership.objects.create(user=customer, organization=self.org, role=Role.READONLY, is_active=True)
+        self.assertEqual(self.login(customer).get(self.url).status_code, 403)

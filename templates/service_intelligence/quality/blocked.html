@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% comment %}115.18 Blocked automatic closes (service_intelligence/quality_views.blocked_closes).{% endcomment %}
+{% block title %}Blocked automatic closes{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0"><i class="fas fa-hand me-1" aria-hidden="true"></i>Blocked automatic closes</h1>
+    {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:quality_policies' %}">Closure requirements</a>{% endif %}
+</div>
+<p class="text-muted small">
+    Service Intelligence · Quality. Open tickets that a customer follow-up auto-close, a monitoring alert recovery or a
+    connected application recovery did not close because closure requirements are not met. Each stays open until a
+    person records what is missing (or overrides it with a reason) and closes it; a ticket leaves this list when it is
+    closed or reopened. Blocks from the last {{ days }} days, tickets in your scope only.
+</p>
+<div class="card">
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle" id="blocked-closes">
+            <thead><tr><th scope="col">Ticket</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Automatic close</th><th scope="col">Requirements not met</th><th scope="col">Blocked</th></tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr data-ticket="{{ r.ticket.ticket_number }}">
+                <td><a href="{% url 'psa:ticket_detail' r.ticket.ticket_number %}">{{ r.ticket.ticket_number }}</a> {{ r.ticket.subject }}</td>
+                <td>{{ r.ticket.organization.name }}</td>
+                <td>{{ r.ticket.status.name }}</td>
+                <td>{{ r.source }}</td>
+                <td>{{ r.requirements|join:", "|default:"—" }} · <a href="{{ r.readiness_url }}">Closure readiness</a></td>
+                <td><time datetime="{{ r.at|date:'c' }}">{{ r.at|date:"Y-m-d H:i" }}</time></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if rows|length >= limit %}<div class="card-footer small text-muted">Showing the newest {{ limit }}.</div>{% endif %}
+    {% else %}
+    <div class="card-body text-muted">No open tickets are waiting after a blocked automatic close.</div>
+    {% endif %}
+</div>
+{% endblock %}

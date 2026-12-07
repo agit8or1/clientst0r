@@ -373,3 +373,60 @@ def _readiness_post(request, ticket):
         {'event': f'closure_{action}', 'note': note[:500]})
     messages.success(request, done)
     return redirect(_ticket_url(ticket))
+
+
+BLOCKED_CLOSE_DAYS = 90
+BLOCKED_CLOSE_ROWS = 200
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['GET'])
+def blocked_closes(request):
+    """115.18: open tickets an automatic close (customer follow-up, alert
+    recovery, connected application recovery) left open because closure
+    requirements were not met, in the current closure cycle, newest first.
+
+    MSP staff; tickets come from the caller's own ticket scope, so nobody
+    sees another customer's tickets. A ticket drops off once it is closed
+    (by a person, or by the automatic close once the requirements are met)
+    or reopened into a new cycle."""
+    from datetime import timedelta
+
+    from audit.models import AuditLog
+    from psa.views import _scoped_ticket_qs
+    _staff_or_403(request)
+    since = timezone.now() - timedelta(days=BLOCKED_CLOSE_DAYS)
+    entries = list(AuditLog.objects.filter(
+        object_type='psa.Ticket', extra_data__event=quality.AUTOMATIC_CLOSE_EVENT, timestamp__gte=since,
+    ).order_by('-timestamp').values('object_id', 'timestamp', 'extra_data')[:5000])
+    ids = {e['object_id'] for e in entries if e['object_id']}
+    tickets = {t.pk: t for t in _scoped_ticket_qs(request).filter(pk__in=ids).exclude(
+        status__is_terminal=True).select_related('organization', 'status')}
+    cycles = dict(TicketClosureRecord.objects.filter(ticket_id__in=list(tickets)).values_list(
+        'ticket_id', 'cycle_started_at'))
+    labels = dict(REQUIREMENT_CHOICES)
+    labels['unavailable'] = 'Closure requirements could not be checked'
+    rows, seen = [], set()
+    for e in entries:
+        ticket = tickets.get(e['object_id'])
+        extra = e['extra_data'] or {}
+        source = extra.get('source') or ''
+        if ticket is None or (ticket.pk, source) in seen:
+            continue
+        cycle = cycles.get(ticket.pk)
+        if cycle is not None and e['timestamp'] < cycle:
+            continue
+        seen.add((ticket.pk, source))
+        rows.append({
+            'ticket': ticket, 'at': e['timestamp'],
+            'source': quality.AUTOMATIC_CLOSE_SOURCES.get(source, source or 'automatic close'),
+            'requirements': [labels.get(k, k) for k in extra.get('requirements') or []],
+            'readiness_url': _ticket_url(ticket),
+        })
+        if len(rows) >= BLOCKED_CLOSE_ROWS:
+            break
+    return render(request, 'service_intelligence/quality/blocked.html', {
+        'rows': rows, 'days': BLOCKED_CLOSE_DAYS, 'limit': BLOCKED_CLOSE_ROWS,
+        'can_manage': quality.can_manage_policies(request.user),
+    })

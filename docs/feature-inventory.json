@@ -2580,19 +2580,21 @@
     "service_intelligence/quality.py",
     "psa/followup.py",
     "psa/routing/alert_policy.py",
-    "connect/incidents.py"
+    "connect/incidents.py",
+    "service_intelligence/quality_views.py"
    ],
-   "implementation_note": "shipped v3.17.850 — automatic_close_problems (psa.closeout → service_intelligence.quality) runs the 115.11 closure_problems check on every automatic close path: customer follow-up auto-close (psa.followup._close), monitoring alert recovery close-if-sole (psa.routing.alert_policy._try_resolve_ticket) and Connect incident recovery (connect.incidents._ticket_closed). Unmet requirements keep the ticket open with one audit entry (event automatic_close_blocked) and internal note per source and closure cycle (follow-up: per waiting period); fails closed; overrides honoured; no requirements = unchanged. Audit found no other path that closes psa.Ticket without a person (workflow rules/support workflows have no close action; PSA sync writes integrations.PSATicket), so no exemption was needed.",
+   "implementation_note": "shipped v3.17.850 — automatic_close_problems (psa.closeout → service_intelligence.quality) runs the 115.11 closure_problems check on every automatic close path: customer follow-up auto-close (psa.followup._close), monitoring alert recovery close-if-sole (psa.routing.alert_policy._try_resolve_ticket) and Connect incident recovery (connect.incidents._ticket_closed). Unmet requirements keep the ticket open with one audit entry (event automatic_close_blocked) and internal note per source and closure cycle (follow-up: per waiting period); fails closed; overrides honoured; no requirements = unchanged. Audit found no other path that closes psa.Ticket without a person (workflow rules/support workflows have no close action; PSA sync writes integrations.PSATicket), so no exemption was needed. v3.17.872: Service Intelligence → Quality → Blocked automatic closes (quality_views.blocked_closes) lists open tickets in the viewer's ticket scope whose automatic close was blocked in the current closure cycle (last 90 days), with the source, the unmet requirements and a link to closure readiness.",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet verified on a live install with closure requirements configured; a blocked automatic close is shown only as a ticket note and audit entry (no list of blocked automatic closes on the Quality page).",
-   "reviewed": "2026-12-04 v3.17.850",
+   "readiness_gap": "Not yet verified on a live install with closure requirements configured.",
+   "reviewed": "2026-12-07 v3.17.872",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_quality.py::AutomaticCloseCheckTests",
     "psa/tests/test_customer_followup.py::FollowUpClosureRequirementsTests",
     "psa/routing/tests_alerts.py::RecoveryClosureRequirementsTests",
-    "connect/tests/test_increment_e.py::IncidentClosureRequirements"
+    "connect/tests/test_increment_e.py::IncidentClosureRequirements",
+    "service_intelligence/tests/test_quality.py::BlockedAutomaticCloseListTests"
    ],
    "testing": "automated",
    "title": "Automatic closes checked against closure requirements"

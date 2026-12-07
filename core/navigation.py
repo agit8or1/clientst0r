@@ -911,6 +911,7 @@ SECTIONS = (
             keywords='service intelligence communication resolution workflow field service quality insights '
                      'checklists process flows closure response review optional ai exclusions limits',
             also=('service_intelligence:communication_rules', 'service_intelligence:quality_policies',
+                  'service_intelligence:quality_blocked',
                   'service_intelligence:workflow_template_list', 'service_intelligence:resolution_settings')),
         # Phase 102.8: the page's own check (psa.billing.config.can_view).
         Tab(_('Billing'), 'core:settings_billing', 'fa-file-invoice-dollar', gate=_billing_settings,
