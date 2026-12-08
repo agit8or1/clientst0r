@@ -200,13 +200,13 @@
   "features": {
     "areas": [
       {
-        "development_pct": 94.6,
+        "development_pct": 97.0,
         "features": 148,
         "implementation": {
-          "complete": 134,
-          "early": 6,
-          "not_started": 1,
-          "partial": 3,
+          "complete": 139,
+          "early": 4,
+          "not_started": 0,
+          "partial": 1,
           "substantial": 4
         },
         "implemented_untested": 2,
@@ -214,9 +214,9 @@
         "label": "PSA",
         "readiness_pct": 85.1,
         "ready": 126,
-        "tested": 139,
-        "tested_share_of_implemented_pct": 98.5,
-        "testing_pct": 93.9
+        "tested": 143,
+        "tested_share_of_implemented_pct": 98.6,
+        "testing_pct": 96.6
       },
       {
         "development_pct": 95.0,
@@ -380,13 +380,13 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.7,
+      "development_pct": 94.1,
       "features": 920,
       "implementation": {
-        "complete": 823,
-        "early": 20,
-        "not_started": 25,
-        "partial": 20,
+        "complete": 828,
+        "early": 18,
+        "not_started": 24,
+        "partial": 18,
         "substantial": 32
       },
       "implemented_untested": 4,
@@ -397,9 +397,9 @@
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 873,
+      "tested": 877,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 94.9,
+      "testing_pct": 95.3,
       "total": 1061
     },
     "source": "docs/feature-inventory.json"

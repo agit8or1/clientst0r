@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Scan Asset{% endblock %}
+{% block content %}
+<h2 class="mb-2"><i class="fas fa-qrcode me-2" aria-hidden="true"></i>Scan Asset</h2>
+<p class="text-muted mb-3">Point the camera at an asset label (barcode or QR code), hold the phone to an NFC tag, or type the
+    code. You see only assets of customers your role lets you view.</p>
+
+<div id="asset-scan" class="row g-3" data-resolve-url="{{ resolve_url }}">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><strong><i class="fas fa-camera me-1" aria-hidden="true"></i>Camera</strong></div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button type="button" class="btn btn-primary" data-scan-camera><i class="fas fa-camera me-1" aria-hidden="true"></i>Start camera</button>
+                    <button type="button" class="btn btn-outline-secondary" data-scan-stop hidden>Stop</button>
+                    <button type="button" class="btn btn-outline-primary" data-scan-nfc hidden><i class="fas fa-wifi me-1" aria-hidden="true"></i>Scan NFC tag</button>
+                </div>
+                <div class="asset-scan-view mb-2" data-scan-view hidden>
+                    <video data-scan-video playsinline muted class="w-100 rounded border" aria-label="Camera preview"></video>
+                    <div id="asset-scan-fallback-reader" data-scan-fallback class="w-100"></div>
+                </div>
+                <p class="small text-muted mb-0" data-scan-support aria-live="polite">Barcodes and QR codes are read on the phone; nothing is uploaded except the code.</p>
+                <p class="small text-muted mb-0" data-nfc-note hidden>NFC tags can be read in Chrome on Android. On this browser, type the code printed on the tag instead.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><strong><i class="fas fa-keyboard me-1" aria-hidden="true"></i>Type a code</strong></div>
+            <div class="card-body">
+                <form data-scan-manual class="d-flex flex-wrap gap-2" novalidate>
+                    <label class="visually-hidden" for="asset-scan-code">Asset tag, serial number, MAC, IP or hostname</label>
+                    <input type="text" id="asset-scan-code" class="form-control flex-grow-1 w-auto mw-100" maxlength="500"
+                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           placeholder="Asset tag, serial, MAC, IP or hostname">
+                    <button type="submit" class="btn btn-outline-primary">Find</button>
+                </form>
+                <div class="form-text">Also works with a hand-held barcode scanner that types into the field.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <strong>Results</strong>
+                <span class="small text-muted" data-scan-last aria-live="polite"></span>
+            </div>
+            <div class="list-group list-group-flush" data-scan-results>
+                <div class="list-group-item text-muted">Nothing scanned yet.</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}{{ block.super }}
+<script src="{% static 'vendor/html5-qrcode/html5-qrcode.min.js' %}" defer></script>
+<script src="{% static 'js/asset_scan.js' %}" defer></script>
+{% endblock %}

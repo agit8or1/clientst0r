@@ -22,6 +22,7 @@ from django.views.decorators.http import require_http_methods
 
 from audit.models import AuditLog
 from core.decorators import require_admin, require_write
+from core.permissions_policy import allow_browser_features
 from core.safe_redirect import safe_post_next, safe_referer
 from core.middleware import get_request_organization
 from core.tenancy import get_scoped_object_or_404, scope_to_request
@@ -433,12 +434,15 @@ def _can_edit_request_answers(user, ticket):
 
 @login_required
 @require_psa_enabled
+@allow_browser_features('microphone', 'geolocation')  # 21.10 dictation, 21.7 signature location
 def ticket_detail(request, ticket_number):
     org = get_request_organization(request)
     # 116.11: whether the customer has a support policy notice rides on the
     # ticket's own query (no extra query when there is none).
     from customer360.policies import notice_flag_annotation
-    qs = _scoped_ticket_qs(request).annotate(**notice_flag_annotation())
+    # 21.7: the completion signature card rides on the same query.
+    qs = (_scoped_ticket_qs(request).annotate(**notice_flag_annotation())
+          .select_related('completion_signature', 'completion_signature__captured_by'))
     ticket = get_object_or_404(qs, ticket_number=ticket_number)
     # If the requester's active org doesn't match the ticket's org and the
     # user is not staff/superuser, refuse — defence-in-depth.
@@ -798,6 +802,7 @@ def _visible_project_or_none(request, raw):
 @require_write
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
+@allow_browser_features('microphone')  # 21.10 dictation
 def ticket_create(request):
     """
     Create a ticket. The client/organization is chosen from a dropdown in
@@ -902,6 +907,9 @@ def ticket_create(request):
                 pass
 
         customer_visible = request.POST.get('client_can_view') in ('1', 'on', 'true')
+        # 21.10: dictated description — recorded in the audit entry.
+        from .field_views import clean_voice_meta
+        voice_meta = clean_voice_meta(request.POST.get('voice_meta'))
         ticket = Ticket.objects.create(
             organization=org,
             subject=subject,
@@ -933,7 +941,8 @@ def ticket_create(request):
             description=f'Created PSA ticket {ticket.ticket_number}: {ticket.subject[:120]}',
             ip_address=_client_ip(request),
             path=request.path,
-            extra_data={'client_can_view': customer_visible},
+            extra_data={'client_can_view': customer_visible,
+                        **({'voice': voice_meta} if voice_meta is not None else {})},
         )
 
         # Optional workflow attachment — if the user picked a Process template,
@@ -1743,11 +1752,15 @@ def ticket_post_comment(request, ticket_number):
     if secure_text:
         secure_note = create_secure_message(ticket=ticket, sender=request.user, text=secure_text,
                                             expires_hours=secure_hours, read_once=secure_once)
+    # 21.10: a dictated reply is stored as source='voice' with its metadata.
+    from .field_views import clean_voice_meta
+    voice_meta = clean_voice_meta(request.POST.get('voice_meta'))
     comment = TicketComment.objects.create(
         ticket=ticket, author=request.user,
         body=body, is_internal=is_internal, is_system=False,
         parent_comment=parent, cc_emails=cc_emails if send_email else [],
         secure_note=secure_note,
+        **({'source': 'voice', 'voice_meta': voice_meta} if voice_meta is not None else {}),
     )
 
     if si_gate is not None:

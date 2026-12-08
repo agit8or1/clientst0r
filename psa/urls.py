@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import billing_queue_views, dispatch_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
+from . import field_views
 
 app_name = 'psa'
 
@@ -322,6 +323,11 @@ urlpatterns = [
     path('t/<str:ticket_number>/checklist/<int:item_pk>/delete/', views.ticket_checklist_delete,
          name='ticket_checklist_delete'),
     path('t/<str:ticket_number>/sign-off/', views.ticket_sign_off, name='ticket_sign_off'),
+    # Phase 21.7: on-site completion signature (psa/field_views.py).
+    path('t/<str:ticket_number>/signature/', field_views.ticket_signature_capture,
+         name='ticket_signature_capture'),
+    path('t/<str:ticket_number>/signature/remove/', field_views.ticket_signature_remove,
+         name='ticket_signature_remove'),
     path('t/<str:ticket_number>/kb-draft/', views.ticket_kb_draft, name='ticket_kb_draft'),
 ]
 

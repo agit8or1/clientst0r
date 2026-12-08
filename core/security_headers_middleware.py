@@ -21,9 +21,15 @@ class SecurityHeadersMiddleware:
 
         # Permissions-Policy (formerly Feature-Policy)
         if hasattr(settings, 'PERMISSIONS_POLICY'):
+            from core.permissions_policy import self_allowed
+            opted_in = self_allowed(response)
             policy_parts = []
             for feature, allowlist in settings.PERMISSIONS_POLICY.items():
-                if not allowlist:
+                if feature in opted_in and not allowlist:
+                    # A field page opted in (core.permissions_policy): this
+                    # origin only, the browser still asks the user.
+                    policy_parts.append(f'{feature}=(self)')
+                elif not allowlist:
                     # Empty list = disabled
                     policy_parts.append(f'{feature}=()')
                 else:

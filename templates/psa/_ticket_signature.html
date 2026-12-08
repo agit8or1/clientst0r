@@ -1,0 +1,56 @@
+{# Phase 21.7 — on-site completion signature (psa/field_views.py). MSP staff only. #}
+{% with sig=ticket.completion_signature %}
+<div class="card mb-3" id="completion-signature">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <strong><i class="fas fa-file-signature me-1" aria-hidden="true"></i>Completion signature</strong>
+        {% if sig %}<span class="badge bg-success">signed</span>{% endif %}
+    </div>
+    <div class="card-body small">
+        {% if sig %}
+        <img src="{{ sig.signature_data }}" alt="Signature of {{ sig.signed_by_name }}" class="img-fluid border rounded bg-white mb-2 tc-signature-img">
+        <div>Signed by <strong>{{ sig.signed_by_name }}</strong>{% if sig.signed_by_title %}, {{ sig.signed_by_title }}{% endif %}</div>
+        <div class="text-muted">{{ sig.signed_at|date:"Y-m-d H:i" }}{% if sig.captured_by %} · captured by {{ sig.captured_by.username }}{% endif %}{% if sig.captured_lat is not None %} · location recorded{% endif %}</div>
+        {% if not is_closed %}
+        <form method="post" action="{% url 'psa:ticket_signature_remove' ticket.ticket_number %}" class="mt-2 d-flex flex-wrap gap-2"
+              data-confirm="Remove this signature? The removal is recorded on the ticket and in the audit log.">
+            {% csrf_token %}
+            <label class="visually-hidden" for="sigRemoveReason">Reason for removing</label>
+            <input type="text" name="reason" id="sigRemoveReason" class="form-control form-control-sm w-auto mw-100 flex-grow-1" maxlength="300" placeholder="Reason (optional)">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Remove signature</button>
+        </form>
+        {% endif %}
+        {% elif not is_closed %}
+        <p class="text-muted mb-2">Hand the phone to the person on site to sign off the work.</p>
+        <form method="post" action="{% url 'psa:ticket_signature_capture' ticket.ticket_number %}" id="signaturePadForm" data-signature-pad>
+            {% csrf_token %}
+            <div class="row g-2 mb-2">
+                <div class="col-sm-6">
+                    <label class="form-label mb-0" for="sigName">Signer's name</label>
+                    <input type="text" name="signed_by_name" id="sigName" class="form-control form-control-sm" maxlength="200" required
+                           value="{{ ticket.requester_name|default:'' }}" autocomplete="name">
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label mb-0" for="sigTitle">Title <span class="text-muted">(optional)</span></label>
+                    <input type="text" name="signed_by_title" id="sigTitle" class="form-control form-control-sm" maxlength="200" autocomplete="organization-title">
+                </div>
+            </div>
+            <canvas class="tc-signature-pad border rounded bg-white w-100" data-pad aria-label="Signature pad: draw the signature with a finger or the mouse" role="img"></canvas>
+            <input type="hidden" name="signature_data" data-pad-data>
+            <input type="hidden" name="lat" data-pad-lat>
+            <input type="hidden" name="lng" data-pad-lng>
+            <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" id="sigLocation" data-pad-location>
+                <label class="form-check-label" for="sigLocation">Record where it was signed (asks for location)</label>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-pad-clear>Clear</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-signature me-1" aria-hidden="true"></i>Save signature</button>
+            </div>
+            <div class="text-danger mt-1" data-pad-error aria-live="polite"></div>
+        </form>
+        {% else %}
+        <p class="text-muted mb-0">No completion signature was captured.</p>
+        {% endif %}
+    </div>
+</div>
+{% endwith %}

@@ -105,6 +105,10 @@ The demo database has no AI suggestions, so there is no screenshot.
 - **Assign to** (optional) appears for people allowed to assign; only MSP technicians can be chosen.
 - **Attach a workflow** (optional) starts a published workflow checklist on the new ticket.
 - You need the *create tickets* permission for the chosen customer, and write access.
+- **Dictate** (under Subject and Description) fills the field from speech where the browser supports speech
+  recognition (Chrome and Edge, Safari); the browser asks for the microphone first. The text can be edited before
+  saving, and a dictated description is noted in the ticket's audit entry. Where dictation is not available the
+  button is hidden and the fields are typed as usual.
 
 The SLA deadlines (first response and resolution) are set when the ticket is created, separately for each:
 the customer's own SLA override for that priority first (set in the onboarding wizard's SLA step, inherited from
@@ -154,6 +158,19 @@ covers the conversation and the reply composer. The header and side column hold 
   (once per ticket and policy version, audited; it never blocks work or closing). The alert also says when the
   requester is not one of the customer's authorized requestors. See
   [Customer 360](CUSTOMER_360.md#critical-instructions-on-tickets).
+
+### On site: dictation and the completion signature
+
+- **Dictate** under the reply box turns speech into text in the reply or internal note (where the browser
+  supports speech recognition; the microphone is asked for first). Check the text before posting: a dictated
+  entry is stored like any other, marked *via voice* in the conversation with the recognizer's confidence and
+  language kept alongside.
+- **Completion signature** (MSP staff, side column) lets the person on site sign the work off with a finger on
+  the phone. Enter their name (and optionally their title), have them sign in the box, and **Save signature**;
+  tick *Record where it was signed* to store the phone's location with it. The image is checked on the server
+  (a blank or unreadable drawing is refused), an internal note records who signed, and the capture is audited.
+  A ticket holds one signature; **Remove signature** (with an optional reason, confirmed and audited) clears it
+  so it can be signed again. You need the *edit tickets* permission for the customer.
 
 ### Closing a ticket
 

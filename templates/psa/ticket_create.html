@@ -114,10 +114,16 @@
             <label class="form-label" for="ticket-subject">Subject <span class="text-danger">*</span></label>
             <input type="text" name="subject" id="ticket-subject" class="form-control" required maxlength="300"
                    value="{% if catalog_item %}{{ catalog_item.default_subject }}{% elif prefill_subject %}{{ prefill_subject }}{% endif %}">
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-dictate="ticket-subject" aria-pressed="false" hidden><i class="fas fa-microphone me-1" aria-hidden="true"></i><span data-dictate-label>Dictate</span></button>
+            <small class="text-muted" data-dictate-status="ticket-subject" aria-live="polite"></small>
         </div>
         <div class="mb-3">
             <label class="form-label" for="ticket-description">Description</label>
             <textarea name="description" id="ticket-description" class="form-control" rows="6">{% if catalog_item %}{{ catalog_item.default_body }}{% endif %}</textarea>
+            {# Phase 21.10 — dictate the ticket (static/js/voice_dictation.js); typing works everywhere. #}
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-dictate="ticket-description" aria-pressed="false" hidden><i class="fas fa-microphone me-1" aria-hidden="true"></i><span data-dictate-label>Dictate</span></button>
+            <small class="text-muted" data-dictate-status="ticket-description" aria-live="polite"></small>
+            <input type="hidden" name="voice_meta" value="" data-dictate-meta="ticket-description">
         </div>
         {% endif %}
         <div class="row g-3">
@@ -192,5 +198,6 @@
 
 {% block extra_js %}{{ block.super }}
 <script src="{% static 'js/ticket_asset_picker.js' %}" defer></script>
+<script src="{% static 'js/voice_dictation.js' %}" defer></script>
 {% if c360_policy_notice_enabled %}<script src="{% static 'js/customer360_policy_notice.js' %}" defer></script>{% endif %}
 {% endblock %}

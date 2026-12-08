@@ -10,12 +10,16 @@ from . import port_views
 from . import views_custom
 from . import workspace_views
 from . import workspace_refresh
+from . import scan_views
 
 app_name = 'assets'
 
 urlpatterns = [
     path('', views.asset_list, name='asset_list'),
     path('create/', views.asset_create, name='asset_create'),
+    # Phase 21.3–21.5: scan a barcode / QR / NFC tag on the phone.
+    path('scan/', scan_views.asset_scan, name='asset_scan'),
+    path('scan/resolve/', scan_views.asset_scan_resolve, name='asset_scan_resolve'),
     path('quick/pc/', quick_views.quick_pc_add, name='quick_pc_add'),
     path('quick/server/', quick_views.quick_server_add, name='quick_server_add'),
     path('<int:pk>/', views.asset_detail, name='asset_detail'),
