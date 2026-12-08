@@ -659,7 +659,12 @@ class PasskeySignInTests(TestCase):
         self.assertEqual(resp.json()['code'], 'sign_count')
         self.cred.refresh_from_db()
         self.assertTrue(self.cred.clone_warning)
-        # A blocked passkey is not offered again.
+        # A clone flag ends every session of the user, this one included
+        # (review 2026-12-08), so the passkey page is no longer available.
+        resp = self.client.post(reverse('accounts:passkey_verify_options'))
+        self.assertEqual(resp.json()['code'], 'not_available')
+        # Signed in again, the blocked passkey is not offered.
+        _login(self.client, self.user)
         resp = self.client.post(reverse('accounts:passkey_verify_options'))
         self.assertEqual(resp.json()['code'], 'no_passkey')
 
