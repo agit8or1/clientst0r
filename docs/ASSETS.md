@@ -189,6 +189,23 @@ and see where the unit came from and what happened to it.
 - The search covers the selected customer and its sites. In Global View, MSP staff search every customer and
   each group names the customer.
 
+## Scan Asset
+
+**Assets & Network → All Assets → Scan Asset** (`/assets/scan/`, MSP technicians). Find an asset from its label on
+a phone or tablet.
+
+- **Start camera** reads barcodes and QR codes (the browser's built-in barcode reader, or the bundled decoder where
+  the browser has none). Only the decoded text is sent; no image leaves the phone.
+- **Scan NFC tag** appears in browsers that can read NFC tags (Chrome on Android). Text and link records on the
+  tag and the tag's serial number are looked up together.
+- **Type a code** works everywhere, including with a hand-held barcode scanner that types into the field.
+
+A code is matched against the asset link (a label holding the asset's address), asset tag, serial number, MAC
+address (any notation), IP address, hostname and name; when nothing matches exactly, part of a tag or serial
+number is tried. Each result opens the asset, its device workspace, or a new ticket for it. The lookup runs on
+the server over the customers where your role lets you view assets only: a label of another customer shows
+nothing, exactly like an unknown code.
+
 ## Network Scan Import
 
 **Assets & Network → All Assets → Network Scan Import** (`/assets/network-scan/`). Turns a network scan into

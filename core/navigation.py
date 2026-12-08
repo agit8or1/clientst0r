@@ -669,6 +669,8 @@ SECTIONS = (
     Section('assets_all', 'assets', _('All Assets'), tabs=(
         Tab(_('All Assets'), 'assets:asset_list', 'fa-box'),
         Tab(_('Serial Search'), 'assets:serial_search', 'fa-barcode'),
+        Tab(_('Scan Asset'), 'assets:asset_scan', 'fa-qrcode', gate=_msp_staff,
+            keywords='barcode qr nfc tag scanner camera phone field'),
         # require_organization_context: needs a customer selected.
         Tab(_('Network Scan Import'), 'assets:network_scan_import', 'fa-satellite-dish', gate=_has_org),
     )),

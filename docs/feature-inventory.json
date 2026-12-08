@@ -5935,18 +5935,25 @@
    "title": "Offline workflow support (work without connectivity, sync on reconnect)"
   },
   "21.10": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "psa/models.py",
+    "psa/field_views.py",
+    "psa/views.py",
+    "static/js/voice_dictation.js",
+    "templates/psa/ticket_detail.html",
+    "templates/psa/ticket_create.html"
    ],
-   "implementation_note": "TicketComment voice_meta field only; no Web Speech UI or code writing source=voice.",
+   "implementation_note": "TicketComment voice_meta field only; no Web Speech UI or code writing source=voice. v3.17.NEXT: Dictate buttons (Web Speech API) on the reply composer and New Ticket subject/description; dictated replies saved with source='voice' and validated voice_meta; dictated new tickets recorded in the audit entry; typed fallback.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No speech capture UI.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Speech recognition not yet tried on a physical phone (browser-dependent); voice metadata storage is tested.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_field_signature_voice.py::VoiceDictationTests"
+   ],
+   "testing": "automated",
    "title": "Voice-to-ticket workflows"
   },
   "21.11": {
@@ -6064,48 +6071,75 @@
    "title": "Camera uploads (photo upload from the phone, attached to the ticket)"
   },
   "21.3": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "api/views.py",
-    "templates/vehicles/take_inventory.html"
+    "assets/scan_views.py",
+    "assets/urls.py",
+    "templates/assets/asset_scan.html",
+    "static/js/asset_scan.js",
+    "core/permissions_policy.py",
+    "core/security_headers_middleware.py",
+    "core/navigation.py"
    ],
-   "implementation_note": "API asset search matches MAC/IP; scanner only in vehicle inventory page; no PWA BarcodeDetector flow for assets.",
+   "implementation_note": "API asset search matches MAC/IP; scanner only in vehicle inventory page; no PWA BarcodeDetector flow for assets. v3.17.NEXT: Scan Asset page (/assets/scan/) reads barcodes with BarcodeDetector, html5-qrcode fallback, or typed/hand-held entry; server-side scoped resolve (assets_view orgs) by link, tag, serial, MAC, IP, hostname, name; camera allowed by per-view Permissions-Policy opt-in.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No asset barcode scanner UI in PWA.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not yet tried on a physical phone: camera barcode decoding depends on the mobile browser (server lookup and scope are tested).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "assets/tests_scan.py::AssetScanResolveTests",
+    "assets/tests_scan.py::PermissionsPolicyOptInTests"
+   ],
+   "testing": "automated",
    "title": "Barcode scanning"
   },
   "21.4": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "api/views.py",
-    "templates/vehicles/take_inventory.html"
+    "assets/scan_views.py",
+    "assets/urls.py",
+    "templates/assets/asset_scan.html",
+    "static/js/asset_scan.js",
+    "core/permissions_policy.py",
+    "core/security_headers_middleware.py",
+    "core/navigation.py"
    ],
-   "implementation_note": "QR scanning exists for vehicle inventory only; asset scan-to-search UI absent, API search fields exist.",
+   "implementation_note": "QR scanning exists for vehicle inventory only; asset scan-to-search UI absent, API search fields exist. v3.17.NEXT: QR labels decoded on the same Scan Asset page; an asset-link QR resolves to the asset within the technician's scope.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No asset QR scan UI in PWA.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not yet tried on a physical phone: camera QR decoding depends on the mobile browser (server lookup and scope are tested).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "assets/tests_scan.py::AssetScanResolveTests",
+    "assets/tests_scan.py::PermissionsPolicyOptInTests"
+   ],
+   "testing": "automated",
    "title": "QR scanning"
   },
   "21.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No Web NFC (NDEFReader) code anywhere in repo.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "assets/scan_views.py",
+    "assets/urls.py",
+    "templates/assets/asset_scan.html",
+    "static/js/asset_scan.js",
+    "core/permissions_policy.py",
+    "core/security_headers_middleware.py",
+    "core/navigation.py"
+   ],
+   "implementation_note": "No Web NFC (NDEFReader) code anywhere in repo. v3.17.NEXT: Web NFC (NDEFReader) on the Scan Asset page reads text/URL records plus the tag serial and resolves through the scoped lookup; hidden with typed fallback where unsupported.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No implementation.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not yet tried with a physical NFC tag on Android Chrome (Web NFC); server lookup and scope are tested.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "assets/tests_scan.py::AssetScanResolveTests",
+    "assets/tests_scan.py::PermissionsPolicyOptInTests"
+   ],
+   "testing": "automated",
    "title": "NFC scanning"
   },
   "21.6": {
@@ -6132,17 +6166,23 @@
    "title": "GPS time tracking"
   },
   "21.7": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "psa/models.py",
+    "psa/field_views.py",
+    "psa/urls.py",
+    "templates/psa/_ticket_signature.html",
+    "static/js/ticket_signature_pad.js",
+    "contracts/signing.py"
    ],
-   "implementation_note": "TicketSignature model only; no views, templates or signature pad.",
+   "implementation_note": "TicketSignature model only; no views, templates or signature pad. v3.17.NEXT: completion signature card on the ticket page (canvas pad, signer name/title, optional geolocation); POST endpoints capture/remove with PNG validation (clean_signature_image), internal note and AuditLog; staff only, ticket scope + tickets_edit.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No signature pad UI or endpoint.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Signature drawing not yet tried on a physical touch device; capture endpoint, validation and audit are tested.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_field_signature_voice.py::CompletionSignatureTests",
     "psa/tests/test_workflow_kb_contracts.py::TicketSignatureTests"
    ],
    "testing": "automated",
