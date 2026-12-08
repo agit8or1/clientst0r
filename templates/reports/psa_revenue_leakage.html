@@ -89,6 +89,114 @@
         </div>
     </div>
 
+    {# ---------- Phase 36.6: unbilled aging ---------- #}
+    <div class="card mb-3" data-leakage-aging>
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0">
+                <i class="fas fa-layer-group text-warning me-2"></i>Unbilled time by age
+                <small class="text-muted ms-2">(billable entries of any age not on an invoice, by days since the work)</small>
+            </h5>
+            <span class="badge bg-secondary fs-6">${{ data.aging_total.amount|floatformat:2 }}</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                {% for b in data.aging %}
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted small">{{ b.label }}</div>
+                        <div class="fs-5 fw-bold">${{ b.amount|floatformat:2 }}</div>
+                        <div class="small text-muted">{{ b.hours|floatformat:2 }} h · {{ b.entries }} entr{{ b.entries|pluralize:"y,ies" }}</div>
+                        {% if b.hours_without_rate %}<div class="small text-warning">+ {{ b.hours_without_rate|floatformat:2 }} h without a bill rate</div>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {# ---------- Phase 36.6: per-technician attribution ---------- #}
+    <div class="card mb-3" data-leakage-techs>
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-user-clock text-info me-2"></i>Unbilled time by technician
+                <small class="text-muted ms-2">(who logged the time that has not been invoiced)</small></h5>
+        </div>
+        <div class="card-body p-0">
+            {% if data.by_technician %}
+            <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Technician</th>
+                        <th class="text-end">Entries</th>
+                        <th class="text-end">Hours</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Stale part (&ge; {{ stale_days }} days)</th>
+                        <th>Oldest</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in data.by_technician %}
+                    <tr>
+                        <td>{{ t.tech_name }}</td>
+                        <td class="text-end">{{ t.entries }}</td>
+                        <td class="text-end">{{ t.hours|floatformat:2 }}</td>
+                        <td class="text-end">${{ t.amount|floatformat:2 }}{% if t.hours_without_rate %}<br><small class="text-warning">+ {{ t.hours_without_rate|floatformat:2 }} h without a bill rate</small>{% endif %}</td>
+                        <td class="text-end">${{ t.stale_amount|floatformat:2 }}</td>
+                        <td><small class="text-muted">{{ t.oldest }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-muted"><i class="fas fa-check-circle text-success me-1"></i>No unbilled billable time.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# ---------- Phase 36.6: per-client month-by-month trend ---------- #}
+    <div class="card mb-3" data-leakage-trend>
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-chart-column text-danger me-2"></i>Unbilled trend by customer
+                <small class="text-muted ms-2">(still-unbilled amount by month the work was done)</small></h5>
+        </div>
+        <div class="card-body p-0">
+            {% if data.trend.rows %}
+            <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Customer</th>
+                        {% for m in data.trend.months %}<th class="text-end">{{ m|date:"M Y" }}</th>{% endfor %}
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in data.trend.rows %}
+                    <tr>
+                        <td>{{ r.client_name }}</td>
+                        {% for c in r.cells %}
+                        <td class="text-end">{% if c.entries %}${{ c.amount|floatformat:2 }}<br><span class="text-muted">{{ c.hours|floatformat:2 }} h</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                        {% endfor %}
+                        <td class="text-end fw-semibold">${{ r.amount|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light fw-semibold">
+                    <tr>
+                        <td>All customers</td>
+                        {% for t in data.trend.month_totals %}<td class="text-end">${{ t.amount|floatformat:2 }}</td>{% endfor %}
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-muted"><i class="fas fa-check-circle text-success me-1"></i>No unbilled time in the last months.</div>
+            {% endif %}
+        </div>
+    </div>
+
     {# ---------- Stale unbilled time ---------- #}
     <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -100,6 +208,7 @@
         </div>
         <div class="card-body p-0">
             {% if data.stale_unbilled %}
+            <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
@@ -139,6 +248,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
             {% else %}
             <div class="p-4 text-center text-muted">
                 <i class="fas fa-check-circle text-success me-1"></i>
@@ -159,6 +269,7 @@
         </div>
         <div class="card-body p-0">
             {% if data.expired_blocks %}
+            <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
@@ -189,6 +300,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
             {% else %}
             <div class="p-4 text-center text-muted">
                 <i class="fas fa-check-circle text-success me-1"></i>
@@ -209,6 +321,7 @@
         </div>
         <div class="card-body p-0">
             {% if data.stuck_drafts %}
+            <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
@@ -245,6 +358,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
             {% else %}
             <div class="p-4 text-center text-muted">
                 <i class="fas fa-check-circle text-success me-1"></i>

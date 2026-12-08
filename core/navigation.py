@@ -846,6 +846,7 @@ SECTIONS = (
         # The reports linked from Reports Home open with Reports Home selected.
         Tab(_('Reports Home'), 'reports:home', 'fa-home', also=(
             'reports:accounting_reconciliation',
+            'reports:agreement_profitability',
             'reports:agreement_reconciliation',
             'reports:ar_aging_report',
             'reports:asset_lifecycle_report',

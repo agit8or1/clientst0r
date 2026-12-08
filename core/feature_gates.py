@@ -92,6 +92,7 @@ TASK_SWITCHES = {
     'pulse_send_due': 'pulse_enabled',
     'readiness_missing_doc_tickets': 'psa_enabled',
     'accounting_queue': 'psa_enabled',
+    'agreement_usage_alerts': 'reports_enabled',
 }
 
 

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Agreement Profitability{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'reports:home' %}">Reports</a></li>
+            <li class="breadcrumb-item active">Agreement Profitability</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-file-invoice-dollar me-2"></i>Agreement Profitability</h2>
+            <small class="text-muted">Per-agreement P&amp;L: recurring fee and overage billed, direct cost, gross profit,
+                included vs used hours and effective hourly rate ({{ start_date|date:"M Y" }} – {{ end_date|date:"M Y" }}).</small>
+        </div>
+        <a href="?from={{ start_date|date:'Y-m' }}&to={{ end_date|date:'Y-m' }}&format=csv" class="btn btn-outline-secondary">
+            <i class="fas fa-file-csv me-1"></i>Export CSV
+        </a>
+    </div>
+
+    {% include 'reports/_profitability_notice.html' %}
+
+    <form method="get" class="card mb-3">
+        <div class="card-body py-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="pnl-from">From month</label>
+                    <input type="month" name="from" id="pnl-from" class="form-control form-control-sm" value="{{ start_date|date:'Y-m' }}">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="pnl-to">To month</label>
+                    <input type="month" name="to" id="pnl-to" class="form-control form-control-sm" value="{{ end_date|date:'Y-m' }}">
+                </div>
+                <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Apply</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2">
+            <div class="text-muted small">Billed revenue</div>
+            <div class="fs-5 fw-bold">${{ totals.billed_revenue|floatformat:2 }}</div>
+        </div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2">
+            <div class="text-muted small">Direct cost{% if totals.cost_partial %} (partial){% endif %}</div>
+            <div class="fs-5 fw-bold">${{ totals.direct_cost|floatformat:2 }}</div>
+        </div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2">
+            <div class="text-muted small">Gross profit</div>
+            <div class="fs-5 fw-bold">{% if totals.gross_profit is None %}<span class="text-muted">Unknown</span>{% else %}${{ totals.gross_profit|floatformat:2 }}{% endif %}</div>
+            <div class="small text-muted">{% if totals.margin_pct is not None %}{{ totals.margin_pct }}% margin{% endif %}</div>
+        </div></div></div>
+        <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2">
+            <div class="text-muted small">Effective hourly rate</div>
+            <div class="fs-5 fw-bold">{% if totals.effective_rate is None %}<span class="text-muted">—</span>{% else %}${{ totals.effective_rate|floatformat:2 }}{% endif %}</div>
+            <div class="small text-muted">{{ totals.used_hours|floatformat:2 }} h used</div>
+        </div></div></div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 small" data-agreement-pnl>
+                <thead class="table-light">
+                    <tr>
+                        <th>Customer</th>
+                        <th>Agreement</th>
+                        <th class="text-end">Recurring fee</th>
+                        <th class="text-end">Overage &amp; extra</th>
+                        <th class="text-end">Billed</th>
+                        <th class="text-end">Recognized</th>
+                        <th class="text-end">Labour cost</th>
+                        <th class="text-end">Other cost</th>
+                        <th class="text-end">Gross profit</th>
+                        <th class="text-end">Margin</th>
+                        <th class="text-end">Included / used (h)</th>
+                        <th class="text-end">Eff. rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in rows %}
+                    <tr>
+                        <td>{{ r.client_name }}</td>
+                        <td><a href="{% url 'reports:agreement_profitability_detail' r.contract_id %}?from={{ start_date|date:'Y-m' }}&to={{ end_date|date:'Y-m' }}">{{ r.contract_name }}</a></td>
+                        <td class="text-end">${{ r.recurring_fee|floatformat:2 }}</td>
+                        <td class="text-end">${{ r.other_billed|floatformat:2 }}</td>
+                        <td class="text-end fw-semibold">${{ r.billed_revenue|floatformat:2 }}</td>
+                        <td class="text-end">${{ r.recognized_revenue|floatformat:2 }}</td>
+                        <td class="text-end">${{ r.labour_cost|floatformat:2 }}</td>
+                        <td class="text-end">${{ r.other_cost|floatformat:2 }}</td>
+                        <td class="text-end">
+                            {% if r.gross_profit is None %}<span class="badge bg-warning text-dark" title="{{ r.partial_reasons|join:'; ' }}">Partial</span>
+                            {% else %}${{ r.gross_profit|floatformat:2 }}{% endif %}
+                        </td>
+                        <td class="text-end">{% if r.margin_pct is not None %}{{ r.margin_pct }}%{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                        <td class="text-end">{% if r.included_hours is None %}<span class="text-muted">—</span>{% else %}{{ r.included_hours|floatformat:2 }}{% endif %} / {{ r.used_hours|floatformat:2 }}
+                            {% if r.used_pct is not None %}<br><span class="text-muted">{{ r.used_pct }}%</span>{% endif %}</td>
+                        <td class="text-end">{% if r.effective_rate is None %}<span class="text-muted">—</span>{% else %}${{ r.effective_rate|floatformat:2 }}{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="12" class="text-center text-muted py-4">No agreements in this period.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-muted small mt-3">
+        <strong>Recurring fee</strong> = agreement period-fee lines on issued invoices; <strong>overage &amp; extra</strong> =
+        the rest of the agreement's billed revenue (overage, metered usage, extra work, credit notes).
+        <strong>Other cost</strong> = ticket items, expenses and costed invoice lines. <strong>Included hours</strong> =
+        the agreement's monthly included hours for each full month in the period; <strong>used hours</strong> = approved
+        time against the agreement. <strong>Effective rate</strong> = billed revenue ÷ used hours.
+    </p>
+</div>
+{% endblock %}

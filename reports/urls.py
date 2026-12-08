@@ -135,6 +135,10 @@ urlpatterns = [
     path('agreement-reconciliation/<int:pk>/',
          views.agreement_reconciliation_detail,
          name='agreement_reconciliation_detail'),
+    # Phase 36.4 — agreement profitability (agreement-level P&L).
+    path('agreement-profitability/', views.agreement_profitability, name='agreement_profitability'),
+    path('agreement-profitability/<int:pk>/', views.agreement_profitability_detail,
+         name='agreement_profitability_detail'),
     # v3.17.255 — Phase 27 v1 accounting reconciliation.
     path('accounting-reconciliation/',
          views.accounting_reconciliation, name='accounting_reconciliation'),

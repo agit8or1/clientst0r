@@ -1474,6 +1474,8 @@ class ScheduledTask(models.Model):
         # Phase 71.6 / 71.8: the accounting outbox (updates, voids, credit
         # memos, gateway payments and refunds, webhook refreshes).
         ('accounting_queue', 'Accounting Sync Queue (QuickBooks Online / Xero)'),
+        # Phase 36.3: recurring over- / under-servicing alerts on agreements.
+        ('agreement_usage_alerts', 'Agreement Over- / Under-servicing Alerts'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2246,6 +2248,15 @@ class ScheduledTask(models.Model):
             'description': 'Send queued invoice updates, voids, credit memos, gateway payments and refunds '
                            'to QuickBooks Online / Xero, with retries',
             'interval_minutes': 5,
+            'enabled': True,
+        },
+        {
+            # Phase 36.3: one alert per agreement, pattern and month, so a
+            # daily run is enough and re-runs never repeat an alert.
+            'task_type': 'agreement_usage_alerts',
+            'description': 'Alert account managers when an agreement used under 30% or over 130% of its '
+                           'monthly included hours in each of the last 3 complete months',
+            'interval_minutes': 1440,
             'enabled': True,
         },
     ]

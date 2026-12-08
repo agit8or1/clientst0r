@@ -673,7 +673,7 @@ def effective_hourly_rate_by_tech(start_date, end_date, organization=None):
 
 
 def revenue_leakage(start_date, end_date, organization=None,
-                    stale_days=30):
+                    stale_days=30, trend_months=6):
     """
     Three categories of leakage:
       1. **Stale unbilled time** — billable TicketTimeEntry rows ≥
@@ -711,6 +711,13 @@ def revenue_leakage(start_date, end_date, organization=None,
 
     Amounts are the known part only: time without a bill rate and expired
     blocks without an hourly rate are counted, not priced (`is_complete`).
+
+    Phase 36.6 adds, over every unbilled billable entry up to today (not
+    only the stale ones): `aging` (0-30 / 31-60 / 61-90 / 90+ days since the
+    work, Decimal amounts), `aging_total`, `by_technician` (who logged the
+    unbilled time, with the stale part priced separately) and `trend`
+    (per client, the unbilled amount by month of work for the last
+    `trend_months` months including this one).
     """
     from datetime import timedelta
     from django.utils import timezone
@@ -730,12 +737,17 @@ def revenue_leakage(start_date, end_date, organization=None,
     book = RateBook()
     billed_entry_ids = InvoiceLineItem.billed_source_ids('time')
 
+    # Phase 36.6: every unbilled billable entry up to today is read once;
+    # the aging buckets, per-technician attribution and per-client trend use
+    # all of them, the stale section only those older than the cutoff.
     te_qs = TicketTimeEntry.objects.filter(
         is_billable=True,
-        started_at__date__lte=stale_cutoff,
+        started_at__date__lte=today,
     ).select_related('ticket__organization', 'user')
     te_qs = scope_to_organizations(te_qs, 'ticket__organization', organization)
 
+    from .costing import entry_date
+    analysis = _LeakageAnalysis(today, stale_cutoff, trend_months)
     stale_rows = {}
     for te in te_qs:
         if te.id in billed_entry_ids:
@@ -743,6 +755,12 @@ def revenue_leakage(start_date, end_date, organization=None,
         client = te.ticket.organization
         if not client:
             continue
+        hours = entry_hours(te)
+        rate = book.bill_rate_for(te)
+        worked_on = entry_date(te)
+        analysis.add(te, client, worked_on, hours, rate)
+        if worked_on > stale_cutoff:
+            continue  # unbilled, but not stale yet
         row = stale_rows.setdefault(client.id, {
             'client_id': client.id, 'client_name': client.name,
             'oldest_at': te.started_at, 'entry_count': 0,
@@ -751,8 +769,6 @@ def revenue_leakage(start_date, end_date, organization=None,
         })
         row['entry_count'] += 1
         row['minutes'] += (te.duration_minutes or 0)
-        hours = entry_hours(te)
-        rate = book.bill_rate_for(te)
         if rate is None:
             if hours > 0:
                 row['unrated_hours'] += hours
@@ -845,7 +861,108 @@ def revenue_leakage(start_date, end_date, organization=None,
         'stuck_drafts': stuck_out,
         'totals': totals,
         'stale_days': stale_days,
+        **analysis.result(),
     }
+
+
+#: Phase 36.6 aging buckets: (key, label, min days, max days or None).
+LEAKAGE_AGING_BUCKETS = (
+    ('0_30', '0-30 days', 0, 30),
+    ('31_60', '31-60 days', 31, 60),
+    ('61_90', '61-90 days', 61, 90),
+    ('90_plus', '90+ days', 91, None),
+)
+
+
+class _LeakageAnalysis:
+    """Phase 36.6: aging buckets, per-technician attribution and per-client
+    month-by-month trend of unbilled billable time (the entries the stale
+    section reads, of any age). Amounts are Decimal at each entry's bill rate;
+    entries without a bill rate are counted in hours, never priced."""
+
+    def __init__(self, today, stale_cutoff, trend_months):
+        from dateutil.relativedelta import relativedelta
+        self.today = today
+        self.stale_cutoff = stale_cutoff
+        first = today.replace(day=1)
+        self.months = [first - relativedelta(months=k) for k in range(max(1, trend_months) - 1, -1, -1)]
+        self.aging = {k: self._cell() for k, *_ in LEAKAGE_AGING_BUCKETS}
+        self.techs = {}
+        self.clients = {}
+
+    @staticmethod
+    def _cell():
+        return {'entries': 0, 'hours': Decimal('0'), 'amount': Decimal('0'), 'unrated_hours': Decimal('0')}
+
+    @staticmethod
+    def _tally(cell, hours, rate):
+        cell['entries'] += 1
+        cell['hours'] += hours
+        if rate is None:
+            cell['unrated_hours'] += hours
+        else:
+            cell['amount'] += hours * rate
+
+    def add(self, te, client, on_date, hours, rate):
+        age = (self.today - on_date).days
+        for key, _label, lo, hi in LEAKAGE_AGING_BUCKETS:
+            if age >= lo and (hi is None or age <= hi):
+                self._tally(self.aging[key], hours, rate)
+                break
+        user = te.user
+        uid = user.pk if user is not None else None
+        tech = self.techs.get(uid)
+        if tech is None:
+            name = (user.get_full_name() or user.username) if user is not None else 'No technician'
+            tech = self.techs[uid] = {'user_id': uid, 'tech_name': name, **self._cell(),
+                                      'stale_amount': Decimal('0'), 'oldest': on_date}
+        self._tally(tech, hours, rate)
+        if on_date <= self.stale_cutoff and rate is not None:
+            tech['stale_amount'] += hours * rate
+        tech['oldest'] = min(tech['oldest'], on_date)
+        month = on_date.replace(day=1)
+        if month < self.months[0]:
+            return
+        row = self.clients.get(client.id)
+        if row is None:
+            row = self.clients[client.id] = {'client_id': client.id, 'client_name': client.name,
+                                             'cells': {m: self._cell() for m in self.months}}
+        if month in row['cells']:
+            self._tally(row['cells'][month], hours, rate)
+
+    @staticmethod
+    def _out(cell):
+        return {'entries': cell['entries'], 'hours': cell['hours'].quantize(Decimal('0.01')),
+                'amount': cell['amount'].quantize(Decimal('0.01')),
+                'hours_without_rate': cell['unrated_hours'].quantize(Decimal('0.01'))}
+
+    def result(self):
+        aging = [{'key': k, 'label': label, **self._out(self.aging[k])}
+                 for k, label, *_ in LEAKAGE_AGING_BUCKETS]
+        techs = []
+        for t in self.techs.values():
+            techs.append({'user_id': t['user_id'], 'tech_name': t['tech_name'], **self._out(t),
+                          'stale_amount': t['stale_amount'].quantize(Decimal('0.01')),
+                          'oldest': t['oldest'].isoformat()})
+        techs.sort(key=lambda r: (-r['amount'], -r['hours'], r['tech_name']))
+        trend = []
+        for r in self.clients.values():
+            cells = [{'month': m, **self._out(r['cells'][m])} for m in self.months]
+            trend.append({'client_id': r['client_id'], 'client_name': r['client_name'], 'cells': cells,
+                          'amount': sum((c['amount'] for c in cells), Decimal('0')),
+                          'hours': sum((c['hours'] for c in cells), Decimal('0'))})
+        trend.sort(key=lambda r: (-r['amount'], -r['hours'], r['client_name']))
+        month_totals = [{'month': m, 'amount': sum((r['cells'][i]['amount'] for r in trend), Decimal('0')),
+                         'hours': sum((r['cells'][i]['hours'] for r in trend), Decimal('0'))}
+                        for i, m in enumerate(self.months)]
+        return {
+            'aging': aging,
+            'aging_total': {'amount': sum((b['amount'] for b in aging), Decimal('0')),
+                            'hours': sum((b['hours'] for b in aging), Decimal('0')),
+                            'entries': sum(b['entries'] for b in aging)},
+            'by_technician': techs,
+            'trend': {'months': self.months, 'rows': trend, 'month_totals': month_totals},
+        }
 
 
 # ---- Phase 3.4: SLA trends + Margin analytics by service line --------------
