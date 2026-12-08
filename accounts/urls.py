@@ -8,6 +8,7 @@ from . import quick_views
 from . import shortcut_views
 from . import oauth_views
 from . import ldap_mapping_views
+from . import identity_views
 
 app_name = 'accounts'
 
@@ -78,6 +79,24 @@ urlpatterns = [
     path('users/<int:user_id>/mobile-sessions/revoke/', views.mobile_sessions_revoke, name='user_mobile_sessions_revoke'),
     path('users/<int:user_id>/sessions/sign-out/', views.user_sessions_sign_out, name='user_sessions_sign_out'),
     path('users/<int:user_id>/delete/', views.user_delete, name='user_delete'),
+    # Identity lifecycle (roadmap 111.2-111.4)
+    path('users/<int:user_id>/offboard/', identity_views.offboard, name='offboard'),
+    path('offboarding/<int:pk>/', identity_views.offboarding_record, name='offboarding_record'),
+    path('users/<int:user_id>/break-glass/', identity_views.break_glass_set, name='break_glass_set'),
+    path('break-glass/', identity_views.break_glass_list, name='break_glass'),
+    path('break-glass/<int:pk>/acknowledge/', identity_views.break_glass_acknowledge,
+         name='break_glass_acknowledge'),
+    path('rotation-queue/', identity_views.rotation_queue, name='rotation_queue'),
+    path('rotation-queue/<int:pk>/resolve/', identity_views.rotation_resolve, name='rotation_resolve'),
+    path('access-reviews/', identity_views.access_review_list, name='access_review_list'),
+    path('access-reviews/open/<int:org_id>/', identity_views.access_review_open, name='access_review_open'),
+    path('access-reviews/schedule/<int:org_id>/', identity_views.access_review_schedule,
+         name='access_review_schedule'),
+    path('access-reviews/<int:pk>/', identity_views.access_review_detail, name='access_review_detail'),
+    path('access-reviews/<int:pk>/items/<int:item_pk>/decide/', identity_views.access_review_decide,
+         name='access_review_decide'),
+    path('access-reviews/<int:pk>/complete/', identity_views.access_review_complete,
+         name='access_review_complete'),
 
     # Role Management (RBAC)
     path('roles/', roles_views.role_list, name='role_list'),

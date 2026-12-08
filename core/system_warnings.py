@@ -69,6 +69,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_prepaid_balances())
     warnings.extend(_warnings_from_connect())
     warnings.extend(_warnings_from_monitoring_sources())
+    warnings.extend(_warnings_from_break_glass())
 
     # Filter by min severity, then sort.
     filtered = [w for w in warnings if SEVERITY_RANK.get(w['severity'], 9) <= threshold]
@@ -462,6 +463,15 @@ def _warnings_from_monitoring_sources():
     (monitoring health contract, roadmap 82.10)."""
     try:
         from events.source_health_store import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_break_glass():
+    """Unacknowledged uses of a break-glass account (roadmap 111.4)."""
+    try:
+        from accounts.break_glass import system_warnings
         return system_warnings()
     except Exception:
         return []

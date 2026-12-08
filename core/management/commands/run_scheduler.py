@@ -60,6 +60,7 @@ COMMAND_TASKS = {
     'run_migration_rehearsals': ('run_migration_rehearsals', []),
     'customer360_domain_discovery': ('customer360_discover_domains', []),
     'readiness_missing_doc_tickets': ('readiness_missing_doc_tickets', []),
+    'identity_tick': ('identity_tick', []),
     'send_security_digests': ('send_security_digests', []),
     'psa_purge_secure_replies': ('psa_purge_secure_replies', []),
     'agreement_reminders': ('agreement_reminders', []),

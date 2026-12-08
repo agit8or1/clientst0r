@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Access review — {{ review.organization.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="fas fa-user-check"></i> Access review — {{ review.organization.name }}</h2>
+    <a href="{% url 'accounts:access_review_list' %}" class="btn btn-outline-secondary">All reviews</a>
+</div>
+<p>Opened {{ review.opened_at|date:"M j, Y" }}{% if review.opened_by %} by {{ review.opened_by.username }}{% else %} by the schedule{% endif %} &middot; due {{ review.due_at|date:"M j, Y" }} &middot; <strong>{{ review.get_status_display }}</strong></p>
+{% if review.status == 'completed' %}
+<div class="alert alert-success">Completed {{ review.completed_at|date:"M j, Y H:i" }} by {{ review.completed_by.username|default:"—" }}: {{ review.kept_count }} kept, {{ review.revoked_count }} revoked.<br><strong>Attestation:</strong> {{ review.attestation }}</div>
+{% endif %}
+<div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Person</th><th>Access</th><th>Decision</th></tr></thead>
+<tbody>
+{% for item in items %}
+<tr>
+    <td>{{ item.username }}{% if item.is_customer_user %} <span class="badge bg-secondary">customer user</span>{% endif %}</td>
+    <td>{{ item.access_label }}{% if item.revoke_blocker %}<div class="small text-muted">{{ item.revoke_blocker }}</div>{% endif %}</td>
+    <td>{% if item.decision != 'pending' %}<strong>{{ item.get_decision_display }}</strong>{% if item.revoke_applied %} (applied){% endif %} — {{ item.decided_by.username|default:"—" }}, {{ item.decided_at|date:"M j, Y" }}{% if item.note %}<div class="small text-muted">{{ item.note }}</div>{% endif %}{% endif %}
+        {% if review.status == 'open' and not item.revoke_applied %}
+        <form method="post" action="{% url 'accounts:access_review_decide' review.pk item.pk %}" class="d-flex flex-wrap gap-1 mt-1">
+            {% csrf_token %}
+            <input type="text" name="note" class="form-control form-control-sm w-auto" placeholder="Note" aria-label="Note" maxlength="500">
+            <button name="decision" value="keep" class="btn btn-sm btn-outline-success">Keep</button>
+            {% if not item.revoke_blocker %}<button name="decision" value="revoke" class="btn btn-sm btn-outline-danger" data-confirm="Revoke this access now?">Revoke</button>{% endif %}
+        </form>{% endif %}</td>
+</tr>
+{% empty %}<tr><td colspan="3" class="text-muted text-center">Nobody has access to this customer.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if review.status == 'open' %}
+<form method="post" action="{% url 'accounts:access_review_complete' review.pk %}" class="card"><div class="card-body">
+    {% csrf_token %}
+    <label class="form-label" for="ar-attest">Attestation{% if pending %} ({{ pending }} entr{{ pending|pluralize:"y,ies" }} still to decide){% endif %}</label>
+    <textarea name="attestation" id="ar-attest" class="form-control mb-2" rows="3" required placeholder="I reviewed every entry above and confirm the access kept is still needed."></textarea>
+    <button class="btn btn-primary" {% if pending %}disabled{% endif %}>Complete and attest</button>
+</div></form>
+{% endif %}
+{% endblock %}

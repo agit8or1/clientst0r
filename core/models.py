@@ -1471,6 +1471,7 @@ class ScheduledTask(models.Model):
         ('customer360_domain_discovery', 'Customer Domain Discovery and Findings'),
         # Phase 116.22: tickets for missing critical documentation (opt-in per standard).
         ('readiness_missing_doc_tickets', 'Missing Documentation Tickets'),
+        ('identity_tick', 'Access Reviews and Break-glass Alerts'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2234,6 +2235,13 @@ class ScheduledTask(models.Model):
             'description': 'Open a PSA ticket per customer when critical documentation required by a '
                            'documentation standard is missing (opt-in per standard)',
             'interval_minutes': 1440,
+            'enabled': True,
+        },
+        {
+            'task_type': 'identity_tick',
+            'description': 'Open access reviews that are due, remind overdue reviews once, and retry '
+                           'break-glass alert e-mails that could not be sent at the time of use',
+            'interval_minutes': 15,
             'enabled': True,
         },
     ]

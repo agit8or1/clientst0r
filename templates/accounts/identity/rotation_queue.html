@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Credential rotation{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="fas fa-rotate"></i> Credential rotation</h2>
+    <div>{% if show == 'all' %}<a href="?show=open" class="btn btn-outline-secondary btn-sm">Open only</a>{% else %}<a href="?show=all" class="btn btn-outline-secondary btn-sm">Show resolved</a>{% endif %}</div>
+</div>
+<p class="text-muted">Shared vault entries a departed person could use. Change the secret, then mark the entry rotated; dismiss only with a reason. You see entries at customers where you hold vault_edit.</p>
+<div class="table-responsive"><table class="table">
+<thead><tr><th>Entry</th><th>Customer</th><th>Why</th><th>Status</th><th></th></tr></thead>
+<tbody>
+{% for t in tasks %}
+<tr>
+    <td><a href="{% url 'vault:password_detail' t.password_id %}">{{ t.password.title }}</a></td>
+    <td>{{ t.organization.name }}</td>
+    <td class="small">{{ t.reason }}<br><span class="text-muted">{{ t.created_at|date:"M j, Y" }}</span></td>
+    <td>{{ t.get_status_display }}{% if t.note %}<div class="small text-muted">{{ t.note }}</div>{% endif %}</td>
+    <td>{% if t.status == 'open' %}
+        <form method="post" action="{% url 'accounts:rotation_resolve' t.pk %}" class="d-flex flex-wrap gap-1">
+            {% csrf_token %}
+            <input type="text" name="note" class="form-control form-control-sm w-auto" placeholder="Note" aria-label="Note" maxlength="500">
+            <button name="status" value="rotated" class="btn btn-sm btn-success">Rotated</button>
+            <button name="status" value="dismissed" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+        </form>{% endif %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="5" class="text-muted text-center">Nothing to rotate.</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endblock %}

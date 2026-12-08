@@ -56,6 +56,17 @@ local, Microsoft or LDAP sign-in, and disabling the provider (one checkbox)
 removes the button and makes every SSO endpoint return 404. Keep at least one
 local superuser with a strong password and TOTP, stored offline.
 
+Mark that account as a **break-glass account** (Users → the user → Break-glass
+account, superuser + password confirmation). From then on every use of it — a
+web sign-in by any method, a mobile app or browser extension sign-in, or an API
+key request (at most one alert per hour per key) — is recorded, written to the
+audit log, e-mailed to every active superuser (sent in the background; the
+scheduler job `identity_tick` retries failed sends up to five times) and shown
+as a critical system warning and in the bell until another superuser
+acknowledges it under Users & Access → Break-glass. The account can never clear
+its own flag or acknowledge its own use, and offboarding refuses it. See
+[ACCESS_REVIEWS_AND_OFFBOARDING.md](ACCESS_REVIEWS_AND_OFFBOARDING.md).
+
 ## Keycloak setup (walkthrough)
 
 Assumes a realm (e.g. `agit8or`) with the **Organizations** feature on and an
@@ -189,7 +200,8 @@ setting; cloud metadata addresses are refused always. A private CA bundle
 - Sub-only back-channel logout ends this OP's SSO sessions of the user; when
   the "sign out everywhere" feature (`UserProfile.sessions_valid_after`) is
   present it is also set, ending every session.
-- Break-glass account, enforcement mode and SCIM are later phases.
+- Break-glass account: shipped (account flag and alerting, roadmap 111.4). Enforcement mode and SCIM are
+  later phases.
 
 ## What still needs a live OP
 

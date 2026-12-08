@@ -77,6 +77,10 @@ class APIKeyAuthentication(authentication.BaseAuthentication):
         api_key.last_used_ip = self.get_client_ip(request)
         api_key.save(update_fields=['last_used_at', 'last_used_ip'])
 
+        # A break-glass account's key alerts the administrators (roadmap 111.4).
+        from accounts.break_glass import note_api_use
+        note_api_use(api_key, request)
+
         # Audit log for API key usage
         try:
             AuditLog.objects.create(

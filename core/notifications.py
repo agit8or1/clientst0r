@@ -20,6 +20,9 @@ so a number never points at a page the user cannot open:
   (psa.views.doc_view_notices: PSA on, MSP staff; psa.DocumentViewNotice);
 * connected applications that are Security Blocked, Offline or Degraded
   (connect.alerts.bell_count: Connect on, view_app_connections);
+* uses of a break-glass account not yet acknowledged (superusers;
+  accounts.break_glass) and overdue access reviews (reviewers;
+  accounts.access_reviews);
 * a newer release found by the scheduled update check (superusers).
 
 Counts are cached per user and customer for a minute, so a page costs one
@@ -113,6 +116,16 @@ def _doc_views(user, ctx):
     return DocumentViewNotice.objects.filter(user=user, read_at__isnull=True).count()
 
 
+def _break_glass(user, ctx):
+    from accounts.break_glass import bell_count
+    return bell_count(user, ctx)
+
+
+def _access_reviews(user, ctx):
+    from accounts.access_reviews import bell_count
+    return bell_count(user, ctx)
+
+
 def _connected_apps(user, ctx):
     from connect.alerts import bell_count
     return bell_count(user, ctx)
@@ -131,6 +144,10 @@ SOURCES = (
      _doc_views),
     ('connected_apps', _('Connected applications needing attention'), 'fa-link', 'connect:index',
      _connected_apps),
+    ('break_glass', _('Break-glass account uses to acknowledge'), 'fa-triangle-exclamation', 'accounts:break_glass',
+     _break_glass),
+    ('access_reviews', _('Overdue access reviews'), 'fa-user-check', 'accounts:access_review_list',
+     _access_reviews),
 )
 
 

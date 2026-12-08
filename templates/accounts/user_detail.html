@@ -180,6 +180,31 @@
                     </button>
                     <div class="form-text">Needs your password (and authenticator code) unless you confirmed it in the last few minutes.</div>
                 </form>
+                <hr>
+                <h6 class="mb-1"><i class="fas fa-triangle-exclamation"></i> Break-glass account</h6>
+                {% if profile.is_break_glass %}
+                <p class="small mb-2"><span class="badge bg-danger">Break-glass</span> Every use alerts the superusers{% if profile.break_glass_set_at %} &middot; marked {{ profile.break_glass_set_at|date:"M j, Y" }}{% endif %}.
+                    <a href="{% url 'accounts:break_glass' %}">Uses</a></p>
+                {% else %}
+                <p class="small text-muted mb-2">An emergency local account. Marking it makes every sign-in or key use alert the superusers.</p>
+                {% endif %}
+                {% if not profile.is_break_glass or viewed_user.id != request.user.id %}
+                <form method="post" action="{% url 'accounts:break_glass_set' viewed_user.id %}" data-confirm="{% if profile.is_break_glass %}Stop treating this as a break-glass account?{% else %}Mark this as a break-glass account?{% endif %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="value" value="{% if profile.is_break_glass %}0{% else %}1{% endif %}">
+                    <div class="d-flex flex-wrap gap-1 mb-1">
+                        <input type="password" name="password" class="form-control form-control-sm w-auto" placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+                        <input type="text" name="otp" class="form-control form-control-sm w-auto" placeholder="Authenticator code" inputmode="numeric" autocomplete="one-time-code" aria-label="Authenticator code">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-danger">{% if profile.is_break_glass %}Unmark break-glass{% else %}Mark as break-glass{% endif %}</button>
+                </form>
+                {% endif %}
+                {% if viewed_user.is_active and not viewed_user.is_superuser and viewed_user.id != request.user.id %}
+                <hr>
+                <h6 class="mb-1"><i class="fas fa-user-minus"></i> Offboarding</h6>
+                <p class="small text-muted mb-2">Deactivate, revoke sessions, keys and access, reassign tickets and queue shared vault entries for rotation in one step.</p>
+                <a href="{% url 'accounts:offboard' viewed_user.id %}" class="btn btn-sm btn-outline-danger">Offboard {{ viewed_user.username }}</a>
+                {% endif %}
                 {% if azure_sso_enabled or profile.azure_ad_oid or azure_link_requests %}
                 <hr>
                 <h6 class="mb-1"><i class="fab fa-microsoft"></i> Microsoft sign-in</h6>
