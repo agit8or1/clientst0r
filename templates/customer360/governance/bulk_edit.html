@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load customer360_data %}
+{% block title %}Bulk edit {{ rt.label|lower }} – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Bulk edit</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-list-check" aria-hidden="true"></i> Bulk edit: {{ rt.label }}</h1>
+<p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · each record is checked by its own form; deleted records stay restorable.</p>
+{% c360_data_nav organization 'import' %}
+<p class="small">{% for t in types %}{% if t.segment == rt.segment %}<strong>{{ t.label }}</strong>{% else %}<a href="{% url 'customer360:bulk_edit' organization.pk t.segment %}">{{ t.label }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+{% if rt.archive_field %}<p class="small">{% if show_archived %}<a href="?">Hide archived</a>{% else %}<a href="?archived=1">Include archived</a>{% endif %}</p>{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-end">
+        <div><label class="form-label small mb-0" for="bulk-op">Action</label>
+            <select id="bulk-op" name="op" class="form-select form-select-sm">
+                <option value="set">Set a field</option>
+                {% if rt.archive_field %}<option value="archive">Archive</option><option value="unarchive">Restore from archive</option>{% endif %}
+                <option value="delete">Delete (restorable)</option>
+            </select></div>
+        <div><label class="form-label small mb-0" for="bulk-field">Field</label>
+            <select id="bulk-field" name="field" class="form-select form-select-sm">
+                {% for name, label in fields %}<option value="{{ name }}">{{ label }}</option>{% endfor %}
+            </select></div>
+        <div><label class="form-label small mb-0" for="bulk-value">New value</label>
+            <input id="bulk-value" name="value" class="form-control form-control-sm" placeholder="yes / no, a date, a choice…"></div>
+        <button type="submit" class="btn btn-primary btn-sm" data-confirm="Apply this to the chosen records?">Apply to chosen records</button>
+    </div></div>
+    {% if rows %}
+    <div class="table-responsive"><table class="table table-sm align-middle">
+        <caption class="visually-hidden">{{ rt.label }} of {{ organization.name }}</caption>
+        <thead><tr><th scope="col"><span class="visually-hidden">Choose</span></th><th scope="col">Record</th><th scope="col">State</th></tr></thead>
+        <tbody>{% for r in rows %}
+        <tr><td><input class="form-check-input" type="checkbox" name="ids" value="{{ r.obj.pk }}" id="bulk-{{ r.obj.pk }}" aria-label="Choose {{ r.title }}"></td>
+            <td><label for="bulk-{{ r.obj.pk }}">{{ r.title }}</label></td>
+            <td>{% if r.archived %}<span class="badge text-bg-secondary">Archived</span>{% endif %}</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="text-muted">No records.</p>{% endif %}
+</form>
+{% endblock %}

@@ -40,6 +40,10 @@ def can_view(request, org) -> bool:
     """May this request read Customer 360 records of `org`?"""
     if org is None:
         return False
+    # 116.29: changes made while serving this request are this person's
+    # (customer360.history: change history, change rules).
+    from .history import set_actor_from_request
+    set_actor_from_request(request)
     memo = _memo(request)
     key = ('view', org.pk)
     if key not in memo:

@@ -16,6 +16,8 @@ from . import agreement_views as _agreement_views  # noqa: E402
 from pulse import portal_views as _pulse_views  # noqa: E402
 # Billing: invoices, online payment, receipts, autopay (billing contacts only).
 from payments import portal_views as _billing_views  # noqa: E402
+# Customer 360 profile sections in the portal (116.26).
+from customer360 import portal_exposure as _c360_portal  # noqa: E402
 
 urlpatterns = [
     path('', views.ticket_list, name='ticket_list'),
@@ -88,6 +90,12 @@ urlpatterns = [
     path('billing/methods/add/', _billing_views.method_add, name='billing_method_add'),
     path('billing/methods/<int:pk>/', _billing_views.method_action, name='billing_method_action'),
     path('billing/setup/<int:pk>/return/', _billing_views.setup_return, name='billing_setup_return'),
+    # Customer 360 profile sections the customer may see (116.26; 404 unless
+    # switched on for the customer).
+    path('profile/', views.portal_required(_c360_portal.portal_profile), name='c360_profile'),
+    path('profile/contacts/<int:contact_id>/confirm/', views.portal_required(_c360_portal.portal_contact_confirm),
+         name='c360_contact_confirm'),
+    path('profile/send/', views.portal_required(_c360_portal.portal_submit), name='c360_submit'),
     # Customer switcher for users who belong to several customers.
     path('switch/', views.switch_customer, name='switch_customer'),
 ]

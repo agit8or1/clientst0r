@@ -298,6 +298,26 @@ class _Data:
         return self._get('industries', load)
 
     @property
+    def template_standards(self):
+        """{org_id: set(standard_id)} chosen by the customer's Customer 360
+        profile template (116.23): those standards apply to it whatever their
+        own scope."""
+        def load():
+            from customer360.models import CustomerTemplate, ProfileTemplate
+            out = defaultdict(set)
+            rows = list(CustomerTemplate.objects.filter(organization_id__in=self.org_ids, template__is_active=True)
+                    .values_list('organization_id', 'template_id'))
+            by_template = defaultdict(set)
+            for tpl_id, std_id in ProfileTemplate.readiness_standards.through.objects.filter(
+                    profiletemplate_id__in={t for _o, t in rows}).values_list('profiletemplate_id',
+                                                                              'documentationstandard_id'):
+                by_template[tpl_id].add(std_id)
+            for org_id, tpl_id in rows:
+                out[org_id] |= by_template.get(tpl_id, set())
+            return out
+        return self._get('template_standards', load)
+
+    @property
     def active_agreements(self):
         """{org_id: set(contract_type)} of active PSA agreements in force
         today — for agreement-scoped standards."""
@@ -699,6 +719,8 @@ def active_standards():
 
 
 def standard_applies(standard, org, data):
+    if standard.pk in data.template_standards.get(org.pk, ()):
+        return True
     if standard.scope == DocumentationStandard.SCOPE_ORG_TYPE:
         return (org.organization_type or '') == standard.scope_value
     if standard.scope == DocumentationStandard.SCOPE_ASSET_TYPE:

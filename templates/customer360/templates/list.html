@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Profile templates and custom sections{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item active" aria-current="page">Profile templates</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-shapes" aria-hidden="true"></i> Profile templates and custom sections</h1>
+<p class="text-muted">A template picks the Customer 360 tabs, the readiness standards and the custom sections for a kind of customer. Choose a customer's template from its page (More → Profile template).</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-primary btn-sm" href="{% url 'customer360:profile_template_new' %}"><i class="fas fa-plus" aria-hidden="true"></i> New template</a>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:custom_section_new' %}"><i class="fas fa-plus" aria-hidden="true"></i> New custom section</a>
+</div>
+<h2 class="h5">Templates</h2>
+{% if templates %}
+<div class="table-responsive"><table class="table table-sm align-middle">
+    <caption class="visually-hidden">Profile templates</caption>
+    <thead><tr><th scope="col">Template</th><th scope="col">Kind</th><th scope="col">Tabs</th><th scope="col">Custom sections</th><th scope="col">Customers</th></tr></thead>
+    <tbody>{% for t in templates %}<tr>
+        <td><a href="{% url 'customer360:profile_template_edit' t.pk %}">{{ t.name }}</a>{% if not t.is_active %} <span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+        <td>{{ t.get_kind_display }}</td>
+        <td>{% if t.sections %}{{ t.sections|length }} chosen{% else %}All{% endif %}</td>
+        <td>{% for s in t.custom_sections.all %}{{ s.title }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+        <td>{{ t.assignments.count }}</td>
+    </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted">No templates yet.</p>{% endif %}
+<h2 class="h5 mt-4">Custom sections</h2>
+{% if sections %}
+<div class="table-responsive"><table class="table table-sm align-middle">
+    <caption class="visually-hidden">Custom sections</caption>
+    <thead><tr><th scope="col">Section</th><th scope="col">Fields</th><th scope="col">Records</th><th scope="col">Applies to</th></tr></thead>
+    <tbody>{% for s in sections %}<tr>
+        <td><a href="{% url 'customer360:custom_section_edit' s.pk %}"><i class="fas {{ s.icon }}" aria-hidden="true"></i> {{ s.title }}</a>{% if not s.is_active %} <span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+        <td>{{ s.fields|length }}</td>
+        <td>{% if s.repeatable %}Several per customer{% else %}One per customer{% endif %}</td>
+        <td>{% if s.applies_to_all %}Every customer{% else %}Customers whose template includes it{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted">No custom sections yet.</p>{% endif %}
+{% endblock %}

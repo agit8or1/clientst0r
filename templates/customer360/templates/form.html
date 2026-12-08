@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{% url 'customer360:profile_templates' %}">Profile templates</a></li><li class="breadcrumb-item active" aria-current="page">{{ title }}</li>{% endblock %}
+{% block content %}
+<h1 class="h3">{{ title }}{% if obj.pk %}: {{ obj }}{% endif %}</h1>
+<form method="post" class="card" style="max-width: 52rem;">
+    {% csrf_token %}
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for f in form %}
+        <div class="mb-3">
+            {% if f.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+            {% else %}<label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+            {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+            {% if f.errors %}<div class="text-danger small">{{ f.errors|join:" " }}</div>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-outline-secondary" href="{% url 'customer360:profile_templates' %}">Cancel</a></div>
+</form>
+{% endblock %}

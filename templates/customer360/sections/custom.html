@@ -1,0 +1,25 @@
+{% comment %}116.23 custom sections. `ws` comes from customer360.register_custom._context.{% endcomment %}
+<p class="small text-muted">{% if ws.template %}Profile template: <strong>{{ ws.template.name }}</strong> · {% endif %}<a href="{% url 'customer360:customer_template' organization.pk %}">Profile template</a>{% if ws.can_manage_templates %} · <a href="{% url 'customer360:profile_templates' %}">Manage templates and custom sections</a>{% endif %}</p>
+{% for c in ws.custom_sections %}
+<section class="card cw-panel mb-3" id="c360-custom-{{ c.section.key }}" aria-labelledby="c360-custom-{{ c.section.key }}-h">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="c360-custom-{{ c.section.key }}-h"><i class="fas {{ c.section.icon }}" aria-hidden="true"></i> {{ c.section.title }}</h2>
+        {% if c.can_edit %}{% if c.section.repeatable or not c.records %}
+        <a class="btn btn-primary btn-sm" href="{% url 'customer360:custom_record_new' organization.pk c.section.key %}"><i class="fas fa-plus" aria-hidden="true"></i> Add</a>{% endif %}{% endif %}
+    </div>
+    <div class="card-body">
+        {% if c.section.description %}<p class="small text-muted">{{ c.section.description }}</p>{% endif %}
+        {% for r in c.records %}
+        <div class="border-bottom py-2">
+            <dl class="cw-dl mb-1">{% for row in r.rows %}<dt>{{ row.label }}</dt><dd class="text-break">{% if row.type == 'url' %}<a href="{{ row.value }}" rel="noopener noreferrer" target="_blank">{{ row.value }}</a>{% else %}{{ row.value|linebreaksbr }}{% endif %}</dd>{% endfor %}</dl>
+            {% if c.can_edit %}
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:custom_record_edit' organization.pk c.section.key r.record.pk %}">Edit</a>
+                <form method="post" action="{% url 'customer360:custom_record_delete' organization.pk c.section.key r.record.pk %}">{% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Delete this {{ c.section.title }} record?">Delete</button></form>
+            </div>{% endif %}
+        </div>
+        {% empty %}<p class="text-muted mb-0">Nothing recorded yet.</p>{% endfor %}
+    </div>
+</section>
+{% endfor %}

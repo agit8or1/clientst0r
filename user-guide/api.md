@@ -1,6 +1,6 @@
 # API & Integrations
 
-A JSON REST API for assets, contacts, documents, passwords, tags, organizations and (read-only) Customer 360 records; an optional GraphQL endpoint; outgoing webhooks; and RMM integrations.
+A JSON REST API for assets, contacts, documents, passwords, tags, organizations and Customer 360 records; an optional GraphQL endpoint; outgoing webhooks; and RMM integrations.
 
 ---
 
@@ -131,7 +131,7 @@ Read-only. A multi-organization integration can use it to find which customers i
 
 ### Customer 360 — `/api/customer360/…`
 
-Read-only list and detail (`GET /api/customer360/<records>/` and `GET /api/customer360/<records>/{id}/`) for the Customer 360 records. Writes, import, export, bulk edit and webhooks for these records are planned.
+List and detail (`GET /api/customer360/<records>/` and `GET /api/customer360/<records>/{id}/`) for the Customer 360 records, and writes for domains, host names, hosting services, vendor accounts, cloud services, business applications, phone systems, numbers and trunks, roadmap items and contact roles: `POST` (create; name the customer with `"organization": <id>`), `PUT` / `PATCH` (update; a partial update keeps the other fields), `DELETE` (soft delete: restorable from the customer's *Deleted records* page) and `POST …/{id}/archive/` with `{"archived": true|false}`. The other record types are read-only (405).
 
 | Records | Endpoint | Read permission (in that customer) |
 |---------|----------|-------------------------------|
@@ -159,6 +159,7 @@ Read-only list and detail (`GET /api/customer360/<records>/` and `GET /api/custo
 - **MSP staff only**, as in the web app: any other user (and their keys) gets 403. Every Permission Level can read these records.
 - Rows follow the customer scoping above (`?organization=`) and the technician's client scope; rows of a customer where you lack the read permission are left out and answer 404.
 - `?updated_since=<ISO date or date-time>` returns rows changed at or after that time (400 when it can't be read). Archived rows are left out unless `?include_archived=true`. Ordering: `id` (default), `created_at`, `updated_at`.
+- **Writes are stricter than reads**: the key's Permission Level must allow *Edit assets* and the record's own edit permission (a Read-Only key never writes), the key's user needs that edit permission at the customer (*Edit assets*, or *Edit monitors* for domains, host names and hosting services), and the customer must be within the key's scope. Input is checked by the record's own web form (400 with field errors); unknown fields and vault references (`credential` and the like) are refused. Related records are given by id (or by name where unambiguous). Every write is in the record's change history (source *REST API*), follows the customer's change rules (403 when a protected field or a verified critical record needs another permission or an approval) and fires the `customer360.record.*` webhooks.
 - Related records appear as ids. **No secrets**: vault references (admin logins, porting PINs, alarm codes, the alarm passcode) appear as `{"id", "title", "restricted": false}` when you may see that vault entry, otherwise as `{"restricted": true}`; never a username, password, PIN or code.
 
 ### Not in the REST API
@@ -213,6 +214,7 @@ syncs count too.
 | `password.accessed` | A password was revealed |
 | `location.created` / `location.updated` / `location.deleted` | Location added, changed, removed |
 | `organization.updated` | Organization details changed |
+| `customer360.record.created` / `.updated` / `.deleted` / `.restored` | A Customer 360 record (domain, vendor account, cloud service, policy, custom section record…) added, changed, deleted or restored — from any path (web, REST API, import, bulk edit, portal, approval). Payload: `record_type`, `record_id`, `record_label`, `organization_id`, the names of the changed `fields` and the `source`; never field values |
 | `monitor.down` / `monitor.up` | A website monitor is declared down (after two failed checks in a row) or recovers |
 | `monitor.check_failed` | A single website check failed |
 | `wan.down` / `wan.up` | A WAN connection is declared down (after two checks in a row with no answer) or answers again |

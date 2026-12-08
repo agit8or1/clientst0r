@@ -2,6 +2,7 @@
 {% load i18n %}
 {% load portal_theme %}
 {% load payments_portal %}
+{% load customer360_portal %}
 {% portal_theme_mode as theme_mode %}
 {% portal_brand_name as msp_name %}
 {% portal_look as look %}
@@ -58,6 +59,9 @@
                 {% endif %}
                 {% if pulse_enabled %}
                 <a href="{% url 'portal:pulse_feedback' %}" {% if current == 'pulse_feedback' or current == 'pulse_answer' %}aria-current="page"{% endif %}><i class="fas fa-comment-dots" aria-hidden="true"></i> Feedback</a>
+                {% endif %}
+                {% if request|c360_portal_profile %}
+                <a href="{% url 'portal:c360_profile' %}" {% if current == 'c360_profile' %}aria-current="page"{% endif %}><i class="fas fa-building-circle-check" aria-hidden="true"></i> Our IT profile</a>
                 {% endif %}
                 {% if psa_portal_customer_approvals_enabled and request.portal_psa_enabled is not False %}
                 <a href="{% url 'portal:approvals_list' %}" title="Approvals waiting on you" {% if current == 'approvals_list' %}aria-current="page"{% endif %}><i class="fas fa-circle-check" aria-hidden="true"></i> Approvals</a>

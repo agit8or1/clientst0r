@@ -57,6 +57,10 @@ SUPPORTED_EVENTS = frozenset({
     # Customer opened a document sent to them (psa.doc_views, contracts.tracking):
     # the first likely-human view per recipient, never staff or scanners.
     'quote.viewed', 'invoice.viewed', 'contract.viewed',
+    # Customer 360 records (customer360.history, 116.28): record type, id,
+    # label and the names of the changed fields; never field values.
+    'customer360.record.created', 'customer360.record.updated', 'customer360.record.deleted',
+    'customer360.record.restored',
 })
 
 

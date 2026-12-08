@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Import #{{ batch.pk }} – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item"><a href="{% url 'customer360:import_start' organization.pk %}">Import</a></li><li class="breadcrumb-item active" aria-current="page">#{{ batch.pk }}</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-file-import" aria-hidden="true"></i> {{ rt.label }} import #{{ batch.pk }}</h1>
+<p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · {{ batch.filename }} · <strong>{{ batch.get_status_display }}</strong></p>
+<p class="small" data-import-counts>
+    {% if batch.status == 'staged' %}{{ counts.valid }} ready · {{ counts.duplicate }} duplicates ({% if batch.skip_duplicates %}skipped{% else %}reported{% endif %}) · {{ counts.error }} with errors
+    {% else %}{{ counts.created }} created · {{ counts.skipped }} skipped · {{ counts.duplicate }} duplicates · {{ counts.error }} with errors{% endif %}
+</p>
+{% if batch.status == 'staged' %}
+<form method="post" class="card mb-3">
+    {% csrf_token %}
+    <div class="card-body">
+        <h2 class="h6">Column mapping</h2>
+        <div class="row g-2">
+        {% for i, column, current in columns %}
+        <div class="col-12 col-md-6 col-xl-4"><label class="form-label small mb-0" for="map-{{ i }}">{{ column }}</label>
+            <select id="map-{{ i }}" name="map_{{ i }}" class="form-select form-select-sm">
+                <option value="">— not imported —</option>
+                {% for name, label in fields %}<option value="{{ name }}"{% if name == current %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        {% endfor %}
+        </div>
+    </div>
+    <div class="card-footer"><button type="submit" class="btn btn-outline-secondary btn-sm">Save mapping and check again</button></div>
+</form>
+{% endif %}
+<div class="table-responsive"><table class="table table-sm small align-middle">
+    <caption class="visually-hidden">Rows of the file and their outcome</caption>
+    <thead><tr><th scope="col">Row</th><th scope="col">Outcome</th>{% for i, column, current in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+        <th scope="row">{{ r.entry.row }}</th>
+        <td><span class="badge text-bg-{% if r.entry.status == 'valid' or r.entry.status == 'created' %}success{% elif r.entry.status == 'error' %}danger{% else %}secondary{% endif %}">{{ r.entry.status }}</span>
+            {% for e in r.entry.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+            {% if r.entry.existing_id %}<div class="text-muted">matches record #{{ r.entry.existing_id }}</div>{% endif %}</td>
+        {% for v in r.values %}<td class="text-break">{{ v }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+<div class="d-flex flex-wrap gap-2">
+{% if batch.status == 'staged' %}
+<form method="post" action="{% url 'customer360:import_commit' organization.pk batch.pk %}">{% csrf_token %}
+    <button type="submit" class="btn btn-primary"{% if not counts.valid and not counts.duplicate %} disabled{% endif %} data-confirm="Import the rows marked ready?">Import {{ counts.valid }} rows</button></form>
+{% elif batch.status == 'committed' %}
+<form method="post" action="{% url 'customer360:import_rollback' organization.pk batch.pk %}">{% csrf_token %}
+    <button type="submit" class="btn btn-outline-danger" data-confirm="Remove the {{ batch.created_ids|length }} records this import created?">Roll back this import</button></form>
+{% endif %}
+<a class="btn btn-outline-secondary" href="{% url 'customer360:import_start' organization.pk %}">Back to imports</a>
+</div>
+{% endblock %}

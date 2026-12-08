@@ -63,3 +63,7 @@ from customer360 import physsec_urls  # noqa: E402
 urlpatterns += physsec_urls.urlpatterns  # 116.39 physical security systems
 from customer360 import hosting_urls  # noqa: E402
 urlpatterns += hosting_urls.urlpatterns  # 116.37 hostnames (FQDNs) and hosting services
+from customer360 import governance_urls  # noqa: E402
+urlpatterns += governance_urls.urlpatterns  # 116.28 import / bulk edit, 116.29 history and change rules
+from customer360 import template_urls  # noqa: E402
+urlpatterns += template_urls.urlpatterns  # 116.23 profile templates and custom sections

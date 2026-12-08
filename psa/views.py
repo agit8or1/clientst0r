@@ -4011,6 +4011,17 @@ def approval_decide(request, pk):
             return redirect('psa:approval_list')
         messages.success(request, f'{decision.title()}d.')
         return redirect('psa:approval_list')
+    if approval.object_type == 'customer360.PendingChange':
+        # 116.29: a requested change to a verified critical record; the
+        # customer's approver permission applies and approving applies it.
+        from customer360.change_requests import decide_from_approval as c360_change_decide
+        try:
+            c360_change_decide(request, approval, decision == 'approve', comment)
+        except (ValueError, PermissionDenied) as exc:
+            messages.error(request, str(exc))
+            return redirect('psa:approval_list')
+        messages.success(request, f'{decision.title()}d.')
+        return redirect('psa:approval_list')
     if (decision == 'approve' and approval.requested_by_id == request.user.pk
             and not request.user.is_superuser):
         # An approval is a second person's sign-off; approving your own

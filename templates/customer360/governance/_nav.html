@@ -1,0 +1,14 @@
+{% comment %}116.23 / 116.26 / 116.28 / 116.29: the customer's Customer 360 data pages ({% templatetag openblock %} c360_data_nav {% templatetag closeblock %}).{% endcomment %}
+<nav aria-label="Customer 360 data" class="mb-3">
+    <ul class="nav nav-pills flex-wrap gap-1 small">
+        <li class="nav-item"><a class="nav-link{% if active == 'history' %} active" aria-current="page{% endif %}" href="{% url 'customer360:history' organization.pk %}">Change history</a></li>
+        <li class="nav-item"><a class="nav-link{% if active == 'deleted' %} active" aria-current="page{% endif %}" href="{% url 'customer360:deleted_records' organization.pk %}">Deleted records</a></li>
+        <li class="nav-item"><a class="nav-link{% if active == 'changes' %} active" aria-current="page{% endif %}" href="{% url 'customer360:change_requests' organization.pk %}">Change requests</a></li>
+        {% if can_import %}<li class="nav-item"><a class="nav-link{% if active == 'import' %} active" aria-current="page{% endif %}" href="{% url 'customer360:import_start' organization.pk %}">Import and bulk edit</a></li>{% endif %}
+        {% if manage %}
+        <li class="nav-item"><a class="nav-link{% if active == 'rules' %} active" aria-current="page{% endif %}" href="{% url 'customer360:change_rules' organization.pk %}">Change rules</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'customer360:customer_template' organization.pk %}">Profile template</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'customer360:portal_exposure' organization.pk %}">Portal profile sections</a></li>
+        {% endif %}
+    </ul>
+</nav>

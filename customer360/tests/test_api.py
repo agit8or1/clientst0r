@@ -170,10 +170,16 @@ class C360APIListDetailTests(C360APIBase):
                 self.assertEqual(d.json()['organization_name'], 'Acme API')
 
     def test_read_only(self):
-        r = self.api.post(self.url('domains'), data=json.dumps({'name': 'x.test'}), content_type='application/json')
+        # Record types without write endpoints (116.28 writes: customer360.record_types).
+        r = self.api.post(self.url('security-controls'), data=json.dumps({'area': 'x'}),
+                          content_type='application/json')
         self.assertEqual(r.status_code, 405)
+        r = self.api.delete(self.url('cameras', self.ids['cameras']))
+        self.assertEqual(r.status_code, 405)
+        self.assertTrue(Camera.objects.filter(pk=self.ids['cameras']).exists())
+        # The full-flag role here has no edit permission: writes are refused.
         r = self.api.delete(self.url('domains', self.ids['domains']))
-        self.assertEqual(r.status_code, 405)
+        self.assertEqual(r.status_code, 403)
         self.assertTrue(CustomerDomain.objects.filter(pk=self.ids['domains']).exists())
 
     def test_vault_references_are_title_only(self):

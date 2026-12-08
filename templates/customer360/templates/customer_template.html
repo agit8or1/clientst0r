@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Profile template – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Profile template</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-shapes" aria-hidden="true"></i> Profile template</h1>
+<p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · the template picks the tabs shown (the others stay under More), its readiness standards and its custom sections. An empty industry on the profile takes the template's.</p>
+<form method="post" class="card" style="max-width: 40rem;">
+    {% csrf_token %}
+    <fieldset class="card-body">
+        <legend class="h6">Template</legend>
+        <div class="form-check"><input class="form-check-input" type="radio" name="template" value="" id="tpl-none"{% if not current %} checked{% endif %}><label class="form-check-label" for="tpl-none">None (every section as a tab)</label></div>
+        {% for t in templates %}
+        <div class="form-check"><input class="form-check-input" type="radio" name="template" value="{{ t.pk }}" id="tpl-{{ t.pk }}"{% if current.template_id == t.pk %} checked{% endif %}>
+            <label class="form-check-label" for="tpl-{{ t.pk }}">{{ t.name }} <span class="text-muted small">{{ t.get_kind_display }}{% if t.description %} · {{ t.description }}{% endif %}</span></label></div>
+        {% empty %}<p class="text-muted mb-0">No templates yet.</p>{% endfor %}
+    </fieldset>
+    <div class="card-footer d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-outline-secondary" href="{{ back }}">Cancel</a>
+        {% if can_manage_templates %}<a class="btn btn-link ms-auto" href="{% url 'customer360:profile_templates' %}">Manage templates</a>{% endif %}</div>
+</form>
+{% endblock %}
