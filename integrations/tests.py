@@ -1062,29 +1062,26 @@ class WarrantyConnectionScaffoldTests(TestCase):
         )
         self.assertIsInstance(get_warranty_provider(conn), LenovoWarrantyProvider)
 
-    def test_lookup_returns_unimplemented_marker(self):
+    def test_hpe_reports_no_lookup_api(self):
         from .models import WarrantyConnection
         from .providers.warranty import get_warranty_provider
         conn = WarrantyConnection.objects.create(
-            organization=self.org, provider_type='dell', name='Stub-dell',
+            organization=self.org, provider_type='hpe', name='HPE-x',
         )
-        conn.set_credentials({'client_id': 'a', 'client_secret': 'b'})
-        conn.save()
-        p = get_warranty_provider(conn)
-        result = p.lookup_warranty('SN12345')
+        result = get_warranty_provider(conn).lookup_warranty('SN12345')
         self.assertFalse(result['success'])
-        self.assertIn('not yet implemented', result['error'])
+        self.assertIn('no warranty lookup API', result['error'])
 
     def test_lookup_complains_without_creds(self):
         from .models import WarrantyConnection
         from .providers.warranty import get_warranty_provider
-        conn = WarrantyConnection.objects.create(
-            organization=self.org, provider_type='hpe', name='No-key',
-        )
-        p = get_warranty_provider(conn)
-        result = p.lookup_warranty('SN12345')
-        self.assertFalse(result['success'])
-        self.assertIn('missing', result['error'])
+        for vendor in ('dell', 'hp', 'lenovo'):
+            conn = WarrantyConnection.objects.create(
+                organization=self.org, provider_type=vendor, name=f'No-key-{vendor}',
+            )
+            result = get_warranty_provider(conn).lookup_warranty('SN12345')
+            self.assertFalse(result['success'])
+            self.assertIn('missing', result['error'])
 
 
 # ---------------------------------------------------------------------------

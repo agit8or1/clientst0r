@@ -152,16 +152,41 @@ Orders that are Draft, Cancelled or Void cannot be received against.
 
 ### What receiving does to your records
 
-- **Serial numbers.** Enter them one per line or separated by commas. Each one starts a serial-number history
-  (first event: received on this order) and creates an **asset** named "description (serial)" under the order's
-  customer, or under the MSP organization when the order has no customer. A serial the customer already has an
-  asset for is skipped. The new asset has the generic type "other", with a note pointing at the order and
-  receipt; fill in its real type and details afterwards.
-- **Inventory is not changed.** Receiving does not add to the stock quantities in Assets & Network → Inventory.
-  If the goods are stock, add them there with the inventory page's stock adjustment.
+Each line has a **Goes to** choice. *Automatic* sends lines with serial numbers to assets, other lines with a SKU
+to inventory stock (on a drop-ship order: receipt only) and anything else to receipt only. Everything you enter
+is checked first: a quantity that is not a number, more serial numbers than units, a fractional quantity for
+stock or "assets" without serial numbers is reported and **nothing** is recorded until it is fixed. If saving
+fails part way, the whole receipt is rolled back and the error is shown.
+
+- **Inventory stock.** The units are added to the MSP's inventory item with the same SKU or manufacturer part
+  number (created on first receipt with the line's description and unit cost) and a *Stock In* movement is
+  written with the order and receipt number as its reference. Stock is counted in whole units.
+- **Assets.** Each serial number starts a serial-number history (first event: received on this order) and
+  becomes an **asset** named "description (serial)" under the order's customer (or the MSP organization when
+  the order has no customer), with the purchase cost, supplier, PO number and purchase date filled in. A serial
+  the customer already has an asset for is not duplicated; its blank purchase fields are filled in instead.
+  The asset type starts as "other"; set the real type afterwards.
+- **Receipt only.** The delivery is recorded against the order; nothing else changes.
+- Each receipt line shows where its units went.
 - **Tickets are not changed.** Receiving does not update or close a ticket. A requisition can be linked to the
   ticket or project it came from, but that link is for reference.
 - **Billing is not changed.** Receiving does not create a charge or an invoice line.
+
+## Submitting an order to a distributor
+
+On a Draft, Sent or Acknowledged order, **Distributor orders → Submit to distributor** places the order through
+an active distributor connection's ordering API (TD SYNNEX, Ingram Micro Xvantage or Pax8; Integrations →
+Distributors, with *Sync enabled* switched on). It needs the *send purchase orders* permission and a
+confirmation. Every line needs the distributor's SKU and a whole quantity, otherwise nothing is sent. Pax8
+orders are placed for the order's customer, which must be mapped to a Pax8 company (Licensing → Mappings).
+
+- The submission is recorded with the distributor's order number and status, and audited. A Draft order
+  becomes Sent. A failed attempt is kept with the distributor's message and can be retried.
+- While a submission is live, a second one to the same distributor is refused, so a double click never orders
+  twice. **Mark cancelled** stops tracking a submission here; it does not cancel anything at the distributor.
+- **Refresh status** reads the order's status and tracking numbers from the distributor; the scheduled
+  *Distributor Health Probe* refreshes every live submission too. A shipped or delivered order is closed; a
+  cancelled one is marked cancelled.
 
 ## Back-orders
 

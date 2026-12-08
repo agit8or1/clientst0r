@@ -307,6 +307,8 @@ def asset_detail(request, pk):
         'asset_age_enabled': sys_settings.asset_age_warnings_enabled,
         'firmware_enabled': sys_settings.firmware_checks_enabled,
         'warranty_enabled': sys_settings.warranty_checks_enabled,
+        # 73.5: the one warranty lookup path, started from the asset.
+        'can_check_warranty': has_perm_for_org(request.user, asset_org, 'assets_edit'),
         'asset_age_status': asset_age_status,
     })
 

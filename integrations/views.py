@@ -4413,3 +4413,151 @@ def accounting_oauth_callback(request):
 
     messages.success(request, f'Connected to {item.get_provider_type_display()}.')
     return redirect('integrations:accounting_list')
+
+
+# ---------------------------------------------------------------------------
+# 73.5 — Warranty connections: the single warranty credential store
+# ---------------------------------------------------------------------------
+
+def _warranty_staff(user):
+    return user.is_superuser or user.is_staff
+
+
+WARRANTY_FIELDS = {
+    'dell': ('client_id', 'client_secret', 'api_key'),
+    'hp': ('client_id', 'client_secret'),
+    'lenovo': ('client_id',),
+    'hpe': (),
+    'manual': (),
+}
+
+
+def _audit_warranty(request, conn, description):
+    from audit.models import AuditLog
+    AuditLog.log(user=request.user, action='update', organization=conn.organization,
+                 object_type='integrations.WarrantyConnection', object_id=conn.pk, object_repr=conn.name[:200],
+                 description=description, path=request.path)
+
+
+@login_required
+@user_passes_test(_warranty_staff)
+def warranty_list(request):
+    from core.models import Organization
+    from .models import WarrantyConnection
+    if request.method == 'POST':
+        return _warranty_save(request, None)
+    return render(request, 'integrations/warranty_list.html', {
+        'connections': WarrantyConnection.objects.select_related('organization').order_by('provider_type', 'name'),
+        'provider_types': WarrantyConnection.PROVIDER_TYPES,
+        'organizations': Organization.objects.filter(is_active=True).order_by('name'),
+        'fields': WARRANTY_FIELDS,
+    })
+
+
+@login_required
+@user_passes_test(_warranty_staff)
+def warranty_edit(request, pk):
+    from .models import WarrantyConnection
+    conn = get_object_or_404(WarrantyConnection, pk=pk)
+    if request.method == 'POST':
+        return _warranty_save(request, conn)
+    return render(request, 'integrations/warranty_form.html', {
+        'conn': conn, 'fields': WARRANTY_FIELDS.get(conn.provider_type, ()),
+        'stored': sorted(k for k, v in conn.get_credentials().items() if v),
+    })
+
+
+def _warranty_save(request, conn):
+    from core.models import Organization
+    from .models import WarrantyConnection
+    created = conn is None
+    if created:
+        provider = request.POST.get('provider_type') or ''
+        if provider not in dict(WarrantyConnection.PROVIDER_TYPES):
+            messages.error(request, 'Choose a vendor.')
+            return redirect('integrations:warranty_list')
+        org = None
+        org_id = (request.POST.get('organization') or '').strip()
+        if org_id:
+            org = Organization.objects.filter(pk=org_id if org_id.isdigit() else 0, is_active=True).first()
+            if org is None:
+                messages.error(request, 'Pick a valid owner.')
+                return redirect('integrations:warranty_list')
+        conn = WarrantyConnection(provider_type=provider, organization=org)
+    name = (request.POST.get('name') or '').strip()[:200]
+    if not name:
+        messages.error(request, 'A name is required.')
+        return redirect('integrations:warranty_list' if created else request.path)
+    conn.name = name
+    conn.is_active = request.POST.get('is_active') == 'on' if not created else True
+    creds = conn.get_credentials() if not created else {}
+    for field in WARRANTY_FIELDS.get(conn.provider_type, ()):
+        value = (request.POST.get(field) or '').strip()
+        if value:   # blank keeps the stored value
+            creds[field] = value
+        if request.POST.get(f'clear_{field}') == 'on':
+            creds.pop(field, None)
+    conn.set_credentials(creds)
+    try:
+        conn.save()
+    except IntegrityError:
+        messages.error(request, 'A connection with that name already exists for this owner.')
+        return redirect('integrations:warranty_list')
+    _audit_warranty(request, conn, f'{"Created" if created else "Updated"} warranty connection {conn.name} '
+                                   f'({conn.get_provider_type_display()}); credential fields set: '
+                                   f'{", ".join(sorted(k for k, v in creds.items() if v)) or "none"}')
+    messages.success(request, f'Saved "{conn.name}".')
+    return redirect('integrations:warranty_list')
+
+
+@login_required
+@user_passes_test(_warranty_staff)
+@require_POST
+def warranty_delete(request, pk):
+    from .models import WarrantyConnection
+    conn = get_object_or_404(WarrantyConnection, pk=pk)
+    _audit_warranty(request, conn, f'Deleted warranty connection {conn.name}')
+    conn.delete()
+    messages.success(request, 'Warranty connection deleted. Warranty dates already on assets are kept.')
+    return redirect('integrations:warranty_list')
+
+
+@login_required
+@user_passes_test(_warranty_staff)
+@require_POST
+def warranty_test(request, pk):
+    """Look up one serial number with this connection (nothing is saved to
+    an asset)."""
+    from .models import WarrantyConnection
+    from .warranty_lookup import lookup_serial
+    conn = get_object_or_404(WarrantyConnection, pk=pk)
+    serial = (request.POST.get('serial') or '').strip()[:100]
+    if not serial:
+        messages.error(request, 'Enter a serial number to test with.')
+        return redirect('integrations:warranty_list')
+    res = lookup_serial(conn, serial)
+    if res.get('success'):
+        messages.success(request, f'{conn.name}: {serial} — {res.get("service_level") or "found"}, '
+                                  f'expires {res.get("expires_on") or "unknown"}.')
+    else:
+        messages.error(request, f'{conn.name}: {res.get("error")}')
+    return redirect('integrations:warranty_list')
+
+
+@login_required
+@require_POST
+def warranty_check_asset(request, asset_id):
+    """'Check warranty now' on the asset page. Needs assets_edit for the
+    asset's customer; other customers' assets are 404."""
+    from accounts.permission_utils import user_has_org_perm
+    from assets.models import Asset
+    from .warranty_lookup import lookup_asset
+    asset = get_object_or_404(Asset.objects.select_related('organization'), pk=asset_id)
+    if not user_has_org_perm(request.user, asset.organization_id, 'assets_view'):
+        raise Http404
+    if not user_has_org_perm(request.user, asset.organization_id, 'assets_edit'):
+        raise PermissionDenied
+    out = lookup_asset(asset)
+    level = {'updated': messages.success, 'error': messages.error}.get(out['state'], messages.info)
+    level(request, f'Warranty: {out["message"]}')
+    return redirect('assets:asset_detail', pk=asset.pk)

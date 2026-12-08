@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from core.models import BaseModel, Organization
 from core.utils import OrganizationManager
+from vault.secret_fields import SealedTextField
 
 
 class SoftwareProduct(BaseModel):
@@ -248,3 +249,58 @@ class LicenseAlertLog(BaseModel):
         constraints = [
             models.UniqueConstraint(fields=['subscription', 'kind', 'key'], name='licensing_alert_uniq'),
         ]
+
+
+class GoogleWorkspaceConnection(BaseModel):
+    """73.1: one customer's Google Workspace, read with a service account.
+
+    The service account's JSON key is stored sealed (never shown again) and
+    used with domain-wide delegation: Clientst0r signs a JWT for
+    `delegated_admin` with the read-only licensing scope and exchanges it at
+    Google's token endpoint. Each sync lists the license assignments of the
+    configured products (Enterprise License Manager, listForProduct) and
+    records them as LicenseSubscription(source=google_workspace) per SKU with
+    one LicenseAssignment per user."""
+    DEFAULT_PRODUCTS = 'Google-Apps'
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE,
+                                     related_name='google_workspace_connections',
+                                     help_text='The customer whose Workspace this is.')
+    name = models.CharField(max_length=120)
+    customer_domain = models.CharField(
+        max_length=255, help_text="The customer's primary Workspace domain (or Google customer id).")
+    delegated_admin = models.EmailField(
+        help_text='A Workspace administrator the service account acts as (domain-wide delegation).')
+    product_ids = models.CharField(
+        max_length=500, default=DEFAULT_PRODUCTS,
+        help_text='Comma-separated Google product ids to read, e.g. Google-Apps, Google-Vault, 101031.')
+    service_account = SealedTextField(blank=True, help_text='The service account JSON key (sealed).')
+    is_active = models.BooleanField(default=True)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+
+    objects = OrganizationManager()
+
+    class Meta:
+        db_table = 'licensing_google_workspace_connection'
+        ordering = ['name']
+        constraints = [
+            models.UniqueConstraint(fields=['organization', 'name'], name='licensing_gws_conn_name_uniq'),
+        ]
+
+    def __str__(self):
+        return f'{self.name} ({self.customer_domain})'
+
+    def set_service_account(self, data):
+        self.service_account = self._meta.get_field('service_account').seal_json(data or {})
+
+    def get_service_account(self):
+        if not self.service_account:
+            return {}
+        try:
+            return self._meta.get_field('service_account').unseal_json(self.service_account)
+        except Exception:
+            return {}
+
+    def products(self):
+        return [p.strip() for p in (self.product_ids or '').split(',') if p.strip()][:20]

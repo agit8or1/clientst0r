@@ -154,10 +154,10 @@ renews. It lists every customer you may see, not only the one in the customer sw
   counts, unit price, currency, billing, renewal date and auto-renew. A **Unit cost** column is included
   only when you may see cost for at least one of those customers, and is blank for the others.
 
-Subscriptions come from three places: entered by hand, synced from a customer's Microsoft 365 connection,
-and imported from a Pax8 distributor connection. The daily scheduled tasks *Software License Sync* and
-*License Renewal and Utilization Alerts* do the syncing and the e-mails; both do nothing without a
-connection. Google Workspace appears as a source name, but there is no sync for it.
+Subscriptions come from four places: entered by hand, synced from a customer's Microsoft 365 connection,
+synced from a customer's Google Workspace connection, and imported from a Pax8 distributor connection. The
+daily scheduled tasks *Software License Sync* and *License Renewal and Utilization Alerts* do the syncing and
+the e-mails; both do nothing without a connection.
 
 ## A customer's subscriptions
 
@@ -167,14 +167,14 @@ connection. Google Workspace appears as a source name, but there is no sync for 
 ![One customer's subscriptions with numbered callouts on the export, sync and add buttons, the totals, an over-allocated badge and the renewal column](images/guides/guide-quote-lic-customer.png "Licensing → customer.")
 
 1. Export this customer's subscriptions as CSV.
-2. Sync Microsoft 365: pull subscribed SKUs and assignments (needs an active Microsoft 365 connection).
+2. Sync licenses: pull subscribed SKUs and assignments (needs an active Microsoft 365 or Google Workspace connection).
 3. Add a subscription by hand.
 4. Purchased, assigned, unused and over-allocated totals.
 5. More seats assigned than purchased.
 6. Renewal date.
 <!-- /guide-figure -->
 
-- **Sync Microsoft 365** pulls the customer's subscribed SKUs and, unless skipped, who holds each seat. It
+- **Sync licenses** pulls the customer's Microsoft 365 subscribed SKUs (and Google Workspace assignments) and, unless skipped, who holds each seat. It
   needs an active Microsoft 365 connection for that customer; without one you are told so. A sync updates
   rows and never duplicates them, and never overwrites the cost, price, notes, renewal date (for Microsoft)
   or product name you set.
@@ -184,6 +184,18 @@ connection. Google Workspace appears as a source name, but there is no sync for 
   would overwrite an edit.
 - The **Unit cost** column (what the MSP pays) shows only to people with the *view internal cost rates*
   permission for that customer. **Unit price** is what the customer pays.
+
+### Google Workspace
+
+**Licensing → customer → Connect Google Workspace.** Create a service account in Google Cloud, allow it
+domain-wide delegation in the Workspace admin console for the read-only scope
+`https://www.googleapis.com/auth/apps.licensing`, and paste its JSON key with the customer's domain, a Workspace
+administrator for the service account to act as, and the Google product ids to read (default `Google-Apps`;
+others such as `Google-Vault` or `101031`). The key is stored encrypted and never shown again; blank on edit
+keeps it. **Sync licenses** (and the daily sync) then records one subscription per SKU with one seat
+assignment per user, matched to the customer's contacts by e-mail. Google reports who holds a license, not how
+many seats were bought: the first sync sets *purchased* to the assigned count, and after that the purchased
+figure is yours to edit and is never overwritten. A SKU nobody holds any more is marked expired.
 
 ## One subscription and its seats
 

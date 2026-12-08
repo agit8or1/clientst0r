@@ -130,6 +130,11 @@ urlpatterns = [
 
     # Distributors (Workstream 8) — catalog/pricing/stock/order/webhook
     path('distributors/', views.distributor_list, name='distributor_list'),
+    # 73.5: warranty lookups (single credential store).
+    path('warranty/', views.warranty_list, name='warranty_list'),
+    path('warranty/<int:pk>/edit/', views.warranty_edit, name='warranty_edit'),
+    path('warranty/<int:pk>/delete/', views.warranty_delete, name='warranty_delete'),
+    path('warranty/<int:pk>/test/', views.warranty_test, name='warranty_test'),
     path('distributors/create/', views.distributor_create, name='distributor_create'),
     path('distributors/<int:pk>/edit/', views.distributor_edit, name='distributor_edit'),
     path('distributors/<int:pk>/delete/', views.distributor_delete, name='distributor_delete'),

@@ -1,17 +1,18 @@
-"""
-Phase 17 v5 (v3.17.309) — vendor warranty lookup adapters.
+"""Vendor warranty lookup adapters (73.5: the only warranty lookup path).
 
-Dell + HPE + Lenovo stubs ship today. Live API calls land when an
-MSP wires up real credentials.
+Callers use `integrations.warranty_lookup`, which picks the connection
+(`WarrantyConnection`, the single credential store) and the adapter here.
 """
 from .base import BaseWarrantyProvider, WarrantyProviderError
 from .dell import DellWarrantyProvider
+from .hp import HPWarrantyProvider
 from .hpe import HPEWarrantyProvider
 from .lenovo import LenovoWarrantyProvider
 
 
 PROVIDER_REGISTRY = {
     'dell': DellWarrantyProvider,
+    'hp': HPWarrantyProvider,
     'hpe': HPEWarrantyProvider,
     'lenovo': LenovoWarrantyProvider,
 }

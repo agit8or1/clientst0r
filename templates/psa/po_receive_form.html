@@ -66,6 +66,8 @@
 
     <div class="card mb-3">
         <div class="card-header"><strong>Line items</strong></div>
+        <p class="small text-muted px-3 pt-2 mb-1">Automatic: lines with serial numbers become assets for {{ po.client_org.name|default:'the customer' }}, lines with a SKU go into inventory stock{% if po.is_drop_ship %} (drop-ship orders: receipt only){% endif %}, anything else is recorded as a receipt only. Nothing is saved if any line has a problem.</p>
+        <div class="table-responsive">
         <table class="table table-sm mb-0">
             <thead class="table-light">
                 <tr>
@@ -76,6 +78,7 @@
                     <th class="text-end">Outstanding</th>
                     <th>Qty receiving now</th>
                     <th>Serial numbers</th>
+                    <th>Goes to</th>
                 </tr>
             </thead>
             <tbody>
@@ -92,14 +95,23 @@
                         <input type="number" min="0" step="0.01" name="qty_line_{{ li.pk }}" class="form-control form-control-sm" placeholder="0">
                     </td>
                     <td style="min-width: 220px;">
-                        <textarea name="serials_line_{{ li.pk }}" rows="1" class="form-control form-control-sm" placeholder="One per line or comma-separated"></textarea>
+                        <textarea name="serials_line_{{ li.pk }}" rows="1" class="form-control form-control-sm" placeholder="One per line or comma-separated" aria-label="Serial numbers for {{ li.description }}"></textarea>
+                    </td>
+                    <td style="min-width: 170px;">
+                        <select name="dest_line_{{ li.pk }}" class="form-select form-select-sm" aria-label="Destination for {{ li.description }}">
+                            <option value="">Automatic</option>
+                            <option value="stock">Inventory stock</option>
+                            <option value="asset">Assets (one per serial)</option>
+                            <option value="none">Receipt only</option>
+                        </select>
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="7" class="text-center text-muted">No line items.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted">No line items.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="d-flex justify-content-end gap-2 mb-4">
@@ -141,6 +153,7 @@
                                 {% if rl.serial_numbers %}
                                     <span class="text-muted">[{{ rl.serial_numbers|length }} S/N]</span>
                                 {% endif %}
+                                {% if rl.destination %}<span class="badge text-bg-light border">{{ rl.get_destination_display }}</span>{% endif %}
                             </div>
                         {% endfor %}
                     </td>

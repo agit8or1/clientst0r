@@ -203,6 +203,33 @@ class IngramXvantageProvider(BaseDistributorProvider):
             'items': data.get('lines') or [],
         }
 
+    def get_order_status(self, order_id: str, *,
+                         customer_id: Optional[str] = None) -> Dict[str, Any]:
+        if not order_id:
+            return {'error': 'No distributor order number recorded'}
+        try:
+            r = self.session.get(
+                f'{self.base_url}/sandbox/resellers/v6/orders/{requests.utils.quote(str(order_id), safe="")}',
+                headers=self._auth_headers(customer_id), timeout=30,
+            )
+        except requests.RequestException as e:
+            return {'error': f'Ingram order status call failed: {e.__class__.__name__}'}
+        if r.status_code != 200:
+            return {'error': f'HTTP {r.status_code}'}
+        try:
+            data = r.json()
+        except ValueError:
+            return {'error': 'unparseable JSON'}
+        lines = data.get('lines') or []
+        return {
+            'order_id': data.get('ingramOrderNumber') or order_id,
+            'status': data.get('orderStatus') or '',
+            'items': lines,
+            'tracking': [p.get('trackingNumber') for ln in lines
+                         for s in (ln.get('shipmentDetails') or [])
+                         for p in (s.get('carrierDetails') or []) if p.get('trackingNumber')],
+        }
+
     # ---- webhook -----------------------------------------------------------
 
     def handle_webhook(self, *, headers: Dict[str, str], raw_body: bytes) -> Dict[str, Any]:

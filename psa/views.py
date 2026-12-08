@@ -8226,6 +8226,7 @@ def po_list(request):
 @_msp_staff_only
 @require_perm('procurement_view')
 def po_detail(request, pk):
+    from .distributor_orders import available_connections as _distributor_connections
     from .models import PurchaseOrder
     from accounts.permission_utils import user_has_perm
     org = get_request_organization(request)
@@ -8247,6 +8248,10 @@ def po_detail(request, pk):
         'can_edit_po': user_has_perm(request.user, 'procurement_create_po'),
         'can_send_po': user_has_perm(request.user, 'procurement_send_po'),
         'can_receive': user_has_perm(request.user, 'procurement_view'),
+        # 73.2: distributor submissions and the connections an order can go to.
+        'distributor_orders': list(item.distributor_orders.all()),
+        'distributor_connections': (list(_distributor_connections(item))
+                                    if user_has_perm(request.user, 'procurement_send_po') else []),
     })
 
 
@@ -8466,6 +8471,93 @@ def po_send(request, pk):
 
 
 # ---------------------------------------------------------------------------
+# 73.2 — Distributor ordering (submit a PO through a distributor's API)
+# ---------------------------------------------------------------------------
+
+def _po_for_request(request, pk):
+    from .models import PurchaseOrder
+    org = get_request_organization(request)
+    qs = PurchaseOrder.objects.select_related('client_org', 'organization')
+    if org is not None:
+        qs = qs.filter(organization=org)
+    return get_object_or_404(qs, pk=pk)
+
+
+def _audit_distributor_order(request, po, description, order):
+    AuditLog.log(
+        user=request.user, action='update', organization=po.organization,
+        object_type='psa.PurchaseOrder', object_id=po.pk, object_repr=po.po_number,
+        description=description, ip_address=_client_ip(request), path=request.path,
+        extra_data={'event': 'distributor_order', 'distributor_order': order.pk if order else None,
+                    'connection': order.connection_name if order else ''},
+    )
+
+
+@login_required
+@require_psa_enabled
+@_msp_staff_only
+@require_perm('procurement_send_po')
+@require_http_methods(['POST'])
+def po_distributor_submit(request, pk):
+    from .distributor_orders import OrderError, available_connections, submit_po
+    po = _po_for_request(request, pk)
+    conn_id = (request.POST.get('connection') or '').strip()
+    conn = available_connections(po).filter(pk=conn_id).first() if conn_id.isdigit() else None
+    if conn is None:
+        messages.error(request, 'Choose an active distributor connection.')
+        return redirect('psa:po_detail', pk=po.pk)
+    if request.POST.get('confirm') != 'yes':
+        messages.error(request, 'Confirm that the order should be placed with the distributor.')
+        return redirect('psa:po_detail', pk=po.pk)
+    try:
+        order = submit_po(po, conn, request.user)
+    except OrderError as exc:
+        messages.error(request, str(exc))
+        return redirect('psa:po_detail', pk=po.pk)
+    if order.state == 'failed':
+        _audit_distributor_order(request, po, f'Distributor order for {po.po_number} to {conn.name} failed', order)
+        messages.error(request, f'{conn.name} did not accept the order: {order.error}')
+    else:
+        _audit_distributor_order(
+            request, po, f'Submitted {po.po_number} to {conn.name} (order {order.external_order_id})', order)
+        messages.success(request, f'Submitted to {conn.name}: order {order.external_order_id}'
+                                  + (f' ({order.distributor_status})' if order.distributor_status else '') + '.')
+    return redirect('psa:po_detail', pk=po.pk)
+
+
+@login_required
+@require_psa_enabled
+@_msp_staff_only
+@require_perm('procurement_send_po')
+@require_http_methods(['POST'])
+def po_distributor_refresh(request, pk, order_id):
+    from .distributor_orders import refresh_order
+    po = _po_for_request(request, pk)
+    order = get_object_or_404(po.distributor_orders.select_related('connection'), pk=order_id)
+    ok, msg = refresh_order(order)
+    (messages.success if ok else messages.error)(request, f'{order.connection_name}: {msg}')
+    return redirect('psa:po_detail', pk=po.pk)
+
+
+@login_required
+@require_psa_enabled
+@_msp_staff_only
+@require_perm('procurement_send_po')
+@require_http_methods(['POST'])
+def po_distributor_cancel(request, pk, order_id):
+    """Stop tracking a submission here (e.g. cancelled by phone). It does not
+    cancel anything at the distributor, and says so."""
+    po = _po_for_request(request, pk)
+    order = get_object_or_404(po.distributor_orders, pk=order_id, state='submitted')
+    order.state = 'cancelled'
+    order.save(update_fields=['state'])
+    _audit_distributor_order(request, po, f'Marked distributor order {order.external_order_id or order.pk} for '
+                                          f'{po.po_number} as cancelled in Clientst0r', order)
+    messages.info(request, 'Marked as cancelled here. This does not cancel the order at the distributor.')
+    return redirect('psa:po_detail', pk=po.pk)
+
+
+# ---------------------------------------------------------------------------
 # Procurement (Phase 4.2) — Receiving + back-orders + serial-number capture
 # ---------------------------------------------------------------------------
 
@@ -8489,39 +8581,6 @@ def _recompute_po_status(po):
             status='filled', closed_at=timezone.now(),
         )
     po.save(update_fields=['status'])
-
-
-def _maybe_create_assets_from_serials(line, serials, receipt, user):
-    """When serial numbers are captured, optionally create assets.Asset rows
-    so the inventory chain is complete. Skips silently if assets app or
-    Asset model has incompatible signature."""
-    if not serials:
-        return
-    try:
-        from assets.models import Asset
-    except Exception:
-        return
-    org = line.po.client_org or line.po.organization
-    for sn in serials:
-        # Skip a serial this customer already has an asset for. Scoped to the
-        # customer: another customer's asset with the same serial is not a
-        # duplicate here (and must not be revealed by skipping).
-        if Asset.objects.filter(organization=org, serial_number=sn).exists():
-            continue
-        try:
-            Asset.objects.create(
-                organization=org,
-                name=f'{line.description} ({sn})'[:200],
-                serial_number=sn,
-                created_by=user if getattr(user, 'is_authenticated', False) else None,
-                notes=f'Auto-created from PO {line.po.po_number} receipt #{receipt.pk}',
-                # status default; let model defaults handle the rest
-            )
-        except Exception:
-            # Some Asset models require asset_type or other FKs we can't infer.
-            # In that case we just skip — the receipt + serial captures still
-            # land in POReceiptLine.serial_numbers as the audit trail.
-            continue
 
 
 @login_required
@@ -8563,104 +8622,37 @@ def po_receive(request, pk):
         return redirect('psa:po_detail', pk=po.pk)
 
     if request.method == 'POST':
-        from decimal import Decimal
-        from django.db import transaction
+        from .receiving import ReceivingError, parse_receipt, record_receipt
 
-        carrier = (request.POST.get('carrier') or '').strip()[:80]
-        tracking = (request.POST.get('tracking_number') or '').strip()[:120]
-        notes = (request.POST.get('notes') or '').strip()
-        is_drop_ship_confirmed = (request.POST.get('is_drop_ship_confirmed') == 'on')
-
-        with transaction.atomic():
-            receipt = POReceipt.objects.create(
-                po=po, received_by=request.user,
-                carrier=carrier, tracking_number=tracking,
-                notes=notes, is_drop_ship_confirmed=is_drop_ship_confirmed,
+        plan = parse_receipt(po, request.POST)
+        if plan.errors:
+            for err in plan.errors:
+                messages.error(request, err)
+            return redirect('psa:po_receive', pk=po.pk)
+        try:
+            receipt, summary = record_receipt(
+                po, plan, request.user,
+                carrier=(request.POST.get('carrier') or '').strip()[:80],
+                tracking=(request.POST.get('tracking_number') or '').strip()[:120],
+                notes=(request.POST.get('notes') or '').strip(),
+                drop_ship_confirmed=(request.POST.get('is_drop_ship_confirmed') == 'on'),
             )
-            for line in po.line_items.all():
-                qty_str = (request.POST.get(f'qty_line_{line.pk}') or '').strip()
-                if not qty_str:
-                    continue
-                try:
-                    qty = Decimal(qty_str)
-                except Exception:
-                    continue
-                if qty <= 0:
-                    continue
-                # Cap qty at remaining
-                remaining = (line.quantity or Decimal('0')) - (line.received_quantity or Decimal('0'))
-                if qty > remaining:
-                    qty = remaining
-                if qty <= 0:
-                    continue
-
-                serials_raw = (request.POST.get(f'serials_line_{line.pk}') or '').strip()
-                serials = [s.strip() for s in serials_raw.replace('\n', ',').split(',') if s.strip()]
-
-                receipt_line = POReceiptLine.objects.create(
-                    receipt=receipt, po_line=line,
-                    quantity_received=qty, serial_numbers=serials,
-                )
-                # Phase 13: serial lifecycle — the first event of each unit.
-                if serials:
-                    from assets import serial_lifecycle
-                    for sn in serials:
-                        serial_lifecycle.record(
-                            po.client_org or po.organization, sn, 'received',
-                            purchase_order=po, receipt_line=receipt_line, actor=request.user,
-                            notes=f'{po.po_number}: {line.description}'[:500])
-                # Roll up cumulative
-                line.received_quantity = (line.received_quantity or Decimal('0')) + qty
-                line.save(update_fields=['received_quantity'])
-
-                # Optional: auto-create Asset rows from serials
-                _maybe_create_assets_from_serials(line, serials, receipt, request.user)
-
-                # Back-order if still short
-                still_short = (line.quantity or Decimal('0')) - (line.received_quantity or Decimal('0'))
-                if still_short > 0:
-                    # One open back-order per line: a later partial receipt
-                    # updates it rather than stacking a second one that
-                    # would double-count what is still owed.
-                    open_bo = line.back_orders.filter(status='open').order_by('pk').first()
-                    if open_bo is not None:
-                        open_bo.quantity_outstanding = still_short
-                        open_bo.save(update_fields=['quantity_outstanding'])
-                        line.back_orders.filter(status='open').exclude(pk=open_bo.pk).update(
-                            status='cancelled', closed_at=timezone.now(),
-                        )
-                    else:
-                        POBackOrder.objects.create(
-                            po=po, po_line=line, quantity_outstanding=still_short,
-                        )
-
-            # Recompute PO status
-            _recompute_po_status(po)
-
-            # If a full receipt occurred against any line that had a prior
-            # open back-order, fill it.
-            for line in po.line_items.all():
-                remaining = (line.quantity or Decimal('0')) - (line.received_quantity or Decimal('0'))
-                if remaining <= 0:
-                    line.back_orders.filter(status='open').update(
-                        status='filled', closed_at=timezone.now(),
-                    )
-
-            # Audit log
-            try:
-                AuditLog.log(
-                    user=request.user, action='update',
-                    organization=po.organization,
-                    object_type='psa.PurchaseOrder',
-                    object_id=po.pk,
-                    object_repr=po.po_number,
-                    description=f'Received against {po.po_number} (receipt #{receipt.pk})',
-                    ip_address=_client_ip(request), path=request.path,
-                )
-            except Exception:
-                pass
-
-        messages.success(request, f'Receipt #{receipt.pk} recorded.')
+        except ReceivingError as exc:
+            messages.error(request, f'Nothing was recorded: {exc}')
+            return redirect('psa:po_receive', pk=po.pk)
+        _recompute_po_status(po)
+        AuditLog.log(
+            user=request.user, action='update',
+            organization=po.organization,
+            object_type='psa.PurchaseOrder', object_id=po.pk, object_repr=po.po_number,
+            description=(f'Received against {po.po_number} (receipt #{receipt.pk}): {summary["lines"]} line(s), '
+                         f'{summary["stock_units"]} unit(s) into stock, {summary["assets"]} asset(s)'),
+            ip_address=_client_ip(request), path=request.path,
+        )
+        for note in plan.notices:
+            messages.warning(request, note)
+        messages.success(request, f'Receipt #{receipt.pk} recorded: {summary["stock_units"]} unit(s) into stock, '
+                                  f'{summary["assets"]} asset(s).')
         return redirect('psa:po_detail', pk=po.pk)
 
     return render(request, 'psa/po_receive_form.html', {

@@ -253,3 +253,20 @@ they may view.
 
 **Who sees IPAM.** Anyone whose role grants *view monitoring* (`monitoring_view`) for the customer. Adding,
 editing and deleting subnets, addresses and VLANs needs *create*, *edit* or *delete monitoring*.
+
+
+## Warranty lookups
+
+Warranty expiry and coverage come from the vendor through one lookup path, with credentials kept in one place:
+**Administration → Integrations → Warranty lookups** (`/integrations/warranty/`). Add a connection per vendor —
+Dell TechDirect (OAuth client, or a legacy API key), HP Inc. (client ID and secret) or Lenovo (ClientID) —
+either platform-wide or for one customer; a customer's own connection is used for that customer's assets, the
+platform one for everyone else. HPE servers are recognised but have no lookup API, so their dates are entered
+by hand. Credentials are stored encrypted and never shown again; **Test** looks up one serial number.
+
+Lookups run for desktops, laptops, workstations, servers, thin clients and tablets with a serial number and a
+recognised manufacturer: daily through the *Warranty Expiry Check* task when warranty checks are switched on
+(Settings → Modules), or for one asset with **Check warranty now** on the asset page (needs edit permission
+for the customer). A failed lookup leaves the asset's dates unchanged and shows the error on the connection.
+Credentials that were entered on the old System Settings fields were moved into platform connections when
+upgrading.

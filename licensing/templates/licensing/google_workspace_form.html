@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Google Workspace - {{ org.name }}{% endblock %}
+{% block content %}
+<div class="container my-4" style="max-width: 800px;">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'licensing:overview' %}">Licensing</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'licensing:customer' org_id=org.pk %}">{{ org.name }}</a></li>
+        <li class="breadcrumb-item active">Google Workspace</li>
+    </ol></nav>
+    <h1 class="h3">{% if conn %}{{ conn.name }}{% else %}Connect Google Workspace{% endif %}</h1>
+    <p class="text-muted small">Create a service account in Google Cloud, allow it domain-wide delegation in the
+    Workspace admin console for the scope <code>https://www.googleapis.com/auth/apps.licensing</code> (read-only
+    license data), and paste its JSON key here. Google reports who holds each license, not how many seats were
+    bought: set the purchased count on each subscription after the first sync.</p>
+    <form method="post" autocomplete="off">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% if field.name == 'is_active' %}<div class="form-check">{{ field }}</div>{% else %}{{ field }}{% endif %}
+            {% if field.name == 'service_account_json' and conn and conn.service_account %}<div class="form-text">A key is stored. Leave blank to keep it.</div>{% endif %}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-outline-secondary" href="{% url 'licensing:customer' org_id=org.pk %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}

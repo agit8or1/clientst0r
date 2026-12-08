@@ -31,6 +31,14 @@ class Command(BaseCommand):
         if not qs.exists():
             self.stdout.write(self.style.WARNING('No active distributor connections.'))
             return
+        self._probe(qs)
+        # 73.2: follow the status of orders submitted through a distributor.
+        if not options.get('connection_id'):
+            from psa.distributor_orders import refresh_live_orders
+            n = refresh_live_orders()
+            self.stdout.write(f'Refreshed {n} distributor order(s).')
+
+    def _probe(self, qs):
 
         for conn in qs:
             provider = get_distributor_provider(conn)

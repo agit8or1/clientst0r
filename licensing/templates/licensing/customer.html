@@ -11,7 +11,7 @@
         <div>
             <a class="btn btn-sm btn-outline-secondary" href="{% url 'licensing:export_csv' %}?customer={{ org.pk }}">Export CSV</a>
             {% if can_manage %}
-            <form method="post" action="{% url 'licensing:sync_now' org_id=org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Sync Microsoft 365</button></form>
+            <form method="post" action="{% url 'licensing:sync_now' org_id=org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Sync licenses</button></form>
             <a class="btn btn-sm btn-primary" href="{% url 'licensing:subscription_create' org_id=org.pk %}">Add subscription</a>
             {% endif %}
         </div>
@@ -39,5 +39,26 @@
         </tbody>
     </table>
     </div>
+
+    <h2 class="h5 mt-4">Google Workspace</h2>
+    {% if gws_connections %}
+    <ul class="list-group mb-2">
+        {% for g in gws_connections %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><strong>{{ g.name }}</strong> <span class="text-muted">{{ g.customer_domain }} · {{ g.product_ids }}</span>
+                {% if not g.is_active %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+                <div class="small {% if g.last_error %}text-danger{% else %}text-muted{% endif %}">
+                    {% if g.last_error %}{{ g.last_error }}{% elif g.last_synced_at %}Last synced {{ g.last_synced_at|date:"Y-m-d H:i" }}{% else %}Not synced yet{% endif %}</div></div>
+            {% if can_manage %}
+            <div class="d-flex gap-1">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'licensing:gws_edit' org_id=org.pk pk=g.pk %}">Edit</a>
+                <form method="post" action="{% url 'licensing:gws_delete' org_id=org.pk pk=g.pk %}" data-confirm="Remove this Google Workspace connection? Synced subscriptions are kept.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Remove</button></form>
+            </div>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted small">No Google Workspace connection.</p>{% endif %}
+    {% if can_manage %}<a class="btn btn-sm btn-outline-primary" href="{% url 'licensing:gws_create' org_id=org.pk %}">Connect Google Workspace</a>{% endif %}
 </div>
 {% endblock %}
