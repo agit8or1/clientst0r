@@ -649,6 +649,12 @@ class RMMSync:
                 self.sync_services()
             rmm_snapshots.purge(self.connection)
 
+            # 116.14: Customer 360 infrastructure from the stored devices
+            # (placement by RMM site, Active Directory domains). Never raises.
+            if self.connection.sync_devices:
+                from customer360.infra_sync import after_rmm_sync
+                after_rmm_sync(self.connection)
+
             # Update connection status — see `apply_sync_outcome`: 'partial'
             # when records were dropped, which also makes the next run a full
             # sync so they are retried rather than skipped forever.

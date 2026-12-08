@@ -30,6 +30,10 @@ router.register(r'hardware/cables', CableViewSet, basename='hardware-cable')
 from customer360.api import ROUTES as C360_ROUTES  # noqa: E402
 for _segment, _viewset, _basename in C360_ROUTES:
     router.register(f'customer360/{_segment}', _viewset, basename=_basename)
+# Sites, infrastructure records, site sheets and field provenance (116.13 / 116.14 / 116.25)
+from customer360.api_sites import SITE_ROUTES as C360_SITE_ROUTES  # noqa: E402
+for _segment, _viewset, _basename in C360_SITE_ROUTES:
+    router.register(f'customer360/{_segment}', _viewset, basename=_basename)
 
 app_name = 'api'
 

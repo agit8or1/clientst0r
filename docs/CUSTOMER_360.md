@@ -265,7 +265,14 @@ site sheet, to anyone who may read the customer's sites.
 again, which removes its metadata, including the phone's location. Photos belong to the customer whose sheet they
 were added on, so a location shared by several customers keeps each customer's photos apart. They are shown to MSP
 staff with *View assets* and *View files* for the customer; deleting one needs *Delete files*. Adding and deleting
-are written to the audit log. Planned: the mobile app reading the sheet.
+are written to the audit log.
+
+**The site sheet for the mobile app and integrations.** The same sheet is available as data:
+`GET /api/mobile/v1/organizations/<id>/sites/` lists the customer's locations and
+`GET /api/mobile/v1/organizations/<id>/sites/<location>/` returns the sheet (facility details, onsite contacts with
+phone numbers, access codes as vault references, equipment, WAN circuits, racks, floor plans and diagrams) to MSP
+staff signed in to the app, with the same permissions as the page; through API keys the same data is at
+`/api/customer360/site-sheets/`. The mobile app's own screen for it ships with the app, which is built separately.
 
 **Infrastructure** groups the existing assets, hardware, racks, subnets, VLANs, IP addresses, WAN circuits, diagrams
 and network discovery results by location, per site and for the whole customer, and adds four records: directory
@@ -278,7 +285,38 @@ captured and how, when it was last confirmed unchanged (flagged when that is mor
 result and whether an approved baseline exists. Devices without any backup are marked. The list shows times and
 drift only, never the configuration text; opening a device goes to Configuration Backups, which keeps its own rule
 for reading configurations (*View passwords*). The section is hidden while the Configuration Backups or Monitoring
-module is switched off. Planned: RMM and network integrations filling the new records.
+module is switched off.
+
+**Filled from integrations.** Integrations you already use fill these records from the data their own sync keeps,
+with no extra call to the provider: an RMM device's site places its asset at the customer location with exactly that
+name, and the Windows domain RMM devices report they are joined to becomes an Active Directory directory; a UniFi
+controller's networks with a DHCP server become DHCP scopes and its site-to-site, remote-user and client VPN networks
+become VPN connections (at the location named like the controller site, linked to the IPAM subnet when one matches);
+a customer's own Microsoft 365 connection becomes its Entra tenant with the tenant ID and primary domain. This runs
+after each RMM, UniFi and Microsoft 365 sync, and on demand with **Fill from integrations** on the Infrastructure page
+(*Edit assets*; shown only when an integration is configured for the customer). Platform-owned connections fill a
+customer only through their own customer mapping. A record created this way and later deleted by a person is not
+created again. Each filled record shows which integration it came from and when it last synced. Nothing reports
+high-availability groups, so those stay manual.
+
+### Sync review (provenance and reconciliation)
+
+Every value an integration reports for a documented field is recorded with its source and last sync time: RMM
+hardware fields of assets (serial number, manufacturer, model, host name, IP and MAC address, operating system, CPU,
+memory, storage), an asset's location, and the fields of directories, DHCP scopes and VPN connections filled as
+above. Empty fields are filled, and a field keeps following its source while it still holds the value that source
+wrote. A reported value that differs from what a person entered, or from a value someone verified, is never applied:
+it goes to **Sync review** (Infrastructure → **Sync review**, `/customers/360/<id>/reconciliation/`), which shows
+the record, the documented and the reported value, the source and the last sync. With *Edit assets*:
+
+- **Accept** writes the reported value (accepting a location moves the asset there);
+- **Keep documented** keeps the current value; the same reported value is not proposed again, a different one is;
+- **Always keep** stops that source proposing changes to the field until **Resume proposals**.
+
+Accepting or keeping marks the field verified, so later changes from the source are proposed rather than applied; a
+verified record (the Verify badge) is treated the same way. Every decision is written to the audit log. The
+**All synced fields** filter lists every recorded value with its source and last sync time. Through the API the
+same data is read-only at `/api/customer360/field-provenance/`.
 
 ## Domains & DNS
 
@@ -695,6 +733,22 @@ to **customers with an active agreement of a given type** (a PSA agreement marke
 block of hours, monthly retainer, managed services or per-incident), next to every customer, customers of a type and
 customers with assets of a type. A requirement can be marked **critical**, and a standard with **Open a ticket when a critical requirement is unmet** on opens one internal PSA ticket per customer (hidden from the customer portal, source *Documentation Readiness*) listing the unmet critical requirements and a link to the readiness page. The check runs once a day (scheduled task *Missing Documentation Tickets*, only while PSA is on); it never opens a second ticket while one is open, waits seven days after a ticket is closed before opening another, treats an accepted exception as met, and skips customers whose tickets live in an outside PSA. Critical requirements are marked on the readiness and repair queue pages.
 
+## Customer intelligence
+
+**Customer intelligence** (Infrastructure → **Customer intelligence**, `/customers/360/<id>/intelligence/`) collects
+what Customer 360 knows for one purpose: an environment summary, onsite preparation for a location, missing or
+conflicting documentation (missing areas and Sync review conflicts), lifecycle findings, QBR preparation and recently
+resolved tickets. It shows these facts without any AI, and only the sections your role may read at the customer.
+
+**OPTIONAL AI.** When AI features are on (Settings → PSA, `psa_ai_enabled`) and a superuser switches on **Customer
+intelligence (AI)** on this page, technicians with the AI capability at the customer can ask for a suggestion from
+those facts, or ask a question answered from them only. The request goes through the customer's AI policy, model
+profile and budget like other AI features, only when someone asks (never while a page loads). Vault entries are never
+sent, not even their titles; text from records and tickets is cleaned and marked as untrusted data, and ticket text is
+sent only when the customer's AI policy shares it. Answers that contain secrets, prompt-injection markers or script
+tags are blocked. Every answer is a suggestion kept on the page for review (**Useful** / **Dismiss**) and written to
+the audit log; it never changes a record, approves a purchase or runs an action.
+
 ## Who can do what
 
 Role permission names, with their keys: *View assets* (`assets_view`), *Edit assets* (`assets_edit`), *View
@@ -723,13 +777,17 @@ financial reports* (`reports_view_financial`), *Manage the sales pipeline* (`crm
 | Install-wide technology standards | Superusers and *Change organization settings* |
 | Verify a record | The record's edit permission (documents: their own edit rule) |
 | Acknowledge critical instructions | MSP staff who may open the ticket |
+| Decide in Sync review, Fill from integrations | *Edit assets* at the customer |
+| Customer intelligence facts | *View assets* (each section with its own permission) |
+| Customer intelligence AI suggestions | AI features on, Customer intelligence (AI) on, the AI capability at the customer |
+| Switch Customer intelligence (AI) on or off | Superusers |
 
 ## API
 
 Read-only REST endpoints under `/api/customer360/` list and show the Customer 360 records: profiles, contact roles,
 domains, host names, hosting services, vendor accounts, cloud services, business applications, phone systems,
 numbers and trunks, access control systems and doors, video systems and cameras, alarm systems, backup plans, DR
-plans (with recovery objectives), security controls and roadmap items. They use the existing API keys, pagination
+plans (with recovery objectives), security controls and roadmap items, facility details, site sheets, directories, VPN connections, DHCP scopes, HA groups and field provenance. They use the existing API keys, pagination
 and customer filter (`?organization=<id|slug|all>`), plus `?updated_since=` and `?include_archived=true`. Only MSP
 staff may call them, and each record needs the same read permission as its section above (the table under *Who can do
 what*). No secret is ever returned: vault references show the entry's title only to users the vault allows, and

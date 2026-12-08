@@ -454,6 +454,11 @@ def apply_hardware(asset, device):
     sources = dict(cf.get('rmm_field_sources') or {})
     legacy = _legacy_owned(asset, device)
     changed = []
+    # 116.25: per-field provenance. A field a person verified (accepted or
+    # kept in the reconciliation queue) is never overwritten: the new value
+    # is queued instead, as is any value that differs from a person's edit.
+    from customer360.provenance import rmm_guard
+    guard = rmm_guard(asset, device)
     for name, value in device_hardware(device).items():
         if value in (None, ''):
             continue
@@ -461,11 +466,20 @@ def apply_hardware(asset, device):
         record = sources.get(name)
         empty = current in (None, '')
         ours = record is not None and record.get('src') == tag and str(current) == record.get('v')
-        if empty or ours or (record is None and legacy):
+        applied = False
+        if (empty or ours or (record is None and legacy)) and (
+                guard is None or empty or str(current) == str(value) or guard.may_apply(name, value, current)):
             if str(current or '') != str(value):
                 setattr(asset, name, value)
                 changed.append(name)
             sources[name] = {'src': tag, 'v': str(value)}
+            applied = True
+        if guard is not None:
+            try:
+                guard.observe(name, value, current, applied)
+            except Exception:  # noqa: BLE001 — provenance never breaks a sync
+                logger.exception('could not record provenance of %s for asset %s', name, asset.pk)
+                guard = None
     if sources != cf.get('rmm_field_sources'):
         cf['rmm_field_sources'] = sources
         asset.custom_fields = cf

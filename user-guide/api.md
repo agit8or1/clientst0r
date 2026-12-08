@@ -155,15 +155,24 @@ Read-only list and detail (`GET /api/customer360/<records>/` and `GET /api/custo
 | Disaster recovery plans (with recovery objectives) | `/api/customer360/dr-plans/` | View backup monitoring |
 | Security controls | `/api/customer360/security-controls/` | View assets and View the security alert triage list |
 | Technology roadmap items | `/api/customer360/roadmap-items/` | View assets |
+| Facility details per location (access codes as vault references) | `/api/customer360/facilities/` | View assets |
+| Site sheets (one per customer and location) | `/api/customer360/site-sheets/` | View assets (racks: View monitors; diagrams: View documents) |
+| Directories and tenants (Active Directory, Microsoft Entra) | `/api/customer360/directory-environments/` | View assets |
+| VPN, SD-WAN and private links | `/api/customer360/vpn-connections/` | View assets |
+| DHCP scopes | `/api/customer360/dhcp-scopes/` | View assets |
+| HA groups and clusters | `/api/customer360/ha-groups/` | View assets |
+| Field provenance and the sync review queue | `/api/customer360/field-provenance/` | View assets |
 
 - **MSP staff only**, as in the web app: any other user (and their keys) gets 403. Every Permission Level can read these records.
 - Rows follow the customer scoping above (`?organization=`) and the technician's client scope; rows of a customer where you lack the read permission are left out and answer 404.
 - `?updated_since=<ISO date or date-time>` returns rows changed at or after that time (400 when it can't be read). Archived rows are left out unless `?include_archived=true`. Ordering: `id` (default), `created_at`, `updated_at`.
+- **Site sheets**: `GET /api/customer360/site-sheets/` lists one row per customer in scope and location (address, coordinates, whether facility details are documented); `GET /api/customer360/site-sheets/{location_id}/` returns the sheet: facility details, onsite contacts, access codes, equipment at the site (and why each is there), WAN circuits, racks, floor plans and diagrams. A location several customers in scope share needs `?organization=<id>` (400 otherwise). Racks and diagrams are `null` without View monitors / View documents. Access codes are `{"id", "title"}` for entries you may see plus a count of hidden ones; with a key level that may not read the vault, only the count.
+- **Field provenance** (`/api/customer360/field-provenance/`): which integration reported which value for a documented field, the documented value, the status (`synced`, `conflict` = awaiting review, `rejected`, `override`) and `last_seen_at` (last sync). Filter with `?status=conflict` or `?target=assets.asset&target_id=<id>`. Decisions (accept, keep) are made in the web app's Sync review page; the API is read-only.
 - Related records appear as ids. **No secrets**: vault references (admin logins, porting PINs, alarm codes, the alarm passcode) appear as `{"id", "title", "restricted": false}` when you may see that vault entry, otherwise as `{"restricted": true}`; never a username, password, PIN or code.
 
 ### Not in the REST API
 
-Website monitors, WAN connections, locations, tickets and the other modules have no REST endpoints. Website monitors, locations, diagrams and expirations can be read through GraphQL (below). Webhooks can push monitor and WAN events (see [Webhooks](#webhooks)).
+Website monitors, WAN connections, tickets and the other modules have no REST endpoints (locations are read through the site sheets above). Website monitors, locations, diagrams and expirations can be read through GraphQL (below). Webhooks can push monitor and WAN events (see [Webhooks](#webhooks)).
 
 ---
 

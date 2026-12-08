@@ -177,10 +177,12 @@ def site_infrastructure(request, org_id, location_id):
 
 
 def _with_verification(records):
+    from customer360 import provenance
     out = {}
     for key, rows in records.items():
         infos = V.verifications_for(rows) if rows else {}
-        out[key] = [{'obj': r, 'v': infos.get(r.pk)} for r in rows]
+        srcs = provenance.sources_for(rows) if rows else {}  # 116.25: which integration filled it
+        out[key] = [{'obj': r, 'v': infos.get(r.pk), 'sources': srcs.get(r.pk, [])} for r in rows]
     return out
 
 
@@ -224,7 +226,19 @@ def infrastructure(request, org_id):
                             and sites.has_perm(request, org, 'monitoring_edit'),
         'kinds': [(k, v[2]) for k, v in RECORD_KINDS.items()],
         'return_to': request.get_full_path(),
+        'sync_conflicts': _sync_conflicts(org),  # 116.25
+        'fill_available': _fill_available(org),  # 116.14
     })
+
+
+def _fill_available(org):
+    from customer360 import infra_sync
+    return infra_sync.has_sources(org)
+
+
+def _sync_conflicts(org):
+    from customer360 import provenance
+    return provenance.conflict_count(org)
 
 
 def _record_redirect(request, org, obj=None):

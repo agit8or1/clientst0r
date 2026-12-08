@@ -2645,6 +2645,8 @@ def unifi_sync(request, pk):
             connection.doc = doc
 
         connection.save()
+        from customer360.infra_sync import after_unifi_sync  # 116.14 DHCP / VPN, never raises
+        after_unifi_sync(connection)
         site_count = len(data.get('sites', []))
         doc_note = ('' if connection.organization_id is None else 'Documentation updated. ')
         from . import health as _health
@@ -3677,6 +3679,8 @@ def m365_sync(request, pk):
             connection.doc = doc
 
         connection.save()
+        from customer360.infra_sync import after_m365_sync  # 116.14 Entra tenant, never raises
+        after_m365_sync(connection)
         extras = []
         if ca_policies:
             extras.append(f"{len(ca_policies)} CA policies")

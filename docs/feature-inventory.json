@@ -2873,13 +2873,16 @@
     "customer360/sites.py",
     "customer360/views_sites.py",
     "service_intelligence/field_views.py",
-    "customer360/site_photos.py"
+    "customer360/site_photos.py",
+    "customer360/site_sheet_data.py",
+    "customer360/api_sites.py",
+    "api_mobile/views_sites.py"
    ],
-   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). v3.17.876: equipment and site photo uploads from the site sheet (customer360.site_photos: files.Attachment entity_type 'location' per customer, re-encoded by core.image_safety.sanitize_image, served by core.media_views with the site sheet's rule, audited). Not done: the mobile app does not read the site sheet yet.",
+   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). v3.17.876: equipment and site photo uploads from the site sheet (customer360.site_photos: files.Attachment entity_type 'location' per customer, re-encoded by core.image_safety.sanitize_image, served by core.media_views with the site sheet's rule, audited). Not done: the mobile app does not read the site sheet yet. v3.17.NEXT: the site sheet as data for the mobile app (GET /api/mobile/v1/organizations/<id>/sites/ and .../sites/<location>/, mobile token, MSP staff with a membership and Customer 360 reach, assets_view; racks monitoring_view, diagrams docs_view; access codes as vault references title-only) and for API keys (/api/customer360/site-sheets/, /api/customer360/facilities/). Not done: the mobile app's own screen calling it — the app source (mobile/) is gitignored and built separately, outside this repository.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "The mobile app does not read the site sheet yet.",
-   "reviewed": "2026-12-07 v3.17.876",
+   "readiness_gap": "The mobile app's own site-sheet screen (separate, unversioned mobile source) does not call the new endpoint yet.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_sites.py::FacilityCrudTests",
@@ -2888,7 +2891,9 @@
     "customer360/tests/test_sites.py::SiteSheetContentTests",
     "customer360/tests/test_sites.py::SectionAndA11yTests",
     "service_intelligence/tests/test_field.py::SheetSiteTests",
-    "customer360/tests/test_site_photos.py::SitePhotoTests"
+    "customer360/tests/test_site_photos.py::SitePhotoTests",
+    "customer360/tests/test_site_sheet_api.py::RestSiteSheetTests",
+    "customer360/tests/test_site_sheet_api.py::MobileSiteSheetTests"
    ],
    "testing": "automated",
    "title": "Locations and facilities",
@@ -2899,31 +2904,35 @@
    }
   },
   "116.14": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "customer360/models/sites.py",
     "customer360/subnet_links.py",
     "monitoring/migrations/0016_subnet_site.py",
-    "templates/customer360/_config_backups.html"
+    "templates/customer360/_config_backups.html",
+    "customer360/infra_sync.py",
+    "integrations/sync.py",
+    "integrations/network_assets.py",
+    "integrations/views.py"
    ],
-   "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. v3.17.877: configuration backups in the site and customer views (customer360.sites.config_backups: latest ConfigBackup per network device or backed-up asset, capture and last-confirmed times, stale after 7 days, drift, baseline, devices without a backup; metadata only, never the body; hidden when netconfig or monitoring is off). Not done: RMM and network integrations do not fill the new records.",
+   "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. v3.17.877: configuration backups in the site and customer views (customer360.sites.config_backups: latest ConfigBackup per network device or backed-up asset, capture and last-confirmed times, stale after 7 days, drift, baseline, devices without a backup; metadata only, never the body; hidden when netconfig or monitoring is off). v3.17.NEXT: integrations fill the records from the data their sync already stores (customer360.infra_sync): RMM site name → asset placement at the exactly-matching customer location, joined Windows domains → Active Directory DirectoryEnvironment with member sites; UniFi controller networks → DHCPScope (location by site name, IPAM subnet when it matches) and site-to-site / remote-user / client VPN → VPNConnection; a customer's own Microsoft 365 connection → Entra DirectoryEnvironment (tenant ID, primary domain). Runs after each RMM sync (RMMSync), UniFi sync (scheduled and manual) and Microsoft 365 sync, never raising, and on demand with Fill from integrations (assets_edit, audited, shown only when an integration is configured). Platform-owned connections fill only through their customer mapping; every value goes through 116.25 provenance; records deleted by a person are not re-created. No integration reports HA groups; they stay manual.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "RMM and network integrations do not fill the new records.",
-   "reviewed": "2026-12-07 v3.17.877",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_sites.py::InfrastructureTests",
     "customer360/tests/test_sites.py::SubnetLinkTests",
     "customer360/tests/test_sites.py::SectionAndA11yTests",
-    "customer360/tests/test_config_backups.py::ConfigBackupViewTests"
+    "customer360/tests/test_config_backups.py::ConfigBackupViewTests",
+    "customer360/tests/test_provenance_sync.py::InfraFillTests"
    ],
    "testing": "automated",
    "title": "Infrastructure by location",
    "verification": {
     "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
-    "date": "2026-12-06",
-    "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 545 page checks, none failed: at 390 and 1280 px in Default Blue and Professional Dark, and in all 13 themes at 1280 px for the customer page tabs, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA. Infrastructure tab, customer and site infrastructure pages, new directory, VPN, DHCP and HA record forms."
+    "date": "2026-12-08",
+    "note": "Private copy of the demo instance (/var/tmp/clientst0r-demo-c360b, 127.0.0.1:8137, Northwind Logistics with seeded Sync review rows), 573 page checks, none failed, all four flows passed: at 390 and 1280 px in a light and a dark theme, HTTP 200, no page or console errors, no sideways scroll, no control outside the screen, every visible text at WCAG 2.2 AA. Includes the new Sync review (conflicts and all synced fields) and Customer intelligence (summary and onsite) pages and the Infrastructure page with its new controls."
    }
   },
   "116.15": {
@@ -3236,19 +3245,34 @@
    }
   },
   "116.25": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "customer360/models/provenance.py",
+    "customer360/provenance.py",
+    "customer360/views_provenance.py",
+    "integrations/rmm_association.py",
+    "templates/customer360/reconciliation.html",
+    "customer360/api_sites.py",
+    "customer360/migrations/0018_c360b_provenance_intelligence.py"
    ],
-   "implementation_note": "ExternalObjectMap, IntegrationSyncHealth and RMM device link status exist per object and connection; no per-field provenance or reconciliation queue.",
+   "implementation_note": "v3.17.NEXT: FieldProvenance per (record, field, source): source kind/label/ref, discovered, applied and documented value, status (synced, conflict, rejected, override), first/last seen (last sync), changed, verified and decided by/at. Rules (customer360.provenance.sync_field): fill empty, follow the source while the field holds what it wrote and nobody verified it, otherwise queue a conflict; never overwrite a person's or a verified value. RMM asset hardware fields go through RMMFieldGuard inside integrations.rmm_association.apply_hardware; asset placement and the 116.14 records (AD and Entra directories, DHCP, VPN) through sync_field. Sync review page per customer (/customers/360/<id>/reconciliation/) with Accept (writes the value; placement moves the asset), Keep documented, Always keep and Resume; assets_edit to decide, audited, decisions mark the field verified. Provenance shown on the infrastructure records; read-only /api/customer360/field-provenance/. Domain discovery (116.9) keeps its own observed-vs-documented Accept flow.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Sync provenance and reconciliation"
+   "test_evidence": [
+    "customer360/tests/test_provenance_sync.py::EngineTests",
+    "customer360/tests/test_provenance_sync.py::RMMFieldTests",
+    "customer360/tests/test_provenance_sync.py::ReconciliationViewTests",
+    "customer360/tests/test_site_sheet_api.py::RestSiteSheetTests"
+   ],
+   "testing": "automated",
+   "title": "Sync provenance and reconciliation",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
+    "date": "2026-12-08",
+    "note": "Private copy of the demo instance (/var/tmp/clientst0r-demo-c360b, 127.0.0.1:8137, Northwind Logistics with seeded Sync review rows), 573 page checks, none failed, all four flows passed: at 390 and 1280 px in a light and a dark theme, HTTP 200, no page or console errors, no sideways scroll, no control outside the screen, every visible text at WCAG 2.2 AA. Includes the new Sync review (conflicts and all synced fields) and Customer intelligence (summary and onsite) pages and the Infrastructure page with its new controls."
+   }
   },
   "116.26": {
    "implementation": "early",
@@ -3379,38 +3403,59 @@
    }
   },
   "116.30": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/intelligence.py",
+    "customer360/views_provenance.py",
+    "customer360/models/provenance.py",
+    "templates/customer360/intelligence.html"
+   ],
+   "implementation_note": "v3.17.NEXT: OPTIONAL AI. Non-AI facts page per kind (environment summary, onsite preparation per location, missing or conflicting documentation incl. Sync review conflicts, lifecycle findings, QBR preparation, recently resolved tickets) with each section under its own read permission. AI suggestions and free questions only when psa_ai_enabled, the install-wide Customer intelligence switch (IntelligenceSetting, superusers) and the psa_ai 'analyze' capability allow, through psa_ai.services.policy_call (customer AI policy, exclusion, profile, budget, fixed hosts), on explicit POST only. No vault content (not even titles), guardrails.sanitize_input + untrusted-content envelope, ticket text only when the policy shares it, guardrails.output_passes_filter (blocked answers not shown), stored as IntelligenceRun suggestions for review (Useful / Dismiss), audited; no code path from an answer to a change.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Tested with a mocked provider only; not yet tried against a live model on a real customer.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Customer intelligence"
+   "test_evidence": [
+    "customer360/tests/test_intelligence.py::GatingTests",
+    "customer360/tests/test_intelligence.py::AIPathTests"
+   ],
+   "testing": "automated",
+   "title": "Customer intelligence",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
+    "date": "2026-12-08",
+    "note": "Private copy of the demo instance (/var/tmp/clientst0r-demo-c360b, 127.0.0.1:8137, Northwind Logistics with seeded Sync review rows), 573 page checks, none failed, all four flows passed: at 390 and 1280 px in a light and a dark theme, HTTP 200, no page or console errors, no sideways scroll, no control outside the screen, every visible text at WCAG 2.2 AA. Includes the new Sync review (conflicts and all synced fields) and Customer intelligence (summary and onsite) pages and the Infrastructure page with its new controls."
+   }
   },
   "116.31": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "docs/CUSTOMER_360.md",
     "scripts/guide_screenshots.json",
-    "scripts/ux/c360_acceptance.py"
+    "scripts/ux/c360_acceptance.py",
+    "user-guide/api.md",
+    "customer360/tests/test_isolation_matrix.py"
    ],
-   "implementation_note": "User guide with screenshots (docs/CUSTOMER_360.md, guide figures) and per-area automated tests shipped with the increments; scripted browser acceptance pass scripts/ux/c360_acceptance.py (2026-12-06): customer page tabs and the record pages at phone and desktop width, light and dark theme, every theme for the customer page, plus search, create/archive, Verify, ticket policy and Customer context flows. Not done: API documentation for /api/customer360/, a tenant-isolation test matrix over every section, sync and reconciliation tests (116.25 not built), prompt-injection tests (116.30 not built), a standalone acceptance pass with no integration configured, standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser.",
+   "implementation_note": "User guide with screenshots (docs/CUSTOMER_360.md, guide figures) and per-area automated tests shipped with the increments; scripted browser acceptance pass scripts/ux/c360_acceptance.py (2026-12-06): customer page tabs and the record pages at phone and desktop width, light and dark theme, every theme for the customer page, plus search, create/archive, Verify, ticket policy and Customer context flows. Not done: API documentation for /api/customer360/, a tenant-isolation test matrix over every section, sync and reconciliation tests (116.25 not built), prompt-injection tests (116.30 not built), a standalone acceptance pass with no integration configured, standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser. v3.17.NEXT: API documentation for every /api/customer360/ route (user-guide/api.md, enforced by C360APIDocTests incl. site sheets and field provenance); tenant-isolation matrix over every Customer 360 URL with a customer id (GET and POST, read from the URL configuration) for an out-of-reach technician and a customer user, and over every API endpoint; sync and reconciliation tests (116.14/116.25); AI prompt-injection, leakage and output-filter tests (116.30); automated standalone pass with no RMM, controller, Microsoft 365 or peer configured and AI off; browser pass 2026-12-08 including Sync review and Customer intelligence (573 checks, none failed). Not done: standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser pass.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "API documentation, the tenant-isolation test matrix, sync and AI tests and a standalone pass with no integration configured are not done.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness_gap": "Standards conflict warnings in quotes (116.7) and the customer switcher (116.33) are not yet in the browser acceptance pass.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "manual",
+   "test_evidence": [
+    "customer360/tests/test_isolation_matrix.py::IsolationMatrixTests",
+    "customer360/tests/test_isolation_matrix.py::StandaloneTests",
+    "customer360/tests/test_api.py::C360APIDocTests",
+    "customer360/tests/test_intelligence.py::AIPathTests",
+    "customer360/tests/test_provenance_sync.py::InfraFillTests"
+   ],
+   "testing": "automated",
    "title": "Documentation, tests and acceptance",
    "verification": {
     "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
-    "date": "2026-12-06",
-    "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 545 page checks, none failed: at 390 and 1280 px in Default Blue and Professional Dark, and in all 13 themes at 1280 px for the customer page tabs, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA. Flows: search, host name create and archive, Verify, ticket critical instructions, new-ticket policy notice, Service Intelligence Customer context."
+    "date": "2026-12-08",
+    "note": "Private copy of the demo instance (/var/tmp/clientst0r-demo-c360b, 127.0.0.1:8137, Northwind Logistics with seeded Sync review rows), 573 page checks, none failed, all four flows passed: at 390 and 1280 px in a light and a dark theme, HTTP 200, no page or console errors, no sideways scroll, no control outside the screen, every visible text at WCAG 2.2 AA. Includes the new Sync review (conflicts and all synced fields) and Customer intelligence (summary and onsite) pages and the Infrastructure page with its new controls."
    }
   },
   "116.32": {

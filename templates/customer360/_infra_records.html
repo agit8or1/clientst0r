@@ -14,6 +14,7 @@ Context: records (dict of [{obj, v}]), organization, can_edit, return_to, locati
                 <div class="c360-sheet__meta">{% if d.primary_domain %}{% if d.kind == 'ad' %}NetBIOS{% else %}Primary domain{% endif %} {{ d.primary_domain }} · {% endif %}{% if d.functional_level %}Level {{ d.functional_level }} · {% endif %}{% if d.tenant_id %}Tenant {{ d.tenant_id }} · {% endif %}{% if d.admin_portal_url %}<a href="{{ d.admin_portal_url }}" rel="noopener noreferrer" target="_blank">Admin portal</a>{% endif %}</div>
                 {% if d.domain_controllers.all %}<div class="c360-sheet__meta">Domain controllers: {% for a in d.domain_controllers.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
                 {% if d.notes %}<div class="c360-pre small">{{ d.notes }}</div>{% endif %}
+                {% for s in r.sources %}<div class="c360-sheet__meta" data-provenance="{{ s.source_kind }}">Synced from {{ s.source_label }} · last sync {{ s.last_seen_at|timesince }} ago</div>{% endfor %}
                 <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
             </li>
             {% endwith %}{% endfor %}
@@ -34,6 +35,7 @@ Context: records (dict of [{obj, v}]), organization, can_edit, return_to, locati
             <li data-record="vpn:{{ x.pk }}"><strong>{{ x.name }}</strong> <span class="c360-sheet__meta">{{ x.get_vpn_type_display }}{% if x.protocol %} · {{ x.protocol }}{% endif %}</span>
                 {% if can_edit %}<a class="small ms-1" href="{% url 'customer360:infra_record_edit' organization.pk 'vpn' x.pk %}{% if location %}?location={{ location.pk }}{% endif %}" aria-label="Edit {{ x.name }}">Edit</a>{% endif %}
                 <div class="c360-sheet__meta">{% if x.local_endpoint %}{{ x.local_endpoint }}{% else %}—{% endif %} ⇄ {% if x.remote_endpoint %}{{ x.remote_endpoint }}{% else %}—{% endif %}{% if x.gateway_asset %} · gateway <a href="{% url 'assets:asset_detail' x.gateway_asset.pk %}">{{ x.gateway_asset.name }}</a>{% endif %}</div>
+                {% for s in r.sources %}<div class="c360-sheet__meta" data-provenance="{{ s.source_kind }}">Synced from {{ s.source_label }} · last sync {{ s.last_seen_at|timesince }} ago</div>{% endfor %}
                 <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
             </li>
             {% endwith %}{% endfor %}
@@ -54,6 +56,7 @@ Context: records (dict of [{obj, v}]), organization, can_edit, return_to, locati
             <li data-record="dhcp:{{ x.pk }}"><strong>{{ x.name }}</strong> <span class="c360-sheet__meta">{{ x.range_start }} – {{ x.range_end }}</span>
                 {% if can_edit %}<a class="small ms-1" href="{% url 'customer360:infra_record_edit' organization.pk 'dhcp' x.pk %}{% if location %}?location={{ location.pk }}{% endif %}" aria-label="Edit {{ x.name }}">Edit</a>{% endif %}
                 <div class="c360-sheet__meta">{% if x.server %}Server <a href="{% url 'assets:asset_detail' x.server.pk %}">{{ x.server.name }}</a> · {% endif %}{% if x.subnet %}Subnet {{ x.subnet.network }} · {% endif %}{% if x.lease_time %}Lease {{ x.lease_time }}{% endif %}{% if x.failover %} · Failover {{ x.failover }}{% endif %}</div>
+                {% for s in r.sources %}<div class="c360-sheet__meta" data-provenance="{{ s.source_kind }}">Synced from {{ s.source_label }} · last sync {{ s.last_seen_at|timesince }} ago</div>{% endfor %}
                 <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
             </li>
             {% endwith %}{% endfor %}
@@ -74,6 +77,7 @@ Context: records (dict of [{obj, v}]), organization, can_edit, return_to, locati
             <li data-record="ha:{{ x.pk }}"><strong>{{ x.name }}</strong> <span class="c360-sheet__meta">{{ x.get_kind_display }}{% if x.virtual_address %} · {{ x.virtual_address }}{% endif %}</span>
                 {% if can_edit %}<a class="small ms-1" href="{% url 'customer360:infra_record_edit' organization.pk 'ha' x.pk %}{% if location %}?location={{ location.pk }}{% endif %}" aria-label="Edit {{ x.name }}">Edit</a>{% endif %}
                 <div class="c360-sheet__meta">Members: {% for a in x.members.all %}<a href="{% url 'assets:asset_detail' a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div>
+                {% for s in r.sources %}<div class="c360-sheet__meta" data-provenance="{{ s.source_kind }}">Synced from {{ s.source_label }} · last sync {{ s.last_seen_at|timesince }} ago</div>{% endfor %}
                 <div class="mt-1">{% include "customer360/_verification_badge.html" with v=r.v can_verify=can_edit next=return_to %}</div>
             </li>
             {% endwith %}{% endfor %}
