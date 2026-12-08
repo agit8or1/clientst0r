@@ -1,0 +1,80 @@
+{% extends "portal/base.html" %}
+{% block title %}Plans and services{% endblock %}
+{% block content %}
+<p><a href="{% url 'portal:billing_home' %}">&larr; Billing</a></p>
+<h4 class="mb-3"><i class="fas fa-layer-group me-1" aria-hidden="true"></i>Plans and services for {{ organization.name }}</h4>
+
+<div class="card mb-3">
+  <div class="card-header"><strong>Service plans</strong></div>
+  <div class="card-body">
+  {% for p in plans %}
+    <div class="{% if not forloop.last %}border-bottom pb-2 mb-2{% endif %}">
+      <div class="fw-semibold">{{ p.name }}{% if p.is_addon %} <span class="badge bg-secondary">add-on</span>{% endif %} <span class="text-muted small">{{ p.status }} since {{ p.start_date|date:"Y-m-d" }}{% if p.end_date %}, ends {{ p.end_date|date:"Y-m-d" }}{% endif %}</span></div>
+      <div class="small">
+        {% if p.monthly_price is not None %}{{ p.monthly_price }} {{ p.currency }} per month{% endif %}
+        {% if p.per_user_price is not None %}{% if p.monthly_price is not None %} · {% endif %}{{ p.per_user_price }} per user{% if p.users %} ({{ p.users }} users){% endif %}{% endif %}
+        {% if p.per_device_price is not None %} · {{ p.per_device_price }} per device{% if p.devices %} ({{ p.devices }} devices){% endif %}{% endif %}
+        {% if p.included_hours is not None %} · {{ p.included_hours }} support hours included per month{% endif %}
+      </div>
+      {% if p.items or p.entitlements %}
+      <ul class="small mb-0 mt-1">
+        {% for pi in p.items %}<li>{{ pi.item.name }}{% if pi.quantity != 1 %} × {{ pi.quantity }}{% endif %}{% if not pi.is_included %} (optional){% endif %}</li>{% endfor %}
+        {% for e in p.entitlements %}<li>{{ e.name }}{% if e.quantity is not None %} — {{ e.quantity }} {{ e.get_unit_display|lower }} {{ e.get_period_display|lower }}{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="text-muted mb-0">No service plan is recorded for your organization.</p>
+  {% endfor %}
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><strong>Agreements</strong></div>
+  <div class="card-body">
+  {% for a in agreements %}
+    <div class="{% if not forloop.last %}border-bottom pb-2 mb-2{% endif %}">
+      <div class="fw-semibold">{{ a.name }}{% if a.plan %} <span class="text-muted small">({{ a.plan }})</span>{% endif %}</div>
+      <dl class="row small mb-0">
+        <dt class="col-sm-4">Term</dt><dd class="col-sm-8">{{ a.term }}, from {{ a.start_date|date:"Y-m-d" }}{% if a.end_date %} to {{ a.end_date|date:"Y-m-d" }}{% endif %}</dd>
+        {% if a.frequency %}<dt class="col-sm-4">Billed</dt><dd class="col-sm-8">{{ a.frequency }}{% if a.amount %}, {{ a.amount }} per period{% endif %}{% if a.next_billing_date %}; next invoice {{ a.next_billing_date|date:"Y-m-d" }}{% endif %}</dd>{% endif %}
+        {% if a.payment_terms_days is not None %}<dt class="col-sm-4">Payment terms</dt><dd class="col-sm-8">Due {{ a.payment_terms_days }} days after the invoice date</dd>{% endif %}
+        {% if a.included_hours %}<dt class="col-sm-4">Support hours</dt><dd class="col-sm-8">{{ a.included_hours }} included{% if a.hours_remaining is not None %}, {{ a.hours_remaining }} remaining{% endif %}</dd>{% endif %}
+        {% if a.inclusions %}<dt class="col-sm-4">Included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ a.inclusions }}</dd>{% endif %}
+        {% if a.exclusions %}<dt class="col-sm-4">Not included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ a.exclusions }}</dd>{% endif %}
+      </dl>
+      {% if a.services %}
+      <div class="table-responsive"><table class="table table-sm mb-0 mt-1">
+        <thead><tr><th>Service</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th>Billed</th></tr></thead>
+        <tbody>{% for b in a.services %}<tr><td>{{ b.name }}</td><td class="text-end">{{ b.quantity }}{% if b.unit_label %} {{ b.unit_label }}{% endif %}</td><td class="text-end">{{ b.unit_price }}</td><td>{{ b.get_recurring_period_display }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="text-muted mb-0">No active agreements.</p>
+  {% endfor %}
+  </div>
+</div>
+
+{% if backups is not None %}
+<div class="card mb-3">
+  <div class="card-header"><strong>Backup status</strong></div>
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Backup</th><th>Last successful backup</th><th>Last run</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for b in backups %}
+      <tr>
+        <td>{{ b.name }}{% if b.schedule %} <span class="text-muted small">{{ b.schedule }}</span>{% endif %}</td>
+        <td>{{ b.last_success_at|date:"Y-m-d H:i"|default:"Never" }}</td>
+        <td>{{ b.last_run_at|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td>{% if b.state == 'ok' %}<span class="badge text-bg-success">OK</span>{% elif b.state == 'warning' %}<span class="badge text-bg-warning">Warning</span>{% elif b.state == 'overdue' %}<span class="badge text-bg-warning">Overdue</span>{% elif b.state == 'failed' %}<span class="badge text-bg-danger">Failed</span>{% else %}<span class="badge text-bg-secondary">No successful backup</span>{% endif %}
+          {% if b.synced_at %}<div class="text-muted small">Data as of {{ b.synced_at|date:"Y-m-d H:i" }}</div>{% else %}<div class="text-muted small">No data received yet</div>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="text-muted">No backups are monitored for your organization.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

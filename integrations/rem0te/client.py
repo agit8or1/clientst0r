@@ -108,32 +108,39 @@ def request(connection, method, path, body=None, query=None, delegation=None) ->
     session = requests.Session()
     session.trust_env = False
     guard_session(session, _policy(s))
-    sent_at = time.time()
-    try:
-        r = session.request(method, url, data=raw or None, headers=headers, timeout=TIMEOUT,
-                            allow_redirects=False, stream=True)
-        content = b''
-        for chunk in r.iter_content(65536):
-            content += chunk
-            if len(content) > MAX_RESPONSE:
-                r.close()
-                return Result(False, r.status_code, code='TOO_LARGE_RESPONSE', transport='too_large',
-                              message='Rem0te answered with more data than Clientst0r accepts.')
-    except BlockedDestinationError:
-        return Result(False, code='BLOCKED', transport='blocked',
-                      message=f'{parts.hostname} is not an allowed destination for this connection '
-                              '(check "Where this RMM runs" and the private-address setting).')
-    except requests.Timeout as e:
-        kind = 'timeout' if isinstance(e, requests.ReadTimeout) else 'unreachable'
-        return Result(False, code='UNREACHABLE', transport=kind,
-                      message=f'Rem0te at {parts.hostname} did not answer in time ({e.__class__.__name__}).')
-    except requests.ConnectionError as e:
-        return Result(False, code='UNREACHABLE', transport='unreachable',
-                      message=f'Rem0te at {parts.hostname}:{parts.port or (443 if parts.scheme == "https" else 80)} '
-                              f'could not be reached ({e.__class__.__name__}).')
-    except requests.RequestException as e:
-        return Result(False, code='UNREACHABLE', transport='read',
-                      message=f'The request to Rem0te failed ({e.__class__.__name__}).')
+    # SR-23: the optional TLS client certificate a peer may pin
+    # (integrations.rem0te.client_cert); written to private temp files for
+    # this request only.
+    from . import client_cert
+    with client_cert.cert_files(connection) as cert:
+        if cert:
+            session.cert = cert
+        sent_at = time.time()
+        try:
+            r = session.request(method, url, data=raw or None, headers=headers, timeout=TIMEOUT,
+                                allow_redirects=False, stream=True)
+            content = b''
+            for chunk in r.iter_content(65536):
+                content += chunk
+                if len(content) > MAX_RESPONSE:
+                    r.close()
+                    return Result(False, r.status_code, code='TOO_LARGE_RESPONSE', transport='too_large',
+                                  message='Rem0te answered with more data than Clientst0r accepts.')
+        except BlockedDestinationError:
+            return Result(False, code='BLOCKED', transport='blocked',
+                          message=f'{parts.hostname} is not an allowed destination for this connection '
+                                  '(check "Where this RMM runs" and the private-address setting).')
+        except requests.Timeout as e:
+            kind = 'timeout' if isinstance(e, requests.ReadTimeout) else 'unreachable'
+            return Result(False, code='UNREACHABLE', transport=kind,
+                          message=f'Rem0te at {parts.hostname} did not answer in time ({e.__class__.__name__}).')
+        except requests.ConnectionError as e:
+            return Result(False, code='UNREACHABLE', transport='unreachable',
+                          message=f'Rem0te at {parts.hostname}:{parts.port or (443 if parts.scheme == "https" else 80)} '
+                                  f'could not be reached ({e.__class__.__name__}).')
+        except requests.RequestException as e:
+            return Result(False, code='UNREACHABLE', transport='read',
+                          message=f'The request to Rem0te failed ({e.__class__.__name__}).')
     skew = None
     date = r.headers.get('Date')
     if date:

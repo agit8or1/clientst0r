@@ -375,6 +375,12 @@ class ContractDocument(models.Model):
     renewal_terms = models.TextField(blank=True)
     auto_renew = models.BooleanField(default=False)
     notice_period_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Roadmap 70.3: hours and rates the customer signs, carried to the billing contract.
+    included_hours = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                         help_text='Support hours included per billing period.')
+    hourly_rate = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    overage_rate = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                       help_text='Rate for hours beyond the included hours.')
     acceptance_deadline = models.DateField(null=True, blank=True)
     draft_revision = models.PositiveIntegerField(default=0)
     draft_saved_at = models.DateTimeField(null=True, blank=True)

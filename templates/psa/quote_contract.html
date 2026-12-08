@@ -32,6 +32,23 @@
             </tbody>
         </table>
     </div>
+    {% with t=quote.normalized_contract_terms %}
+    <div class="card mb-3"><div class="card-body small">
+        <strong>Carried to the contract (signed with the quote)</strong>
+        {% if t or quote.service_plan %}
+        <dl class="row mb-0 mt-1">
+            {% if quote.service_plan %}<dt class="col-sm-3">Service plan</dt><dd class="col-sm-9">{{ quote.service_plan.name }}</dd>{% endif %}
+            {% if t.included_hours %}<dt class="col-sm-3">Included hours</dt><dd class="col-sm-9">{{ t.included_hours }} per billing period</dd>{% endif %}
+            {% if t.hourly_rate %}<dt class="col-sm-3">Hourly rate</dt><dd class="col-sm-9">{{ t.hourly_rate }}</dd>{% endif %}
+            {% if t.overage_rate %}<dt class="col-sm-3">Overage rate</dt><dd class="col-sm-9">{{ t.overage_rate }}</dd>{% endif %}
+            {% if t.payment_terms_days is not None %}<dt class="col-sm-3">Payment terms</dt><dd class="col-sm-9">{{ t.payment_terms_days }} days</dd>{% endif %}
+            {% if t.sla_matrix %}<dt class="col-sm-3">SLA</dt><dd class="col-sm-9">{{ t.sla_matrix|length }} priority override(s)</dd>{% endif %}
+            {% if t.inclusions %}<dt class="col-sm-3">Inclusions</dt><dd class="col-sm-9" style="white-space:pre-line">{{ t.inclusions }}</dd>{% endif %}
+            {% if t.exclusions %}<dt class="col-sm-3">Exclusions</dt><dd class="col-sm-9" style="white-space:pre-line">{{ t.exclusions }}</dd>{% endif %}
+        </dl>
+        {% else %}<div class="text-body-secondary">No plan or contract terms were set on this quote; hours, rates and SLA start empty.</div>{% endif %}
+    </div></div>
+    {% endwith %}
     {% if not refusal %}
     <div class="row g-3 mb-3">
         <div class="col-md-6"><label class="form-label" for="qc-name">Contract name</label>
@@ -46,7 +63,7 @@
             <input class="form-check-input" type="checkbox" id="qc-renew" name="auto_renew">
             <label class="form-check-label" for="qc-renew">Renews automatically</label></div></div>
     </div>
-    <p class="small text-body-secondary">The chosen lines must share one billing frequency; their total becomes the contract's per-period amount at the accepted prices. Each quote creates one billing contract.</p>
+    <p class="small text-body-secondary">The chosen lines must share one billing frequency; each becomes a bundled service billed on every recurring invoice at the accepted price, and their total is the per-period amount. One-off lines are invoiced from the quote, never from the contract. Each quote creates one billing contract.</p>
     <button type="submit" class="btn btn-primary"><i class="fas fa-file-contract" aria-hidden="true"></i> Create draft billing contract</button>
     {% endif %}
 </form>

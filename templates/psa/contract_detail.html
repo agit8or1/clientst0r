@@ -182,6 +182,28 @@
 </div>
 {% endif %}
 
+{# Roadmap 68.2 / 70.1 / 70.4: plan, commercial terms and bundle billing #}
+<div class="card mt-3">
+    <div class="card-header py-2"><strong><i class="fas fa-layer-group me-1"></i>Plan and billing terms</strong></div>
+    <div class="card-body small">
+        <dl class="row mb-2">
+            <dt class="col-sm-4">Service plan</dt><dd class="col-sm-8">{% if item.service_plan %}{{ item.service_plan.name }}{% else %}<span class="text-muted">None</span>{% endif %}</dd>
+            <dt class="col-sm-4">Payment terms</dt><dd class="col-sm-8">{% if item.payment_terms_days is not None %}Due {{ item.payment_terms_days }} days after the invoice date{% else %}<span class="text-muted">No due date set</span>{% endif %}</dd>
+            <dt class="col-sm-4">Bundled services</dt><dd class="col-sm-8">{% if item.bill_bundle_items %}Billed on each recurring invoice (period amount {{ item.effective_recurring_amount }}){% else %}Informational only (not billed separately){% endif %}</dd>
+            {% if item.inclusions %}<dt class="col-sm-4">Inclusions</dt><dd class="col-sm-8" style="white-space:pre-line">{{ item.inclusions }}</dd>{% endif %}
+            {% if item.exclusions %}<dt class="col-sm-4">Exclusions</dt><dd class="col-sm-8" style="white-space:pre-line">{{ item.exclusions }}</dd>{% endif %}
+        </dl>
+        {% if apply_plans %}
+        <form method="post" action="{% url 'pricing:contract_apply_plan' item.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+            <div class="col-12 col-md-5"><label class="form-label mb-0" for="cd-plan">Apply a service plan</label>
+                <select name="plan" id="cd-plan" class="form-select form-select-sm">{% for p in apply_plans %}<option value="{{ p.pk }}" {% if item.service_plan_id == p.pk %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+            <div class="col-12 col-md-4 form-check ms-2"><input type="checkbox" class="form-check-input" name="add_fees" id="cd-fees" checked> <label class="form-check-label" for="cd-fees">Add the plan's prices as bundled services</label></div>
+            <div class="col-12 col-md-auto"><button class="btn btn-sm btn-outline-primary" data-confirm="Copy the plan's hours, SLA and prices onto this contract?">Apply plan</button></div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
 {# Bundle items (read-only) #}
 <div class="card mt-3">
     <div class="card-header py-2 d-flex justify-content-between align-items-center">

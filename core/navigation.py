@@ -173,6 +173,12 @@ def _check_contract_settings(u, ctx):
     return _is_msp_staff(u) and contract_perms.has_any(u, contract_perms.SETTINGS)
 
 
+def _check_price_book_reader(u, ctx):
+    """pricing.views._require_read: MSP staff with a pricing, quoting or invoicing permission."""
+    from pricing.views import _may_read
+    return _is_msp_staff(u) and _may_read(u)
+
+
 def _check_routing_manager(u, ctx):
     """psa.routing PERM_MANAGE: alert policy, support workflows admin."""
     from psa.routing.permissions import can_manage
@@ -733,6 +739,11 @@ SECTIONS = (
         # Online payments, refunds and provider connections (payments app): MSP staff only.
         Tab(_('Payments'), 'payments:index', 'fa-credit-card', gate=_msp_staff,
             also=('payments:connection_create', 'payments:connection_edit', 'payments:attempt_detail')),
+        # Phase 68: price book and service plans (pricing app), MSP staff only.
+        Tab(_('Price Book & Plans'), 'pricing:home', 'fa-tags', gate=_view_check(_check_price_book_reader),
+            keywords='products services catalog sku service plans pricing',
+            also=('pricing:book_create', 'pricing:book_detail', 'pricing:book_edit', 'pricing:item_create',
+                  'pricing:item_edit', 'pricing:plan_create', 'pricing:plan_detail', 'pricing:plan_edit')),
     )),
     # Purchasing carries vendor costs: MSP staff only (psa.views._msp_staff_only).
     Section('psa_procurement', 'psa', _('Procurement'), gate=_all(_msp_staff, _psa, _procurement), tabs=(

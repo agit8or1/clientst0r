@@ -4066,6 +4066,11 @@ def contract_list(request):
     })
 
 
+# 75.5: contract form fields only MSP staff change.
+_CONTRACT_COMMERCIAL_KEYS = ('total_hours', 'hourly_rate', 'overage_rate', 'payment_terms_days',
+                             'bill_bundle_items', 'bundle_items_json')
+
+
 @login_required
 @require_write
 @require_psa_enabled
@@ -4093,6 +4098,7 @@ def contract_form(request, pk=None):
             p.override_resolution = entry.get('resolution_minutes')
         return render(request, 'psa/contract_form.html', {
             'item': item,
+            'is_msp_staff': _is_msp_staff(request),
             'client_orgs': client_orgs,
             'contract_types': Contract.CONTRACT_TYPES,
             'status_choices': Contract.STATUS_CHOICES,
@@ -4170,9 +4176,21 @@ def contract_form(request, pk=None):
             esign = item.esign_status(for_billing=True)
             if not esign['satisfied']:
                 messages.warning(request, f'Recurring billing of this contract is held: {esign["message"]}')
-        item.total_hours = f.decimal('total_hours', item.total_hours, minimum=Decimal('0'))
-        item.hourly_rate = f.decimal('hourly_rate', item.hourly_rate, minimum=Decimal('0'))
-        item.overage_rate = f.decimal('overage_rate', item.overage_rate, minimum=Decimal('0'))
+        # 75.5: hours, rates, payment terms and bundle billing are the MSP's
+        # commercial terms; a customer user's edit keeps the saved values.
+        is_staff = _is_msp_staff(request)
+        if is_staff:
+            item.total_hours = f.decimal('total_hours', item.total_hours, minimum=Decimal('0'))
+            item.hourly_rate = f.decimal('hourly_rate', item.hourly_rate, minimum=Decimal('0'))
+            item.overage_rate = f.decimal('overage_rate', item.overage_rate, minimum=Decimal('0'))
+            item.payment_terms_days = f.integer('payment_terms_days', item.payment_terms_days, blank=None,
+                                                minimum=0)
+            item.bill_bundle_items = f.flag('bill_bundle_items', item.bill_bundle_items, 'contract_flags')
+        elif any((request.POST.get(k) or '').strip() for k in _CONTRACT_COMMERCIAL_KEYS):
+            messages.warning(request, 'Hours, rates, payment terms and bundled services are set by your '
+                                      'service provider; those fields were not changed.')
+        item.inclusions = f.text('inclusions', item.inclusions or '')
+        item.exclusions = f.text('exclusions', item.exclusions or '')
         item.notes = f.text('notes', item.notes or '')
 
         # Phase 1 contract-engine fields (rollover, auto-renew, role gates).
@@ -4246,8 +4264,9 @@ def contract_form(request, pk=None):
             except (ValueError, TypeError):
                 f.malformed.append('bundled services')
 
-        if isinstance(bundle_rows, list):
+        if isinstance(bundle_rows, list) and is_staff:
             from psa.models import ContractBundleItem
+            from pricing import catalog as _catalog
             from decimal import Decimal, InvalidOperation
 
             def _row_decimal(row, key, current):
@@ -4295,26 +4314,29 @@ def contract_form(request, pk=None):
                 if unit_label is None:
                     unit_label = existing.unit_label if existing else ''
 
-                if existing:
-                    existing.name = row_name[:200]
-                    existing.quantity = qty
-                    existing.unit_label = str(unit_label)[:40]
-                    existing.unit_price = price
-                    existing.recurring_period = period
-                    existing.sort_order = i
-                    existing.save()
-                    seen_pks.add(existing.pk)
-                else:
-                    new_b = ContractBundleItem.objects.create(
-                        contract=item,
-                        name=row_name[:200],
-                        quantity=qty,
-                        unit_label=str(unit_label)[:40],
-                        unit_price=price,
-                        recurring_period=period,
-                        sort_order=i,
-                    )
-                    seen_pks.add(new_b.pk)
+                target = existing or ContractBundleItem(contract=item)
+                target.name = row_name[:200]
+                target.quantity = qty
+                target.unit_label = str(unit_label)[:40]
+                target.unit_price = price
+                target.recurring_period = period
+                target.sort_order = i
+                # 68.3: the price book item picked for the row ('price_book_item'
+                # in the row; absent = unchanged). An unchanged link keeps its
+                # snapshot; nothing re-prices a line.
+                if 'price_book_item' in row:
+                    ref = str(row.get('price_book_item') or '').strip()
+                    if not ref:
+                        if target.price_book_item_id:
+                            _catalog.clear_link(target)
+                    elif str(target.price_book_item_id or '') != ref:
+                        pbi = _catalog.item_for_client(ref, client_org)
+                        if pbi is None:
+                            f.malformed.append('bundled service price book item')
+                        else:
+                            _catalog.link_line(target, pbi, client_org, contract=item)
+                target.save()
+                seen_pks.add(target.pk)
 
             # Delete rows the user removed (pks in DB but not in submitted JSON)
             item.bundle_items.exclude(pk__in=seen_pks).delete()
@@ -4368,7 +4390,14 @@ def contract_detail(request, pk):
         'effective_hours_remaining': item.effective_hours_remaining(),
         'renewal_history': item.renewals.all().order_by('-start_date') if hasattr(item, 'renewals') else [],
         'esign': item.esign_status(for_billing=item.status == 'active'),
+        # 68.2: plans this contract may reference (MSP staff only).
+        'apply_plans': (_plans_for(item.client_org) if _is_msp_staff(request) else []),
     })
+
+
+def _plans_for(client):
+    from pricing.catalog import plans_for_client
+    return list(plans_for_client(client).order_by('name'))
 
 
 @login_required
@@ -4682,6 +4711,51 @@ def quote_list(request):
     })
 
 
+def _quote_apply_contract_terms(item, post, client_org):
+    """68.2 / 70.1: the quote's service plan and contract terms from the form
+    (fields ct_*). Blank included hours and SLA are filled from the plan.
+    Returns an error message, or '' when applied."""
+    from decimal import Decimal, InvalidOperation
+    from pricing.catalog import plans_for_client
+    plan_id = (post.get('ct_service_plan') or '').strip()
+    plan = None
+    if plan_id:
+        plan = plans_for_client(client_org).filter(pk=plan_id if plan_id.isdigit() else 0).first()
+        if plan is None:
+            return 'That service plan is inactive or another customer\'s own plan.'
+    terms = {}
+    for key in ('included_hours', 'hourly_rate', 'overage_rate'):
+        raw = (post.get(f'ct_{key}') or '').strip()
+        if not raw:
+            continue
+        try:
+            v = Decimal(raw)
+        except InvalidOperation:
+            return f'{key.replace("_", " ").capitalize()} is not a number.'
+        if not v.is_finite() or v < 0:
+            return f'{key.replace("_", " ").capitalize()} must be zero or more.'
+        terms[key] = f'{v.quantize(Decimal("0.01"))}'
+    raw = (post.get('ct_payment_terms_days') or '').strip()
+    if raw:
+        if not raw.isdigit() or int(raw) > 365:
+            return 'Payment terms are a number of days from 0 to 365.'
+        terms['payment_terms_days'] = int(raw)
+    for key in ('inclusions', 'exclusions'):
+        v = (post.get(f'ct_{key}') or '').strip()
+        if v:
+            terms[key] = v[:4000]
+    prior = item.contract_terms if isinstance(item.contract_terms, dict) else {}
+    if plan is not None:
+        if 'included_hours' not in terms and plan.included_support_hours is not None:
+            terms['included_hours'] = f'{plan.included_support_hours:.2f}'
+        sla = prior.get('sla_matrix') if (item.service_plan_id == plan.pk) else None
+        if sla or plan.sla_matrix:
+            terms['sla_matrix'] = dict(sla or plan.sla_matrix)
+    item.service_plan = plan
+    item.contract_terms = terms
+    return ''
+
+
 @login_required
 @require_write
 @require_psa_enabled
@@ -4706,6 +4780,8 @@ def quote_form(request, pk=None):
 
     client_orgs = _customer_orgs(request).filter(is_active=True).order_by('name')
 
+    from pricing.models import ServicePlan as _ServicePlan
+
     def _render(selected_org_id=None):
         settings = SystemSetting.get_settings()
         default_tax_rate = settings.psa_default_tax_rate if not item else item.tax_rate
@@ -4716,8 +4792,12 @@ def quote_form(request, pk=None):
             'item': item,
             'client_orgs': client_orgs,
             'status_choices': Quote.STATUS_CHOICES,
-            'line_items': item.line_items.all() if item else [],
+            'line_items': item.line_items.select_related('price_book_item') if item else [],
             'default_tax_rate': default_tax_rate,
+            # 68.2 / 70.1: plan and contract terms signed with the quote.
+            'service_plans': _ServicePlan.objects.filter(is_active=True).select_related('organization')
+                                             .order_by('organization_id', 'name'),
+            'contract_terms': item.normalized_contract_terms() if item else {},
             'selected_client_org_id': selected_org_id if selected_org_id is not None
                                        else (item.organization_id if item else (org.pk if org else None)),
         })
@@ -4788,6 +4868,11 @@ def quote_form(request, pk=None):
         else:
             default_tax = item.tax_rate
         item.tax_rate = f.decimal('tax_rate', default_tax, minimum=Decimal('0'), maximum=Decimal('1'))
+        if request.POST.get('ct_present'):
+            problem = _quote_apply_contract_terms(item, request.POST, client_org)
+            if problem:
+                messages.error(request, problem)
+                return _render(selected_org_id=item_org.pk)
         item.save()
 
         # Replace line items if posted. No `li_description` at all leaves
@@ -4798,13 +4883,21 @@ def quote_form(request, pk=None):
         line_descs = request.POST.getlist('li_description')
         line_qtys = request.POST.getlist('li_quantity')
         line_prices = request.POST.getlist('li_unit_price')
+        # 68.3: optional price book item and line id per row (the item picker).
+        line_items_ref = request.POST.getlist('li_item')
+        line_ids = request.POST.getlist('li_id')
         rows = None
         if line_descs:
-            if len(line_qtys) != len(line_descs) or len(line_prices) != len(line_descs):
+            if (len(line_qtys) != len(line_descs) or len(line_prices) != len(line_descs)
+                    or (line_items_ref and len(line_items_ref) != len(line_descs))
+                    or (line_ids and len(line_ids) != len(line_descs))):
                 f.malformed.append('line items')
             else:
                 rows = []
-                for d, q, p in zip(line_descs, line_qtys, line_prices):
+                n = len(line_descs)
+                refs = line_items_ref or [''] * n
+                ids = line_ids or [''] * n
+                for d, q, p, ref, lid in zip(line_descs, line_qtys, line_prices, refs, ids):
                     if not (d or '').strip():
                         continue
                     bad = []
@@ -4814,14 +4907,29 @@ def quote_form(request, pk=None):
                         f.malformed.extend(bad)
                         rows = None
                         break
-                    rows.append((d.strip()[:300], qd, pd))
+                    rows.append((d.strip()[:300], qd, pd, (ref or '').strip(), (lid or '').strip()))
         if rows is not None:
+            from pricing import catalog as _catalog
+            old_lines = {str(li.pk): li for li in item.line_items.all()}
+            new_lines = []
+            for i, (d, qd, pd, ref, lid) in enumerate(rows):
+                li = QuoteLineItem(quote=item, sort_order=i, description=d, quantity=qd, unit_price=pd)
+                if ref:
+                    pbi = _catalog.item_for_client(ref, client_org)
+                    prior = old_lines.get(lid)
+                    if pbi is None:
+                        f.malformed.append('price book item')
+                    elif prior is not None and prior.price_book_item_id == pbi.pk:
+                        _catalog.copy_snapshot(prior, li)   # never re-priced
+                    else:
+                        res = _catalog.link_line(li, pbi, client_org)
+                        if res.below_minimum or (res.minimum_price is not None and pd < res.minimum_price):
+                            messages.warning(request, f'{pbi.sku}: the price {pd} is below the item minimum '
+                                                      f'{res.minimum_price}; it needs discount approval.')
+                new_lines.append(li)
             item.line_items.all().delete()
-            for i, (d, qd, pd) in enumerate(rows):
-                QuoteLineItem.objects.create(
-                    quote=item, sort_order=i,
-                    description=d, quantity=qd, unit_price=pd,
-                )
+            for li in new_lines:
+                li.save()
         item.recompute_totals()
         from tax.document_hooks import gate_send, on_document_saved
         on_document_saved(item, request)
@@ -6184,7 +6292,7 @@ def _parse_line_decimal(raw, current, malformed, label):
     return value
 
 
-def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None):
+def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_refs=None):
     """Apply the invoice form's line rows to `invoice` by line id.
 
     A row carrying the id of one of this invoice's lines updates that line in
@@ -6196,13 +6304,37 @@ def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None):
     """
     from decimal import Decimal
     from .models import InvoiceLineItem
+    from pricing import catalog as _catalog
     existing = {li.pk: li for li in invoice.line_items.all()}
     kept = set()
     n = len(descs)
     qtys = list(qtys) + [''] * (n - len(qtys))
     prices = list(prices) + [''] * (n - len(prices))
     ids = list(ids) + [''] * (n - len(ids))
-    for i, (d, q, p, raw_id) in enumerate(zip(descs, qtys, prices, ids)):
+    # 68.3: the item picker posts li_item per row. Not posted: links untouched.
+    refs_posted = bool(item_refs)
+    refs = list(item_refs or []) + [''] * (n - len(item_refs or []))
+
+    def _link(line, ref):
+        """Set / change / clear the line's price book item; an unchanged
+        link keeps its snapshot (nothing re-prices a line)."""
+        if not refs_posted:
+            return
+        ref = (ref or '').strip()
+        if not ref:
+            if line.price_book_item_id:
+                _catalog.clear_link(line)
+            return
+        if line.price_book_item_id and str(line.price_book_item_id) == ref:
+            return
+        pbi = _catalog.item_for_client(ref, invoice.client_org)
+        if pbi is None:
+            if malformed is not None:
+                malformed.append('price book item')
+            return
+        _catalog.link_line(line, pbi, invoice.client_org)
+
+    for i, (d, q, p, raw_id, ref) in enumerate(zip(descs, qtys, prices, ids, refs)):
         d = (d or '').strip()
         if not d:
             continue
@@ -6220,13 +6352,17 @@ def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None):
             line.description = d[:300]
             line.quantity = qty
             line.unit_price = price
+            _link(line, ref)
             line.save(update_fields=['sort_order', 'description',
-                                     'quantity', 'unit_price'])
+                                     'quantity', 'unit_price', 'price_book_item', 'unit_cost',
+                                     'list_price_snapshot', 'price_source', 'price_resolved_at'])
             kept.add(line_id)
         else:
-            InvoiceLineItem.objects.create(
+            new_line = InvoiceLineItem(
                 invoice=invoice, sort_order=i, description=d[:300],
                 quantity=qty, unit_price=price, source='manual')
+            _link(new_line, ref)
+            new_line.save()
     stale = [pk for pk in existing if pk not in kept]
     if stale:
         InvoiceLineItem.objects.filter(invoice=invoice, pk__in=stale).delete()
@@ -6364,7 +6500,7 @@ def invoice_form(request, pk=None):
             'locked': locked,
             'client_orgs': client_orgs,
             'status_choices': Invoice.STATUS_CHOICES,
-            'line_items': item.line_items.all() if item else [],
+            'line_items': item.line_items.select_related('price_book_item') if item else [],
             'default_tax_rate': default_tax_rate,
             'default_currency': default_currency,
             'presentation_choices': LAYOUTS,
@@ -6458,10 +6594,13 @@ def invoice_form(request, pk=None):
             qtys = request.POST.getlist('li_quantity')
             prices = request.POST.getlist('li_unit_price')
             ids = request.POST.getlist('li_id')
-            if len(qtys) != len(descs) or len(prices) != len(descs) or (ids and len(ids) != len(descs)):
+            item_refs = request.POST.getlist('li_item')
+            if (len(qtys) != len(descs) or len(prices) != len(descs) or (ids and len(ids) != len(descs))
+                    or (item_refs and len(item_refs) != len(descs))):
                 f.malformed.append('line items')
             else:
-                _sync_invoice_lines(item, descs, qtys, prices, ids, malformed=f.malformed)
+                _sync_invoice_lines(item, descs, qtys, prices, ids, malformed=f.malformed,
+                                    item_refs=item_refs)
         item.recompute_totals()
         from tax.document_hooks import on_document_saved
         on_document_saved(item, request)

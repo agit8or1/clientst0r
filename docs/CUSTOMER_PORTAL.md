@@ -348,6 +348,14 @@ gets a 403 on those addresses.
   [PAYMENTS.md](PAYMENTS.md); invoices, quotes and their layout are in [BILLING.md](BILLING.md).
 - Opening an invoice records that this person viewed it.
 
+
+### Plans, agreements and backups
+
+Billing contacts also see **Billing → Plans, agreements & backups**: the organization's service plans with its own
+prices and the items and entitlements it includes, the active agreements (term, how and when they are billed,
+payment terms, support hours remaining, what is and is not included) and the status of monitored backups with the
+time the backup data last arrived. Internal costs and notes are never shown.
+
 ## Service status
 
 **Menu → Service Status** (`/portal/status/`).

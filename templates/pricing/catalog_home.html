@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Price book and plans{% endblock %}
+{% block content %}
+{% page_header title="Price book and plans" icon="fas fa-tags" %}
+    {% if can_manage_books %}<a href="{% url 'pricing:book_create' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New price book</a>{% endif %}
+    {% if can_manage_plans %}<a href="{% url 'pricing:plan_create' %}" class="btn btn-outline-primary btn-sm"><i class="fas fa-plus"></i> New plan</a>{% endif %}
+{% endpage_header %}
+<p class="text-muted small">Products and services with prices for quotes, invoices and contracts, and the service plans a contract can reference. Customer-specific books and plans apply only to that customer.</p>
+
+<div class="card mb-3">
+  <div class="card-header py-2"><strong>Price books</strong></div>
+  <div class="table-responsive">
+  <table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Name</th><th>Applies to</th><th>Currency</th><th class="text-end">Items</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for b in books %}
+      <tr>
+        <td><a href="{% url 'pricing:book_detail' b.pk %}">{{ b.name }}</a>{% if b.is_default %} <span class="badge bg-secondary">default</span>{% endif %}</td>
+        <td>{{ b.organization.name|default:"Every customer" }}</td>
+        <td>{{ b.currency }}</td>
+        <td class="text-end">{{ b.item_count }}</td>
+        <td>{% if b.is_active %}Active{% else %}<span class="text-muted">Inactive</span>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-muted">No price books yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header py-2"><strong>Service plans</strong></div>
+  <div class="table-responsive">
+  <table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Plan</th><th>Applies to</th><th class="text-end">Monthly price</th><th class="text-end">Included hours / month</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for p in plans %}
+      <tr>
+        <td><a href="{% url 'pricing:plan_detail' p.pk %}">{{ p.name }}</a>{% if p.is_addon %} <span class="badge bg-secondary">add-on</span>{% endif %}</td>
+        <td>{{ p.organization.name|default:"Every customer" }}</td>
+        <td class="text-end">{% if p.monthly_price is not None %}{{ p.monthly_price }} {{ p.currency }}{% else %}<span class="text-muted">not set</span>{% endif %}</td>
+        <td class="text-end">{{ p.included_support_hours|default_if_none:"—" }}</td>
+        <td>{% if p.is_active %}Active{% else %}<span class="text-muted">Inactive</span>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-muted">No service plans yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

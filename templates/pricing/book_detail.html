@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ book.name }} — Price book{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'pricing:home' %}">Price book and plans</a></li>
+  <li class="breadcrumb-item active">{{ book.name }}</li>
+</ol></nav>
+{% page_header title=book.name icon="fas fa-book" %}
+    {% if can_manage %}
+    <a href="{% url 'pricing:item_create' book.pk %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New item</a>
+    <a href="{% url 'pricing:book_edit' book.pk %}" class="btn btn-outline-secondary btn-sm">Edit book</a>
+    {% endif %}
+{% endpage_header %}
+<p class="small text-muted">{{ book.organization.name|default:"Applies to every customer" }} · {{ book.currency }} · {% if book.is_active %}active{% else %}inactive{% endif %}{% if book.description %} · {{ book.description }}{% endif %}</p>
+<form method="get" class="mb-2" role="search">
+  <div class="input-group input-group-sm" style="max-width:24rem">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search SKU, name or category" aria-label="Search items">
+    <button class="btn btn-outline-secondary" type="submit">Search</button>
+  </div>
+</form>
+<div class="card">
+  <div class="table-responsive">
+  <table class="table table-sm table-hover mb-0 align-middle">
+    <thead><tr><th>SKU</th><th>Name</th><th>Category</th><th>Unit</th><th>Billing</th><th class="text-end">Price</th>{% if show_costs %}<th class="text-end">Cost</th>{% endif %}<th></th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr{% if not i.is_active %} class="text-muted"{% endif %}>
+        <td><code>{{ i.sku }}</code></td>
+        <td>{{ i.name }}{% if not i.is_active %} (inactive){% endif %}</td>
+        <td>{{ i.category }}</td>
+        <td>{{ i.unit_of_measure }}</td>
+        <td>{% if i.is_recurring %}{{ i.get_billing_frequency_display }}{% else %}One-off{% endif %}</td>
+        <td class="text-end">{% if i.default_price is not None %}{{ i.default_price }}{% else %}<span class="text-muted">not set</span>{% endif %}</td>
+        {% if show_costs %}<td class="text-end">{{ i.cost|default_if_none:"unknown" }}</td>{% endif %}
+        <td class="text-end text-nowrap">
+          {% if can_manage %}
+          <a href="{% url 'pricing:item_edit' book.pk i.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          {% if i.distributor and i.vendor_sku %}
+          <form method="post" action="{% url 'pricing:item_distributor_price' i.pk %}" class="d-inline">{% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Copy the distributor's current price into the cost">Distributor price</button>
+          </form>
+          {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="text-muted">No items{% if q %} match "{{ q }}"{% endif %}.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

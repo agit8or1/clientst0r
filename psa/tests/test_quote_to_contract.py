@@ -57,8 +57,10 @@ class QuoteToContractTests(TestCase):
         bc, created = qc.create_contract(self.q, self.owner, [self.seats.pk, self.backup.pk],
                                          start_date=date(2027, 1, 1), term_type='annual', auto_renew=True)
         self.assertTrue(created)
-        self.assertEqual((bc.status, bc.billing_frequency, bc.recurring_amount, bc.source_quote, bc.client_org),
-                         ('draft', 'monthly', D('525.50'), self.q, self.org))
+        # 70.4: the lines are billed as bundled services; the period amount is their sum.
+        self.assertEqual((bc.status, bc.billing_frequency, bc.effective_recurring_amount, bc.source_quote,
+                          bc.client_org, bc.bill_bundle_items, bc.recurring_amount),
+                         ('draft', 'monthly', D('525.50'), self.q, self.org, True, D('0')))
         self.assertEqual((bc.start_date, bc.term_type, bc.term_months, bc.auto_renew),
                          (date(2027, 1, 1), 'annual', 12, True))
         self.assertIn('Managed seats', bc.notes)
@@ -106,7 +108,7 @@ class QuoteToContractTests(TestCase):
                                                           'name': 'Acme managed'})
         bc = Contract.objects.get(source_quote=self.q)
         self.assertRedirects(r, f'/psa/contracts/{bc.pk}/', fetch_redirect_response=False)
-        self.assertEqual((bc.name, bc.recurring_amount), ('Acme managed', D('525.50')))
+        self.assertEqual((bc.name, bc.effective_recurring_amount), ('Acme managed', D('525.50')))
         self.assertContains(c.get(f'/psa/quotes/{self.q.pk}/'), 'Acme managed')
         self.assertRedirects(c.get(f'/psa/quotes/{self.q.pk}/contract/'), f'/psa/contracts/{bc.pk}/',
                              fetch_redirect_response=False)
