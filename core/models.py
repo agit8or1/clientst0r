@@ -1469,6 +1469,8 @@ class ScheduledTask(models.Model):
         # Customer 360 (116.9): public DNS / RDAP / certificate discovery of the
         # domains a customer's register opts in, plus domain findings e-mails.
         ('customer360_domain_discovery', 'Customer Domain Discovery and Findings'),
+        # Phase 116.22: tickets for missing critical documentation (opt-in per standard).
+        ('readiness_missing_doc_tickets', 'Missing Documentation Tickets'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2224,6 +2226,14 @@ class ScheduledTask(models.Model):
                            '(opt-in per domain) and DNS checks of their host names, and e-mails for new '
                            'domain / DNS findings',
             'interval_minutes': 60,
+            'enabled': True,
+        },
+        {
+            # Does nothing unless a standard has "open tickets" on and a critical requirement.
+            'task_type': 'readiness_missing_doc_tickets',
+            'description': 'Open a PSA ticket per customer when critical documentation required by a '
+                           'documentation standard is missing (opt-in per standard)',
+            'interval_minutes': 1440,
             'enabled': True,
         },
     ]

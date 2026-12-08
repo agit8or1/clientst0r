@@ -32,7 +32,7 @@
         {% for r in sres.results %}
             <div class="req-row {{ r.status }}">
                 <div class="d-flex justify-content-between">
-                    <div><strong>{{ r.requirement.title }}</strong> <span class="text-muted small">({{ r.requirement.get_kind_display }}, weight {{ r.weight }})</span></div>
+                    <div><strong>{{ r.requirement.title }}</strong> {% if r.requirement.is_critical %}<span class="badge text-bg-danger">Critical</span> {% endif %}<span class="text-muted small">({{ r.requirement.get_kind_display }}, weight {{ r.weight }})</span></div>
                     {% include "readiness/_status.html" with status=r.status %}
                 </div>
                 <div class="small mt-1">{{ r.explanation }}</div>

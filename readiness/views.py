@@ -161,7 +161,7 @@ def _signature(standard):
         standard.name, standard.description, standard.scope, standard.scope_value,
         standard.is_active,
         tuple(standard.requirements.order_by('pk').values_list(
-            'pk', 'title', 'kind', 'params', 'weight', 'description', 'order')),
+            'pk', 'title', 'kind', 'params', 'weight', 'is_critical', 'description', 'order')),
     )
 
 

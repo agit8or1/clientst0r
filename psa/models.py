@@ -254,6 +254,7 @@ SOURCE_CHOICES = [
     ('anonymous', 'Anonymous Form'),
     ('calendar', 'Calendar'),
     ('recurring', 'Recurring Schedule'),
+    ('readiness', 'Documentation Readiness'),
 ]
 
 VISIBILITY_CHOICES = [

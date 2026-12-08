@@ -90,6 +90,7 @@ TASK_SWITCHES = {
     'sync_distributors': 'procurement_enabled',
     'auto_document_field_visits': 'field_ops_enabled',
     'pulse_send_due': 'pulse_enabled',
+    'readiness_missing_doc_tickets': 'psa_enabled',
 }
 
 

@@ -3158,32 +3158,36 @@
    "title": "Health and risk signals from the profile"
   },
   "116.22": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "customer360/completeness.py",
     "readiness/c360.py",
     "readiness/forms.py",
+    "readiness/management/commands/readiness_missing_doc_tickets.py",
     "readiness/migrations/0004_standard_scope_industry_agreement.py",
+    "readiness/migrations/0005_missing_doc_tickets.py",
     "readiness/params.py",
-    "readiness/scoring.py"
+    "readiness/scoring.py",
+    "readiness/tickets.py"
    ],
-   "implementation_note": "shipped v3.17.851 — readiness kinds c360_domains_documented, c360_isp_accounts, c360_records_verified, c360_recovery_plan, c360_security_reviewed with verified/stale/pending/unknown/missing/not-applicable states; exceptions apply. v3.17.856 — c360_support_policy kind (policy present, required fields, must be verified and current; readiness 0003). v3.17.879 — DocumentationStandard scopes 'industry' (CustomerProfile.industry, case and whitespace insensitive) and 'agreement' (active psa.Contract of a contract_type in force today), form fields and validation (readiness 0004). Tickets or notifications for missing documentation not built.",
+   "implementation_note": "shipped v3.17.851 — readiness kinds c360_domains_documented, c360_isp_accounts, c360_records_verified, c360_recovery_plan, c360_security_reviewed with verified/stale/pending/unknown/missing/not-applicable states; exceptions apply. v3.17.856 — c360_support_policy kind (policy present, required fields, must be verified and current; readiness 0003). v3.17.879 — DocumentationStandard scopes 'industry' (CustomerProfile.industry, case and whitespace insensitive) and 'agreement' (active psa.Contract of a contract_type in force today), form fields and validation (readiness 0004). v3.17.880 — StandardRequirement.is_critical and DocumentationStandard.open_tickets (readiness 0005); readiness.tickets.run opens one internal PSA ticket (source 'readiness', staff visibility) per customer and standard while a critical requirement is unmet, never while the last one is open, 7 days after it closes; exceptions count as met; customers with an outside PSA skipped; daily scheduled task readiness_missing_doc_tickets gated on psa_enabled (core 0131, psa 0109); audited. Tickets are the notification path; no separate e-mail.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Tickets or notifications for missing documentation are planned.",
-   "reviewed": "2026-12-07 v3.17.879",
+   "readiness": "ready",
+   "reviewed": "2026-12-07 v3.17.880",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_health_signals.py::DomainsDocumentedTests",
     "customer360/tests/test_health_signals.py::IspAccountTests",
+    "customer360/tests/test_health_signals.py::ReadinessBoundsAndFormTests",
+    "customer360/tests/test_health_signals.py::ReadinessPageTests",
     "customer360/tests/test_health_signals.py::RecordsVerifiedTests",
     "customer360/tests/test_health_signals.py::RecoveryPlanTests",
     "customer360/tests/test_health_signals.py::SecurityReviewedTests",
-    "customer360/tests/test_health_signals.py::ReadinessBoundsAndFormTests",
-    "customer360/tests/test_health_signals.py::ReadinessPageTests",
     "customer360/tests/test_health_signals.py::SupportPolicyRequirementTests",
     "readiness/tests.py::ExceptionScopeAndScoreTests",
-    "readiness/tests.py::StandardFormScopeTests"
+    "readiness/tests.py::StandardFormScopeTests",
+    "readiness/tests_missing_doc_tickets.py::MissingDocTicketFormTests",
+    "readiness/tests_missing_doc_tickets.py::MissingDocTicketTests"
    ],
    "testing": "automated",
    "title": "Documentation completeness requirements"

@@ -32,7 +32,7 @@
         <tr>
             <td><a href="{% url 'readiness:org_readiness' org_id=i.org.pk %}">{{ i.org.name }}</a></td>
             <td>{{ i.standard.name }}</td>
-            <td>{{ i.result.requirement.title }} <span class="text-muted small">(weight {{ i.result.weight }})</span></td>
+            <td>{{ i.result.requirement.title }} {% if i.result.requirement.is_critical %}<span class="badge text-bg-danger">Critical</span> {% endif %}<span class="text-muted small">(weight {{ i.result.weight }})</span></td>
             <td class="small">{{ i.result.explanation }}</td>
             <td>{{ i.result.owner_label }}</td>
             <td>{% if i.result.fix %}<a class="btn btn-sm btn-outline-primary" href="{{ i.result.fix.url }}">{{ i.result.fix.label }}</a>{% endif %}</td>

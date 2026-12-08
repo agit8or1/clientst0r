@@ -19,6 +19,8 @@
             <div class="col-md-3 scope-extra" data-scope="agreement">{{ form.agreement_type.label_tag }} {{ form.agreement_type }} {{ form.agreement_type.errors }}</div>
             <div class="col-12">{{ form.description.label_tag }} {{ form.description }}</div>
             <div class="col-12 form-check ms-2">{{ form.is_active }} {{ form.is_active.label_tag }}</div>
+            <div class="col-12 form-check ms-2">{{ form.open_tickets }} {{ form.open_tickets.label_tag }}
+                <div class="form-text">{{ form.open_tickets.help_text }} Needs PSA; one open ticket per customer at a time, checked once a day.</div></div>
         </div></div>
 
         <h5>Requirements</h5>
@@ -33,7 +35,8 @@
             <div class="col-md-3">{{ f.kind.label_tag }} {{ f.kind }} {{ f.kind.errors }}</div>
             <div class="col-md-1">{{ f.weight.label_tag }} {{ f.weight }}</div>
             <div class="col-md-1">{{ f.order.label_tag }} {{ f.order }}</div>
-            <div class="col-md-3">{% if f.instance.pk %}<label class="form-check-label">{{ f.DELETE }} Remove</label>{% endif %}</div>
+            <div class="col-md-1 form-check pt-4">{{ f.is_critical }} <label class="form-check-label" for="{{ f.is_critical.id_for_label }}">Critical</label></div>
+            <div class="col-md-2">{% if f.instance.pk %}<label class="form-check-label">{{ f.DELETE }} Remove</label>{% endif %}</div>
             {% for field, kinds in f.param_fields %}
             <div class="col-md-4 param-field" data-kinds="{{ kinds }}">{{ field.label_tag }} {{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>
             {% endfor %}

@@ -24,7 +24,7 @@ class StandardForm(forms.ModelForm):
 
     class Meta:
         model = DocumentationStandard
-        fields = ['name', 'description', 'scope', 'is_active']
+        fields = ['name', 'description', 'scope', 'is_active', 'open_tickets']
         widgets = {'description': forms.Textarea(attrs={'rows': 3})}
 
     def __init__(self, *args, **kwargs):
@@ -156,7 +156,7 @@ class RequirementForm(forms.ModelForm):
 
     class Meta:
         model = R
-        fields = ['title', 'kind', 'weight', 'description', 'order']
+        fields = ['title', 'kind', 'weight', 'is_critical', 'description', 'order']
         widgets = {'description': forms.Textarea(attrs={'rows': 2})}
 
     def __init__(self, *args, **kwargs):

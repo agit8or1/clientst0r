@@ -59,6 +59,7 @@ COMMAND_TASKS = {
     'poll_analysis_jobs': ('poll_analysis_jobs', []),
     'run_migration_rehearsals': ('run_migration_rehearsals', []),
     'customer360_domain_discovery': ('customer360_discover_domains', []),
+    'readiness_missing_doc_tickets': ('readiness_missing_doc_tickets', []),
     'send_security_digests': ('send_security_digests', []),
     'psa_purge_secure_replies': ('psa_purge_secure_replies', []),
     'agreement_reminders': ('agreement_reminders', []),

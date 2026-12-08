@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.880] - 2026-12-08
+
+### Added
+- **Tickets for missing critical documentation** (roadmap 116.22, which is now complete). A requirement in a documentation standard can be marked **critical**. A standard with **Open a ticket when a critical requirement is unmet** turned on then opens one internal PSA ticket per customer, listing the unmet critical requirements and a link to the customer's readiness page. The ticket's source is *Documentation Readiness*, and it is hidden from the customer portal.
+- A daily scheduled task, *Missing Documentation Tickets*, runs the check. It runs only while PSA is on and does nothing until a standard opts in. It never opens a second ticket while one is still open, and it waits seven days after a ticket is closed before opening another for the same gap. An accepted exception counts as met. Customers whose tickets are kept in an outside PSA are skipped. Every ticket it opens is recorded in the audit log.
+- The readiness and repair queue pages label critical requirements.
+
+### Upgrade notes
+- Migrations: `readiness 0005`, `psa 0109` (new ticket source) and `core 0131` (new scheduled task type).
+
 ## [3.17.879] - 2026-12-07
 
 ### Added — Documentation standards scoped by industry or agreement (116.22)

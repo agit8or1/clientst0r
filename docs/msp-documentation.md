@@ -39,6 +39,7 @@ Effective MSP operations rely on accurate, accessible documentation. Clientst0r 
 - Standards for what every client (or every client of a type, with assets of a type, in an industry or with an active agreement of a type) must have documented
 - A per-client score with a plain explanation and a fix link for every gap
 - A repair queue across clients, audited exceptions, and a broken-relationships report
+- Critical requirements, and an opt-in per standard to open an internal ticket for a client while critical documentation is missing (needs PSA; checked daily)
 
 It is under **Knowledge & Vault → Documentation Readiness** (`/readiness/`). The numbers in the screenshot
 match the list under it. Every screenshot is a capture of the application against a demo database; the

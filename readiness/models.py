@@ -44,6 +44,11 @@ class DocumentationStandard(models.Model):
     # for SCOPE_AGREEMENT, blank for SCOPE_ALL.
     scope_value = models.CharField(max_length=120, blank=True)
     is_active = models.BooleanField(default=True)
+    # Phase 116.22: open a PSA ticket for a customer when one of this
+    # standard's critical requirements is unmet (readiness.tickets).
+    open_tickets = models.BooleanField(
+        default=False,
+        help_text='Open a ticket for a customer when a critical requirement of this standard is unmet.')
     version = models.PositiveIntegerField(
         default=1, help_text='Bumped every time the standard or its requirements are edited.')
     created_by = models.ForeignKey(
@@ -136,6 +141,9 @@ class StandardRequirement(models.Model):
     kind = models.CharField(max_length=40, choices=KIND_CHOICES)
     params = models.JSONField(default=dict, blank=True)
     weight = models.PositiveSmallIntegerField(default=1)
+    is_critical = models.BooleanField(
+        default=False,
+        help_text='Critical: when unmet, the standard can open a ticket for the customer.')
     description = models.TextField(
         blank=True, help_text='Why this matters. Shown to whoever has to fix it.')
     order = models.PositiveIntegerField(default=0)
@@ -150,6 +158,28 @@ class StandardRequirement(models.Model):
     def clean(self):
         from .params import validate_params
         self.params = validate_params(self.kind, self.params or {})
+
+
+class MissingDocumentationTicket(models.Model):
+    """A ticket opened because critical requirements of a standard were
+    unmet for a customer (Phase 116.22). One row per ticket; used so the
+    scheduled run never opens a second ticket while one is still open."""
+    organization = models.ForeignKey(
+        'core.Organization', on_delete=models.CASCADE, related_name='readiness_missing_doc_tickets')
+    standard = models.ForeignKey(
+        DocumentationStandard, on_delete=models.CASCADE, related_name='missing_doc_tickets')
+    ticket = models.ForeignKey(
+        'psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    requirement_ids = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'readiness_missing_doc_tickets'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organization', 'standard', '-created_at'])]
+
+    def __str__(self):
+        return f'{self.standard} / {self.organization_id} / ticket {self.ticket_id}'
 
 
 class StandardExceptionQuerySet(models.QuerySet):

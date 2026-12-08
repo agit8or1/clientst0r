@@ -680,7 +680,7 @@ support policy version; optionally verified and not overdue, and with chosen pol
 scoped to **customers in an industry** (the industry on the Customer 360 profile, ignoring case and extra spaces) or
 to **customers with an active agreement of a given type** (a PSA agreement marked active whose dates include today:
 block of hours, monthly retainer, managed services or per-incident), next to every customer, customers of a type and
-customers with assets of a type. Planned: tickets or notifications when critical documentation is missing.
+customers with assets of a type. A requirement can be marked **critical**, and a standard with **Open a ticket when a critical requirement is unmet** on opens one internal PSA ticket per customer (hidden from the customer portal, source *Documentation Readiness*) listing the unmet critical requirements and a link to the readiness page. The check runs once a day (scheduled task *Missing Documentation Tickets*, only while PSA is on); it never opens a second ticket while one is open, waits seven days after a ticket is closed before opening another, treats an accepted exception as met, and skips customers whose tickets live in an outside PSA. Critical requirements are marked on the readiness and repair queue pages.
 
 ## Who can do what
 
