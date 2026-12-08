@@ -13928,15 +13928,25 @@
   "64.8": {
    "implementation": "substantial",
    "implementation_evidence": [
-    "accounts/permission_registry.py"
+    "accounts/middleware.py",
+    "accounts/permission_registry.py",
+    "accounts/permission_utils.py",
+    "psa/visibility.py"
    ],
-   "implementation_note": "Most flags enforced; 17 registry flags still marked pending and 2 unimplemented, as roadmap states.",
+   "implementation_note": "Most flags enforced; 17 registry flags still marked pending and 2 unimplemented, as roadmap states. 64.8 v3.17.NEXT: 19 pending flags now enforced (internal notes and docs, netconfig configs, vault reveal approval, synced PSA, commissions, quotes, invoices/credits/charges, report export in middleware, vehicles view/manage, wallboard, timesheets, payroll); staff_holds_everywhere / staff_holds_at helpers.",
    "phase": "64",
    "readiness": "not_ready",
-   "readiness_gap": "17 registry permission flags still pending call sites.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "portal_contract_review and vault_export have no feature to guard; report pages still show export buttons to users without reports_export (server refuses).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "accounts/tests_enforcement_648.py::ApproverHelperTests",
+    "accounts/tests_enforcement_648.py::CommercialFlagTests",
+    "accounts/tests_enforcement_648.py::CommissionFlagTests",
+    "accounts/tests_enforcement_648.py::DocsInternalTests",
+    "accounts/tests_enforcement_648.py::InternalNotesTests",
+    "accounts/tests_enforcement_648.py::RegistryStatusTests",
+    "accounts/tests_enforcement_648.py::StaffSectionTests",
     "accounts/tests_view_permissions.py::SectionPermissionMiddlewareTests"
    ],
    "testing": "automated",
@@ -18411,19 +18421,24 @@
    "title": "Monitoring visibility"
   },
   "91.1": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/workflow_engine.py"
+    "psa/models.py",
+    "psa/workflow_engine.py",
+    "psa/workflow_runs.py",
+    "templates/psa/workflow_rule_flow.html"
    ],
-   "implementation_note": "Chain loop guard and 50-action budget exist; cross-event per-rule and per-ticket rate limits missing.",
+   "implementation_note": "Chain loop guard and 50-action budget exist; cross-event per-rule and per-ticket rate limits missing. 91.1 v3.17.NEXT: Hourly limits counted from the run log (PSA_WORKFLOW_MAX_FIRES_PER_HOUR / _PER_TICKET_PER_HOUR defaults, rule override 1–500); a firing over a limit is not run; repeat cut-offs within 10 minutes coalesced.",
    "phase": "91",
    "readiness": "not_ready",
-   "readiness_gap": "Cross-event limits (91.9) not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Limits are counted from the best-effort run log; a firing whose log write fails is not counted.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_workflow_reentrancy.py::WorkflowReentrancyTests",
-    "psa/tests/test_workflow_builder.py::WorkflowEngineLoopGuardTests"
+    "psa/tests/test_workflow_builder.py::WorkflowEngineLoopGuardTests",
+    "psa/tests/test_workflow_limits.py::FiringLimitTests",
+    "psa/tests/test_workflow_limits.py::RuleFormLimitTests",
+    "psa/tests/test_workflow_reentrancy.py::WorkflowReentrancyTests"
    ],
    "testing": "automated",
    "title": "Loop and storm protection"
@@ -18467,19 +18482,24 @@
    "title": "Dry run"
   },
   "91.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/workflow_engine.py"
+    "psa/workflow_charge_views.py",
+    "psa/workflow_dry_run.py",
+    "psa/workflow_engine.py",
+    "templates/psa/workflow_charge_approvals.html"
    ],
-   "implementation_note": "Charge-once per rule and ticket and assignment customer checks done; approval or cap on charge amounts missing.",
+   "implementation_note": "Charge-once per rule and ticket and assignment customer checks done; approval or cap on charge amounts missing. 91.4 v3.17.NEXT: Pending WorkflowCharge with no Charge row until approved; decide is POST-only, once under a row lock, audited, 404 without billing_manage_charges at the ticket's customer.",
    "phase": "91",
-   "readiness": "not_ready",
-   "readiness_gap": "Charge approval or cap not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_workflow_reentrancy.py::WorkflowReentrancyTests",
-    "psa/tests/test_workflow_assignment_scope.py::WorkflowAssignmentScopeTests"
+    "psa/tests/test_workflow_assignment_scope.py::WorkflowAssignmentScopeTests",
+    "psa/tests/test_workflow_limits.py::ChargeApprovalViewTests",
+    "psa/tests/test_workflow_limits.py::HeldChargeEngineTests",
+    "psa/tests/test_workflow_limits.py::RuleFormLimitTests",
+    "psa/tests/test_workflow_reentrancy.py::WorkflowReentrancyTests"
    ],
    "testing": "automated",
    "title": "Permission checks for high-impact actions"

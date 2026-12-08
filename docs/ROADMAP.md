@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 872 complete, 15 substantial, 15 partial, 6 early, 12 not started (credit 100/75/50/25/0) |
+| **Development completion** | **97.0%** | 874 complete, 13 substantial, 15 partial, 6 early, 12 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **97.1%** | 893 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **85.5%** | 787 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **85.7%** | 788 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 97.0% | 95.3% | 86.5% |
+| PSA | 148 | 97.3% | 95.3% | 87.2% |
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
 | Billing | 99 | 96.0% | 99.0% | 70.7% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -2133,7 +2133,7 @@ protection against handing out more access than you hold. Extends Phase 57
 - **64.7 Audit and cache** *(shipped v3.17.669)* — role, membership, scope,
   account and ownership changes audited with safe before / after values;
   authorization decisions cached per request and invalidated on change.
-- **64.8 Enforcement across modules** *(partial — enforcement shipped v3.17.669; flags still marked pending in the registry await their call sites)* — PSA, sales,
+- **64.8 Enforcement across modules** *(partial — call sites for 19 pending flags shipped v3.17.NEXT; portal_contract_review and vault_export await their features (no customer contract-reading page, no bulk vault export); enforcement shipped v3.17.669)* — PSA, sales,
   reports, portal, assets, documentation, vault, integrations and the API
   read these permissions per organization and per record. Operations
   permissions (fleet, wallboard, workflow rules, timesheets, payroll,
@@ -3134,12 +3134,12 @@ Extends the AI gateway (Phase 56), gated by `psa_ai_enabled` and the per-custome
 Automation that can be inspected, tested before it runs and cannot run away. Extends the workflow engine
 (Phase 14) and ticket routing.
 
-- **91.1 Loop and storm protection** *(partial — loop prevention within one event and the 50-action budget shipped v3.17.732; limits across events planned as 91.9)* — a rule never re-fires inside its own chain; per-rule and
+- **91.1 Loop and storm protection** *(shipped v3.17.NEXT — per-rule (default 300) and per-ticket (default 20) hourly firing limits (91.9), overridable per rule, with cut-offs recorded and coalesced on the run log and shown on the flow page; loop prevention within one event and the 50-action budget shipped v3.17.732)* — a rule never re-fires inside its own chain; per-rule and
   per-ticket rate limits with a cut-off that is recorded and shown.
 - **91.2 Execution log** *(shipped v3.17.739 — runs and per-action results on the rule's flow page, scoped to the viewer's customers; kept 30 days, at most 500 per rule)* — every firing recorded with trigger, rule version, each action and its
   result, actor and duration, visible on the rule page.
 - **91.3 Dry run** *(shipped v3.17.741 — conditions with the ticket's values and each planned action, through read-only planners; no writes, messages or calls; audited)* — evaluate rules against a chosen ticket with no side effects.
-- **91.4 Permission checks for high-impact actions** *(partial — charge once per rule and ticket shipped v3.17.732, assignment customer checks v3.17.727; approval or cap on charge amounts planned)* — charges behind approval or a cap with
+- **91.4 Permission checks for high-impact actions** *(shipped v3.17.NEXT — charges above a rule's automatic limit (all charges when blank, the default) wait on the Charges awaiting approval page for someone with billing_manage_charges; setting the limit needs billing_manage_charges; dry run shows "would hold"; charge once per rule and ticket shipped v3.17.732, assignment customer checks v3.17.727)* — charges behind approval or a cap with
   fire-once protection; assignment and watchers limited to technicians allowed at that customer.
 
 **Added 2026-11-20 (planned, P1):**

@@ -200,22 +200,22 @@
   "features": {
     "areas": [
       {
-        "development_pct": 97.0,
+        "development_pct": 97.3,
         "features": 148,
         "implementation": {
-          "complete": 139,
+          "complete": 141,
           "early": 2,
           "not_started": 1,
           "partial": 2,
-          "substantial": 4
+          "substantial": 2
         },
         "implemented_untested": 3,
         "key": "psa",
         "label": "PSA",
-        "readiness_pct": 86.5,
-        "ready": 128,
+        "readiness_pct": 87.2,
+        "ready": 129,
         "tested": 141,
-        "tested_share_of_implemented_pct": 97.8,
+        "tested_share_of_implemented_pct": 97.9,
         "testing_pct": 95.3
       },
       {
@@ -383,15 +383,15 @@
       "development_pct": 97.0,
       "features": 920,
       "implementation": {
-        "complete": 872,
+        "complete": 874,
         "early": 6,
         "not_started": 12,
         "partial": 15,
-        "substantial": 15
+        "substantial": 13
       },
       "implemented_untested": 5,
-      "readiness_pct": 85.5,
-      "ready": 787,
+      "readiness_pct": 85.7,
+      "ready": 788,
       "scope": {
         "current": 920,
         "future": 140,
