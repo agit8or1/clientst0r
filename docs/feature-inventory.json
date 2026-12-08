@@ -1626,16 +1626,25 @@
    "title": "Break-glass account"
   },
   "111.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "deploy/root-helper/clientst0r-root-helper",
+    "deploy/test-idp/clientst0r-test-realm.json",
+    "scripts/oidc/live_check.py",
+    "scripts/oidc/live_settings.py",
+    "docs/OIDC_SSO.md"
+   ],
+   "implementation_note": "v3.17.NEXT: root helper action test-idp start|stop|status runs a pinned Keycloak 26.8.1 image (digest-verified, dev mode, 127.0.0.1:18080, no capabilities, no Keycloak admin, removed after 4 h by a systemd timer) with the test realm read from the signed release tag and a fresh client secret and test-user password per start (0600 file for the app user); scripts/oidc/live_check.py runs the full authorization code + PKCE sign-in through oidc_sso on a private demo copy (fresh SQLite) and reports pass/fail per step (discovery/JWKS, authorize, Keycloak sign-in, callback/JIT/role mapping, claim filtering, 2FA gate, state replay, code reuse, wrong verifier, org pin, RP logout). The live run itself has not happened yet.",
    "phase": "111",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "live run pending the helper release (self-update, test-idp start, live_check.py); not covered: private_key_jwt, back-channel logout delivery, step-up acr",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_root_helper.py::TestIdpTests",
+    "oidc_sso/tests.py::LiveCheckRealmTests"
+   ],
+   "testing": "automated",
    "title": "Live verification of OIDC sign-in"
   },
   "111.6": {
