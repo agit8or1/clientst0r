@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.7%** | 823 complete, 32 substantial, 20 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
+| **Development completion** | **93.8%** | 827 complete, 28 substantial, 20 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **94.9%** | 873 of 920 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **82.3%** | 757 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **82.7%** | 761 of 920 features implemented, tested and without a known gap |
 
-920 current features counted; 138 future and 3 withdrawn features are excluded (1061 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,10 +33,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 87.4% | 96.0% | 64.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 95.3% | 95.4% | 81.7% |
-| Security | 183 | 96.7% | 96.2% | 92.3% |
-| Integrations | 84 | 81.8% | 83.3% | 69.0% |
+| Security | 183 | 96.9% | 96.2% | 92.9% |
+| Integrations | 84 | 82.4% | 83.3% | 71.4% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
-| Usability | 77 | 97.7% | 100.0% | 87.0% |
+| Usability | 77 | 98.1% | 100.0% | 88.3% |
 
 <!-- /generated:progress -->
 
@@ -1617,10 +1617,10 @@ work. Contract: `docs/contracts/ticket-rmm-v1/`.
   Check pairing button. *(shipped v3.17.658)*
 - **56.5 Private RMM handoffs, read-only diagnostics and remote launch** —
   targets only from verified same-business associations; "Sent" only on a
-  confirmed receipt. *(partial — Clientst0r side shipped v3.17.658: Send to
+  confirmed receipt. *(shipped v3.17.658 — Clientst0r side: Send to
   RMM, advertised read-only diagnostics with staff-only results, remote
-  view/control launch; works with AI off; tested against a fixture processor —
-  the RMM side is still to be built in rem0te)*
+  view/control launch; works with AI off; tested against a fixture processor.
+  The RMM side belongs to Rem0te and is tracked in its roadmap (owner decision 2026-12-08))*
 - **56.7 Rem0te pairing over Ed25519** — Rem0te's own revision of the contract:
   Ed25519 request, response and event signatures, Clientst0r request and
   delegation keys (encrypted at rest, shown with the peers-file entry on the
@@ -1637,8 +1637,8 @@ work. Contract: `docs/contracts/ticket-rmm-v1/`.
   workflow `cross-peer-e2e`). *(shipped v3.17.664; refusal reasons for Rem0te 0.31–0.68 codes, direct mode
   shown as unavailable, and the list of Rem0te alert kinds not sent shipped v3.17.721)*
 - **56.6 Fix review** — only when the RMM advertises signed actions; Clientst0r
-  refers, the RMM approves and runs. *(partial — Clientst0r referral and signed
-  status shipped v3.17.658; approval and execution happen in Rem0te, proven end to end by the cross-peer
+  refers, the RMM approves and runs. *(shipped v3.17.658 — Clientst0r referral and signed
+  status; approval and execution happen in Rem0te, proven end to end by the cross-peer
   remediation-chain run against Rem0te 0.68.0 in v3.17.721)*
 - **56.9 Ticket AI and automation history** — one staff-only, chronological
   timeline per ticket: model/profile actually run, prompt version (file name +
@@ -1704,9 +1704,10 @@ v3.17.658; the RMM side waits on rem0te.
   alerts. *(shipped v3.17.646; diagnostic bytes counted from RMM diagnostic
   results since v3.17.658)*
 - **57.6 Remote actions with live RMM authorization** — view, control and
-  elevation as time-limited grants from the RMM. *(partial — view/control
-  launch with an allowed or on-request grant shipped v3.17.658; time-limited
-  grants are the RMM's to implement; elevation not wired)*
+  elevation as time-limited grants from the RMM. *(shipped v3.17.658 — view/control
+  launch with an allowed or on-request grant; time-limited grants are the RMM's
+  to implement (Rem0te's roadmap, owner decision 2026-12-08); an elevation
+  request needs a ticket-rmm contract extension, tracked as 57.8)*
 - **57.7 Why a technician can do something** — extends the effective-access
   preview (shipped v3.17.646): for a technician, customer and capability, the
   outcome and the chain of sources at that customer (assignments active,
@@ -1716,8 +1717,11 @@ v3.17.658; the RMM side waits on rem0te.
   protected change, and audit history with before/after. Assignments record
   their approving change and revoker; role changes are audited.
   *(shipped v3.17.664)*
+- **57.8 Elevation request** *(planned — conditional on the ticket-rmm contract adding an elevation message, to be
+  proposed to Rem0te through the coordination document)* — a technician with the Request elevation permission asks
+  the paired RMM for time-limited elevated rights on a device; the RMM grants, limits and ends them.
 
-**Sizing:** **L** — 57.1–57.5 and 57.7 shipped; 57.6 partial with Phase 56.5.
+**Sizing:** **L** — 57.1–57.7 shipped (57.6's RMM-side grants in Rem0te); 57.8 conditional on a contract change.
 
 </details>
 
@@ -3965,8 +3969,9 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   or on phones, "Service Desk" and "Customer" used consistently, less space above content.
 - **113.9 Technician speed** *(shipped v3.17.785 — "Ready to invoice" is a dashboard figure users add under Customize; the built-in layouts are full)* — timer in the first screen without a page reload, invoice draft in three clicks
   with its confirmation kept, workspace presets (presentation only, never extra permissions).
-- **113.10 Optional application switcher** *(partial — switcher with stored status, verified home links and per-customer greying shipped v3.17.784; customer deep links wait on contract proposals CX-1–CX-3, sent to the Rem0te session 2026-11-25)* — shown only when a peer is paired and the user may open it;
+- **113.10 Optional application switcher** *(shipped v3.17.784 — switcher with stored status, verified home links and per-customer greying; customer deep links are 113.13)* — shown only when a peer is paired and the user may open it;
   depends on the contract proposals agreed with the peer.
+- **113.13 Customer deep links in the switcher** *(planned — conditional on contract proposals CX-1–CX-3, sent to the Rem0te session 2026-11-25)* — open the same customer in the peer app from the switcher, only for customers both apps verifiably share.
 - **113.11 Later** *(partial — setup assistant shipped v3.17.786 as Phase 96.2–96.4; interface components page shipped v3.17.787; the rest planned)* — component showcase, role dashboards, customer onboarding and setup wizard, migration
   previews, search ranking and saved searches, bulk-action previews, security-center views, training paths.
 - **113.12 Button contrast in every theme** *(shipped v3.17.834 — found by the dispatch acceptance pass 2026-12-01; themes whose primary colour can't carry a white label set their own button fill and label (`--btn-primary-*`: dark labels in Dracula, Gruvbox and Sunset, deeper fills in Monokai, Nord and Solarized); secondary outline buttons use the theme's secondary text colour; core/tests/test_theme_contrast.py checks every theme; acceptance pass re-run 2026-12-02 with no contrast failures; link-style buttons use the theme's readable link colour v3.17.859, found on the onboarding "Reopen this step" button in Dracula)* — secondary
