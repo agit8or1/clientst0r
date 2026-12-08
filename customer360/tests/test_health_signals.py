@@ -189,6 +189,34 @@ class UnsupportedOsSignalTests(_Base):
         self.assertEqual(lifecycle.os_release(Asset(os_name='Windows Server 2025 Standard')),
                          ('Windows Server 2025', date(2034, 10, 10)))
 
+    def test_windows_11_by_feature_version_and_edition(self):
+        def rel(name, version=''):
+            return lifecycle.os_release(Asset(os_name=name, os_version=version))
+        self.assertEqual(rel('Microsoft Windows 11 Pro', '10.0.22631.4317'),
+                         ('Windows 11 23H2 (Pro)', date(2025, 11, 11)))
+        self.assertEqual(rel('Windows 11 Enterprise', '23H2'), ('Windows 11 23H2 (Enterprise)', date(2026, 11, 10)))
+        self.assertEqual(rel('Windows 11 Education', '10.0.22621'), ('Windows 11 22H2 (Education)', date(2025, 10, 14)))
+        self.assertEqual(rel('Windows 11 Pro Education', '10.0.26100'),
+                         ('Windows 11 24H2 (Pro Education)', date(2026, 10, 13)))
+        self.assertEqual(rel('Windows 11 Pro for Workstations', '22000'),
+                         ('Windows 11 21H2 (Pro for Workstations)', date(2023, 10, 10)))
+        self.assertEqual(rel('Windows 11 IoT Enterprise', '24H2'), ('Windows 11 24H2 (Enterprise)', date(2027, 10, 12)))
+        self.assertEqual(rel('Windows 11 Home', '10.0.26200'), ('Windows 11 25H2 (Home)', date(2027, 10, 12)))
+        # No edition, unknown build, or LTSC (own lifecycle): unknown, never healthy.
+        self.assertIsNone(rel('Windows 11', '23H2'))
+        self.assertIsNone(rel('Windows 11 Pro'))
+        self.assertIsNone(rel('Windows 11 Pro', '10.0.28000'))
+        self.assertIsNone(rel('Windows 11 Enterprise LTSC 2024', '10.0.26100'))
+        # Windows 10 still matches only "Windows 10", not the kernel version.
+        self.assertEqual(rel('Windows 10 Pro', '10.0.19045')[0], 'Windows 10')
+
+    def test_windows_11_past_servicing_scores(self):
+        self.os_asset('Old', 'Windows 11 Pro', '10.0.22621')            # 22H2 Pro ended 2024-10-08
+        self.os_asset('Current', 'Windows 11 Enterprise', '10.0.26100')
+        out = hs.unsupported_os(self.ctx(now=datetime(2026, 12, 8, 12, tzinfo=dt_timezone.utc)))
+        self.assertEqual(out['value'], 50.0)                            # one of two past its date
+        self.assertEqual(self.refs(out)[0], 'Old: Windows 11 22H2 (Pro), publisher support ended 2024-10-08')
+
     def test_nothing_to_score_is_unknown(self):
         self.assertIn('No assets', hs.unsupported_os(self.ctx())['explanation'])
         self.os_asset('Bare')

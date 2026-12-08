@@ -288,8 +288,8 @@
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 81.7,
-        "ready": 143,
+        "readiness_pct": 82.9,
+        "ready": 145,
         "tested": 167,
         "tested_share_of_implemented_pct": 99.4,
         "testing_pct": 95.4
@@ -390,8 +390,8 @@
         "substantial": 32
       },
       "implemented_untested": 4,
-      "readiness_pct": 82.3,
-      "ready": 757,
+      "readiness_pct": 82.5,
+      "ready": 759,
       "scope": {
         "current": 920,
         "future": 138,
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.883",
+      "last_activity_version": "3.17.884",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.883",
+  "reference_version": "3.17.884",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

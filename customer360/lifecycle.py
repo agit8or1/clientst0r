@@ -49,9 +49,8 @@ _SEVERITY_RANK = {'danger': 0, 'warning': 1, 'info': 2}
 # (pattern over "os_name os_version", lower case; label; end of support)
 # Windows: end of extended support. Ubuntu: end of standard support (not
 # Ubuntu Pro / ESM). Debian: end of Debian LTS. CentOS: end of life.
-# Releases without a fixed date are deliberately absent and stay "unknown":
-# macOS (no published end-of-support policy) and Windows 11 (servicing ends
-# per feature version and edition, which the OS text does not reliably carry).
+# macOS has no published end-of-support policy and stays "unknown".
+# Windows 11 ends per feature version and edition: see WINDOWS_11_SERVICING.
 # The first matching pattern wins, so a more specific pattern (2012 R2)
 # precedes a less specific one (2012).
 OS_END_OF_SUPPORT = (
@@ -87,6 +86,56 @@ OS_END_OF_SUPPORT = (
 )
 _OS_PATTERNS = tuple((re.compile(p), label, end) for p, label, end in OS_END_OF_SUPPORT)
 
+# Windows 11 end of servicing per feature version (Microsoft lifecycle,
+# second-Tuesday dates): (version, build, Home/Pro end, Enterprise/Education end).
+# Home, Pro, Pro Education and Pro for Workstations get 24 months; Enterprise,
+# Education and IoT Enterprise 36. A Windows 11 asset matches only when both
+# its feature version (e.g. "23H2", or the build "10.0.22631") and its edition
+# are in the OS text; anything else (unknown build, no edition, LTSC) stays
+# unknown, never healthy.
+WINDOWS_11_SERVICING = (
+    ('21H2', 22000, date(2023, 10, 10), date(2024, 10, 8)),
+    ('22H2', 22621, date(2024, 10, 8), date(2025, 10, 14)),
+    ('23H2', 22631, date(2025, 11, 11), date(2026, 11, 10)),
+    ('24H2', 26100, date(2026, 10, 13), date(2027, 10, 12)),
+    ('25H2', 26200, date(2027, 10, 12), date(2028, 10, 10)),
+)
+_W11 = re.compile(r'windows\s+11\b')
+_W11_LTSC = re.compile(r'\bltsc\b|\bltsb\b')
+_W11_BUILD = re.compile(r'(?:\b10\.0\.|\bbuild\s*|\bos build\s*|^|\s)(2\d{4})(?:\.\d+)?\b')
+_W11_VERSION = re.compile(r'\b(2\dh[12])\b')
+# Order matters: "pro education" before "education", "enterprise" before "pro".
+_W11_EDITIONS = (
+    (re.compile(r'\bpro\s+education\b'), 'Pro Education', 0),
+    (re.compile(r'\bpro\s+for\s+workstations\b'), 'Pro for Workstations', 0),
+    (re.compile(r'\benterprise\b'), 'Enterprise', 1),
+    (re.compile(r'\beducation\b'), 'Education', 1),
+    (re.compile(r'\bpro(?:fessional)?\b'), 'Pro', 0),
+    (re.compile(r'\bhome\b'), 'Home', 0),
+)
+
+
+def windows11_release(text):
+    """(label, end of servicing) for Windows 11 OS text naming a known feature
+    version and edition, else None."""
+    if not _W11.search(text) or _W11_LTSC.search(text):
+        return None
+    row = None
+    m = _W11_VERSION.search(text)
+    if m:
+        row = next((r for r in WINDOWS_11_SERVICING if r[0].lower() == m.group(1)), None)
+    if row is None:
+        for b in _W11_BUILD.findall(text):
+            row = next((r for r in WINDOWS_11_SERVICING if r[1] == int(b)), None)
+            if row:
+                break
+    if row is None:
+        return None
+    for pattern, edition, long_term in _W11_EDITIONS:
+        if pattern.search(text):
+            return f'Windows 11 {row[0]} ({edition})', row[3] if long_term else row[2]
+    return None
+
 ASSET_FIELDS = ('id', 'organization_id', 'name', 'asset_type', 'purchase_date', 'lifespan_years',
                 'vendor_end_of_life', 'vendor_end_of_support', 'warranty_expiry', 'os_name', 'os_version',
                 'firmware_version', 'firmware_latest', 'replaced_by_id')
@@ -120,7 +169,7 @@ def os_release(asset):
     for pattern, label, end in _OS_PATTERNS:
         if pattern.search(text):
             return label, end
-    return None
+    return windows11_release(text)
 
 
 def unsupported_os(asset, today=None):

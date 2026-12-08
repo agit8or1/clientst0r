@@ -3131,15 +3131,15 @@
    "implementation": "complete",
    "implementation_evidence": [
     "customer360/health_signals.py",
+    "customer360/lifecycle.py",
     "customer360/register_health.py",
-    "health_score/registry.py",
-    "health_score/providers.py"
+    "health_score/providers.py",
+    "health_score/registry.py"
    ],
-   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. v3.17.856 — unsupported_os signal (technical dimension) from asset OS text against lifecycle.UNSUPPORTED_OS via lifecycle.os_release; unmatched releases listed as unknown, never healthy; 2 queries per customer. v3.17.857 — table renamed OS_END_OF_SUPPORT with current releases (Server 2016/2019/2022, Ubuntu 22.04/24.04, Debian 11/12); 180-day warning band scores 50; unsupported_hardware counts dated assets in the database (scan-limit note). v3.17.859 — Windows Server 2025 added; the Windows 10 entry no longer matches the NT kernel version \"Windows 10.0.x\" that servers and Windows 11 report.",
+   "implementation_note": "shipped v3.17.851 — documentation dimension (readiness score, profile completeness, verification coverage, stale verifications) and signals for domain and certificate expiry, unsupported hardware, vendor renewals, DNS findings, security controls and backup coverage; per-module switches; unknown when nothing to score. v3.17.856 — unsupported_os signal (technical dimension) from asset OS text against lifecycle.UNSUPPORTED_OS via lifecycle.os_release; unmatched releases listed as unknown, never healthy; 2 queries per customer. v3.17.857 — table renamed OS_END_OF_SUPPORT with current releases (Server 2016/2019/2022, Ubuntu 22.04/24.04, Debian 11/12); 180-day warning band scores 50; unsupported_hardware counts dated assets in the database (scan-limit note). v3.17.859 — Windows Server 2025 added; the Windows 10 entry no longer matches the NT kernel version \"Windows 10.0.x\" that servers and Windows 11 report. v3.17.884 — lifecycle.WINDOWS_11_SERVICING: Windows 11 21H2–25H2 end of servicing per edition group (Home/Pro/Pro Education/Pro for Workstations 24 months, Enterprise/Education/IoT Enterprise 36), matched only when the OS text names the edition and the feature version or build; no edition, unknown builds and LTSC stay unknown. macOS has no published end-of-support date and stays unknown by design.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Windows 11 (servicing ends per feature version and edition) and macOS (no published policy) have no fixed end-of-support date in the table and stay unknown.",
-   "reviewed": "2026-12-06 v3.17.859",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.884",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_health_signals.py::BackupCoverageTests",
@@ -3769,9 +3769,8 @@
    ],
    "implementation_note": "shipped v3.17.848 — opt-in RDAP, public DNS (NS, MX, SPF, DMARC, MTA-STS, given DKIM selectors) and certificate observations stored beside documented values; bounded timeouts, hourly scheduled task, never on page render; findings for expiry, nameserver mismatch, SPF/DMARC/DKIM problems, DNSSEC and certificate failures, mailed once to MSP staff only. Needs dnspython (requirements.txt); without it discovery reports the library missing.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Discovery has only run against simulated DNS in tests.",
-   "reviewed": "2026-12-06 116.31 acceptance pass",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 live discovery run",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_domains.py::NormalisationTests",
@@ -3785,9 +3784,9 @@
    "testing": "automated",
    "title": "Public DNS, RDAP and certificate discovery",
    "verification": {
-    "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
-    "date": "2026-12-06",
-    "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 545 page checks, none failed: at 390 and 1280 px in Default Blue and Professional Dark, and in all 13 themes at 1280 px for the customer page tabs, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA. Domain detail with the seeded discovery observations and findings."
+    "by": "Claude Code (customer360.domain_discovery.discover_domain on a private copy of the demo instance)",
+    "date": "2026-12-08",
+    "note": "Live run against the public internet for python.org and wikipedia.org: DNS (NS, A/AAAA, MX, CAA, SPF with lookup count, DMARC), RDAP (registrar, registration and expiry dates, nameservers, status) and the TLS handshake all returned ok and matched the public records; findings raised were correct (DMARC p=none; certificate and registration expiring within the warning window) and none were false. DS/DNSKEY came back SERVFAIL from this host's local stub resolver (a public resolver answers NODATA); discovery recorded it as a per-record error, left DNSSEC unknown and raised no DNSSEC finding. Test domains removed afterwards. The 2026-12-06 browser acceptance pass of the domain pages (545 page checks, none failed) still stands."
    }
   },
   "12.1": {

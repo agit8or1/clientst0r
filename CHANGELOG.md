@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.884] - 2026-12-08
+
+### Added
+- **Windows 11 support dates (Customer 360 health, 116.21).** The *Unsupported operating systems* signal and the
+  lifecycle findings now know when each Windows 11 feature version stops getting updates: 21H2 to 25H2, 24 months
+  for Home, Pro, Pro Education and Pro for Workstations and 36 months for Enterprise, Education and IoT Enterprise.
+  An asset matches when its OS text names the edition and the version or build (for example "Windows 11 Pro
+  10.0.22631"); without an edition, with a newer build, or LTSC it stays unknown, never healthy.
+
+### Changed
+- **Domain discovery checked against the live internet (116.9).** A run against two public domains returned
+  correct DNS, RDAP and certificate observations and only correct findings; recorded as a verification.
+- Customer 360 guide: how Windows 11 is matched.
+
 ## [3.17.883] - 2026-12-08
 
 ### Added

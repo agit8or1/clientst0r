@@ -679,9 +679,13 @@ changes; the recorders, who may export footage and the retention. Codes appear o
 Every signal lists the records behind it. Nothing to score is Unknown, never healthy; a signal whose data comes
 from a module that is switched off is skipped. *Unsupported operating systems* scores the assets whose OS name and
 version name a release in the lifecycle release table (Lifecycle & Roadmap): a release past its publisher's end of
-support scores 0, one whose support ends within 180 days 50, one still supported 100. Assets without OS text, or
-naming a release the table does not know (Windows 11, whose servicing ends per feature version and edition, and
-macOS, which has no published end-of-support date), are not scored: they are listed or counted in the explanation.
+support scores 0, one whose support ends within 180 days 50, one still supported 100. Windows 11 is scored per
+feature version and edition: the OS text must name the edition (Home, Pro, Pro Education, Pro for Workstations,
+Enterprise, Education, IoT Enterprise) and either the version (21H2 to 25H2) or its build (22000, 22621, 22631, 26100,
+26200, for example "10.0.22631"); Home and Pro editions are serviced for 24 months, Enterprise and Education for 36.
+Assets without OS text, or naming a release the table does not know (Windows 11 without an edition or with a newer
+build, LTSC, and macOS, which has no published end-of-support date), are not scored: they are listed or counted in
+the explanation.
 A bare kernel version such as "Windows 10.0.17763", which servers and Windows 11 also report, is not read as
 Windows 10.
 
