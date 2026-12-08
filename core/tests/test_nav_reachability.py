@@ -29,6 +29,7 @@ BASE_HTML = {
 
 ALLOWED_UNLINKED = {
     'psa:recurring_billing': 'reached from psa:billing_review (Recurring billing link above Ready for billing) and the recurring billing system warnings (102.6)',
+    'psa:workflow_charge_approvals': 'reached from psa:workflow_rule_list (Charges awaiting approval button) and the billing queue (91.4)',
     'customer360:vendor_catalog': 'reached from every vendor catalog entry (assets vendor detail, "Customers using this vendor") and each customer\'s Vendors section (116.5)',
     'customer360:standards_defaults': 'reached from each customer\'s technology standards page (Install defaults button) and the Customer 360 Technology Standards section (116.6)',
     'connect:network': 'reached from connect:index (Network button) when Agit8or Connect is enabled',

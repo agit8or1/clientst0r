@@ -558,7 +558,7 @@ class ViewProfitabilityPermissionTests(_Fixture):
                                                  reports_view_financial=True))
         cls.profit = _staff('prof_profit', _role('ProfProfit', reports_view_dashboards=True,
                                                   reports_view_financial=True,
-                                                  view_profitability=True))
+                                                  view_profitability=True, reports_export=True))
         cls.su = User.objects.create_superuser('prof_su', 'su@msp.test', 'pw-prof-123')
 
     def test_registry_entry_is_staff_only(self):

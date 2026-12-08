@@ -153,6 +153,9 @@ class SearchScope:
         (organization empty) are platform data: only platform staff see
         them, and only in global view."""
         qs = self.permitted(model, 'integrations_view')
+        # 64.8: the pages need integrations_view_synced_psa too (MSP staff
+        # only, integrations.views.psa_staff_only), so search does.
+        qs = filter_by_org_perm(qs, self.user, 'integrations_view_synced_psa')
         from integrations.ownership import can_view_platform
         if not (self.in_global_view and can_view_platform(self.user)):
             qs = qs.exclude(organization__isnull=True)

@@ -684,6 +684,7 @@ def commission_list(request):
         'status_choices': Commission.STATUS_CHOICES,
         'totals': totals,
         'can_view_forecast': can_view_forecast,
+        'can_decide': user_has_perm(request.user, 'crm_approve_commissions'),
     }
     return render(request, 'crm/commission_list.html', ctx)
 
@@ -702,13 +703,14 @@ def commission_decide(request, pk):
             qs = qs.none()
     commission = get_object_or_404(qs, pk=pk)
     # Approving, cancelling or paying out a commission is a compensation
-    # decision: it needs crm_view_forecast (the flag that governs commission
-    # rules), and nobody decides their own commission. Until the
-    # roles/permissions program any rep with crm_manage_pipeline could
-    # approve and mark paid every commission, including their own.
+    # decision: it needs crm_approve_commissions (64.8; derived from
+    # crm_view_forecast for existing roles), and nobody decides their own
+    # commission. Until the roles/permissions program any rep with
+    # crm_manage_pipeline could approve and mark paid every commission,
+    # including their own.
     if not request.user.is_superuser:
-        if not user_has_perm(request.user, 'crm_view_forecast'):
-            raise PermissionDenied("You don't have the 'crm_view_forecast' permission.")
+        if not user_has_perm(request.user, 'crm_approve_commissions'):
+            raise PermissionDenied("You don't have the 'crm_approve_commissions' permission.")
         if commission.user_id == request.user.id:
             raise PermissionDenied('Another manager must decide your own commission.')
 

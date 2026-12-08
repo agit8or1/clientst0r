@@ -83,6 +83,7 @@
             <td>
                 {% if run.outcome == 'ok' %}<span class="badge text-bg-success">{{ run.get_outcome_display }}</span>
                 {% elif run.outcome == 'partial' %}<span class="badge text-bg-warning">{{ run.get_outcome_display }}</span>
+                {% elif run.outcome == 'rate_limited' %}<span class="badge text-bg-warning">{{ run.get_outcome_display }}</span>{% if run.suppressed_count %} <small class="text-muted">+{{ run.suppressed_count }} more</small>{% endif %}
                 {% else %}<span class="badge text-bg-danger">{{ run.get_outcome_display }}</span>{% endif %}
                 {% if run.branch == 'else' %}<span class="badge text-bg-light">otherwise</span>{% endif %}
             </td>
@@ -95,12 +96,13 @@
         </tr>
         <tr class="collapse" id="run-{{ run.pk }}"><td colspan="8" class="bg-body-tertiary">
             {% if run.message %}<div class="small text-danger mb-1">{{ run.message }}</div>{% endif %}
+            {% if run.outcome == 'rate_limited' %}<div class="small text-muted mb-1">The rule was not run{% if run.suppressed_count %}; {{ run.suppressed_count }} further firing{{ run.suppressed_count|pluralize }} cut off by the same limit within 10 minutes{% endif %}. Limits: {{ rule_limits.0 }} per hour, {{ rule_limits.1 }} per ticket per hour.</div>{% endif %}
             {% if run.reentry_blocked %}<div class="small text-muted mb-1">Re-run prevented {{ run.reentry_blocked }} time{{ run.reentry_blocked|pluralize }} (the rule's own changes re-fired its trigger).</div>{% endif %}
             <ol class="small mb-0">
             {% for step in run.actions %}
                 <li style="margin-left: {% widthratio step.depth 1 20 %}px">
                     <code>{{ step.type }}</code>{% if step.summary %} <span class="text-muted">{{ step.summary }}</span>{% endif %}
-                    {% if step.result == 'ok' %}<span class="badge text-bg-success">ok</span>{% elif step.result == 'refused' %}<span class="badge text-bg-warning">refused</span>{% elif step.result == 'skip' %}<span class="badge text-bg-secondary">skipped</span>{% else %}<span class="badge text-bg-danger">error</span>{% endif %}
+                    {% if step.result == 'ok' %}<span class="badge text-bg-success">ok</span>{% elif step.result == 'refused' %}<span class="badge text-bg-warning">refused</span>{% elif step.result == 'held' %}<span class="badge text-bg-info">awaiting approval</span>{% elif step.result == 'skip' %}<span class="badge text-bg-secondary">skipped</span>{% else %}<span class="badge text-bg-danger">error</span>{% endif %}
                     {% if step.message %}<span>{{ step.message }}</span>{% endif %}
                 </li>
             {% empty %}<li class="text-muted">No steps.</li>{% endfor %}

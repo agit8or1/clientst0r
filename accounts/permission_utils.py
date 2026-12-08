@@ -531,3 +531,39 @@ def explain_access(user, organization, perm_name):
     if not sources:
         notes.append('No membership or access group applies at this organization.')
     return {'allowed': allowed, 'sources': sources, 'notes': notes}
+
+
+def staff_holds_everywhere(user, perm_name) -> bool:
+    """An MSP-wide capability (one that is not about any single customer:
+    payroll, timesheets, fleet, the wallboard, report exports): superusers,
+    and MSP staff whose role grants `perm_name` for every customer
+    (orgs_with_perm is None, which already covers staff without a global role
+    as before). A Django-staff account with no role at all - no global role,
+    no membership, no access group - keeps the access it had before the flag
+    was enforced, the same rule SectionPermissionMiddleware applies (64.8)."""
+    if not _active(user):
+        return False
+    if user.is_superuser:
+        return True
+    if not is_msp_staff(user):
+        return False
+    if orgs_with_perm(user, perm_name) is None:
+        return True
+    return _profile_staff(user) is None and not _has_other_sources(user)
+
+
+def staff_holds_at(user, organization, perm_name) -> bool:
+    """`perm_name` for an MSP staff member at one customer (has_perm_for_org),
+    with the same no-role rule as staff_holds_everywhere: a Django-staff
+    account with no global role, membership or access group keeps the access
+    it had before the flag was enforced (64.8). Customer users: False - the
+    caller applies their own rule."""
+    if not _active(user):
+        return False
+    if user.is_superuser:
+        return True
+    if not is_msp_staff(user):
+        return False
+    if has_perm_for_org(user, organization, perm_name):
+        return True
+    return _profile_staff(user) is None and not _has_other_sources(user)

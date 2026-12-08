@@ -238,6 +238,47 @@ def _write(rec, error):
         )
 
 
+# Roadmap 91.9: a cut-off within this many seconds of the last one for the
+# same rule (and ticket, for a per-ticket limit) is counted on that row.
+CUTOFF_COALESCE_SECONDS = 600
+
+
+def record_cutoff(rule, ticket, trigger, reason, per_ticket=False):
+    """Record that `rule` was not run because of its firing limit. Repeated
+    cut-offs within CUTOFF_COALESCE_SECONDS add to the last row's
+    suppressed_count. Best-effort, never raises."""
+    try:
+        from django.db import transaction
+        from django.db.models import F
+        from .models import WorkflowRuleRun
+        now = timezone.now()
+        recent = WorkflowRuleRun.objects.filter(
+            rule_id=rule.pk, outcome='rate_limited',
+            started_at__gte=now - timedelta(seconds=CUTOFF_COALESCE_SECONDS))
+        if per_ticket:
+            recent = recent.filter(ticket_id=getattr(ticket, 'pk', None))
+        else:
+            recent = recent.filter(message__startswith='firing limit: already ran').exclude(
+                message__contains=' on ticket ')
+        with transaction.atomic():
+            last = recent.order_by('-started_at', '-id').first()
+            if last is not None:
+                WorkflowRuleRun.objects.filter(pk=last.pk).update(suppressed_count=F('suppressed_count') + 1)
+                return
+            WorkflowRuleRun.objects.create(
+                rule=rule, rule_name=(rule.name or '')[:200], rule_fingerprint=fingerprint(rule),
+                branch='', ticket=ticket if getattr(ticket, 'pk', None) else None,
+                ticket_number=(getattr(ticket, 'ticket_number', '') or '')[:32],
+                organization_id=getattr(ticket, 'organization_id', None),
+                trigger=(trigger or '')[:30], actor_id=_actor(),
+                actor_label='user' if _actor() else ('scheduler' if trigger == 'sla_threshold_crossed' else 'system'),
+                started_at=now, finished_at=now, duration_ms=0, outcome='rate_limited',
+                message=str(reason)[:1000], actions=[],
+            )
+    except Exception:
+        logger.exception('workflow run log: could not record a cut-off for rule %s', getattr(rule, 'pk', None))
+
+
 # --- reading ---------------------------------------------------------------------
 
 def visible_runs(qs, user):

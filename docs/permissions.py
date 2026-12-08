@@ -150,12 +150,31 @@ def customer_document_q(prefix=''):
             & Q(**{f'{prefix}is_global': False}))
 
 
+INTERNAL_DOCS_FLAG = 'docs_view_internal'
+
+
+def _internal_docs_orgs(user):
+    """Customers where a customer user's role grants docs_view_internal
+    (64.8): a set of organization ids, never "all". Off in every built-in
+    role; an administrator grants it to a customer role on purpose."""
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(user, INTERNAL_DOCS_FLAG)
+    return set(allowed or ())
+
+
 def visible_documents(qs, user):
     """Narrow a Document queryset to what `user` may see as a reader. MSP
-    staff are unchanged (their org / flag scoping is applied by the caller)."""
+    staff are unchanged (their org / flag scoping is applied by the caller).
+    A customer user holding docs_view_internal at a customer also sees that
+    customer's internal documentation (never the global KB)."""
     if not is_customer_user(user):
         return qs
-    return qs.filter(customer_document_q())
+    from django.db.models import Q
+    q = customer_document_q()
+    internal = _internal_docs_orgs(user)
+    if internal:
+        q |= Q(organization_id__in=internal, is_global=False)
+    return qs.filter(q)
 
 
 def customer_may_see(user, document):
@@ -165,6 +184,8 @@ def customer_may_see(user, document):
     if document.is_global:
         return False
     if document.is_client_visible:
+        return True
+    if document.organization_id in _internal_docs_orgs(user):
         return True
     author = document.created_by
     if author is None:
@@ -176,6 +197,8 @@ def customer_may_see(user, document):
 def body_html_for(user, document):
     """Rendered body for `user`: customers never get internal-only blocks."""
     if is_customer_user(user):
+        if not document.is_global and document.organization_id in _internal_docs_orgs(user):
+            return document.render_markdown()
         return document.render_for_client()
     return document.render_markdown()
 

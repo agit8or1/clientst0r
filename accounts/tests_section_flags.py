@@ -218,9 +218,12 @@ class SearchTests(_Base):
             base_url='https://cw.example', encrypted_credentials='dummy', is_active=True)
         PSACompany.objects.create(organization=self.org_a, connection=conn,
                                   external_id='1', name='Wombat Holdings')
+        # 64.8: synced PSA pages are MSP staff only and need
+        # integrations_view_synced_psa (integrations.views.psa_staff_only), so
+        # a customer user never finds them in search, whatever their role.
         on = self._customer('sf_search_on', self.all_on_a)
         r = self._get(on, reverse('core:search') + '?q=wombat', self.org_a)
-        self.assertEqual(r.context['counts'].get('psa_companies'), 1)
+        self.assertEqual(r.context['counts'].get('psa_companies'), 0)
         off = self._customer('sf_search_off', self.no_flag_a['integrations_view'])
         r = self._get(off, reverse('core:search') + '?q=wombat', self.org_a)
         self.assertEqual(r.context['counts'].get('psa_companies'), 0)

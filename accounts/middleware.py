@@ -366,6 +366,15 @@ class SectionPermissionMiddleware:
         '/reports/wallboards/display/',
     )
 
+    # MSP-wide sections (not about one customer) gated by a role flag that
+    # must hold for every customer: (prefix, read flag, write flag). Reads
+    # need the first; any non-GET/HEAD/OPTIONS request also the second.
+    # Fleet (64.8): vehicles, receipts and vehicle inventory belong to the MSP;
+    # until this release any signed-in user reached most of /vehicles/.
+    STAFF_FLAG_SECTIONS = (
+        ('/vehicles/', 'vehicles_view', 'vehicles_manage'),
+    )
+
     def __call__(self, request):
         user = getattr(request, 'user', None)
         if user is not None and user.is_authenticated:
@@ -375,10 +384,55 @@ class SectionPermissionMiddleware:
                 from psa.visibility import is_msp_staff
                 if not is_msp_staff(user):
                     raise PermissionDenied('This section is available to MSP staff only.')
+            self._check_staff_flags(request, user)
+            self._check_report_export(request, user)
             perm = self._required_perm(request.path)
             if perm is not None:
                 self._check(request, user, perm)
         return self.get_response(request)
+
+    # Report exports (64.8): a CSV / PDF / spreadsheet rendering of any page
+    # under /reports/ (?format=...) and generated report files need
+    # reports_export, at the selected customer or, with none selected,
+    # for every customer. Viewing the report on screen is unchanged.
+    REPORT_EXPORT_FORMATS = frozenset({'csv', 'pdf', 'xlsx', 'xls'})
+
+    def _is_report_export(self, request):
+        if not request.path.startswith('/reports/') or request.path.startswith(self.STAFF_ONLY_EXEMPT):
+            return False
+        if (request.GET.get('format') or '').strip().lower() in self.REPORT_EXPORT_FORMATS:
+            return True
+        import re
+        return bool(re.match(r'^/reports/generated/\d+/download/?$', request.path))
+
+    def _check_report_export(self, request, user):
+        if not self._is_report_export(request):
+            return
+        from django.core.exceptions import PermissionDenied
+        from accounts.permission_utils import staff_holds_at, staff_holds_everywhere
+        org = getattr(request, 'current_organization', None)
+        ok = (staff_holds_at(user, org.pk, 'reports_export') if org is not None
+              else staff_holds_everywhere(user, 'reports_export'))
+        if not ok:
+            from accounts.role_audit import record_denied
+            record_denied(request, 'reports_export', organization=org)
+            raise PermissionDenied("Your role does not include the 'reports_export' permission.")
+
+    def _check_staff_flags(self, request, user):
+        for prefix, read_perm, write_perm in self.STAFF_FLAG_SECTIONS:
+            if not request.path.startswith(prefix):
+                continue
+            from django.core.exceptions import PermissionDenied
+            from accounts.permission_utils import staff_holds_everywhere
+            from accounts.role_audit import record_denied
+            needed = [read_perm]
+            if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+                needed.append(write_perm)
+            for perm in needed:
+                if not staff_holds_everywhere(user, perm):
+                    record_denied(request, perm)
+                    raise PermissionDenied(f"Your role does not include the '{perm}' permission.")
+            return
 
     def _required_perm(self, path):
         if path.startswith(self.EXEMPT_PREFIXES):

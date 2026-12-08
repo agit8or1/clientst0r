@@ -25,7 +25,8 @@ class WorkflowReentrancyTests(TestCase):
         defaults = dict(name='Bill it', trigger='ticket_updated', conditions={}, is_active=True,
                         actions=[{'type': 'set_priority', 'code': self.prio.code},
                                  {'type': 'create_charge', 'amount': '125.00',
-                                  'description': 'After-hours'}])
+                                  'description': 'After-hours'}],
+                        charge_auto_limit=Decimal('500.00'))
         defaults.update(kw)
         return WorkflowRule.objects.create(**defaults)
 

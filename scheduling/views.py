@@ -438,6 +438,13 @@ def wallboard_settings(request):
 
     if not is_msp_staff(request.user):
         raise PermissionDenied('The scheduler wallboard is managed by MSP staff.')
+    # 64.8: configuring it needs scheduling_manage_wallboard (derived from
+    # org_manage_settings for existing roles).
+    from accounts.permission_utils import staff_holds_everywhere
+    if not staff_holds_everywhere(request.user, 'scheduling_manage_wallboard'):
+        from accounts.role_audit import record_denied
+        record_denied(request, 'scheduling_manage_wallboard')
+        raise PermissionDenied("You don't have the 'scheduling_manage_wallboard' permission.")
 
     board = SchedulerWallboard.get_board(user=request.user)
 

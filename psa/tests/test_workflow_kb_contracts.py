@@ -778,7 +778,7 @@ class WorkflowCrossModuleTests(TestCase):
             actions=[{'type': 'create_charge',
                       'amount': '125.00',
                       'description': 'After-hours emergency'}],
-            is_active=True,
+            is_active=True, charge_auto_limit=_D('500.00'),
         )
         t = self._make_ticket()
         chg = Charge.objects.filter(organization=self.org).first()
@@ -817,7 +817,7 @@ class WorkflowCrossModuleTests(TestCase):
                       'amount': '50.00',
                       'is_credit': True,
                       'description': 'Service goodwill'}],
-            is_active=True,
+            is_active=True, charge_auto_limit=_D('500.00'),
         )
         from psa.models import Ticket
         Ticket.objects.create(

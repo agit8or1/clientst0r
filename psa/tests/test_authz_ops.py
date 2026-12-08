@@ -340,7 +340,7 @@ class CommercialRecordTests(AuthzOpsBase):
         l1 = _staff_with_role(User.objects.create_user('az_q1', 'q1@msp.test', 'pw'), self.a, tickets_view=True)
         self.assertEqual(self._c(l1, self.a).get(f'/psa/quotes/{quote.pk}/edit/').status_code, 403)
         sales = _staff_with_role(User.objects.create_user('az_q2', 'q2@msp.test', 'pw'), self.a,
-                                 crm_manage_pipeline=True)
+                                 crm_manage_pipeline=True, quotes_view=True, quotes_edit=True)
         self.assertEqual(self._c(sales, self.a).get(f'/psa/quotes/{quote.pk}/edit/').status_code, 200)
 
     def test_invoicing_paths_need_billing_flag(self):

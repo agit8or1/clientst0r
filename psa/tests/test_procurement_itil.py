@@ -566,7 +566,7 @@ class QuoteToPOTests(TestCase):
             name='Q2POBuyer', is_system_template=False,
             procurement_view=True, procurement_create_pr=True,
             procurement_approve_pr=True, procurement_create_po=True,
-            procurement_send_po=True,
+            procurement_send_po=True, quotes_view=True,
         )
         # Procurement is MSP-only: these are MSP technicians.
         self.creator = _make_msp_tech(User.objects.create_user(

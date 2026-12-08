@@ -25,6 +25,13 @@ def _staff_only(user):
     return user.is_authenticated and (user.is_staff or user.is_superuser)
 
 
+def _payroll_ok(user):
+    """Timeclock dashboard and payroll export: staff holding
+    resourcing_view_payroll (64.8; before it, any Django staff account)."""
+    from accounts.permission_utils import staff_holds_everywhere
+    return _staff_only(user) and staff_holds_everywhere(user, 'resourcing_view_payroll')
+
+
 def _audit(user, event: str, extra: dict | None = None):
     try:
         AuditLog.objects.create(
@@ -50,8 +57,8 @@ def timeclock_dashboard(request):
     Long-shift / missing-clock-out exception flags. Pay-period (last 7 days)
     totals per tech.
     """
-    if not _staff_only(request.user):
-        return HttpResponseForbidden('Staff only.')
+    if not _payroll_ok(request.user):
+        return HttpResponseForbidden("You don't have the 'resourcing_view_payroll' permission.")
 
     now = timezone.now()
     open_entries = (
@@ -108,8 +115,8 @@ def timeclock_payroll_export(request):
     `tech, week_start, hours, overtime_hours, org`. Compatible with
     QuickBooks Time / Gusto manual import.
     """
-    if not _staff_only(request.user):
-        return HttpResponseForbidden('Staff only.')
+    if not _payroll_ok(request.user):
+        return HttpResponseForbidden("You don't have the 'resourcing_view_payroll' permission.")
 
     now = timezone.now()
     weeks_back = 4

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing_queue_views, dispatch_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
+from . import billing_queue_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 
 app_name = 'psa'
@@ -167,6 +167,11 @@ urlpatterns = [
     path('rules/<int:pk>/flow/', views.workflow_rule_flow, name='workflow_rule_flow'),
     path('rules/<int:pk>/dry-run/', views.workflow_rule_dry_run, name='workflow_rule_dry_run'),
     path('rules/flow/', views.workflow_rule_flow, name='workflow_rule_map'),
+    # Roadmap 91.4: workflow charges above a rule's automatic limit
+    path('rules/charge-approvals/', workflow_charge_views.workflow_charge_approvals,
+         name='workflow_charge_approvals'),
+    path('rules/charge-approvals/<int:pk>/decide/', workflow_charge_views.workflow_charge_decide,
+         name='workflow_charge_decide'),
     # Phase 14 v9 (v3.17.288): workflow rule templates
     path('rules/templates/', views.workflow_template_list,
          name='workflow_template_list'),

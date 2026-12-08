@@ -541,6 +541,11 @@ def _can_decide_vault_reveal(user, request_obj, request_meta):
         if not user_has_org_perm(user, request_obj.password.organization_id,
                                  'vault_view_password'):
             return False, 'not_allowed'
+        # 64.8: and the approval permission itself (derived from
+        # vault_view_password for existing roles).
+        if not user_has_org_perm(user, request_obj.password.organization_id,
+                                 'vault_approve_reveal'):
+            return False, 'not_allowed'
         return True, 'allowed_as_staff'
     # Client-org admin path.
     from accounts.models import Membership

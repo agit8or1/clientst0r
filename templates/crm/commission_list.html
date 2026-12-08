@@ -107,6 +107,7 @@
                 <td><small class="text-muted">{{ c.earned_at|date:"M j, Y" }}</small></td>
                 <td><small class="text-muted">{{ c.paid_reference|default:"—" }}</small></td>
                 <td class="text-end">
+                    {% if can_decide and c.user_id != request.user.id or request.user.is_superuser %}
                     {% if c.status == 'pending' %}
                     <form method="post" action="{% url 'crm:commission_decide' c.pk %}" class="d-inline">
                         {% csrf_token %}
@@ -126,6 +127,7 @@
                         <input type="text" name="reference" placeholder="Payroll ref" class="form-control form-control-sm d-inline-block" style="width: 110px;">
                         <button class="btn btn-sm btn-outline-success" title="Mark Paid"><i class="fas fa-money-check"></i></button>
                     </form>
+                    {% endif %}
                     {% endif %}
                 </td>
             </tr>

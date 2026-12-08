@@ -61,6 +61,26 @@
                 <small class="text-muted d-block">Use for SLA-threshold rules so each tick doesn't repeat them.</small>
             </div>
         </div>
+        <div class="row g-3 mt-1">
+            <div class="col-md-4">
+                <label class="form-label" for="max_fires_per_hour">Most runs per hour</label>
+                <input type="number" min="1" max="{{ limit_ceiling }}" id="max_fires_per_hour" name="max_fires_per_hour"
+                       class="form-control" value="{{ state.max_fires_per_hour|default_if_none:'' }}" placeholder="{{ default_limits.0 }}">
+                <small class="text-muted d-block">On all tickets together. Blank = {{ default_limits.0 }}. Firings over the limit are not run and are shown in the run log.</small>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="max_fires_per_ticket_per_hour">Most runs per ticket per hour</label>
+                <input type="number" min="1" max="{{ limit_ceiling }}" id="max_fires_per_ticket_per_hour" name="max_fires_per_ticket_per_hour"
+                       class="form-control" value="{{ state.max_fires_per_ticket_per_hour|default_if_none:'' }}" placeholder="{{ default_limits.1 }}">
+                <small class="text-muted d-block">Blank = {{ default_limits.1 }}.</small>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="charge_auto_limit">Automatic charge limit</label>
+                <input type="number" min="0" step="0.01" id="charge_auto_limit" name="charge_auto_limit" class="form-control"
+                       value="{{ state.charge_auto_limit|default_if_none:'' }}" {% if not can_set_charge_limit %}disabled aria-describedby="charge-limit-help"{% endif %}>
+                <small class="text-muted d-block" id="charge-limit-help">"Add a charge" steps up to this amount are created at once; larger ones, and every charge when blank, wait for billing approval.{% if not can_set_charge_limit %} Changing it needs the billing charges permission.{% endif %}</small>
+            </div>
+        </div>
 
         <hr>
 

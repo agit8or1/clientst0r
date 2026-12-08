@@ -13,6 +13,7 @@
 {% ph_subtitle %}When a ticket event fires, evaluate conditions and run actions automatically.{% end_ph_subtitle %}
         {% if can_manage %}
         <a href="{% url 'psa:workflow_rule_map' %}" class="btn btn-outline-secondary"><i class="fas fa-project-diagram"></i> Flow map</a>
+        <a href="{% url 'psa:workflow_charge_approvals' %}" class="btn btn-outline-secondary"><i class="fas fa-file-invoice-dollar"></i> Charges awaiting approval</a>
         <a href="{% url 'psa:workflow_rule_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> New Rule</a>
         {% endif %}
 {% endpage_header %}

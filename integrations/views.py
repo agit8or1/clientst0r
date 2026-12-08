@@ -51,6 +51,14 @@ def psa_staff_only(view_func):
         from psa.visibility import is_msp_staff
         if not is_msp_staff(request.user):
             raise PermissionDenied('Synced PSA data is available to MSP staff only.')
+        # 64.8: integrations_view_synced_psa at the selected customer (derived
+        # from integrations_view for existing roles).
+        from accounts.permission_utils import staff_holds_at
+        org = get_request_organization(request)
+        if not staff_holds_at(request.user, getattr(org, 'pk', None), 'integrations_view_synced_psa'):
+            from accounts.role_audit import record_denied
+            record_denied(request, 'integrations_view_synced_psa', organization=org)
+            raise PermissionDenied("You don't have the 'integrations_view_synced_psa' permission here.")
         return view_func(request, *args, **kwargs)
     return wrapper
 
