@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.1%** | 891 complete, 11 substantial, 6 partial, 2 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 900 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Development completion** | **98.2%** | 892 complete, 11 substantial, 6 partial, 2 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 901 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **86.8%** | 799 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 99.7% | 99.4% | 85.7% |
-| Security | 183 | 99.0% | 98.9% | 95.1% |
+| Security | 183 | 99.6% | 99.5% | 95.1% |
 | Integrations | 84 | 93.5% | 94.0% | 78.6% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 92.2% |
@@ -3810,7 +3810,7 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **111.1 Passkeys (WebAuthn)** as second factor and for step-up *(planned)*.
+- **111.1 Passkeys (WebAuthn)** as second factor and for step-up *(shipped v3.17.NEXT — passkeys as sign-in second factor (recovery-code fallback) and password + passkey step-up; ES256/RS256 with a built-in verifier on the cryptography library (none/packed attestation, no make trusted); registration, removal and every use audit-logged; step-up failures count towards the re-authentication lockout)*.
 - **111.2 Periodic access reviews** with attestation per customer *(shipped v3.17.NEXT — periodic per-customer access reviews on a schedule: keep/revoke decisions applied at once, typed attestation, overdue reminders on the identity_tick job, bell for reviewers)*.
 - **111.3 One-action technician offboarding** — sessions, keys and assignments revoked, tickets reassigned,
   shared vault entries queued for rotation *(shipped v3.17.NEXT — one action deactivates the account, signs it out, revokes API keys and tokens, ends memberships, groups and technician access, reassigns open tickets and queues shared vault entries for rotation, with a stored offboarding record)*.

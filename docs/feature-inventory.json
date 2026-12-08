@@ -1604,16 +1604,33 @@
    "title": "Sales"
   },
   "111.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/middleware.py",
+    "accounts/models.py",
+    "accounts/passkey_views.py",
+    "accounts/passkeys.py",
+    "accounts/webauthn.py",
+    "static/js/passkeys.js",
+    "tech_access/protected.py",
+    "templates/accounts/passkeys.html"
+   ],
+   "implementation_note": "111.1 v3.17.NEXT: passkeys built on cryptography with a strict CBOR decoder (ES256/RS256, none/packed attestation, no trust claimed); PasskeyCredential is a django-otp device used as the sign-in second factor (recovery-code fallback, five failures sign out) and for password + passkey step-up; merged with the M1 lockout (step-up failures counted, same answer whatever factor failed); audit-logged.",
    "phase": "111",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not verified with a real browser and authenticator (software authenticator in tests); custom verifier under independent review; needs a domain origin, not an IP address.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_passkeys.py::AssertionVerifierTests",
+    "accounts/tests_passkeys.py::CBORDecoderTests",
+    "accounts/tests_passkeys.py::PasskeyDeleteViewTests",
+    "accounts/tests_passkeys.py::PasskeyRegistrationViewTests",
+    "accounts/tests_passkeys.py::PasskeySignInTests",
+    "accounts/tests_passkeys.py::PasskeyStepUpTests",
+    "accounts/tests_passkeys.py::RegistrationVerifierTests"
+   ],
+   "testing": "automated",
    "title": "Passkeys (WebAuthn)"
   },
   "111.2": {
