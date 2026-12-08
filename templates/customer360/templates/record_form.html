@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ section.title }} – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ cancel_url }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ section.title }}</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas {{ section.icon }}" aria-hidden="true"></i> {{ section.title }}</h1>
+<p class="text-muted"><a href="{{ cancel_url }}">{{ organization.name }}</a>{% if section.description %} · {{ section.description }}{% endif %}</p>
+<form method="post" class="card" style="max-width: 44rem;" data-c360-custom-form>
+    {% csrf_token %}
+    <div class="card-body">
+        {% if hidden_credentials %}<p class="small text-muted">A linked vault entry you may not see is kept as it is.</p>{% endif %}
+        {% for f in form %}
+        <div class="mb-3" data-c360-field>
+            {% if f.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+            {% else %}<label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+            {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+            {% if f.errors %}<div class="text-danger small">{{ f.errors|join:" " }}</div>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/customer360_custom_fields.js' %}" defer></script>{% endblock %}

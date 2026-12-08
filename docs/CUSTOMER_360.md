@@ -785,6 +785,11 @@ financial reports* (`reports_view_financial`), *Manage the sales pipeline* (`crm
 | Customer intelligence facts | *View assets* (each section with its own permission) |
 | Customer intelligence AI suggestions | AI features on, Customer intelligence (AI) on, the AI capability at the customer |
 | Switch Customer intelligence (AI) on or off | Superusers |
+| See change history and deleted records | The read permission of each record's section |
+| Restore a deleted record, import, bulk edit, request a change | The record type's edit permission |
+| Change rules, profile template, portal profile sections | *Change organization settings* at the customer |
+| Approve a requested change | The approver permission chosen in the change rules (default *Change organization settings*), not the requester |
+| Custom section records | The section's own view and edit permissions |
 
 ## API
 
@@ -807,7 +812,76 @@ the strict side.
 records, built exactly as the endpoints above return them, so the same permissions and secret rules apply. A record
 type you may not read is left out and named under `omitted`; archived rows are included with
 `?include_archived=1`. Each export is recorded in the audit log.
-Writes, import, bulk edit and webhooks for these records are planned.
+**Writes**: domains, host names, hosting services, vendor accounts, cloud services, applications, phone systems,
+numbers and trunks, roadmap items and contact roles can be created, changed, archived and (soft) deleted over the API.
+Writes are stricter than reads: the key's level must allow *Edit assets* and the record's own edit permission, its
+user needs that permission at the customer, input goes through the record's own form and vault references can't be
+set. **Webhooks** `customer360.record.created`, `.updated`, `.deleted` and `.restored` fire for every Customer 360
+record, whatever made the change; they carry identifiers and the names of the changed fields, never values. Details:
+`user-guide/api.md`.
+
+## Change history, deleted records and change rules
+
+Customer page → **More** → **Change history, import and settings**.
+
+- **Change history** lists every change to a Customer 360 record with the value before and after, who made it and
+  how (web page, REST API, import, bulk edit, portal, approved change, restore). Open one record's history from its
+  name. Vault references show only that an entry changed. You see the history of the sections you may read.
+- **Deleted records**: deleting a Customer 360 record (on its page, over the API, in bulk or by rolling back an
+  import) keeps a snapshot. Anyone with the record's edit permission can **Restore** it, with its links to other
+  records that still exist.
+- **Change rules** (*Change organization settings* at the customer; all off until turned on):
+  *Approval for changes to verified critical records* — the profile, domains, vendor accounts, cloud services, phone
+  systems, hosting, access control and alarm systems, backup and DR plans, security controls and the support policy,
+  once verified, change only by someone holding the approver permission; others use **Request a change** on the
+  record's history, which lists the request under **Change requests** and in the Approvals queue. Approving applies
+  the change (when the record still has the values it was requested against); nobody approves their own request.
+  *Protect the financial fields* (budget lines, roadmap cost estimates, vendor billing fields, cloud billing cycle)
+  and *Protect the security section* (controls, exceptions, assessments) — those change only with the permission you
+  choose. The rules apply to people (pages, API, import, bulk edit), not to scheduled jobs and integrations.
+
+## Import and bulk edit
+
+**Import** (same menu): pick the record type, upload a UTF-8 CSV with a header row (download a template per type),
+and check the preview: the columns are matched to fields (change the mapping and check again), every row is validated
+by the record's own form, rows matching an existing record (domain name, vendor and account number, phone number,
+contact and role, location…) are marked duplicates and skipped. **Import** creates the ready rows; **Roll back**
+deletes what the import created (restorable). Related records can be named instead of numbered (vendor, contact
+e-mail or name, location, phone system). Vault entries are never imported. Types: domains, host names, hosting
+services, vendor accounts, cloud services, applications, phone systems, numbers and trunks, roadmap items, contact
+roles and location facilities.
+
+**Bulk edit**: choose records of one type, then set one simple field (yes/no, a choice, a date, a number or short
+text), archive, restore from archive or delete them. Each record is checked by its form; failures are listed.
+Both need the record type's edit permission and are in the change history (sources *Import* / *Bulk edit*).
+
+## Profile templates and custom sections
+
+**Profile templates** (`/customer360/profile-templates/`, from a customer's **Profile template** page → *Manage templates*; superusers and *Change organization settings*) describe a
+kind of customer — small business, healthcare, financial services, manufacturing, legal, retail, enterprise,
+co-managed, nonprofit or custom: the Customer 360 tabs shown (the others stay under **More**; nothing is hidden), an
+industry set on an empty profile, the readiness standards that apply to its customers (in addition to each
+standard's own scope) and its custom sections. Choose a customer's template under **Profile template** in the same
+menu.
+
+**Custom sections** are defined without code, one field per line:
+`name | Label | type | required | choices: A; B | show if: other_field = value | help: text`, with the types text,
+long text (`textarea`), number, date, yes/no (`boolean`), choice, web address (`url`), e-mail and credential (a
+reference to one of the customer's vault entries; only its title is shown, to users the vault allows). A *show if*
+field appears, and is required, only while the other field has that value. A section holds one record or several
+(*repeatable*), applies to every customer or to customers whose template includes it, and has its own view and edit
+permissions. Its records are on the customer's **Custom** tab, in the change history and in the webhooks.
+
+## Customer portal
+
+**Portal profile sections** (same menu; *Change organization settings*) decide what the customer's portal users see
+under **Our IT profile**, each switch off until turned on: inventory (name, type, make and model, warranty end),
+contacts with *These details are right* (verifies their contact roles) and corrections, purchasing preferences, the
+technology roadmap (no costs), a security summary (counts by verification result), a backup summary (plan names and
+offsite / encrypted / immutable), contracts and warranties, a link to approve purchases and projects, and
+documentation corrections. What a customer sends becomes a documentation proposal reviewed in the Approvals queue;
+nothing changes a record by itself. Vault entries, internal notes, special instructions, infrastructure details and
+financial records are never shown. The page lists what the customer sent.
 
 ## Related guides
 

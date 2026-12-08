@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load customer360_data %}
+{% block title %}Change requests – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Change requests</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-code-pull-request" aria-hidden="true"></i> Change requests</h1>
+<p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · requested changes to verified critical records. They are also listed in the Approvals queue.</p>
+{% c360_data_nav organization 'changes' %}
+<form method="get" class="d-flex gap-2 align-items-center mb-3 small">
+    <label for="cr-status" class="form-label mb-0">Show</label>
+    <select id="cr-status" name="status" class="form-select form-select-sm w-auto">
+        <option value="all"{% if status == 'all' %} selected{% endif %}>All</option>
+        {% for key, label in statuses %}<option value="{{ key }}"{% if status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+</form>
+{% for r in rows %}
+<article class="card mb-2">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <strong>#{{ r.p.pk }} {{ r.p.record_label }}</strong>
+            <span class="badge text-bg-{% if r.p.status == 'pending' %}warning{% elif r.p.status == 'applied' %}success{% else %}secondary{% endif %}">{{ r.p.get_status_display }}</span>
+        </div>
+        <p class="small text-muted mb-1">Requested by {% if r.p.requested_by %}{{ r.p.requested_by.get_full_name|default:r.p.requested_by.username }}{% else %}—{% endif %} on {{ r.p.created_at|date:"Y-m-d H:i" }}{% if r.p.decided_by %} · decided by {{ r.p.decided_by.get_full_name|default:r.p.decided_by.username }}{% endif %}</p>
+        {% if r.p.reason %}<p class="small mb-1">{{ r.p.reason }}</p>{% endif %}
+        <div class="table-responsive"><table class="table table-sm small mb-1">
+            <caption class="visually-hidden">Requested values</caption>
+            <thead><tr><th scope="col">Field</th><th scope="col">Now</th><th scope="col">Requested</th></tr></thead>
+            <tbody>{% for row in r.rows %}<tr><th scope="row" class="fw-normal">{{ row.field }}</th><td class="text-break">{{ row.before }}</td><td class="text-break">{{ row.after }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% if r.p.decision_note %}<p class="small mb-1">{{ r.p.decision_note|linebreaksbr }}</p>{% endif %}
+        {% if r.can_decide %}
+        <form method="post" action="{% url 'customer360:change_request_decide' organization.pk r.p.pk %}" class="d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}
+            <div><label class="form-label small mb-0" for="note-{{ r.p.pk }}">Note</label><input id="note-{{ r.p.pk }}" name="note" class="form-control form-control-sm" maxlength="4000"></div>
+            <button type="submit" name="decision" value="approve" class="btn btn-success btn-sm" data-confirm="Approve and apply this change?">Approve and apply</button>
+            <button type="submit" name="decision" value="reject" class="btn btn-outline-danger btn-sm">Reject</button>
+        </form>
+        {% elif r.can_withdraw %}
+        <form method="post" action="{% url 'customer360:change_request_withdraw' organization.pk r.p.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary btn-sm">Withdraw</button></form>
+        {% endif %}
+    </div>
+</article>
+{% empty %}<p class="text-muted">No change requests.</p>{% endfor %}
+{% endblock %}

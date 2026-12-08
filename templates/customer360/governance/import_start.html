@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load customer360_data %}
+{% block title %}Import and bulk edit – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Import and bulk edit</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-file-import" aria-hidden="true"></i> Import and bulk edit</h1>
+<p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · CSV import is previewed before anything is saved, and an import can be rolled back.</p>
+{% c360_data_nav organization 'import' %}
+<div class="row g-3">
+<div class="col-12 col-lg-6">
+<form method="post" enctype="multipart/form-data" class="card">
+    {% csrf_token %}
+    <div class="card-body">
+        <h2 class="h6">Import a CSV file</h2>
+        <label class="form-label" for="imp-type">Records</label>
+        <select id="imp-type" name="record_type" class="form-select mb-2" required>
+            {% for rt in types %}<option value="{{ rt.segment }}">{{ rt.label }}</option>{% endfor %}
+        </select>
+        <label class="form-label" for="imp-file">CSV file (UTF-8, header row, up to {{ max_rows }} rows)</label>
+        <input id="imp-file" type="file" name="file" accept=".csv,text/csv" class="form-control mb-2" required>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="skip_duplicates" value="1" id="imp-skip" checked>
+            <label class="form-check-label" for="imp-skip">Skip rows that match an existing record</label></div>
+        <p class="form-text mb-0">Related records (vendor, contact, location, phone system…) may be given by id or by name. Vault entries are never imported. Templates:
+            {% for rt in types %}<a href="{% url 'customer360:import_template' organization.pk rt.segment %}">{{ rt.label|lower }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    </div>
+    <div class="card-footer"><button type="submit" class="btn btn-primary">Upload and preview</button></div>
+</form>
+</div>
+<div class="col-12 col-lg-6">
+<div class="card"><div class="card-body">
+    <h2 class="h6">Bulk edit</h2>
+    <p class="small text-muted">Set one field, archive, restore or delete several records at once.</p>
+    <ul class="list-unstyled mb-0">{% for rt in types %}<li><a href="{% url 'customer360:bulk_edit' organization.pk rt.segment %}">{{ rt.label }}</a></li>{% endfor %}</ul>
+</div></div>
+</div>
+</div>
+<h2 class="h5 mt-4">Recent imports</h2>
+{% if batches %}
+<div class="table-responsive"><table class="table table-sm">
+    <caption class="visually-hidden">Recent imports</caption>
+    <thead><tr><th scope="col">Import</th><th scope="col">File</th><th scope="col">Status</th><th scope="col">By</th></tr></thead>
+    <tbody>{% for b in batches %}<tr><td><a href="{% url 'customer360:import_preview' organization.pk b.pk %}">#{{ b.pk }} {{ b.record_type }}</a></td><td class="text-break">{{ b.filename }}</td><td>{{ b.get_status_display }}</td><td>{% if b.created_by %}{{ b.created_by.username }}{% else %}—{% endif %} · {{ b.created_at|date:"Y-m-d H:i" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted">No imports yet.</p>{% endif %}
+{% endblock %}

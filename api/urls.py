@@ -26,8 +26,10 @@ router.register(r'hardware/devices', DeviceViewSet, basename='hardware-device')
 router.register(r'hardware/ports', PortViewSet, basename='hardware-port')
 router.register(r'hardware/cables', CableViewSet, basename='hardware-cable')
 
-# Customer 360 records (read-only, 116.28; MSP staff only)
-from customer360.api import ROUTES as C360_ROUTES  # noqa: E402
+# Customer 360 records (116.28; MSP staff only): read endpoints for every
+# record type, write endpoints for the types in customer360.record_types.
+from customer360.api_write import routes as _c360_routes  # noqa: E402
+C360_ROUTES = _c360_routes()
 for _segment, _viewset, _basename in C360_ROUTES:
     router.register(f'customer360/{_segment}', _viewset, basename=_basename)
 # Sites, infrastructure records, site sheets and field provenance (116.13 / 116.14 / 116.25)

@@ -26,8 +26,10 @@ appears as ``{"id", "title", "restricted": false}`` only when the caller may
 see that vault entry (vault.permissions.visible_passwords), as
 ``{"restricted": true}`` otherwise, and never with a username or secret.
 
-Write, import, bulk edit and webhooks are not part of this release; the per-customer
-export (customer360.export) reuses these viewsets.
+Writes (create, update, soft delete, archive) for the record types in
+customer360.record_types are added by customer360.api_write, which api/urls.py
+registers in place of these viewsets; the per-customer export
+(customer360.export) reuses these viewsets.
 """
 from __future__ import annotations
 

@@ -2992,6 +2992,11 @@ class Webhook(models.Model):
         ('quote.viewed', 'Quote Viewed by Customer'),
         ('invoice.viewed', 'Invoice Viewed by Customer'),
         ('contract.viewed', 'Contract Viewed by Customer'),
+        # Customer 360 records (116.28): identifiers and changed field names only.
+        ('customer360.record.created', 'Customer 360 Record Created'),
+        ('customer360.record.updated', 'Customer 360 Record Updated'),
+        ('customer360.record.deleted', 'Customer 360 Record Deleted'),
+        ('customer360.record.restored', 'Customer 360 Record Restored'),
 
         # System
         (EVENT_SYSTEM_UPDATE_AVAILABLE, 'System Update Available'),

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load customer360_data %}
+{% block title %}Change history – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Change history</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div>
+        <h1 class="h3 mb-0"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Change history</h1>
+        <p class="text-muted mb-0"><a href="{{ back }}">{{ organization.name }}</a>{% if record %} · {{ record }}{% endif %}</p>
+    </div>
+    {% if can_request %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:change_request_new' organization.pk record_key record.pk %}"><i class="fas fa-code-pull-request" aria-hidden="true"></i> Request a change</a>{% endif %}
+</div>
+{% c360_data_nav organization 'history' %}
+{% if record_key %}<p class="small"><a href="{% url 'customer360:history' organization.pk %}">Show every record</a></p>{% endif %}
+{% for r in rows %}
+<article class="card mb-2" id="change-{{ r.change.pk }}">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap justify-content-between gap-2 small">
+            <span><strong>{{ r.change.get_action_display }}</strong> · <a href="?record={{ r.change.record_key }}&amp;id={{ r.change.record_id }}">{% if r.change.record_label %}{{ r.change.record_label }}{% else %}{{ r.change.record_key }}{% endif %}</a></span>
+            <span class="text-muted">{{ r.change.created_at|date:"Y-m-d H:i" }} · {% if r.change.user %}{{ r.change.user.get_full_name|default:r.change.user.username }}{% else %}System{% endif %} · {{ r.change.get_source_display }}</span>
+        </div>
+        {% if r.rows %}
+        <div class="table-responsive">
+        <table class="table table-sm mb-0 mt-1 small">
+            <caption class="visually-hidden">Fields changed</caption>
+            <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+            <tbody>{% for row in r.rows %}<tr><th scope="row" class="fw-normal">{{ row.field }}</th><td class="text-break">{{ row.before }}</td><td class="text-break">{{ row.after }}</td></tr>{% endfor %}</tbody>
+        </table>
+        </div>
+        {% endif %}
+    </div>
+</article>
+{% empty %}
+<p class="text-muted">No changes recorded yet.</p>
+{% endfor %}
+{% if page.has_other_pages %}
+<nav aria-label="Pages"><ul class="pagination pagination-sm">
+    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{% if record_key %}record={{ record_key }}&amp;id={{ record_id }}&amp;{% endif %}page={{ page.previous_page_number }}">Newer</a></li>{% endif %}
+    {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{% if record_key %}record={{ record_key }}&amp;id={{ record_id }}&amp;{% endif %}page={{ page.next_page_number }}">Older</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

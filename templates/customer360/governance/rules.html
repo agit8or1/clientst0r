@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load customer360_data %}
+{% block title %}Change rules – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Change rules</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-user-shield" aria-hidden="true"></i> Change rules</h1>
+<p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · all rules are off until you turn them on. They apply to changes people make on the pages, over the API, by import and in bulk; scheduled jobs and integrations are not blocked.</p>
+{% c360_data_nav organization 'rules' %}
+<form method="post" class="card" style="max-width: 44rem;">
+    {% csrf_token %}
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for pair in form %}
+        {% if pair.field.widget.input_type == 'checkbox' %}
+        <div class="form-check mt-3">{{ pair }} <label class="form-check-label fw-semibold" for="{{ pair.id_for_label }}">{{ pair.label }}</label>
+            {% if pair.help_text %}<div class="form-text">{{ pair.help_text }}</div>{% endif %}</div>
+        {% else %}
+        <div class="mb-2 ms-4"><label class="form-label small" for="{{ pair.id_for_label }}">{% if pair.name == 'approver_perm' %}Approver permission{% else %}Permission needed{% endif %}</label>{{ pair }}
+            {% if pair.errors %}<div class="text-danger small">{{ pair.errors|join:" " }}</div>{% endif %}</div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-outline-secondary" href="{{ back }}">Cancel</a></div>
+</form>
+{% endblock %}

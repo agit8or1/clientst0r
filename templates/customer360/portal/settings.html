@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Portal profile sections – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{{ back }}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Portal profile sections</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-building-circle-check" aria-hidden="true"></i> Portal profile sections</h1>
+<p class="text-muted"><a href="{{ back }}">{{ organization.name }}</a> · what this customer's portal users see under "Our IT profile". Everything is off until you switch it on. Vault entries, internal notes, staff-only fields, infrastructure details and financial records are never shown.</p>
+<form method="post" class="card" style="max-width: 46rem;">
+    {% csrf_token %}
+    <fieldset class="card-body">
+        <legend class="visually-hidden">Sections</legend>
+        {% for r in rows %}
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="{{ r.key }}" value="1" id="pe-{{ r.key }}"{% if r.on %} checked{% endif %}>
+            <label class="form-check-label" for="pe-{{ r.key }}"><strong>{{ r.label }}</strong><br><span class="small text-muted">{{ r.help }}</span></label></div>
+        {% endfor %}
+    </fieldset>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-outline-secondary" href="{{ back }}">Cancel</a></div>
+</form>
+<h2 class="h5 mt-4">Sent by the customer</h2>
+{% if submissions %}
+<div class="table-responsive"><table class="table table-sm small">
+    <caption class="visually-hidden">Recent portal submissions</caption>
+    <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">By</th><th scope="col">Review</th></tr></thead>
+    <tbody>{% for s in submissions %}<tr>
+        <td>{{ s.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ s.get_kind_display }}: {{ s.summary }}</td>
+        <td>{% if s.submitted_by %}{{ s.submitted_by.get_full_name|default:s.submitted_by.username }}{% else %}—{% endif %}</td>
+        <td>{% if s.proposal %}<a href="{% url 'customer360:doc_proposal_detail' s.proposal.pk %}">Documentation update #{{ s.proposal.pk }}</a> ({{ s.proposal.get_status_display }}){% else %}—{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted">Nothing yet.</p>{% endif %}
+{% endblock %}

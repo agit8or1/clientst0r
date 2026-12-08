@@ -3298,18 +3298,28 @@
    "title": "Documentation completeness requirements"
   },
   "116.23": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "assets/models.py"
+    "customer360/models/profile_templates.py",
+    "customer360/custom_sections.py",
+    "customer360/views_templates.py",
+    "customer360/register_custom.py",
+    "customer360/template_urls.py",
+    "accounts/client_workspace.py",
+    "readiness/scoring.py",
+    "customer360/migrations/0018_c360a_governance_templates_portal.py"
    ],
-   "implementation_note": "Flexible asset types with typed, validated fields and asset custom fields exist; no profile templates or custom profile sections.",
+   "implementation_note": "Flexible asset types with typed, validated fields and asset custom fields exist; no profile templates or custom profile sections. v3.17.NEXT: ProfileTemplate (ten kinds, tab sections, industry, readiness standards M2M, custom sections), CustomerTemplate assignment (sets an empty profile industry; sections outside the template tucked under More via client_workspace.tucked_tabs), readiness.scoring.standard_applies honours template standards; CustomSection with a line-based field spec (text, textarea, number, date, boolean, choice, url, email, credential vault reference), show-if conditional fields enforced server side (static JS for display), repeatable or single records, view/edit permission per section; CustomSectionRecord on a Custom tab with add/edit/delete, credentials shown as title only to vault-permitted users; settings pages need org_manage_settings (standards defaults rule); audited. The field engine is Customer 360's own, not the asset flexible-type engine.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_custom_sections.py::C360FieldSpecTests",
+    "customer360/tests/test_custom_sections.py::C360CustomSectionTests"
+   ],
+   "testing": "automated",
    "title": "Profile templates and custom sections"
   },
   "116.24": {
@@ -3371,19 +3381,26 @@
    }
   },
   "116.26": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "customer360/portal_exposure.py",
+    "customer360/models/profile_templates.py",
     "portal/urls.py",
-    "health_score/portal_views.py"
+    "templates/portal/base.html",
+    "customer360/templatetags/customer360_portal.py",
+    "templates/customer360/portal/profile.html",
+    "templates/customer360/portal/settings.html"
    ],
-   "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features.",
+   "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features. v3.17.NEXT: PortalExposure per customer (nine switches, all off by default, org_manage_settings, audited) and /portal/profile/ (\"Our IT profile\", 404 unless a switch is on) built from explicit safe fields: inventory (name, type, make/model, warranty), contacts with confirm (verifies their ContactRoles) and corrections, purchasing preferences, roadmap without costs, security counts by verification result, backup plan names with offsite/encrypted/immutable and DR plan names, active agreements and warranties, approvals link, documentation corrections. Submissions (PortalSubmission) create DocumentationProposals with a PSAApproval (kind change) for staff review; never applied automatically. Vault, notes, special instructions, infrastructure and financial records never exposed; staff page lists submissions.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness_gap": "Customer corrections go to the 116.24 documentation-proposal queue (Approvals); routing them into the 116.25 reconciliation queue is open until that queue exists.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_portal_exposure.py::C360PortalExposureTests"
+   ],
+   "testing": "automated",
    "title": "Customer portal exposure"
   },
   "116.27": {
@@ -3432,20 +3449,26 @@
    }
   },
   "116.28": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
     "customer360/api.py",
     "api/urls.py",
     "imports/models.py",
     "core/models.py",
     "customer360/export.py",
-    "customer360/views.py"
+    "customer360/views.py",
+    "customer360/record_types.py",
+    "customer360/api_write.py",
+    "customer360/data_ops.py",
+    "customer360/views_governance.py",
+    "customer360/history.py",
+    "core/webhook_events.py"
    ],
-   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, bulk edit, write endpoints and webhook events for the new records not built. 2026-12-07: the owner confirmed the API permission model (key level checked against View assets; section permissions against the key's user; key level must allow View assets on every endpoint). v3.17.875: per-customer JSON export (customer360.export.build, view customer360:export, More menu on the customer page) reusing the API viewsets (Customer360ReadOnlyViewSet.queryset_for) for one customer: same permission filters and serializers, record types the user may not read listed under omitted, audited (action export), no-store.",
+   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, bulk edit, write endpoints and webhook events for the new records not built. 2026-12-07: the owner confirmed the API permission model (key level checked against View assets; section permissions against the key's user; key level must allow View assets on every endpoint). v3.17.875: per-customer JSON export (customer360.export.build, view customer360:export, More menu on the customer page) reusing the API viewsets (Customer360ReadOnlyViewSet.queryset_for) for one customer: same permission filters and serializers, record types the user may not read listed under omitted, audited (action export), no-store. v3.17.NEXT: record_types registry (12 types, each written through its own web form); write endpoints on /api/customer360/ (api_write: POST/PUT/PATCH/DELETE soft delete/archive) requiring a key level allowing assets_edit and the record edit permission, the user's edit permission at the customer and the key scope, refusing vault fields; CSV import (ImportBatch: mapping, per-row form validation, natural-key duplicates, preview, commit, rollback as soft delete, templates) and bulk edit (set simple field, archive/unarchive, delete) as the acting user; webhook events customer360.record.created/updated/deleted/restored for every Customer 360 record (identifiers and changed field names only). Not yet: standards import; writes for security/backup/physical security/profile records.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "Import, bulk edit, write endpoints and webhook events for the Customer 360 records are planned.",
-   "reviewed": "2026-12-07 v3.17.875",
+   "readiness_gap": "Standards import and write endpoints for the security, backup, physical security and profile records are planned.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_api.py::C360APIListDetailTests",
@@ -3453,26 +3476,39 @@
     "customer360/tests/test_api.py::C360APISecretTests",
     "customer360/tests/test_api.py::C360APIQueryBudgetTests",
     "customer360/tests/test_api.py::C360APIDocTests",
-    "customer360/tests/test_export.py::C360ExportTests"
+    "customer360/tests/test_export.py::C360ExportTests",
+    "customer360/tests/test_data_ops.py::C360ImportTests",
+    "customer360/tests/test_data_ops.py::C360BulkEditTests",
+    "customer360/tests/test_data_ops.py::C360APIWriteTests",
+    "customer360/tests/test_governance.py::C360WebhookTests"
    ],
    "testing": "automated",
    "title": "Import, export, bulk edit, API and webhooks"
   },
   "116.29": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "audit/models.py",
-    "docs/models.py",
-    "psa/models.py"
+    "customer360/history.py",
+    "customer360/change_requests.py",
+    "customer360/views_governance.py",
+    "customer360/models/governance.py",
+    "customer360/register_governance.py",
+    "customer360/access.py",
+    "psa/views.py",
+    "customer360/migrations/0018_c360a_governance_templates_portal.py"
    ],
-   "implementation_note": "The hash-chained audit log, document versions with approval and PSAApproval exist; soft delete and field history for profile records are not built.",
+   "implementation_note": "The hash-chained audit log, document versions with approval and PSAApproval exist; soft delete and field history for profile records are not built. v3.17.NEXT: model signals on every Customer 360 record write RecordChange (create/update/delete/restore, before/after per field incl. many-to-many, user and source web/api/import/bulk/portal/approval/restore; bookkeeping-only saves skipped) and keep a DeletedRecord snapshot before every delete; restore view (record edit permission) re-creates it with surviving links. CustomerGovernance (off by default, org_manage_settings): approval for changes to verified critical records (people without the approver permission get 403 and use Request a change: PendingChange + PSAApproval kind change, decided on the customer page or in the Approvals queue via psa.views hook, no self-approval, applied only when values are unchanged) and field protection for financial and security sections with a chosen permission. Rules apply to people, not scheduled jobs. History pages honour each section's read flags.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Mostly not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_governance.py::C360HistoryTests",
+    "customer360/tests/test_governance.py::C360SoftDeleteTests",
+    "customer360/tests/test_governance.py::C360ChangeRulesTests"
+   ],
+   "testing": "automated",
    "title": "Change history, soft delete and approvals"
   },
   "116.3": {

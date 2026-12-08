@@ -19,3 +19,7 @@ from .physical_security import (AccessControlSystem, AccessDoor, Camera, Intrusi
                                 VideoSurveillanceSystem)
 from .hosting import CustomerHostname, HostingService, HostnameObservation  # noqa: F401  (116.37)
 from .provenance import FieldProvenance, IntelligenceRun, IntelligenceSetting  # noqa: F401  (116.25 / 116.30)
+from .governance import (CustomerGovernance, DeletedRecord, ImportBatch, PendingChange,  # noqa: F401  (116.28/116.29)
+                         RecordChange)
+from .profile_templates import (CustomerTemplate, CustomSection, CustomSectionRecord,  # noqa: F401  (116.23/116.26)
+                                PortalExposure, PortalSubmission, ProfileTemplate)

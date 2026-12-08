@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Request a change – {{ organization.name }}{% endblock %}
+{% block breadcrumb_tail %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Request a change</li>{% endblock %}
+{% block content %}
+<h1 class="h3 mb-0"><i class="fas fa-code-pull-request" aria-hidden="true"></i> Request a change</h1>
+<p class="text-muted">{{ record_label }} · change the values below; an approver reviews the request and applying it changes the record. Links to other records and vault entries change on the record's own page.</p>
+<form method="post" class="card" style="max-width: 48rem;">
+    {% csrf_token %}
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for f in form %}
+        <div class="mb-2">{% if f.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>{% else %}<label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+            {% if f.errors %}<div class="text-danger small">{{ f.errors|join:" " }}</div>{% endif %}</div>
+        {% endfor %}
+        <label class="form-label" for="cr-reason">Why</label>
+        <textarea id="cr-reason" name="reason" class="form-control" rows="2" maxlength="4000"></textarea>
+    </div>
+    <div class="card-footer d-flex gap-2"><button type="submit" class="btn btn-primary">Request change</button><a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a></div>
+</form>
+{% endblock %}

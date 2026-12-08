@@ -1,0 +1,84 @@
+{% extends "portal/base.html" %}
+{% block title %}Our IT profile{% endblock %}
+{% block content %}
+<h1 class="mb-1"><i class="fas fa-building-circle-check me-2" aria-hidden="true"></i>Our IT profile</h1>
+<p class="text-muted small">What your support team has recorded about {{ organization.name }}. If something is wrong or missing, tell us below.</p>
+
+{% if inventory is not None and exp.show_inventory %}
+<section class="card mb-3" aria-labelledby="p-inv"><div class="card-body">
+    <h2 class="h5" id="p-inv">Inventory</h2>
+    {% if inventory %}<div class="table-responsive"><table class="table table-sm small">
+        <caption class="visually-hidden">Devices and systems</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Make and model</th><th scope="col">Warranty ends</th></tr></thead>
+        <tbody>{% for a in inventory %}<tr><td>{{ a.name }}</td><td>{{ a.asset_type }}</td><td>{{ a.manufacturer }} {{ a.model }}</td><td>{{ a.warranty_expiry|date:"Y-m-d"|default:"—" }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="text-muted mb-0">Nothing recorded.</p>{% endif %}
+</div></section>
+{% endif %}
+
+{% if exp.verify_contacts %}
+<section class="card mb-3" id="contacts" aria-labelledby="p-con"><div class="card-body">
+    <h2 class="h5" id="p-con">Contacts</h2>
+    {% for row in contacts %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-2">
+        <div><strong>{{ row.c.first_name }} {{ row.c.last_name }}</strong>{% if row.c.title %} · {{ row.c.title }}{% endif %}<br>
+            <span class="small text-muted">{{ row.c.email|default:"" }}{% if row.c.phone %} · {{ row.c.phone }}{% endif %}{% if row.roles %} · {{ row.roles|join:", " }}{% endif %}</span></div>
+        <form method="post" action="{% url 'portal:c360_contact_confirm' row.c.pk %}">{% csrf_token %}
+            <button type="submit" class="btn btn-outline-success btn-sm">These details are right</button></form>
+    </div>
+    {% empty %}<p class="text-muted mb-0">No contacts recorded.</p>{% endfor %}
+</div></section>
+{% endif %}
+
+{% if exp.show_roadmap %}
+<section class="card mb-3" aria-labelledby="p-road"><div class="card-body">
+    <h2 class="h5" id="p-road">Technology roadmap</h2>
+    {% if roadmap %}<ul class="list-unstyled mb-0">{% for i in roadmap %}<li class="border-bottom py-1"><strong>{{ i.title }}</strong> <span class="small text-muted">{{ i.get_category_display }} · {{ i.get_priority_display }} · {{ i.get_status_display }}{% if i.target_year %} · {{ i.target_year }}{% if i.target_quarter %} Q{{ i.target_quarter }}{% endif %}{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<p class="text-muted mb-0">No roadmap items.</p>{% endif %}
+</div></section>
+{% endif %}
+
+{% if exp.show_security_summary %}
+<section class="card mb-3" aria-labelledby="p-sec"><div class="card-body">
+    <h2 class="h5" id="p-sec">Security summary</h2>
+    {% if security %}<ul class="mb-0">{% for r in security %}<li>{{ r.label }}: {{ r.n }}</li>{% endfor %}</ul>{% else %}<p class="text-muted mb-0">No security controls recorded.</p>{% endif %}
+</div></section>
+{% endif %}
+
+{% if exp.show_backup_summary %}
+<section class="card mb-3" aria-labelledby="p-bak"><div class="card-body">
+    <h2 class="h5" id="p-bak">Backup and recovery</h2>
+    {% for p in backups.plans %}<p class="mb-1"><strong>{{ p.name }}</strong> <span class="small text-muted">{% if p.offsite %}offsite copy{% else %}no offsite copy{% endif %} · {% if p.encrypted %}encrypted{% else %}not encrypted{% endif %} · {% if p.immutable %}immutable{% else %}not immutable{% endif %}</span></p>{% empty %}<p class="text-muted">No backup plans recorded.</p>{% endfor %}
+    {% if backups.dr %}<p class="mb-0 small">Recovery plans: {{ backups.dr|join:", " }}</p>{% endif %}
+</div></section>
+{% endif %}
+
+{% if exp.show_contracts %}
+<section class="card mb-3" aria-labelledby="p-ctr"><div class="card-body">
+    <h2 class="h5" id="p-ctr">Contracts and warranties</h2>
+    {% for c in contracts.agreements %}<p class="mb-1"><strong>{{ c.name }}</strong> <span class="small text-muted">{{ c.get_contract_type_display }} · from {{ c.start_date|date:"Y-m-d" }}{% if c.end_date %} to {{ c.end_date|date:"Y-m-d" }}{% endif %}</span></p>{% empty %}<p class="text-muted">No active agreements.</p>{% endfor %}
+    {% if contracts.warranties %}<h3 class="h6 mt-3">Warranties</h3><ul class="small mb-0">{% for w in contracts.warranties %}<li>{{ w.name }}: {{ w.warranty_expiry|date:"Y-m-d" }}</li>{% endfor %}</ul>{% endif %}
+</div></section>
+{% endif %}
+
+{% if exp.show_approvals %}
+<section class="card mb-3" aria-labelledby="p-appr"><div class="card-body">
+    <h2 class="h5" id="p-appr">Purchases and projects to approve</h2>
+    <p class="mb-0"><a href="{% url 'portal:approvals_list' %}">Open your approvals</a></p>
+</div></section>
+{% endif %}
+
+{% if can_submit %}
+<section class="card mb-3" id="send" aria-labelledby="p-send"><div class="card-body">
+    <h2 class="h5" id="p-send">Send a correction or preference</h2>
+    <form method="post" action="{% url 'portal:c360_submit' %}">{% csrf_token %}
+        <label class="form-label" for="s-kind">What is it about?</label>
+        <select id="s-kind" name="kind" class="form-select mb-2">{% for k, label in submit_kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+        <label class="form-label" for="s-summary">Summary</label>
+        <input id="s-summary" name="summary" class="form-control mb-2" maxlength="200" required>
+        <label class="form-label" for="s-body">Details</label>
+        <textarea id="s-body" name="body" class="form-control mb-2" rows="4" maxlength="4000" required></textarea>
+        <button type="submit" class="btn btn-primary">Send</button>
+    </form>
+</div></section>
+{% endif %}
+{% endblock %}

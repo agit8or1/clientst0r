@@ -179,7 +179,15 @@ class Workspace:
         """Customer 360 section keys this user keeps under More (116.27)."""
         profile = getattr(self.user, 'profile', None)
         keys = getattr(profile, 'workspace_tucked_tabs', None) or []
-        return {k for k in keys if isinstance(k, str)}
+        tucked = {k for k in keys if isinstance(k, str)}
+        # 116.23: sections the customer's profile template does not list stay
+        # under More (nothing is hidden).
+        try:
+            from customer360.custom_sections import template_tucked
+            tucked |= template_tucked(self.request, self.org, self.sections.keys())
+        except ImportError:
+            pass
+        return tucked
 
     def is_tab(self, key):
         """True when `key` is a tab this user may open here: a visible
