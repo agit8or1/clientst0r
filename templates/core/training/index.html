@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Training paths - {{ system_settings.custom_company_name|default:"Clientst0r" }}{% endblock %}
+{% block content %}
+{% comment %}Training paths (core/training_paths.py, roadmap 113.11). Each user's own progress.{% endcomment %}
+<div class="ui-page-head">
+    <div class="ui-page-head__main">
+        <h1 class="ui-page-title"><i class="fas fa-graduation-cap" aria-hidden="true"></i> Training paths</h1>
+        <p class="ui-page-sub">Short checklists of Clientst0r Docs sections, in the order that helps most. Tick each section when you have read it; your progress is yours alone.</p>
+    </div>
+</div>
+<div class="row g-3" id="trainingPaths">
+    {% for r in rows %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card h-100{% if r.recommended %} border-primary{% endif %}">
+            <div class="card-body d-flex flex-column">
+                <h2 class="h5 card-title"><i class="fas {{ r.path.icon }}" aria-hidden="true"></i>
+                    <a href="{% url 'core:training_path' r.path.key %}" class="stretched-link">{{ r.path.title }}</a></h2>
+                {% if r.recommended %}<p class="mb-1"><span class="badge text-bg-primary">For your role</span></p>{% endif %}
+                <p class="card-text text-muted small flex-grow-1">{{ r.path.summary }}</p>
+                <label class="small" for="tp-{{ r.path.key }}">{{ r.done }} of {{ r.total }} sections done</label>
+                <progress id="tp-{{ r.path.key }}" class="w-100" max="{{ r.total }}" value="{{ r.done }}">{{ r.percent }}%</progress>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-muted">No training paths for your account.</p>
+    {% endfor %}
+</div>
+{% endblock %}

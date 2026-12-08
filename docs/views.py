@@ -3204,6 +3204,20 @@ def document_bulk_make_global(request):
     if not docs:
         messages.warning(request, 'Select at least one document you can edit.')
         return redirect(back)
+    from core.bulk_preview import render_preview, wants_preview
+    if wants_preview(request):
+        # 113.11: the documents that would be shared with every customer.
+        return render_preview(
+            request, title='Make documents global', action_label='Move into the global KB',
+            danger=True,
+            rows=[{'label': d.title, 'detail': d.organization.name if d.organization_id else ''}
+                  for d in docs],
+            skipped=len(ids) - len(docs),
+            note='These documents leave their customer and become global KB articles shared with '
+                 'every customer. Afterwards you can choose exactly which customers or groups see '
+                 'them under Knowledge Base.',
+            columns=('Document', 'Customer now'),
+            cancel_url=back)
     for doc in docs:
         _make_doc_global(doc)
         doc.last_modified_by = request.user
