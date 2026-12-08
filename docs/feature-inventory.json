@@ -16565,15 +16565,17 @@
    "title": "Payroll export — CSV per pay period, hooks for QuickBooks Time / Gusto / etc. (defer the integration; just structured export first)."
   },
   "8.17": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "external: mobile/ Expo app (gitignored)"
+    "external: mobile/ Expo app (gitignored)",
+    "api_mobile/views_tickets.py",
+    "api_mobile/urls.py"
    ],
-   "implementation_note": "Expo app built locally, read-heavy slice; store upload deliberately not done. [evidence path missing]",
+   "implementation_note": "Expo app built locally, read-heavy slice; store upload deliberately not done. 2026-12-08 v3.17.NEXT: remaining write flows built in the local app (mobile/app/tickets/[id].tsx, mobile/src/components/ticket/TimeEntriesCard.tsx, mobile/src/components/ticket/CloseTicketModal.tsx, mobile/src/components/ChipPicker.tsx, mobile/app/dispatch/index.tsx, mobile/app/settings/index.tsx, mobile/src/api/tickets.ts, mobile/src/api/timeclock.ts, mobile/src/types/api.ts): close with resolution + closure category, server status list, due date set/clear, critical-instruction acknowledgement, communication-gate handling on replies, time timer + classification + edit, dispatch task comments, dispatch position sharing toggle. Server: PATCH tickets/<id>/time/<entry_id>/ (ticket_charges.update_entry rules), time entries report `editable`, staff ticket detail carries status_options / closure_categories / time_classifications / work_types. Verified with npx tsc --noEmit and npx expo export --platform android (local, offline); no device run.",
    "phase": "8",
    "readiness": "not_ready",
-   "readiness_gap": "Read-heavy slice only; store release deliberately not done.",
-   "reviewed": "2026-11-30 code review + maintainer check",
+   "readiness_gap": "App screens have no automated tests and were not exercised on a device (typecheck and local bundle export only; the API side is covered by api_mobile/tests_write_flows.py). Store release deliberately not done and not part of this item.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",

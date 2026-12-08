@@ -20,15 +20,15 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.8%** | 827 complete, 28 substantial, 20 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.9%** | 873 of 920 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **93.8%** | 828 complete, 27 substantial, 20 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **94.9%** | 873 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **82.9%** | 763 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 94.6% | 93.9% | 85.1% |
+| PSA | 148 | 94.8% | 93.9% | 85.1% |
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
 | Billing | 99 | 87.4% | 96.0% | 64.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -53,8 +53,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **45.1%** — 51 of 113 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 53 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 28 |
-| 🟡 Partial | 9 |
+| 🔵 In progress | 29 |
+| 🟡 Partial | 8 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
@@ -107,7 +107,7 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 <!-- generated:unprioritized -->
 
 - 1 — [Contract / agreement engine deepening](#phase-1) (🟡 Partial)
-- 8 — [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) (🟡 Partial)
+- 8 — [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) (🔵 In progress)
 - 9 — [Security alert ingestion: EDR / AV / Firewall on the dashboard](#phase-9) (🟡 Partial)
 - 14 — [Visual Workflow Automation Engine](#phase-14) (🟡 Partial)
 - 21 — [Advanced Mobile Technician Workflows](#phase-21) (🟡 Partial)
@@ -188,7 +188,7 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
-| 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | — | 🟡 Partial | — | 8.17 remaining mobile write flows |
+| 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | — | 🔵 In progress | — | On-device check of the mobile write flows (8.17) and app tests |
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Time-based triggers, delays and escalation logic (91.6) |
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.13 site check-in, 21.6 GPS capture |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
@@ -619,10 +619,10 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 <a id="phase-8"></a>
 
 ## Phase 8 — Native mobile apps (iOS + Android) with GPS auto-time + Timeclock **(L · keystone)** [in progress]
-<!-- phase: ws=A area=psa state=partial next="8.17 remaining mobile write flows" note="Reopened by the 2026-11-30 code audit: the mobile app covers the read-heavy field slice (8.17)" -->
-**Status:** 🟡 Partial · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
-**Next:** 8.17 remaining mobile write flows  
-**Note:** Reopened by the 2026-11-30 code audit: the mobile app covers the read-heavy field slice (8.17)
+<!-- phase: ws=A area=psa next="On-device check of the mobile write flows (8.17) and app tests" note="8.17 write flows added v3.17.NEXT; the app screens have no automated tests yet (8.4, 8.15, 8.17)" -->
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
+**Next:** On-device check of the mobile write flows (8.17) and app tests  
+**Note:** 8.17 write flows added v3.17.NEXT; the app screens have no automated tests yet (8.4, 8.15, 8.17)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 8](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-8).
 
