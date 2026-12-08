@@ -16637,19 +16637,21 @@
    "title": "Connection diagnostics"
   },
   "79.21": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "agit8or_connect/pyproject.toml",
+    "agit8or_connect/reference_peer.py",
+    "docs/agit8or-connect/PIN.json",
     "docs/agit8or-connect/PROTOCOL.md",
-    "agit8or_connect/reference_peer.py"
+    "external: github.com/agit8or1/agit8or-connect tag v1.2.0 (b04bf3c)"
    ],
-   "implementation_note": "Spec, OpenAPI, vectors, reference peer and package exist here; pinning to a released public version not done.",
+   "implementation_note": "Spec, OpenAPI, vectors, reference peer and package exist here; pinning to a released public version not done. v3.17.NEXT: public release v1.2.0 tagged and published (PR #14, CI green incl. dependency audit after the filelock bump #13); PIN.json records tag, commit, the 12 vendored vector hashes and the 4 vectors not vendored with reasons. The in-repository agit8or_connect package is not a copy of SDK 1.2.0 (noted in the pin).",
    "phase": "79",
-   "readiness": "not_ready",
-   "readiness_gap": "Pin to released public version still to do",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "agit8or_connect/tests/test_public_pin.py::PublicStandardPinTests",
     "agit8or_connect/tests/test_vectors.py::VectorFilesUpToDate"
    ],
    "testing": "automated",

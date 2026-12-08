@@ -314,20 +314,20 @@
         "testing_pct": 99.5
       },
       {
-        "development_pct": 93.5,
+        "development_pct": 93.8,
         "features": 84,
         "implementation": {
-          "complete": 77,
+          "complete": 78,
           "early": 0,
           "not_started": 5,
           "partial": 0,
-          "substantial": 2
+          "substantial": 1
         },
         "implemented_untested": 0,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 78.6,
-        "ready": 66,
+        "readiness_pct": 79.8,
+        "ready": 67,
         "tested": 79,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 94.0
@@ -383,15 +383,15 @@
       "development_pct": 98.8,
       "features": 920,
       "implementation": {
-        "complete": 901,
+        "complete": 902,
         "early": 2,
         "not_started": 6,
         "partial": 3,
-        "substantial": 8
+        "substantial": 7
       },
       "implemented_untested": 5,
-      "readiness_pct": 87.6,
-      "ready": 806,
+      "readiness_pct": 87.7,
+      "ready": 807,
       "scope": {
         "current": 920,
         "future": 141,

@@ -1,0 +1,33 @@
+{
+  "repository": "https://github.com/agit8or1/agit8or-connect",
+  "tag": "v1.2.0",
+  "commit": "b04bf3c30219196a3ed251232c43f9a574c66e33",
+  "protocol": "agit8or-connect/1",
+  "revision": "1.1",
+  "pinned": "2026-12-08",
+  "vectors": {
+    "audit-chain.json": "6544ffb958a4de8e017486a113cdd6055cd7ab76353b0f9ad6cdaf92e6bbc4d3",
+    "canonical-json.json": "78f67c1053cb630e22e650858a560f60686699af50c916aa28afa58d2c89631b",
+    "jwks.json": "ca2e9988695145e07403b54a4bd8db71e8bef99e1cc3b57d5d279dfb76606f51",
+    "keys.json": "d15eb79cce935aaa49b743ab7026bab2e64dae9f2266e55e0c8abe9599cbef71",
+    "pairing.json": "4bada6fa498bdcf339b63eccb06316ebed40c266d8463d23690aab4f7baaae24",
+    "qc-diagnostics.json": "aafb172d11ab1178a8f0e2f3f4d2dc487c4b05d3daecaa6ff11ed791f8f6aba3",
+    "qc-discovery.json": "cb5a7daf5c3eda6c09899f73de057d8ce887bc7d07c12539a8498f92d6af8067",
+    "qc-exchange.json": "51c8a47d07efda39e2e7c497ae7ddb58d438ead7a5621a5bf56618eda54707d0",
+    "qc-invitation.json": "280d192d160aad3a027d04a78d3241a25c40a4dcb90e535080dcd901b678e938",
+    "qc-transcript.json": "f5d922ab9d5a7136f5de361ae086211f81c4b5df355b1a6bfd2bdd393d7d262b",
+    "tokens.json": "03383d848017fea0898e30dd023f321f1c91bd52d1598bc55a2b8c7368906bc1",
+    "webhooks.json": "da32fe4a20860bcc321a752fa5a4092dae493c41d13bc6379f52b3444f9fa4d4"
+  },
+  "not_vendored": {
+    "addresses.json": "Address classification vectors for the SDK GuardedTransport; Clientst0r uses its own destination policy (connect/destinations.py).",
+    "audit-checkpoint.json": "Audit checkpoint export (PROTOCOL \u00a714.1) is not implemented by Clientst0r; its audit anchor is connect/audit_anchor.py.",
+    "extensions.json": "Negotiated extensions dpop-nonce/1, actor/1 and action-approval/1 are not advertised by Clientst0r.",
+    "key-envelope.json": "SDK keystore envelope format; Clientst0r seals keys with its own field encryption."
+  },
+  "notes": [
+    "Every vendored vector file is byte-identical to the tagged release (agit8or_connect/tests/test_public_pin.py).",
+    "openapi.yaml here describes Clientst0r's own /connect/v1 surface; it omits the optional extensions Clientst0r does not advertise.",
+    "The in-repository agit8or_connect package predates the public SDK hardening and is not a copy of SDK 1.2.0; aligning it is separate work."
+  ]
+}
