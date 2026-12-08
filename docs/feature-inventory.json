@@ -3359,7 +3359,7 @@
     "integrations/rmm_association.py",
     "templates/customer360/reconciliation.html",
     "customer360/api_sites.py",
-    "customer360/migrations/0018_c360b_provenance_intelligence.py"
+    "customer360/migrations/0019_c360b_provenance_intelligence.py"
    ],
    "implementation_note": "v3.17.NEXT: FieldProvenance per (record, field, source): source kind/label/ref, discovered, applied and documented value, status (synced, conflict, rejected, override), first/last seen (last sync), changed, verified and decided by/at. Rules (customer360.provenance.sync_field): fill empty, follow the source while the field holds what it wrote and nobody verified it, otherwise queue a conflict; never overwrite a person's or a verified value. RMM asset hardware fields go through RMMFieldGuard inside integrations.rmm_association.apply_hardware; asset placement and the 116.14 records (AD and Entra directories, DHCP, VPN) through sync_field. Sync review page per customer (/customers/360/<id>/reconciliation/) with Accept (writes the value; placement moves the asset), Keep documented, Always keep and Resume; assets_edit to decide, audited, decisions mark the field verified. Provenance shown on the infrastructure records; read-only /api/customer360/field-provenance/. Domain discovery (116.9) keeps its own observed-vs-documented Accept flow.",
    "phase": "116",
@@ -14959,7 +14959,7 @@
     "pricing/views.py",
     "pricing/catalog.py",
     "psa/models.py",
-    "psa/migrations/0110_commerce_contract_terms.py",
+    "psa/migrations/0111_commerce_contract_terms.py",
     "templates/pricing/plan_detail.html"
    ],
    "implementation_note": "ServicePlan models exist; billing contracts cannot reference a plan. v3.17.NEXT: plan screens; psa.Contract.service_plan and Quote.service_plan; apply_plan copies hours, SLA, inclusions and plan prices (bundled services, once).",
@@ -15649,7 +15649,7 @@
    "implementation": "complete",
    "implementation_evidence": [
     "assets/health.py",
-    "integrations/migrations/0046_warranty_single_store.py",
+    "integrations/migrations/0047_warranty_single_store.py",
     "integrations/providers/warranty",
     "integrations/views.py",
     "integrations/warranty_lookup.py",

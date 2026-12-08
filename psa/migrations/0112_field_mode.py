@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('psa', '0109_missing_doc_tickets'),
+        ('psa', '0111_commerce_contract_terms'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

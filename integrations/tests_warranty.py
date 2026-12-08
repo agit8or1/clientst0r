@@ -162,7 +162,7 @@ class LookupPathTests(TestCase):
 
 class SettingsMigrationTests(TestCase):
     def test_settings_credentials_move_to_platform_connections(self):
-        mig = importlib.import_module('integrations.migrations.0046_warranty_single_store')
+        mig = importlib.import_module('integrations.migrations.0047_warranty_single_store')
         s = SystemSetting.get_settings()
         s.dell_api_key, s.hp_client_id, s.hp_client_secret = 'dk', 'hid', 'hsec'
         s.save()

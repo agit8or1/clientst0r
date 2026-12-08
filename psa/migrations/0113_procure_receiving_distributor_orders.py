@@ -9,9 +9,9 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('assets', '0031_vendor_category'),
-        ('integrations', '0046_warranty_single_store'),
+        ('integrations', '0047_warranty_single_store'),
         ('inventory', '0004_ticket_time_charges'),
-        ('psa', '0109_missing_doc_tickets'),
+        ('psa', '0112_field_mode'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

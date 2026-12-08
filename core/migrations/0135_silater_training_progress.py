@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0131_missing_doc_tickets'),
+        ('core', '0134_security_access_reviews'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

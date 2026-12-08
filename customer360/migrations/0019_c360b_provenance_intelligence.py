@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('core', '0131_missing_doc_tickets'),
-        ('customer360', '0017_phone_default_emergency'),
+        ('customer360', '0018_c360a_governance_templates_portal'),
         ('locations', '0010_wan_vendor_account'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

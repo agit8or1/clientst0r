@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0072_profile_workspace_tucked_tabs'),
+        ('accounts', '0073_retire_classic_dashboard'),
         ('core', '0131_missing_doc_tickets'),
         ('tech_access', '0012_protected_change_audit_prune'),
         ('vault', '0016_password_encrypted_notes'),

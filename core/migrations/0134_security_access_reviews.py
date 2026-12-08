@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0131_missing_doc_tickets'),
+        ('core', '0133_billing_agreement_usage_alerts'),
     ]
 
     operations = [

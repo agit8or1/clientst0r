@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0072_profile_workspace_tucked_tabs'),
+        ('accounts', '0074_security_identity'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

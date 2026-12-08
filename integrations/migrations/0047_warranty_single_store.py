@@ -44,7 +44,7 @@ def move_settings_credentials(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('integrations', '0045_brand_name'),
+        ('integrations', '0046_accounting_sync_queue'),
         ('core', '0131_missing_doc_tickets'),
     ]
 

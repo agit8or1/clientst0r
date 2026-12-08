@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0132_billing_agreement_usage_alerts'),
+        ('core', '0133_billing_agreement_usage_alerts'),
         ('psa', '0109_missing_doc_tickets'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

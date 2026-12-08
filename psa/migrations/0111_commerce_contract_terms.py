@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('pricing', '0001_initial'),
-        ('psa', '0109_missing_doc_tickets'),
+        ('psa', '0110_billing_finish'),
     ]
 
     operations = [
