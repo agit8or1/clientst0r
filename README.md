@@ -29,7 +29,7 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.6%** | 839 complete, 24 substantial, 18 partial, 18 early, 21 not started (credit 100/75/50/25/0) |
+| **Development completion** | **94.6%** | 840 complete, 23 substantial, 18 partial, 18 early, 21 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **95.7%** | 880 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **83.7%** | 770 of 920 features implemented, tested and without a known gap |
 
@@ -41,7 +41,7 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
 | Billing | 99 | 87.4% | 96.0% | 64.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 96.6% | 96.6% | 84.0% |
+| Documentation | 175 | 96.7% | 96.6% | 84.0% |
 | Security | 183 | 97.1% | 96.7% | 92.9% |
 | Integrations | 84 | 87.2% | 88.1% | 75.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |

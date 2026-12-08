@@ -2889,21 +2889,23 @@
    "title": "Policy checklists on tickets"
   },
   "116.13": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "api_mobile/views_sites.py",
+    "customer360/api_sites.py",
     "customer360/models/sites.py",
-    "customer360/sites.py",
-    "customer360/views_sites.py",
-    "service_intelligence/field_views.py",
     "customer360/site_photos.py",
     "customer360/site_sheet_data.py",
-    "customer360/api_sites.py",
-    "api_mobile/views_sites.py"
+    "customer360/sites.py",
+    "customer360/views_sites.py",
+    "external: mobile/app/sites/[orgId]/[locationId].tsx",
+    "external: mobile/src/api/sites.ts",
+    "service_intelligence/field_views.py"
    ],
-   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). v3.17.876: equipment and site photo uploads from the site sheet (customer360.site_photos: files.Attachment entity_type 'location' per customer, re-encoded by core.image_safety.sanitize_image, served by core.media_views with the site sheet's rule, audited). Not done: the mobile app does not read the site sheet yet. v3.17.NEXT: the site sheet as data for the mobile app (GET /api/mobile/v1/organizations/<id>/sites/ and .../sites/<location>/, mobile token, MSP staff with a membership and Customer 360 reach, assets_view; racks monitoring_view, diagrams docs_view; access codes as vault references title-only) and for API keys (/api/customer360/site-sheets/, /api/customer360/facilities/). Not done: the mobile app's own screen calling it — the app source (mobile/) is gitignored and built separately, outside this repository.",
+   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). v3.17.876: equipment and site photo uploads from the site sheet (customer360.site_photos: files.Attachment entity_type 'location' per customer, re-encoded by core.image_safety.sanitize_image, served by core.media_views with the site sheet's rule, audited). Not done: the mobile app does not read the site sheet yet. v3.17.NEXT: the site sheet as data for the mobile app (GET /api/mobile/v1/organizations/<id>/sites/ and .../sites/<location>/, mobile token, MSP staff with a membership and Customer 360 reach, assets_view; racks monitoring_view, diagrams docs_view; access codes as vault references title-only) and for API keys (/api/customer360/site-sheets/, /api/customer360/facilities/). The mobile app (separate, unversioned source) shows it on a read-only Site sheet screen opened from the customer screen (mobile/app/sites/[orgId]/[locationId].tsx): address, phone, facility details, access codes by vault title only, contacts, circuits, equipment, racks and plans; typechecked and bundled, not yet run on a device.",
    "phase": "116",
    "readiness": "not_ready",
-   "readiness_gap": "The mobile app's own site-sheet screen (separate, unversioned mobile source) does not call the new endpoint yet.",
+   "readiness_gap": "The mobile Site sheet screen has not been run on a device.",
    "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
