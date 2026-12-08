@@ -278,6 +278,11 @@
                             <dd class="col-sm-8 text-muted small">{{ asset.warranty_checked_at|date:"Y-m-d H:i" }}</dd>
                             {% endif %}
                         </dl>
+                        {% if can_check_warranty and asset.serial_number %}
+                        <form method="post" action="{% url 'assets:warranty_check' asset.pk %}" class="mt-1">{% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-sync"></i> Check warranty now</button>
+                        </form>
+                        {% endif %}
                         {% endif %}
 
                         {% if asset.tags.all %}

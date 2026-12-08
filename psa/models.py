@@ -6699,6 +6699,23 @@ class POReceiptLine(models.Model):
                   'Auto-create assets.Asset rows when set.',
     )
     notes = models.CharField(max_length=200, blank=True)
+    # 73.4: where the received units went. `stock` adds them to the MSP's
+    # inventory (one InventoryTransaction per line), `asset` records each
+    # serial as a customer asset, `none` records the receipt only (e.g. a
+    # drop-shipped order that never touches the shelf).
+    DESTINATION_CHOICES = [
+        ('stock', 'Added to inventory stock'),
+        ('asset', 'Recorded as assets'),
+        ('none', 'Receipt only'),
+    ]
+    destination = models.CharField(max_length=10, choices=DESTINATION_CHOICES, blank=True)
+    stock_transaction = models.ForeignKey(
+        'inventory.InventoryTransaction', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='po_receipt_lines',
+        help_text='The stock movement this receipt line created.',
+    )
+    assets = models.ManyToManyField('assets.Asset', blank=True, related_name='po_receipt_lines',
+                                    help_text='Assets created or completed from this line\'s serials.')
 
     class Meta:
         db_table = 'psa_po_receipt_lines'
@@ -6737,6 +6754,51 @@ class POBackOrder(models.Model):
 
     def __str__(self):
         return f'{self.po.po_number} back-order: {self.po_line.description} ({self.quantity_outstanding})'
+
+
+class DistributorOrder(models.Model):
+    """73.2: a purchase order submitted to a distributor through its API.
+
+    One row per submission attempt. A failed attempt keeps its error and can
+    be retried; while one submission is live (submitted / accepted) for an
+    order and connection, a second is refused, so a double click never
+    orders the goods twice. Status refreshes read the distributor's order
+    status API and never change what was ordered."""
+    STATE_CHOICES = [
+        ('submitted', 'Submitted'),
+        ('failed', 'Failed'),
+        ('cancelled', 'Cancelled'),
+        ('closed', 'Closed'),
+    ]
+    LIVE_STATES = ('submitted',)
+
+    po = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='distributor_orders')
+    connection = models.ForeignKey('integrations.DistributorConnection', on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='orders')
+    connection_name = models.CharField(max_length=255, blank=True)
+    provider_type = models.CharField(max_length=50, blank=True)
+    state = models.CharField(max_length=12, choices=STATE_CHOICES, default='submitted')
+    external_order_id = models.CharField(max_length=120, blank=True)
+    distributor_status = models.CharField(max_length=120, blank=True)
+    tracking_numbers = models.JSONField(default=list, blank=True)
+    lines = models.JSONField(default=list, blank=True, help_text='What was sent: [{sku, qty, line_id}].')
+    response = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True)
+    submitted_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                     null=True, blank=True, related_name='+')
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'psa_distributor_orders'
+        ordering = ['-submitted_at']
+        constraints = [
+            models.UniqueConstraint(fields=['po', 'connection'], condition=models.Q(state='submitted'),
+                                    name='psa_one_live_distributor_order'),
+        ]
+
+    def __str__(self):
+        return f'{self.po.po_number} -> {self.connection_name} {self.external_order_id or self.state}'
 
 
 # ---------------------------------------------------------------------------

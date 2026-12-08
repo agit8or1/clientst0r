@@ -262,6 +262,11 @@ urlpatterns = [
     path('purchase-orders/<int:pk>/edit/', views.po_form, name='po_edit'),
     path('purchase-orders/<int:pk>/pdf/', views.po_pdf, name='po_pdf'),
     path('purchase-orders/<int:pk>/send/', views.po_send, name='po_send'),
+    path('purchase-orders/<int:pk>/distributor/submit/', views.po_distributor_submit, name='po_distributor_submit'),
+    path('purchase-orders/<int:pk>/distributor/<int:order_id>/refresh/', views.po_distributor_refresh,
+         name='po_distributor_refresh'),
+    path('purchase-orders/<int:pk>/distributor/<int:order_id>/cancel/', views.po_distributor_cancel,
+         name='po_distributor_cancel'),
 
     # Procurement (Phase 4.2) — Receiving + back-orders
     path('purchase-orders/<int:pk>/receive/', views.po_receive, name='po_receive'),
@@ -353,6 +358,7 @@ gate_patterns(urlpatterns, 'procurement_enabled', only={
     'requisition_list', 'requisition_create', 'requisition_detail', 'requisition_edit',
     'requisition_submit', 'requisition_decide', 'requisition_to_po',
     'po_list', 'po_create', 'po_detail', 'po_edit', 'po_pdf', 'po_send', 'po_receive',
+    'po_distributor_submit', 'po_distributor_refresh', 'po_distributor_cancel',
     'back_order_list', 'back_order_cancel', 'quote_to_po',
     'vendor_list', 'vendor_create', 'vendor_detail', 'vendor_edit',
 })

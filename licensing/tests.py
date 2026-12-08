@@ -513,3 +513,233 @@ class MonthlyCostTests(TestCase):
         r = monthly_license_cost(self.org)
         self.assertEqual((r['monthly_cost'], r['mixed_currency'], r['complete']), (None, True, False))
         self.assertEqual(set(r['by_currency']), {'USD', 'EUR'})
+
+
+# ---------------------------------------------------------------------------
+# 73.1 Google Workspace
+# ---------------------------------------------------------------------------
+
+def _rsa_service_account():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                            serialization.NoEncryption()).decode()
+    return key, {'type': 'service_account', 'project_id': 'p', 'private_key_id': 'kid1', 'private_key': pem,
+                 'client_email': 'svc@p.iam.gserviceaccount.com', 'client_id': '123',
+                 'token_uri': 'https://evil.example.com/token'}
+
+
+class FakeResp:
+    def __init__(self, status, data):
+        self.status_code, self._data = status, data
+
+    def json(self):
+        return self._data
+
+
+class FakeGoogleSession:
+    """Token endpoint + listForProduct with two pages."""
+    def __init__(self, pages=None, token_status=200, list_status=200):
+        self.calls = []
+        self.trust_env = True
+        self.pages = pages or {}
+        self.token_status, self.list_status = token_status, list_status
+
+    def post(self, url, data=None, timeout=None, **kw):
+        self.calls.append(('POST', url, data, timeout))
+        if self.token_status != 200:
+            return FakeResp(self.token_status, {'error': 'unauthorized_client'})
+        return FakeResp(200, {'access_token': 'tok', 'expires_in': 3600})
+
+    def get(self, url, params=None, timeout=None, headers=None):
+        self.calls.append(('GET', url, dict(params or {}), timeout))
+        if self.list_status != 200:
+            return FakeResp(self.list_status, {})
+        product = url.rstrip('/').split('/')[-2]
+        pages = self.pages.get(product, [])
+        idx = int((params or {}).get('pageToken') or 0)
+        page = pages[idx] if idx < len(pages) else []
+        body = {'items': page}
+        if idx + 1 < len(pages):
+            body['nextPageToken'] = str(idx + 1)
+        return FakeResp(200, body)
+
+
+def _item(user, sku='1010020028', name='Google Workspace Business Standard', product='Google-Apps'):
+    return {'productId': product, 'skuId': sku, 'skuName': name, 'userId': user}
+
+
+class GoogleWorkspaceSyncTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from .models import GoogleWorkspaceConnection
+        cls.org = Organization.objects.create(name='GCo', slug='gco')
+        cls.key, sa = _rsa_service_account()
+        cls.conn = GoogleWorkspaceConnection(organization=cls.org, name='GCo Workspace',
+                                             customer_domain='gco.example', delegated_admin='admin@gco.example',
+                                             product_ids='Google-Apps, Google-Vault')
+        cls.conn.set_service_account(sa)
+        cls.conn.save()
+        Contact.objects.create(organization=cls.org, first_name='A', last_name='B', email='a@gco.example')
+
+    def _client(self, session):
+        from .google_workspace import GoogleWorkspaceClient
+        return GoogleWorkspaceClient(self.conn, session=session)
+
+    def test_jwt_is_rs256_signed_for_the_delegated_admin_and_google_token_url(self):
+        import base64, json as _json
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import padding
+        from .google_workspace import SCOPE, TOKEN_URL, build_assertion
+        jwt = build_assertion(self.conn.get_service_account(), 'admin@gco.example', now=1000)
+        h, c, s = jwt.split('.')
+        pad = lambda x: x + '=' * (-len(x) % 4)  # noqa: E731
+        claims = _json.loads(base64.urlsafe_b64decode(pad(c)))
+        header = _json.loads(base64.urlsafe_b64decode(pad(h)))
+        self.assertEqual(header, {'alg': 'RS256', 'typ': 'JWT', 'kid': 'kid1'})
+        self.assertEqual(claims['sub'], 'admin@gco.example')
+        self.assertEqual(claims['scope'], SCOPE)
+        self.assertEqual(claims['aud'], TOKEN_URL)   # never the token_uri in the key file
+        self.assertEqual(claims['exp'] - claims['iat'], 3600)
+        self.key.public_key().verify(base64.urlsafe_b64decode(pad(s)), f'{h}.{c}'.encode(),
+                                     padding.PKCS1v15(), hashes.SHA256())
+
+    def test_sync_creates_subscriptions_and_assignments_idempotently(self):
+        from .sync import sync_google_workspace_connection
+        pages = {'Google-Apps': [[_item('a@gco.example'), _item('b@gco.example')],
+                                 [_item('c@gco.example', sku='1010020025', name='Business Plus')]],
+                 'Google-Vault': []}
+        session = FakeGoogleSession(pages)
+        r = sync_google_workspace_connection(self.conn, client=self._client(session))
+        self.assertTrue(r.ok, r.errors)
+        self.assertEqual((r.created, r.assignments_created), (2, 3))
+        token_calls = [c for c in session.calls if c[0] == 'POST']
+        self.assertEqual(token_calls[0][1], 'https://oauth2.googleapis.com/token')
+        self.assertTrue(all(c[3] and c[3] <= 30 for c in session.calls))
+        self.assertTrue(all(c[2].get('customerId') == 'gco.example' for c in session.calls if c[0] == 'GET'))
+        std = LicenseSubscription.objects.get(organization=self.org, source='google_workspace',
+                                              vendor_subscription_id='Google-Apps:1010020028')
+        self.assertEqual((std.quantity_purchased, std.vendor_consumed, std.assignments.count()), (2, 2, 2))
+        self.assertEqual(std.product.vendor, 'Google')
+        self.assertEqual(std.assignments.get(external_id='a@gco.example').contact.email, 'a@gco.example')
+        # Administrator sets purchased seats; a re-sync keeps them and drops a removed user.
+        std.quantity_purchased = 10
+        std.save()
+        pages['Google-Apps'] = [[_item('a@gco.example')], [_item('c@gco.example', sku='1010020025')]]
+        r2 = sync_google_workspace_connection(self.conn, client=self._client(FakeGoogleSession(pages)))
+        self.assertEqual((r2.created, r2.updated, r2.assignments_removed), (0, 2, 1))
+        std.refresh_from_db()
+        self.assertEqual((std.quantity_purchased, std.vendor_consumed), (10, 1))
+        self.assertEqual(LicenseSubscription.objects.filter(source='google_workspace').count(), 2)
+        self.conn.refresh_from_db()
+        self.assertIsNotNone(self.conn.last_synced_at)
+
+    def test_sku_no_longer_assigned_is_expired(self):
+        from .sync import sync_google_workspace_connection
+        sync_google_workspace_connection(self.conn, client=self._client(FakeGoogleSession(
+            {'Google-Apps': [[_item('a@gco.example')]]})))
+        sync_google_workspace_connection(self.conn, client=self._client(FakeGoogleSession({'Google-Apps': [[]]})))
+        sub = LicenseSubscription.objects.get(source='google_workspace')
+        self.assertEqual((sub.status, sub.vendor_consumed), ('expired', 0))
+
+    def test_refused_delegation_is_reported_and_marks_rows(self):
+        from .sync import sync_google_workspace_connection
+        make_sub(self.org, source='google_workspace', vendor_subscription_id='Google-Apps:x')
+        r = sync_google_workspace_connection(self.conn, client=self._client(FakeGoogleSession(token_status=401)))
+        self.assertFalse(r.ok)
+        self.assertIn('domain-wide delegation', r.errors[0])
+        self.conn.refresh_from_db()
+        self.assertIn('HTTP 401', self.conn.last_error)
+        self.assertIn('HTTP 401', LicenseSubscription.objects.get(source='google_workspace').sync_error)
+
+    def test_sync_all_includes_google_workspace(self):
+        from . import sync as sync_mod
+        with mock.patch.object(sync_mod, 'sync_google_workspace_connection',
+                               return_value=sync_mod.SyncResult('google_workspace', 'x')) as m:
+            results = sync_mod.sync_all(self.org)
+        m.assert_called_once()
+        self.assertEqual([r.source for r in results], ['google_workspace'])
+
+    def test_key_is_sealed(self):
+        from .models import GoogleWorkspaceConnection
+        raw = GoogleWorkspaceConnection.objects.filter(pk=self.conn.pk).values_list('service_account', flat=True)[0]
+        self.assertNotIn('PRIVATE KEY', raw)
+        self.assertNotIn('svc@p', raw)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class GoogleWorkspaceViewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.org = Organization.objects.create(name='GCo', slug='gco')
+        cls.other = Organization.objects.create(name='Other', slug='other')
+        cls.manager = make_staff('gmanager', cls.org, manage_licensing=True)
+        cls.viewer = make_staff('gviewer', cls.org)
+        _key, cls.sa = _rsa_service_account()
+
+    def _scoped_manager(self):
+        user = make_staff('gscoped', self.org, manage_licensing=True)
+        profile = user.profile
+        profile.client_scope = 'selected'
+        profile.save()
+        profile.scope_organizations.set([self.org])
+        return user
+
+    def _post(self, org, extra=None):
+        import json as _json
+        data = {'name': 'WS', 'customer_domain': 'gco.example', 'delegated_admin': 'admin@gco.example',
+                'product_ids': 'Google-Apps', 'is_active': 'on', 'service_account_json': _json.dumps(self.sa)}
+        data.update(extra or {})
+        return self.client.post(reverse('licensing:gws_create', args=[org.pk]), data)
+
+    def test_manager_creates_connection_key_sealed_and_audited(self):
+        from audit.models import AuditLog
+        from .models import GoogleWorkspaceConnection
+        self.client.force_login(self.manager)
+        r = self._post(self.org)
+        self.assertRedirects(r, reverse('licensing:customer', args=[self.org.pk]))
+        conn = GoogleWorkspaceConnection.objects.get()
+        self.assertEqual(conn.get_service_account()['client_email'], 'svc@p.iam.gserviceaccount.com')
+        self.assertNotIn('token_uri', conn.get_service_account())
+        self.assertTrue(AuditLog.objects.filter(description__contains='Google Workspace license connection').exists())
+        page = self.client.get(reverse('licensing:gws_edit', args=[self.org.pk, conn.pk])).content.decode()
+        self.assertNotIn('PRIVATE KEY', page)
+        # Blank key on edit keeps the stored one.
+        r = self.client.post(reverse('licensing:gws_edit', args=[self.org.pk, conn.pk]),
+                             {'name': 'WS2', 'customer_domain': 'gco.example', 'delegated_admin': 'admin@gco.example',
+                              'product_ids': 'Google-Apps', 'is_active': 'on', 'service_account_json': ''})
+        self.assertEqual(r.status_code, 302)
+        conn.refresh_from_db()
+        self.assertEqual((conn.name, conn.get_service_account()['private_key_id']), ('WS2', 'kid1'))
+
+    def test_invalid_key_rejected(self):
+        from .models import GoogleWorkspaceConnection
+        self.client.force_login(self.manager)
+        r = self._post(self.org, {'service_account_json': '{"type": "authorized_user"}'})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(GoogleWorkspaceConnection.objects.exists())
+
+    def test_viewer_cannot_manage(self):
+        self.client.force_login(self.viewer)
+        self.assertEqual(self._post(self.org).status_code, 403)
+
+    def test_out_of_scope_customer_is_404(self):
+        from .models import GoogleWorkspaceConnection
+        self.client.force_login(self._scoped_manager())
+        self.assertEqual(self._post(self.other).status_code, 404)
+        foreign = GoogleWorkspaceConnection(organization=self.other, name='F', customer_domain='o.example',
+                                            delegated_admin='a@o.example')
+        foreign.save()
+        # Another customer's connection under this customer's URL is 404 too.
+        self.assertEqual(self.client.get(reverse('licensing:gws_edit', args=[self.org.pk, foreign.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('licensing:gws_delete', args=[self.other.pk, foreign.pk])).status_code, 404)
+        self.assertTrue(GoogleWorkspaceConnection.objects.filter(pk=foreign.pk).exists())
+
+    def test_customer_user_cannot_reach(self):
+        user = User.objects.create_user('cust', 'c@x.com', 'pw')
+        Membership.objects.create(user=user, organization=self.org, is_active=True)
+        self.client.force_login(user)
+        self.assertIn(self._post(self.org).status_code, (302, 403, 404))
+        from .models import GoogleWorkspaceConnection
+        self.assertFalse(GoogleWorkspaceConnection.objects.exists())

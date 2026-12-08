@@ -244,6 +244,29 @@ class Pax8Provider(BaseDistributorProvider):
             'items': data.get('items') or [],
         }
 
+    def get_order_status(self, order_id: str, *,
+                         customer_id: Optional[str] = None) -> Dict[str, Any]:
+        if not order_id:
+            return {'error': 'No distributor order number recorded'}
+        try:
+            r = self.session.get(
+                f'{self.base_url}/v1/orders/{requests.utils.quote(str(order_id), safe="")}',
+                headers=self._auth_headers(), timeout=30,
+            )
+        except requests.RequestException as e:
+            return {'error': f'Pax8 order status call failed: {e.__class__.__name__}'}
+        if r.status_code != 200:
+            return {'error': f'HTTP {r.status_code}'}
+        try:
+            data = r.json()
+        except ValueError:
+            return {'error': 'unparseable JSON'}
+        items = data.get('lineItems') or data.get('items') or []
+        status = data.get('status') or ''
+        if not status and items:
+            status = ', '.join(sorted({str(i.get('provisioningStatus') or '') for i in items} - {''}))
+        return {'order_id': data.get('id') or order_id, 'status': status, 'items': items, 'tracking': []}
+
     # ---- webhook -----------------------------------------------------------
 
     def handle_webhook(self, *, headers: Dict[str, str], raw_body: bytes) -> Dict[str, Any]:

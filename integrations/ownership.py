@@ -207,7 +207,7 @@ def connection_types():
         'distributor': (m.DistributorConnection, 'Distributor', 'integrations:distributor_edit'),
         'accounting': (m.AccountingConnection, 'Accounting', 'integrations:accounting_edit'),
         'payment': (m.PaymentConnection, 'Payment', None),
-        'warranty': (m.WarrantyConnection, 'Warranty', None),
+        'warranty': (m.WarrantyConnection, 'Warranty', 'integrations:warranty_edit'),
         'tax': (m.TaxConnection, 'Tax', None),
     }
 

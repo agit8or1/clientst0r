@@ -75,6 +75,12 @@ class BaseDistributorProvider(BaseProvider):
         """Return {order_id, status, total, items: [...]} or {'error': ...}."""
         raise NotImplementedError
 
+    def get_order_status(self, order_id: str, *,
+                         customer_id: Optional[str] = None) -> Dict[str, Any]:
+        """Return {order_id, status, items: [...], tracking: [...]} or
+        {'error': '...'} (73.2: order status refresh)."""
+        raise NotImplementedError
+
     def handle_webhook(self, *, headers: Dict[str, str], raw_body: bytes) -> Dict[str, Any]:
         """
         Parse + validate an inbound webhook from the distributor.

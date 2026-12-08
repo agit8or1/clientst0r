@@ -7,8 +7,12 @@ assignments (subscription, external_id), so a re-sync updates rows and never
 duplicates them. Fields an administrator owns (cost, price, notes, renewal
 date for Microsoft, product name) are never overwritten by a sync.
 
-Google Workspace is not implemented: the platform has no Google service
-account credential structure to build the License Manager call on.
+Google Workspace (73.1): a per-customer GoogleWorkspaceConnection with a
+sealed service-account key; assignments per SKU come from the Enterprise
+License Manager API (licensing/google_workspace.py). The API reports who
+holds a license, not how many seats were bought, so `vendor_consumed` is the
+assigned count and `quantity_purchased` is set from it only when the
+subscription is first created; after that it is the administrator's figure.
 """
 import logging
 from dataclasses import dataclass, field
@@ -260,11 +264,77 @@ def sync_pax8_connection(conn, *, provider=None) -> SyncResult:
 
 
 # --------------------------------------------------------------------------
+# Google Workspace
+# --------------------------------------------------------------------------
+
+def sync_google_workspace_connection(conn, *, client=None) -> SyncResult:
+    from .google_workspace import GoogleWorkspaceClient, GoogleWorkspaceError
+    result = SyncResult('google_workspace', conn.name)
+    org = conn.organization
+    now = timezone.now()
+    client = client or GoogleWorkspaceClient(conn)
+    by_sku = {}
+    try:
+        for product_id in conn.products():
+            for item in client.list_assignments(product_id):
+                sku = str(item.get('skuId') or '')
+                if not sku:
+                    continue
+                key = f"{item.get('productId') or product_id}:{sku}"
+                entry = by_sku.setdefault(key, {'sku': sku, 'name': item.get('skuName') or sku, 'users': []})
+                uid = str(item.get('userId') or '').strip().lower()
+                if uid:
+                    entry['users'].append(uid)
+    except GoogleWorkspaceError as exc:
+        msg = str(exc)[:500]
+        result.errors.append(msg)
+        conn.last_error = msg
+        conn.save(update_fields=['last_error', 'updated_at'])
+        LicenseSubscription.objects.filter(organization=org, source='google_workspace').update(sync_error=msg)
+        return result
+
+    from assets.models import Contact
+    with transaction.atomic():
+        for key, entry in by_sku.items():
+            product = _product('Google', entry['sku'], entry['name'], 'per_user')
+            users = sorted(set(entry['users']))
+            sub, created = LicenseSubscription.objects.get_or_create(
+                organization=org, source='google_workspace', vendor_subscription_id=key,
+                defaults={'product': product, 'quantity_purchased': len(users)})
+            sub.vendor_consumed = len(users)
+            sub.status = 'active'
+            sub.last_synced_at, sub.sync_error = now, ''
+            sub.save()
+            result.created += created
+            result.updated += not created
+            existing = {a.external_id: a for a in sub.assignments.exclude(external_id='')}
+            for uid in users:
+                if uid not in existing:
+                    contact = Contact.objects.filter(organization=org, email__iexact=uid).first()
+                    LicenseAssignment.objects.create(subscription=sub, assigned_to=uid, external_id=uid,
+                                                     contact=contact)
+                    result.assignments_created += 1
+            gone = [a.pk for uid, a in existing.items() if uid not in set(users)]
+            if gone:
+                LicenseAssignment.objects.filter(pk__in=gone).delete()
+                result.assignments_removed += len(gone)
+        # SKUs no longer assigned to anyone in the products read.
+        LicenseSubscription.objects.filter(organization=org, source='google_workspace').exclude(
+            vendor_subscription_id__in=list(by_sku)).exclude(status='expired').update(
+            status='expired', vendor_consumed=0, last_synced_at=now, sync_error='')
+        conn.last_synced_at, conn.last_error = now, ''
+        conn.save(update_fields=['last_synced_at', 'last_error', 'updated_at'])
+    return result
+
+
+# --------------------------------------------------------------------------
 
 def sync_all(organization=None, *, with_assignments=True):
-    """Every active Microsoft 365 and Pax8 connection (optionally only
-    `organization`'s Microsoft 365 connection). Returns [SyncResult]."""
+    """Every active Microsoft 365, Google Workspace and Pax8 connection
+    (optionally only `organization`'s Microsoft 365 and Google Workspace
+    connections). Returns [SyncResult]."""
     from integrations.models import DistributorConnection, M365Connection
+    from .models import GoogleWorkspaceConnection
     results = []
     m365 = M365Connection.objects.filter(is_active=True)
     if organization is not None:
@@ -276,6 +346,17 @@ def sync_all(organization=None, *, with_assignments=True):
             logger.exception('m365 license sync failed for connection %s', conn.pk)
             r = SyncResult('m365', conn.name)
             r.errors.append(str(exc)[:500])
+            results.append(r)
+    gws = GoogleWorkspaceConnection.objects.filter(is_active=True).select_related('organization')
+    if organization is not None:
+        gws = gws.filter(organization=organization)
+    for conn in gws:
+        try:
+            results.append(sync_google_workspace_connection(conn))
+        except Exception as exc:
+            logger.exception('google workspace license sync failed for connection %s', conn.pk)
+            r = SyncResult('google_workspace', conn.name)
+            r.errors.append(f'Unexpected error ({exc.__class__.__name__}).')
             results.append(r)
     if organization is None:
         for conn in DistributorConnection.objects.filter(is_active=True, sync_enabled=True,

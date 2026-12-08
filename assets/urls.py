@@ -2,6 +2,8 @@
 Assets URL configuration
 """
 from django.urls import path
+
+from integrations import views as _warranty_views
 from . import views
 from . import relationship_views
 from . import quick_views
@@ -19,6 +21,8 @@ urlpatterns = [
     path('quick/pc/', quick_views.quick_pc_add, name='quick_pc_add'),
     path('quick/server/', quick_views.quick_server_add, name='quick_server_add'),
     path('<int:pk>/', views.asset_detail, name='asset_detail'),
+    # 73.5: "Check warranty now" (the one warranty lookup path lives in integrations).
+    path('<int:asset_id>/warranty/check/', _warranty_views.warranty_check_asset, name='warranty_check'),
     path('<int:pk>/workspace/', workspace_views.device_workspace, name='device_workspace'),
     path('workspace/', workspace_views.device_workspace_home, name='device_workspace_home'),
     path('<int:pk>/workspace/refresh/', workspace_refresh.refresh_from_rmm, name='device_workspace_refresh'),

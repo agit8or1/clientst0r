@@ -1835,13 +1835,15 @@ class PaymentConnection(ConnectionOwnership, BaseModel):
 # ---------------------------------------------------------------------------
 
 class WarrantyConnection(ConnectionOwnership, BaseModel):
-    """Per-org connection to a hardware vendor's warranty-lookup API.
-    Adapter stubs for Dell + HPE + Lenovo ship today; live
-    `lookup_warranty()` calls land when an MSP wires up real
-    credentials."""
+    """Connection to a hardware vendor's warranty-lookup API: the single
+    credential store for warranty lookups (73.5). Platform-owned (no
+    organization) connections serve every customer; a customer's own
+    connection takes precedence for that customer's assets. All lookups go
+    through `integrations.warranty_lookup`."""
     PROVIDER_TYPES = [
         ('dell', 'Dell TechDirect Warranty'),
-        ('hpe', 'HPE iLO Warranty'),
+        ('hp', 'HP Inc. Warranty'),
+        ('hpe', 'HPE (no lookup API; manual dates)'),
         ('lenovo', 'Lenovo Support Warranty'),
         ('manual', 'Manual / external (no automation)'),
     ]

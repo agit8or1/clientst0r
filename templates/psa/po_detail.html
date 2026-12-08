@@ -108,6 +108,63 @@
         </div>
         {% endif %}
 
+        {% if distributor_orders or distributor_connections %}
+        <div class="card mb-3" id="distributor-orders">
+            <div class="card-header"><strong><i class="fas fa-truck"></i> Distributor orders</strong></div>
+            {% if distributor_orders %}
+            <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr><th>Submitted</th><th>Distributor</th><th>Order</th><th>State</th><th>Distributor status</th><th>Checked</th><th></th></tr>
+                </thead>
+                <tbody>
+                {% for o in distributor_orders %}
+                    <tr>
+                        <td>{{ o.submitted_at|date:'Y-m-d H:i' }}<div class="small text-muted">{{ o.submitted_by.username|default:'' }}</div></td>
+                        <td>{{ o.connection_name }}</td>
+                        <td><code>{{ o.external_order_id|default:'—' }}</code>{% if o.tracking_numbers %}<div class="small text-muted">Tracking: {{ o.tracking_numbers|join:", " }}</div>{% endif %}</td>
+                        <td><span class="badge {% if o.state == 'failed' %}text-bg-danger{% elif o.state == 'submitted' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ o.get_state_display }}</span>
+                            {% if o.error %}<div class="small text-danger">{{ o.error|truncatechars:200 }}</div>{% endif %}</td>
+                        <td>{{ o.distributor_status|default:'—' }}</td>
+                        <td class="small">{{ o.last_checked_at|date:'Y-m-d H:i'|default:'never' }}</td>
+                        <td class="text-nowrap">
+                            {% if o.state == 'submitted' and can_send_po %}
+                            <form method="post" action="{% url 'psa:po_distributor_refresh' item.pk o.pk %}" class="d-inline">{% csrf_token %}
+                                <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="fas fa-sync"></i> Refresh status</button>
+                            </form>
+                            <form method="post" action="{% url 'psa:po_distributor_cancel' item.pk o.pk %}" class="d-inline" data-confirm="Mark this submission as cancelled here? This does not cancel the order at the distributor.">{% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Mark cancelled</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% endif %}
+            {% if distributor_connections and item.status in 'draft,sent,acknowledged' %}
+            <div class="card-body">
+                <form method="post" action="{% url 'psa:po_distributor_submit' item.pk %}" class="row g-2 align-items-end"
+                      data-confirm="Place this order with the distributor? The goods are ordered for real.">
+                    {% csrf_token %}
+                    <input type="hidden" name="confirm" value="yes">
+                    <div class="col-sm-6">
+                        <label class="form-label small" for="po-distributor">Submit to distributor</label>
+                        <select id="po-distributor" name="connection" class="form-select form-select-sm" required>
+                            {% for c in distributor_connections %}<option value="{{ c.pk }}">{{ c.name }} ({{ c.get_provider_type_display }})</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-paper-plane"></i> Submit order</button>
+                    </div>
+                    <div class="col-12 small text-muted">Every line needs the distributor's SKU. A submission that is still live blocks a second one to the same distributor.</div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
         {% if receipts %}
         <div class="card mb-3">
             <div class="card-header"><strong>Receipts</strong></div>
@@ -136,6 +193,7 @@
                                     {% if rl.serial_numbers %}
                                         <span class="text-muted">[S/N: {{ rl.serial_numbers|join:", " }}]</span>
                                     {% endif %}
+                                    {% if rl.destination %}<span class="badge text-bg-light border">{{ rl.get_destination_display }}</span>{% endif %}
                                 </div>
                             {% endfor %}
                         </td>

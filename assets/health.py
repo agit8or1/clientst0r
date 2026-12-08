@@ -17,18 +17,9 @@ FIRMWARE_CHECK_TYPES = {
     'tplink': ['wireless_ap', 'wireless_controller', 'router', 'switch'],
 }
 
-# Asset types that warrant PC/server warranty checks
-WARRANTY_CHECK_TYPES = ['desktop', 'laptop', 'workstation', 'server', 'thin_client', 'tablet']
-
-# Vendors whose serials we can query
-DELL_IDENTIFIERS = ['dell', 'alienware']
-HP_IDENTIFIERS = ['hp', 'hewlett-packard', 'hewlett packard', 'hpe', 'hewlett packard enterprise']
-LENOVO_IDENTIFIERS = ['lenovo', 'thinkpad', 'thinkcentre', 'thinkstation']
-
-
-def _manufacturer_matches(mfr: str, identifiers: list) -> bool:
-    mfr_lower = (mfr or '').lower()
-    return any(ident in mfr_lower for ident in identifiers)
+# Asset types that warrant PC/server warranty checks (73.5: defined with the
+# one warranty lookup path).
+from integrations.warranty_lookup import WARRANTY_CHECK_TYPES  # noqa: E402,F401
 
 
 # ---------------------------------------------------------------------------
@@ -185,200 +176,16 @@ class FirmwareCheckService:
 # ---------------------------------------------------------------------------
 
 class WarrantyCheckService:
-    """
-    Queries vendor warranty APIs for PCs and servers.
-
-    Supported vendors:
-    - Dell (TechDirect API — requires dell_api_key in SystemSetting)
-    - HP (requires hp_client_id + hp_client_secret)
-    - Lenovo (requires lenovo_client_id + lenovo_client_secret)
-
-    Stores results in asset.warranty_expiry, asset.warranty_status,
-    and asset.warranty_checked_at.
-    """
+    """Scheduled warranty refresh. 73.5: a thin wrapper over the one lookup
+    path, `integrations.warranty_lookup` (credentials in WarrantyConnection;
+    the old System Settings credential fields are no longer read)."""
 
     def __init__(self, settings=None):
-        if settings is None:
-            from core.models import SystemSetting
-            settings = SystemSetting.get_settings()
         self.settings = settings
 
     def check_all(self):
-        """Check warranty for all eligible assets."""
-        from assets.models import Asset
-        from django.utils import timezone
-
-        assets = Asset.objects.filter(
-            asset_type__in=WARRANTY_CHECK_TYPES,
-        ).exclude(serial_number='')
-
-        updated = 0
-        for asset in assets:
-            try:
-                result = self._lookup_warranty(asset)
-                if result:
-                    asset.warranty_expiry = result.get('expiry')
-                    asset.warranty_status = result.get('status', '')
-                    asset.warranty_checked_at = timezone.now()
-                    asset.save(update_fields=['warranty_expiry', 'warranty_status', 'warranty_checked_at'])
-                    updated += 1
-            except Exception as e:
-                logger.warning("Warranty check failed for %s: %s", asset, e)
-
-        logger.info("Warranty check: updated %d assets", updated)
-        return updated
-
-    def _lookup_warranty(self, asset):
-        """Route to the correct vendor API based on manufacturer."""
-        mfr = asset.manufacturer or ''
-        serial = asset.serial_number or ''
-        if not serial:
-            return None
-
-        if _manufacturer_matches(mfr, DELL_IDENTIFIERS):
-            return self._check_dell(serial)
-        if _manufacturer_matches(mfr, HP_IDENTIFIERS):
-            return self._check_hp(serial)
-        if _manufacturer_matches(mfr, LENOVO_IDENTIFIERS):
-            return self._check_lenovo(serial)
-        return None
-
-    def _check_dell(self, serial):
-        """Dell TechDirect Warranty API."""
-        api_key = self.settings.dell_api_key
-        if not api_key:
-            logger.debug("Dell API key not configured")
-            return None
-
-        import urllib.request, json, urllib.error
-        url = f'https://apigtwb2c.us.dell.com/PROD/sbil/eapi/v5/asset-entitlements?servicetags={serial}'
-        req = urllib.request.Request(url, headers={
-            'apikey': api_key,
-            'Accept': 'application/json',
-        })
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = json.loads(resp.read())
-            if not data:
-                return None
-            entitlements = data[0].get('entitlements', [])
-            if not entitlements:
-                return {'expiry': None, 'status': 'No entitlements found'}
-            # Find the latest end date
-            end_dates = []
-            for e in entitlements:
-                end_str = e.get('endDate') or e.get('end_date')
-                if end_str:
-                    try:
-                        end_dates.append(date.fromisoformat(end_str[:10]))
-                    except ValueError:
-                        pass
-            expiry = max(end_dates) if end_dates else None
-            status_parts = list({e.get('serviceLevelDescription') or e.get('service_level_description', '') for e in entitlements if e.get('serviceLevelDescription') or e.get('service_level_description')})
-            status = ', '.join(status_parts[:2])
-            return {'expiry': expiry, 'status': status or 'Dell warranty'}
-        except urllib.error.HTTPError as e:
-            logger.warning("Dell API HTTP error %s for serial %s", e.code, serial)
-            return None
-        except Exception as e:
-            logger.warning("Dell API error for %s: %s", serial, e)
-            return None
-
-    def _check_hp(self, serial):
-        """HP Warranty API (OAuth2 client credentials)."""
-        client_id = self.settings.hp_client_id
-        client_secret = self.settings.hp_client_secret
-        if not client_id or not client_secret:
-            logger.debug("HP API credentials not configured")
-            return None
-
-        import urllib.request, urllib.parse, json, urllib.error
-        # Get access token
-        try:
-            token_data = urllib.parse.urlencode({
-                'grant_type': 'client_credentials',
-                'client_id': client_id,
-                'client_secret': client_secret,
-            }).encode()
-            token_req = urllib.request.Request(
-                'https://warranty.api.hp.com/oauth/v1/token',
-                data=token_data,
-                headers={'Content-Type': 'application/x-www-form-urlencoded'},
-            )
-            with urllib.request.urlopen(token_req, timeout=15) as resp:
-                token_resp = json.loads(resp.read())
-            access_token = token_resp.get('access_token')
-            if not access_token:
-                return None
-        except Exception as e:
-            logger.warning("HP token error: %s", e)
-            return None
-
-        # Query warranty
-        try:
-            url = f'https://warranty.api.hp.com/productwarranty/v2/machinetypes?serial={serial}'
-            warranty_req = urllib.request.Request(url, headers={
-                'Authorization': f'Bearer {access_token}',
-                'Accept': 'application/json',
-            })
-            with urllib.request.urlopen(warranty_req, timeout=15) as resp:
-                data = json.loads(resp.read())
-            offers = data.get('offers', [])
-            if not offers:
-                return {'expiry': None, 'status': 'No HP warranty found'}
-            end_dates = []
-            statuses = []
-            for offer in offers:
-                end_str = offer.get('endDate')
-                if end_str:
-                    try:
-                        end_dates.append(date.fromisoformat(end_str[:10]))
-                    except ValueError:
-                        pass
-                desc = offer.get('offerDescription')
-                if desc:
-                    statuses.append(desc)
-            expiry = max(end_dates) if end_dates else None
-            status = ', '.join(statuses[:2]) or 'HP warranty'
-            return {'expiry': expiry, 'status': status}
-        except Exception as e:
-            logger.warning("HP warranty API error for %s: %s", serial, e)
-            return None
-
-    def _check_lenovo(self, serial):
-        """Lenovo Warranty API."""
-        client_id = self.settings.lenovo_client_id
-        client_secret = self.settings.lenovo_client_secret
-        if not client_id or not client_secret:
-            logger.debug("Lenovo API credentials not configured")
-            return None
-
-        import urllib.request, urllib.parse, json, urllib.error
-        try:
-            # Lenovo uses basic auth for warranty lookup
-            import base64
-            credentials = base64.b64encode(f'{client_id}:{client_secret}'.encode()).decode()
-            url = f'https://supportapi.lenovo.com/v2.5/product/{serial}/warranty'
-            req = urllib.request.Request(url, headers={
-                'Authorization': f'Basic {credentials}',
-                'ClientID': client_id,
-                'Accept': 'application/json',
-            })
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = json.loads(resp.read())
-            warranties = data.get('Warranty', [])
-            if not warranties:
-                return {'expiry': None, 'status': 'No Lenovo warranty found'}
-            end_dates = []
-            for w in warranties:
-                end_str = w.get('End')
-                if end_str:
-                    try:
-                        end_dates.append(date.fromisoformat(end_str[:10]))
-                    except ValueError:
-                        pass
-            expiry = max(end_dates) if end_dates else None
-            return {'expiry': expiry, 'status': 'Lenovo warranty'}
-        except Exception as e:
-            logger.warning("Lenovo warranty API error for %s: %s", serial, e)
-            return None
+        """Check every eligible asset; returns the number updated."""
+        from integrations.warranty_lookup import check_all
+        counts = check_all()
+        logger.info("Warranty check: %s", counts)
+        return counts['updated']

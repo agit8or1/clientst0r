@@ -13,8 +13,8 @@ from core import csv_safe
 
 from . import access
 from .alerts import collect_alerts
-from .forms import AssignmentForm, CustomerMapForm, SubscriptionForm
-from .models import ExternalCustomerMap, LicenseAssignment, LicenseSubscription
+from .forms import AssignmentForm, CustomerMapForm, GoogleWorkspaceConnectionForm, SubscriptionForm
+from .models import ExternalCustomerMap, GoogleWorkspaceConnection, LicenseAssignment, LicenseSubscription
 from .sync import sync_all
 
 
@@ -88,6 +88,7 @@ def customer(request, org_id):
         'alerts': collect_alerts(_subs_for(request.user, org)),
         'can_manage': access.can_manage(request.user, org),
         'can_cost': access.can_see_cost(request.user, org), 'active': 'overview',
+        'gws_connections': GoogleWorkspaceConnection.objects.filter(organization=org),
     })
 
 
@@ -172,7 +173,7 @@ def sync_now(request, org_id):
         raise PermissionDenied
     results = sync_all(org)
     if not results:
-        messages.info(request, 'This customer has no active Microsoft 365 connection to sync.')
+        messages.info(request, 'This customer has no active Microsoft 365 or Google Workspace connection to sync.')
     for r in results:
         (messages.error if r.errors else messages.success)(request, str(r))
     return redirect('licensing:customer', org_id=org.pk)
@@ -264,3 +265,43 @@ def mapping_delete(request, pk):
     m.delete()
     messages.success(request, 'Mapping removed.')
     return redirect('licensing:mappings')
+
+
+# ---------------------------------------------------------------------------
+# 73.1 Google Workspace connections (per customer)
+# ---------------------------------------------------------------------------
+
+def _gws_for(request, org_id, pk=None):
+    org = access.get_viewable_org(request.user, org_id)
+    if not access.can_manage(request.user, org):
+        raise PermissionDenied
+    conn = get_object_or_404(GoogleWorkspaceConnection, pk=pk, organization=org) if pk else None
+    return org, conn
+
+
+@login_required
+def google_workspace_edit(request, org_id, pk=None):
+    org, conn = _gws_for(request, org_id, pk)
+    form = GoogleWorkspaceConnectionForm(request.POST or None, instance=conn)
+    if request.method == 'POST' and form.is_valid():
+        obj = form.save(commit=False)
+        obj.organization = org
+        obj.save()
+        _audit(request, 'update' if conn else 'create', obj,
+               f'Google Workspace license connection {obj.name} {"updated" if conn else "added"}'
+               + (' (service account key replaced)' if form.cleaned_data.get('service_account_json') else ''),
+               org)
+        messages.success(request, 'Google Workspace connection saved. Use Sync licenses to read it now.')
+        return redirect('licensing:customer', org_id=org.pk)
+    return render(request, 'licensing/google_workspace_form.html', {
+        'form': form, 'org': org, 'conn': conn, 'active': 'overview'})
+
+
+@login_required
+@require_POST
+def google_workspace_delete(request, org_id, pk):
+    org, conn = _gws_for(request, org_id, pk)
+    _audit(request, 'delete', conn, f'Google Workspace license connection {conn.name} removed', org)
+    conn.delete()
+    messages.success(request, 'Connection removed. Synced subscriptions are kept.')
+    return redirect('licensing:customer', org_id=org.pk)

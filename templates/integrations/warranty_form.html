@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ conn.name }} — Warranty Lookup{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'integrations:warranty_list' %}">Warranty lookups</a></li>
+    <li class="breadcrumb-item active">{{ conn.name }}</li>
+</ol></nav>
+<h1 class="h3">{{ conn.name }} <small class="text-muted">{{ conn.get_provider_type_display }} · {{ conn.owner_label }}</small></h1>
+<div class="card"><div class="card-body">
+<form method="post" class="row g-3" autocomplete="off">
+    {% csrf_token %}
+    <div class="col-md-6">
+        <label class="form-label" for="w-name">Name</label>
+        <input id="w-name" type="text" name="name" class="form-control" value="{{ conn.name }}" maxlength="200" required>
+    </div>
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_active" id="w-active" {% if conn.is_active %}checked{% endif %}>
+            <label class="form-check-label" for="w-active">Active</label>
+        </div>
+    </div>
+    {% for f in fields %}
+    <div class="col-md-6">
+        <label class="form-label" for="w-{{ f }}">{{ f|cut:"_"|capfirst }}</label>
+        <input id="w-{{ f }}" type="{% if f == 'client_id' %}text{% else %}password{% endif %}" name="{{ f }}" class="form-control"
+               placeholder="{% if f in stored %}Stored — leave blank to keep{% endif %}">
+        {% if f in stored %}
+        <div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="clear_{{ f }}" id="w-clear-{{ f }}">
+            <label class="form-check-label small" for="w-clear-{{ f }}">Remove the stored value</label></div>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-muted">This vendor has no credentials to store.</p>
+    {% endfor %}
+    <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{% url 'integrations:warranty_list' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+</div></div>
+{% endblock %}
