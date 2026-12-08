@@ -121,11 +121,15 @@ def _scoped_catalog_item(ticket, raw):
     return item
 
 
-def _scoped_stock(ticket, raw):
+def _scoped_stock(ticket, raw, request=None):
+    """An inventory item the picker offers: the customer's own stock or
+    (Phase 102.9) the MSP's stock (the organization the technician is
+    working in)."""
     if not (raw or '').isdigit():
         return None
-    from inventory.models import InventoryItem
-    item = InventoryItem.objects.for_organization(ticket.organization).filter(pk=int(raw)).first()
+    from core.middleware import get_request_organization
+    item = tc.stock_queryset(ticket, get_request_organization(request) if request is not None else None
+                             ).filter(pk=int(raw)).first()
     if item is None:
         raise Http404('Inventory item not found')
     return item
@@ -142,7 +146,7 @@ def item_add(request, ticket_number):
             ticket, request.user, category=p.get('category') or '', description=(p.get('description') or ''),
             quantity=p.get('quantity') or '1', unit_price=p.get('unit_price'), unit_cost=p.get('unit_cost'),
             price_book_item=_scoped_catalog_item(ticket, p.get('price_book_item')),
-            inventory_item=_scoped_stock(ticket, p.get('inventory_item')),
+            inventory_item=_scoped_stock(ticket, p.get('inventory_item'), request),
             serial_number=p.get('serial_number') or '',
             is_billable=p.get('is_billable') in ('1', 'on', 'true'),
             is_taxable=p.get('is_taxable') in ('1', 'on', 'true'))
@@ -151,6 +155,17 @@ def item_add(request, ticket_number):
         return _back(ticket, 'ticket-items')
     for w in warnings:
         messages.warning(request, w)
+    raw = p.get('extra_work') or ''
+    if raw.isdigit():
+        # Phase 102.9: the line waits for the customer's approval.
+        from .billing import extra_work as xw
+        req = ticket.extra_work_requests.filter(pk=int(raw), status='pending').first()
+        if req is None:
+            messages.error(request, 'That extra work request is not waiting for the customer; the line bills '
+                                    'as usual.')
+        else:
+            xw.link(req, request.user, item_ids=[row.pk])
+            messages.info(request, f'{row.description} bills once the customer approves "{req.title}".')
     messages.success(request, f'Added {row.description}.')
     return _back(ticket, 'ticket-items')
 
@@ -227,45 +242,13 @@ def charges_review(request, ticket_number):
     })
 
 
-def _money(v):
-    return None if v is None else str(v)
-
-
 @login_required
 @require_psa_enabled
 def charges_json(request, ticket_number):
     ticket = _ticket(request, ticket_number)
     show = _show_costs(request, ticket)
     est = tc.ticket_estimate(ticket, show_costs=show)
-    entries = []
-    for r in est.entries:
-        row = {'id': r['entry'].pk, 'minutes': r['actual_minutes'], 'classification': r['classification_code'],
-               'state': r['state'], 'billed_hours': _money(r['billed_hours']), 'covered_hours': _money(r['covered_hours']),
-               'charged_hours': _money(r['charged_hours']), 'rate': _money(r['rate']), 'charge': _money(r['charge']),
-               'agreement': r['agreement'].name if r['agreement'] else None}
-        if show:
-            row['cost'] = _money(r.get('cost'))
-            row['margin'] = _money(r.get('margin'))
-        entries.append(row)
-    items = []
-    for r in est.items:
-        e = r['item']
-        row = {'id': e.pk, 'description': e.description, 'category': e.category, 'quantity': _money(r['quantity']),
-               'unit_price': _money(r['unit_price']), 'total': _money(r['total']), 'is_credit': e.is_credit,
-               'state': r['state'], 'inventory_state': e.inventory_state}
-        if show:
-            row['unit_cost'] = _money(r.get('unit_cost'))
-            row['margin'] = _money(r.get('margin'))
-        items.append(row)
-    body = {'ticket': ticket.ticket_number, 'billing_status': ticket.billing_status,
-            'ready_total': _money(est.ready_total), 'forecast_total': _money(est.forecast_total),
-            'agreement': est.agreement.name if est.agreement else None, 'hours': {
-                k: (_money(v) if not isinstance(v, bool) else v) for k, v in est.hours.items()},
-            'blockers': est.blockers, 'entries': entries, 'items': items}
-    if show:
-        body['cost_total'] = _money(est.cost_total)
-        body['margin_total'] = _money(est.margin_total)
-    return JsonResponse(body)
+    return JsonResponse(tc.estimate_payload(ticket, est, show_costs=show))
 
 
 @login_required
@@ -274,3 +257,91 @@ def catalog_json(request, ticket_number):
     ticket = _ticket(request, ticket_number)
     items = tc.catalog_items(ticket, request.GET.get('q') or '', limit=50)
     return JsonResponse({'results': tc.catalog_payload(ticket, items, show_costs=_show_costs(request, ticket))})
+
+
+# --- Phase 102.9: customer approval of extra work ---------------------------------
+
+def _extra_work(ticket, pk):
+    return get_object_or_404(ticket.extra_work_requests.select_related('ticket', 'client_org', 'approval'), pk=pk)
+
+
+def _ids(request, name):
+    return [i for i in request.POST.getlist(name) if str(i).isdigit()]
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def extra_work_request(request, ticket_number):
+    from .billing import extra_work as xw
+    ticket = _ticket(request, ticket_number, write=True)
+    p = request.POST
+    try:
+        req = xw.request_approval(ticket, request.user, title=p.get('title') or '', details=p.get('details') or '',
+                                  estimate_amount=p.get('estimate_amount'), estimate_hours=p.get('estimate_hours'),
+                                  entry_ids=_ids(request, 'entry'), item_ids=_ids(request, 'item'))
+    except xw.ExtraWorkError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f'Asked the customer to approve "{req.title}". The linked lines bill once '
+                                  f'it is approved.')
+    return _back(ticket, 'extra-work')
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def extra_work_lines(request, ticket_number, pk):
+    """Add (action=link) or remove (action=unlink) lines of a request."""
+    from .billing import extra_work as xw
+    ticket = _ticket(request, ticket_number, write=True)
+    req = _extra_work(ticket, pk)
+    try:
+        if request.POST.get('action') == 'unlink':
+            n = xw.unlink(req, request.user, entry_ids=_ids(request, 'entry'), item_ids=_ids(request, 'item'))
+            messages.success(request, f'{n} line(s) no longer wait for "{req.title}".')
+        else:
+            xw.link(req, request.user, entry_ids=_ids(request, 'entry'), item_ids=_ids(request, 'item'))
+            messages.success(request, f'Lines added to "{req.title}".')
+    except xw.ExtraWorkError as exc:
+        messages.error(request, str(exc))
+    return _back(ticket, 'extra-work')
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def extra_work_withdraw(request, ticket_number, pk):
+    from .billing import extra_work as xw
+    ticket = _ticket(request, ticket_number, write=True)
+    req = _extra_work(ticket, pk)
+    try:
+        xw.withdraw(req, request.user, note=(request.POST.get('note') or '').strip())
+    except xw.ExtraWorkError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f'Withdrew "{req.title}".')
+    return _back(ticket, 'extra-work')
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def extra_work_record(request, ticket_number, pk):
+    """Record a decision the customer gave outside the portal
+    (billing_manage_charges, with a note)."""
+    from .billing import extra_work as xw
+    ticket = _ticket(request, ticket_number, write=True)
+    req = _extra_work(ticket, pk)
+    decision = request.POST.get('decision')
+    if decision not in ('approve', 'decline'):
+        messages.error(request, 'Pick approved or declined.')
+        return _back(ticket, 'extra-work')
+    try:
+        xw.record_customer_decision(req, request.user, approved=decision == 'approve',
+                                    note=request.POST.get('note') or '')
+    except xw.ExtraWorkError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f'Recorded the customer\'s decision on "{req.title}".')
+    return _back(ticket, 'extra-work')

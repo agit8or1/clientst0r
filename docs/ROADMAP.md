@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.9%** | 844 complete, 22 substantial, 17 partial, 17 early, 20 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.9%** | 882 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.8%** | 771 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **95.2%** | 849 complete, 19 substantial, 17 partial, 17 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.1%** | 884 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **84.3%** | 776 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -30,7 +30,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.8% | 93.9% | 85.1% |
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
-| Billing | 99 | 87.4% | 96.0% | 64.6% |
+| Billing | 99 | 90.2% | 98.0% | 69.7% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 98.1% | 97.7% | 84.6% |
 | Security | 183 | 97.1% | 96.7% | 92.9% |
@@ -50,11 +50,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **113** in total |
-| Phases complete (records) | **46.0%** — 52 of 113 phases ([how this is counted](#maintaining)) |
-| ✅ Complete | 54 (of which 2 marked for verification) |
+| Phases complete (records) | **46.9%** — 53 of 113 phases ([how this is counted](#maintaining)) |
+| ✅ Complete | 55 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 28 |
-| 🟡 Partial | 8 |
+| 🟡 Partial | 7 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
@@ -106,7 +106,6 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 
 <!-- generated:unprioritized -->
 
-- 1 — [Contract / agreement engine deepening](#phase-1) (🟡 Partial)
 - 8 — [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) (🔵 In progress)
 - 9 — [Security alert ingestion: EDR / AV / Firewall on the dashboard](#phase-9) (🟡 Partial)
 - 14 — [Visual Workflow Automation Engine](#phase-14) (🟡 Partial)
@@ -163,7 +162,7 @@ Approved, in priority order, not started (or started only in parts already liste
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 102.6 recurring billing gaps | 15, 36, 75, 92, 101 |
+| 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | — | 15, 36, 75, 92, 101 |
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
@@ -220,7 +219,6 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
-| 1 | [Contract / agreement engine deepening](#phase-1) | — | 🟡 Partial | — | 1.3 per-cycle reset (Phase 101 ledger) and 1.5 proration at contract end |
 | 36 | [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) | — | 🟡 Partial | — | 36.3 multi-month pattern alerts, 36.4 agreement P&L view, 36.6 leakage expansion |
 | 65 | [Contract documents and digital signing](#phase-65) | — | 🔵 In progress | 15, 64 | 65.10 reviewed legal wording |
 | 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker |
@@ -229,14 +227,15 @@ unchanged. Click a feature for its details.
 | 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.4–71.8 accounting completion; 71.11 sandbox verification |
 | 72 | [Payment processing and sales tax](#phase-72) | — | 🔵 In progress | 71 | Provider verification; payment posting to accounting |
 | 92 | [Verified usage and recurring billing](#phase-92) | — | ⬜ Planned | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
-| 102 | [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 15, 36, 75, 92, 101 | 102.6 recurring billing gaps |
+| 102 | [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 15, 36, 75, 92, 101 | — |
 | 104 | [Customer approvals, deposits, change orders and portal billing](#phase-104) | P1 | ⬜ Planned | 72, 101, 103 | 104.1 out-of-scope approval |
 
 <details markdown="1">
-<summary>4 completed phases</summary>
+<summary>5 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
+| 1 | [Contract / agreement engine deepening](#phase-1) | ✅ Complete | — | Reopened by the 2026-11-30 code audit; 1.5 proration at contract end shipped v3.17.829 and 1.3 per-cycle rollover v3.17.NEXT (details in ROADMAP_HISTORY.md) |
 | 15 | [Recurring Billing & Contract Management](#phase-15) | ✅ Complete | v3.17.299 | — |
 | 27 | [Advanced Accounting Reconciliation](#phase-27) | ✅ Complete | v3.17.281 | — |
 | 44 | [Full Two-Way Accounting Sync](#phase-44) | ✅ Complete | v3.17.531 | — |
@@ -544,11 +543,10 @@ link to [ROADMAP_HISTORY.md](ROADMAP_HISTORY.md).
 
 <a id="phase-1"></a>
 
-## Phase 1 — Contract / agreement engine deepening **(M · foundation)** [in progress]
-<!-- phase: ws=B state=partial next="1.3 per-cycle reset (Phase 101 ledger) and 1.5 proration at contract end" note="Reopened by the 2026-11-30 code audit: 1.3 and 1.5 are only partly built (details in ROADMAP_HISTORY.md)" -->
-**Status:** 🟡 Partial · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
-**Next:** 1.3 per-cycle reset (Phase 101 ledger) and 1.5 proration at contract end  
-**Note:** Reopened by the 2026-11-30 code audit: 1.3 and 1.5 are only partly built (details in ROADMAP_HISTORY.md)
+## Phase 1 — Contract / agreement engine deepening **(M · foundation)** [complete]
+<!-- phase: ws=B note="Reopened by the 2026-11-30 code audit; 1.5 proration at contract end shipped v3.17.829 and 1.3 per-cycle rollover v3.17.NEXT (details in ROADMAP_HISTORY.md)" -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
+**Note:** Reopened by the 2026-11-30 code audit; 1.5 proration at contract end shipped v3.17.829 and 1.3 per-cycle rollover v3.17.NEXT (details in ROADMAP_HISTORY.md)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-1).
 
@@ -3529,9 +3527,8 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-102"></a>
 
 ## Phase 102 — Ready for Billing queue and invoice integrity **(L · P0 · billing)** [in progress]
-<!-- phase: ws=B stage=1 view=next order=2 deps="15, 36, 75, 92, 101" next="102.6 recurring billing gaps" -->
-**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 15, 36, 75, 92, 101  
-**Next:** 102.6 recurring billing gaps
+<!-- phase: ws=B stage=1 view=next order=2 deps="15, 36, 75, 92, 101" -->
+**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 15, 36, 75, 92, 101
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -3542,14 +3539,14 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
   invoice runs in one transaction with a row lock; today two quick clicks can bill the same charges twice.
 - **102.2 Accurate unbilled list** *(shipped v3.17.753)* — the client-account "Unbilled work" list excludes time already
   invoiced.
-- **102.3 Ready for Billing queue** *(partial — time, items, fees, account charges, adjustments and project milestones with approve, hold, exclude and adjust shipped v3.17.753; recurring charges wait for a charge generator (70.4, 92.1), customer-approved work for 102.9)* — approved unbilled time, items, expenses, overages, recurring
+- **102.3 Ready for Billing queue** *(shipped v3.17.NEXT — agreement recurring fees due now listed per customer (billed once, by the recurring run or on a consolidated draft) and customer-approved extra work marked on its lines; earlier: time, items, fees, account charges, adjustments and project milestones with approve, hold, exclude and adjust shipped v3.17.753. Recurring account charges (psa.Charge templates) appear once their generator, 92.1, creates them)* — approved unbilled time, items, expenses, overages, recurring
   charges, milestones and customer-approved work across tickets; review, approve, hold, exclude, adjust.
-- **102.4 Consolidated invoices** *(partial — tickets, account charges and the agreement fee on one draft shipped v3.17.757; project milestones stay on the project page)* — several tickets, charges and the contract fee on one invoice;
+- **102.4 Consolidated invoices** *(shipped v3.17.NEXT — completed project milestones on the same draft, claimed under the customer billing lock so the project page and the queue bill a milestone once; earlier: tickets, account charges and the agreement fee on one draft shipped v3.17.757)* — several tickets, charges and the contract fee on one invoice;
   every line keeps its source; retries never double bill; finalized invoices corrected only by credit notes.
 - **102.5 Invoice presentation** *(shipped v3.17.767)* — itemized, grouped by ticket, monthly summary or summary with a
   service report; MSP branding. Default in Settings → Billing, overridable per customer, contract and draft invoice;
   frozen when the invoice leaves draft; the same layout on the staff page, portal and PDF.
-- **102.6 Recurring billing gaps** *(planned)* — billing in arrears, failed-billing alerts, an in-app dry run
+- **102.6 Recurring billing gaps** *(shipped v3.17.NEXT — billing in arrears per agreement (the period is invoiced when it ends, under the same once-per-period key; cancel-at-period-end bills the last period then cancels), failed-billing alerts (one open issue per agreement, kind and period, shown as system warnings and in their digest; a later run that bills the period resolves it; one agreement failing no longer stops the run), and Billing → Recurring billing with a stored dry run; switching automatic billing on needs a dry run from the last 24 hours)* — billing in arrears, failed-billing alerts, an in-app dry run
   before automatic billing is switched on (extends Phase 15 and 92).
 - **102.7 One set of financial definitions** *(shipped v3.17.768)* — billed, collected and recognized revenue, direct cost,
   gross profit and margin defined once and used by every report (Phase 75.1 today uses three revenue definitions);
@@ -3557,7 +3554,7 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
 - **102.8 Settings → Billing** *(shipped v3.17.757)* — a page for the billing settings that exist but cannot be changed
   anywhere (invoice approval threshold, late fees, automatic accounting push), with per-customer and per-contract
   overrides showing where each value comes from.
-- **102.9 Ticket billing follow-ups from Phase 101** *(planned)* — out-of-scope work charged under a flat-fee agreement (billable overriding covered), customer approval of extra work and an approval step for item lines from the ticket, an MSP-wide or per-location stock picker for ticket items, and items and the billing summary in the mobile API.
+- **102.9 Ticket billing follow-ups from Phase 101** *(shipped v3.17.NEXT — "Out of scope" time classification billed at the labour rate under a flat-fee or prepaid agreement without using prepaid hours; extra work requests the customer approves in the portal (client approvals) or staff record with a note, holding the linked time and item lines off invoices until approved; customer and MSP stock with a storage-location filter in Add Item; `GET/POST /api/mobile/v1/tickets/<id>/billing/` for items and the billing summary)* — out-of-scope work charged under a flat-fee agreement (billable overriding covered), customer approval of extra work and an approval step for item lines from the ticket, an MSP-wide or per-location stock picker for ticket items, and items and the billing summary in the mobile API.
 
 </details>
 

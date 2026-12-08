@@ -54,6 +54,15 @@ urlpatterns = [
     path('t/<str:ticket_number>/items/<int:pk>/used/', ticket_charges_views.item_used, name='ticket_item_used'),
     path('t/<str:ticket_number>/items/<int:pk>/remove/', ticket_charges_views.item_remove,
          name='ticket_item_remove'),
+    # Phase 102.9: customer approval of extra work.
+    path('t/<str:ticket_number>/extra-work/request/', ticket_charges_views.extra_work_request,
+         name='ticket_extra_work_request'),
+    path('t/<str:ticket_number>/extra-work/<int:pk>/lines/', ticket_charges_views.extra_work_lines,
+         name='ticket_extra_work_lines'),
+    path('t/<str:ticket_number>/extra-work/<int:pk>/withdraw/', ticket_charges_views.extra_work_withdraw,
+         name='ticket_extra_work_withdraw'),
+    path('t/<str:ticket_number>/extra-work/<int:pk>/record/', ticket_charges_views.extra_work_record,
+         name='ticket_extra_work_record'),
     path('t/<str:ticket_number>/billing/send/', ticket_charges_views.send_to_billing,
          name='ticket_send_to_billing'),
     path('t/<str:ticket_number>/charges/', ticket_charges_views.charges_review, name='ticket_charges_review'),
@@ -186,6 +195,10 @@ urlpatterns = [
     # Invoices + payments (Workstream 5 billing)
     # Phase 36: per-cycle agreement billing review (approve / hold).
     path('billing-review/', views.billing_review, name='billing_review'),
+    # Phase 102.6: recurring billing dry run, issues and the automatic billing switch.
+    path('billing/recurring/', billing_queue_views.recurring_billing, name='recurring_billing'),
+    path('billing/recurring/action/', billing_queue_views.recurring_billing_action,
+         name='recurring_billing_action'),
     path('billing-review/invoices/<int:pk>/decide/', views.billing_review_decide,
          name='billing_review_decide'),
     # Phase 102.3: Ready for Billing queue actions (the queue is on the billing review page).

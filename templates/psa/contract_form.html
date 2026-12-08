@@ -200,6 +200,17 @@
                         </div>
                       </div>
 
+                      {# Phase 102.6: billing in arrears #}
+                      <div class="col-md-6 d-flex align-items-center">
+                        <div class="form-check">
+                          <input class="form-check-input" type="checkbox" name="bill_in_arrears" id="bill_in_arrears"
+                                 {% if item.bill_in_arrears %}checked{% endif %}>
+                          <label class="form-check-label" for="bill_in_arrears">
+                            Bill in arrears (each period is invoiced after it ends)
+                          </label>
+                        </div>
+                      </div>
+
                       {# Phase 101: precedence and prepaid-balance policy #}
                       <div class="col-md-4">
                         <label class="form-label">Billing priority</label>

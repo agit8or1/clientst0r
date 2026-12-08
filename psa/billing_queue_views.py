@@ -117,7 +117,8 @@ def queue_draft(request, org_id):
             client, actor=request.user, msp_org=get_request_organization(request),
             ticket_ids=request.POST.getlist('ticket'),
             include_charges=request.POST.get('include_charges') in ('1', 'on'),
-            contract_id=request.POST.get('contract') or None)
+            contract_id=request.POST.get('contract') or None,
+            milestone_ids=request.POST.getlist('milestone'))
         for n in notes:
             messages.info(request, n)
         if invoice is not None:
@@ -125,7 +126,7 @@ def queue_draft(request, org_id):
                                       'review it before sending.')
             return redirect('psa:invoice_detail', pk=invoice.pk)
         if not notes:
-            messages.info(request, 'Select tickets, the account charges or an agreement fee to draft.')
+            messages.info(request, 'Select tickets, the account charges, milestones or an agreement fee to draft.')
         return _back(request, client)
     invoices, notes = bq.draft_from_queue(
         client, actor=request.user, msp_org=get_request_organization(request),
@@ -241,3 +242,60 @@ def queue_draft_confirm(request, org_id):
         if len(invoices) == 1:
             return redirect('psa:invoice_detail', pk=invoices[0].pk)
     return _back(request, client)
+
+
+# --- Phase 102.6: recurring billing (dry run, issues, automatic billing) ----------
+
+@login_required
+@require_psa_enabled
+def recurring_billing(request):
+    """GET: automatic billing state, the latest dry run and billing run, and
+    open issues. Needs billing_send_invoices for every customer."""
+    from .billing import recurring as rb
+    from .models import RecurringBillingIssue, RecurringBillingRun
+    if not rb.can_manage(request.user):
+        raise Http404
+    task = rb.task()
+    dry = RecurringBillingRun.objects.filter(kind='dry_run').order_by('-started_at').first()
+    live = RecurringBillingRun.objects.filter(kind='live').order_by('-started_at').first()
+    fresh = rb.latest_dry_run()
+    return render(request, 'psa/recurring_billing.html', {
+        'task': task, 'dry': dry, 'live': live, 'fresh_dry_run': fresh,
+        'max_age_hours': rb.DRY_RUN_MAX_AGE_HOURS,
+        'issues': list(rb.open_issues()[:200]),
+        'resolved': list(RecurringBillingIssue.objects.filter(resolved_at__isnull=False)
+                         .select_related('contract', 'client_org').order_by('-resolved_at')[:20]),
+    })
+
+
+@login_required
+@require_write
+@require_psa_enabled
+@require_http_methods(['POST'])
+def recurring_billing_action(request):
+    from .billing import recurring as rb
+    from .models import RecurringBillingIssue
+    if not rb.can_manage(request.user):
+        raise Http404
+    action = request.POST.get('action') or ''
+    try:
+        if action == 'dry_run':
+            run = rb.dry_run(request.user)
+            messages.success(request, f'Dry run done: {run.billed_count} invoice(s) totalling {run.total} would be '
+                                      f'created; {run.skipped_count} agreement(s) skipped. Nothing was billed.')
+        elif action in ('switch_on', 'switch_off'):
+            changed = rb.set_automatic(request.user, action == 'switch_on',
+                                       dry_run_id=request.POST.get('dry_run') or None)
+            state = 'on' if action == 'switch_on' else 'off'
+            messages.success(request, f'Automatic recurring billing is {state}.' if changed
+                             else f'Automatic recurring billing was already {state}.')
+        elif action == 'resolve':
+            raw = request.POST.get('issue') or ''
+            issue = get_object_or_404(RecurringBillingIssue, pk=int(raw) if raw.isdigit() else 0)
+            if rb.resolve_issue(issue, request.user, (request.POST.get('note') or '').strip()):
+                messages.success(request, 'Issue marked resolved.')
+        else:
+            messages.error(request, 'Unknown action.')
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect('psa:recurring_billing')

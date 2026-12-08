@@ -64,8 +64,10 @@ invoice, plus unbilled account charges, adjustments and completed project milest
 | Create draft invoices for selected | One draft per ticket; nothing is sent | Send invoices |
 | Create one consolidated draft for selected | See below | Send invoices |
 
-Each customer's header shows the amount ready, what is on hold or excluded, and how many lines are not invoiced
-yet and how many of them are approved. Viewing the queue needs **View invoices**. All permissions are checked for that customer, and every action is
+Each customer's header shows the amount ready, the agreement recurring fees due, what is on hold or excluded,
+how many lines are not invoiced yet, how many of them are approved and how many are customer-approved extra work.
+Agreement fees due today are listed as their own lines (a customer with only a fee due is listed too); they are
+billed once, either by the recurring billing run or by picking the agreement on a consolidated draft. Viewing the queue needs **View invoices**. All permissions are checked for that customer, and every action is
 written to the audit log with its reason. Held and excluded work is never billed by any invoicing path.
 
 ### Create draft: preview and confirm
@@ -90,13 +92,45 @@ To draft only some tickets, tick them and use **Create draft invoices for select
 
 Select several tickets for one customer and choose **Create one consolidated draft for selected**. The draft
 contains the tickets' lines in ticket order (each labelled with its ticket), then the customer's account
-charges, then, if you pick it, the agreement fee for the current period. The picker says why an agreement
+charges, then the project milestones you ticked (completed, priced milestones of milestone-billed projects), then,
+if you pick it, the agreement fee for the current period. A milestone billed here is not billed again from the
+project page, and the other way round. The picker says why an agreement
 cannot be billed now (paused, ending, not due yet, already invoiced, needs e-signature, and so on). Each line
 stays linked to the time entry, charge or agreement it bills. Everything runs under a per-customer lock, so a
 double click or retry never bills anything twice, and the agreement period is claimed so recurring billing will
 not bill it again. The draft opens for review.
 
 Voiding an invoice releases its ticket time and account charges to be billed again.
+
+## Recurring billing
+
+**Billing → Billing Review → Recurring billing** (needs **Send invoices** for every customer):
+
+- **Dry run** lists, for today, every agreement the daily run would bill (period, invoice date, amount) or skip
+  and why (not due yet, waiting for a signature, more than one period behind, nothing to bill). Nothing is billed.
+- **Automatic billing** is the daily scheduled run. Switching it on needs a dry run from the last 24 hours;
+  switching it off never does. Both are audited.
+- **Open problems**: an invoice that could not be generated, an agreement behind or waiting for a signature, a
+  failed push to accounting or an invoice held for approval. Each is one entry per agreement and period, also
+  shown in the system warnings (and their digest e-mail). The run that bills the period resolves it; you can also
+  mark one resolved with a note. One agreement failing no longer stops the others from being billed.
+- **Bill in arrears** (contract option): each period is invoiced after it ends, dated the next period's start.
+  An agreement billed in arrears that is set to cancel at the end of its period is billed for that last period
+  and then cancelled.
+
+## Extra work and out-of-scope time
+
+- **Out of scope** (time classification) bills the time at the labour rate even under a managed-services,
+  retainer or prepaid agreement; it never uses prepaid hours.
+- **Extra work approval** (ticket page): describe the work with an estimate and pick the time and item lines that
+  wait for it. The customer approves or declines it in the portal (client approvals); someone with **Manage
+  charges** can instead record a decision given by phone or e-mail, with a note. Lines waiting for a decision, or
+  declined, are not billed; approved lines bill as usual and are marked customer-approved in Ready for Billing.
+  Add Item can put a new line on a pending request. Everything is audited; the customer never sees cost.
+- **Add Item stock** lists the customer's stock and the MSP's stock (the organization you work in), with a
+  storage-location filter.
+- **Mobile API**: `GET /api/mobile/v1/tickets/<id>/billing/` returns the ticket's time, items, totals and what
+  blocks billing (cost and margin only with the cost permission); `POST` adds an item (needs **Edit tickets**).
 
 ## Invoicing an accepted quote
 
@@ -137,7 +171,10 @@ purchases, use, overage, expiry, reversals and manual adjustments. Open it from 
 - Only **approved** time uses hours. Draft and pending time uses nothing; rejecting or returning approved
   time gives its hours back; approving twice never deducts twice.
 - Blocks are used earliest expiry first. Unused hours expire 45 days after a block ends.
-- Retainers billed monthly, quarterly or yearly get a fresh allowance each cycle.
+- Retainers billed monthly, quarterly or yearly get a fresh allowance each cycle. With a rollover percentage,
+  that share of a closed cycle's unused hours moves into a rollover block that starts with the next cycle and
+  expires after the contract's rollover expiry days (never, when 0); the rest expires with the cycle. Each cycle
+  rolls over once (daily contract lifecycle job). Extra blocks of hours can be recorded at any time.
 - A low balance raises a system warning. Contract options: billing priority, allow negative balance, low
   balance warning threshold.
 - When two agreements tie for a time entry, nothing is used until someone with billing permission chooses.

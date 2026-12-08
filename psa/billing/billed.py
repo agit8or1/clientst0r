@@ -151,6 +151,15 @@ def assert_billed_once(invoice):
         raise DoubleBilling('an account charge on this invoice is linked to another invoice')
 
 
+def assert_milestones_once(invoice, milestone_ids):
+    """Phase 102.4: raise DoubleBilling when a milestone of `invoice` is on
+    another live invoice (the project page and the consolidated draft both
+    write `manual` / `milestone:<id>` lines)."""
+    keys = [f'milestone:{i}' for i in milestone_ids]
+    if keys and live_lines('manual').filter(source_id__in=keys).exclude(invoice_id=invoice.pk).exists():
+        raise DoubleBilling('a milestone on this invoice is already on another invoice')
+
+
 # --- account charges -------------------------------------------------------------
 
 def _read_charges(client_org, msp_org=None, charge_ids=None):

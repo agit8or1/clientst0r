@@ -972,6 +972,10 @@ class TicketTimeEntry(models.Model):
         ('warranty', 'Warranty'),
         ('goodwill', 'Goodwill'),
         ('awaiting', 'Awaiting classification'),
+        # Phase 102.9: work outside what the agreement covers. Billed at the
+        # labour rate even under a flat-fee or prepaid agreement (never
+        # covered, never consumes prepaid hours).
+        ('out_of_scope', 'Out of scope (billable beyond the agreement)'),
     ]
     NO_CHARGE_CLASSIFICATIONS = ('non_billable', 'warranty', 'goodwill')
     classification = models.CharField(max_length=20, choices=CLASSIFICATION_CHOICES, blank=True, default='')
@@ -1080,6 +1084,11 @@ class TicketTimeEntry(models.Model):
     billing_resolution = models.CharField(
         max_length=20, choices=BILLING_RESOLUTION_CHOICES, blank=True, default='')
     billing_resolved_at = models.DateTimeField(null=True, blank=True)
+    # Phase 102.9: extra work the customer is asked to approve. While the
+    # request is not approved the entry is not billed.
+    extra_work = models.ForeignKey(
+        'psa.ExtraWorkRequest', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='time_entries')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -1948,6 +1957,16 @@ class Project(models.Model):
 
         invoice_date = invoice_date or tz.localdate()
         client = self.client_org or self.organization
+        # Phase 102.4: milestones can also go on a consolidated draft from the
+        # Ready for Billing queue; both paths read them under the customer
+        # billing lock, so a milestone is billed once.
+        from psa.billing.billed import lock_customer
+        with transaction.atomic():
+            lock_customer(client)
+            return self._generate_invoice_locked(client, created_by=created_by, invoice_date=invoice_date)
+
+    def _generate_invoice_locked(self, client, *, created_by=None, invoice_date=None):
+        from decimal import Decimal
 
         if self.billing_type == self.BILLING_FIXED_FEE:
             if not self.fixed_fee_amount:
@@ -2015,6 +2034,9 @@ class Project(models.Model):
         for milestone in milestones:
             milestone.billed_on_invoice = invoice
             milestone.save(update_fields=['billed_on_invoice', 'updated_at'])
+        if milestones:
+            from psa.billing.billed import assert_milestones_once
+            assert_milestones_once(invoice, [m.pk for m in milestones])
 
         return invoice, f'Draft invoice created with {len(lines)} line(s).'
 
@@ -2526,6 +2548,13 @@ class Contract(models.Model):
                   'lifecycle cron transitions it to `cancelled` on the next '
                   'billing date (the end of the paid-up period).',
     )
+    # Phase 102.6: bill each period after it ends (the invoice for the
+    # period starting `next_billing_date` is created on the next period's
+    # start) instead of at its start.
+    bill_in_arrears = models.BooleanField(
+        default=False,
+        help_text='Bill each period after it ends instead of in advance.',
+    )
     proration_enabled = models.BooleanField(
         default=False,
         help_text='When true, mid-month start/cancel prorates the allowance '
@@ -2765,6 +2794,26 @@ class Contract(models.Model):
                 _D('0.01'), rounding=ROUND_HALF_UP)
         return _D('0')
 
+    def billing_due_on(self, period_start):
+        """Phase 102.6: the date the period starting `period_start` is
+        invoiced: its start (in advance), or the next period's start for an
+        agreement billed in arrears."""
+        if period_start is None or not self.bill_in_arrears:
+            return period_start
+        return Contract._advance_billing(period_start, self.billing_frequency)
+
+    def billing_periods_due(self, today, limit=1000):
+        """Billing periods whose invoice date has come: 1 for an agreement in
+        its current period, more when whole periods were missed."""
+        due, nxt = 0, self.next_billing_date
+        while nxt is not None and due < limit:
+            on = self.billing_due_on(nxt)
+            if on is None or on > today:
+                break
+            due += 1
+            nxt = Contract._advance_billing(nxt, self.billing_frequency)
+        return due
+
     @staticmethod
     def _advance_billing(date_in, frequency: str):
         from datetime import timedelta as _td
@@ -2877,7 +2926,11 @@ class Contract(models.Model):
         # `next_billing_date` and is cancelled on that date by
         # `psa_advance_subscription_lifecycle`; nothing from that date on is
         # billed, whoever the caller is.
-        if (self.cancel_at_period_end and self.next_billing_date
+        # Phase 102.6: billed in arrears, the period starting
+        # `next_billing_date` is the one the customer is in (or just
+        # finished); it is billed once it ends, then the agreement is
+        # cancelled (psa_generate_recurring_invoices).
+        if (self.cancel_at_period_end and self.next_billing_date and not self.bill_in_arrears
                 and on_date >= self.next_billing_date):
             return None
 
@@ -2895,8 +2948,9 @@ class Contract(models.Model):
                 inv = Invoice.objects.create(
                     organization=self.organization,
                     client_org=self.client_org,
-                    title=f'{self.name} — {self.get_billing_frequency_display()} {on_date:%Y-%m}',
-                    invoice_date=on_date,
+                    title=f'{self.name} — {self.get_billing_frequency_display()} {on_date:%Y-%m}'
+                          + (' (in arrears)' if self.bill_in_arrears else ''),
+                    invoice_date=self.billing_due_on(on_date) or on_date,
                     billing_period_start=on_date,
                     currency='USD',
                     source_contract=self,
@@ -3526,6 +3580,9 @@ class PrepaidPosting(models.Model):
         ('expiry', 'Expiry'),
         ('reversal', 'Reversal'),
         ('adjustment', 'Manual adjustment'),
+        # Phase 1.3: unused hours carried from a closed billing cycle into a
+        # rollover block (- on the cycle block, + on the rollover block).
+        ('rollover', 'Rollover'),
     ]
     STATUS_CHOICES = [
         ('posted', 'Posted'),
@@ -4521,6 +4578,11 @@ class TicketExpense(models.Model):
         'PSAApproval', on_delete=models.SET_NULL,
         null=True, blank=True, related_name='expenses',
     )
+    # Phase 102.9: an item line waiting for the customer's approval of extra
+    # work is not billed until the request is approved.
+    extra_work = models.ForeignKey(
+        'psa.ExtraWorkRequest', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='items')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -6277,6 +6339,120 @@ class BillingQueueDecision(models.Model):
             today = today or timezone.localdate()
             return self.hold_until is None or self.hold_until > today
         return False
+
+
+class ExtraWorkRequest(models.Model):
+    """Phase 102.9: extra work on a ticket the customer is asked to approve
+    before it is billed (out-of-scope work under an agreement, parts, a
+    larger job). Time entries and item lines linked to the request
+    (`time_entries`, `items`) are not billed until it is approved; a
+    declined or withdrawn request keeps them off invoices until they are
+    unlinked or reclassified.
+
+    The estimate is the customer's price, shown on the portal; cost is never
+    stored here. Every change is audited (psa.billing.extra_work).
+    """
+    STATUS_CHOICES = [
+        ('pending', 'Waiting for the customer'),
+        ('approved', 'Approved by the customer'),
+        ('declined', 'Declined by the customer'),
+        ('withdrawn', 'Withdrawn'),
+    ]
+    ticket = models.ForeignKey('psa.Ticket', on_delete=models.CASCADE, related_name='extra_work_requests')
+    client_org = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    title = models.CharField(max_length=200)
+    details = models.TextField(blank=True)
+    estimate_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                          help_text='Estimated price to the customer.')
+    estimate_hours = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    requested_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                     null=True, blank=True, related_name='+')
+    requested_at = models.DateTimeField(default=timezone.now)
+    decided_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True, default='')
+    # The client approval the customer decides in the portal.
+    approval = models.ForeignKey('psa.PSAApproval', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='+')
+
+    class Meta:
+        db_table = 'psa_extra_work_requests'
+        ordering = ['-requested_at', '-pk']
+        indexes = [models.Index(fields=['client_org', 'status']), models.Index(fields=['ticket', 'status'])]
+
+    def __str__(self):
+        return f'{self.title} ({self.get_status_display()})'
+
+    @property
+    def is_approved(self):
+        return self.status == 'approved'
+
+
+class RecurringBillingRun(models.Model):
+    """Phase 102.6: one pass over the agreements' recurring billing, a dry
+    run (nothing written but this row) or a live run of the generator.
+    `plan` holds one row per agreement looked at: what was (or would be)
+    billed, skipped or failed, and why."""
+    KIND_CHOICES = [('dry_run', 'Dry run'), ('live', 'Billing run')]
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    as_of = models.DateField()
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    actor = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                              null=True, blank=True, related_name='+')
+    plan = models.JSONField(default=list, blank=True)
+    billed_count = models.PositiveIntegerField(default=0)
+    skipped_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    fingerprint = models.CharField(max_length=64, blank=True, default='')
+
+    class Meta:
+        db_table = 'psa_recurring_billing_runs'
+        ordering = ['-started_at', '-pk']
+        indexes = [models.Index(fields=['kind', '-started_at'])]
+
+    def __str__(self):
+        return f'{self.get_kind_display()} {self.as_of}'
+
+
+class RecurringBillingIssue(models.Model):
+    """Phase 102.6: a recurring billing problem that needs someone: an
+    agreement behind by more than one period, waiting on a signature, an
+    invoice that failed to generate or to push to accounting, or one held
+    for approval. One open row per (agreement, kind, period) (`key`); a
+    later run that bills the period resolves it. Open issues are system
+    warnings (core.system_warnings), so the digest emails them."""
+    KIND_CHOICES = [
+        ('behind', 'More than one period behind'),
+        ('unsigned', 'Waiting for the customer\'s signature'),
+        ('failed', 'Invoice not generated'),
+        ('push_failed', 'Push to accounting failed'),
+        ('held', 'Held for approval'),
+    ]
+    key = models.CharField(max_length=160, unique=True)
+    contract = models.ForeignKey('psa.Contract', on_delete=models.CASCADE, related_name='billing_issues')
+    client_org = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    period = models.DateField(null=True, blank=True)
+    message = models.TextField(blank=True)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+    occurrences = models.PositiveIntegerField(default=1)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                    null=True, blank=True, related_name='+')
+    resolution = models.CharField(max_length=300, blank=True, default='')
+
+    class Meta:
+        db_table = 'psa_recurring_billing_issues'
+        ordering = ['resolved_at', '-last_seen']
+        indexes = [models.Index(fields=['resolved_at', 'kind'])]
+
+    def __str__(self):
+        return f'{self.get_kind_display()}: {self.contract_id} {self.period}'
 
 
 def get_psa_balance(client_org, *, msp_org=None):

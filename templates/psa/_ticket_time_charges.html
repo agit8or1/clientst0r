@@ -112,7 +112,7 @@
             <td>
                 {% if r.state %}<span class="badge {% if r.state == 'ready' %}text-bg-success{% elif r.state == 'invoiced' or r.state == 'no_charge' %}text-bg-secondary{% elif r.state == 'forecast' or r.state == 'running' %}text-bg-info{% else %}text-bg-warning{% endif %}">{{ r.state_label }}</span>{% endif %}
                 {% if r.invoice %}<a class="small d-block" href="{% url 'psa:invoice_detail' r.invoice.pk %}">{{ r.invoice.invoice_number }}</a>{% endif %}
-                {% if r.state == 'needs_classification' or r.state == 'no_rate' %}<small class="text-muted d-block">{{ r.note }}</small>{% endif %}
+                {% if r.state == 'needs_classification' or r.state == 'no_rate' or r.state == 'awaiting_customer' %}<small class="text-muted d-block">{{ r.note }}</small>{% endif %}
             </td>
         </tr>
         {% endwith %}{% endfor %}
@@ -123,6 +123,18 @@
 </div>
 
 {# Items (101.6): catalog, stock, one-off lines, credits; expenses as before. #}
+{% if stock_locations and not is_closed %}
+<form method="get" class="d-flex flex-wrap gap-1 align-items-end mt-3" aria-label="Stock location filter">
+    <div>
+        <label class="form-label small mb-0" for="stockLocation">Stock location for Add item</label>
+        <select name="stock_location" id="stockLocation" class="form-select form-select-sm">
+            <option value="">Every location (customer and MSP stock)</option>
+            {% for loc in stock_locations %}<option value="{{ loc.pk }}" {% if loc.pk == stock_location %}selected{% endif %}>{{ loc.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">Show stock</button>
+</form>
+{% endif %}
 <div class="card mt-3" id="ticket-items">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h2 class="h6 mb-0"><i class="fas fa-box-open me-1" aria-hidden="true"></i>Items &amp; expenses</h2>
@@ -155,9 +167,19 @@
                     <label class="form-label small mb-0" for="itemStock">From stock</label>
                     <select name="inventory_item" id="itemStock" class="form-select form-select-sm">
                         <option value="">Not from stock</option>
-                        {% for s in stock_items %}<option value="{{ s.pk }}">{{ s.name }} ({{ s.available|floatformat:0 }} available)</option>{% endfor %}
+                        {% for s in stock_items %}<option value="{{ s.pk }}">{{ s.picker_label }}</option>{% endfor %}
+                    </select>
+                    {% if stock_locations %}<small class="text-muted d-block">{% if stock_location %}One storage location · <a href="?#ticket-items">all locations</a>{% else %}Customer and MSP stock, every location{% endif %}</small>{% endif %}
+                </div>
+                {% with pending=extra_work_requests %}{% if pending %}
+                <div class="col-12 col-md-6">
+                    <label class="form-label small mb-0" for="itemExtraWork">Customer approval</label>
+                    <select name="extra_work" id="itemExtraWork" class="form-select form-select-sm">
+                        <option value="">Not needed (bills as usual)</option>
+                        {% for x in pending %}{% if x.status == 'pending' %}<option value="{{ x.pk }}">Wait for "{{ x.title }}"</option>{% endif %}{% endfor %}
                     </select>
                 </div>
+                {% endif %}{% endwith %}
                 <div class="col-12 col-md-6">
                     <label class="form-label small mb-0" for="itemDescription">Description</label>
                     <input type="text" name="description" id="itemDescription" class="form-control form-control-sm" maxlength="300" placeholder="Blank = the catalog / stock name">
@@ -297,6 +319,57 @@
     </div>
 </div>
 {% endif %}
+{# Phase 102.9: extra work the customer approves before it is billed. #}
+<div class="card mt-3" id="extra-work">
+    <div class="card-header"><h2 class="h6 mb-0"><i class="fas fa-file-signature me-1" aria-hidden="true"></i>Extra work approval</h2></div>
+    <div class="card-body small">
+        <p class="text-muted mb-2">Time and items linked to a request are not billed until the customer approves it (in the portal, or recorded here with a note).</p>
+        {% for x in extra_work_requests %}
+        <div class="border rounded p-2 mb-2">
+            <div class="d-flex flex-wrap justify-content-between gap-1">
+                <strong class="text-break">{{ x.title }}</strong>
+                <span class="badge {% if x.status == 'approved' %}text-bg-success{% elif x.status == 'pending' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ x.get_status_display }}</span>
+            </div>
+            <small class="text-muted d-block">{% if x.estimate_amount is not None %}Estimate ${{ x.estimate_amount|floatformat:2 }}{% endif %}{% if x.estimate_hours is not None %} · {{ x.estimate_hours }}h{% endif %} · asked {{ x.requested_at|date:"M j" }}{% if x.decided_at %} · decided {{ x.decided_at|date:"M j" }}{% endif %}{% if x.decision_note %} · {{ x.decision_note }}{% endif %}</small>
+            <small class="d-block">{{ x.time_entries.all|length }} time entr{{ x.time_entries.all|length|pluralize:"y,ies" }}, {{ x.items.all|length }} item line{{ x.items.all|length|pluralize }}</small>
+            {% if x.status == 'pending' and not is_closed %}
+            <div class="d-flex flex-wrap gap-2 mt-1">
+                <form method="post" action="{% url 'psa:ticket_extra_work_withdraw' ticket.ticket_number x.pk %}">{% csrf_token %}
+                    <button class="btn btn-sm btn-outline-secondary" data-confirm="Withdraw this request? Its lines stay off invoices until you remove them from it.">Withdraw</button>
+                </form>
+                {% if can_record_extra_work %}
+                <form method="post" action="{% url 'psa:ticket_extra_work_record' ticket.ticket_number x.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}
+                    <label class="visually-hidden" for="xwNote{{ x.pk }}">How the customer decided</label>
+                    <input type="text" name="note" id="xwNote{{ x.pk }}" class="form-control form-control-sm" maxlength="500" required placeholder="How and when the customer decided">
+                    <button class="btn btn-sm btn-outline-success" name="decision" value="approve" data-confirm="Record that the customer approved this extra work?">Approved</button>
+                    <button class="btn btn-sm btn-outline-danger" name="decision" value="decline" data-confirm="Record that the customer declined this extra work?">Declined</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% empty %}<p class="mb-2">No extra work requests on this ticket.</p>{% endfor %}
+        {% if not is_closed %}
+        <details>
+            <summary class="fw-semibold">Ask the customer to approve extra work</summary>
+            <form method="post" action="{% url 'psa:ticket_extra_work_request' ticket.ticket_number %}" class="row g-1 mt-1">
+                {% csrf_token %}
+                <div class="col-12"><label class="form-label small mb-0" for="xwTitle">What the extra work is</label><input type="text" name="title" id="xwTitle" class="form-control form-control-sm" maxlength="200" required></div>
+                <div class="col-12"><label class="form-label small mb-0" for="xwDetails">Details for the customer</label><textarea name="details" id="xwDetails" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-6 col-md-3"><label class="form-label small mb-0" for="xwAmount">Estimate ($)</label><input type="number" name="estimate_amount" id="xwAmount" class="form-control form-control-sm" min="0" step="0.01"></div>
+                <div class="col-6 col-md-3"><label class="form-label small mb-0" for="xwHours">Estimated hours</label><input type="number" name="estimate_hours" id="xwHours" class="form-control form-control-sm" min="0" step="0.25"></div>
+                {% if est %}
+                <fieldset class="col-12"><legend class="form-label small mb-0">Lines that wait for the approval</legend>
+                    {% for r in est.entries %}{% if r.state != 'invoiced' and r.state != 'running' %}<div class="form-check"><input type="checkbox" class="form-check-input" name="entry" value="{{ r.entry.pk }}" id="xwE{{ r.entry.pk }}"><label class="form-check-label" for="xwE{{ r.entry.pk }}">Time {{ r.entry.started_at|date:"M j" }}, {{ r.actual_minutes }}m — {{ r.entry.notes|default:"work"|truncatechars:60 }}</label></div>{% endif %}{% endfor %}
+                    {% for r in est.items %}{% if r.state != 'invoiced' %}<div class="form-check"><input type="checkbox" class="form-check-input" name="item" value="{{ r.item.pk }}" id="xwI{{ r.item.pk }}"><label class="form-check-label" for="xwI{{ r.item.pk }}">Item {{ r.item.description|truncatechars:60 }}</label></div>{% endif %}{% endfor %}
+                </fieldset>
+                {% endif %}
+                <div class="col-12 text-end"><button class="btn btn-sm btn-outline-primary">Send for approval</button></div>
+            </form>
+        </details>
+        {% endif %}
+    </div>
+</div>
 {% endwith %}
 <script nonce="{{ csp_nonce }}">
 (function () {

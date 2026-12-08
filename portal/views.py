@@ -1362,6 +1362,14 @@ def approval_decide(request, pk):
             roadmap_decided(approval, request.user, decision == 'approve')
         except Exception:
             logger.exception('roadmap approval follow-up failed for #%s', approval.pk)
+    if approval.object_type == 'psa.ExtraWorkRequest':
+        # Phase 102.9: the customer's decision on extra work; its time and
+        # items bill only once approved.
+        try:
+            from psa.billing.extra_work import on_approval_decided as extra_work_decided
+            extra_work_decided(approval, request.user, decision == 'approve', comment)
+        except Exception:
+            logger.exception('extra work approval follow-up failed for #%s', approval.pk)
     if (approval.object_type == SERVICE_REQUEST_APPROVAL_TYPE
             and approval.related_ticket_id):
         # Put the decision on the request's timeline where the requester

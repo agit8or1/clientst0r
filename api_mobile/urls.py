@@ -81,6 +81,8 @@ urlpatterns = [
     path('tickets/<int:pk>/time/', views_tickets.ticket_time_view, name='ticket_time'),
     path('tickets/<int:pk>/time/<int:entry_id>/', views_tickets.ticket_time_entry_view,
          name='ticket_time_entry'),
+    # Phase 102.9: items and the billing summary.
+    path('tickets/<int:pk>/billing/', views_tickets.ticket_billing_view, name='ticket_billing'),
     path('tickets/<int:pk>/policy-ack/', views_tickets.ticket_policy_ack_view, name='ticket_policy_ack'),
 
     # Users — assignable picker for ticket re-assignment (v3.17.477)

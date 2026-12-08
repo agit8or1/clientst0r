@@ -711,9 +711,11 @@ def _ticket_charges_context(request, ticket):
         logger.exception('ticket billing estimate failed for %s', ticket.ticket_number)
         charges = None
     can_choose = tc.can_choose_agreement(request.user, org)
-    stock = list(InventoryItem.objects.for_organization(org).order_by('name')[:200])
-    for s_ in stock:
-        s_.available = tc.available_quantity(s_)
+    # Phase 102.9: customer and MSP stock, optionally one storage location.
+    raw_loc = (request.GET.get('stock_location') or '')
+    stock, stock_locations = tc.stock_choices(ticket, get_request_organization(request),
+                                              int(raw_loc) if raw_loc.isdigit() else None)
+    from .billing import extra_work as _xw
     return {
         'charges': charges,
         'show_costs': show_costs,
@@ -725,6 +727,10 @@ def _ticket_charges_context(request, ticket):
         'item_categories': TicketExpense.CATEGORY_CHOICES,
         'catalog_items': tc.catalog_items(ticket),
         'stock_items': stock,
+        'stock_locations': stock_locations,
+        'stock_location': int(raw_loc) if raw_loc.isdigit() else None,
+        'extra_work_requests': _xw.for_ticket(ticket),
+        'can_record_extra_work': tc._perm(request.user, org, _xw.RECORD_PERMISSION),
     }
 
 
@@ -737,6 +743,7 @@ STAFF_ONLY_TICKET_CONTEXT = {
     'can_assign': False, 'eligible_assignees': [], 'hygiene': [], 'secure_thread': [],
     'charges': None, 'show_costs': False, 'can_choose_agreement': False, 'agreement_options': [],
     'can_add_credit': False, 'catalog_items': [], 'stock_items': [], 'c360_policy_notice': None,
+    'stock_locations': [], 'stock_location': None, 'extra_work_requests': [], 'can_record_extra_work': False,
 }
 
 
@@ -4184,6 +4191,7 @@ def contract_form(request, pk=None):
         # form rendered them, so their absence means "off" only then.
         item.auto_renew = f.flag('auto_renew', item.auto_renew, 'contract_flags')
         item.proration_enabled = f.flag('proration_enabled', item.proration_enabled, 'contract_flags')
+        item.bill_in_arrears = f.flag('bill_in_arrears', item.bill_in_arrears, 'contract_flags')
         item.auto_renew_period_months = f.integer('auto_renew_period_months', item.auto_renew_period_months,
                                                   blank=12, minimum=1) or 12
         # Phase 101: agreement precedence and prepaid-balance policy.
