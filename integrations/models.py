@@ -1553,6 +1553,12 @@ class AccountingAuditLog(BaseModel):
         ('pull_invoices', 'Pull Invoice State'),
         ('reconcile_invoice', 'Reconcile Invoice Push'),
         ('push_refused', 'Push Refused'),
+        # Phase 71 (accounting completion).
+        ('update_invoice', 'Update Invoice'),
+        ('void_invoice', 'Void Invoice'),
+        ('push_credit_memo', 'Push Credit Memo'),
+        ('record_refund', 'Record Refund'),
+        ('webhook', 'Webhook Received'),
     ]
 
     organization = models.ForeignKey(
@@ -1767,6 +1773,159 @@ class InvoicePushAttempt(models.Model):
 
     def __str__(self):
         return f'invoice#{self.invoice_id} -> conn#{self.connection_id} [{self.state}]'
+
+
+class AccountingSyncJob(models.Model):
+    """Phase 71.8 / 71.10: the durable accounting outbox.
+
+    Every write to an accounting provider that is not a direct, operator-
+    clicked invoice push goes through a row here: invoice updates and voids,
+    credit memos, payments and refunds posted from the payment gateways, and
+    the refreshes a provider webhook asks for. The row is written (and
+    committed) before the provider is called, so nothing is lost when a
+    worker dies, and a failure is visible and retryable instead of a log line.
+
+    `event_key` is the stable internal billing-event id ("void:invoice:12:3").
+    It is unique, so enqueuing the same event twice is a no-op that only bumps
+    `duplicate_hits` — the duplicate-detection report reads it.
+
+    `request_id` is sent to the provider as QBO `requestid` / Xero
+    `Idempotency-Key` and is kept across retries, so a retry of a write whose
+    outcome was unknown is replayed by the provider rather than applied twice.
+
+    States:
+      queued     waiting for its first run
+      running    claimed by a worker
+      retry      failed transiently; runs again at `next_attempt_at`
+      succeeded  done
+      dead       gave up (non-retryable error or attempts exhausted) — review
+      cancelled  withdrawn by an operator
+      resolved   an operator fixed it by hand and closed it
+    """
+    KIND_PUSH_INVOICE = 'push_invoice'
+    KIND_UPDATE_INVOICE = 'update_invoice'
+    KIND_VOID_INVOICE = 'void_invoice'
+    KIND_PUSH_CREDIT_MEMO = 'push_credit_memo'
+    KIND_POST_PAYMENT = 'post_payment'
+    KIND_POST_REFUND = 'post_refund'
+    KIND_WEBHOOK_REFRESH = 'webhook_refresh'
+    KINDS = [
+        (KIND_PUSH_INVOICE, 'Push invoice'),
+        (KIND_UPDATE_INVOICE, 'Update invoice'),
+        (KIND_VOID_INVOICE, 'Void invoice'),
+        (KIND_PUSH_CREDIT_MEMO, 'Push credit memo'),
+        (KIND_POST_PAYMENT, 'Post payment'),
+        (KIND_POST_REFUND, 'Post refund'),
+        (KIND_WEBHOOK_REFRESH, 'Refresh from webhook'),
+    ]
+
+    STATE_QUEUED = 'queued'
+    STATE_RUNNING = 'running'
+    STATE_RETRY = 'retry'
+    STATE_SUCCEEDED = 'succeeded'
+    STATE_DEAD = 'dead'
+    STATE_CANCELLED = 'cancelled'
+    STATE_RESOLVED = 'resolved'
+    STATES = [
+        (STATE_QUEUED, 'Queued'),
+        (STATE_RUNNING, 'Running'),
+        (STATE_RETRY, 'Waiting to retry'),
+        (STATE_SUCCEEDED, 'Succeeded'),
+        (STATE_DEAD, 'Needs review'),
+        (STATE_CANCELLED, 'Cancelled'),
+        (STATE_RESOLVED, 'Resolved by hand'),
+    ]
+    OPEN_STATES = (STATE_QUEUED, STATE_RUNNING, STATE_RETRY)
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, null=True, blank=True,
+        related_name='accounting_sync_jobs',
+        help_text='Owner of the connection; empty for a platform-owned one.')
+    connection = models.ForeignKey(
+        AccountingConnection, on_delete=models.CASCADE, related_name='sync_jobs')
+    kind = models.CharField(max_length=30, choices=KINDS, db_index=True)
+    event_key = models.CharField(
+        max_length=160, unique=True,
+        help_text='Stable billing-event id; enqueuing the same event twice is a no-op.')
+    request_id = models.CharField(
+        max_length=64, unique=True,
+        help_text='Sent as QBO requestid / Xero Idempotency-Key; kept across retries.')
+    invoice = models.ForeignKey(
+        'psa.Invoice', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='accounting_sync_jobs')
+    payment = models.ForeignKey(
+        'psa.Payment', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='accounting_sync_jobs')
+    # The record that caused a payment / refund job (payments.PaymentAttempt,
+    # payments.Refund, payments.Dispute) — marked posted / failed when the job
+    # finishes.
+    source_type = models.CharField(max_length=40, blank=True)
+    source_id = models.CharField(max_length=40, blank=True)
+    # Kind-specific detail (webhook entity, intermediate provider ids of a
+    # multi-step write so a retry continues rather than starting over).
+    payload = models.JSONField(default=dict, blank=True)
+
+    state = models.CharField(max_length=20, choices=STATES, default=STATE_QUEUED, db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+    max_attempts = models.PositiveIntegerField(default=6)
+    next_attempt_at = models.DateTimeField(default=timezone.now, db_index=True)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+    last_http_status = models.PositiveIntegerField(null=True, blank=True)
+    external_id = models.CharField(max_length=120, blank=True)
+    duplicate_hits = models.PositiveIntegerField(
+        default=0, help_text='Times the same billing event was enqueued again and refused.')
+    resolution_note = models.CharField(max_length=500, blank=True)
+
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    resolved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+')
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'accounting_sync_jobs'
+        ordering = ['-created_at', '-pk']
+        indexes = [
+            models.Index(fields=['state', 'next_attempt_at']),
+            models.Index(fields=['connection', 'state']),
+        ]
+
+    def __str__(self):
+        return f'{self.kind} #{self.pk} [{self.state}]'
+
+    @property
+    def is_open(self):
+        return self.state in self.OPEN_STATES
+
+
+class AccountingWebhookEvent(models.Model):
+    """Phase 71.7: one signed notification from QuickBooks Online or Xero.
+
+    Only deliveries whose signature verified are stored; a forged or unsigned
+    post is refused (401) and leaves nothing behind. The receiver never calls
+    the provider itself — each entity named in the event becomes an
+    AccountingSyncJob (webhook_refresh) the queue worker runs.
+    """
+    connection = models.ForeignKey(
+        AccountingConnection, on_delete=models.CASCADE, related_name='webhook_events')
+    provider_type = models.CharField(max_length=50)
+    received_at = models.DateTimeField(default=timezone.now, db_index=True)
+    entity_count = models.PositiveIntegerField(default=0)
+    jobs_created = models.PositiveIntegerField(default=0)
+    ignored = models.PositiveIntegerField(
+        default=0, help_text='Entities for another company / tenant or of a type not synced.')
+    summary = models.CharField(max_length=500, blank=True)
+    body_sha256 = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        db_table = 'accounting_webhook_events'
+        ordering = ['-received_at']
+
+    def __str__(self):
+        return f'{self.provider_type} webhook #{self.pk} ({self.entity_count} entities)'
 
 
 # ---------------------------------------------------------------------------

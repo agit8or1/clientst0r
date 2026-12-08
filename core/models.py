@@ -1471,6 +1471,9 @@ class ScheduledTask(models.Model):
         ('customer360_domain_discovery', 'Customer Domain Discovery and Findings'),
         # Phase 116.22: tickets for missing critical documentation (opt-in per standard).
         ('readiness_missing_doc_tickets', 'Missing Documentation Tickets'),
+        # Phase 71.6 / 71.8: the accounting outbox (updates, voids, credit
+        # memos, gateway payments and refunds, webhook refreshes).
+        ('accounting_queue', 'Accounting Sync Queue (QuickBooks Online / Xero)'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2234,6 +2237,15 @@ class ScheduledTask(models.Model):
             'description': 'Open a PSA ticket per customer when critical documentation required by a '
                            'documentation standard is missing (opt-in per standard)',
             'interval_minutes': 1440,
+            'enabled': True,
+        },
+        {
+            # Does nothing until a connection has sync enabled and something
+            # is queued; then posts it with bounded retries.
+            'task_type': 'accounting_queue',
+            'description': 'Send queued invoice updates, voids, credit memos, gateway payments and refunds '
+                           'to QuickBooks Online / Xero, with retries',
+            'interval_minutes': 5,
             'enabled': True,
         },
     ]

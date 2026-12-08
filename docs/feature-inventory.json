@@ -15063,18 +15063,23 @@
    "title": "Invoice push safety"
   },
   "71.10": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "integrations/services/accounting_queue.py",
     "integrations/services/invoice_push.py",
+    "integrations/models.py",
     "psa/models.py"
    ],
-   "implementation_note": "Per-period uniqueness, idempotency keys and ambiguous-submission reconcile exist; no durable queue or reconciliation report.",
+   "implementation_note": "Per-period uniqueness, idempotency keys and ambiguous-submission reconcile exist; no durable queue or reconciliation report. 2026-12-08: Unique billing-event keys with refused-duplicate counting, request ids kept across retries, credit memos reconciled by push key before retrying a create, and integrity_report (unknown-outcome pushes, shared provider ids, multiply-created invoices, doubled payments) on the queue page.",
    "phase": "71",
    "readiness": "not_ready",
-   "readiness_gap": "Durable sync queue and duplicate detection reporting missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "integrations/tests_accounting_completion.py::IntegrityReportTests",
+    "integrations/tests_accounting_completion.py::QBOCreditMemoTests",
+    "integrations/tests_accounting_completion.py::QBOUpdateVoidTests",
     "integrations/tests_invoice_push_safety.py::QBOTimeoutReconcileTests"
    ],
    "testing": "automated",
@@ -15129,82 +15134,113 @@
    "title": "Xero payment account setting"
   },
   "71.4": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "integrations/providers/accounting/quickbooks_online.py",
+    "integrations/providers/accounting/xero.py",
+    "integrations/services/accounting_queue.py",
+    "psa/views.py"
    ],
-   "implementation_note": "Local credit memos exist; no provider-side update, refund or void sync.",
+   "implementation_note": "Local credit memos exist; no provider-side update, refund or void sync. 2026-12-08: Pushed invoices queue a provider update when saved and a void when voided (QBO sparse update / void operation with SyncToken; Xero line update, VOIDED or DELETED for drafts); credit memos push as QBO CreditMemo applied via zero-amount Payment / Xero ACCRECCREDIT credit note allocated to the source invoice; refunds and lost disputes post as QBO RefundReceipt / Xero credit note plus refund payment (two-step, resumable).",
    "phase": "71",
    "readiness": "not_ready",
-   "readiness_gap": "Provider invoice update, credit memo, refund and void sync missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_billing_credit_memos.py::CreditMemoBalanceTests"
+    "core/tests/test_billing_credit_memos.py::CreditMemoBalanceTests",
+    "integrations/tests_accounting_completion.py::QBOCreditMemoTests",
+    "integrations/tests_accounting_completion.py::QBOPaymentPostingTests",
+    "integrations/tests_accounting_completion.py::QBOUpdateVoidTests",
+    "integrations/tests_accounting_completion.py::XeroCreditMemoTests",
+    "integrations/tests_accounting_completion.py::XeroRefundTests",
+    "integrations/tests_accounting_completion.py::XeroUpdateVoidTests"
    ],
    "testing": "automated",
    "title": "Invoice update, credit memos, refunds and voids"
   },
   "71.5": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "integrations/providers/accounting/base.py",
+    "integrations/providers/accounting/quickbooks_online.py",
+    "integrations/providers/accounting/xero.py",
     "tax/accounting.py"
    ],
-   "implementation_note": "Tax-code mapping helper exists but no provider push calls it.",
+   "implementation_note": "Tax-code mapping helper exists but no provider push calls it. 2026-12-08: tax_mapping_for_push is called by invoice, update and credit-memo pushes: QBO TaxCodeRef per line + TxnTaxDetail.TotalTax when Clientst0r is authoritative; Xero TaxType, LineAmountTypes Exclusive and TaxAmount; only when TaxSettings exist and mode is not none; stale calculation refused as preflight.",
    "phase": "71",
    "readiness": "not_ready",
-   "readiness_gap": "Mapping not wired into QBO and Xero pushes.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "integrations/tests_accounting_completion.py::TaxMappingPushTests",
+    "integrations/tests_accounting_completion.py::XeroTaxMappingTests",
     "tax/tests/test_services.py::AccountingMappingTests"
    ],
    "testing": "automated",
    "title": "Tax-code mapping"
   },
   "71.6": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "integrations/services/accounting_queue.py",
     "payments/accounting.py",
-    "integrations/providers/accounting/xero.py"
+    "integrations/management/commands/accounting_queue.py"
    ],
-   "implementation_note": "Provider record_payment adapters and pending_posts exist; nothing calls them.",
+   "implementation_note": "Provider record_payment adapters and pending_posts exist; nothing calls them. 2026-12-08: enqueue_pending_payment_posts consumes pending_posts(); post_payment/post_refund jobs call record_payment / record_refund with request ids, link Payment.accounting_external_id and mark the gateway record posted/failed; scheduled task accounting_queue every 5 minutes.",
    "phase": "71",
    "readiness": "not_ready",
-   "readiness_gap": "No consumer posts pending payments to provider.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "integrations/tests_accounting_completion.py::QBOPaymentPostingTests",
+    "integrations/tests_accounting_completion.py::SchedulerWiringTests",
+    "integrations/tests_accounting_completion.py::XeroRefundTests",
     "integrations/tests_invoice_push_safety.py::XeroTests"
    ],
    "testing": "automated",
    "title": "Payment posting to the provider"
   },
   "71.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No accounting-provider webhook endpoints; payment webhooks only cover Stripe and GoCardless.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/services/accounting_webhooks.py",
+    "integrations/views.py",
+    "integrations/models.py"
+   ],
+   "implementation_note": "No accounting-provider webhook endpoints; payment webhooks only cover Stripe and GoCardless. 2026-12-08: Receiver /integrations/accounting/webhooks/<provider>/<id>/ verifies QBO intuit-signature and Xero x-xero-signature (HMAC-SHA256, base64, constant-time) with the encrypted per-connection webhook key; Xero intent-to-receive; realm/tenant check; replay guard; AccountingWebhookEvent rows; webhook_refresh jobs re-read invoices and payments in the worker. Firewall/API-access routing updated.",
    "phase": "71",
    "readiness": "not_ready",
-   "readiness_gap": "Not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_accounting_completion.py::WebhookTests",
+    "integrations/tests_accounting_completion.py::XeroWebhookTests"
+   ],
+   "testing": "automated",
    "title": "Webhooks with signature checks"
   },
   "71.8": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "integrations/models.py"
+    "integrations/models.py",
+    "integrations/services/accounting_queue.py",
+    "integrations/views.py",
+    "templates/integrations/accounting_queue.html"
    ],
-   "implementation_note": "InvoicePushAttempt records attempts; no retry queue or error review page.",
+   "implementation_note": "InvoicePushAttempt records attempts; no retry queue or error review page. 2026-12-08: AccountingSyncJob durable outbox with states, exponential backoff, max attempts, stale-run release; review page /integrations/accounting/queue/ with retry now, cancel and resolve-with-note (audited, MSP staff only); recurring-invoice pushes that fail are queued.",
    "phase": "71",
    "readiness": "not_ready",
-   "readiness_gap": "Retry queue and review UI missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "integrations/tests_accounting_completion.py::QBOUpdateVoidTests",
+    "integrations/tests_accounting_completion.py::QueueViewTests",
+    "integrations/tests_accounting_completion.py::SchedulerWiringTests",
     "integrations/tests_invoice_push_safety.py::ForceRepushTests"
    ],
    "testing": "automated",

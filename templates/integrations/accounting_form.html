@@ -48,9 +48,9 @@
                 <div class="form-text">Item used for invoice lines whose GL code has no mapping below. Leave blank to refuse such lines instead.</div>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="payment_account_code">Payment bank account code (Xero)</label>
+                <label class="form-label" for="payment_account_code">Payment bank account (Xero code / QuickBooks Online account id)</label>
                 <input type="text" id="payment_account_code" name="payment_account_code" class="form-control" value="{{ item.payment_account_code|default:'' }}">
-                <div class="form-text">Bank account payments are recorded against. Payments are not pushed until this is set.</div>
+                <div class="form-text">Xero: bank account payments and refunds are recorded against. QuickBooks Online: account refunds are paid from (with the default item). Nothing is posted that needs it until it is set.</div>
             </div>
             <div class="col-12">
                 <label class="form-label" for="item_mappings">GL code to item mappings (QuickBooks Online)</label>
@@ -79,6 +79,27 @@
                     Allow live invoice push (default OFF — connect to sandbox first)
                 </label>
             </div>
+
+            <div class="col-12"><hr><h5>Webhooks</h5>
+                <p class="text-muted small mb-2">Optional. With webhooks, changes made in the accounting system (invoices voided or paid there) arrive within minutes instead of at the next hourly sync. Every delivery is checked against the key's HMAC-SHA256 signature; unsigned or wrongly signed posts are refused.</p>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="webhook_key">Webhook verifier token (QuickBooks Online) / webhooks key (Xero)</label>
+                <input type="password" id="webhook_key" name="webhook_key" class="form-control" autocomplete="new-password"
+                       placeholder="{% if has_webhook_key %}(set — leave blank to keep){% else %}(not set){% endif %}">
+                {% if has_webhook_key %}
+                <div class="form-check mt-1">
+                    <input type="checkbox" id="clear_webhook_key" name="clear_webhook_key" class="form-check-input">
+                    <label class="form-check-label" for="clear_webhook_key">Remove the key (webhooks are then refused)</label>
+                </div>
+                {% endif %}
+            </div>
+            {% if webhook_url %}
+            <div class="col-md-6">
+                <label class="form-label" for="webhook_url">Webhook URL (enter it in the provider's developer portal)</label>
+                <input type="text" id="webhook_url" class="form-control font-monospace" readonly value="{{ webhook_url }}">
+            </div>
+            {% endif %}
 
             {% if item %}
             <div class="col-12">

@@ -382,3 +382,10 @@ class Command(BaseCommand):
         else:
             self.stdout.write(self.style.WARNING(
                 f'  push failed for {invoice.invoice_number}: {result.get("error")}'))
+            # 71.8: a push that did not complete is retried by the accounting
+            # queue (it reconciles before creating, so it cannot duplicate)
+            # instead of waiting for somebody to notice. A refusal (missing
+            # mapping, approval) also lands there, for review.
+            if result.get('outcome') not in ('already_pushed', 'exists'):
+                from integrations.services.accounting_queue import enqueue_invoice_push
+                enqueue_invoice_push(invoice, conn)

@@ -997,7 +997,7 @@ SECTIONS = (
             keywords='agit8or connect app pairing rem0te keys kill switch',
             also=('connect:connect_app', 'connect:invite', 'connect:request_review', 'connect:detail')),
         Tab(_('Accounting'), 'integrations:accounting_list', 'fa-calculator', gate=_django_staff_or_superuser,
-            keywords='quickbooks xero'),
+            keywords='quickbooks xero sync queue retry webhooks', also=('integrations:accounting_queue',)),
         Tab(_('Sales Tax'), 'tax:settings', 'fa-percent', gate=_perm_any_org('manage_tax_settings'),
             keywords='sales tax avalara avatax taxjar rates exemptions nexus vat',
             also=('tax:rate_create', 'tax:rate_edit', 'tax:category_create', 'tax:category_edit')),

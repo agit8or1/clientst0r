@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% load integration_health %}
+{% block title %}Accounting Sync Queue{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'integrations:accounting_list' %}">Accounting Connections</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Sync queue</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="mb-0">Accounting sync queue</h1>
+    <form method="post" action="{% url 'integrations:accounting_queue_process' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-primary"><i class="fas fa-play" aria-hidden="true"></i> Run due jobs now</button>
+    </form>
+</div>
+<p class="text-muted">Invoice updates and voids, credit memos, gateway payments and refunds, and webhook refreshes waiting for
+    QuickBooks Online or Xero. The scheduled task <em>Accounting Sync Queue</em> runs due jobs every five minutes; failed
+    jobs retry with increasing delays, and a job that cannot succeed by retrying stops here for review.</p>
+
+<ul class="nav nav-pills flex-wrap mb-3">
+    <li class="nav-item"><a class="nav-link {% if state == 'open' %}active{% endif %}" href="?state=open{% if connection %}&connection={{ connection.pk }}{% endif %}">Open <span class="badge text-bg-secondary">{{ counts.open }}</span></a></li>
+    <li class="nav-item"><a class="nav-link {% if state == 'review' %}active{% endif %}" href="?state=review{% if connection %}&connection={{ connection.pk }}{% endif %}">Needs review <span class="badge text-bg-danger">{{ counts.review }}</span></a></li>
+    <li class="nav-item"><a class="nav-link {% if state == 'done' %}active{% endif %}" href="?state=done{% if connection %}&connection={{ connection.pk }}{% endif %}">Done <span class="badge text-bg-secondary">{{ counts.done }}</span></a></li>
+    <li class="nav-item"><a class="nav-link {% if state == 'all' %}active{% endif %}" href="?state=all{% if connection %}&connection={{ connection.pk }}{% endif %}">All</a></li>
+</ul>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <input type="hidden" name="state" value="{{ state }}">
+    <div class="col-12 col-sm-5">
+        <label class="form-label small" for="q-connection">Connection</label>
+        <select id="q-connection" name="connection" class="form-select form-select-sm">
+            <option value="">All connections</option>
+            {% for c in connections %}<option value="{{ c.pk }}" {% if connection and connection.pk == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-12 col-sm-5">
+        <label class="form-label small" for="q-kind">Kind</label>
+        <select id="q-kind" name="kind" class="form-select form-select-sm">
+            <option value="">All kinds</option>
+            {% for code, label in kinds %}<option value="{{ code }}" {% if kind == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-12 col-sm-2"><button class="btn btn-sm btn-outline-secondary w-100">Filter</button></div>
+</form>
+
+<div class="card mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr><th>#</th><th>Kind</th><th>For</th><th>Connection</th><th>State</th><th>Attempts</th><th>Next / done</th><th>Detail</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            {% for job in page_obj %}
+                <tr>
+                    <td>{{ job.pk }}</td>
+                    <td>{{ job.get_kind_display }}</td>
+                    <td>{% if job.invoice %}<a href="{% url 'psa:invoice_detail' job.invoice.pk %}">{{ job.invoice.invoice_number }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+                        {% if job.payment %}<div class="small text-muted">payment {{ job.payment.amount }} on {{ job.payment.paid_on|date:'Y-m-d' }}</div>{% endif %}
+                        {% if job.kind == 'webhook_refresh' %}<div class="small text-muted">{{ job.payload.entity }} {{ job.payload.id }}</div>{% endif %}</td>
+                    <td>{{ job.connection.name }}</td>
+                    <td>
+                        {% if job.state == 'succeeded' %}<span class="badge text-bg-success">{{ job.get_state_display }}</span>
+                        {% elif job.state == 'dead' %}<span class="badge text-bg-danger">{{ job.get_state_display }}</span>
+                        {% elif job.state == 'retry' %}<span class="badge text-bg-warning">{{ job.get_state_display }}</span>
+                        {% else %}<span class="badge text-bg-secondary">{{ job.get_state_display }}</span>{% endif %}
+                        {% if job.duplicate_hits %}<div class="small text-muted">{{ job.duplicate_hits }} duplicate{{ job.duplicate_hits|pluralize }} refused</div>{% endif %}
+                    </td>
+                    <td>{{ job.attempts }} / {{ job.max_attempts }}</td>
+                    <td class="text-nowrap small">
+                        {% if job.completed_at %}<span data-utc="{{ job.completed_at|date:'c' }}">{{ job.completed_at|date:'Y-m-d H:i' }}</span>
+                        {% elif job.is_open %}<span data-utc="{{ job.next_attempt_at|date:'c' }}">{{ job.next_attempt_at|date:'Y-m-d H:i' }}</span>{% endif %}
+                    </td>
+                    <td class="small">
+                        {% if job.last_error %}<div class="text-danger text-break">{{ job.last_error|redacted|truncatechars:300 }}</div>{% endif %}
+                        {% if job.resolution_note %}<div class="text-muted text-break">{{ job.resolution_note|truncatechars:200 }}</div>{% endif %}
+                        {% if job.external_id %}<div class="text-muted">provider id {{ job.external_id }}</div>{% endif %}
+                    </td>
+                    <td class="text-nowrap">
+                        {% if job.state == 'dead' or job.state == 'retry' or job.state == 'queued' %}
+                        <form method="post" action="{% url 'integrations:accounting_job_action' job.pk 'retry' %}" class="d-inline">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn btn-sm btn-outline-primary">Retry now</button>
+                        </form>
+                        <form method="post" action="{% url 'integrations:accounting_job_action' job.pk 'cancel' %}" class="d-inline">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn btn-sm btn-outline-secondary" data-confirm="Cancel job #{{ job.pk }}? It will not be sent to the accounting system.">Cancel</button>
+                        </form>
+                        <details class="d-inline-block">
+                            <summary class="btn btn-sm btn-outline-success">Resolved…</summary>
+                            <form method="post" action="{% url 'integrations:accounting_job_action' job.pk 'resolve' %}" class="mt-1">
+                                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <label class="visually-hidden" for="note-{{ job.pk }}">What was done by hand</label>
+                                <input id="note-{{ job.pk }}" name="note" class="form-control form-control-sm mb-1" required maxlength="500" placeholder="What was done by hand">
+                                <button class="btn btn-sm btn-success">Mark resolved</button>
+                            </form>
+                        </details>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-3">No jobs here.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer d-flex justify-content-between">
+        {% if page_obj.has_previous %}<a href="?state={{ state }}&kind={{ kind }}{% if connection %}&connection={{ connection.pk }}{% endif %}&page={{ page_obj.previous_page_number }}">Newer</a>{% else %}<span></span>{% endif %}
+        <span class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?state={{ state }}&kind={{ kind }}{% if connection %}&connection={{ connection.pk }}{% endif %}&page={{ page_obj.next_page_number }}">Older</a>{% else %}<span></span>{% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<h2 class="h4">Billing-event integrity</h2>
+<p class="text-muted">Signs that a billing event reached the accounting system twice or with an unknown outcome. Built from local records only.</p>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Possible problems</div><div class="fs-4">{{ report.problems }}</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Duplicate events refused</div><div class="fs-4">{{ report.refused_duplicates }}</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Jobs needing review</div><div class="fs-4">{{ report.dead_jobs }}</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Open jobs</div><div class="fs-4">{{ report.open_jobs }}</div></div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    <h3 class="h6">Invoice pushes with an unknown outcome</h3>
+    {% if report.unknown_pushes %}<ul class="mb-0">{% for a in report.unknown_pushes %}
+        <li><a href="{% url 'psa:invoice_detail' a.invoice_id %}">{{ a.invoice.invoice_number }}</a> → {{ a.connection.name }} — push again: it is checked against the accounting system before anything is created. <span class="text-muted small">{{ a.error|redacted|truncatechars:160 }}</span></li>
+    {% endfor %}</ul>{% else %}<p class="text-muted mb-0">None.</p>{% endif %}
+
+    <h3 class="h6 mt-3">Several local invoices linked to one provider invoice</h3>
+    {% if report.shared_external_ids %}<ul class="mb-0">{% for r in report.shared_external_ids %}
+        <li>{{ r.accounting_provider }} id {{ r.accounting_external_id }}: {{ r.invoices|join:", " }}</li>
+    {% endfor %}</ul>{% else %}<p class="text-muted mb-0">None.</p>{% endif %}
+
+    <h3 class="h6 mt-3">One invoice pushed as more than one provider invoice</h3>
+    {% if report.multi_created %}<ul class="mb-0">{% for r in report.multi_created %}
+        <li><a href="{% url 'psa:invoice_detail' r.invoice_id %}">{{ r.invoice__invoice_number }}</a>: {{ r.n }} provider invoices</li>
+    {% endfor %}</ul>{% else %}<p class="text-muted mb-0">None.</p>{% endif %}
+
+    <h3 class="h6 mt-3">Payments that look recorded twice</h3>
+    {% if report.duplicate_payments %}<ul class="mb-0">{% for r in report.duplicate_payments %}
+        <li><a href="{% url 'psa:invoice_detail' r.invoice_id %}">{{ r.invoice__invoice_number }}</a>: {{ r.n }} × {{ r.amount }} on {{ r.paid_on|date:'Y-m-d' }}{% if r.reference %} ({{ r.reference }}){% endif %}</li>
+    {% endfor %}</ul>{% else %}<p class="text-muted mb-0">None.</p>{% endif %}
+</div></div>
+
+<h2 class="h4">Recent webhooks</h2>
+<div class="card"><div class="card-body p-0"><div class="table-responsive">
+<table class="table table-sm mb-0">
+    <thead><tr><th>Received</th><th>Connection</th><th>Entities</th><th>Jobs queued</th><th>Ignored</th></tr></thead>
+    <tbody>
+    {% for e in webhook_events %}
+        <tr><td class="text-nowrap"><span data-utc="{{ e.received_at|date:'c' }}">{{ e.received_at|date:'Y-m-d H:i' }}</span></td>
+            <td>{{ e.connection.name }}</td><td class="small">{{ e.summary|default:"—" }}</td><td>{{ e.jobs_created }}</td><td>{{ e.ignored }}</td></tr>
+    {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No webhooks received. Set the webhook URL and key on a connection to receive them.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div></div></div>
+{% endblock %}

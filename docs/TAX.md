@@ -136,19 +136,23 @@ current calculation. Recent calculations are listed on the settings page.
 
 ## For the accounting push
 
-The QBO / Xero push does not send tax yet. When it starts to, it should call:
+Since roadmap 71.5 the QuickBooks Online and Xero pushes (invoices, invoice
+updates and credit memos) call
+`tax.accounting.tax_mapping_for_push(invoice, provider)`:
 
-```python
-from tax.accounting import tax_mapping_for_push
-mapping = tax_mapping_for_push(invoice, 'quickbooks_online')   # or 'xero'
-```
-
-The call returns the following:
-
-- `send_tax`: whether to send tax at all;
-- `total_tax`: the total;
-- `stale`: whether the lines changed since tax was calculated;
-- for each line, the accounting `tax_code`, `taxable` and `tax`.
+- Tax is sent only when sales tax is configured (a tax settings row exists) and
+  its mode is not "none". An install that never set tax up pushes exactly what
+  it pushed before.
+- Each line carries its mapped tax code: QBO `SalesItemLineDetail.TaxCodeRef`
+  (the category's QBO TaxCode Id, else `TAX` / `NON`), Xero `TaxType` (the
+  category's Xero tax type, else `OUTPUT` / `NONE`) with
+  `LineAmountTypes = Exclusive`.
+- When Clientst0r (or the tax provider) is authoritative, the billed tax is
+  sent too: QBO `TxnTaxDetail.TotalTax`, Xero per-line `TaxAmount` when the
+  calculation has per-line tax. When the accounting system is authoritative,
+  only the codes are sent and it calculates the tax.
+- A calculation made before the lines last changed is refused before anything
+  is sent ("Recalculate tax on the invoice, then push again").
 
 `tax.accounting.map_line_tax_code(category, provider, taxable)` maps a single
 line.

@@ -3773,15 +3773,6 @@ def _distributor_form(request, pk):
         item.sync_enabled = sync_enabled
 
         # Only update credentials if provided. Empty strings keep existing.
-        item.default_item_id = (request.POST.get('default_item_id') or '').strip()[:120]
-        item.payment_account_code = (request.POST.get('payment_account_code') or '').strip()[:40]
-        mapping_lines, mapping_errors = _parse_item_mappings(
-            request.POST.get('item_mappings') or '')
-        if mapping_errors:
-            messages.error(request, 'Item mappings not saved: ' + '; '.join(mapping_errors))
-            from core.safe_redirect import safe_next
-            return redirect(safe_next(request, request.path, '/'))
-
         creds = item.get_credentials() or {}
         if client_id:
             creds['client_id'] = client_id
@@ -4123,12 +4114,28 @@ def _accounting_form(request, pk):
             item.default_tax_rate = request.POST.get('default_tax_rate') or 0
         except (TypeError, ValueError):
             item.default_tax_rate = 0
+        # Posting targets (71.2 / 71.3 / 71.6). These were posted by the form
+        # but, through a merge slip, read by the distributor form instead.
+        item.default_item_id = (request.POST.get('default_item_id') or '').strip()[:120]
+        item.payment_account_code = (request.POST.get('payment_account_code') or '').strip()[:40]
+        mapping_lines, mapping_errors = _parse_item_mappings(
+            request.POST.get('item_mappings') or '')
+        if mapping_errors:
+            messages.error(request, 'Item mappings not saved: ' + '; '.join(mapping_errors))
+            return redirect(request.path)
 
         creds = item.get_credentials() or {}
         if client_id:
             creds['client_id'] = client_id
         if client_secret:
             creds['client_secret'] = client_secret
+        # 71.7: the provider's webhook verifier token / webhooks key. Kept
+        # encrypted with the other credentials; blank keeps the stored one.
+        webhook_key = (request.POST.get('webhook_key') or '').strip()
+        if webhook_key:
+            creds['webhook_key'] = webhook_key[:200]
+        if request.POST.get('clear_webhook_key') == 'on':
+            creds.pop('webhook_key', None)
         item.set_credentials(creds)
         item.save()
         _save_item_mappings(item, mapping_lines)
@@ -4150,8 +4157,16 @@ def _accounting_form(request, pk):
         mappings_text = '\n'.join(
             f'{m.gl_account_code} = {m.provider_item_id}'
             for m in item.item_mappings.all())
+    webhook_url = ''
+    has_webhook_key = False
+    if item is not None and item.provider_type in ('quickbooks_online', 'xero'):
+        webhook_url = request.build_absolute_uri(
+            reverse('integrations:accounting_webhook', args=[item.provider_type, item.pk]))
+        has_webhook_key = bool((item.get_credentials() or {}).get('webhook_key'))
     return render(request, 'integrations/accounting_form.html', {
         'item': item,
+        'webhook_url': webhook_url,
+        'has_webhook_key': has_webhook_key,
         'item_mappings_text': mappings_text,
         'organizations': Organization.objects.filter(is_active=True).order_by('name'),
         'provider_types': AccountingConnection.PROVIDER_TYPES,
@@ -4544,6 +4559,111 @@ def warranty_test(request, pk):
     return redirect('integrations:warranty_list')
 
 
+# Phase 71.7 / 71.8 / 71.10 — accounting webhooks, sync queue, integrity
+# ---------------------------------------------------------------------------
+
+@csrf_exempt
+@require_http_methods(['POST'])
+def accounting_webhook(request, provider_type, pk):
+    """QuickBooks Online / Xero webhook receiver (no sign-in).
+
+    The provider's HMAC-SHA256 signature over the whole body is the only
+    credential; an unknown connection, a connection with no webhook key and a
+    bad signature all answer 401 with an empty body (Xero's intent-to-receive
+    check requires exactly that), and nothing is stored. A verified delivery
+    answers 200 at once; the refresh it asks for runs in the queue worker.
+    """
+    from api_access import webhook_guard as _wg
+    from .services import accounting_webhooks as hooks
+    try:
+        raw_body = _wg.read_body(request, 1024 * 1024)
+    except _wg.Refused as exc:
+        return HttpResponse(status=exc.status)
+    conn = AccountingConnection.objects.filter(
+        pk=pk, provider_type=provider_type, is_active=True).first()
+    if conn is None or not hooks.verify(conn, request.headers, raw_body):
+        logger.warning('Accounting webhook refused for %s connection %s: unknown connection '
+                       'or invalid signature', provider_type, pk)
+        return HttpResponse(status=401)
+    receiver = f'accounting:{conn.pk}'
+    if not _wg.claim(receiver, raw_body, False):
+        return HttpResponse(status=200)       # redelivery: acknowledged, not reprocessed
+    try:
+        hooks.handle(conn, raw_body)
+    except ValueError:
+        _wg.release(receiver, raw_body)
+        return HttpResponse(status=400)
+    except Exception:
+        _wg.release(receiver, raw_body)
+        logger.exception('Accounting webhook processing failed for connection %s', conn.pk)
+        return HttpResponse(status=500)
+    return HttpResponse(status=200)
+
+
+def _require_accounting_staff(request):
+    """MSP staff with Django staff (or superuser) rights — the same people the
+    accounting connection pages are for. Customer users never."""
+    from psa.visibility import is_msp_staff
+    user = request.user
+    if not (user.is_superuser or (user.is_staff and is_msp_staff(user))):
+        raise PermissionDenied('Accounting sync is available to MSP staff only.')
+
+
+_QUEUE_FILTERS = {
+    'open': ('queued', 'running', 'retry'),
+    'review': ('dead',),
+    'done': ('succeeded', 'cancelled', 'resolved'),
+}
+
+
+@login_required
+def accounting_queue(request):
+    """71.8 / 71.10: the accounting outbox — what is waiting, retrying or needs
+    review — plus the duplicate-detection report. Reads only local tables."""
+    _require_accounting_staff(request)
+    from django.core.paginator import Paginator
+    from .models import AccountingSyncJob, AccountingWebhookEvent
+    from .services.accounting_queue import integrity_report
+
+    jobs = AccountingSyncJob.objects.select_related('connection', 'invoice', 'payment')
+    state = request.GET.get('state') or 'open'
+    if state in _QUEUE_FILTERS:
+        jobs = jobs.filter(state__in=_QUEUE_FILTERS[state])
+    else:
+        state = 'all'
+    connection = None
+    conn_id = request.GET.get('connection') or ''
+    if conn_id.isdigit():
+        connection = AccountingConnection.objects.filter(pk=int(conn_id)).first()
+        if connection is not None:
+            jobs = jobs.filter(connection=connection)
+    kind = request.GET.get('kind') or ''
+    if kind in dict(AccountingSyncJob.KINDS):
+        jobs = jobs.filter(kind=kind)
+    else:
+        kind = ''
+    page = Paginator(jobs.order_by('-created_at', '-pk'), 50).get_page(request.GET.get('page'))
+    counts = {k: AccountingSyncJob.objects.filter(state__in=v).count()
+              for k, v in _QUEUE_FILTERS.items()}
+    return render(request, 'integrations/accounting_queue.html', {
+        'page_obj': page,
+        'state': state,
+        'kind': kind,
+        'kinds': AccountingSyncJob.KINDS,
+        'connection': connection,
+        'connections': AccountingConnection.objects.order_by('name'),
+        'counts': counts,
+        'report': integrity_report(connection),
+        'webhook_events': AccountingWebhookEvent.objects.select_related('connection')[:10],
+    })
+
+
+def _queue_redirect(request):
+    from core.safe_redirect import safe_next
+    return redirect(safe_next(request, request.POST.get('next') or '',
+                              reverse('integrations:accounting_queue')))
+
+
 @login_required
 @require_POST
 def warranty_check_asset(request, asset_id):
@@ -4561,3 +4681,64 @@ def warranty_check_asset(request, asset_id):
     level = {'updated': messages.success, 'error': messages.error}.get(out['state'], messages.info)
     level(request, f'Warranty: {out["message"]}')
     return redirect('assets:asset_detail', pk=asset.pk)
+
+
+@login_required
+@require_POST
+def accounting_queue_process(request):
+    """Run due jobs now (the scheduler does this every five minutes)."""
+    _require_accounting_staff(request)
+    from .services.accounting_queue import enqueue_pending_payment_posts, process_due
+    queued = enqueue_pending_payment_posts()
+    counts = process_due(limit=25)
+    messages.info(request, f'Queued {queued} payment post(s); ran {counts["run"]} job(s): '
+                           f'{counts.get("succeeded", 0)} succeeded, {counts.get("retry", 0)} '
+                           f'waiting to retry, {counts.get("dead", 0)} need review.')
+    return _queue_redirect(request)
+
+
+@login_required
+@require_POST
+def accounting_job_action(request, pk, action):
+    """Retry now / cancel / mark resolved on one job (audited)."""
+    _require_accounting_staff(request)
+    from audit.models import AuditLog
+    from .models import AccountingSyncJob
+    from .services.accounting_queue import close_job, retry_job, run_job
+
+    job = get_object_or_404(AccountingSyncJob, pk=pk)
+    note = (request.POST.get('note') or '').strip()[:500]
+    if action == 'retry':
+        ok = retry_job(job, user=request.user)
+        if ok:
+            ran = run_job(job, force=True)
+            job = ran or job
+            job.refresh_from_db()
+            messages.info(request, f'Job #{job.pk}: {job.get_state_display()}'
+                                   + (f' — {job.last_error[:300]}' if job.last_error else ''))
+        else:
+            messages.error(request, f'Job #{job.pk} is {job.get_state_display().lower()}; '
+                                    f'it cannot be retried.')
+    elif action in ('cancel', 'resolve'):
+        if action == 'resolve' and not note:
+            messages.error(request, 'Say what was done by hand before marking it resolved.')
+            return _queue_redirect(request)
+        target = AccountingSyncJob.STATE_CANCELLED if action == 'cancel' else AccountingSyncJob.STATE_RESOLVED
+        ok = close_job(job, target, user=request.user, note=note)
+        if ok:
+            messages.success(request, f'Job #{job.pk} {job.get_state_display().lower()}.')
+        else:
+            messages.error(request, f'Job #{job.pk} is {job.get_state_display().lower()}; '
+                                    f'nothing changed.')
+    else:
+        raise Http404()
+    if ok:
+        AuditLog.log(
+            user=request.user, action='update', organization=job.organization,
+            object_type='integrations.AccountingSyncJob', object_id=job.pk,
+            object_repr=f'{job.get_kind_display()} #{job.pk}',
+            description=f'Accounting sync job #{job.pk} ({job.kind}): {action}'
+                        + (f' — {note}' if note else ''),
+            path=request.path,
+        )
+    return _queue_redirect(request)

@@ -62,7 +62,8 @@ class FirewallMiddleware(MiddlewareMixin):
         # an admin whose address changed can still log in and fix an allowlist.
         # v3.17.598: they used to skip the country check as well, which left the
         # login and 2FA pages reachable from every blocked country.
-        # Payment provider webhooks (Stripe, GoCardless) come from the
+        # Payment provider (Stripe, GoCardless) and accounting (QuickBooks
+        # Online, Xero) webhooks come from the
         # providers' own servers, wherever they are, and are authenticated by
         # their signature in the view. They skip the country check and the IP
         # allowlist; an explicit IP blocklist entry still applies.
@@ -116,8 +117,11 @@ class FirewallMiddleware(MiddlewareMixin):
         '/two_factor/',
     )
 
-    # Exact webhook endpoints only (payments/urls.py), POST only.
-    PAYMENT_WEBHOOK_RE = re.compile(r'^/payments/webhooks/(?:stripe|gocardless)/\d+/$')
+    # Exact webhook endpoints only (payments/urls.py, and the QuickBooks
+    # Online / Xero receivers in integrations/urls.py, 71.7), POST only.
+    PAYMENT_WEBHOOK_RE = re.compile(
+        r'^/(?:payments/webhooks/(?:stripe|gocardless)'
+        r'|integrations/accounting/webhooks/(?:quickbooks_online|xero))/\d+/$')
 
     def is_payment_webhook(self, request):
         return request.method == 'POST' and bool(self.PAYMENT_WEBHOOK_RE.match(request.path))

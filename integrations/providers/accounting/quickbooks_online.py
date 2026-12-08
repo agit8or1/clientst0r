@@ -406,29 +406,56 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             return default or None
         return resolve
 
-    def _build_invoice_body(self, invoice, customer_id, idempotency_key=None):
+    def _sales_lines(self, invoice, *, credit=False):
+        """QBO SalesItemLineDetail lines, with the 71.5 tax code per line.
+
+        A credit memo's local lines are negative (that is how it reduces the
+        client's balance here); a QBO CreditMemo takes positive amounts, so
+        `credit=True` sends their absolute values.
+        """
         resolve = self._item_ref_resolver()
+        tax = self.tax_mapping(invoice)
+        tax_lines = (tax or {}).get('lines') or {}
+
+        def _n(v):
+            v = float(v)
+            return abs(v) if credit else v
 
         def _line(li):
             detail = {
-                'Qty': float(li.quantity),
-                'UnitPrice': float(li.unit_price),
+                'Qty': abs(float(li.quantity)) if credit else float(li.quantity),
+                'UnitPrice': _n(li.unit_price),
             }
             item_id = resolve(li)
             if item_id:
                 detail['ItemRef'] = {'value': str(item_id)}
+            code = (tax_lines.get(li.pk) or {}).get('tax_code')
+            if tax is not None and code:
+                detail['TaxCodeRef'] = {'value': str(code)}
             return {
                 'DetailType': 'SalesItemLineDetail',
-                'Amount': float(li.line_total),
+                'Amount': _n(li.line_total),
                 'Description': li.description[:1000],
                 'SalesItemLineDetail': detail,
             }
+        lines = [_line(li) for li in invoice.line_items.all()]
+        txn_tax = None
+        if tax is not None and tax.get('send_tax') and tax.get('total_tax') is not None:
+            # The amount the customer was billed, so QBO records it rather
+            # than recalculating (docs/TAX.md).
+            total_tax = float(tax['total_tax'])
+            txn_tax = {'TotalTax': abs(total_tax) if credit else total_tax}
+        return lines, txn_tax
+
+    def _build_invoice_body(self, invoice, customer_id, idempotency_key=None):
+        lines, txn_tax = self._sales_lines(invoice)
         body = {
             'CustomerRef': {'value': customer_id},
-            'Line': [_line(li) for li in invoice.line_items.all()],
+            'Line': lines,
             'TxnDate': invoice.invoice_date.isoformat() if invoice.invoice_date else None,
             'DueDate': invoice.due_date.isoformat() if invoice.due_date else None,
             'CustomerMemo': {'value': (invoice.notes or invoice.title or '')[:1000]},
+            'TxnTaxDetail': txn_tax,
         }
         if idempotency_key:
             # DocNumber (max 21) carries our invoice number; PrivateNote (not
@@ -599,7 +626,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         return {'status': status, 'external_id': external_id,
                 'data': data or {}, 'error': error}
 
-    def record_payment(self, payment) -> Dict[str, Any]:
+    def record_payment(self, payment, *, request_id=None) -> Dict[str, Any]:
         invoice = payment.invoice
         if not invoice.accounting_external_id:
             return {'skipped': True, 'reason': 'invoice not yet pushed'}
@@ -620,8 +647,13 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
                 }],
             }],
         }
+        if payment.reference:
+            body['PaymentRefNum'] = payment.reference[:21]
+        path = '/payment'
+        if request_id:
+            path = f'/payment?requestid={quote(str(request_id))}'
         try:
-            resp = self._api('POST', '/payment', json=body)
+            resp = self._api('POST', path, json=body)
         except AccountingProviderError as exc:
             log_accounting_call(
                 connection=self.connection, action='record_payment',
@@ -641,7 +673,8 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
                 request_summary=f'payment={payment.pk} amount={payment.amount} invoice={invoice.invoice_number}',
                 response_summary=resp.text[:500],
             )
-            return {'success': False, 'error': err}
+            return {'success': False, 'error': err, 'http_status': resp.status_code,
+                    'ambiguous': resp.status_code >= 500}
         ext_id = resp.json().get('Payment', {}).get('Id') or ''
         log_accounting_call(
             connection=self.connection, action='record_payment',
@@ -652,6 +685,263 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
             response_summary=f'qbo_payment_id={ext_id}',
         )
         return {'success': True, 'payment_id': ext_id}
+
+    # ---- Phase 71.4: update, void, credit memo, refund ---------------------
+
+    def _write(self, action, path, body, *, resource_type, resource_id, summary,
+               entity, request_id=None):
+        """POST one write and normalise the outcome. Returns
+        (result_dict, response_entity_or_None)."""
+        if request_id:
+            sep = '&' if '?' in path else '?'
+            path = f'{path}{sep}requestid={quote(str(request_id))}'
+        try:
+            resp = self._api('POST', path, json=body)
+        except AccountingAmbiguousError as exc:
+            log_accounting_call(connection=self.connection, action=action,
+                                resource_type=resource_type, resource_id=resource_id,
+                                success=False, error_message=str(exc), request_summary=summary)
+            return {'success': False, 'ambiguous': True, 'error': str(exc)}, None
+        except AccountingProviderError as exc:
+            log_accounting_call(connection=self.connection, action=action,
+                                resource_type=resource_type, resource_id=resource_id,
+                                success=False, error_message=str(exc), request_summary=summary)
+            return {'success': False, 'error': str(exc)}, None
+        if resp.status_code not in (200, 201):
+            err = f'HTTP {resp.status_code}: {resp.text[:300]}'
+            log_accounting_call(connection=self.connection, action=action,
+                                resource_type=resource_type, resource_id=resource_id,
+                                success=False, http_status=resp.status_code,
+                                error_message=err, request_summary=summary,
+                                response_summary=resp.text[:500])
+            return {'success': False, 'error': err, 'http_status': resp.status_code,
+                    'ambiguous': resp.status_code >= 500}, None
+        try:
+            data = (resp.json() or {}).get(entity) or {}
+        except Exception:
+            data = {}
+        log_accounting_call(connection=self.connection, action=action,
+                            resource_type=resource_type, resource_id=resource_id,
+                            external_id=str(data.get('Id') or ''), success=True,
+                            http_status=resp.status_code, request_summary=summary,
+                            response_summary=f'qbo_id={data.get("Id") or "?"}')
+        return {'success': True, 'error': '', 'http_status': resp.status_code,
+                'external_id': str(data.get('Id') or '')}, data
+
+    def _read_invoice_row(self, external_id):
+        resp = self._api('GET', f'/invoice/{external_id}')
+        if resp.status_code != 200:
+            return None, f'HTTP {resp.status_code}: {resp.text[:200]}'
+        return (resp.json() or {}).get('Invoice') or {}, ''
+
+    def update_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+        """Replace the lines, dates and tax of an invoice already in QBO.
+
+        QBO updates need the current SyncToken, so the invoice is read first;
+        the write is a sparse update, which leaves the push key (PrivateNote)
+        and DocNumber alone. A voided QBO invoice is never revived.
+        """
+        if not invoice.accounting_external_id:
+            return {'success': False, 'preflight': True, 'error': 'invoice not pushed yet'}
+        try:
+            current, err = self._read_invoice_row(invoice.accounting_external_id)
+        except AccountingProviderError as exc:
+            return {'success': False, 'error': str(exc)}
+        if current is None:
+            return {'success': False, 'error': err}
+        if str(current.get('PrivateNote') or '').upper().startswith('VOIDED'):
+            return {'success': False, 'preflight': True,
+                    'error': f'Invoice {invoice.accounting_external_id} is voided in QuickBooks Online; not updated.'}
+        try:
+            lines, txn_tax = self._sales_lines(invoice)
+        except AccountingPreflightError as exc:
+            return {'success': False, 'preflight': True, 'error': str(exc)}
+        body = {
+            'Id': invoice.accounting_external_id,
+            'SyncToken': current.get('SyncToken', '0'),
+            'sparse': True,
+            'Line': lines,
+            'TxnDate': invoice.invoice_date.isoformat() if invoice.invoice_date else None,
+            'DueDate': invoice.due_date.isoformat() if invoice.due_date else None,
+            'TxnTaxDetail': txn_tax,
+        }
+        body = {k: v for k, v in body.items() if v is not None}
+        result, _data = self._write(
+            'update_invoice', '/invoice', body, resource_type='invoice',
+            resource_id=invoice.pk, entity='Invoice', request_id=request_id,
+            summary=f'update invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
+        return result
+
+    def void_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+        """Void the QBO copy. Already voided counts as done (a retry after an
+        unconfirmed void must not fail)."""
+        if not invoice.accounting_external_id:
+            return {'success': True, 'skipped': True, 'error': '',
+                    'note': 'never pushed; nothing to void'}
+        try:
+            current, err = self._read_invoice_row(invoice.accounting_external_id)
+        except AccountingProviderError as exc:
+            return {'success': False, 'error': str(exc)}
+        if current is None:
+            if err.startswith('HTTP 404') or 'Object Not Found' in err:
+                return {'success': True, 'skipped': True, 'error': '',
+                        'note': 'not found in QuickBooks Online (deleted there)'}
+            return {'success': False, 'error': err}
+        if str(current.get('PrivateNote') or '').upper().startswith('VOIDED'):
+            return {'success': True, 'skipped': True, 'error': '', 'note': 'already voided'}
+        body = {'Id': invoice.accounting_external_id,
+                'SyncToken': current.get('SyncToken', '0')}
+        result, _ = self._write(
+            'void_invoice', '/invoice?operation=void', body, resource_type='invoice',
+            resource_id=invoice.pk, entity='Invoice', request_id=request_id,
+            summary=f'void invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
+        return result
+
+    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> Dict[str, Any]:
+        """Create a QBO CreditMemo for a local credit memo, then apply it to the
+        invoice it credits (when that invoice is in QBO and still has a
+        balance). The application is a zero-amount Payment linking both, the
+        way QBO records a credit applied to an invoice."""
+        from django.utils import timezone
+        if memo.accounting_external_id:
+            return {'success': True, 'skipped': True, 'external_id': memo.accounting_external_id,
+                    'note': 'already pushed'}
+        try:
+            lines, txn_tax = self._sales_lines(memo, credit=True)
+        except AccountingPreflightError as exc:
+            return {'success': False, 'preflight': True, 'error': str(exc)}
+        try:
+            customer_id = self._ensure_customer(memo.client_org)
+        except Exception as exc:
+            return {'success': False, 'error': str(exc)}
+        source = memo.credits_invoice
+        note = push_key_note(idempotency_key)
+        if source is not None:
+            note += f' credits {source.invoice_number}'
+        body = {
+            'CustomerRef': {'value': customer_id},
+            'Line': lines,
+            'TxnDate': memo.invoice_date.isoformat() if memo.invoice_date else None,
+            'DocNumber': (memo.invoice_number or '')[:21] or None,
+            'PrivateNote': note[:4000],
+            'CustomerMemo': {'value': (memo.description or memo.title or '')[:1000]},
+            'TxnTaxDetail': txn_tax,
+        }
+        body = {k: v for k, v in body.items() if v is not None}
+        result, data = self._write(
+            'push_credit_memo', '/creditmemo', body, resource_type='invoice',
+            resource_id=memo.pk, entity='CreditMemo', request_id=request_id,
+            summary=f'credit memo={memo.invoice_number} key={idempotency_key}')
+        if not result.get('success'):
+            return result
+        ext = result.get('external_id') or ''
+        if not ext:
+            return {'success': False, 'ambiguous': True, 'error': 'QBO returned no CreditMemo Id'}
+        self._adopt_memo(memo, ext)
+        result['note'] = self._apply_credit(memo, source, ext, data, request_id)
+        return result
+
+    def _adopt_memo(self, memo, ext):
+        from django.utils import timezone
+        memo.accounting_provider = self.provider_type
+        memo.accounting_external_id = str(ext)
+        memo.pushed_to_accounting_at = timezone.now()
+        memo.last_push_error = ''
+        memo.save(update_fields=['accounting_provider', 'accounting_external_id',
+                                 'pushed_to_accounting_at', 'last_push_error', 'updated_at'])
+
+    def _apply_credit(self, memo, source, memo_ext, data, request_id):
+        from decimal import Decimal as _D
+        if source is None or not source.accounting_external_id:
+            return 'credit left on the customer account (source invoice not in QuickBooks Online)'
+        try:
+            fetched = self.fetch_invoice(source.accounting_external_id)
+        except AccountingProviderError as exc:
+            return f'credit created; could not read the source invoice to apply it ({exc})'
+        if not fetched.get('success'):
+            return f'credit created; source invoice unreadable ({fetched.get("error")})'
+        balance = fetched['invoice']['balance']
+        amount = min(abs(_D(str(memo.total or 0))), balance)
+        if amount <= 0:
+            return 'credit left on the customer account (source invoice has no balance)'
+        link = self._link_for(memo.client_org)
+        body = {
+            'CustomerRef': {'value': link.provider_customer_id if link else ''},
+            'TotalAmt': 0,
+            'Line': [
+                {'Amount': float(amount), 'LinkedTxn': [
+                    {'TxnId': source.accounting_external_id, 'TxnType': 'Invoice'}]},
+                {'Amount': float(amount), 'LinkedTxn': [
+                    {'TxnId': memo_ext, 'TxnType': 'CreditMemo'}]},
+            ],
+        }
+        result, _ = self._write(
+            'push_credit_memo', '/payment', body, resource_type='invoice',
+            resource_id=memo.pk, entity='Payment',
+            request_id=f'{request_id}-apply' if request_id else None,
+            summary=f'apply credit memo={memo.invoice_number} to {source.invoice_number} amount={amount}')
+        if result.get('success'):
+            return f'applied {amount} to {source.invoice_number}'
+        return f'credit created but not applied to {source.invoice_number}: {result.get("error")}'
+
+    def find_credit_memo_by_key(self, memo, key: str) -> Dict[str, Any]:
+        from urllib.parse import quote as _q
+        if not memo.invoice_number:
+            return {'status': 'error', 'external_id': '', 'data': {}, 'error': 'no number to search by'}
+        doc = memo.invoice_number[:21].replace("'", "\\'")
+        try:
+            resp = self._api('GET', '/query?query=' + _q(
+                f"select * from CreditMemo where DocNumber = '{doc}'"))
+        except AccountingProviderError as exc:
+            return {'status': 'error', 'external_id': '', 'data': {}, 'error': str(exc)}
+        if resp.status_code != 200:
+            return {'status': 'error', 'external_id': '', 'data': {},
+                    'error': f'HTTP {resp.status_code}: {resp.text[:200]}'}
+        for row in (resp.json().get('QueryResponse') or {}).get('CreditMemo') or []:
+            if key in str(row.get('PrivateNote') or ''):
+                return {'status': 'found', 'external_id': str(row.get('Id') or ''),
+                        'data': row, 'error': ''}
+        return {'status': 'absent', 'external_id': '', 'data': {}, 'error': ''}
+
+    def record_refund(self, payment, *, idempotency_key, request_id,
+                      state=None) -> Dict[str, Any]:
+        """Money returned to the customer (a gateway refund or a lost
+        dispute): a QBO RefundReceipt, paid from the connection's payment
+        account and booked against the default item. Both must be configured;
+        nothing is guessed."""
+        from decimal import Decimal as _D
+        invoice = payment.invoice
+        item_id = (self.connection.default_item_id or '').strip()
+        account = (self.connection.payment_account_code or '').strip()
+        if not item_id or not account:
+            return {'success': False, 'preflight': True,
+                    'error': (f'Refunds to QuickBooks Online need a default item and a payment '
+                              f'account id on connection "{self.connection.name}".')}
+        try:
+            customer_id = self._ensure_customer(invoice.client_org)
+        except Exception as exc:
+            return {'success': False, 'error': str(exc)}
+        amount = abs(_D(str(payment.amount)))
+        body = {
+            'CustomerRef': {'value': customer_id},
+            'TxnDate': payment.paid_on.isoformat(),
+            'DepositToAccountRef': {'value': account},
+            'PrivateNote': f'{push_key_note(idempotency_key)} refund for {invoice.invoice_number}'[:4000],
+            'Line': [{
+                'DetailType': 'SalesItemLineDetail',
+                'Amount': float(amount),
+                'Description': (payment.notes or f'Refund for {invoice.invoice_number}')[:1000],
+                'SalesItemLineDetail': {'ItemRef': {'value': item_id},
+                                        'Qty': 1, 'UnitPrice': float(amount)},
+            }],
+        }
+        if payment.reference:
+            body['PaymentRefNum'] = payment.reference[:21]
+        result, _ = self._write(
+            'record_refund', '/refundreceipt', body, resource_type='payment',
+            resource_id=payment.pk, entity='RefundReceipt', request_id=request_id,
+            summary=f'refund payment={payment.pk} amount={amount} invoice={invoice.invoice_number}')
+        return result
 
     # ---- Real pull (Phase 44.2, v3.17.531) ---------------------------------
 

@@ -256,6 +256,43 @@ registration numbers) at the foot of each invoice. Footer text is plain text.
   keyed hash of the link is stored. A link is cancelled again when the e-mail fails. The option is off unless you
   tick it, so normal invoice e-mails still point to the portal sign-in.
 
+## Accounting sync (QuickBooks Online and Xero)
+
+Administration → Integrations → Accounting. After an invoice is pushed, later
+changes reach the accounting system through the **sync queue**
+(`/integrations/accounting/queue/`, button *Sync queue*):
+
+- **Invoice updates and voids.** Saving a pushed invoice queues an update (its
+  current lines, dates and tax); voiding it queues a void (Xero deletes a
+  draft instead). An invoice voided in the accounting system is never revived.
+- **Credit memos** are pushed as a QBO credit memo / Xero credit note with
+  positive amounts and applied to the invoice they credit while it has a
+  balance; otherwise the credit stays on the customer account there. A memo is
+  queued when it is issued against a pushed invoice, or by *Push to
+  accounting* on the memo.
+- **Payments and refunds** from the payment gateways (see `docs/PAYMENTS.md`).
+- **Tax** is sent with the mapped codes once sales tax is configured
+  (`docs/TAX.md`).
+- **Webhooks** (optional): enter the webhook URL shown on the connection in
+  the provider's developer portal and paste its verifier token (QBO) or
+  webhooks key (Xero) on the connection. Every delivery must carry a valid
+  HMAC-SHA256 signature; invoices voided or paid in the accounting system are
+  then picked up within minutes instead of at the hourly sync.
+
+Every queued job has a stable billing-event id (the same event cannot be
+queued twice) and a request id the provider uses to replay a retried request.
+Temporary failures retry with increasing delays (1 min up to 6 h, at most six
+attempts); a job that cannot succeed by retrying (refused by the provider,
+missing mapping or account) stops as **Needs review**, where it can be retried,
+cancelled or marked resolved with a note. The page also shows the
+**billing-event integrity** report: invoice pushes with an unknown outcome,
+local invoices sharing one provider invoice, an invoice pushed as several
+provider invoices, payments that look recorded twice, and how many duplicate
+events were refused.
+
+All provider calls are tested against mocked HTTP; verification against real
+QuickBooks Online and Xero sandbox companies is roadmap item 71.11.
+
 ## Financial definitions
 
 Every report, Business Overview card, dashboard widget and CSV export that shows revenue, cost, profit or

@@ -6161,6 +6161,23 @@ def invoice_detail(request, pk):
     })
 
 
+def _queue_accounting_change(request, invoice):
+    """Phase 71.4: a pushed invoice that changed (edited while draft, or
+    voided) is queued for the accounting system. Best effort: queuing never
+    blocks the save; the sync queue page shows what is waiting."""
+    if not invoice.accounting_external_id:
+        return
+    try:
+        from integrations.services.accounting_queue import on_invoice_changed
+        job = on_invoice_changed(invoice, user=request.user)
+    except Exception:
+        logger.exception('could not queue accounting change for invoice %s', invoice.pk)
+        return
+    if job is not None:
+        messages.info(request, f'{job.get_kind_display()} of {invoice.invoice_number} queued for the '
+                               f'accounting system.')
+
+
 # Statuses in which an invoice has left draft: its amounts are fixed and
 # change only through a credit memo or a payment.
 _INVOICE_LOCKED_STATUSES = ('sent', 'partial', 'paid', 'overdue', 'void')
@@ -6311,9 +6328,12 @@ def _invoice_form_locked_post(request, item, render_form):
         changes.append(f'notes {item.notes!r} → {new_notes!r}')
     if changes:
         before = {'status': item.status, 'notes': item.notes}
+        status_changed = item.status != new_status
         item.status = new_status
         item.notes = new_notes
         item.save(update_fields=['status', 'notes', 'updated_at'])
+        if status_changed and new_status == 'void':
+            _queue_accounting_change(request, item)
         AuditLog.log(
             user=request.user, action='update',
             organization=item.organization,
@@ -6519,6 +6539,8 @@ def invoice_form(request, pk=None):
         )
         f.warn(request, f'Saved {item.invoice_number}')
         messages.success(request, f'Saved {item.invoice_number}.')
+        if pk:
+            _queue_accounting_change(request, item)
         return redirect('psa:invoice_detail', pk=item.pk)
 
     return _render()
@@ -6882,6 +6904,13 @@ def invoice_credit_memo(request, pk):
         ip_address=_client_ip(request), path=request.path,
     )
     messages.success(request, f'Credit memo {memo.invoice_number} created.')
+    try:
+        from integrations.services.accounting_queue import on_credit_memo_issued
+        if on_credit_memo_issued(memo, user=request.user) is not None:
+            messages.info(request, f'{memo.invoice_number} queued for the accounting system '
+                                   f'(credited against {invoice.invoice_number}).')
+    except Exception:
+        logger.exception('could not queue credit memo %s for accounting', memo.pk)
     return redirect('psa:invoice_detail', pk=memo.pk)
 
 
@@ -6975,6 +7004,32 @@ def invoice_push_to_accounting(request, pk):
     provider = get_accounting_provider(conn)
     if provider is None:
         messages.error(request, 'Provider class not registered.')
+        return redirect('psa:invoice_detail', pk=invoice.pk)
+
+    if invoice.is_credit_memo:
+        # 71.4: a credit memo goes to the provider as a credit memo / credit
+        # note (positive amounts, applied to the invoice it credits), never as
+        # a negative invoice. Through the queue, so a failure stays visible
+        # and retries without duplicating.
+        from integrations.services.accounting_queue import enqueue_credit_memo, run_job
+        job = enqueue_credit_memo(invoice, conn, user=request.user)
+        ran = run_job(job, force=True)
+        job.refresh_from_db()
+        if job.state == 'succeeded':
+            messages.success(request, f'Credit memo pushed to {conn.get_provider_type_display()} '
+                                      f'(id {job.external_id or invoice.accounting_external_id}). '
+                                      f'{job.resolution_note}')
+        elif ran is None and job.is_open:
+            messages.info(request, 'This credit memo is already queued; see the accounting sync queue.')
+        else:
+            messages.warning(request, f'Credit memo not pushed yet ({job.get_state_display().lower()}): '
+                                      f'{job.last_error[:300]}')
+        AuditLog.log(
+            user=request.user, action='update', organization=invoice.organization,
+            object_type='psa.Invoice', object_id=invoice.pk, object_repr=invoice.invoice_number,
+            description=f'Accounting push of credit memo {invoice.invoice_number} to {conn.name}: {job.state}',
+            ip_address=_client_ip(request), path=request.path,
+        )
         return redirect('psa:invoice_detail', pk=invoice.pk)
 
     from integrations.services.invoice_push import push_invoice_safely
