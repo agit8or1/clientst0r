@@ -210,62 +210,7 @@ def sync_invoice_state(connection, provider, *, limit=200,
     ).exclude(accounting_external_id='').exclude(status='void')[:limit]
 
     for invoice in invoices:
-        try:
-            fetched = provider.fetch_invoice(invoice.accounting_external_id)
-        except Exception as exc:
-            result.errors.append(f'{invoice.invoice_number}: {exc}')
-            continue
-
-        if not fetched.get('success'):
-            error = fetched.get('error') or ''
-            # A 404 means it is gone provider-side. Flag it rather than voiding
-            # the local invoice: deleting revenue records on the strength of one
-            # HTTP status is not a call a sync job should make.
-            if '404' in error:
-                if not dry_run:
-                    invoice.last_push_error = (
-                        'Not found in the accounting system — it may have been '
-                        'deleted there. Local copy left untouched.')
-                    invoice.save(update_fields=['last_push_error', 'updated_at'])
-                result.invoices_touched += 1
-            else:
-                result.errors.append(f'{invoice.invoice_number}: {error}')
-            continue
-
-        remote = fetched.get('invoice') or {}
-        changed_fields = []
-
-        if remote.get('voided') and invoice.status != 'void':
-            invoice.status = 'void'
-            changed_fields.append('status')
-            result.invoices_touched += 1
-
-        # Record what the provider currently says. The total is stored rather
-        # than applied: our total is derived from line items, and overwriting it
-        # would leave the invoice disagreeing with its own lines. The
-        # reconciliation report surfaces the difference for a human to settle.
-        remote_total = remote.get('total')
-        if remote_total is not None and invoice.provider_total_amount != remote_total:
-            invoice.provider_total_amount = remote_total
-            changed_fields.append('provider_total_amount')
-            if remote_total != invoice.total:
-                result.drifted_invoices.append(
-                    f'{invoice.invoice_number}: provider {remote_total} '
-                    f'vs local {invoice.total}')
-
-        # The due date is safe to apply — nothing local derives from it, and the
-        # provider is the system of record for when the client owes money.
-        remote_due = _parse_optional_date(remote.get('due_date'))
-        if remote_due and remote_due != invoice.due_date:
-            invoice.due_date = remote_due
-            changed_fields.append('due_date')
-            result.invoices_touched += 1
-
-        invoice.provider_synced_at = timezone.now()
-        changed_fields.append('provider_synced_at')
-
-        if changed_fields and not dry_run:
-            invoice.save(update_fields=changed_fields + ['updated_at'])
+        _refresh_one(provider, invoice, result, dry_run)
 
     log_accounting_call(
         connection=connection, action='pull_invoices',
@@ -275,3 +220,75 @@ def sync_invoice_state(connection, provider, *, limit=200,
         error_message='; '.join(result.errors)[:500],
     )
     return result
+
+
+def refresh_invoice(connection, provider, invoice, *, dry_run=False) -> SyncResult:
+    """Phase 71.7: reconcile one invoice (a webhook said it changed)."""
+    result = SyncResult()
+    if invoice.accounting_external_id and invoice.status != 'void':
+        _refresh_one(provider, invoice, result, dry_run)
+    log_accounting_call(
+        connection=connection, action='pull_invoices', resource_type='invoice',
+        resource_id=invoice.pk, external_id=invoice.accounting_external_id,
+        success=result.ok, request_summary='webhook refresh',
+        response_summary=result.summary(), error_message='; '.join(result.errors)[:500])
+    return result
+
+
+def _refresh_one(provider, invoice, result, dry_run):
+    try:
+        fetched = provider.fetch_invoice(invoice.accounting_external_id)
+    except Exception as exc:
+        result.errors.append(f'{invoice.invoice_number}: {exc}')
+        return
+
+    if not fetched.get('success'):
+        error = fetched.get('error') or ''
+        # A 404 means it is gone provider-side. Flag it rather than voiding
+        # the local invoice: deleting revenue records on the strength of one
+        # HTTP status is not a call a sync job should make.
+        if '404' in error:
+            if not dry_run:
+                invoice.last_push_error = (
+                    'Not found in the accounting system — it may have been '
+                    'deleted there. Local copy left untouched.')
+                invoice.save(update_fields=['last_push_error', 'updated_at'])
+            result.invoices_touched += 1
+        else:
+            result.errors.append(f'{invoice.invoice_number}: {error}')
+        return
+
+    remote = fetched.get('invoice') or {}
+    changed_fields = []
+
+    if remote.get('voided') and invoice.status != 'void':
+        invoice.status = 'void'
+        changed_fields.append('status')
+        result.invoices_touched += 1
+
+    # Record what the provider currently says. The total is stored rather
+    # than applied: our total is derived from line items, and overwriting it
+    # would leave the invoice disagreeing with its own lines. The
+    # reconciliation report surfaces the difference for a human to settle.
+    remote_total = remote.get('total')
+    if remote_total is not None and invoice.provider_total_amount != remote_total:
+        invoice.provider_total_amount = remote_total
+        changed_fields.append('provider_total_amount')
+        if remote_total != invoice.total:
+            result.drifted_invoices.append(
+                f'{invoice.invoice_number}: provider {remote_total} '
+                f'vs local {invoice.total}')
+
+    # The due date is safe to apply — nothing local derives from it, and the
+    # provider is the system of record for when the client owes money.
+    remote_due = _parse_optional_date(remote.get('due_date'))
+    if remote_due and remote_due != invoice.due_date:
+        invoice.due_date = remote_due
+        changed_fields.append('due_date')
+        result.invoices_touched += 1
+
+    invoice.provider_synced_at = timezone.now()
+    changed_fields.append('provider_synced_at')
+
+    if changed_fields and not dry_run:
+        invoice.save(update_fields=changed_fields + ['updated_at'])

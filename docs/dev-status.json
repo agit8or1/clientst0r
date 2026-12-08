@@ -238,13 +238,13 @@
         "testing_pct": 95.2
       },
       {
-        "development_pct": 87.4,
+        "development_pct": 91.9,
         "features": 99,
         "implementation": {
-          "complete": 78,
-          "early": 5,
-          "not_started": 4,
-          "partial": 7,
+          "complete": 84,
+          "early": 1,
+          "not_started": 3,
+          "partial": 6,
           "substantial": 5
         },
         "implemented_untested": 0,
@@ -252,9 +252,9 @@
         "label": "Billing",
         "readiness_pct": 64.6,
         "ready": 64,
-        "tested": 95,
+        "tested": 96,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 96.0
+        "testing_pct": 97.0
       },
       {
         "development_pct": 100.0,
@@ -380,13 +380,13 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.7,
+      "development_pct": 94.2,
       "features": 920,
       "implementation": {
-        "complete": 823,
-        "early": 20,
-        "not_started": 25,
-        "partial": 20,
+        "complete": 829,
+        "early": 16,
+        "not_started": 24,
+        "partial": 19,
         "substantial": 32
       },
       "implemented_untested": 4,
@@ -397,9 +397,9 @@
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 873,
+      "tested": 874,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 94.9,
+      "testing_pct": 95.0,
       "total": 1061
     },
     "source": "docs/feature-inventory.json"

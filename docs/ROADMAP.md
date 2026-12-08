@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.7%** | 823 complete, 32 substantial, 20 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.9%** | 873 of 920 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **94.2%** | 829 complete, 32 substantial, 19 partial, 16 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.0%** | 874 of 920 features with test evidence; 4 implemented features awaiting tests |
 | **Production readiness** | **82.3%** | 757 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 138 future and 3 withdrawn features are excluded (1061 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -30,7 +30,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
-| Billing | 99 | 87.4% | 96.0% | 64.6% |
+| Billing | 99 | 91.9% | 97.0% | 64.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 95.3% | 95.4% | 81.7% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
@@ -227,7 +227,7 @@ unchanged. Click a feature for its details.
 | 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker |
 | 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4) |
 | 70 | [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 65, 68, 69 | 70.1 hours, rates and SLA with 70.4 contract line items |
-| 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.4–71.8 accounting completion; 71.11 sandbox verification |
+| 71 | [Accounting sync completion](#phase-71) | — | 🔵 In progress | 44 | 71.11 sandbox verification; 71.9 other providers |
 | 72 | [Payment processing and sales tax](#phase-72) | — | 🔵 In progress | 71 | Provider verification; payment posting to accounting |
 | 92 | [Verified usage and recurring billing](#phase-92) | — | ⬜ Planned | 70; Rem0te counts (92.4) | 92.1 recurring charge generation |
 | 102 | [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | 15, 36, 75, 92, 101 | 102.6 recurring billing gaps |
@@ -2474,9 +2474,9 @@ request catalog (`ServiceCatalogItem`).
 <a id="phase-71"></a>
 
 ## Phase 71 — Accounting sync completion **(L · accounting)** [in progress]
-<!-- phase: ws=B view=later deps=44 next="71.4–71.8 accounting completion; 71.11 sandbox verification" blocker="Provider capabilities verified only against mocks" unblock="QuickBooks Online and Xero sandbox accounts" -->
+<!-- phase: ws=B view=later deps=44 next="71.11 sandbox verification; 71.9 other providers" blocker="Provider capabilities verified only against mocks" unblock="QuickBooks Online and Xero sandbox accounts" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing · **Depends on:** 44  
-**Next:** 71.4–71.8 accounting completion; 71.11 sandbox verification  
+**Next:** 71.11 sandbox verification; 71.9 other providers  
 **Blocked:** Provider capabilities verified only against mocks — *unblocks when:* QuickBooks Online and Xero sandbox accounts
 
 <details markdown="1">
@@ -2488,16 +2488,16 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
   timeout, idempotency keys, row lock on push.
 - **71.2 QuickBooks Online mapping fixes** *(shipped v3.17.690 — GL code to Item mapping)* — correct item and account references.
 - **71.3 Xero payment account setting** *(shipped v3.17.690)* — replace the bank account placeholder.
-- **71.4 Invoice update, credit memos, refunds and voids** *(partial — audit 2026-11-30: local credit memos exist; provider update, refund and void sync not built; planned)*.
-- **71.5 Tax-code mapping** *(partial — audit 2026-11-30: mapping helper exists; no provider push uses it; planned)*.
-- **71.6 Payment posting to the provider** *(partial — QuickBooks Online and Xero adapters exist, nothing calls them yet)*.
+- **71.4 Invoice update, credit memos, refunds and voids** *(shipped v3.17.NEXT — pushed invoices queue a sparse update (QBO) / line update (Xero) when saved and a void when voided (Xero deletes drafts; a provider-voided invoice is never revived); credit memos go out as QBO credit memos / Xero credit notes and are applied to the invoice they credit; refunds and lost disputes post as QBO refund receipts / Xero credit note plus refund payment; all through the 71.8 queue; earlier audit 2026-11-30: only local credit memos existed)*.
+- **71.5 Tax-code mapping** *(shipped v3.17.NEXT — invoice, update and credit-memo pushes send each line's mapped tax code (QBO TaxCodeRef, Xero TaxType, exclusive amounts) and the billed tax when Clientst0r is authoritative (QBO TxnTaxDetail.TotalTax, Xero TaxAmount); only once sales tax is configured; a stale calculation is refused before sending; earlier audit 2026-11-30: helper had no caller)*.
+- **71.6 Payment posting to the provider** *(shipped v3.17.NEXT — the accounting queue consumes payments.accounting.pending_posts(): once the invoice is in the accounting system each gateway payment / refund is posted with a request id (QBO requestid, Xero Idempotency-Key), linked to the provider payment id so the pull never re-imports it, and the source marked posted or failed; earlier: adapters existed with no caller)*.
 - **71.11 Sandbox verification** *(planned)* — every QuickBooks Online and Xero capability exercised against a
   real sandbox company before it is called production ready; today all provider tests use mocked HTTP.
-- **71.7 Webhooks with signature checks** *(planned)*.
-- **71.8 Retry queue and error review** *(partial — audit 2026-11-30: push attempts recorded; no retry queue or error review page; planned)*.
+- **71.7 Webhooks with signature checks** *(shipped v3.17.NEXT — per-connection receiver /integrations/accounting/webhooks/<provider>/<id>/: QBO intuit-signature and Xero x-xero-signature HMAC-SHA256 over the whole body with the encrypted per-connection key, Xero intent-to-receive (200/401, empty body), realm / tenant checked, redeliveries acknowledged once, no provider I/O in the request — each entity becomes a queued refresh)*.
+- **71.8 Retry queue and error review** *(shipped v3.17.NEXT — durable AccountingSyncJob outbox, scheduled task Accounting Sync Queue every 5 minutes, exponential backoff (1 min to 6 h, six attempts), definite refusals stop as Needs review; review page with retry now / cancel / resolve-with-note (audited); recurring-invoice pushes that did not complete are queued for retry; earlier audit 2026-11-30: attempts recorded only)*.
 - **71.9 Other providers** *(planned)* — after QuickBooks Online and Xero, additional accounting providers
   as demand and real-provider testing allow.
-- **71.10 Billing-event integrity** *(partial — one invoice per contract period shipped v3.17.690)* — stable internal billing-event
+- **71.10 Billing-event integrity** *(shipped v3.17.NEXT — stable billing-event ids (unique event key, refused duplicates counted), request ids kept across retries, credit memos reconciled by push key before a retry creates, durable queue, and a duplicate-detection report (unknown-outcome pushes, shared provider ids, multiply-created invoices, doubled payments); one invoice per contract period shipped v3.17.690)* — stable internal billing-event
   IDs, idempotency keys, durable sync queue, reconciliation and duplicate detection; ambiguous submissions
   are reconciled before any retry; posted invoices changed only via provider amendment, void or credit memo.
 

@@ -24,6 +24,7 @@ import requests
 from .base import (
     AccountingAmbiguousError,
     AccountingAuthError,
+    AccountingPreflightError,
     AccountingProviderError,
     BaseAccountingProvider,
     log_accounting_call,
@@ -262,28 +263,27 @@ class XeroProvider(BaseAccountingProvider):
             return {'success': False, 'error': str(err), 'ambiguous': ambiguous,
                     'preflight': False}
 
+        # Tax first: a stale calculation is refused before anything (even a
+        # contact) is written provider-side.
+        try:
+            line_items, amount_types = self._line_items(invoice)
+        except AccountingPreflightError as exc:
+            res = _fail(exc)
+            res['preflight'] = True
+            return res
+
         try:
             contact_id = self._ensure_contact(invoice.client_org)
         except Exception as exc:
             return _fail(exc)
 
-        # Phase 27 v6 (v3.17.278): include AccountCode when the line has
-        # gl_account_code set, so revenue lands in the right Xero account.
-        def _line(li):
-            row = {
-                'Description': li.description[:4000],
-                'Quantity': float(li.quantity),
-                'UnitAmount': float(li.unit_price),
-            }
-            if getattr(li, 'gl_account_code', '') and li.gl_account_code:
-                row['AccountCode'] = li.gl_account_code
-            return row
         inv_body = {
             'Type': 'ACCREC',
             'Contact': {'ContactID': contact_id},
             'Date': invoice.invoice_date.isoformat() if invoice.invoice_date else None,
             'DueDate': invoice.due_date.isoformat() if invoice.due_date else None,
-            'LineItems': [_line(li) for li in invoice.line_items.all()],
+            'LineItems': line_items,
+            'LineAmountTypes': amount_types,
             'Status': 'AUTHORISED',
         }
         if idempotency_key:
@@ -341,6 +341,300 @@ class XeroProvider(BaseAccountingProvider):
         )
         return {'success': True, 'invoice_id': invoice.accounting_external_id}
 
+    def _line_items(self, invoice, *, credit=False):
+        """Xero LineItems plus LineAmountTypes, with the 71.5 tax mapping.
+
+        Phase 27 v6 (v3.17.278): AccountCode from the line's GL code, so
+        revenue lands in the right Xero account. With tax configured each line
+        carries its TaxType and, when Clientst0r is authoritative, the tax it
+        billed (TaxAmount), amounts exclusive of tax. A credit note takes
+        positive amounts, so `credit=True` sends the absolute values of a
+        local (negative) credit memo.
+        """
+        tax = self.tax_mapping(invoice)
+        tax_lines = (tax or {}).get('lines') or {}
+        send_amounts = bool(tax and tax.get('send_tax'))
+
+        def _n(v):
+            v = float(v)
+            return abs(v) if credit else v
+
+        rows = []
+        for li in invoice.line_items.all():
+            row = {
+                'Description': li.description[:4000],
+                'Quantity': abs(float(li.quantity)) if credit else float(li.quantity),
+                'UnitAmount': _n(li.unit_price),
+            }
+            if getattr(li, 'gl_account_code', '') and li.gl_account_code:
+                row['AccountCode'] = li.gl_account_code
+            mapped = tax_lines.get(li.pk) or {}
+            if tax is not None and mapped.get('tax_code'):
+                row['TaxType'] = mapped['tax_code']
+                if send_amounts and mapped.get('tax') is not None:
+                    row['TaxAmount'] = _n(mapped['tax'])
+            rows.append(row)
+        return rows, ('Exclusive' if tax is not None else None)
+
+    def _write(self, action, method, path, body, *, resource_type, resource_id,
+               summary, entity, id_field, request_id=None):
+        headers = {'Idempotency-Key': str(request_id)} if request_id else {}
+        try:
+            resp = self._api(method, path, json=body, headers=headers)
+        except AccountingAmbiguousError as exc:
+            log_accounting_call(connection=self.connection, action=action,
+                                resource_type=resource_type, resource_id=resource_id,
+                                success=False, error_message=str(exc), request_summary=summary)
+            return {'success': False, 'ambiguous': True, 'error': str(exc)}, None
+        except AccountingProviderError as exc:
+            log_accounting_call(connection=self.connection, action=action,
+                                resource_type=resource_type, resource_id=resource_id,
+                                success=False, error_message=str(exc), request_summary=summary)
+            return {'success': False, 'error': str(exc)}, None
+        if resp.status_code not in (200, 201):
+            err = f'HTTP {resp.status_code}: {resp.text[:300]}'
+            log_accounting_call(connection=self.connection, action=action,
+                                resource_type=resource_type, resource_id=resource_id,
+                                success=False, http_status=resp.status_code,
+                                error_message=err, request_summary=summary,
+                                response_summary=resp.text[:500])
+            return {'success': False, 'error': err, 'http_status': resp.status_code,
+                    'ambiguous': resp.status_code >= 500}, None
+        try:
+            rows = (resp.json() or {}).get(entity) or []
+        except Exception:
+            rows = []
+        data = rows[0] if rows else {}
+        ext = str(data.get(id_field) or '')
+        log_accounting_call(connection=self.connection, action=action,
+                            resource_type=resource_type, resource_id=resource_id,
+                            external_id=ext, success=True, http_status=resp.status_code,
+                            request_summary=summary, response_summary=f'xero_id={ext or "?"}')
+        return {'success': True, 'error': '', 'http_status': resp.status_code,
+                'external_id': ext}, data
+
+    def _invoice_status(self, external_id):
+        resp = self._api('GET', f'/Invoices/{external_id}')
+        if resp.status_code != 200:
+            return None, f'HTTP {resp.status_code}: {resp.text[:200]}'
+        rows = (resp.json() or {}).get('Invoices') or []
+        if not rows:
+            return None, 'HTTP 404: no invoice in the Xero response'
+        return rows[0], ''
+
+    def update_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+        """Replace the lines and dates of an invoice already in Xero. A voided
+        or deleted Xero invoice is never revived."""
+        if not invoice.accounting_external_id:
+            return {'success': False, 'preflight': True, 'error': 'invoice not pushed yet'}
+        try:
+            current, err = self._invoice_status(invoice.accounting_external_id)
+        except AccountingProviderError as exc:
+            return {'success': False, 'error': str(exc)}
+        if current is None:
+            return {'success': False, 'error': err}
+        if str(current.get('Status') or '').upper() in ('VOIDED', 'DELETED'):
+            return {'success': False, 'preflight': True,
+                    'error': f'Invoice {invoice.accounting_external_id} is voided in Xero; not updated.'}
+        try:
+            line_items, amount_types = self._line_items(invoice)
+        except AccountingPreflightError as exc:
+            return {'success': False, 'preflight': True, 'error': str(exc)}
+        inv = {
+            'InvoiceID': invoice.accounting_external_id,
+            'Date': invoice.invoice_date.isoformat() if invoice.invoice_date else None,
+            'DueDate': invoice.due_date.isoformat() if invoice.due_date else None,
+            'LineItems': line_items,
+            'LineAmountTypes': amount_types,
+        }
+        body = {'Invoices': [{k: v for k, v in inv.items() if v is not None}]}
+        result, _ = self._write(
+            'update_invoice', 'POST', f'/Invoices/{invoice.accounting_external_id}', body,
+            resource_type='invoice', resource_id=invoice.pk, entity='Invoices',
+            id_field='InvoiceID', request_id=request_id,
+            summary=f'update invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
+        return result
+
+    def void_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+        """VOIDED for an approved invoice, DELETED for a draft one (Xero allows
+        only that). Already voided or deleted counts as done."""
+        if not invoice.accounting_external_id:
+            return {'success': True, 'skipped': True, 'error': '',
+                    'note': 'never pushed; nothing to void'}
+        try:
+            current, err = self._invoice_status(invoice.accounting_external_id)
+        except AccountingProviderError as exc:
+            return {'success': False, 'error': str(exc)}
+        if current is None:
+            if err.startswith('HTTP 404'):
+                return {'success': True, 'skipped': True, 'error': '',
+                        'note': 'not found in Xero (deleted there)'}
+            return {'success': False, 'error': err}
+        status = str(current.get('Status') or '').upper()
+        if status in ('VOIDED', 'DELETED'):
+            return {'success': True, 'skipped': True, 'error': '', 'note': f'already {status.lower()}'}
+        target = 'DELETED' if status in ('DRAFT', 'SUBMITTED') else 'VOIDED'
+        body = {'Invoices': [{'InvoiceID': invoice.accounting_external_id, 'Status': target}]}
+        result, _ = self._write(
+            'void_invoice', 'POST', f'/Invoices/{invoice.accounting_external_id}', body,
+            resource_type='invoice', resource_id=invoice.pk, entity='Invoices',
+            id_field='InvoiceID', request_id=request_id,
+            summary=f'{target.lower()} invoice={invoice.invoice_number} id={invoice.accounting_external_id}')
+        return result
+
+    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> Dict[str, Any]:
+        """An ACCRECCREDIT credit note, allocated to the invoice it credits
+        when that invoice is in Xero and still has an amount due."""
+        if memo.accounting_external_id:
+            return {'success': True, 'skipped': True, 'external_id': memo.accounting_external_id,
+                    'note': 'already pushed'}
+        try:
+            line_items, amount_types = self._line_items(memo, credit=True)
+        except AccountingPreflightError as exc:
+            return {'success': False, 'preflight': True, 'error': str(exc)}
+        try:
+            contact_id = self._ensure_contact(memo.client_org)
+        except Exception as exc:
+            return {'success': False, 'error': str(exc)}
+        note = {
+            'Type': 'ACCRECCREDIT',
+            'Contact': {'ContactID': contact_id},
+            'Date': memo.invoice_date.isoformat() if memo.invoice_date else None,
+            'LineItems': line_items,
+            'LineAmountTypes': amount_types,
+            'Reference': self._reference_for(memo, idempotency_key),
+            'CreditNoteNumber': (memo.invoice_number or '')[:255] or None,
+            'Status': 'AUTHORISED',
+        }
+        body = {'CreditNotes': [{k: v for k, v in note.items() if v is not None}]}
+        result, _data = self._write(
+            'push_credit_memo', 'POST', '/CreditNotes', body, resource_type='invoice',
+            resource_id=memo.pk, entity='CreditNotes', id_field='CreditNoteID',
+            request_id=request_id,
+            summary=f'credit memo={memo.invoice_number} key={idempotency_key}')
+        if not result.get('success'):
+            return result
+        ext = result.get('external_id') or ''
+        if not ext:
+            return {'success': False, 'ambiguous': True, 'error': 'Xero returned no CreditNoteID'}
+        self._adopt_memo(memo, ext)
+        result['note'] = self._allocate_credit(memo, ext, request_id)
+        return result
+
+    def _adopt_memo(self, memo, ext):
+        from django.utils import timezone
+        memo.accounting_provider = self.provider_type
+        memo.accounting_external_id = str(ext)
+        memo.pushed_to_accounting_at = timezone.now()
+        memo.last_push_error = ''
+        memo.save(update_fields=['accounting_provider', 'accounting_external_id',
+                                 'pushed_to_accounting_at', 'last_push_error', 'updated_at'])
+
+    def _allocate_credit(self, memo, note_id, request_id):
+        from decimal import Decimal as _D
+        from django.utils import timezone
+        source = memo.credits_invoice
+        if source is None or not source.accounting_external_id:
+            return 'credit left on the contact (source invoice not in Xero)'
+        try:
+            fetched = self.fetch_invoice(source.accounting_external_id)
+        except AccountingProviderError as exc:
+            return f'credit created; could not read the source invoice to allocate it ({exc})'
+        if not fetched.get('success'):
+            return f'credit created; source invoice unreadable ({fetched.get("error")})'
+        amount = min(abs(_D(str(memo.total or 0))), fetched['invoice']['balance'])
+        if amount <= 0:
+            return 'credit left on the contact (source invoice has no amount due)'
+        body = {'Allocations': [{'Invoice': {'InvoiceID': source.accounting_external_id},
+                                 'Amount': float(amount),
+                                 'Date': timezone.localdate().isoformat()}]}
+        result, _ = self._write(
+            'push_credit_memo', 'PUT', f'/CreditNotes/{note_id}/Allocations', body,
+            resource_type='invoice', resource_id=memo.pk, entity='Allocations',
+            id_field='AllocationID',
+            request_id=f'{request_id}-alloc' if request_id else None,
+            summary=f'allocate credit memo={memo.invoice_number} to {source.invoice_number} amount={amount}')
+        if result.get('success'):
+            return f'allocated {amount} to {source.invoice_number}'
+        return f'credit created but not allocated to {source.invoice_number}: {result.get("error")}'
+
+    def find_credit_memo_by_key(self, memo, key: str) -> Dict[str, Any]:
+        from urllib.parse import quote
+        safe = key.replace('"', '')
+        where = quote(f'Type=="ACCRECCREDIT"&&Reference!=null&&Reference.Contains("{safe}")')
+        try:
+            resp = self._api('GET', f'/CreditNotes?where={where}')
+        except AccountingProviderError as exc:
+            return {'status': 'error', 'external_id': '', 'data': {}, 'error': str(exc)}
+        if resp.status_code != 200:
+            return {'status': 'error', 'external_id': '', 'data': {},
+                    'error': f'HTTP {resp.status_code}: {resp.text[:200]}'}
+        for row in (resp.json() or {}).get('CreditNotes') or []:
+            if key not in str(row.get('Reference') or ''):
+                continue
+            if str(row.get('Status') or '').upper() in ('VOIDED', 'DELETED'):
+                continue
+            return {'status': 'found', 'external_id': str(row.get('CreditNoteID') or ''),
+                    'data': row, 'error': ''}
+        return {'status': 'absent', 'external_id': '', 'data': {}, 'error': ''}
+
+    def record_refund(self, payment, *, idempotency_key, request_id,
+                      state=None) -> Dict[str, Any]:
+        """Money returned to the customer: an ACCRECCREDIT credit note for the
+        amount, then a refund payment against it from the payment bank
+        account. Two writes; the credit note id is returned in `state` so a
+        retry after the second step failed does not create a second note."""
+        from decimal import Decimal as _D
+        state = dict(state or {})
+        invoice = payment.invoice
+        account_code = (self.connection.payment_account_code or '').strip()
+        if not account_code:
+            return {'success': False, 'preflight': True, 'state': state,
+                    'error': (f'No payment bank account configured on Xero connection '
+                              f'"{self.connection.name}"; refunds are not posted until it is set.')}
+        amount = abs(_D(str(payment.amount)))
+        summary = f'refund payment={payment.pk} amount={amount} invoice={invoice.invoice_number}'
+        note_id = state.get('credit_note_id')
+        if not note_id:
+            try:
+                contact_id = self._ensure_contact(invoice.client_org)
+            except Exception as exc:
+                return {'success': False, 'error': str(exc), 'state': state}
+            note = {
+                'Type': 'ACCRECCREDIT',
+                'Contact': {'ContactID': contact_id},
+                'Date': payment.paid_on.isoformat(),
+                'LineItems': [{'Description': (payment.notes or f'Refund for {invoice.invoice_number}')[:4000],
+                               'Quantity': 1.0, 'UnitAmount': float(amount)}],
+                'Reference': f'{invoice.invoice_number} refund ({idempotency_key})'[:255],
+                'Status': 'AUTHORISED',
+            }
+            result, _ = self._write(
+                'record_refund', 'POST', '/CreditNotes', {'CreditNotes': [note]},
+                resource_type='payment', resource_id=payment.pk, entity='CreditNotes',
+                id_field='CreditNoteID', request_id=f'{request_id}-cn', summary=summary)
+            if not result.get('success'):
+                result['state'] = state
+                return result
+            note_id = result.get('external_id')
+            if not note_id:
+                return {'success': False, 'ambiguous': True, 'state': state,
+                        'error': 'Xero returned no CreditNoteID'}
+            state['credit_note_id'] = note_id
+        body = {'Payments': [{
+            'CreditNote': {'CreditNoteID': note_id},
+            'Account': {'Code': account_code},
+            'Date': payment.paid_on.isoformat(),
+            'Amount': float(amount),
+            'Reference': (payment.reference or '')[:255],
+        }]}
+        result, _ = self._write(
+            'record_refund', 'PUT', '/Payments', body, resource_type='payment',
+            resource_id=payment.pk, entity='Payments', id_field='PaymentID',
+            request_id=f'{request_id}-pay', summary=summary)
+        result['state'] = state
+        return result
+
     def find_invoice_by_key(self, invoice, key: str) -> Dict[str, Any]:
         """Look for a live Xero sales invoice whose Reference holds our key."""
         from urllib.parse import quote
@@ -375,7 +669,7 @@ class XeroProvider(BaseAccountingProvider):
                          data=row)
         return _done('absent')
 
-    def record_payment(self, payment) -> Dict[str, Any]:
+    def record_payment(self, payment, *, request_id=None) -> Dict[str, Any]:
         invoice = payment.invoice
         if not invoice.accounting_external_id:
             return {'skipped': True, 'reason': 'invoice not yet pushed'}
@@ -404,8 +698,9 @@ class XeroProvider(BaseAccountingProvider):
                 'Reference': (payment.reference or '')[:255],
             }],
         }
+        headers = {'Idempotency-Key': str(request_id)} if request_id else {}
         try:
-            resp = self._api('POST', '/Payments', json=body)
+            resp = self._api('POST', '/Payments', json=body, headers=headers)
         except AccountingProviderError as exc:
             log_accounting_call(
                 connection=self.connection, action='record_payment',
@@ -423,7 +718,8 @@ class XeroProvider(BaseAccountingProvider):
                 request_summary=summary,
                 response_summary=resp.text[:500],
             )
-            return {'success': False, 'error': err}
+            return {'success': False, 'error': err, 'http_status': resp.status_code,
+                    'ambiguous': resp.status_code >= 500}
         rows = (resp.json() or {}).get('Payments') or []
         ext_id = str((rows[0].get('PaymentID') if rows else '') or '')
         log_accounting_call(

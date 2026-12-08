@@ -163,4 +163,12 @@ urlpatterns = [
     path('accounting/<int:pk>/connect/', views.accounting_connect, name='accounting_connect'),
     path('accounting/oauth/callback/', views.accounting_oauth_callback,
          name='accounting_oauth_callback'),
+    # Phase 71.7 / 71.8 / 71.10
+    path('accounting/webhooks/<str:provider_type>/<int:pk>/', views.accounting_webhook,
+         name='accounting_webhook'),
+    path('accounting/queue/', views.accounting_queue, name='accounting_queue'),
+    path('accounting/queue/process/', views.accounting_queue_process,
+         name='accounting_queue_process'),
+    path('accounting/queue/<int:pk>/<str:action>/', views.accounting_job_action,
+         name='accounting_job_action'),
 ]

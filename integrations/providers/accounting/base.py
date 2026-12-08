@@ -250,10 +250,69 @@ class BaseAccountingProvider:
             'pushed_to_accounting_at', 'last_push_error', 'updated_at',
         ])
 
-    def record_payment(self, payment) -> Dict[str, Any]:
+    def record_payment(self, payment, *, request_id=None) -> Dict[str, Any]:
         """Optional. Record a Payment row against the provider's invoice
         (when accounting_external_id is set)."""
         return {'skipped': True, 'reason': 'record_payment not supported'}
+
+    # ---- Phase 71: amendments, credit memos, refunds -----------------------
+    #
+    # Every method returns {'success': bool, 'error': str, 'ambiguous': bool,
+    # 'preflight': bool, 'http_status': int|None, ...}. `ambiguous` means a
+    # write may have landed although we have no confirmation; the queue keeps
+    # the request id and retries so the provider replays rather than repeats.
+    # `preflight` means nothing was sent (missing mapping / configuration):
+    # retrying will not help until somebody changes something.
+
+    def update_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+        return self._unsupported('update_invoice')
+
+    def void_invoice(self, invoice, *, request_id=None) -> Dict[str, Any]:
+        return self._unsupported('void_invoice')
+
+    def push_credit_memo(self, memo, *, idempotency_key, request_id) -> Dict[str, Any]:
+        return self._unsupported('push_credit_memo')
+
+    def find_credit_memo_by_key(self, memo, key: str) -> Dict[str, Any]:
+        return {'status': 'error', 'external_id': '', 'data': {},
+                'error': f'{self.provider_name} cannot search credit memos by key'}
+
+    def record_refund(self, payment, *, idempotency_key, request_id,
+                      state: Dict[str, Any] | None = None) -> Dict[str, Any]:
+        return self._unsupported('record_refund')
+
+    def _unsupported(self, what):
+        return {'success': False, 'preflight': True, 'ambiguous': False,
+                'error': f'{self.provider_name} does not support {what}'}
+
+    # ---- Phase 71.5: tax ---------------------------------------------------
+
+    def tax_mapping(self, invoice) -> Optional[Dict[str, Any]]:
+        """Tax data for a push, or None to send none (the pre-71.5 behaviour).
+
+        Tax is sent only once sales tax is configured (a TaxSettings row exists)
+        and its mode is not "none": an install that never set tax up keeps
+        pushing exactly what it pushed before, so a company whose accounting
+        system uses its own tax codes is not suddenly sent default ones.
+
+        A calculation made before the lines last changed is refused rather than
+        sent: the accounting system would record tax for different lines.
+        """
+        try:
+            from tax.models import TaxSettings
+            from tax.services import settings_for
+            from tax.accounting import tax_mapping_for_push
+        except Exception:  # tax app absent
+            return None
+        settings = settings_for(invoice.organization_id)
+        if settings is None or settings.mode == TaxSettings.MODE_NONE:
+            return None
+        mapping = tax_mapping_for_push(invoice, self.provider_type)
+        if mapping.get('send_tax') and mapping.get('stale'):
+            raise AccountingPreflightError(
+                f'Tax on {invoice.invoice_number} was calculated before its lines '
+                f'last changed. Recalculate tax on the invoice, then push again.')
+        return mapping
 
     # ---- Customers (Phase 44.1) -------------------------------------------
 

@@ -39,6 +39,7 @@ COMMAND_TASKS = {
     'auto_document_field_visits': ('auto_document_field_visits', []),
     'prune_technician_locations': ('prune_technician_locations', []),
     'sync_distributors': ('sync_distributors', []),
+    'accounting_queue': ('accounting_queue', []),
     'run_scheduled_reports': ('run_scheduled_reports', []),
     'poll_security_alerts': ('poll_security_alerts', []),
     'poll_backup_monitoring': ('poll_backup_monitoring', []),

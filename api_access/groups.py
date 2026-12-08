@@ -18,6 +18,7 @@ ENDPOINT_GROUPS = {
     'siem_webhook': ('SIEM webhooks', SURFACE_WEBHOOK),
     'distributor_webhook': ('Distributor webhooks', SURFACE_WEBHOOK),
     'payment_webhook': ('Payment provider webhooks', SURFACE_WEBHOOK),
+    'accounting_webhook': ('Accounting system webhooks', SURFACE_WEBHOOK),
     'partner_webhook': ('Ticket partner webhooks', SURFACE_WEBHOOK),
     'emergency_restart': ('Emergency restart webhook', SURFACE_WEBHOOK),
 }
@@ -30,6 +31,7 @@ INTEGRATIONS = {
     'distributor': 'Distributors',
     'stripe': 'Stripe',
     'gocardless': 'GoCardless',
+    'accounting': 'QuickBooks Online / Xero',
     'ticket_partner': 'Ticket partners',
 }
 
@@ -40,6 +42,7 @@ _ROUTES = (
     ('/integrations/distributors/webhooks/', 'distributor_webhook', 'distributor'),
     ('/payments/webhooks/stripe/', 'payment_webhook', 'stripe'),
     ('/payments/webhooks/gocardless/', 'payment_webhook', 'gocardless'),
+    ('/integrations/accounting/webhooks/', 'accounting_webhook', 'accounting'),
     ('/psa/partners/webhook/', 'partner_webhook', 'ticket_partner'),
     ('/core/emergency-restart/', 'emergency_restart', ''),
     ('/api/integration/v1/', 'integration_api', 'rem0te'),

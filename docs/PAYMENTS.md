@@ -68,9 +68,18 @@ provider's hosted page. Other customers' records are 404.
    `psa.Payment`. Invoice balance and status update through the normal
    `Payment.save()` → `recompute_totals()` / `reopen_if_unpaid()`.
 4. Accounting hand-off: those records carry `accounting_post_status =
-   'pending'`. The payments app never calls QuickBooks Online / Xero; the
-   accounting pipeline reads `payments.accounting.pending_posts()`, posts, and
-   calls `mark_posted()` / `mark_failed()`.
+   'pending'`. The payments app never calls QuickBooks Online / Xero. The
+   accounting sync queue (roadmap 71.6, scheduled task *Accounting Sync
+   Queue*, every 5 minutes) reads `payments.accounting.pending_posts()` and,
+   once the invoice is in the accounting system, queues one job per local
+   payment: a payment is posted against the provider invoice (QBO Payment
+   with LinkedTxn, Xero Payment to the connection's bank account); a refund or
+   lost dispute is posted as money returned (QBO RefundReceipt from the
+   connection's payment account and default item; Xero credit note plus a
+   refund payment). Each job sends a request id the provider uses to replay a
+   retried request instead of applying it twice, the provider payment id is
+   stored on the local payment so the payment pull never imports it back, and
+   the record is marked `posted` (or `failed` when the job needs review).
 
 ## Autopay
 
