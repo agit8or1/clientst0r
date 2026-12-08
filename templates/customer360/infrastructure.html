@@ -12,6 +12,12 @@
     </ol>
 </nav>
 <h1 class="h4 mb-3"><i class="fas fa-network-wired" aria-hidden="true"></i> Infrastructure</h1>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3" data-c360-sync>
+    {% if fill_available or sync_conflicts %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:reconciliation' organization.pk %}">Sync review{% if sync_conflicts %} <span class="ui-badge ui-badge--warn">{{ sync_conflicts }} to review</span>{% endif %}</a>{% endif %}
+    {% if can_edit and fill_available %}<form method="post" action="{% url 'customer360:infra_fill' organization.pk %}" class="d-inline">{% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Directories, DHCP scopes, VPNs and asset placement from the data your integrations already synced. Changed or verified values are proposed, never overwritten.">Fill from integrations</button></form>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'customer360:intelligence' organization.pk %}">Customer intelligence</a>
+</div>
 
 <div class="c360-sheet">
     <section class="card c360-sheet__wide" aria-labelledby="infra-sites-h">

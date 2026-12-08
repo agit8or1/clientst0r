@@ -131,6 +131,8 @@ def build_pages():
         'roadmap-list': r('roadmap_list', o), 'roadmap-new': r('roadmap_create', o),
         'policy-detail': r('policy_detail', o), 'policy-edit': r('policy_edit', o),
         'doc-proposals': r('doc_proposal_list', o),
+        'reconciliation': r('reconciliation', o), 'reconciliation-all': r('reconciliation', o) + '?status=all',
+        'intelligence': r('intelligence', o), 'intelligence-onsite': r('intelligence', o) + '?kind=onsite',
         'sla-overrides': reverse('accounts:organization_sla_overrides', args=[o]),
         'search': reverse('accounts:organization_detail', args=[o]) + f'?tab=search&q={SEARCH_TERM}',
     })

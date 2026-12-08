@@ -484,6 +484,8 @@ def sync_unifi_connection(connection, *, import_assets: bool = True) -> dict:
                 'issues': [], 'skipped_sites': 0}
     connection.cached_data = data
     connection.save(update_fields=['cached_data'])
+    from customer360.infra_sync import after_unifi_sync  # 116.14, never raises
+    after_unifi_sync(connection)
     if not import_assets:
         health.record_sync(connection, 'unifi', status=health.STATUS_SUCCESS, when=now)
         return {**_empty_counts(), 'status': health.STATUS_SUCCESS, 'sites': [], 'issues': [],

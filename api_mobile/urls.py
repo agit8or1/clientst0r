@@ -17,6 +17,7 @@ from . import (
     views_projects,
     views_receipts,
     views_scan,
+    views_sites,
     views_tickets,
     views_users,
     views_vault,
@@ -62,6 +63,10 @@ urlpatterns = [
     path('dashboard/', views_dashboard.dashboard_view, name='dashboard'),
     path('organizations/', views_dashboard.organization_list_view, name='org_list'),
     path('organizations/<int:pk>/', views_dashboard.organization_detail_view, name='org_detail'),
+
+    # Customer 360 site sheet (116.13) — locations and the onsite sheet
+    path('organizations/<int:pk>/sites/', views_sites.site_list_view, name='site_list'),
+    path('organizations/<int:pk>/sites/<int:location_id>/', views_sites.site_sheet_view, name='site_sheet'),
 
     # Assets (v3.17.348; PATCH + vault link/unlink v3.17.480)
     path('assets/', views_assets.asset_list_view, name='asset_list'),

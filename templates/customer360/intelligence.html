@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Customer intelligence - {{ organization.name }}{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Customer intelligence</li>
+    </ol>
+</nav>
+<h1 class="h4 mb-2">Customer intelligence</h1>
+<p class="text-muted small mb-3">What Customer 360 knows about this customer, collected for one purpose. Only sections your role may read are included; vault entries are never included.</p>
+
+<nav class="mb-3 d-flex flex-wrap gap-1" aria-label="Choose a view">
+    {% for value, label in kinds %}<a href="?kind={{ value }}" class="btn btn-sm btn-{% if kind == value %}primary{% else %}outline-primary{% endif %}"{% if kind == value %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+
+{% if kind == 'onsite' %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <input type="hidden" name="kind" value="onsite">
+    <div><label class="form-label small mb-1" for="intel-loc">Location</label>
+    <select id="intel-loc" name="location" class="form-select form-select-sm">{% for loc in locations %}<option value="{{ loc.pk }}"{% if location and loc.pk == location.pk %} selected{% endif %}>{{ loc.name }}</option>{% endfor %}</select></div>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+    {% if location %}<a class="btn btn-sm btn-link" href="{% url 'customer360:site_sheet' organization.pk location.pk %}">Open the site sheet</a>{% endif %}
+</form>
+{% endif %}
+
+<section class="card mb-3" aria-labelledby="intel-facts-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="intel-facts-h">Facts (no AI)</h2></div>
+    <div class="card-body">
+        <pre class="small mb-0 c360-pre" data-intel-facts>{{ facts_json }}</pre>
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="intel-ai-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="intel-ai-h">OPTIONAL AI suggestions</h2></div>
+    <div class="card-body">
+        {% if not ai_master %}
+        <p class="mb-0 text-muted small">AI features are switched off for this installation. Everything above works without them.</p>
+        {% else %}
+            {% if may_toggle %}
+            <form method="post" action="{% url 'customer360:intelligence_toggle' organization.pk %}" class="mb-3">{% csrf_token %}
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="intel-switch" name="enabled"{% if feature_on %} checked{% endif %}>
+                    <label class="form-check-label" for="intel-switch">Customer intelligence (AI) for every customer</label>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-secondary mt-2">Save</button>
+            </form>
+            {% endif %}
+            {% if ai_available %}
+            <form method="post" action="{% url 'customer360:intelligence_run' organization.pk %}" class="mb-2 d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}
+                <input type="hidden" name="kind" value="{{ kind }}">{% if location %}<input type="hidden" name="location" value="{{ location.pk }}">{% endif %}
+                <button type="submit" class="btn btn-sm btn-primary">Suggest with AI</button>
+            </form>
+            <form method="post" action="{% url 'customer360:intelligence_run' organization.pk %}" class="d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}
+                <input type="hidden" name="kind" value="question">
+                <div class="flex-grow-1"><label class="form-label small mb-1" for="intel-q">Ask about this customer (answered from the data above only)</label>
+                <input id="intel-q" name="question" maxlength="500" class="form-control form-control-sm" required></div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Ask</button>
+            </form>
+            <p class="small text-muted mt-2 mb-0">Answers are suggestions for review. They never change records, approve purchases or run actions.</p>
+            {% elif not feature_on %}
+            <p class="mb-0 text-muted small">Customer intelligence (AI) is switched off.{% if not may_toggle %} An administrator can switch it on here.{% endif %}</p>
+            {% else %}
+            <p class="mb-0 text-muted small">Your role does not have the AI capability for this customer, or the customer's AI policy does not allow it.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+
+{% if runs %}
+<section class="card" aria-labelledby="intel-runs-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="intel-runs-h">Suggestions</h2></div>
+    <ul class="list-group list-group-flush">
+    {% for r in runs %}
+        <li class="list-group-item" data-intel-run="{{ r.pk }}">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <strong>{{ r.get_kind_display }}{% if r.location %} · {{ r.location.name }}{% endif %}</strong>
+                <span class="small text-muted">{{ r.created_at|date:"Y-m-d H:i" }} · {{ r.created_by.username|default:"" }} · {{ r.model_label }} · <span class="ui-badge ui-badge--{% if r.review_status == 'useful' %}done{% elif r.review_status == 'dismissed' %}neutral{% else %}open{% endif %}">{{ r.get_review_status_display }}</span></span>
+            </div>
+            {% if r.question %}<div class="small text-muted">Question: {{ r.question }}</div>{% endif %}
+            {% if r.status == 'ok' %}<div class="small mt-1 c360-pre">{{ r.text }}</div>
+            {% else %}<div class="small mt-1 text-muted">Blocked by the output filter: {{ r.blocked_reason }}</div>{% endif %}
+            {% if r.review_status == 'pending' %}
+            <form method="post" action="{% url 'customer360:intelligence_review' organization.pk r.pk %}" class="mt-1 d-flex gap-1">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" name="decision" value="useful">Useful</button>
+                <button class="btn btn-sm btn-outline-secondary" name="decision" value="dismissed">Dismiss</button>
+            </form>{% endif %}
+        </li>
+    {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

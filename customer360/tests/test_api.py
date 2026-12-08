@@ -327,7 +327,8 @@ class C360APIDocTests(SimpleTestCase):
     def test_documented_routes_match(self):
         text = (Path(settings.BASE_DIR) / 'user-guide' / 'api.md').read_text()
         documented = set(re.findall(r'`/api/customer360/([a-z-]+)/`', text))
-        self.assertEqual(documented, {segment for segment, _v, _b in ROUTES})
+        from customer360.api_sites import SITE_ROUTES
+        self.assertEqual(documented, {segment for segment, _v, _b in ROUTES + SITE_ROUTES})
         for segment in documented:
             resolve(f'/api/customer360/{segment}/')
             resolve(f'/api/customer360/{segment}/1/')

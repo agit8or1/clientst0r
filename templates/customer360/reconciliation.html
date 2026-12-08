@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sync review - {{ organization.name }}{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer360.css' %}">{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' organization.pk %}?tab=infrastructure">{{ organization.name }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'customer360:infrastructure' organization.pk %}">Infrastructure</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Sync review</li>
+    </ol>
+</nav>
+<h1 class="h4 mb-2">Sync review</h1>
+<p class="text-muted small mb-3">Values your integrations report for documented records. A value that differs from what a person entered or verified is listed here and never applied until someone accepts it. Accepting or keeping a value marks the field verified, so later changes are proposed again.</p>
+<nav class="mb-3 d-flex flex-wrap gap-1" aria-label="Filter by status">
+    {% for value, label in statuses %}<a href="?status={{ value }}" class="btn btn-sm btn-{% if status_filter == value %}primary{% else %}outline-primary{% endif %}"{% if status_filter == value %} aria-current="page"{% endif %}>{{ label }}{% if value == 'conflict' and conflicts %} ({{ conflicts }}){% endif %}</a>{% endfor %}
+    <a href="?status=all" class="btn btn-sm btn-{% if status_filter == 'all' %}primary{% else %}outline-primary{% endif %}"{% if status_filter == 'all' %} aria-current="page"{% endif %}>All synced fields</a>
+</nav>
+<div class="card mb-4"><div class="table-responsive">
+<table class="table table-sm mb-0 align-middle">
+    <caption class="visually-hidden">Synchronized field values</caption>
+    <thead><tr><th scope="col">Record</th><th scope="col">Field</th><th scope="col">Documented</th><th scope="col">Reported by the source</th><th scope="col">Source and last sync</th><th scope="col">Status</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Decision</span></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr data-provenance="{{ r.pk }}">
+        <td>{% if r.url %}<a href="{{ r.url }}">{{ r.target_label|truncatechars:60 }}</a>{% else %}{{ r.target_label|truncatechars:60 }} <span class="text-muted small">(removed)</span>{% endif %}</td>
+        <td>{{ r.field_label }}</td>
+        <td>{% if r.is_conflict %}{{ r.documented_display|default:"—" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+        <td>{{ r.discovered_display|default:"—" }}</td>
+        <td><span class="small">{{ r.source_label }}</span><br><span class="small text-muted">{{ r.last_seen_at|date:"Y-m-d H:i" }} ({{ r.last_seen_at|timesince }} ago)</span></td>
+        <td><span class="ui-badge ui-badge--{{ r.tone }}">{{ r.get_status_display }}</span>{% if r.decided_by %}<br><span class="small text-muted">{{ r.decided_by.username }} {{ r.decided_at|date:"Y-m-d" }}</span>{% endif %}</td>
+        {% if can_edit %}<td class="text-nowrap">
+            {% if r.obj %}
+            <form method="post" action="{% url 'customer360:reconciliation_decide' organization.pk r.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                {% if r.is_conflict %}
+                <button class="btn btn-sm btn-outline-primary" name="decision" value="accept" data-confirm="Write &quot;{{ r.discovered_display }}&quot; to {{ r.field_label }}?">Accept</button>
+                <button class="btn btn-sm btn-outline-secondary" name="decision" value="reject">Keep documented</button>
+                {% endif %}
+                {% if r.status != 'override' %}<button class="btn btn-sm btn-outline-secondary" name="decision" value="override" title="This source will not propose changes to this field again">Always keep</button>
+                {% else %}<button class="btn btn-sm btn-outline-secondary" name="decision" value="resume">Resume proposals</button>{% endif %}
+            </form>
+            {% endif %}
+        </td>{% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="text-center text-muted py-3">{% if status_filter == 'conflict' %}Nothing to review.{% else %}No synchronized values.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% if truncated %}<p class="small text-muted">Showing the most recent {{ rows|length }}.</p>{% endif %}
+
+{% if linked %}
+<h2 class="h6">Records filled from integrations</h2>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm mb-0">
+    <caption class="visually-hidden">Records tied to an external object</caption>
+    <thead><tr><th scope="col">Record</th><th scope="col">Source</th><th scope="col">Last sync</th></tr></thead>
+    <tbody>{% for r in linked %}
+    <tr><td>{% if r.url %}<a href="{{ r.url }}">{{ r.target_label|truncatechars:60 }}</a>{% else %}{{ r.target_label|truncatechars:60 }} <span class="text-muted small">(deleted — not created again)</span>{% endif %}</td>
+        <td class="small">{{ r.source_label }}</td><td class="small">{{ r.last_seen_at|date:"Y-m-d H:i" }}</td></tr>
+    {% endfor %}</tbody>
+</table>
+</div></div>
+{% endif %}
+{% endblock %}
