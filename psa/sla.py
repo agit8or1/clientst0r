@@ -403,10 +403,12 @@ def find_similar_tickets(ticket, *, window_days=90, limit=5):
     from psa.models import Ticket
 
     cutoff = _tz.now() - timedelta(days=window_days)
+    # The ticket page shows each match's status: read with the row, not one
+    # query per match (113.7).
     qs = Ticket.objects.filter(
         organization=ticket.organization,
         created_at__gte=cutoff,
-    ).exclude(pk=ticket.pk).order_by('-created_at')
+    ).exclude(pk=ticket.pk).select_related('status').order_by('-created_at')
 
     if ticket.related_asset_id:
         # Same-asset hits are strong signals — check those first.
@@ -416,21 +418,29 @@ def find_similar_tickets(ticket, *, window_days=90, limit=5):
 
     # Token overlap on subject — keep tokens >= 4 chars to drop noise words
     subject_tokens = {t.lower() for t in (ticket.subject or '').split() if len(t) >= 4}
-    candidates = list(qs.exclude(pk__in=[t.pk for t in same_asset])[:200])
-
+    # Score on the subject only; full rows are read for the matches shown
+    # (113.7: hydrating up to 200 whole tickets cost the ticket page more
+    # than the rest of its queries together).
     scored = []
-    for cand in candidates:
-        cand_tokens = {t.lower() for t in (cand.subject or '').split() if len(t) >= 4}
-        if not cand_tokens or not subject_tokens:
-            continue
-        overlap = len(subject_tokens & cand_tokens)
-        if overlap == 0:
-            continue
-        # Jaccard-ish score
-        score = overlap / float(len(subject_tokens | cand_tokens))
-        if score >= 0.3:
-            scored.append((cand, round(score, 2)))
+    if subject_tokens and len(same_asset) < limit:
+        candidates = qs.exclude(pk__in=[t.pk for t in same_asset]).values_list('pk', 'subject')[:200]
+        for pk, subject in candidates:
+            cand_tokens = {t.lower() for t in (subject or '').split() if len(t) >= 4}
+            if not cand_tokens:
+                continue
+            overlap = len(subject_tokens & cand_tokens)
+            if overlap == 0:
+                continue
+            # Jaccard-ish score
+            score = overlap / float(len(subject_tokens | cand_tokens))
+            if score >= 0.3:
+                scored.append((pk, round(score, 2)))
+        # Stable sort, as before: equal scores keep the newest-first order.
+        scored.sort(key=lambda pair: pair[1], reverse=True)
+        scored = scored[:limit - len(same_asset)]
+        if scored:
+            rows = qs.in_bulk([pk for pk, _score in scored])
+            scored = [(rows[pk], score) for pk, score in scored if pk in rows]
 
-    scored.sort(key=lambda pair: pair[1], reverse=True)
     out = [(t, 1.0) for t in same_asset] + scored
     return out[:limit]

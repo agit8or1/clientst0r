@@ -40,20 +40,33 @@ User = get_user_model()
 # time), and lowered the ticket page after the per-request memo of the
 # technician-access rows (tech_access/request_cache.py).
 BUDGETS = {
-    'psa:ticket_list': (31, 36),
-    'core:dashboard': (31, 37),
-    'assets:asset_list': (29, 33),
-    'docs:document_list': (24, 28),
-    'integrations:integration_list': (35, 39),
+    # 113.7 (2026-12-08): every ceiling lowered after the page-frame pass —
+    # the settings row read once per request (core.portal_surface hands it to
+    # the request memo), the client switcher and quick actions built once per
+    # request even when {% page_header %} renders a partial, membership rows
+    # without an extra query for additional roles when there are none, access
+    # group grants kept between requests by authorization generation
+    # (accounts.access_groups), and no savepoint around the generation read
+    # once the table is known. Measured (superuser, technician) before -> after
+    # on the fixture below; ceilings are the new counts plus a little headroom.
+    'psa:ticket_list': (24, 28),                  # 26/33 -> 22/26
+    'core:dashboard': (22, 28),                   # 23/31 -> 20/26
+    'assets:asset_list': (22, 26),                # 24/31 -> 20/24
+    'docs:document_list': (17, 19),               # 19/24 -> 15/17
+    'integrations:integration_list': (28, 30),    # 29/33 -> 26/28
     # 116.20 (v3.17.871): +1 for the technician — the ticket's roadmap items
     # ("From the technology roadmap" link, customer360_roadmap.roadmap_origin).
-    'psa:ticket_detail': (104, 109),
-    'psa:billing_review': (34, 39),
-    'connect:index': (27, None),
-    'vault:password_list': (19, 24),
-    'core:settings_home': (19, 22),
-    'psa:my_work': (64, 65),
-    'accounts:organization_detail': (67, 68),
+    # 113.7 (2026-12-08): 104/109 -> 92/94 — the agreements read once for the
+    # estimate, its forecast and the agreement picker, "similar tickets" scored
+    # on subjects with their statuses read with the matches, the inventory read
+    # once for the kit and stock pickers, plus the page-frame pass above.
+    'psa:ticket_detail': (94, 96),
+    'psa:billing_review': (21, 33),               # 23/38 -> 19/31
+    'connect:index': (20, None),                  # 21 -> 18
+    'vault:password_list': (12, 15),              # 14/20 -> 10/13
+    'core:settings_home': (12, 14),               # 13/17 -> 10/12
+    'psa:my_work': (58, 57),                      # 60/62 -> 56/55
+    'accounts:organization_detail': (63, 62),     # 65/67 -> 61/60
     # Phase 114 (v3.17.830): +3 fixed lookups — priority and status lists for the
     # filters, and the customers' sites for the scheduling dialog. Still
     # independent of technicians and appointments (NewBudgetPagesScaleTests,
@@ -65,10 +78,15 @@ BUDGETS = {
     # are read only for the cards shown (one query each, whatever the count).
     # 114.9 (v3.17.839): +2 — the suggestion weights and the dispatch-location
     # switch, each read once per page (resourcing.views.RankingFacts).
-    'psa:dispatch_board': (42, 47),
-    'core:palette_home': (22, 27),
-    'core:palette_home#starred': (9, 9),
-    'core:search': (38, 42),
+    'psa:dispatch_board': (41, 44),               # 42/47 -> 39/42
+    # The Ctrl+K palette fully opened (113.7 target: 10 queries). 18/23 -> 9/10:
+    # the navigation context without the template-only processors
+    # (navigation.request_context), the user's favorites and recent rows in
+    # one query (core.palette.stored_rows), record pages read once per kind
+    # (Palette.prefetch_records) and recent clients named from those rows.
+    'core:palette_home': (10, 10),
+    'core:palette_home#starred': (8, 8),          # 7/7
+    'core:search': (33, 35),                      # 34/38 -> 31/33
 }
 
 
@@ -98,8 +116,10 @@ class PageBudgetBase(TestCase):
         cls.superuser = User.objects.create_user('budget_su', 'su@x.com', 'pw', is_staff=True, is_superuser=True)
 
     def setUp(self):
+        from accounts.access_groups import clear_kept_grants
         nav_cache.clear()
         nav_cache.clear_html()
+        clear_kept_grants()
         # The session activity stamp is rewritten at most once a minute
         # (accounts.middleware.SessionIdleTimeoutMiddleware). In a slow run a
         # measured request can land just past that minute and count the session
@@ -485,3 +505,182 @@ class RequestMemoTests(PageBudgetBase):
         self.assertNotEqual(get_user_membership(request).role, 'changed')
         self.assertEqual(get_user_membership(request, self.orgs[1].pk).organization_id, self.orgs[1].pk)
         self.assertIsNone(get_user_membership(request, self.orgs[4].pk))
+
+
+class PageFrameReadsTests(PageBudgetBase):
+    """113.7 page-frame pass: what every page reads once, and the kept
+    access-group grants, still follow every change."""
+
+    def sql(self, path):
+        with CaptureQueriesContext(connection) as ctx:
+            response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        return [q['sql'] for q in ctx.captured_queries]
+
+    def test_settings_row_is_read_once_per_page(self):
+        tickets = self.realistic()
+        self.login(self.technician(), self.orgs[0])
+        for path in (reverse('vault:password_list'), reverse('psa:ticket_detail', args=[tickets[0].ticket_number]),
+                     reverse('core:palette_home')):
+            self.client.get(path)
+            with self.subTest(path=path):
+                reads = [q for q in self.sql(path) if 'FROM "system_settings"' in q]
+                self.assertEqual(len(reads), 1, reads)
+
+    def test_user_lists_are_built_once_per_request(self):
+        """{% page_header %} renders its partial with the request context, so
+        the context processors run twice on the ticket page; the switcher,
+        the customer list and the quick actions are built once."""
+        from unittest import mock
+
+        from core import context_processors
+        ticket = self.realistic()[0]
+        self.login(self.superuser)
+        path = reverse('psa:ticket_detail', args=[ticket.ticket_number])
+        self.client.get(path)
+        with mock.patch.object(context_processors, '_user_lists', wraps=context_processors._user_lists) as built:
+            response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(built.call_count, 1)
+        self.assertIn('Budget Co 0', response.content.decode())
+
+    def test_palette_reads_recent_records_once_per_kind(self):
+        """Opened tickets in Recent are read in one query, whatever their
+        number, and every one of them is still listed."""
+        tech = self.technician('budget_recent_tech', orgs=[self.orgs[0]])
+        tickets = self.tickets(8, org=self.orgs[0])
+        self.login(tech, self.orgs[0])
+        path = reverse('core:palette_home')
+
+        def visit(rows):
+            for t in rows:
+                self.client.get(reverse('psa:ticket_detail', args=[t.ticket_number]))
+        visit(tickets[:2])
+        _r, few = self.warm_count(path)
+        visit(tickets[2:8])
+        response, many = self.warm_count(path)
+        self.assertEqual(few, many)
+        labels = ' '.join(i['label'] for i in response.json()['recent'])
+        for t in tickets[-6:]:
+            self.assertIn(t.ticket_number, labels)
+
+    def test_ticket_page_is_independent_of_similar_tickets(self):
+        from psa.models import Ticket
+        ticket = self.tickets(1)[0]
+        Ticket.objects.filter(pk=ticket.pk).update(subject='Printer jammed again today')
+        self.login(self.superuser)
+        path = reverse('psa:ticket_detail', args=[ticket.ticket_number])
+
+        def similar(n):
+            for t in self.tickets(n, org=ticket.organization):
+                Ticket.objects.filter(pk=t.pk).update(subject=f'Printer jammed again {t.pk}')
+        similar(1)
+        _r, few = self.warm_count(path)
+        similar(5)
+        response, many = self.warm_count(path)
+        self.assertEqual(few, many)
+        self.assertEqual(len(response.context['similar_tickets']), 5)
+
+
+class KeptGroupGrantsTests(PageBudgetBase):
+    """accounts.access_groups keeps a technician's group grants between
+    requests only while both authorization generations are unchanged."""
+
+    def setUp(self):
+        super().setUp()
+        from accounts.tests_access_groups import staff
+        from accounts.tests_roles_access import builtin
+        from tech_access.models import TechnicianGroup
+        # tickets_edit comes from the group only (as in accounts.tests_access_groups).
+        self.tech = staff('budget_group_tech')
+        self.group = TechnicianGroup.objects.create(name='Budget group', role_template=builtin('tech_l1'),
+                                                  all_customers=False)
+        self.group.customers.set([self.orgs[1]])
+        self.group.members.add(self.tech)
+
+    def check(self, org):
+        """One request's answer (its own request memo and generation read)."""
+        from django.test import RequestFactory
+
+        from accounts import authz_cache
+        from accounts.permission_utils import user_has_org_perm
+        request = RequestFactory().get('/')
+        request.user = self.tech
+        token = authz_cache.bind_request(request)
+        try:
+            return user_has_org_perm(self.tech, org, 'tickets_edit')
+        finally:
+            authz_cache.unbind(token)
+
+    def test_grant_is_kept_and_follows_a_change_in_this_process(self):
+        self.assertTrue(self.check(self.orgs[1]))
+        self.assertFalse(self.check(self.orgs[2]))
+        with self.assertNumQueries(1):  # the generation read only
+            from django.test import RequestFactory
+
+            from accounts import access_groups, authz_cache
+            request = RequestFactory().get('/')
+            request.user = self.tech
+            token = authz_cache.bind_request(request)
+            try:
+                grants = access_groups.group_grants(self.tech)
+            finally:
+                authz_cache.unbind(token)
+        self.assertEqual([g.group_id for g in grants], [self.group.pk])
+        self.group.members.remove(self.tech)
+        self.assertFalse(self.check(self.orgs[1]))
+
+    def test_change_made_by_another_worker_is_seen(self):
+        """Another process changes the rows and bumps the shared generation
+        only (this process's own counter does not move)."""
+        from django.db.models import F
+
+        from accounts.models import AuthzGeneration
+        from tech_access.models import TechnicianGroup
+        self.assertTrue(self.check(self.orgs[1]))
+        # Rewritten without signals, as another process's change looks here.
+        field = TechnicianGroup._meta.get_field('customers')
+        through, src, dst = field.remote_field.through, field.m2m_field_name(), field.m2m_reverse_field_name()
+        through.objects.filter(**{src: self.group.pk}).delete()
+        through.objects.create(**{f'{src}_id': self.group.pk, f'{dst}_id': self.orgs[2].pk})
+        AuthzGeneration.objects.filter(pk=1).update(value=F('value') + 1)
+        self.assertFalse(self.check(self.orgs[1]))
+        self.assertTrue(self.check(self.orgs[2]))
+
+    def test_nothing_is_kept_outside_a_request(self):
+        from accounts import access_groups
+        from accounts.permission_utils import user_has_org_perm
+        self.assertTrue(user_has_org_perm(self.tech, self.orgs[1], 'tickets_edit'))
+        self.assertEqual(access_groups._grants_store, {})
+
+
+class MembershipRowsTests(PageBudgetBase):
+    """accounts.permission_utils._membership_rows reads additional roles
+    only for memberships that have some, and they still add up."""
+
+    def test_additional_roles_still_grant(self):
+        from accounts.permission_utils import user_has_org_perm
+        user = User.objects.create_user('budget_extra', 'be@x.com', 'pw')
+        plain = RoleTemplate.objects.create(name='Budget plain', vault_view=False, docs_view=False)
+        extra = RoleTemplate.objects.create(name='Budget extra', vault_view=True)
+        Membership.objects.create(user=user, organization=self.orgs[0], role='readonly', role_template=plain)
+        m = Membership.objects.create(user=user, organization=self.orgs[1], role='readonly', role_template=plain)
+        m.additional_roles.add(extra)
+        self.assertFalse(user_has_org_perm(user, self.orgs[0], 'vault_view'))
+        self.assertTrue(user_has_org_perm(user, self.orgs[1], 'vault_view'))
+
+    def test_no_additional_roles_no_extra_query(self):
+        from django.test import RequestFactory
+
+        from accounts import authz_cache
+        from accounts.permission_utils import _membership_rows
+        user = User.objects.create_user('budget_noextra', 'bn@x.com', 'pw')
+        for org in self.orgs[:3]:
+            Membership.objects.create(user=user, organization=org, role='admin')
+        request = RequestFactory().get('/')
+        request.user = user
+        token = authz_cache.bind_request(request)
+        self.addCleanup(authz_cache.unbind, token)
+        with self.assertNumQueries(1):
+            rows = _membership_rows(user)
+            self.assertEqual([r._additional_role_list() for r in rows], [[], [], []])

@@ -53,6 +53,12 @@ def bind_request(request):
     ctx = RequestContext(organization_id=getattr(org, 'pk', None),
                          user_id=getattr(user, 'pk', None) if getattr(user, 'is_authenticated', False) else None,
                          request=request)
+    # core.portal_surface read the SystemSetting row earlier in this same
+    # request: it seeds SystemSetting.get_settings_for_request's memo (one
+    # read per page instead of two). Taken once, so a re-bind reads again.
+    row = request.__dict__.pop('_system_settings_row', None) if hasattr(request, '__dict__') else None
+    if row is not None:
+        ctx.memo[('system_settings',)] = row
     return _ctx.set(ctx)
 
 
@@ -122,6 +128,7 @@ def _bump_shared():
 
 
 _SHARED_SQL = 'SELECT value FROM accounts_authz_generation WHERE id = 1'
+_shared_table_seen = [False]
 
 
 def shared_generation(request=None):
@@ -140,12 +147,16 @@ def shared_generation(request=None):
             with connection.cursor() as cursor:
                 cursor.execute(_SHARED_SQL)
                 return cursor.fetchone()
-        if connection.in_atomic_block:
-            # A failed read must not poison the caller's transaction.
+        if connection.in_atomic_block and not _shared_table_seen[0]:
+            # A failed read (the table missing before migrate) must not
+            # poison the caller's transaction. Once a read has worked in this
+            # process the table is there, and the savepoint pair (two more
+            # statements on every page inside a transaction) is skipped.
             with transaction.atomic():
                 row = read()
         else:
             row = read()
+        _shared_table_seen[0] = True
         value = int(row[0]) if row else 0
     except Exception:
         value = None
