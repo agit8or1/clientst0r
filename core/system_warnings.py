@@ -67,6 +67,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_audit_shipping())
     warnings.extend(_warnings_from_offhost_backup())
     warnings.extend(_warnings_from_prepaid_balances())
+    warnings.extend(_warnings_from_recurring_billing())
     warnings.extend(_warnings_from_connect())
     warnings.extend(_warnings_from_monitoring_sources())
 
@@ -231,6 +232,17 @@ def _warnings_from_prepaid_balances():
     try:
         from psa.billing.ledger import low_balance_warnings
         return low_balance_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_recurring_billing():
+    """Open recurring billing issues: invoices not generated, agreements
+    behind or waiting on a signature, failed pushes (Phase 102.6;
+    psa.billing.recurring)."""
+    try:
+        from psa.billing.recurring import system_warnings
+        return system_warnings()
     except Exception:
         return []
 

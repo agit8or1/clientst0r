@@ -35,18 +35,22 @@
    "title": "Role-based inclusion/exclusion"
   },
   "1.3": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py",
-    "psa/billing/"
+    "psa/billing/",
+    "psa/billing/ledger.py",
+    "psa/management/commands/psa_advance_subscription_lifecycle.py",
+    "psa/management/commands/psa_auto_renew_contracts.py",
+    "psa/models.py"
    ],
-   "implementation_note": "Rollover percent/expiry plus Phase 101 prepaid ledger and blocks exist; per-cycle reset unconfirmed.",
+   "implementation_note": "Rollover percent/expiry plus Phase 101 prepaid ledger and blocks exist; per-cycle reset unconfirmed. v3.17.NEXT: per-cycle rollover (ledger.rollover_cycles: rollover_percent of a closed cycle moves into a rollover block via rollover postings, once per cycle, daily lifecycle job); cycle reset and multiple blocks verified by tests; renewal rollover in exact Decimal.",
    "phase": "1",
-   "readiness": "not_ready",
-   "readiness_gap": "Single allowance per cycle; per-cycle reset and multiple blocks unverified.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_billing_finish_102.py::CycleRolloverTests",
     "psa/tests/test_prepaid_ledger.py::BlocksExpiryRolloverTests"
    ],
    "testing": "automated",
@@ -661,37 +665,42 @@
    "title": "Accurate unbilled list"
   },
   "102.3": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "psa/billing/queue.py",
     "psa/billing_queue_views.py",
-    "psa/billing/queue.py"
+    "templates/psa/billing_review.html"
    ],
-   "implementation_note": "Queue with approve/hold/exclude/adjust works; recurring charges and customer-approved work missing.",
+   "implementation_note": "Queue with approve/hold/exclude/adjust works; recurring charges and customer-approved work missing. v3.17.NEXT: agreement recurring fees due listed as queue lines (customers with only a fee due included); customer-approved extra work flagged on its lines. Recurring psa.Charge templates need the 92.1 generator (tracked there).",
    "phase": "102",
-   "readiness": "not_ready",
-   "readiness_gap": "Recurring charges and customer-approved work not yet in queue.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_billing_finish_102.py::QueueRecurringTests",
+    "psa/tests/test_billing_finish_102.py::ExtraWorkTests",
     "psa/tests/test_billing_queue_102.py::ReadyQueueTests"
    ],
    "testing": "automated",
    "title": "Ready for Billing queue"
   },
   "102.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/billing/consolidated.py"
+    "psa/billing/billed.py",
+    "psa/billing/consolidated.py",
+    "psa/models.py"
    ],
-   "implementation_note": "Tickets, charges and agreement fee on one draft; milestones stay on project page.",
+   "implementation_note": "Tickets, charges and agreement fee on one draft; milestones stay on project page. v3.17.NEXT: completed project milestones on the consolidated draft, claimed with a conditional update under the customer lock; project page invoicing now under the same lock with a milestone double-billing check.",
    "phase": "102",
-   "readiness": "not_ready",
-   "readiness_gap": "Project milestones not consolidated.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_billing_102_consolidated.py::ConsolidatedDraftTests",
-    "psa/tests/test_billing_102_consolidated.py::FinalizedInvoiceTests"
+    "psa/tests/test_billing_finish_102.py::ConsolidatedMilestoneTests",
+    "psa/tests/test_billing_102_consolidated.py::ConsolidatedDraftTests"
    ],
    "testing": "automated",
    "title": "Consolidated invoices"
@@ -715,16 +724,26 @@
    "title": "Invoice presentation"
   },
   "102.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No arrears billing, failed-billing alerts or in-app auto-billing dry run found.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/system_warnings.py",
+    "psa/billing/recurring.py",
+    "psa/billing_queue_views.py",
+    "psa/management/commands/psa_generate_recurring_invoices.py",
+    "templates/psa/recurring_billing.html"
+   ],
+   "implementation_note": "No arrears billing, failed-billing alerts or in-app auto-billing dry run found. v3.17.NEXT: Contract.bill_in_arrears (billing_due_on/billing_periods_due used by the generator and consolidated fee); RecurringBillingIssue alerts (system warnings + digest, resolved when billed, per-agreement failures no longer stop the run); RecurringBillingRun dry run page; automatic billing switch requires a dry run from the last 24 h.",
    "phase": "102",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_billing_finish_102.py::ArrearsTests",
+    "psa/tests/test_billing_finish_102.py::FailedBillingAlertTests",
+    "psa/tests/test_billing_finish_102.py::DryRunAndSwitchTests"
+   ],
+   "testing": "automated",
    "title": "Recurring billing gaps"
   },
   "102.7": {
@@ -765,16 +784,30 @@
    "title": "Settings → Billing"
   },
   "102.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Follow-ups (out-of-scope billing, customer approval, stock picker, mobile API) not implemented.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api_mobile/views_tickets.py",
+    "portal/views.py",
+    "psa/billing/coverage.py",
+    "psa/billing/extra_work.py",
+    "psa/billing/invoicing.py",
+    "psa/billing/ticket_charges.py",
+    "psa/ticket_charges_views.py"
+   ],
+   "implementation_note": "Follow-ups (out-of-scope billing, customer approval, stock picker, mobile API) not implemented. v3.17.NEXT: out_of_scope classification (chargeable under flat-fee/prepaid, no prepaid use); ExtraWorkRequest with client approval (portal decide hook, staff-recorded decision with note), linked time/items withheld until approved; Add Item stock from customer + MSP org with location filter; mobile GET/POST tickets/<id>/billing/.",
    "phase": "102",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_billing_finish_102.py::OutOfScopeTests",
+    "psa/tests/test_billing_finish_102.py::ExtraWorkTests",
+    "psa/tests/test_billing_finish_102.py::ExtraWorkPortalTests",
+    "psa/tests/test_billing_finish_102.py::StockPickerTests",
+    "psa/tests/test_billing_finish_102.py::MobileBillingApiTests"
+   ],
+   "testing": "automated",
    "title": "Ticket billing follow-ups from Phase 101"
   },
   "103.1": {

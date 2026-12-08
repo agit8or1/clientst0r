@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Recurring Billing{% endblock %}
+{% block content %}
+{% page_header title="Recurring billing" icon="fas fa-sync-alt" %}
+{% ph_subtitle %}Agreement fees on their billing dates: dry run, problems and the automatic billing switch{% end_ph_subtitle %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_review' %}#ready-for-billing">Ready for billing</a>
+{% endpage_header %}
+
+<div class="row g-3">
+    <div class="col-12 col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><h2 class="h6 mb-0">Automatic billing</h2></div>
+            <div class="card-body small">
+                {% if task %}
+                <p class="mb-2">The daily run is <strong>{% if task.enabled %}on{% else %}off{% endif %}</strong>{% if task.last_run_at %} · last run {{ task.last_run_at|date:"Y-m-d H:i" }} ({{ task.last_status|default:"—" }}){% endif %}.</p>
+                {% else %}
+                <p class="mb-2">The recurring billing task has not been created yet.</p>
+                {% endif %}
+                <p class="text-muted">It creates draft invoices for agreements whose billing date has come (in advance, or after the period for agreements billed in arrears), the current period only. Switching it on needs a dry run from the last {{ max_age_hours }} hours.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="post" action="{% url 'psa:recurring_billing_action' %}">{% csrf_token %}
+                        <button class="btn btn-sm btn-outline-primary" name="action" value="dry_run">Run a dry run</button>
+                    </form>
+                    {% if task and task.enabled %}
+                    <form method="post" action="{% url 'psa:recurring_billing_action' %}">{% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger" name="action" value="switch_off" data-confirm="Switch automatic recurring billing off? Agreements are then billed only by hand.">Switch off</button>
+                    </form>
+                    {% elif fresh_dry_run %}
+                    <form method="post" action="{% url 'psa:recurring_billing_action' %}">{% csrf_token %}
+                        <input type="hidden" name="dry_run" value="{{ fresh_dry_run.pk }}">
+                        <button class="btn btn-sm btn-success" name="action" value="switch_on" data-confirm="Switch automatic recurring billing on? The daily run will create the draft invoices the dry run listed ({{ fresh_dry_run.billed_count }} today, {{ fresh_dry_run.total }}).">Switch on</button>
+                    </form>
+                    {% else %}
+                    <span class="text-muted align-self-center">Run a dry run to switch it on.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><h2 class="h6 mb-0">Open problems</h2></div>
+            <div class="card-body small">
+                {% for i in issues %}
+                <div class="border rounded p-2 mb-2">
+                    <div class="d-flex flex-wrap justify-content-between gap-1">
+                        <strong class="text-break">{{ i.client_org.name }} — <a href="{% url 'psa:contract_detail' i.contract.pk %}">{{ i.contract.name }}</a></strong>
+                        <span class="badge {% if i.kind == 'failed' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ i.get_kind_display }}</span>
+                    </div>
+                    <div class="text-break">{{ i.message }}</div>
+                    <small class="text-muted">Period {{ i.period|default:"—" }} · seen {{ i.occurrences }} time{{ i.occurrences|pluralize }}, last {{ i.last_seen|date:"Y-m-d H:i" }}</small>
+                    <form method="post" action="{% url 'psa:recurring_billing_action' %}" class="d-flex flex-wrap gap-1 mt-1">{% csrf_token %}
+                        <input type="hidden" name="issue" value="{{ i.pk }}">
+                        <label class="visually-hidden" for="note{{ i.pk }}">What was done</label>
+                        <input type="text" name="note" id="note{{ i.pk }}" maxlength="300" class="form-control form-control-sm" placeholder="What was done (optional)" style="max-width:20rem;">
+                        <button class="btn btn-sm btn-outline-secondary" name="action" value="resolve">Mark resolved</button>
+                    </form>
+                </div>
+                {% empty %}<p class="mb-0">No open problems. Problems are also shown in the system warnings and their digest e-mail.</p>{% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if dry %}
+<h2 class="h5 mt-4">Latest dry run <small class="text-muted">{{ dry.started_at|date:"Y-m-d H:i" }}{% if dry.actor %} by {{ dry.actor.username }}{% endif %}</small></h2>
+<p class="small text-muted">For {{ dry.as_of }}: {{ dry.billed_count }} invoice(s) totalling {{ dry.total }} would be created; {{ dry.skipped_count }} agreement(s) skipped. Nothing was billed.</p>
+{% include "psa/_recurring_plan.html" with rows=dry.plan %}
+{% endif %}
+{% if live %}
+<h2 class="h5 mt-4">Latest billing run <small class="text-muted">{{ live.started_at|date:"Y-m-d H:i" }}</small></h2>
+<p class="small text-muted">{{ live.billed_count }} invoice(s) totalling {{ live.total }} created; {{ live.skipped_count }} agreement(s) skipped or failed.</p>
+{% include "psa/_recurring_plan.html" with rows=live.plan %}
+{% endif %}
+
+{% if resolved %}
+<h2 class="h6 mt-4">Recently resolved</h2>
+<ul class="small">
+    {% for i in resolved %}<li>{{ i.resolved_at|date:"Y-m-d" }} — {{ i.client_org.name }}, {{ i.contract.name }}: {{ i.get_kind_display }}{% if i.resolution %} ({{ i.resolution }}){% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

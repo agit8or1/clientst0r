@@ -38,20 +38,20 @@
     },
     {
       "active": 1,
-      "completed": 4,
+      "completed": 5,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 4,
+        "completed": 5,
         "deferred": 0,
         "in_progress": 7,
         "operational": 0,
-        "partial": 2,
+        "partial": 1,
         "planned": 2
       },
       "key": "billing",
       "label": "Billing",
-      "percent_complete": 26.7,
+      "percent_complete": 33.3,
       "total": 15
     },
     {
@@ -238,23 +238,23 @@
         "testing_pct": 95.2
       },
       {
-        "development_pct": 87.4,
+        "development_pct": 90.2,
         "features": 99,
         "implementation": {
-          "complete": 78,
+          "complete": 83,
           "early": 5,
-          "not_started": 4,
+          "not_started": 2,
           "partial": 7,
-          "substantial": 5
+          "substantial": 2
         },
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 64.6,
-        "ready": 64,
-        "tested": 95,
+        "readiness_pct": 69.7,
+        "ready": 69,
+        "tested": 97,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 96.0
+        "testing_pct": 98.0
       },
       {
         "development_pct": 100.0,
@@ -380,26 +380,26 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.7,
+      "development_pct": 94.0,
       "features": 920,
       "implementation": {
-        "complete": 823,
+        "complete": 828,
         "early": 20,
-        "not_started": 25,
+        "not_started": 23,
         "partial": 20,
-        "substantial": 32
+        "substantial": 29
       },
       "implemented_untested": 4,
-      "readiness_pct": 82.3,
-      "ready": 757,
+      "readiness_pct": 82.8,
+      "ready": 762,
       "scope": {
         "current": 920,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 873,
+      "tested": 875,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 94.9,
+      "testing_pct": 95.1,
       "total": 1061
     },
     "source": "docs/feature-inventory.json"
@@ -422,30 +422,30 @@
   "overall": {
     "activity": {
       "active": 5,
-      "inactive": 34,
+      "inactive": 33,
       "not_started": 21
     },
-    "completed": 51,
+    "completed": 52,
     "counts": {
       "awaiting_verification": 2,
       "blocked": 0,
-      "completed": 51,
+      "completed": 52,
       "deferred": 1,
       "in_progress": 28,
       "operational": 0,
-      "partial": 9,
+      "partial": 8,
       "planned": 22
     },
-    "percent_complete": 45.1,
+    "percent_complete": 46.0,
     "total": 113
   },
   "phases": [
     {
-      "activity": "inactive",
+      "activity": "closed",
       "areas": [
         "billing"
       ],
-      "category": "partial",
+      "category": "completed",
       "last_activity_version": null,
       "number": "1",
       "title": "Contract / agreement engine deepening",

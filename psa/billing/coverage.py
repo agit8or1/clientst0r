@@ -41,7 +41,8 @@ Classification (Phase 101.5, TicketTimeEntry.classification): non-billable,
 warranty and goodwill -> non_billable (no charge, nothing consumed);
 "awaiting" -> status needs_classification (never billed, nothing consumed);
 "covered" with no agreement covering the date -> needs_classification instead
-of time and materials; "billable", "covered" with an agreement and blank
+of time and materials; "out_of_scope" (Phase 102.9) -> chargeable at the
+labour rate even under a flat-fee or prepaid agreement, nothing consumed; "billable", "covered" with an agreement and blank
 (entries made before classification existed) -> as above.
 
 Coverage attributes are reported where the data exists: service category (the
@@ -291,6 +292,21 @@ def _resolve_entry(entry, *, plan=True):
         res.status = 'needs_classification'
         res.reason = ('Classified as covered, but no agreement of this customer covers the date; '
                       'reclassify it or add the agreement.')
+        return res
+    if cls == 'out_of_scope' and res.agreement is not None:
+        # Phase 102.9: billable even under a flat-fee or prepaid agreement;
+        # never covered and never consumes prepaid hours.
+        res.treatment = 'chargeable'
+        res.reason = 'Out of scope: billed beyond the agreement.'
+        rate = Decimal(str(res.agreement.hourly_rate or 0))
+        if rate > 0:
+            res.rate, res.rate_source = rate, 'agreement hourly rate (out of scope)'
+        else:
+            res.rate = entry.bill_rate_snapshot
+            res.rate_source = 'rate card snapshot (out of scope)' if res.rate is not None else 'none'
+        res.invoice_rate = res.rate or ZERO
+        res.chargeable_hours = hours(minutes)
+        res.chargeable_amount = (res.chargeable_hours * (res.rate or ZERO)).quantize(Decimal('0.01'))
         return res
     if res.agreement is None:
         res.treatment = 'chargeable'

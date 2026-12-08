@@ -210,7 +210,8 @@ def ticket_billing_lines_many(tickets):
     for te in (unbilled_time(TicketTimeEntry.objects.filter(ticket_id__in=ids))
                .select_related(*_ENTRY_RELATED).order_by('ticket_id', 'started_at', 'pk')):
         entries[te.ticket_id].append(te)
-    for e in unbilled_expenses(TicketExpense.objects.filter(ticket_id__in=ids)).order_by(
+    for e in unbilled_expenses(TicketExpense.objects.filter(ticket_id__in=ids)).select_related(
+            'extra_work').order_by(
             'ticket_id', 'incurred_on', 'pk'):
         expenses[e.ticket_id].append(e)
     postings = ledger.active_postings_by_entry([te.pk for rows in entries.values() for te in rows])
@@ -243,7 +244,7 @@ def ticket_billing_lines_many(tickets):
 
 
 _ENTRY_RELATED = ('ticket', 'ticket__organization', 'ticket__ticket_type', 'user',
-                  'rate_card_line__rate_card', 'labor_role')
+                  'rate_card_line__rate_card', 'labor_role', 'extra_work')
 
 
 def _ticket_billing_lines(ticket, *, include_before_cutoff=False):
@@ -258,7 +259,8 @@ def _ticket_billing_lines(ticket, *, include_before_cutoff=False):
         entries = list(unbilled_time(ticket.time_entries.all())
                        .select_related(*_ENTRY_RELATED)
                        .order_by('started_at', 'pk'))
-        expenses = list(unbilled_expenses(ticket.expenses.all()).order_by('incurred_on', 'pk'))
+        expenses = list(unbilled_expenses(ticket.expenses.all()).select_related('extra_work')
+                        .order_by('incurred_on', 'pk'))
         postings = ledger.active_postings_by_entry([te.pk for te in entries])
 
     cut = cutoff()
@@ -269,12 +271,18 @@ def _ticket_billing_lines(ticket, *, include_before_cutoff=False):
         'rate': ZERO, 'allowance': 0, 'agreements': set(),
         'awaiting_approval': [], 'needs_choice': [], 'no_rate': [], 'before_cutoff': [],
         'needs_classification': [], 'unused_stock': [],
+        # Phase 102.9: time and items linked to extra work the customer has
+        # not approved (pending, declined or withdrawn): never billed.
+        'awaiting_customer': [], 'awaiting_customer_items': [],
         'fees': ZERO, 'cutoff': cut,
     }
     visits = {}
 
     for te in entries:
-        work = _work(te)
+        if not _extra_work_ok(te):
+            info['awaiting_customer'].append(te)
+            continue
+        work = _work(te) + _extra_work_note(te)
         on = coverage.work_date(te)
         held = postings.get(te.pk, [])
         if held:
@@ -340,6 +348,8 @@ def _ticket_billing_lines(ticket, *, include_before_cutoff=False):
         info['billed_minutes'] += billed_min
         info['rate'] = rate
         kind = '' if (te.rate_type or 'standard') == 'standard' else f' [{te.get_rate_type_display().lower()}]'
+        if te.classification == 'out_of_scope':
+            kind += ' [out of scope]'
         note = '' if billed_min == te.duration_minutes else f' ({te.duration_minutes} min worked)'
         lines.append({'description': f'Time{kind}: {work}{note}'[:300], 'quantity': _hours2(billed_min),
                       'unit_price': rate, 'source': 'time', 'source_id': str(te.pk),
@@ -363,6 +373,9 @@ def _ticket_billing_lines(ticket, *, include_before_cutoff=False):
                           'source_id': key, 'is_taxable': True, 'price_source': f'billing rule {rule.pk}'})
 
     for e in expenses:
+        if not _extra_work_ok(e):
+            info['awaiting_customer_items'].append(e)
+            continue
         if e.unit_price is None:
             lines.append({'description': f'Expense: {e.description}'[:300], 'quantity': Decimal('1'),
                           'unit_price': Decimal(str(e.amount)), 'source': 'expense', 'source_id': str(e.pk)})
@@ -377,6 +390,20 @@ def _ticket_billing_lines(ticket, *, include_before_cutoff=False):
     return lines, info
 
 
+def _extra_work_ok(row):
+    """Phase 102.9: False while the row is linked to extra work the
+    customer has not approved."""
+    if not getattr(row, 'extra_work_id', None):
+        return True
+    return row.extra_work.status == 'approved'
+
+
+def _extra_work_note(row):
+    if not getattr(row, 'extra_work_id', None):
+        return ''
+    return f' (customer-approved extra work: {row.extra_work.title})'
+
+
 def item_line(e):
     """Invoice line for an "Add Item" row (TicketExpense with a unit price),
     or None while its stock is only reserved. A credit bills negative."""
@@ -385,7 +412,7 @@ def item_line(e):
     price = Decimal(str(e.unit_price))
     label = 'Credit' if e.is_credit else 'Item'
     serial = f' (S/N {e.serial_number})' if e.serial_number else ''
-    line = {'description': f'{label}: {e.description}{serial}'[:300], 'quantity': Decimal(str(e.quantity)),
+    line = {'description': f'{label}: {e.description}{serial}{_extra_work_note(e)}'[:300], 'quantity': Decimal(str(e.quantity)),
             'unit_price': -price if e.is_credit else price, 'source': 'expense', 'source_id': str(e.pk),
             'is_taxable': bool(e.is_taxable), 'price_book_item_id': e.price_book_item_id,
             'unit_cost': e.unit_cost, 'price_source': (e.price_source or 'ticket item')[:40]}

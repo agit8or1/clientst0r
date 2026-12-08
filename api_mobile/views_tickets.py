@@ -683,3 +683,71 @@ def ticket_policy_ack_view(request, pk: int):
         return Response({'detail': 'There are no critical instructions to acknowledge.'}, status=400)
     return Response({'acknowledged_at': ack.acknowledged_at.isoformat(),
                      'support_policy': notice_as_dict(ticket_notice(ticket, request.user))})
+
+
+@api_view(['GET', 'POST'])
+@authentication_classes([MobileTokenAuthentication])
+@permission_classes([IsAuthenticated])
+def ticket_billing_view(request, pk: int):
+    """Phase 102.9: items and the billing summary of a ticket.
+
+    GET  /api/mobile/v1/tickets/<id>/billing/  — time, items, totals and
+         blockers (the lines "Invoice this ticket" would bill); cost and margin
+         only with pricing_view_internal_cost_rates at the customer.
+    POST /api/mobile/v1/tickets/<id>/billing/  — add an item:
+         `{category, description?, quantity?, unit_price?, price_book_item?,
+           inventory_item?, serial_number?, is_billable?, is_taxable?}`
+         (tickets_edit at the customer; the same rules as Add Item on the web).
+
+    MSP staff only, as on the web.
+    """
+    from django.core.exceptions import PermissionDenied
+    from django.http import Http404
+
+    from psa.billing import ticket_charges as tc
+    from psa.models import Ticket
+    from psa.ticket_charges_views import _scoped_catalog_item
+
+    org_ids = accessible_org_ids(request.user)
+    try:
+        ticket = customer_visible_tickets(
+            Ticket.objects.filter(organization_id__in=org_ids), request.user).get(pk=pk)
+    except Ticket.DoesNotExist:
+        return Response({'detail': 'Not found'}, status=404)
+    if not is_msp_staff(request.user):
+        return Response({'detail': 'Billing is available to MSP staff only.'}, status=403)
+    show = tc.can_view_costs(request.user, ticket.organization)
+    if request.method == 'POST':
+        if not user_has_org_perm(request.user, ticket.organization_id, 'tickets_edit'):
+            return Response({'detail': "You don't have permission to add items to this ticket."}, status=403)
+        data = request.data or {}
+
+        def _flag(name, default=True):
+            v = data.get(name, default)
+            return v if isinstance(v, bool) else str(v).lower() in ('1', 'true', 'on', 'yes')
+        try:
+            inv = None
+            raw_inv = str(data.get('inventory_item') or '')
+            if raw_inv.isdigit():
+                inv = tc.stock_queryset(ticket).filter(pk=int(raw_inv)).first()
+                if inv is None:
+                    return Response({'detail': 'Inventory item not found'}, status=404)
+            row, warnings = tc.add_item(
+                ticket, request.user, category=str(data.get('category') or ''),
+                description=str(data.get('description') or ''), quantity=str(data.get('quantity') or '1'),
+                unit_price=data.get('unit_price'), unit_cost=data.get('unit_cost'),
+                price_book_item=_scoped_catalog_item(ticket, str(data.get('price_book_item') or '')),
+                inventory_item=inv, serial_number=str(data.get('serial_number') or ''),
+                is_billable=_flag('is_billable'), is_taxable=_flag('is_taxable'))
+        except tc.ChargeError as exc:
+            return Response({'detail': str(exc)}, status=400)
+        except PermissionDenied as exc:
+            return Response({'detail': str(exc)}, status=403)
+        except Http404:
+            return Response({'detail': 'Catalog item not found'}, status=404)
+        est = tc.ticket_estimate(ticket, show_costs=show)
+        body = tc.estimate_payload(ticket, est, show_costs=show)
+        body.update({'created_item': row.pk, 'warnings': warnings})
+        return Response(body, status=201)
+    est = tc.ticket_estimate(ticket, show_costs=show)
+    return Response(tc.estimate_payload(ticket, est, show_costs=show))

@@ -12,6 +12,9 @@ Daily cron. Three jobs:
   4. **Prepaid expiry** (Phase 101.2) — unused hours of prepaid blocks that
      expired more than `psa.billing.ledger.EXPIRY_GRACE_DAYS` ago get an
      expiry posting.
+  5. **Per-cycle rollover** (Phase 1.3) — a closed billing cycle of a
+     retainer billed per cycle rolls `rollover_percent` of its unused hours
+     into a rollover block (psa.billing.ledger.rollover_cycles).
 
 All three are idempotent — already-resumed, already-cancelled and
 already-expired contracts are filtered out at the SQL level.
@@ -70,11 +73,14 @@ class Command(BaseCommand):
         # window in which the recurring generator — whose candidates are
         # `next_billing_date <= today` — could bill the next period, advance
         # the cursor, and so keep the contract from ever being cancelled).
+        # Phase 102.6: an agreement billed in arrears is cancelled by the
+        # recurring billing run once its last period is invoiced.
         cancel_qs = Contract.objects.filter(
             cancel_at_period_end=True,
             status='active',
             next_billing_date__isnull=False,
             next_billing_date__lte=today,
+            bill_in_arrears=False,
         )
         for c in cancel_qs:
             if dry:
@@ -124,8 +130,17 @@ class Command(BaseCommand):
                 self.stdout.write(f'[dry] would expire {bal:.2f}h of {block}')
         else:
             hours_expired = ledger.expire_due()
+        # Phase 1.3: closed billing cycles roll their unused hours over
+        # (rollover_percent); idempotent, one rollover per cycle.
+        if dry:
+            rolled = len(ledger.due_cycle_rollovers())
+            for block, hrs in ledger.due_cycle_rollovers():
+                self.stdout.write(f'[dry] would roll {hrs:.2f}h over from {block}')
+        else:
+            rolled = ledger.rollover_cycles()
 
         self.stdout.write(self.style.SUCCESS(
             f'{"[dry] " if dry else ""}{resumed} resumed; {cancelled} '
-            f'cancelled; {expired} expired; {hours_expired} prepaid block(s) expired.'
+            f'cancelled; {expired} expired; {hours_expired} prepaid block(s) expired; '
+            f'{rolled} billing cycle(s) rolled over.'
         ))

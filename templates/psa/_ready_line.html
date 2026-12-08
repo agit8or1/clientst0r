@@ -11,6 +11,7 @@
         {% elif ln.kind == 'held' %}<span class="badge text-bg-warning">On hold{% if ln.decision.hold_until %} until {{ ln.decision.hold_until|date:'Y-m-d' }}{% endif %}</span>
         {% elif ln.kind == 'excluded' %}<span class="badge text-bg-secondary">Excluded</span>
         {% else %}<span class="badge text-bg-light border">Ready</span>{% endif %}
+        {% if ln.customer_approved %}<span class="badge text-bg-info">Customer-approved</span>{% endif %}
         {% if ln.decision and ln.decision.reason %}<div class="text-muted">{{ ln.decision.reason|truncatechars:120 }}</div>{% endif %}
     </td>
 </tr>

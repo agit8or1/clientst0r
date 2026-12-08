@@ -61,6 +61,7 @@ CLASSIFICATION_FORM_CHOICES = [
     ('warranty', 'Warranty'),
     ('goodwill', 'Goodwill'),
     ('awaiting', 'Awaiting classification'),
+    ('out_of_scope', 'Out of scope (billable beyond the agreement)'),
 ]
 CLASSIFICATION_CODES = {c for c, _ in CLASSIFICATION_FORM_CHOICES}
 
@@ -77,6 +78,7 @@ STATE_LABELS = {
     'not_billable': 'Not billable',
     'held': 'On hold at billing',
     'excluded': 'Excluded from billing',
+    'awaiting_customer': 'Waiting for customer approval',
     '': '',
 }
 
@@ -215,7 +217,8 @@ def ticket_estimate(ticket, *, show_costs=False, include_before_cutoff=False):
                    .order_by('started_at', 'pk'))
     on_invoice = _live_invoice_by_source('time', [e.pk for e in entries])
     sets = {k: {e.pk for e in info.get(k, [])}
-            for k in ('awaiting_approval', 'needs_choice', 'needs_classification', 'before_cutoff')}
+            for k in ('awaiting_approval', 'needs_choice', 'needs_classification', 'before_cutoff',
+                      'awaiting_customer')}
     no_rate = {e.pk: why for e, why in info.get('no_rate', [])}
     # Phase 102.3: held / excluded at the Ready for Billing queue.
     withheld = {}
@@ -269,6 +272,9 @@ def ticket_estimate(ticket, *, show_costs=False, include_before_cutoff=False):
                        rate=f['rate'] if f['overage_minutes'] else None,
                        billed_hours=f['covered_hours'] + f['charged_hours'])
             est.forecast_total += f['amount']
+        elif te.pk in sets['awaiting_customer']:
+            row['state'] = 'awaiting_customer'
+            row['note'] = f'{te.extra_work.title}: {te.extra_work.get_status_display()}'
         elif te.pk in sets['needs_choice']:
             row['state'] = 'needs_choice'
         elif te.pk in sets['needs_classification']:
@@ -293,6 +299,7 @@ def ticket_estimate(ticket, *, show_costs=False, include_before_cutoff=False):
                     .order_by('incurred_on', 'pk'))
     item_inv = _live_invoice_by_source('expense', [e.pk for e in expenses])
     unused = {e.pk for e in info.get('unused_stock', [])}
+    awaiting_items = {e.pk for e in info.get('awaiting_customer_items', [])}
     for e in expenses:
         mine = by_src.get(('expense', str(e.pk)), [])
         row = {'item': e, 'quantity': e.quantity if e.is_item else Decimal('1'),
@@ -308,6 +315,8 @@ def ticket_estimate(ticket, *, show_costs=False, include_before_cutoff=False):
         elif ('expense', str(e.pk)) in withheld:
             kind, d = withheld[('expense', str(e.pk))]
             row['state'] = kind
+        elif e.pk in awaiting_items:
+            row['state'] = 'awaiting_customer'
         elif e.pk in unused:
             row['state'] = 'unused_stock'
         elif not e.is_billable:
@@ -361,6 +370,49 @@ def ticket_estimate(ticket, *, show_costs=False, include_before_cutoff=False):
     return est
 
 
+def _money(v):
+    return None if v is None else str(v)
+
+
+def estimate_payload(ticket, est, *, show_costs=False):
+    """JSON-safe billing summary of a ticket (the ticket's charges.json and
+    the mobile API, Phase 102.9): time, items, totals and blockers. Cost and
+    margin only with `show_costs`."""
+    entries = []
+    for r in est.entries:
+        row = {'id': r['entry'].pk, 'minutes': r['actual_minutes'], 'classification': r['classification_code'],
+               'state': r['state'], 'billed_hours': _money(r['billed_hours']),
+               'covered_hours': _money(r['covered_hours']), 'charged_hours': _money(r['charged_hours']),
+               'rate': _money(r['rate']), 'charge': _money(r['charge']),
+               'agreement': r['agreement'].name if r['agreement'] else None,
+               'extra_work': r['entry'].extra_work_id}
+        if show_costs:
+            row['cost'] = _money(r.get('cost'))
+            row['margin'] = _money(r.get('margin'))
+        entries.append(row)
+    items = []
+    for r in est.items:
+        e = r['item']
+        row = {'id': e.pk, 'description': e.description, 'category': e.category, 'quantity': _money(r['quantity']),
+               'unit_price': _money(r['unit_price']), 'total': _money(r['total']), 'is_credit': e.is_credit,
+               'state': r['state'], 'inventory_state': e.inventory_state, 'extra_work': e.extra_work_id}
+        if show_costs:
+            row['unit_cost'] = _money(r.get('unit_cost'))
+            row['margin'] = _money(r.get('margin'))
+        items.append(row)
+    body = {'ticket': ticket.ticket_number, 'billing_status': ticket.billing_status,
+            'ready_total': _money(est.ready_total), 'forecast_total': _money(est.forecast_total),
+            'labor_total': _money(est.labor_total), 'items_total': _money(est.items_total),
+            'fees_total': _money(est.fees_total),
+            'agreement': est.agreement.name if est.agreement else None, 'hours': {
+                k: (_money(v) if not isinstance(v, bool) else v) for k, v in est.hours.items()},
+            'blockers': est.blockers, 'entries': entries, 'items': items}
+    if show_costs:
+        body['cost_total'] = _money(est.cost_total)
+        body['margin_total'] = _money(est.margin_total)
+    return body
+
+
 def blockers(ticket, info, entries=None, running=None):
     """What stops this ticket being billed cleanly, as sentences.
     `entries`: every time entry of the ticket, already read by the caller;
@@ -386,6 +438,10 @@ def blockers(ticket, info, entries=None, running=None):
                    f'classification before invoicing.')
     if n('no_rate'):
         out.append(f'{n("no_rate")} time entr{"y has" if n("no_rate") == 1 else "ies have"} no labor rate.')
+    waiting = n('awaiting_customer') + n('awaiting_customer_items')
+    if waiting:
+        out.append(f'{waiting} line{"" if waiting == 1 else "s"} wait{"s" if waiting == 1 else ""} '
+                   f'for the customer to approve extra work.')
     if n('unused_stock'):
         out.append(f'{n("unused_stock")} reserved stock item{"" if n("unused_stock") == 1 else "s"} not marked used.')
     return out
@@ -481,6 +537,36 @@ def reserved_quantity(inventory_item, exclude=None):
     if exclude is not None:
         qs = qs.exclude(pk=exclude.pk)
     return qs.aggregate(t=Sum('quantity'))['t'] or ZERO
+
+
+def stock_queryset(ticket, msp_org=None, location_id=None):
+    """Phase 102.9: stock the Add Item picker offers - the customer's own
+    stock and the MSP's stock (`msp_org`, the organization the technician
+    works in), optionally one storage location."""
+    from django.db.models import Q
+    from inventory.models import InventoryItem
+    orgs = {ticket.organization_id}
+    if msp_org is not None:
+        orgs.add(getattr(msp_org, 'pk', msp_org))
+    qs = InventoryItem.objects.filter(organization_id__in=orgs).select_related('storage_location', 'organization')
+    if location_id:
+        qs = qs.filter(Q(storage_location_id=location_id))
+    return qs
+
+
+def stock_choices(ticket, msp_org=None, location_id=None, limit=200):
+    """(items, locations): stock for the picker with `available` set and
+    a label saying whose stock and where; the storage locations to filter by."""
+    from inventory.models import InventoryLocation
+    items = list(stock_queryset(ticket, msp_org, location_id).order_by('storage_location__name', 'name')[:limit])
+    for s_ in items:
+        s_.available = available_quantity(s_)
+        owner = 'customer stock' if s_.organization_id == ticket.organization_id else 'MSP stock'
+        where = s_.storage_location.name if s_.storage_location_id else 'no location'
+        s_.picker_label = f'{s_.name} — {owner}, {where} ({s_.available:.0f} available)'
+    orgs = {ticket.organization_id} | ({getattr(msp_org, 'pk', msp_org)} if msp_org is not None else set())
+    locations = list(InventoryLocation.objects.filter(organization_id__in=orgs).order_by('name'))
+    return items, locations
 
 
 def available_quantity(inventory_item):

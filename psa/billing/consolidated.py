@@ -1,6 +1,6 @@
 """Phase 102.4: consolidated invoices — several tickets, the customer's
-account charges and (optionally) one agreement's next recurring fee on one
-draft invoice.
+account charges, completed project milestones and (optionally) one
+agreement's next recurring fee on one draft invoice.
 
 Every line keeps its source (`source` / `source_id`, as on every other
 invoice); ticket lines also carry `ticket`, and are written grouped by
@@ -16,6 +16,10 @@ psa.billing.billed):
   invoicing rules of Phases 101 and 102.3: held / excluded work is left off).
 * Account charges are claimed with a conditional UPDATE that only matches
   charges still unbilled (held / excluded ones are never read).
+* Project milestones are locked, re-read and claimed the same way
+  (`billed_on_invoice` set only where it is still blank); their lines are
+  the project page's own (`manual` / `milestone:<id>`), so either path bills
+  a milestone once.
 * Before commit the invoice is checked against every other live invoice
   (`assert_billed_once`); a concurrent writer or a stale read raises
   DoubleBilling and the whole draft rolls back.
@@ -62,12 +66,8 @@ class FeeStatus:
 
 
 def _periods_due(contract, today):
-    from psa.models import Contract
-    due, nxt = 0, contract.next_billing_date
-    while nxt is not None and nxt <= today and due < 1000:
-        due += 1
-        nxt = Contract._advance_billing(nxt, contract.billing_frequency)
-    return due
+    # Phase 102.6: a period billed in arrears is due once it has ended.
+    return contract.billing_periods_due(today)
 
 
 def contract_fee_status(contract, today=None):
@@ -97,9 +97,9 @@ def contract_fee_status(contract, today=None):
         st.reason = f'{name} ended on {contract.end_date}.'
     elif not contract.next_billing_date:
         st.reason = f'{name} has no next billing date.'
-    elif contract.next_billing_date > today:
-        st.reason = (f'The next fee of {name} is due on {contract.next_billing_date}; it is billed then '
-                     '(by the recurring billing run or here).')
+    elif contract.billing_due_on(contract.next_billing_date) > today:
+        st.reason = (f'The next fee of {name} is due on {contract.billing_due_on(contract.next_billing_date)}; '
+                     'it is billed then (by the recurring billing run or here).')
     else:
         due = _periods_due(contract, today)
         if due > 1:
@@ -147,8 +147,25 @@ class Result:
     fee_deferred: str = ''
 
 
+def _read_milestones(client, ids):
+    """Completed, priced, unbilled and not withheld milestones of the
+    customer's milestone-billed projects (the rows the project page bills)."""
+    from django.db.models import Q
+
+    from psa.models import Project, ProjectTask
+    if not ids:
+        return []
+    tasks = list(ProjectTask.objects.select_for_update().filter(
+        pk__in=ids, is_milestone=True, status='done', billed_on_invoice__isnull=True,
+        billing_amount__isnull=False, project__billing_type=Project.BILLING_MILESTONE)
+        .filter(Q(project__client_org=client) | Q(project__client_org__isnull=True, project__organization=client))
+        .select_related('project').order_by('project__name', 'sort_order', 'pk'))
+    held = billed.withheld('milestone', [t.pk for t in tasks])
+    return [t for t in tasks if str(t.pk) not in held]
+
+
 def draft_consolidated(client, *, actor=None, msp_org=None, ticket_ids=(), include_charges=False,
-                       contract_id=None, today=None):
+                       contract_id=None, today=None, milestone_ids=()):
     """One draft invoice for `client` with the selected tickets' unbilled
     lines, its account charges (`include_charges`) and the next fee of the
     agreement `contract_id` (when it can be billed safely). Returns Result;
@@ -176,6 +193,12 @@ def draft_consolidated(client, *, actor=None, msp_org=None, ticket_ids=(), inclu
         charges = billed._read_charges(client, msp_org) if include_charges else []
         if include_charges and not charges:
             res.notes.append('No account charges left to invoice.')
+        # Phase 102.4: completed project milestones on the same draft.
+        mids = sorted({int(i) for i in milestone_ids if str(i).isdigit()})
+        milestones = _read_milestones(client, mids)
+        if mids and len(milestones) != len(mids):
+            res.notes.append(f'{len(mids) - len(milestones)} milestone(s) were already billed, held or '
+                             'not ready; left off.')
 
         fee = None
         if contract_id:
@@ -191,7 +214,7 @@ def draft_consolidated(client, *, actor=None, msp_org=None, ticket_ids=(), inclu
             if res.fee_deferred:
                 res.notes.append(f'Agreement fee not included: {res.fee_deferred}')
 
-        if not groups and not charges and fee is None:
+        if not groups and not charges and not milestones and fee is None:
             return res
 
         source_contract = fee.contract if fee is not None else single_agreement({'agreements': agreements})
@@ -200,6 +223,8 @@ def draft_consolidated(client, *, actor=None, msp_org=None, ticket_ids=(), inclu
             parts.append(f'{len(groups)} ticket{"s" if len(groups) != 1 else ""}')
         if charges:
             parts.append('account charges')
+        if milestones:
+            parts.append(f'{len(milestones)} milestone{"s" if len(milestones) != 1 else ""}')
         if fee is not None:
             parts.append(f'{fee.contract.name} {fee.period:%Y-%m-%d}')
         try:
@@ -242,6 +267,23 @@ def draft_consolidated(client, *, actor=None, msp_org=None, ticket_ids=(), inclu
                     source_id=str(c.pk))
                 written.append({'source': 'charge', 'source_id': str(c.pk)})
                 order += 1
+        if milestones:
+            from psa.models import ProjectTask
+            claimed = ProjectTask.objects.filter(pk__in=[m.pk for m in milestones],
+                                                 billed_on_invoice__isnull=True).update(billed_on_invoice=invoice)
+            if claimed != len(milestones):
+                raise billed.DoubleBilling('another invoice took some of these milestones first')
+            keys = [f'milestone:{m.pk}' for m in milestones]
+            if billed.live_lines('manual').filter(source_id__in=keys).exclude(invoice=invoice).exists():
+                raise billed.DoubleBilling('a milestone is already on another invoice')
+            for m in milestones:
+                # The same line the project page writes (source / source_id).
+                InvoiceLineItem.objects.create(
+                    invoice=invoice, sort_order=order, description=f'{m.project.name} — {m.title}'[:300],
+                    quantity=1, unit_price=Decimal(str(m.billing_amount)), source='manual',
+                    source_id=f'milestone:{m.pk}')
+                written.append({'source': 'manual', 'source_id': f'milestone:{m.pk}'})
+                order += 1
         if fee is not None:
             for ln in fee.lines:
                 ln = dict(ln)
@@ -266,6 +308,7 @@ def draft_consolidated(client, *, actor=None, msp_org=None, ticket_ids=(), inclu
                       f'Consolidated draft invoice {invoice.invoice_number} for {client.name}: ' + ', '.join(parts),
                       {'event': 'consolidated_invoice', 'tickets': [t.ticket_number for t, _ in groups],
                        'charges': [c.pk for c in charges],
+                       'milestones': [m.pk for m in milestones],
                        'contract_period': ({'contract': fee.contract.pk, 'period': fee.period.isoformat()}
                                            if fee is not None else None),
                        'fee_deferred': res.fee_deferred, 'lines': written})

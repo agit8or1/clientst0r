@@ -49,7 +49,8 @@ MANAGE = 'billing_manage_charges'
 DRAFT = 'billing_send_invoices'
 DECISIONS = ('approve', 'hold', 'exclude', 'include')
 MAX_AMOUNT = Decimal('9999999999.99')
-SOURCE_LABELS = {'time': 'Time', 'expense': 'Item', 'fee': 'Fee', 'charge': 'Charge', 'milestone': 'Milestone'}
+SOURCE_LABELS = {'time': 'Time', 'expense': 'Item', 'fee': 'Fee', 'charge': 'Charge', 'milestone': 'Milestone',
+                 'recurring': 'Recurring fee'}
 
 
 class QueueError(ValueError):
@@ -92,6 +93,8 @@ class QueueLine:
     decision: object = None
     ticket: object = None
     link: str = ''
+    # Phase 102.9: time or an item the customer approved as extra work.
+    customer_approved: bool = False
 
     @property
     def key(self):
@@ -103,6 +106,8 @@ class QueueLine:
 
     @property
     def coverage(self):
+        if self.customer_approved:
+            return 'customer_approved'
         return coverage_of(self)
 
     @property
@@ -136,6 +141,10 @@ class CustomerQueue:
     # Phase 102.4: the customer's agreements and whether each one's next
     # recurring fee can go on a consolidated draft now (FeeStatus).
     fees: list = field(default_factory=list)
+    # Phase 102.3: the agreements' recurring fees due now (FeeStatus.ok), as
+    # lines. They bill on a consolidated draft (choose the agreement) or by
+    # the recurring billing run, once either way.
+    recurring: list = field(default_factory=list)
     can_manage: bool = False
     can_draft: bool = False
 
@@ -157,6 +166,18 @@ class CustomerQueue:
     @property
     def excluded_total(self):
         return sum((ln.total for ln in self._lines() if ln.kind == 'excluded'), ZERO)
+
+    @property
+    def recurring_total(self):
+        return sum((ln.total for ln in self.recurring), ZERO)
+
+    @property
+    def milestones_ready(self):
+        return [m for m in self.milestones if m.kind in ('ready', 'approved')]
+
+    @property
+    def customer_approved_count(self):
+        return sum(1 for ln in self._lines() if ln.customer_approved)
 
     @property
     def charges_ready(self):
@@ -192,6 +213,8 @@ COVERAGE_LABELS = {
     'credit': 'Credit',
     'held': 'Held (not on this draft)',
     'excluded': 'Excluded (not on this draft)',
+    'customer_approved': 'Customer-approved extra work',
+    'recurring': 'Agreement recurring fee',
 }
 
 
@@ -224,7 +247,42 @@ def _kind(decision):
     return 'approved' if decision.state == 'approved' else 'ready'
 
 
-def _ticket_group(ticket, lines_info=None, decided=None, running=None):
+def _approved_extra(lines_by_ticket):
+    """{('time'|'expense', id)} of lines the customer approved as extra
+    work (Phase 102.9), read once for the whole queue."""
+    from psa.models import TicketExpense, TicketTimeEntry
+    ids = {'time': set(), 'expense': set()}
+    for lines, info in lines_by_ticket.values():
+        for ln in lines:
+            if ln['source'] in ids and str(ln['source_id']).isdigit():
+                ids[ln['source']].add(int(ln['source_id']))
+        for kind in ('held', 'excluded'):
+            for ln, _d in info.get(kind, []):
+                if ln['source'] in ids and str(ln['source_id']).isdigit():
+                    ids[ln['source']].add(int(ln['source_id']))
+    out = set()
+    if ids['time']:
+        out |= {('time', str(i)) for i in TicketTimeEntry.objects.filter(
+            pk__in=ids['time'], extra_work__status='approved').values_list('pk', flat=True)}
+    if ids['expense']:
+        out |= {('expense', str(i)) for i in TicketExpense.objects.filter(
+            pk__in=ids['expense'], extra_work__status='approved').values_list('pk', flat=True)}
+    return out
+
+
+def _recurring_line(fee):
+    from django.urls import reverse
+    link = ''
+    try:
+        link = reverse('psa:contract_detail', args=[fee.contract.pk])
+    except Exception:  # pragma: no cover - URL name differs
+        pass
+    return QueueLine(source='recurring', source_id=f'{fee.contract.pk}:{fee.period.isoformat()}',
+                     description=f'{fee.contract.name} — period from {fee.period:%Y-%m-%d}'[:300],
+                     quantity=Decimal('1'), unit_price=fee.total, total=_q2(fee.total), kind='ready', link=link)
+
+
+def _ticket_group(ticket, lines_info=None, decided=None, running=None, approved_extra=None):
     """The ticket's queue group. build_queue passes what it read for all
     tickets at once: `lines_info` (ticket_billing_lines), `decided`
     (decisions_for of every line) and `running` (whether a timer runs)."""
@@ -233,12 +291,18 @@ def _ticket_group(ticket, lines_info=None, decided=None, running=None):
     g = TicketGroup(ticket=ticket, blockers=blockers(ticket, info, running=running), info=info)
     if decided is None:
         decided = billed.decisions_for((ln['source'], ln['source_id']) for ln in lines)
+    if approved_extra is None:
+        approved_extra = _approved_extra({ticket.pk: (lines, info)})
     for ln in lines:
         d = decided.get((ln['source'], str(ln['source_id'])))
-        g.lines.append(_line(ln, kind=_kind(d), decision=d, ticket=ticket))
+        q = _line(ln, kind=_kind(d), decision=d, ticket=ticket)
+        q.customer_approved = (ln['source'], str(ln['source_id'])) in approved_extra
+        g.lines.append(q)
     for kind in ('held', 'excluded'):
         for ln, d in info.get(kind, []):
-            g.withheld.append(_line(ln, kind=kind, decision=d, ticket=ticket))
+            q = _line(ln, kind=kind, decision=d, ticket=ticket)
+            q.customer_approved = (ln['source'], str(ln['source_id'])) in approved_extra
+            g.withheld.append(q)
     # The same total "Invoice this ticket" writes.
     g.total = invoicing.lines_total(lines)
     return g
@@ -305,8 +369,9 @@ def build_queue(user, customer=None, limit=100):
                                    for lines, _info in lines_by_ticket.values() for ln in lines)
     running = set(TicketTimeEntry.objects.filter(ticket_id__in=[t.pk for t in tickets], ended_at__isnull=True)
                   .values_list('ticket_id', flat=True)) if tickets else set()
+    approved_extra = _approved_extra(lines_by_ticket)
     for t in tickets:
-        g = _ticket_group(t, lines_by_ticket[t.pk], decided, t.pk in running)
+        g = _ticket_group(t, lines_by_ticket[t.pk], decided, t.pk in running, approved_extra)
         if g.lines or g.withheld or g.blockers:
             group(t.organization).tickets.append(g)
 
@@ -334,10 +399,23 @@ def build_queue(user, customer=None, limit=100):
         org = task.project.client_org or task.project.organization
         group(org).milestones.append(_milestone_line(task, decided.get(('milestone', str(task.pk)))))
 
+    # Phase 102.3: customers with an agreement fee due now are in the queue
+    # even with nothing else to bill.
+    from psa.models import Contract
+    due = scope(Contract.objects.filter(status='active', paused_at__isnull=True,
+                                        next_billing_date__lte=timezone.localdate(), client_org__isnull=False)
+                .exclude(billing_frequency='none'), 'client_org_id').select_related('client_org')
+    clients = {g.client.pk: g.client for g in groups.values()}
+    for c in due.order_by('client_org_id')[:500]:
+        clients.setdefault(c.client_org_id, c.client_org)
+
     from .consolidated import fee_candidates_many
-    drafting = [g.client for g in groups.values() if g.can_draft]
-    fees = fee_candidates_many(drafting)
+    fees = fee_candidates_many(list(clients.values()))
+    for pk, org in clients.items():
+        if pk not in groups and any(f.ok for f in fees[pk]):
+            group(org)
     for g in groups.values():
+        g.recurring = [_recurring_line(f) for f in fees[g.client.pk] if f.ok]
         if g.can_draft:
             g.fees = fees[g.client.pk]
 
@@ -348,6 +426,7 @@ def build_queue(user, customer=None, limit=100):
 def summary(queue):
     return {'customers': len(queue), 'tickets': sum(len(g.tickets) for g in queue),
             'ready_total': sum((g.ready_total for g in queue), ZERO),
+            'recurring_total': sum((g.recurring_total for g in queue), ZERO),
             'held_total': sum((g.held_total for g in queue), ZERO),
             'excluded_total': sum((g.excluded_total for g in queue), ZERO)}
 
@@ -527,7 +606,7 @@ def draft_from_queue(client, *, actor, msp_org=None, ticket_ids=(), include_char
 
 
 def draft_consolidated_from_queue(client, *, actor, msp_org=None, ticket_ids=(), include_charges=False,
-                                  contract_id=None):
+                                  contract_id=None, milestone_ids=()):
     """Phase 102.4: one consolidated draft for `client` (see
     psa.billing.consolidated). Returns (invoice or None, notes). A double
     click or retry finds nothing left and creates nothing more."""
@@ -537,7 +616,8 @@ def draft_consolidated_from_queue(client, *, actor, msp_org=None, ticket_ids=(),
     cid = int(contract_id) if str(contract_id or '').isdigit() else None
     try:
         res = draft_consolidated(client, actor=actor, msp_org=msp_org, ticket_ids=ticket_ids,
-                                 include_charges=include_charges, contract_id=cid)
+                                 include_charges=include_charges, contract_id=cid,
+                                 milestone_ids=milestone_ids)
     except billed.DoubleBilling:
         return None, ['Some of this work was being invoiced at the same time; nothing was created. '
                       'Check the customer\'s invoices, then try again.']

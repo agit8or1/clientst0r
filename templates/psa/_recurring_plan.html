@@ -1,0 +1,20 @@
+{# Phase 102.6: rows of a recurring billing run (psa.billing.recurring.PlanRow as dicts). #}
+<div class="table-responsive">
+<table class="table table-sm small align-middle">
+    <caption class="visually-hidden">Agreements in this run and what happened to each</caption>
+    <thead><tr><th scope="col">Customer</th><th scope="col">Agreement</th><th scope="col">Period</th>
+        <th scope="col">Invoice date</th><th scope="col" class="text-end">Amount</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+        <td class="text-break">{{ r.customer }}</td>
+        <td class="text-break"><a href="{% url 'psa:contract_detail' r.contract_id %}">{{ r.contract }}</a>{% if r.arrears %} <span class="badge text-bg-light border">in arrears</span>{% endif %}</td>
+        <td>{{ r.period|default:"—" }}</td>
+        <td>{{ r.invoice_date|default:"—" }}</td>
+        <td class="text-end">{% if r.action == 'bill' %}{{ r.amount }}{% else %}—{% endif %}</td>
+        <td>{% if r.action == 'bill' %}<span class="badge text-bg-success">Invoice</span>{% else %}<span class="badge {% if r.kind == 'failed' %}text-bg-danger{% elif r.kind == 'nothing' or r.kind == 'not_due' %}text-bg-secondary{% else %}text-bg-warning{% endif %}">Skipped</span> <span class="text-break">{{ r.reason }}</span>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No agreement is due.</td></tr>{% endfor %}
+    </tbody>
+</table>
+</div>

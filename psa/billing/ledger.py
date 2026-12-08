@@ -19,6 +19,13 @@ Rules
 * A retainer billed per cycle ('cycle' account mode) gets one block per
   billing cycle, so its allowance resets every cycle; unused cycle hours
   expire with the cycle.
+* Per-cycle rollover (Phase 1.3): when a cycle of a retainer billed per
+  cycle closes, `rollover_percent` of its unused hours move into a rollover
+  block that starts with the next cycle and expires `rollover_expiry_days`
+  after it starts (blank = does not expire): a `rollover` posting out of the
+  cycle block and one into the rollover block, each keyed by the cycle block,
+  so a cycle rolls over once. The rest expires with the cycle as before.
+  Time approved later for work in the closed cycle uses what is left there.
 * Expiry posts the unused balance of a block once the block has been expired
   for EXPIRY_GRACE_DAYS (so late timesheet approvals for work done while the
   block was valid still use it). Displayed balances drop expired blocks at
@@ -689,6 +696,74 @@ def expire_due(as_of=None, grace_days=EXPIRY_GRACE_DAYS, actor=None):
     return done
 
 
+# --- per-cycle rollover (Phase 1.3) ------------------------------------------
+
+def _rollover_fraction(contract):
+    pct = Decimal(str(contract.rollover_percent or 0))
+    if pct <= 0:
+        return ZERO
+    return min(pct, Decimal('100')) / Decimal('100')
+
+
+def due_cycle_rollovers(as_of=None):
+    """[(cycle block, hours to roll)] for closed cycles of agreements with a
+    rollover percentage that have not rolled over yet."""
+    from psa.models import PrepaidBlock, PrepaidPosting
+    as_of = as_of or timezone.localdate()
+    blocks = (PrepaidBlock.objects.filter(kind='cycle', expires_on__lt=as_of, contract__rollover_percent__gt=0,
+                                          contract__status='active')
+              .exclude(pk__in=PrepaidPosting.objects.filter(kind='rollover', hours__lt=0, block__kind='cycle')
+                       .values('block_id'))
+              .select_related('contract').order_by('contract_id', 'starts_on'))
+    out = []
+    for block in blocks:
+        c = block.contract
+        if c.end_date and block.expires_on >= c.end_date:
+            continue  # the last cycle of the term: renewal carries it over
+        bal = block.postings.aggregate(t=Sum('hours'))['t'] or ZERO
+        moved = (bal * _rollover_fraction(c)).quantize(Q6, rounding='ROUND_DOWN')
+        if moved > 0:
+            out.append((block, moved))
+    return out
+
+
+def rollover_cycles(as_of=None, actor=None):
+    """Post the rollover of every closed cycle due (idempotent). Returns the
+    number of cycles rolled over."""
+    done = 0
+    for block, _moved in due_cycle_rollovers(as_of):
+        contract = block.contract
+        try:
+            with transaction.atomic():
+                account = lock_account(contract)
+                if _existing(f'cycle-roll-out:{block.pk}'):
+                    continue
+                bal = block.postings.aggregate(t=Sum('hours'))['t'] or ZERO
+                moved = (bal * _rollover_fraction(contract)).quantize(Q6, rounding='ROUND_DOWN')
+                if moved <= 0:
+                    continue
+                starts = block.expires_on + timedelta(days=1)
+                days = contract.rollover_expiry_days or 0
+                expires = starts + timedelta(days=days) if days else None
+                if contract.end_date and (expires is None or expires > contract.end_date):
+                    expires = contract.end_date
+                target = _ensure_block(
+                    contract, kind='rollover', key=f'cycle-rollover:{block.pk}', starts_on=starts, expires_on=expires,
+                    label=f'{contract.name}: rolled over from the cycle ending {block.expires_on}', actor=actor)
+                pct = Decimal(str(contract.rollover_percent))
+                reason = (f'{pct:g}% of the {bal:.2f}h unused in the cycle {block.starts_on} to {block.expires_on} '
+                          f'rolled over.')
+                _post(contract, kind='rollover', hours_=-moved, key=f'cycle-roll-out:{block.pk}', block=block,
+                      effective_date=block.expires_on, actor=actor, reason=reason)
+                _post(contract, kind='rollover', hours_=moved, key=f'cycle-roll-in:{block.pk}', block=target,
+                      effective_date=starts, actor=actor, reason=reason)
+                _refresh(contract, account)
+                done += 1
+        except IntegrityError:
+            logger.info('rollover of block %s already posted', block.pk)
+    return done
+
+
 # --- balances and display -----------------------------------------------------
 
 @dataclass
@@ -699,6 +774,7 @@ class PrepaidSummary:
     adjusted: Decimal = ZERO
     used: Decimal = ZERO
     expired: Decimal = ZERO
+    rolled: Decimal = ZERO          # Phase 1.3: net rollover into the blocks shown
     remaining: Decimal = ZERO
     overage: Decimal = ZERO
     threshold: Decimal | None = None
@@ -731,7 +807,7 @@ class PrepaidSummary:
 
     @property
     def total_hours(self):
-        return self._r(self.purchased + self.adjusted)
+        return self._r(self.purchased + self.adjusted + self.rolled)
 
 
 def display_date(contract, today=None):
@@ -798,10 +874,10 @@ def _summary_of(contract, acc, blocks, by_kind, over, as_of):
     s = PrepaidSummary(
         tracked=True, unlimited=False, purchased=purchased, adjusted=by_kind.get('adjustment', ZERO),
         used=-(by_kind.get('consumption', ZERO) + by_kind.get('reversal', ZERO)),
-        expired=-by_kind.get('expiry', ZERO), as_of=as_of, mode=acc.mode)
-    s.remaining = s.purchased + s.adjusted - s.used - s.expired
+        expired=-by_kind.get('expiry', ZERO), rolled=by_kind.get('rollover', ZERO), as_of=as_of, mode=acc.mode)
+    s.remaining = s.purchased + s.adjusted + s.rolled - s.used - s.expired
     s.overage = over or ZERO
-    s.threshold = _threshold(contract, s.purchased + s.adjusted)
+    s.threshold = _threshold(contract, s.purchased + s.adjusted + s.rolled)
     return s
 
 
@@ -840,7 +916,8 @@ def totals_many(contracts, *, start=None, end=None):
 
 
 def _fold_totals(rows):
-    out = {'purchased': ZERO, 'adjusted': ZERO, 'consumed': ZERO, 'expired': ZERO, 'overage': ZERO}
+    out = {'purchased': ZERO, 'adjusted': ZERO, 'consumed': ZERO, 'expired': ZERO, 'overage': ZERO,
+           'rolled_out': ZERO, 'rolled_in': ZERO}
     for r in rows:
         t = r['t'] or ZERO
         k = r['kind']
@@ -854,6 +931,12 @@ def _fold_totals(rows):
             out['consumed'] -= t
         elif k == 'overage':
             out['overage'] += t
+        elif k == 'rollover':
+            # Phase 1.3: rows are grouped by block, so in and out stay apart.
+            if t < 0:
+                out['rolled_out'] -= t
+            else:
+                out['rolled_in'] += t
         elif k == 'reversal':
             if r['block_id'] is None:
                 out['overage'] += t      # reversal of overage: negative
@@ -939,7 +1022,7 @@ def visible_postings_qs(user):
 
 
 __all__ = [
-    'LedgerError', 'PrepaidSummary', 'adjust', 'choose_agreement', 'expire_due', 'lock_account', 'open_ledger',
+    'LedgerError', 'PrepaidSummary', 'adjust', 'choose_agreement', 'expire_due', 'rollover_cycles', 'lock_account', 'open_ledger',
     'plan', 'post_entry', 'post_entries', 'purchase_block', 'release_entry', 'release_entries', 'summary',
     'sync_blocks', 'suspended', 'low_balance_warnings',
 ]

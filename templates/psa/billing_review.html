@@ -118,8 +118,9 @@
 
 {# Phase 102.3: Ready for Billing — per customer, the exact lines "Invoice this ticket" would write for the tickets above, unbilled account charges and adjustments, and completed milestones. Approve / hold / exclude never edit the work; drafts are only created by "Create draft invoices" and are never sent from here. #}
 <h2 class="h5 mt-4" id="ready-for-billing">Ready for billing</h2>
+<p class="small mb-1"><a href="{% url 'psa:recurring_billing' %}"><i class="fas fa-sync-alt me-1" aria-hidden="true"></i>Recurring billing: dry run, problems and automatic billing</a></p>
 <p class="text-muted small mb-2">
-    Ready {{ ready_summary.ready_total }} · on hold {{ ready_summary.held_total }} · excluded {{ ready_summary.excluded_total }}
+    Ready {{ ready_summary.ready_total }}{% if ready_summary.recurring_total %} · recurring fees due {{ ready_summary.recurring_total }}{% endif %} · on hold {{ ready_summary.held_total }} · excluded {{ ready_summary.excluded_total }}
     (before tax, {{ ready_summary.customers }} customer{{ ready_summary.customers|pluralize }}).
     <strong>Approve</strong> marks lines reviewed; <strong>Hold</strong> keeps them off invoices until the date or until released;
     <strong>Exclude</strong> keeps them off until included again. Holding or excluding needs a reason. Everything is audited.
@@ -131,7 +132,7 @@
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <strong><a href="{% url 'psa:client_account' g.client.pk %}">{{ g.client.name }}</a></strong>
         <span class="small d-flex flex-wrap align-items-center gap-2">
-            <span>Ready <strong>{{ g.ready_total }}</strong>{% if g.held_total %} · on hold {{ g.held_total }}{% endif %}{% if g.excluded_total %} · excluded {{ g.excluded_total }}{% endif %}
+            <span>Ready <strong>{{ g.ready_total }}</strong>{% if g.recurring_total %} · recurring due {{ g.recurring_total }}{% endif %}{% if g.customer_approved_count %} · {{ g.customer_approved_count }} customer-approved{% endif %}{% if g.held_total %} · on hold {{ g.held_total }}{% endif %}{% if g.excluded_total %} · excluded {{ g.excluded_total }}{% endif %}
             · <span data-ready-counts="{{ g.client.pk }}">{{ g.ready_count }} line{{ g.ready_count|pluralize }} not invoiced, {{ g.approved_count }} approved</span>
             {% if not customer_filter %}· <a href="?period={{ period }}&customer={{ g.client.pk }}#ready-for-billing">only this customer</a>{% endif %}</span>
             {% if g.can_create_draft %}<a class="btn btn-sm btn-primary" href="{% url 'psa:billing_queue_draft_preview' g.client.pk %}{% if period %}?period={{ period }}{% endif %}" data-create-draft="{{ g.client.pk }}">Create draft</a>{% endif %}
@@ -170,8 +171,20 @@
             {% for ln in g.charges %}{% include "psa/_ready_line.html" %}{% endfor %}
         {% endif %}
         {% if g.milestones %}
-            <tr class="table-light"><td></td><td colspan="6">Project milestones <span class="text-muted">(invoiced from the project page)</span></td></tr>
+            <tr class="table-light"><td></td><td colspan="6">Project milestones <span class="text-muted">(from the project page, or ticked here for one consolidated draft)</span>
+                {% if g.can_draft %}{% for m in g.milestones_ready %}<div class="form-check form-check-inline"><input type="checkbox" name="milestone" value="{{ m.source_id }}" id="ms-{{ m.source_id }}" class="form-check-input"><label class="form-check-label" for="ms-{{ m.source_id }}">{{ m.description|truncatechars:50 }}</label></div>{% endfor %}{% endif %}</td></tr>
             {% for ln in g.milestones %}{% include "psa/_ready_line.html" %}{% endfor %}
+        {% endif %}
+        {% if g.recurring %}
+            <tr class="table-light"><td></td><td colspan="6">Agreement recurring fees due <span class="text-muted">(billed by the recurring billing run, or pick the agreement below for one consolidated draft)</span></td></tr>
+            {% for ln in g.recurring %}
+            <tr>
+                <td></td><td>{{ ln.source_label }}</td>
+                <td class="text-break">{% if ln.link %}<a href="{{ ln.link }}">{{ ln.description }}</a>{% else %}{{ ln.description }}{% endif %}</td>
+                <td class="text-end">{{ ln.quantity }}</td><td class="text-end">{{ ln.unit_price }}</td><td class="text-end">{{ ln.total }}</td>
+                <td><span class="badge text-bg-light border">Due</span></td>
+            </tr>
+            {% endfor %}
         {% endif %}
         </tbody>
     </table>

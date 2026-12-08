@@ -10,6 +10,7 @@ contract was marked expired, so recurring invoicing silently stopped at the
 first renewal. Meters are copied too, and contracts flagged
 cancel-at-period-end are no longer renewed.
 """
+from decimal import ROUND_DOWN, Decimal
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand
@@ -59,9 +60,11 @@ class Command(BaseCommand):
                 if blocks:
                     unused = max(0, sum(_ledger.minutes_of(balances.get(b.pk, 0)) for b in blocks))
                 else:
-                    base_minutes = int(float(c.total_hours) * 60)
+                    base_minutes = int(Decimal(str(c.total_hours)) * 60)
                     unused = max(0, base_minutes - (c.hours_used_minutes or 0))
-                rolled_minutes = int(unused * float(c.rollover_percent) / 100)
+                # Phase 1.3: exact Decimal (rounded down to whole minutes).
+                pct = min(Decimal(str(c.rollover_percent)), Decimal('100'))
+                rolled_minutes = int((Decimal(unused) * pct / 100).to_integral_value(rounding=ROUND_DOWN))
 
             new_start = c.end_date + timedelta(days=1)
             new_end = new_start + relativedelta(months=c.auto_renew_period_months or 12) - timedelta(days=1)
