@@ -134,7 +134,7 @@ def submit(request, ticket_number):
     rem0te = conn.provider_type == 'rem0te'
     if rem0te and len(chosen) > 3:
         return _bad('Rem0te compares at most three models at once. Choose three or fewer.')
-    from integrations.ticket_rmm import TENANT_PIN
+    from integrations.ticket_rmm import TENANT_PIN, tenant_for
     payload_digest = ev.digest({'ticket': ticket.pk, 'mode': mode, 'evidence': digest,
                                 'profiles': sorted(p.pk for p in chosen), 'connection': conn.pk})
     existing = AnalysisJob.objects.filter(actor=request.user, idempotency_key=key).first()
@@ -147,7 +147,8 @@ def submit(request, ticket_number):
             job = AnalysisJob.objects.create(
                 organization=ticket.organization, ticket=ticket, ticket_revision=ev.ticket_revision(ticket),
                 actor=request.user, kind=mode, connection=conn,
-                business_id=str((conn.field_mappings or {}).get(TENANT_PIN) or ''),
+                business_id=tenant_for(conn, ticket.organization) if not rem0te else
+                str((conn.field_mappings or {}).get(TENANT_PIN) or ''),
                 evidence=evidence, evidence_digest=digest, payload_digest=payload_digest,
                 idempotency_key=key, expires_at=timezone.now() + JOB_LIFETIME,
                 protocol=AnalysisJob.PROTOCOL_REM0TE if rem0te else AnalysisJob.PROTOCOL_HMAC)

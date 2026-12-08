@@ -18,6 +18,21 @@ Context for the Rem0te session: see `ARCHITECTURE.md` (claims contract §4,
 mapping §5.3, flows §6, revocation §7, Connect separation §9) and
 `MIGRATION.md` Phase C/D.
 
+**Clientst0r side today (checked against the Clientst0r code 2026-12-08,
+v3.17.883):** Clientst0r has a generic OIDC client (`oidc_sso/`,
+v3.17.690) — Authorization Code + PKCE S256, `private_key_jwt` or
+`client_secret_basic`, identity key `(issuer, sub)` (`OIDCIdentity`, never
+by e-mail), MSP pin on the Keycloak `organization` claim, roles from
+`resource_access.<client_id>.roles` named `<alias>:<role>` /
+`<alias>:customer:<key>:<role>`, back-channel logout at
+`/accounts/sso/oidc/<slug>/backchannel-logout/`, RP-initiated logout, step-up
+with `prompt=login` + `max_age=300`, and per-user "sign out everywhere"
+(`UserProfile.sessions_valid_after`, v3.17.689). It reads Keycloak's native
+claims directly and does not require the normalised `agit8or` object. It is
+unit-tested against a fake OP only; no Keycloak is deployed, so nothing has
+been tested between the two apps. Operator guide: `docs/OIDC_SSO.md`;
+per-task status: `CLIENTST0R_TASKS.md`.
+
 ## 1. What Rem0te already has (from audit)
 
 - OIDC client: `src/sso/sso.service.ts` on `openid-client` 6.8.9, PKCE S256,
@@ -154,8 +169,8 @@ Keycloak Admin REST API (`POST /admin/realms/agit8or/users/{id}/logout`,
 | I1 | User assigned to both apps logs into Clientst0r, opens Rem0te | Rem0te signs in silently (`prompt=none`), no credential prompt |
 | I2 | User assigned to Clientst0r only opens Rem0te | Rem0te shows "not assigned"; no session created |
 | I3 | User with `acr=mfa` session opens a Rem0te action needing `phr` | OP prompts for passkey; Rem0te accepts only after `acr=phr` |
-| I4 | Sign out in Clientst0r | Rem0te session ends within seconds (back-channel logout by `sid`) |
-| I5 | Sign out in Rem0te | Clientst0r session ends (back-channel) |
+| I4 | Sign out in Clientst0r (`SSOLogoutView` → OP `end_session_endpoint`) | Rem0te session ends within seconds (back-channel logout by `sid`) |
+| I5 | Sign out in Rem0te | Clientst0r session ends (back-channel, `OIDCSession` by `sid`) |
 | I6 | MSP admin disables user in Keycloak (then logout per runbook) | Both app sessions end; new logins refused |
 | I7 | Admin "terminate sessions" (no suspension) | Both sessions end; user can log in again |
 | I8 | Rem0te down during logout | Clientst0r logs out; Rem0te session ends at its next silent re-auth / absolute expiry (documented bound) |
@@ -178,4 +193,6 @@ Keycloak Admin REST API (`POST /admin/realms/agit8or/users/{id}/logout`,
    JWT + revocation list?
 3. Should one Rem0te deployment bind several MSP orgs (one per `Tenant`)?
 4. Any objection to the `agit8or` v1 claim shape, especially `customers` as
-   a ceiling rather than a grant?
+   a ceiling rather than a grant? (Clientst0r consumes the equivalent
+   native Keycloak claims — `organization` + prefixed client roles — so
+   Rem0te may do the same instead of building the `agit8or` object.)

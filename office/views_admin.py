@@ -233,7 +233,7 @@ def org_policy(request):
     obj, _ = OrganizationOfficePolicy.objects.get_or_create(organization=org)
     settings_obj = OfficeSettings.get()
     allowed = policy.candidates(org)
-    before = (obj.office_enabled, obj.preferred_instance_id)
+    before = (obj.office_enabled, obj.preferred_instance_id, obj.portal_access)
     form = OrganizationPolicyForm(request.POST or None, instance=obj, allowed_instances=allowed,
                                   allow_override=settings_obj.allow_org_override)
     if request.method == 'POST' and form.is_valid():
@@ -246,11 +246,24 @@ def org_policy(request):
                   object_type='office.org_policy', object_id=obj.pk, object_repr=org.name,
                   description=f'Office policy for {org.name}: editing '
                               f'{"on" if obj.office_enabled else "off"}, instance '
-                              f'{obj.preferred_instance.name if obj.preferred_instance else "platform default"}')
+                              f'{obj.preferred_instance.name if obj.preferred_instance else "platform default"}'
+                              f', customer portal {obj.get_portal_access_display().split(" —")[0].lower()}',
+                  extra={'portal_access': [before[2], obj.portal_access]})
         if before[0] and not obj.office_enabled:
             from . import sessions as session_api
             for s in EditSession.objects.filter(organization=org, state__in=EditSession.LIVE_STATES):
                 session_api.revoke(s, 'Office editing switched off for the organization')
+        elif before[2] != obj.portal_access:
+            # Narrowed portal access: customer users' open sessions that the
+            # new setting no longer allows end now (saves are rechecked too).
+            from . import sessions as session_api
+            from psa.visibility import is_msp_staff
+            for s in EditSession.objects.filter(organization=org, state__in=EditSession.LIVE_STATES
+                                                ).select_related('user'):
+                portal_off = (obj.portal_access == obj.PORTAL_OFF and s.ticket_attachment_id
+                              and not is_msp_staff(s.user))
+                if portal_off or not session_api.still_allowed(s):
+                    session_api.revoke(s, 'Customer portal Office access changed')
         messages.success(request, 'Saved.')
         return redirect('office:org_policy')
     # Only names and providers: secrets, URLs and CA bundles stay with superusers.

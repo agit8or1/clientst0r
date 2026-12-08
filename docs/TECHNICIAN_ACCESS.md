@@ -146,10 +146,14 @@ command line).
      technicians' keys and are not local-only; it doesn't have to be listed in the policy. The
      customer's daily budget counts it at the prices the technician enters.
 3. **Administration → Integrations → Integrations → RMM → the customer's connection → Configure → Ticket integration pairing (ticket-rmm-v1).**
-   Any RMM that implements the contract can be paired; the connection must serve a single customer. Enter the
+   Any RMM that implements the contract can be paired; a customer's own connection must serve a single customer. Enter the
    key ID, the two secrets, where the RMM runs and, if it differs from the connection's address, the integration
    address. A second administrator approves the pairing; then **Check pairing** on the connection page fetches
    the RMM's capabilities and pins its tenant. The scheduler re-checks hourly (every 10 minutes after a failure).
+   A **platform** (MSP-owned) multi-customer connection can be paired too, from global view: the RMM lists the
+   tenants its key serves, and each customer is served through its RMM customer mapping on that connection (the
+   connection page lists the customers served and any listed tenant no customer is mapped to). See
+   `docs/contracts/ticket-rmm-v1/` (*Multi-customer pairing*).
 4. **Administration → Security → Technician Access.**
    - Assign presets per technician or group, per customer, optionally with an expiry. **Preview** shows the diff,
      the affected technicians and the expiry before you save.

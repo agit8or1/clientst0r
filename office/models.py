@@ -226,6 +226,17 @@ class OrganizationOfficePolicy(models.Model):
         default=True, help_text='Off: nobody in this organization can open the Office editor.')
     preferred_instance = models.ForeignKey(EditorInstance, on_delete=models.SET_NULL,
                                            null=True, blank=True, related_name='+')
+    PORTAL_OFF, PORTAL_VIEW, PORTAL_EDIT_OWN = 'off', 'view', 'edit_own'
+    PORTAL_CHOICES = [
+        (PORTAL_OFF, 'Off — customers download Office files from the portal'),
+        (PORTAL_VIEW, 'View — customers open Office attachments read-only in the editor'),
+        (PORTAL_EDIT_OWN, 'View and edit their own — customers also edit Office files they '
+                          'attached to an open ticket'),
+    ]
+    portal_access = models.CharField(
+        max_length=10, choices=PORTAL_CHOICES, default=PORTAL_OFF,
+        help_text='What customer users may do with Office attachments in the customer portal. '
+                  'They only ever reach attachments the portal already shows them.')
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name='+')
     updated_at = models.DateTimeField(auto_now=True)

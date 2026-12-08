@@ -61,7 +61,18 @@ def _connection(request, pk, *, configure=False, platform_ok=False):
             elif not access.can_use(request.user, platform):
                 raise Http404('Not found')
             return platform
-    conn = get_org_object_or_404(M365Connection, _org(request), pk=pk)
+    org = _org(request)
+    conn = M365Connection.objects.filter(pk=pk, organization=org).first()
+    if conn is None and not configure:
+        # A platform connection with locations assigned to this customer,
+        # bound to it: MSP staff only (access.can_use), that customer's
+        # locations only.
+        conn = M365Connection.objects.filter(
+            pk=pk, organization__isnull=True, docs_locations__organization=org).first()
+        if conn is not None:
+            access.bind(conn, org.pk)
+    if conn is None:
+        raise Http404('Not found')
     if configure:
         if not access.can_configure(request.user, conn):
             raise PermissionDenied('Not allowed')
@@ -117,14 +128,19 @@ def handles_microsoft_errors(view):
     return wrapper
 
 
-def _location(conn, value, *, required=True):
+def _location(conn, value, *, required=True, any_customer=False):
+    """An allowed location of `conn` in its scope (access.locations). With
+    `any_customer` (platform settings in global view), any of a platform
+    connection's locations, including those assigned to customers."""
     _, M365AllowedLocation, _ = _models()
     if not value or not str(value).isdigit():
         if required:
             raise Http404('Not found')
         return None
-    loc = M365AllowedLocation.objects.filter(
-        pk=int(value), connection=conn, organization_id=conn.organization_id).first()
+    rows = M365AllowedLocation.objects.filter(pk=int(value), connection=conn)
+    if not (any_customer and conn.organization_id is None):
+        rows = rows.filter(organization_id=access.scope_org_id(conn))
+    loc = rows.first()
     if loc is None:
         raise Http404('Not found')
     return loc
@@ -157,6 +173,11 @@ def _settings_context(request, conn, **extra):
         'sharepoint_choices': conn.DOCS_SHAREPOINT_CHOICES,
         'redirect_uri': oauth.redirect_uri(request),
         'locations': access.locations(conn),
+        'customer_locations': (list(conn.docs_locations.filter(organization__isnull=False)
+                                    .select_related('organization')
+                                    .order_by('organization__name', 'display_name'))
+                               if conn.organization_id is None else []),
+        'customers': _customers() if conn.organization_id is None else [],
         'kinds': conn.docs_locations.model.KIND_CHOICES,
         'status': _grant_status(request.user, conn),
         'grant_count': conn.docs_grants.count(),
@@ -164,6 +185,26 @@ def _settings_context(request, conn, **extra):
         'redirect_configured': bool(getattr(dj, 'M365_DOCS_REDIRECT_URI', '')),
         **extra,
     }
+
+
+def _customers():
+    from core.models import Organization
+    return list(Organization.objects.filter(is_active=True).order_by('name').only('pk', 'name'))
+
+
+def _customer_for_location(conn, value):
+    """The customer a new location on a platform connection is assigned to,
+    or None (platform-wide). Customers' own connections never take one."""
+    value = (value or '').strip()
+    if not value:
+        return None
+    if conn.organization_id is not None or not value.isdigit():
+        raise services.ServiceError('Choose a valid customer.')
+    from core.models import Organization
+    org = Organization.objects.filter(pk=int(value), is_active=True).first()
+    if org is None:
+        raise services.ServiceError('Choose a valid customer.')
+    return org
 
 
 @login_required
@@ -253,8 +294,13 @@ def location_add(request, pk):
     if not conn.docs_enabled:
         raise services.ServiceError('Enable documents first.')
     kind = request.POST.get('kind', '')
-    fields = {'connection': conn, 'organization_id': conn.organization_id,
+    customer = _customer_for_location(conn, request.POST.get('customer'))
+    owner_id = customer.pk if customer is not None else conn.organization_id
+    fields = {'connection': conn, 'organization_id': owner_id,
               'site_id': '', 'drive_id': '', 'item_id': ''}
+    if kind == 'my_onedrive' and customer is not None:
+        raise services.ServiceError("Each user's own OneDrive cannot be assigned to a customer; "
+                                    'choose a site, library or folder.')
     if kind == 'my_onedrive':
         fields.update(kind='my_onedrive', display_name="Each user's own OneDrive")
     elif kind == 'site_url':
@@ -288,17 +334,22 @@ def location_add(request, pk):
     loc, created = M365AllowedLocation.objects.get_or_create(
         connection=conn, kind=fields['kind'], site_id=fields['site_id'],
         drive_id=fields['drive_id'], item_id=fields['item_id'],
-        defaults={'organization_id': conn.organization_id,
+        defaults={'organization_id': owner_id,
                   'display_name': fields['display_name'],
                   'web_url': fields.get('web_url', ''), 'created_by': request.user})
+    for_label = f' for {customer.name}' if customer is not None else ''
     if created:
-        audit.log('m365_location_add', user=request.user, organization_id=conn.organization_id,
+        audit.log('m365_location_add', user=request.user, organization_id=owner_id,
                   object_type='integrations.m365allowedlocation', object_id=loc.pk,
                   object_repr=loc.display_name, request=request,
-                  description=f'Allowed Microsoft 365 location {loc} on {conn.name}',
+                  description=f'Allowed Microsoft 365 location {loc} on {conn.name}{for_label}',
                   extra={'kind': loc.kind, 'site_id': loc.site_id, 'drive_id': loc.drive_id,
-                         'item_id': loc.item_id})
-        messages.success(request, f'Allowed: {loc}.')
+                         'item_id': loc.item_id, 'customer': owner_id})
+        messages.success(request, f'Allowed: {loc}{for_label}.')
+    elif loc.organization_id != owner_id:
+        held = loc.organization.name if loc.organization_id else 'the whole platform'
+        messages.warning(request, f'{loc} is already allowed for {held}. One location belongs to '
+                                  'one customer (or the platform); remove it first to reassign it.')
     else:
         messages.info(request, f'{loc} is already allowed.')
     return redirect('integrations:m365docs_settings', pk=conn.pk)
@@ -309,8 +360,8 @@ def location_add(request, pk):
 @require_POST
 def location_delete(request, pk, lid):
     conn = _connection(request, pk, configure=True, platform_ok=True)
-    loc = _location(conn, str(lid))
-    audit.log('m365_location_remove', user=request.user, organization_id=conn.organization_id,
+    loc = _location(conn, str(lid), any_customer=True)
+    audit.log('m365_location_remove', user=request.user, organization_id=loc.organization_id,
               object_type='integrations.m365allowedlocation', object_id=loc.pk,
               object_repr=loc.display_name, request=request,
               description=f'Removed allowed Microsoft 365 location {loc} from {conn.name}')
@@ -330,7 +381,9 @@ def location_pick(request, pk):
     site_id = request.GET.get('site', '')
     drive_id = request.GET.get('drive', '')
     item_id = request.GET.get('item', 'root') or 'root'
-    ctx = {'connection': conn, 'site_id': site_id, 'drive_id': drive_id, 'item_id': item_id}
+    customer = _customer_for_location(conn, request.GET.get('customer'))
+    ctx = {'connection': conn, 'site_id': site_id, 'drive_id': drive_id, 'item_id': item_id,
+           'customer': customer}
     if drive_id:
         client = _admin_client(request, conn)
         ctx['mode'] = 'folders'
@@ -432,11 +485,13 @@ def home(request):
         links = LinkedCloudDocument.objects.filter(
             connection=c, organization_id=org.pk, document__isnull=True, ticket__isnull=True,
             asset__isnull=True)
-        rows.append({'connection': c, 'status': _grant_status(request.user, c),
+        rows.append({'connection': c, 'platform': access.is_bound_platform(c),
+                     'status': _grant_status(request.user, c),
                      'locations': access.locations(c), 'links': links,
                      'can_link': access.Parent('org', org.pk).can_link(request.user),
                      'can_import': access.can_import(request.user, c),
-                     'can_configure': access.can_configure(request.user, c)})
+                     'can_configure': (access.can_configure(request.user, c)
+                                       and not access.is_bound_platform(c))})
     return render(request, 'integrations/m365docs/home.html', {
         'rows': rows, 'export_target': export, 'export_param': request.GET.get('export', ''),
         'for_param': parent_param, 'organization': org,
@@ -502,6 +557,7 @@ def _link_row(request, lid):
     _, _, LinkedCloudDocument = _models()
     row = get_org_object_or_404(LinkedCloudDocument.objects.select_related('connection'),
                                 _org(request), pk=lid)
+    access.bind(row.connection, row.organization_id)
     if not access.can_view_link(request.user, row):
         raise Http404('Not found')
     return row
@@ -555,7 +611,7 @@ def import_item(request, pk):
         loc, meta = services.import_preview(request.user, conn, drive_id, item_id)
         return render(request, 'integrations/m365docs/confirm_import.html', {
             'connection': conn, 'location': loc, 'item': meta, 'drive_id': drive_id,
-            'organization': conn.organization, 'next': src.get('next', '')})
+            'organization': _org(request), 'next': src.get('next', '')})
     target = services.import_copy(request.user, conn, drive_id, item_id,
                                   title=src.get('title') or None, request=request)
     messages.success(request, f'Imported a copy as {target.filename}. The Microsoft 365 file '

@@ -232,6 +232,10 @@ noted on the ticket and audit-logged. Internal notes stay hidden either way.
   **I'm affected** (switch needed) is a toggle vote.
 - Attachments listed are only the non-internal ones. Customers can add files on a new ticket; the reply box
   takes text only.
+- **Office files** (when the customer's Office policy allows it — Administration → Integrations → Office
+  Documents, *Customer portal*; off by default): *Open* shows a Word, Excel or PowerPoint attachment read-only in
+  the browser editor, and *Edit* (setting *View and edit their own*) edits a file the customer attached themselves
+  while the ticket is open. Every save is kept as a new version for the support team.
 
 <!-- guide-figure: guide-portal-conversation -->
 ![A resolved ticket conversation with numbered callouts on the customer message, a support reply, the Cc line and the secure message note](images/guides/guide-portal-conversation.png "A conversation with a Cc and a secure message.")

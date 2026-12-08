@@ -69,7 +69,13 @@
             <summary class="small text-muted">Attachments ({{ attachments|length }})</summary>
             <ul class="mt-2 mb-0">
                 {% for a in attachments %}
-                <li><a href="{{ a.file.url }}">{{ a.filename }}</a> <small class="text-muted">({{ a.size_bytes|filesizeformat }})</small></li>
+                <li class="mb-1"><a href="{{ a.file.url }}">{{ a.filename }}</a> <small class="text-muted">({{ a.size_bytes|filesizeformat }})</small>
+                    {% with action=a.office_action %}{% if action %}
+                    <form method="post" action="{% url 'portal:office_open' a.pk %}" class="d-inline">
+                        {% csrf_token %}<input type="hidden" name="mode" value="{{ action }}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary py-0 ms-1" data-office-open="{{ action }}">{% if action == 'edit' %}<i class="fas fa-pen me-1" aria-hidden="true"></i>Edit{% else %}<i class="fas fa-eye me-1" aria-hidden="true"></i>Open{% endif %}</button>
+                    </form>{% endif %}{% endwith %}
+                </li>
                 {% endfor %}
             </ul>
         </details>

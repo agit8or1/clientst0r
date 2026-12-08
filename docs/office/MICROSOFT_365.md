@@ -183,6 +183,24 @@ The rule is enforced on every browse, link, open, create, import and export
 - Removing a location takes effect at once: existing links to files there
   can no longer be opened or imported.
 
+### Per-customer locations on the platform (MSP) connection
+
+On the platform connection (the MSP's own tenant), a platform administrator
+can assign a site, library or folder to **one customer** with the *For*
+choice on the Document settings page (global view). Each user's own
+OneDrive is never assigned to a customer, and one location belongs to one
+customer (or the platform) at a time; remove it to reassign it.
+
+- Inside that customer, MSP staff with the customer's document permissions
+  see the platform connection in Documents → Microsoft 365, limited to that
+  customer's locations, and can browse, link, create, import and export
+  there. Links are stored on the customer.
+- Other customers never see those locations, platform-wide locations are
+  never reachable from inside a customer, and customer users never use the
+  platform connection.
+- Settings, assignment and removal stay in global view for platform
+  administrators; every change is audited with the customer.
+
 ## clientst0r permissions
 
 These are checked before any Graph call, on the connection's organization.

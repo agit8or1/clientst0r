@@ -1,9 +1,17 @@
 # Agit8or Identity — Architecture
 
-> **Status: design / planned. Nothing in this document is implemented.**
-> No IdP is deployed, no app has an Agit8or Identity client, and no
-> production change is made by this document. Deployment (MIGRATION.md
-> Phase A) requires explicit approval from the owner.
+> **Status (audited from the code 2026-12-08, v3.17.883): Clientst0r side
+> implemented (roadmap 80.2, 80.3); IdP not deployed; Rem0te side not
+> started.** Clientst0r ships a generic OIDC relying party (`oidc_sso/`,
+> v3.17.690 — unit-tested against a fake OP, not yet verified against a live
+> Keycloak), web "sign out everywhere" (`accounts/session_epoch.py`,
+> v3.17.689) and the Azure AD `(tid, oid)` matching fix (v3.17.688). No
+> Keycloak is deployed (MIGRATION.md Phase A, roadmap 80.4, needs explicit
+> owner approval); SSO between Clientst0r and Rem0te (80.5), customer portal
+> users (80.6), break-glass and enforcement are not started. Where the
+> Clientst0r code differs from the original design, the text below says
+> **As built**; per-task status and file pointers are in CLIENTST0R_TASKS.md,
+> operator documentation in `docs/OIDC_SSO.md`.
 >
 > Inputs: the Clientst0r + Rem0te authentication audit and IdP evaluation
 > (2026-11-16), the Agit8or Connect audits for both apps (2026-11-16), and the
@@ -82,13 +90,13 @@ keep.
                                   ▼                       ▼
  ┌──────────────────────────────────────┐   ┌──────────────────────────────────────┐
  │ TRUST BOUNDARY 2 — Clientst0r (RP)    │   │ TRUST BOUNDARY 3 — Rem0te (RP)        │
- │ OIDC client (Authlib) + adapter        │   │ openid-client 6.x SSO module          │
- │ ExternalIdentity(iss, sub) → User      │   │ ExternalIdentity(issuer, subject)     │
+ │ oidc_sso (PyJWT) + Keycloak adapter    │   │ openid-client 6.x SSO module          │
+ │ OIDCIdentity(issuer, sub) → User       │   │ ExternalIdentity(issuer, subject)     │
  │ Mapping → Membership / RoleTemplate    │   │ OidcGroupMapping → Membership/Role    │
  │ Local authz: permission_registry,      │   │ Local authz: capabilities, Role,      │
  │   rmm_permissions, tech_access         │   │   ConfirmPolicy, approval-signer      │
- │ Django DB sessions + IdP sid index     │   │ JWT cookie + sessionsValidAfter       │
- │ Break-glass local admin (sealed)       │   │ Break-glass local admin (sealed)      │
+ │ Django DB sessions + OIDCSession (sid) │   │ JWT cookie + sessionsValidAfter       │
+ │ Break-glass local admin (planned)      │   │ Break-glass local admin (sealed)      │
  │ Local login fallback (password+TOTP,   │   │ Local login fallback (password+MFA)   │
  │   Azure, LDAP) during migration        │   │                                       │
  └──────────────────┬───────────────────┘   └───────────────────┬──────────────────┘
@@ -190,9 +198,9 @@ mappers, flows, admin permissions) kept as code (realm export + scripted
 | Concern | Keycloak mechanism | App-side adapter responsibility |
 |---|---|---|
 | Org membership | Organizations feature; `organization` client scope / Organization Membership mapper | Read `organization` claim (alias + id), check pinned org |
-| App assignment + roles | Client roles on each app's client, named `<org-alias>:<role>` (e.g. `acme-msp:technician`), granted via groups; emitted only for that client in `resource_access.<client_id>.roles` | Parse prefixed roles into `agit8or` v1 (§4.4) |
+| App assignment + roles | Client roles on each app's client, named `<org-alias>:<role>` (e.g. `acme-msp:technician`), granted via groups; emitted only for that client in `resource_access.<client_id>.roles` | Parse prefixed roles (§4.4). Clientst0r: `oidc_sso/claims.py` `extract_roles`, claim path configurable |
 | Login gate on assignment | Per-client browser-flow override: "Condition – user role" (any role of this client) else "Deny access" | Re-check assignment anyway |
-| `acr` / step-up | ACR-to-LoA mapping on realm/client; "Conditional – Level of Authentication" steps in the browser flow; client "Minimum ACR value" | Map `acr` to `urn:agit8or:acr:*` (already the configured names) |
+| `acr` / step-up | ACR-to-LoA mapping on realm/client; "Conditional – Level of Authentication" steps in the browser flow; client "Minimum ACR value" | Map `acr` to `urn:agit8or:acr:*` (already the configured names). Clientst0r: configurable `acr`/`amr` lists (`OIDCProvider.mfa_acr_values`, `mfa_amr_values`) |
 | `amr` | AMR protocol mapper (authenticator → `pwd`/`otp`/`hwk`…; verify name/availability in the Phase A version) | Consistency check against `acr` |
 | Back-channel logout | Client "Backchannel logout URL" + "Backchannel logout session required" (`sid`) | Standard endpoint (§6.3) |
 | Session revocation | Admin REST: `POST /admin/realms/{realm}/users/{id}/logout` (all sessions of a user), `DELETE /admin/realms/{realm}/sessions/{id}` (one session); disable user via `PUT /users/{id}` `enabled=false` | Runbook + optional admin helper; apps still rely on back-channel logout |
@@ -275,6 +283,12 @@ Apps validate the ID token (signature via JWKS, `iss` exact match, `aud`
 contains this app's client_id, `azp` = client_id when multiple audiences,
 `exp`, `iat` skew ≤ 120 s, `nonce` matches, `alg` in an allowlist —
 `RS256`/`ES256`/`EdDSA`, never `none`, never `HS*`).
+
+**As built (Clientst0r, `oidc_sso/tokens.py`):** allowlist `RS256 PS256
+ES256 EdDSA` (per provider, HS* cannot be configured); `azp` must equal the
+client id whenever present; `exp`/`iat`/`nbf` with 60 s leeway and `iat` no
+older than 600 s; `at_hash` checked when present; `auth_time` vs `max_age`
+for step-up.
 
 ### Standard claims used
 
@@ -374,14 +388,21 @@ Rules:
   client-roles mapper is set to userinfo only and apps fetch userinfo during
   the code exchange (server-side; never via the browser).
 
-Clientst0r is pinned to exactly one MSP org id at setup and **rejects any
-token whose `agit8or.orgs[]` does not contain that org id with
-`assigned=true`**; other org entries are discarded before mapping.
+Clientst0r is pinned to exactly one MSP org and **rejects any token that is
+not for it**; other orgs' roles are discarded before mapping. **As built:**
+Clientst0r does not build or consume the `agit8or` object; it applies the
+§4.4 rules directly to Keycloak's native claims — the `organization` claim
+must contain the pinned alias (and the pinned id when `msp_org_id` is set),
+only `<alias>:` roles count, and at least one mapped role is required
+(`oidc_sso/claims.py` `check_msp_pin`, `extract_roles`; `oidc_sso/views.py`
+`_finish_login`). The `agit8or` v1 object remains the contract for apps
+that want a normalised form and for a possible custom mapper.
 
 Login is scoped to one org at a time where the app needs it: the app
 requests the `organization:<alias>` scope (Keycloak Organizations; exact
 scope syntax and the resulting claim to be confirmed in Phase A gate 1) and
-still re-checks the claim.
+still re-checks the claim. (Clientst0r's default scopes are `openid email
+profile organization`; scopes are configurable per provider.)
 
 ### 4.4 How Keycloak produces `agit8or` v1 (no Keycloak extensions)
 
@@ -467,30 +488,31 @@ the same client roles without changing the contract.
 
 ### 5.2 Clientst0r
 
-Current model (verified in `.wt-connect`, dev-work v3.17.687):
-`accounts/models.py` — `Membership` (:47, unique user+organization, `role`,
-`role_template`, `additional_roles`, `record_scope`, `ldap_group_mapping`),
-`UserProfile` (:462, `user_type` staff / org_user :469, `global_role_template`
-:477, `client_scope` :497, `azure_ad_oid`), `RoleTemplate` (:834),
-`LDAPGroupMapping` (:2379). **A Clientst0r install serves exactly one MSP**
-(one install per VM); its `core.Organization` rows are that MSP's
-**customers**. The install's OIDC provider config pins one issuer and one
-Keycloak Organization id/alias (the MSP) under a pinned issuer at setup; changing it is a protected change
-(second-admin approval).
+**As built (v3.17.690, `oidc_sso/`).** Existing model (`accounts/models.py`,
+checked 2026-12-08): `Membership` (:47, unique user+organization, `role`,
+`role_template`, `additional_roles`, `record_scope`, `ldap_group_mapping`
+:75), `UserProfile` (:491, `user_type` :498, `global_role_template` :506,
+`client_scope` :526, `sessions_valid_after` :540, `azure_ad_oid` /
+`azure_ad_tid` :795/:802), `RoleTemplate` (:982), `LDAPGroupMapping`
+(:2623). **A Clientst0r install serves exactly one MSP** (one install per
+VM); its `core.Organization` rows are that MSP's **customers**. The
+install's `OIDCProvider` pins one issuer and one Keycloak Organization
+alias (+ optional id). Changing the issuer or pin once accounts are linked
+needs a superuser (the planned second-admin protected change was not used).
 
-| Identity input | Clientst0r target |
+| Identity input | Clientst0r target (as built) |
 |---|---|
-| `(iss, sub)` | New `accounts.ExternalIdentity(provider, issuer, subject, user, last_login_at, last_sid)`, unique `(issuer, subject)` |
-| Token without the pinned MSP org id (assigned) | Refused — no login, audited `auth.sso.login_refused reason=org_mismatch` |
-| Pinned MSP org id + role key (e.g. `technician`) | New `OIDCRoleMapping(provider, idp_org_id, role_key, → user_type=staff, global_role_template, client_scope)` — staff users |
-| Pinned MSP org id + `customers[]` entries (per-customer membership client roles `<alias>:customer:<key>:<role>` within the MSP) | `core.Organization` resolved by a stored customer external id (new `Organization.identity_customer_key`, set when the admin maps the customer) → `Membership(role_template from mapping, source=oidc, oidc_mapping=…)` |
-| `email`, names | `User.first_name/last_name`, `User.email` (display only; updating email never re-links) |
-| `amr`/`acr`/`auth_time`/`sid` | Session keys used by `Enforce2FAMiddleware` and step-up (§8) |
-| Org users (`user_type=org_user`) | Via `customers[]` mappings; **customer portal users stay local in Phase B–E**; in Phase F they are members of the same MSP Keycloak Organization with roles on a dedicated portal client — §10 |
+| `(iss, sub)` | `oidc_sso.OIDCIdentity(provider, issuer, sub, user, manages_staff_role, linked_by, last_login_at)`, unique `(issuer, sub)` and `(provider, user)`; the OP `sid` goes to `OIDCSession` |
+| Token without the pinned MSP org (alias / id) | Refused — no login, audited `sso_login_denied` with reason `org_mismatch` |
+| `<alias>:<role>` client role | `OIDCRoleMapping(target=staff, role_key, role_template, client_scope all/assigned, priority)` — sets `user_type=staff`, `global_role_template`, `client_scope` **only** for identities with `manages_staff_role` (JIT accounts, or switched by a superuser); for other linked accounts the role only gates sign-in |
+| `<alias>:customer:<key>:<role>` client role | `OIDCCustomerMapping(customer_key → core.Organization)` + `OIDCRoleMapping(target=customer)` → `Membership(role_template)` tagged by `OIDCManagedMembership` (instead of the planned `Organization.identity_customer_key` / `Membership.oidc_mapping` columns). For managed staff these claims are a ceiling on client scope (`OIDCManagedScope`) |
+| `email`, names | `User.first_name/last_name/email` at JIT only; display; never used to find or link an account |
+| `acr`/`amr`/`auth_time`/`sid` | Read once at sign-in: session keys `oidc_sso_mfa` (`accounts/sso_mfa.py`, used by `Enforce2FAMiddleware`), `oidc_sso_sid`, `oidc_sso_auth_time`; step-up re-checks `auth_time` (§8) |
+| Org users (`user_type=org_user`) | Customer memberships via the customer mappings; **customer portal accounts are refused by the staff SSO** and keep local sign-in; Phase F target is a dedicated portal client — §10 |
 
-Superuser (`is_superuser`) is **never** granted via SSO mapping. Superuser
-remains a local designation and goes through the existing Superuser Approval
-flow.
+Superuser (`is_superuser`) and Django `is_staff` are **never** granted via
+SSO mapping; mapping a privileged role needs a superuser. Superuser remains
+a local designation and goes through the existing Superuser Approval flow.
 
 ### 5.3 Rem0te
 
@@ -521,13 +543,15 @@ User        Browser            Clientst0r              Identity (OP)
  │  open /     │                    │                        │
  │────────────►│  GET /             │                        │
  │             │───────────────────►│ no session             │
- │             │◄── 302 /account/oidc/login/?next=/          │
- │             │───────────────────►│ make state, nonce,     │
+ │             │◄── 302 /account/login/ → "Sign in with …"   │
+ │  click      │───────────────────►│ GET /accounts/sso/oidc/<slug>/login/
+ │             │                    │ make state, nonce,     │
  │             │                    │ code_verifier (server- │
  │             │                    │ side session only)     │
- │             │◄── 302 /authorize?response_type=code&client_id=clientst0r
- │             │      &redirect_uri=…&scope=openid email profile agit8or
- │             │      &state=…&nonce=…&code_challenge=S256(…)&acr_values=urn:agit8or:acr:mfa
+ │             │◄── 302 /authorize?response_type=code&client_id=clientst0r-<alias>
+ │             │      &redirect_uri=…/accounts/sso/oidc/<slug>/callback/
+ │             │      &scope=openid email profile organization
+ │             │      &state=…&nonce=…&code_challenge=S256(…)[&acr_values=…]
  │             │────────────────────────────────────────────►│ login UI:
  │             │                                             │ password +
  │◄───────── credentials / passkey / TOTP ─────────────────►│ TOTP/passkey
@@ -537,17 +561,24 @@ User        Browser            Clientst0r              Identity (OP)
  │             │                    │───────────────────────►│
  │             │                    │◄── id_token (+access)  │
  │             │                    │ validate (§4); map (§5);│
- │             │                    │ create Django session;  │
+ │             │                    │ check MSP pin; find     │
+ │             │                    │ OIDCIdentity (or JIT);  │
+ │             │                    │ reconcile mappings;     │
+ │             │                    │ login() (new key);      │
  │             │                    │ store sid, auth_time,   │
- │             │                    │ acr, amr; rotate key    │
+ │             │                    │ MFA flag; OIDCSession   │
  │             │◄── 302 /  (Set-Cookie: sessionid; HttpOnly; Secure; SameSite=Lax)
 ```
 
-Client authentication at the token endpoint: `private_key_jwt` preferred,
-`client_secret_basic` acceptable in Phase B. Tokens returned by the token
-endpoint are kept server-side (Clientst0r stores none after login except what
-is needed for RP-initiated logout — the `id_token` hint can be replaced by
-`client_id` + `logout_hint` where the OP supports it).
+Client authentication at the token endpoint: `private_key_jwt` preferred
+(Clientst0r generates the key pair, keeps the private key encrypted and
+publishes the public key at `/accounts/sso/oidc/<slug>/jwks.json`),
+`client_secret_basic` acceptable. Tokens returned by the token endpoint are
+kept server-side; Clientst0r stores none after login except the ID token in
+the server-side session for `id_token_hint` at RP-initiated logout (only
+when the provider's `rp_logout` is on). Code: `oidc_sso/client.py` (`start`,
+`exchange_code`), `oidc_sso/views.py` (`login_start`, `callback`,
+`_finish_login`).
 
 ### 6.2 Silent SSO into Rem0te (second app)
 
@@ -583,7 +614,9 @@ Browser (already has IdP session)        Rem0te                 Identity
 
 **RP-initiated** (user clicks Sign out in any app): the app kills its own
 session first, then redirects to the OP `end_session_endpoint` with
-`client_id`, `post_logout_redirect_uri` (pre-registered) and `state`. The OP
+`client_id`, `post_logout_redirect_uri` (pre-registered) and `state`
+(Clientst0r as built: `oidc_sso/views.py` `SSOLogoutView` sends `client_id`,
+`id_token_hint` and `post_logout_redirect_uri`, no `state`). The OP
 ends the IdP session and fires back-channel logout to every other RP that has
 a session under that `sid`.
 
@@ -600,6 +633,14 @@ with form field `logout_token` (a JWT). The app:
    tokens. Never redirects; CSRF-exempt but accepts only this POST shape.
 5. Audits `auth.sso.backchannel_logout` with sid/sub and sessions killed.
 
+**As built (Clientst0r):** `POST /accounts/sso/oidc/<slug>/backchannel-logout/`
+(`oidc_sso/views.py` `backchannel_logout`, `oidc_sso/tokens.py`
+`validate_logout_token`); replay store `oidc_sso.ReplayRecord` unique
+`(issuer, jti)`, expired rows pruned on each call; sessions found through
+`OIDCSession` (`oidc_sso/sessions.py`); a `sub`-only token also sets
+`UserProfile.sessions_valid_after`, ending every session of the linked
+user; responds 200/400 JSON; audit event `sso_backchannel_logout`.
+
 Front-channel logout (iframes) is **not** used.
 
 ### 6.4 Session lifetime alignment
@@ -607,9 +648,9 @@ Front-channel logout (iframes) is **not** used.
 | Session | Today | Proposed |
 |---|---|---|
 | IdP SSO session | n/a | absolute 10 h, idle 2 h (OP config) |
-| Clientst0r web | idle 60 min, absolute 480 min (`SessionIdleTimeoutMiddleware`, `config/settings.py:398-404`) | unchanged, **and** never longer than the IdP session: at absolute expiry the user is re-authenticated (silent `prompt=none` keeps it seamless while the IdP session lives) |
+| Clientst0r web | idle 60 min, absolute 480 min (`SessionIdleTimeoutMiddleware`, `accounts/middleware.py:13`; `SESSION_IDLE_TIMEOUT` / `SESSION_ABSOLUTE_TIMEOUT`, `config/settings.py:463-469`) | unchanged, **and** never longer than the IdP session: at absolute expiry the user is re-authenticated (silent `prompt=none` renewal is **not built**; today the user signs in again) |
 | Rem0te web | 8 h JWT cookie (`cookies.ts:7`) | unchanged, capped the same way |
-| Step-up freshness | Clientst0r `FRESH_AUTH_SECONDS = 300` (`tech_access/protected.py:43`); Rem0te step-up cookie 10 min | per-action `max_age` (default 300 s), checked against `auth_time` |
+| Step-up freshness | Clientst0r `FRESH_AUTH_SECONDS = 300` (`tech_access/protected.py:44`); Rem0te step-up cookie 10 min | `max_age` 300 s checked against `auth_time` (Clientst0r: built, one value for all actions) |
 
 App sessions are always killable independently of the IdP (local sign-out,
 admin revoke, back-channel logout).
@@ -624,7 +665,7 @@ admin revoke, back-channel logout).
 | MSP admin suspends / deactivates a user at the IdP | OP terminates the user's sessions → back-channel logout (`sub`) to every RP | All app sessions end; new logins refused by OP; next app login (if any slipped through) sees no token |
 | Platform/MSP admin "terminate sessions" for a user | Same as above without suspension | All sessions end; user can log in again |
 | Back-channel delivery fails (app down) | App sessions keep living until local expiry — **mitigation**: apps re-validate at absolute timeout via silent auth; Phase E adds a short app-side `sid` liveness check (OP introspection / session API through the adapter) for high-privilege sessions; OP retries per its policy | Bounded exposure ≤ app absolute timeout (8 h) without mitigation, ≤ check interval with it |
-| App-local admin revokes a user | Clientst0r: new **web "sign out everywhere"** (missing today — `CLIENTST0R_TASKS.md` CS-ID-03) using a per-user `sessions_valid_after` + session index; Rem0te: existing `sessionsValidAfter` | That app only; IdP session untouched (admin should also revoke at IdP) |
+| App-local admin revokes a user | Clientst0r: web **"sign out everywhere"** (built v3.17.689, CS-ID-03: per-user `UserProfile.sessions_valid_after` checked by `SessionEpochMiddleware`, admin action on the user page, optional mobile token revocation); Rem0te: existing `sessionsValidAfter` | That app only; IdP session untouched (admin should also revoke at IdP) |
 | User removed from app assignment | OP refuses next login to that app; mapped memberships deactivated on next login; Phase E: OP triggers back-channel logout for that client on unassignment (adapter, if supported) | Access ends on next request after logout or at next login |
 | Credential compromise | Revoke at IdP (sessions + passkeys + reset), then per-app "sign out everywhere" as belt-and-braces; Connect credentials are a separate revocation (§9) | |
 
@@ -641,19 +682,29 @@ linking mobile token revocation to back-channel logout by `sub`.
   staff; passkeys allowed and encouraged; TOTP allowed; SMS/email OTP not
   allowed for staff.
 - **Apps verify, not trust blindly.** An SSO session counts as "2FA verified"
-  in an app only when `acr ∈ {mfa, phr}` and `amr` is consistent (§4). This
-  replaces Clientst0r's Azure-specific `azure_sso_counts_as_2fa()`
-  (`accounts/azure_auth.py`) for the generic provider and is evaluated in
-  `Enforce2FAMiddleware` (`accounts/middleware.py:79`). Rem0te applies the
-  same to skip its local MFA partial-token step for SSO logins.
+  in an app only when `acr ∈ {mfa, phr}` and `amr` is consistent (§4).
+  **As built (Clientst0r):** `accounts/sso_mfa.py` `sso_counts_as_2fa()`
+  combines the Azure rule (`azure_sso_counts_as_2fa()`) with the OIDC rule
+  and is evaluated in `Enforce2FAMiddleware` (`accounts/middleware.py:122`).
+  The OIDC rule applies only when the provider's *Accept the IdP's MFA* is
+  on (default off: local TOTP as for password sign-in); then `acr` in the
+  configured list or `amr` with a configured second factor counts, and a
+  password-only `amr` never does (`oidc_sso/claims.py` `mfa_satisfied`).
+  Rem0te applies the same to skip its local MFA partial-token step for SSO
+  logins.
 - **Step-up for sensitive actions** (vault reveal, technician access grants,
   role changes, Rem0te `technicians.manage`, script approval, remote
   actions): the app redirects to authorize with `max_age=300` (or
   `prompt=login`) and `acr_values` (`mfa` or `phr` per action), then on
   return requires `auth_time` within the window and the requested `acr`.
-  - Clientst0r: `tech_access/protected.py` `reauthenticate()` /
-    `has_fresh_auth()` gain an OIDC branch; local password+OTP remains for
-    local users.
+  - Clientst0r (built v3.17.690): "Confirm with <provider>" on Technician
+    Access, Superuser Approval and the SSO page → `oidc_sso/views.py`
+    `stepup_start` (`prompt=login`, `max_age=300`, provider-level
+    `stepup_acr_values`) → `_finish_stepup` checks the linked `(iss, sub)`,
+    `auth_time` and IdP MFA when the user has local 2FA, then writes the
+    session key `tech_access/protected.py` `has_fresh_auth()` reads. Local
+    password+OTP (`reauthenticate()`) remains. Per-action `acr_values` are
+    not built.
   - Rem0te: `step-up.service.ts` issues its HMAC step-up cookie after a
     successful OIDC step-up instead of (or in addition to) local re-entry.
   - Rem0te approval-signer passkey quorum is **not** replaced — it is an
@@ -679,7 +730,7 @@ share nothing.
 | Credential stores | OP Postgres; app stores only `(iss, sub)` links and session index | Clientst0r encrypted fields under `APP_MASTER_KEY`; Rem0te root-owned PEM + peers file / planned DB-backed connections |
 | Revocation | OP session kill + back-channel logout | Connect key/connection revocation, replay guards (`Rem0teReplayGuard`, `IntegrationReplayGuard`) |
 | Audit | OP auth events + app `auth.*` audit events | `integration.*` / Connect audit events |
-| Admin permission | Keycloak platform admins (master realm) / MSP admins (FGAP v2, own Organization only); app "Identity provider settings" permission | App integration-admin permission (Clientst0r Settings → Integrations + second-admin protected change; Rem0te `technicians.manage` step-up) |
+| Admin permission | Keycloak platform admins (master realm) / MSP admins (FGAP v2, own Organization only); app "Identity provider settings" permission (Clientst0r: `manage_sso_settings`, global staff role only, off by default) | App integration-admin permission (Clientst0r Settings → Integrations + second-admin protected change; Rem0te `technicians.manage` step-up) |
 
 **Hard rules**
 
@@ -776,6 +827,11 @@ the OP with PKCE (native app, RFC 8252) — not in scope here.
 
 ### 11.1 Break-glass local emergency admin (per app)
 
+**Status: not built in Clientst0r (CS-ID-13).** Until enforcement exists
+(Phase E), local superuser sign-in at `/account/login/` (password + local
+TOTP) always remains available and is the recovery path; disabling the
+provider removes SSO entirely.
+
 Purpose: recover an app when the OP is down, misconfigured, or an attacker
 has locked admins out. It is documented, audited and narrow — never an
 undocumented backdoor.
@@ -847,8 +903,8 @@ and (until Phase E enforcement) local logins work.
 
 | # | Threat | Mitigation |
 |---|---|---|
-| T1 | Account takeover via email collision (attacker controls an IdP account with a victim's email) | Link only by `(iss, sub)`; JIT needs verified email **and** explicit assignment; fix existing Clientst0r Azure email matching (`accounts/azure_auth.py:138` `email__iexact`) → link by `tid`+`oid` |
-| T2 | Token substitution / mix-up between apps | `aud`/`azp` exact; `iss` pinned per provider; `agit8or.app` check; per-provider redirect URIs; `state` bound to provider |
+| T1 | Account takeover via email collision (attacker controls an IdP account with a victim's email) | Link only by `(iss, sub)`; JIT needs verified email **and** a mapped staff role; Clientst0r Azure email matching fixed in v3.17.688 (`accounts/azure_auth.py` `resolve_sso_user`: link by `tid`+`oid`, e-mail match refused and recorded for admin confirmation) |
+| T2 | Token substitution / mix-up between apps | `aud`/`azp` exact; `iss` pinned per provider; `agit8or.app` check (not used by Clientst0r, which relies on `aud`/`azp` + per-client roles); per-provider redirect URIs; `state` bound to provider |
 | T3 | Authorization code interception / injection | PKCE S256 mandatory; `state` + `nonce`; exact redirect URI match; codes single-use |
 | T4 | Tokens leaked via URL / browser storage / logs | No tokens in URLs (code only), no web storage, server-side only; scrub `code`, `id_token` from logs and Sentry-like reporters; `Referrer-Policy: no-referrer` on callback |
 | T5 | Cross-tenant access (MSP A token used for MSP B) | Install/tenant ↔ org binding; per-request local membership check; org-scoped login hint |
@@ -859,27 +915,44 @@ and (until Phase E enforcement) local logins work.
 | T10 | Using an Identity token against Connect endpoints / confused deputy | §9 hard rules: Connect rejects Identity issuers and types; delegation is explicit, short-lived, request-bound, re-authorised by the receiver |
 | T11 | OP outage locks everyone out | Local login fallback until enforcement; break-glass; backups; HA option |
 | T12 | Break-glass abuse | Sealed (shell-only enable), TTL, MFA, alerts, second-admin creation |
-| T13 | OP signing key compromise | OP key rotation; apps refresh JWKS on unknown `kid` (rate-limited) and on demand; global session kill runbook |
-| T14 | Open redirect via `next` / `post_logout_redirect_uri` | Only relative same-site `next` (existing `url_has_allowed_host_and_scheme`); pre-registered post-logout URIs |
+| T13 | OP signing key compromise | OP key rotation; apps refresh JWKS on unknown `kid` (rate-limited; Clientst0r `oidc_sso/discovery.py` `refetch_jwks_once`) and on demand; global session kill runbook |
+| T14 | Open redirect via `next` / `post_logout_redirect_uri` | Only same-site `next` (Clientst0r `core/safe_redirect.py` `safe_next`); pre-registered post-logout URIs |
 | T15 | Brute force / credential stuffing | At the OP (rate limits, lockout policy, passkeys); local fallback keeps Clientst0r Axes; Rem0te moves lockout counters from in-memory Map to durable storage (`auth.service.ts:49`) |
-| T16 | Audit gaps / repudiation | OP auth events + app `auth.sso.*` events with `iss`, `sub`, `sid`, `acr`, IP; Clientst0r `AuditLog` is mutable today (Connect audit item) — tamper-evidence tracked separately |
-| T17 | SQLite write contention on Clientst0r prod during login bursts (known prod issue) | Keep session index writes minimal; no per-request writes for SSO; flagged for Postgres migration discussion |
+| T16 | Audit gaps / repudiation | OP auth events + app SSO audit events (Clientst0r: `sso_*`, `oidc_sso/audit.py`) with `sub`, `sid`, `acr`, IP; Clientst0r `AuditLog` is mutable today (Connect audit item) — tamper-evidence tracked separately |
+| T17 | SQLite write contention on Clientst0r prod during login bursts (known prod issue) | Session index writes only at SSO login/logout (`OIDCSession`); epoch check reads the already-loaded profile (no per-request writes or queries); flagged for Postgres migration discussion |
 
 ---
 
 ## 13. Open questions (for the owner)
 
-1. **Where does the shared Keycloak run?** URL, version and realm name — so
-   Clientst0r and Rem0te target the same instance. (No Keycloak config or
-   container exists on the Rem0te repo/host yet; it is treated as planned.)
-   If it isn't decided: a dedicated VM per MIGRATION.md §A.3, Keycloak ≥ 26.2.
+Answered by the build (v3.17.688–690), kept for the record:
+
+- *Library:* PyJWT + `cryptography` instead of Authlib (no new dependency).
+- *Normalised `agit8or` claim vs native Keycloak claims:* Clientst0r reads
+  the native `organization` + `resource_access` claims through a
+  configurable adapter; no custom Keycloak mapper is needed.
+- *Platform admin → app superuser:* never; SSO cannot set `is_superuser`
+  or Django `is_staff` (`oidc_sso/mapping.py`).
+
+Still open (owner decisions):
+
+1. **Approve Phase A and say where the shared Keycloak runs** — URL, version
+   and realm name — so Clientst0r and Rem0te target the same instance. (No
+   Keycloak config or container exists on the Rem0te repo/host yet; it is
+   treated as planned.) If it isn't decided: a dedicated VM per
+   MIGRATION.md §A.3, Keycloak ≥ 26.2. Until then the Clientst0r client
+   cannot be verified against a live OP (`docs/OIDC_SSO.md` "What still
+   needs a live OP").
 2. Single realm + Organizations (recommended) for all MSPs, with
    realm-per-MSP only on request — agreed?
 3. Same person in several MSPs: one account with several Organization
    memberships (recommended) or separate accounts?
-4. Should Identity platform admins ever map to app superuser, or always stay
-   separate (recommended: separate)?
-5. Should existing Azure AD SSO be kept long-term (brokered *through*
+4. Should existing Azure AD SSO be kept long-term (brokered *through*
    Keycloak as an identity provider) or retired after migration?
-6. Portal/customer users in Keycloak (Phase F): members of the MSP
-   Organization with a portal client role — wanted?
+5. Portal/customer users in Keycloak (Phase F, roadmap 80.6): members of the
+   MSP Organization with a portal client role — wanted?
+6. Protected changes: are superuser-only checks enough for the issuer / MSP
+   pin and privileged role mappings, or should they go through the
+   two-administrator approval flow (and should pre-linking elevated
+   non-superuser staff need a second administrator)?
+7. Break-glass and enforcement (Phase E): wanted, and on what timeline?

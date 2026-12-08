@@ -88,6 +88,20 @@
       {% endfor %}
     </ul>
     {% else %}<p class="text-muted">None yet: nothing can be browsed.</p>{% endif %}
+    {% if connection.organization_id is None %}
+    <h3 class="h6 mt-3">Assigned to customers</h3>
+    <p class="small text-muted">Locations in the MSP's tenant that belong to one customer. MSP staff working in that customer (with its document permissions) can browse, link, create, import and export there; other customers never see them, and customer users never use this connection.</p>
+    {% if customer_locations %}
+    <ul class="list-group mb-3">
+      {% for loc in customer_locations %}
+      <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><span class="badge bg-light text-dark border">{{ loc.organization.name }}</span> <span class="badge bg-light text-dark border">{{ loc.get_kind_display }}</span> {{ loc.display_name }}</span>
+        <form method="post" action="{% url 'integrations:m365docs_location_delete' connection.pk loc.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Remove</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted small">None assigned to a customer.</p>{% endif %}
+    {% endif %}
     {% if connection.docs_enabled %}
     <form method="post" action="{% url 'integrations:m365docs_location_add' connection.pk %}" class="mb-2">{% csrf_token %}
       <input type="hidden" name="kind" value="my_onedrive">
@@ -95,6 +109,12 @@
     </form>
     <form method="post" action="{% url 'integrations:m365docs_location_add' connection.pk %}" class="mb-2">{% csrf_token %}
       <input type="hidden" name="kind" value="site_url">
+      {% if customers %}
+      <label class="form-label small mb-1 mt-1" for="site_customer">For</label>
+      <select class="form-select form-select-sm mb-1" id="site_customer" name="customer">
+        <option value="">The platform (MSP staff in global view)</option>
+        {% for c in customers %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}
+      </select>{% endif %}
       <label class="form-label small mb-1" for="site_url">Allow a whole SharePoint site</label>
       <div class="input-group input-group-sm">
         <input type="url" class="form-control" id="site_url" name="site_url" placeholder="https://contoso.sharepoint.com/sites/Finance" required>
@@ -102,6 +122,12 @@
       </div>
     </form>
     <form method="get" action="{% url 'integrations:m365docs_location_pick' connection.pk %}" class="mb-2">
+      {% if customers %}
+      <label class="form-label small mb-1 mt-1" for="pick_customer">For</label>
+      <select class="form-select form-select-sm mb-1" id="pick_customer" name="customer">
+        <option value="">The platform (MSP staff in global view)</option>
+        {% for c in customers %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}
+      </select>{% endif %}
       <label class="form-label small mb-1" for="pick_site">Or pick one library or folder in a site (site ID from an allowed site, or <code>host,guid,guid</code>)</label>
       <div class="input-group input-group-sm">
         <input type="text" class="form-control" id="pick_site" name="site" required maxlength="300">

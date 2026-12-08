@@ -480,6 +480,7 @@ def editor(request, session_id):
         'provider_config': page.config if page else {},
         'script_urls': script_urls,
         'back_url': target.back_url(),
+        'download_url': reverse('office:download', args=[target.code, target.pk]),
         'organization': target.organization,
     })
     response['Cache-Control'] = 'no-store'

@@ -18,6 +18,17 @@ A platform-owned connection (the MSP's own tenant, organization empty) is
 used only by MSP staff (sign-in and Edit in Microsoft 365) and configured
 only by platform administrators (integrations/ownership.py).
 
+Per-customer locations on a platform connection: a platform administrator
+can assign an allowed location of the MSP's tenant to one customer (its
+``organization``). Inside that customer, MSP staff with ``docs_view`` there
+browse, link, create, import and export through the platform connection,
+limited to that customer's locations; links are stored on the customer.
+Customer users never use the platform connection. The connection is
+*bound* to the customer for the request (``bind``): every rule below then
+uses the bound customer as the connection's organization, so a location
+assigned to one customer never permits an item for another, and platform-
+wide locations (organization empty) are never reachable from a customer.
+
 Parents of a link: the organization's documents library (``org``), a
 Document (``doc:<pk>``), an asset (``asset:<pk>``) or a ticket
 (``ticket:<pk>``, MSP staff only — customers never see them).
@@ -59,6 +70,32 @@ def _staff(user):
 # Connection-level rules
 # ---------------------------------------------------------------------------
 
+def bind(connection, org_id):
+    """Use platform connection `connection` for customer `org_id` in this
+    request. A customer's own connection is returned unchanged."""
+    if connection is not None and connection.organization_id is None:
+        connection._m365_scope_org_id = getattr(org_id, 'pk', org_id)
+    return connection
+
+
+def scope_org_id(connection):
+    """The organization a connection acts for: its owner, or for a platform
+    connection the customer it is bound to (None when unbound)."""
+    if connection.organization_id is not None:
+        return connection.organization_id
+    return getattr(connection, '_m365_scope_org_id', None)
+
+
+def is_bound_platform(connection) -> bool:
+    return connection.organization_id is None and scope_org_id(connection) is not None
+
+
+def customer_location_orgs(connection):
+    """Customers that have at least one location on platform connection `connection`."""
+    return set(connection.docs_locations.filter(organization__isnull=False)
+               .values_list('organization_id', flat=True))
+
+
 def enabled(connection) -> bool:
     return bool(connection and connection.is_active and connection.docs_enabled)
 
@@ -70,7 +107,12 @@ def can_use(user, connection) -> bool:
     if not enabled(connection):
         return False
     if connection.organization_id is None:
-        return bool(user and user.is_authenticated and user.is_active and _staff(user))
+        staff = bool(user and user.is_authenticated and user.is_active and _staff(user))
+        scope = scope_org_id(connection)
+        if scope is None:
+            return staff
+        # Bound to a customer: MSP staff who may view that customer's documents.
+        return staff and _perm(user, scope, 'docs_view')
     return _perm(user, connection.organization_id, 'docs_view')
 
 
@@ -88,29 +130,36 @@ def writes_allowed(connection) -> bool:
 
 
 def can_create_in_m365(user, connection) -> bool:
-    return writes_allowed(connection) and _perm(user, connection.organization_id, 'docs_create')
+    return (writes_allowed(connection) and can_use(user, connection)
+            and _perm(user, scope_org_id(connection), 'docs_create'))
 
 
 def can_import(user, connection) -> bool:
-    return can_use(user, connection) and _perm(user, connection.organization_id, 'docs_create')
+    return can_use(user, connection) and _perm(user, scope_org_id(connection), 'docs_create')
 
 
 def can_export(user, connection, target) -> bool:
     return (writes_allowed(connection) and can_use(user, connection)
-            and target.organization_id == connection.organization_id
+            and target.organization_id == scope_org_id(connection)
             and target.can_view(user)
-            and _perm(user, connection.organization_id, 'docs_edit')
+            and _perm(user, scope_org_id(connection), 'docs_edit')
             and (target.kind != 'ticket_attachment' or _staff(user)))
 
 
 def connections_for(user, org):
-    """Documents-enabled connections of `org` (an Organization or its pk) the user may use."""
+    """Documents-enabled connections the user may use for `org` (an
+    Organization or its pk): the customer's own, then platform connections
+    with locations assigned to that customer (MSP staff only), bound to it."""
     from integrations.models import M365Connection
     org_id = getattr(org, 'pk', org)
     if org_id is None:
         return []
-    rows = M365Connection.objects.filter(organization_id=org_id, is_active=True,
-                                         docs_enabled=True)
+    rows = list(M365Connection.objects.filter(organization_id=org_id, is_active=True,
+                                              docs_enabled=True).order_by('pk'))
+    if _staff(user):
+        rows += [bind(c, org_id) for c in M365Connection.objects.filter(
+            organization__isnull=True, is_active=True, docs_enabled=True,
+            docs_locations__organization_id=org_id).distinct().order_by('pk')]
     return [c for c in rows if can_use(user, c)]
 
 
@@ -180,8 +229,11 @@ class Parent:
 
 def parent_from_param(value, connection) -> Parent:
     """Parse ``org`` / ``doc:5`` / ``asset:3`` / ``ticket:9``; the object must
-    belong to the connection's organization (Http404 otherwise)."""
-    org_id = connection.organization_id
+    belong to the connection's organization, or for a bound platform
+    connection to its customer (Http404 otherwise)."""
+    org_id = scope_org_id(connection)
+    if org_id is None:
+        raise Http404('Not found')
     value = (value or 'org').strip()
     if value == 'org':
         return Parent('org', org_id)
@@ -205,6 +257,7 @@ def parent_from_param(value, connection) -> Parent:
 
 
 def parent_of(link) -> Parent:
+    bind(link.connection, link.organization_id)
     if link.document_id:
         return Parent('doc', link.organization_id, link.document)
     if link.asset_id:
@@ -227,7 +280,10 @@ def can_edit_link(user, link) -> bool:
 # ---------------------------------------------------------------------------
 
 def locations(connection):
-    return list(connection.docs_locations.filter(organization_id=connection.organization_id))
+    """Allowed locations the connection may use: a customer's own connection
+    its own; an unbound platform connection its platform-wide ones; a
+    platform connection bound to a customer only that customer's."""
+    return list(connection.docs_locations.filter(organization_id=scope_org_id(connection)))
 
 
 def location_root(client, location):
@@ -287,7 +343,7 @@ def locate(client, connection, drive_id, item_id, *, location=None):
     candidates = [location] if location is not None else locations(connection)
     candidates = [c for c in candidates
                   if c is not None and c.connection_id == connection.pk
-                  and c.organization_id == connection.organization_id]
+                  and c.organization_id == scope_org_id(connection)]
     if not candidates:
         raise NotPermitted('No allowed Microsoft 365 location covers this item.')
     meta = client.item(drive_id, item_id or 'root')

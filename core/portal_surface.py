@@ -61,7 +61,15 @@ PUBLIC_CUSTOMER_VIEWS = frozenset({
 # Needed by pages on both surfaces.
 SHARED_PREFIXES = ('/static/',)
 SHARED_PATHS = frozenset({'/favicon.ico', '/csp-report/', '/offline/'})
-SHARED_VIEWS = frozenset({'serve_media'})
+SHARED_VIEWS = frozenset({
+    'serve_media',
+    # Browser helpers of an open Office editor session. Each answers only for
+    # a session of request.user (sessions are opened from the staff pages or,
+    # for customer users, from the portal: portal/office_views.py).
+    'office:editor_status', 'office:editor_renew',
+    'office:onlyoffice_status', 'office:onlyoffice_forcesave',
+    'office:collabora_renew', 'office:collabora_event',
+})
 
 
 def classify_path(path: str) -> str:

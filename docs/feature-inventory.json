@@ -11022,20 +11022,30 @@
    "title": "**Vault titles inside assigned customers, online-only restricted entries,"
   },
   "51.59": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "docs/contracts/ticket-rmm-v1/README.md",
+    "integrations/m365docs/access.py",
+    "integrations/m365docs/views.py",
+    "integrations/network_assets.py",
     "integrations/ownership.py",
-    "integrations/network_assets.py"
+    "integrations/ticket_rmm.py",
+    "psa_ai/integration_api.py",
+    "psa_ai/services/gateway.py",
+    "psa_ai/services/rmm_actions.py"
    ],
-   "implementation_note": "Platform ownership and mapping shipped; per-customer M365 doc locations and multi-customer RMM ticket pairing remain planned.",
+   "implementation_note": "Platform ownership and mapping shipped; v3.17.NEXT: platform M365 connection locations assignable to one customer (access.bind/scope_org_id; staff-only, customer-scoped links and audit); multi-customer ticket-rmm-v1 pairing of platform RMM connections (signed capabilities tenants list x RMM customer mapping, tenant_for/served_customers, per-customer tenant on requests and inbound events).",
    "phase": "51",
    "readiness": "not_ready",
-   "readiness_gap": "Per-customer Microsoft 365 document locations and multi-customer RMM ticket pairing not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Per-customer Microsoft 365 locations and multi-customer ticket-rmm-v1 pairing are tested against a fake Graph and the test processor only; not yet verified against a real tenant or a multi-tenant RMM.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "integrations/tests_m365docs_customer_locations.py::PlatformCustomerLocationTests",
     "integrations/tests_platform_ownership.py::PlatformConnectionMatrixTests",
-    "integrations/tests_platform_ownership.py::UnmappedDataIsolationTests"
+    "integrations/tests_platform_ownership.py::UnmappedDataIsolationTests",
+    "psa_ai/tests_rmm_multi_customer.py::MultiCustomerPairingTests",
+    "psa_ai/tests_rmm_multi_customer.py::MultiCustomerRequestTests"
    ],
    "testing": "automated",
    "title": "Integrations belong to the platform"
@@ -13243,19 +13253,25 @@
    "title": "Google Docs"
   },
   "62.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "core/portal_surface.py",
+    "office/migrations/0006_org_policy_portal_access.py",
+    "office/policy.py",
     "office/providers",
-    "office/views.py"
+    "office/targets.py",
+    "office/views.py",
+    "portal/office_views.py"
    ],
-   "implementation_note": "Staff-side permission checks exist; customer portal editing not implemented.",
+   "implementation_note": "Staff-side permission checks exist. v3.17.NEXT: customer portal editing - OrganizationOfficePolicy.portal_access (off/view/edit_own), portal open/editor/close views on the portal surface, editor helpers as shared session-owned paths, customers edit only their own attachment on an open ticket, no save-as-copy, every save rechecked.",
    "phase": "62",
    "readiness": "not_ready",
-   "readiness_gap": "Customer portal editing missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Portal editing tested against the fake editor provider only; not yet verified against a real ONLYOFFICE or Collabora service (as 62.1-62.3).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "office/tests.py::PolicyTests"
+    "office/tests.py::PolicyTests",
+    "portal/tests_office.py::PortalOfficeTests"
    ],
    "testing": "automated",
    "title": "Permissions and customer boundaries"
@@ -16186,13 +16202,15 @@
    "implementation": "substantial",
    "implementation_evidence": [
     "connect/tests/test_interop_harness.py",
+    "connect/tests/test_interop_reference_peer.py",
+    "scripts/connect_interop/reference_peer_run.py",
     "scripts/e2e/cross_peer/run.py"
    ],
-   "implementation_note": "Clientst0r-to-Clientst0r real-TLS harness exists; reference-peer and TypeScript runs against an install missing.",
+   "implementation_note": "Clientst0r-to-Clientst0r real-TLS harness exists; reference-peer and TypeScript runs against an install missing. 2026-12-08: C<->C re-run 31/32 (C02 = 79.26); public repo suites pass locally (Python SDK 179 OK, TS 34/34, conformance 64 OK, public harness OK); reference-peer/TypeScript driver against an installation added (scripts/connect_interop/reference_peer_run.py, refpeer_worker.py, ts_peer_client.ts, connect/tests/test_interop_reference_peer.py) but not yet run to completion.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "31 of 32 steps; reference-peer and TS runs pending",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "31 of 32 C<->C steps (C02 blocked by 79.26); reference-peer and TypeScript runs against an installation not yet completed; Quick Connect with the reference peer needs a public-worker persistence change (owner decision).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_interop_harness.py::TwoInstallationInterop"
@@ -16764,20 +16782,26 @@
    "title": "REST API additions: /api/v2/mobile/locations/, /api/v2/mobile/timeclock/, /api/v2/mobile/active-ticket/."
   },
   "80.1": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "docs/agit8or-identity/ARCHITECTURE.md",
+    "docs/agit8or-identity/CLIENTST0R_TASKS.md",
+    "docs/agit8or-identity/IMPLEMENTING.md",
     "docs/agit8or-identity/MIGRATION.md",
-    "docs/agit8or-identity/IMPLEMENTING.md"
+    "docs/agit8or-identity/REM0TE_HANDOFF.md"
    ],
-   "implementation_note": "Architecture, migration and implementation documents exist; plan still open for Keycloak deployment.",
+   "implementation_note": "Architecture, migration, implementing, task and handoff documents finished and reconciled with the code (v3.17.NEXT): CS-ID-01-07, 09-12 implemented in oidc_sso / accounts.session_epoch / accounts.azure_auth, CS-ID-08 partial, CS-ID-13/14 not started; conformance tests mapped to test classes.",
    "phase": "80",
    "readiness": "not_ready",
-   "readiness_gap": "Design documents still in progress",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Plan documents only; deployment (80.4) awaits owner approval and the owner decisions in ARCHITECTURE.md section 13.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_session_epoch.py::SelfServiceTests",
+    "oidc_sso/tests.py::BackChannelLogoutTests",
+    "oidc_sso/tests.py::LoginFlowTests"
+   ],
+   "testing": "automated",
    "title": "Architecture and migration plan"
   },
   "80.2": {

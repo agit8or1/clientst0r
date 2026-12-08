@@ -40,7 +40,7 @@ def client_for(user, connection):
 
 def _log(event, user, connection, *, request=None, link=None, description='', extra=None,
          success=True):
-    audit.log(event, user=user, organization_id=connection.organization_id, request=request,
+    audit.log(event, user=user, organization_id=access.scope_org_id(connection), request=request,
               object_type=OBJECT_TYPE if link is not None else 'integrations.m365connection',
               object_id=link.pk if link is not None else connection.pk,
               object_repr=(link.name if link is not None else connection.name),
@@ -92,7 +92,7 @@ def link(user, connection, parent, drive_id, item_id, *, request=None):
     if 'file' not in meta:
         raise ServiceError('Only files can be linked.')
     existing = LinkedCloudDocument.objects.filter(
-        organization_id=connection.organization_id, connection=connection,
+        organization_id=access.scope_org_id(connection), connection=connection,
         drive_id=drive_id, item_id=meta['id'], **{
             'document': parent.obj if parent.kind == 'doc' else None,
             'asset': parent.obj if parent.kind == 'asset' else None,
@@ -100,7 +100,7 @@ def link(user, connection, parent, drive_id, item_id, *, request=None):
     if existing:
         return existing
     row = LinkedCloudDocument.objects.create(
-        organization_id=connection.organization_id, connection=connection, location=loc,
+        organization_id=access.scope_org_id(connection), connection=connection, location=loc,
         drive_id=drive_id, item_id=meta['id'], name=str(meta.get('name', ''))[:500],
         web_url=str(meta.get('webUrl', ''))[:2000], etag=str(meta.get('eTag', ''))[:300],
         size=meta.get('size'), linked_by=user, last_seen_at=timezone.now(),
@@ -214,7 +214,7 @@ def import_copy(user, connection, drive_id, item_id, *, title=None, request=None
         raise ServiceError(str(e))
     except http.RefusedURL as e:
         raise ServiceError(str(e))
-    org = Organization.objects.get(pk=connection.organization_id)
+    org = Organization.objects.get(pk=access.scope_org_id(connection))
     name = storage.safe_filename(title or meta.get('name') or 'Imported',
                                  fallback='Imported')
     if formats.extension(name) != formats.extension(meta.get('name', '')):
