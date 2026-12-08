@@ -22,6 +22,11 @@ urlpatterns = [
     path('systems/<int:pk>/edit/', views.system_edit, name='system_edit'),
     path('policy/<int:org_id>/', views.policy_edit, name='policy_edit'),
     path('ingest/<uuid:ingest_id>/', views.ingest, name='ingest'),
+    path('overview/', views.overview, name='overview'),
+    path('coverage/review/', views.coverage_review, name='coverage_review'),
+    path('coverage/asset/<int:asset_id>/', views.asset_coverage, name='asset_coverage'),
+    path('connections/<int:pk>/accounts/', views.connection_groups, name='connection_groups'),
+    path('customer/<int:org_id>/report/', views.customer_report, name='customer_report'),
 ]
 
 # Settings → Modules: every route 404s while the module is off

@@ -12,10 +12,17 @@ class BackupConnectionForm(forms.ModelForm):
         required=False, widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
         label='API token',
         help_text='Proxmox Backup Server: user@realm!tokenname:secret. Stored encrypted; never shown again.')
+    username = forms.CharField(
+        required=False, max_length=200, label='User name', widget=forms.TextInput(attrs={'autocomplete': 'off'}),
+        help_text='Comet / Veeam: a dedicated read-only account (Comet: administrator restricted to read-only; '
+                  'Veeam: Backup Viewer role).')
+    password = forms.CharField(
+        required=False, label='Password', widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
+        help_text='Stored encrypted; never shown again. Leave empty to keep the stored one.')
 
     class Meta:
         model = BackupConnection
-        fields = ['name', 'provider', 'organization', 'customer', 'base_url', 'verify_tls',
+        fields = ['name', 'provider', 'organization', 'customer', 'base_url', 'console_url', 'verify_tls',
                   'allow_private_address', 'active']
 
     def __init__(self, *args, orgs=None, msp_wide=False, can_allow_private=False, **kwargs):
@@ -36,6 +43,9 @@ class BackupConnectionForm(forms.ModelForm):
         self.fields['customer'].required = False
         if self.instance.pk and self.instance.credentials:
             self.fields['api_token'].widget.attrs['placeholder'] = SECRET_PLACEHOLDER
+            self.fields['password'].widget.attrs['placeholder'] = SECRET_PLACEHOLDER
+            if not self.is_bound:
+                self.fields['username'].initial = (self.instance.get_credentials() or {}).get('username', '')
 
     def clean(self):
         data = super().clean()
@@ -58,15 +68,24 @@ class BackupConnectionForm(forms.ModelForm):
                             if not data.get('allow_private_address') and not self.fields['allow_private_address'].disabled
                             else '')
                     self.add_error('base_url', f'This address is not allowed ({exc}).{hint}')
-            if not data.get('api_token') and not (self.instance.pk and self.instance.credentials):
-                self.add_error('api_token', 'An API token is required for this provider.')
+            from .providers import CREDENTIAL_FIELDS
+            needed = CREDENTIAL_FIELDS.get(provider, ('api_token',))
+            stored = (self.instance.get_credentials() or {}) if self.instance.pk else {}
+            same_provider = self.instance.pk and self.instance.provider == provider
+            for field in needed:
+                if not (data.get(field) or '').strip() and not (same_provider and stored.get(field)):
+                    self.add_error(field, f'{self.fields[field].label} is required for this provider.')
         return data
 
     def save(self, commit=True):
         obj = super().save(commit=False)
-        token = self.cleaned_data.get('api_token')
-        if token:
-            obj.set_credentials({'api_token': token.strip()})
+        from .providers import CREDENTIAL_FIELDS
+        needed = CREDENTIAL_FIELDS.get(obj.provider, ())
+        if needed:
+            current = (obj.get_credentials() or {}) if obj.pk else {}
+            new = {f: (self.cleaned_data.get(f) or '').strip() for f in needed}
+            if any(new.values()):
+                obj.set_credentials({f: new[f] or current.get(f, '') for f in needed})
         created = obj.pk is None
         if obj.is_push and (created or not obj.ingest_secret):
             obj.issue_ingest_secret()
@@ -100,10 +119,41 @@ class RestoreTestForm(forms.ModelForm):
         return data
 
 
+class AssetCoverageForm(forms.Form):
+    decision = forms.ChoiceField(choices=[('', 'No decision (unknown)')] + [
+        ('not_protected', 'Confirmed: no backup covers it'), ('not_required', 'Backup not required')], required=False)
+    note = forms.CharField(max_length=500, required=False)
+
+
+class GroupMappingForm(forms.Form):
+    group_name = forms.CharField(max_length=255)
+    customer = forms.ModelChoiceField(queryset=None)
+
+    def __init__(self, *args, orgs=None, groups=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['customer'].queryset = orgs
+        self.groups = set(groups)
+
+    def clean_group_name(self):
+        v = self.cleaned_data['group_name'].strip()
+        if self.groups and v not in self.groups:
+            raise forms.ValidationError('That account is not reported by this connection.')
+        return v
+
+
 class BackupAlertPolicyForm(forms.ModelForm):
     class Meta:
         model = BackupAlertPolicy
         exclude = ['organization']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Added in 74.10; an older form post without it keeps the default.
+        self.fields['replication_lag_hours'].required = False
+
+    def clean_replication_lag_hours(self):
+        value = self.cleaned_data.get('replication_lag_hours')
+        return value if value else BackupAlertPolicy.DEFAULTS['replication_lag_hours']
 
 
 class ProtectedSystemForm(forms.ModelForm):

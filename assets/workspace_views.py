@@ -107,6 +107,8 @@ def device_workspace(request, pk):
         'docs': ws.related_docs(asset),
         'runbooks': ws.related_runbooks(asset),
         'backups': ws.backup_panel(asset, request.user),
+        'security': ws.security_panel(asset, request.user),
+        'events': ws.events_panel(asset, request.user),
         'credentials': ws.related_credentials(asset, request.user),
         'history': ws.remediation_history(devices),
         'launches': ws.launch_history(devices),

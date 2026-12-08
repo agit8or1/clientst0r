@@ -4,6 +4,10 @@
 <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'backup_monitoring:dashboard' %}">Backup Monitoring</a></li><li class="breadcrumb-item active">{{ s.name }}</li></ol></nav>
 <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
   <h2 class="mb-0">{{ s.name }} <span class="badge bg-{{ badge }} fs-6" data-state="{{ s.state }}">{{ label }}</span></h2>
+  {% if org %}<div class="btn-group btn-group-sm" role="group" aria-label="Protection report">
+    <a class="btn btn-outline-secondary" href="{% url 'backup_monitoring:customer_report' org.pk %}">Protection report</a>
+    <a class="btn btn-outline-secondary" href="{% url 'backup_monitoring:customer_report' org.pk %}?format=pdf">PDF</a>
+    <a class="btn btn-outline-secondary" href="{% url 'backup_monitoring:customer_report' org.pk %}?format=csv">CSV</a></div>{% endif %}
   {% if can_manage_here %}<div>
     {% if org %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:policy_edit' org.pk %}">Alert policy</a>{% endif %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:system_create' %}">Add protected system</a>

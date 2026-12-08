@@ -5,7 +5,7 @@ connection, including push-style ones whose "missed" state ages with time.
 """
 from django.core.management.base import BaseCommand, CommandError
 
-from backup_monitoring.alerts import evaluate_connection
+from backup_monitoring.alerts import evaluate_connection, evaluate_customers
 from backup_monitoring.models import BackupConnection
 from backup_monitoring.recording import poll_connection
 
@@ -31,5 +31,9 @@ class Command(BaseCommand):
                 stats = evaluate_connection(conn)
                 line += f" (alerts opened {stats['opened']}, resolved {stats['resolved']})"
             self.stdout.write(line)
+        if not opts['no_alerts'] and not opts['connection']:
+            stats = evaluate_customers()
+            self.stdout.write(f"customer-level alerts (unprotected devices, failed restore tests): "
+                              f"opened {stats['opened']}, resolved {stats['resolved']}")
         if failures:
             raise CommandError(f'{failures} connection(s) failed to poll.')

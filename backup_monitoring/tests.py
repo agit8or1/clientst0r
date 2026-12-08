@@ -130,6 +130,11 @@ class PBSProviderTests(Fixture):
                  'starttime': start + 3500},
                 {'upid': 'UPID:gc', 'worker_type': 'garbage_collection', 'worker_id': 'main',
                  'starttime': start, 'endtime': start + 5, 'status': 'OK'}],
+            '/admin/sync': [
+                {'id': 'offsite', 'store': 'main', 'remote': 'dr', 'remote-store': 'copy',
+                 'last-run-state': 'OK', 'last-run-endtime': start + 100, 'last-run-upid': 'UPID:s1'},
+                {'id': 'cloud', 'store': 'main', 'remote': 'cloud', 'remote-store': 'c',
+                 'last-run-state': 'connection refused', 'last-run-endtime': start + 200}],
         }
         self.start = start
 
@@ -142,7 +147,7 @@ class PBSProviderTests(Fixture):
         return mock.patch('backup_monitoring.providers.pbs.requests.Session.get', side_effect=self._get)
 
     def test_registry_has_only_real_providers(self):
-        self.assertEqual(set(BACKUP_PROVIDER_REGISTRY), {'pbs', 'restic', 'borg', 'kopia'})
+        self.assertEqual(set(BACKUP_PROVIDER_REGISTRY), {'pbs', 'restic', 'borg', 'kopia', 'comet', 'veeam'})
         self.assertIsInstance(get_backup_provider(self.conn), ProxmoxBackupServerProvider)
 
     def test_auth_header_and_test_connection(self):
@@ -183,6 +188,18 @@ class PBSProviderTests(Fixture):
         self.assertEqual(runs['UPID:run'].status, 'running')
         params = [c for c in self.calls if c[0] == '/nodes/localhost/tasks'][0][2]
         self.assertEqual(params['typefilter'], 'backup')
+
+    def test_replication_from_sync_jobs_and_verification_state(self):
+        with self._patch():
+            provider = ProxmoxBackupServerProvider(self.conn)
+            reps = {r.external_id: r for r in provider.list_replications()}
+            jobs = provider.list_jobs()
+        self.assertEqual(reps['offsite'].state, 'ok')
+        self.assertIsNotNone(reps['offsite'].last_success_at)
+        self.assertEqual(reps['cloud'].state, 'failed')
+        self.assertIn('refused', reps['cloud'].message)
+        # The newest snapshot's verification failed: reported apart from backup success.
+        self.assertEqual(jobs[0].verification_state, 'failed')
 
     def test_auth_failure_is_provider_error(self):
         with mock.patch('backup_monitoring.providers.pbs.requests.Session.get', return_value=FakeResp(None, 401)):

@@ -308,6 +308,11 @@
         Restore tests (recorded separately from backup results): <strong>{{ backups.summary.restore_tests_recorded }}</strong>;
         latest {{ backups.summary.latest_restore_test }}; status {{ backups.summary.restore_test_status }}.
     </p>
+    {% if backups.summary.protection_coverage %}<p class="text-muted small">
+        Protection coverage (asset inventory against every backup provider; "unknown" is not "unprotected"):
+        {% for k, v in backups.summary.protection_coverage.items %}{{ k }} <strong>{{ v }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.
+        Verified protected: <strong>{% if backups.summary.verified_protected_pct is not None %}{{ backups.summary.verified_protected_pct }}%{% else %}&mdash;{% endif %}</strong>.
+    </p>{% endif %}
 </section>
 
 <footer class="text-muted small mt-4">

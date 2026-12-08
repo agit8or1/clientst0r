@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Backup Protection Report{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'backup_monitoring:dashboard' %}">Backup Monitoring</a></li><li class="breadcrumb-item"><a href="{% url 'backup_monitoring:customer_detail' org.pk %}">{{ org.name }}</a></li><li class="breadcrumb-item active">Protection report</li></ol></nav>
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-2"><h2 class="mb-0">Protection report: {{ org.name }}</h2>
+<div><a class="btn btn-sm btn-outline-secondary" href="?format=pdf">Download PDF</a> <a class="btn btn-sm btn-outline-secondary" href="?format=csv">Download CSV</a></div></div>
+<p class="text-muted small">Generated {{ report.generated_at|date:"Y-m-d H:i" }} UTC. {{ report.note }}</p>
+<p class="small">{% for k, v in report.counts.items %}<span class="me-3">{{ k|capfirst }}: <strong>{{ v }}</strong></span>{% endfor %}
+<br>Verified protected: <strong>{% if report.protected_pct is not None %}{{ report.protected_pct }}%{% else %}&mdash;{% endif %}</strong> &middot; Restore verification: <strong>{{ report.restore.label }}</strong> &middot; Open backup alerts: <strong>{{ report.open_alerts }}</strong></p>
+<div class="card mb-3"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0 small">
+<thead class="table-light"><tr><th>Device</th><th>Provider</th><th>Coverage</th><th>Last success (UTC)</th><th>RPO (h)</th><th>Replication</th><th>Integrity check</th><th>Restore verification</th><th>Data age</th></tr></thead><tbody>
+{% for r in report.rows %}<tr><td>{{ r.device }}</td><td>{{ r.provider }}</td><td><span class="badge bg-{{ r.badge }}{% if r.badge == 'light' or r.badge == 'warning' %} text-dark{% endif %}">{{ r.coverage }}</span></td><td>{{ r.last_success|default:"—" }}</td><td>{{ r.rpo_hours|default:"—" }}</td><td>{{ r.replication }}</td><td>{{ r.verification }}</td><td>{{ r.restore }}</td><td>{{ r.data_age|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="9" class="text-center text-muted py-3">No devices to report.</td></tr>{% endfor %}</tbody></table></div></div></div>
+<h3 class="h6">Restore tests</h3>
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0 small"><thead class="table-light"><tr><th>Date</th><th>System</th><th>Result</th><th>Verified by</th><th>Notes</th></tr></thead><tbody>
+{% for t in report.restore_tests %}<tr><td>{{ t.date }}</td><td>{{ t.system }}</td><td>{{ t.result }}</td><td>{{ t.verified_by }}</td><td>{{ t.notes }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted text-center py-3">No restore tests recorded.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% endblock %}

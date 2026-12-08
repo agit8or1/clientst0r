@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Backup Match Review{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-database me-2"></i>Backup Monitoring</h2>
+{% include "backup_monitoring/_nav.html" with bm_tab="overview" %}
+<p class="text-muted small">Systems a provider reports that look like an existing asset (same serial number, host name or name, same customer).
+Nothing is linked until you confirm it; once confirmed the link is kept by the provider's stable identifier. Until then the asset's coverage is <strong>unknown</strong>.</p>
+<div class="card"><div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0 small align-middle">
+<thead class="table-light"><tr><th>Customer</th><th>Provider system</th><th>Provider</th><th>Suggested asset</th><th>Why</th><th></th></tr></thead><tbody>
+{% for s in systems %}<tr><td>{{ s.customer.name|default:"Unmapped" }}</td><td>{{ s.name }}{% if s.hostname %}<div class="text-muted">{{ s.hostname }}</div>{% endif %}</td>
+<td>{{ s.connection.name }}</td><td>{% if s.suggested_asset %}<a href="{% url 'assets:asset_detail' s.suggested_asset.pk %}">{{ s.suggested_asset.name }}</a>{% endif %}</td><td>{{ s.match_reason }}</td>
+<td class="text-nowrap"><form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="system" value="{{ s.pk }}"><button name="decision" value="confirm" class="btn btn-sm btn-success">Confirm</button>
+<button name="decision" value="reject" class="btn btn-sm btn-outline-secondary">Reject</button></form>
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:system_edit' s.pk %}">Pick another</a></td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No suggestions waiting.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% endblock %}

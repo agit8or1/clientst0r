@@ -119,7 +119,11 @@ Click an asset's name. The page holds everything recorded about the device.
 5. Relationships this asset starts, by kind (Depends On, Related and so on).
 <!-- /guide-figure -->
 
-- **Device workspace** (MSP technicians only) opens the working view of the device with its RMM data.
+- **Device workspace** (MSP technicians only) opens the working view of the device with its RMM data. Its
+  *Tickets, docs & access* tab also shows the device's backups, a **Security** panel (security alerts that name the
+  device, and tracked vulnerabilities matching the software its RMM reports; "unknown" when no software is reported)
+  and an **Events** panel (recent events about the device from every source on the event layer). The security alerts
+  and events need permission to view events at that customer.
 - **Generate Profile** writes the asset's fields, and any linked RMM device data, into a document and links
   it; **View Profile Doc** opens it afterwards. It needs permission to create and edit documents.
 - **Generate AI Doc** (OPTIONAL AI) appears only when an AI provider is configured. It drafts a document from

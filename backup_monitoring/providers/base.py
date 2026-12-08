@@ -33,6 +33,16 @@ class JobInfo:
     system_name: str = ''
     schedule: str = ''
     retention: str = ''
+    # Optional details (74.8 / 74.9): used for asset match suggestions,
+    # deep links and the separate integrity-verification state.
+    system_hostname: str = ''
+    system_serial: str = ''
+    system_group: str = ''
+    system_console_path: str = ''
+    console_path: str = ''
+    verification_state: str = ''          # ok / failed / '' (not reported)
+    verified_at: Optional[datetime] = None
+    protected_bytes: Optional[int] = None
 
 
 @dataclass
@@ -59,6 +69,18 @@ class RepositoryInfo:
     message: str = ''
 
 
+@dataclass
+class ReplicationInfo:
+    external_id: str
+    name: str
+    state: str = 'unknown'                 # ok / failed / running / unknown
+    target: str = ''
+    last_run_at: Optional[datetime] = None
+    last_success_at: Optional[datetime] = None
+    lag_seconds: Optional[int] = None
+    message: str = ''
+
+
 class BaseBackupProvider:
     kind = ''
     label = ''
@@ -78,6 +100,15 @@ class BaseBackupProvider:
 
     def list_repositories(self) -> List[RepositoryInfo]:
         raise NotImplementedError
+
+    def list_replications(self) -> List[ReplicationInfo]:
+        """Replication copies; providers without them return nothing."""
+        return []
+
+    def server_info(self) -> dict:
+        """Version, readable data and licensing counts for the connection
+        page (stored in BackupConnection.capabilities). Never credentials."""
+        return {}
 
 
 class PushProvider(BaseBackupProvider):

@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.2%** | 833 complete, 25 substantial, 20 partial, 19 early, 23 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.2%** | 876 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.4%** | 767 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **94.6%** | 839 complete, 24 substantial, 18 partial, 18 early, 21 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.7%** | 880 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.7%** | 770 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 96.6% | 96.6% | 84.0% |
 | Security | 183 | 97.1% | 96.7% | 92.9% |
-| Integrations | 84 | 82.4% | 83.3% | 71.4% |
+| Integrations | 84 | 87.2% | 88.1% | 75.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
 | Usability | 77 | 98.7% | 100.0% | 90.9% |
 
@@ -168,7 +168,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
 | 5 | 111 — [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 111.1 passkeys; 111.3 one-action offboarding | 57, 64, 80 |
-| 6 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
+| 6 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 7 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | ⬜ Planned | 106.1 provider connections | 64, 74.9, 82, 92 |
 | 8 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.26 suspended is not revoked; 79.23 reference-peer and TypeScript runs; then 79.24 security review | Rem0te contract |
 
@@ -283,7 +283,7 @@ unchanged. Click a feature for its details.
 | 23 | [Security Event & Incident Workflows](#phase-23) | — | 🟡 Partial | — | Approval-driven security automation (Phase 86); playbooks run only after approval since v3.17.737 |
 | 56 | [Ticket AI Assist and RMM handoff](#phase-56) | — | 🔵 In progress | 57; Rem0te ticket-rmm-v1 | Remaining Rem0te-side items move with 63.11–63.16 |
 | 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item |
-| 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands |
+| 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.11 permissioned backup actions; 74.7 when the St0r API lands |
 | 79 | [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | Rem0te contract | 79.26 suspended is not revoked; 79.23 reference-peer and TypeScript runs; then 79.24 security review |
 | 82 | [Shared operational event and alert foundation](#phase-82) | — | 🔵 In progress | 81 | 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors |
 | 84 | [Security connector framework and vendor integrations](#phase-84) | P3\* | ⬜ Planned | 81, 82 | 84.1 connector SDK; vendor batches |
@@ -2460,9 +2460,9 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 <a id="phase-74"></a>
 
 ## Phase 74 — Backup monitoring, backup management and endpoint health **(XL · P1 · backup)** [in progress]
-<!-- phase: ws=D stage=2 view=next order=8 deps="63, 82; St0r API (74.7)" next="74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands" blocker="74.7 needs St0r’s integration API (in development, St0r PR #54)" unblock="St0r ships /api/v1 with scoped tokens" -->
+<!-- phase: ws=D stage=2 view=next order=8 deps="63, 82; St0r API (74.7)" next="74.11 permissioned backup actions; 74.7 when the St0r API lands" blocker="74.7 needs St0r’s integration API (in development, St0r PR #54)" unblock="St0r ships /api/v1 with scoped tokens" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 63, 82; St0r API (74.7)  
-**Next:** 74.8 Comet read-only provider; 74.9 overview; 74.7 when the St0r API lands  
+**Next:** 74.11 permissioned backup actions; 74.7 when the St0r API lands  
 **Blocked:** 74.7 needs St0r’s integration API (in development, St0r PR #54) — *unblocks when:* St0r ships /api/v1 with scoped tokens
 
 <details markdown="1">
@@ -2471,12 +2471,16 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 - **74.1 Backup monitoring framework** *(shipped v3.17.695)* — jobs, runs, repositories with capacity,
   restore tests, alert policies and alerts (with tickets), customer and device views, MSP-wide connections
   with per-customer mapping. Stale data is shown as stale, never healthy. See `docs/BACKUP_MONITORING.md`.
-- **74.2 Standalone backup providers** *(partial — Proxmox Backup Server polling and signed push reports
-  for restic, Borg and Kopia shipped v3.17.695; commercial products planned)* — commercial products as they
+- **74.2 Standalone backup providers** *(shipped v3.17.NEXT — commercial products: Comet Backup (74.8) and Veeam
+  Backup & Replication (REST API, job level, read-only) polled with sealed credentials and bounded timeouts;
+  Proxmox Backup Server polling and signed push reports for restic, Borg and Kopia shipped v3.17.695; verification
+  against real servers pending)* — commercial products as they
   can be tested.
 - **74.3 Rem0te backup and endpoint health** *(planned)* — needs additions to the Rem0te contract.
 - **74.4 Security product adapters** *(moved to 84.5 — one plan for security vendor connectors)* — replace the Defender stub; further vendors.
-- **74.5 Device workspace panels** *(partial — backup panel shipped v3.17.695; security and events planned)*.
+- **74.5 Device workspace panels** *(shipped v3.17.NEXT — security panel (security alerts naming the device,
+  vulnerabilities matching its RMM-reported software) and events panel (event layer, every source), customer- and
+  permission-scoped; backup panel shipped v3.17.695)*.
 - **74.6 Compliance backup evidence** *(shipped v3.17.695 — the evidence pack reads backup monitoring data; audit 2026-11-20)* — replace the hard-coded zero.
 
 **Added 2026-11-20 — unified backup management (P1).** Extends the framework above; no second backup module and
@@ -2490,19 +2494,27 @@ keeps that. Specification: `docs/plans/backup-integrations/README.md`.
   image backup status, last success and failure, job history, running jobs, storage, retention, replication
   status and lag, restore-test results and server health, as far as St0r's API provides them. Clientst0r never
   reads St0r's database or UrBackup's files. St0r API requirements are recorded in the St0r repository roadmap.
-- **74.8 Comet Backup provider** *(planned — read-only first)* — several Comet Management Servers; users,
+- **74.8 Comet Backup provider** *(shipped v3.17.NEXT — read-only admin API provider: users, devices, protected
+  items, storage vaults, job history, restore counts, version and licensing counts; explicit account-to-customer
+  mapping; deep links; real-server verification pending; replication status and webhooks not yet read)* — several Comet Management Servers; users,
   devices, protected items, storage vaults, policies, job history, last success, storage use, retention,
   restore activity and licensing counts through the documented admin API, using an administrator account
   limited to the needed permissions. Devices map to existing assets by stable provider identifiers; no
   duplicate inventory records. Deep links to the Comet console for devices, protected items and history.
-- **74.9 Backup overview and protection coverage** *(partial — audit 2026-11-30: per-customer backup dashboard exists; cross-provider coverage not built; planned)* — one page across all providers: customer, site,
+- **74.9 Backup overview and protection coverage** *(shipped v3.17.NEXT — overview page across providers with
+  filters, coverage against the asset inventory (verified / failed / overdue / not protected / unknown), suggested
+  matches in a review queue, separate backup, replication, integrity-check and restore columns; no site column yet (assets carry no site);
+  audit 2026-11-30:
+  per-customer dashboard existed)* — one page across all providers: customer, site,
   device, provider, protection status, last success, backup age against the RPO, replication, restore
   verification, storage, open alerts and related tickets, filterable. Coverage compares the asset inventory
   with provider inventories: verified, failed, overdue, not protected, unknown. A device whose backup identity
   is not yet matched is **unknown**, never "unprotected"; uncertain matches wait in a review queue. Backup
   success, replication success, restore verification and recoverability are separate states; none is
   inferred from another.
-- **74.10 Backup alerts on the event layer** *(partial — audit 2026-11-30: backup alerts reach the event layer with dedup and tickets; RPO, replication, unprotected-device and restore-failure kinds not built; planned)* — failed, missed and overdue-against-RPO backups,
+- **74.10 Backup alerts on the event layer** *(shipped v3.17.NEXT — RPO, replication failed / lagging,
+  unprotected-device and restore-failure kinds; tickets resolve only after a later successful backup or a recorded
+  technician decision; audit 2026-11-30: failed, missed, capacity and stale kinds with dedup and tickets existed)* — failed, missed and overdue-against-RPO backups,
   unprotected devices, storage near capacity, replication failure and lag, failed restore tests, server
   offline; deduplicated by provider event identity so repeated delivery never opens a second ticket; flows
   into the existing alert-to-ticket policy and the Phase 82 event layer. A ticket closes only after a later
@@ -2512,7 +2524,8 @@ keeps that. Specification: `docs/plans/backup-integrations/README.md`.
   (checked per connection from the provider's reported capabilities). Restores and anything destructive need
   a permission of their own, step-up authentication and an audit record; ordinary technicians never get
   provider-administrator operations.
-- **74.12 Backup reports** *(planned)* — per-customer protection and restore-verification report (PDF/CSV),
+- **74.12 Backup reports** *(shipped v3.17.NEXT — per-customer protection and restore-verification report on
+  screen, PDF and CSV; coverage added to the evidence pack; `protection_report()` ready for 89.2)* — per-customer protection and restore-verification report (PDF/CSV),
   feeding the evidence pack (74.6) and service reviews (89.2).
 
 Customer-portal backup status is 77.8; backup billing from verified counts is 92.6.

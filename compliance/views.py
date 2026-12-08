@@ -303,10 +303,20 @@ def _section_backup_evidence(org):
     else:
         note = (f"{len(rows)} backup job(s) tracked; {by_state.get('ok', 0)} healthy on current data. "
                 'Jobs whose source has not reported recently are listed as stale, not healthy.')
+    # 74.12: protection coverage from the backup protection report (same
+    # numbers as the customer's report download).
+    try:
+        from backup_monitoring.report import evidence_summary
+        coverage = evidence_summary(org)
+    except Exception:
+        coverage = {'coverage_counts': {}, 'protected_pct': None, 'coverage_rows': []}
     return {
         'rows': rows,
+        'coverage_rows': coverage['coverage_rows'],
         'summary': {
             'note': note,
+            'protection_coverage': coverage['coverage_counts'],
+            'verified_protected_pct': coverage['protected_pct'],
             'backup_jobs_tracked': len(rows),
             'jobs_by_state': by_state,
             'restore_tests_recorded': len(tests),
@@ -386,6 +396,14 @@ def _zip_response(pack):
                 writer.writeheader()
                 writer.writerows(rows)
             zf.writestr(f'{key}.csv', csv_buf.getvalue())
+        # 74.12: backup protection coverage (the customer's protection report).
+        cov = pack['backups'].get('coverage_rows') or []
+        if cov:
+            csv_buf = io.StringIO()
+            writer = csv_safe.DictWriter(csv_buf, fieldnames=list(cov[0].keys()))
+            writer.writeheader()
+            writer.writerows(cov)
+            zf.writestr('backup_coverage.csv', csv_buf.getvalue())
 
     response = HttpResponse(buf.getvalue(), content_type='application/zip')
     safe_org = ''.join(c if c.isalnum() else '_' for c in org.name)[:60]
