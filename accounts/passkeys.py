@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from django.utils.crypto import salted_hmac
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from . import webauthn
 from .webauthn import WebAuthnError, b64url_decode, b64url_encode
@@ -77,9 +77,15 @@ def relying_party(request):
             origin = _origin_of(SystemSetting.get_settings().site_url)
         except Exception:
             origin = ''
-    if not origin:
+    if not origin and settings.DEBUG:
+        # Development only: in production the origin must be configured, so a
+        # passkey is never bound to whatever Host header a request carried.
         origin = _origin_of(request.build_absolute_uri('/'))
-    return urlsplit(origin).hostname, origin
+    rp_id = urlsplit(origin).hostname if origin else None
+    if not rp_id:
+        raise PasskeyError('no_origin', 'Passkeys need the Site URL (Settings → General) or WEBAUTHN_ORIGIN '
+                                        'to be set to this installation\'s https address.')
+    return rp_id, origin
 
 
 def user_handle(user) -> bytes:
@@ -255,6 +261,11 @@ def authenticate(request, body, purpose):
             raise PasskeyError('unknown_credential')
         if cred.clone_warning:
             raise PasskeyError('clone_warning', 'This passkey is blocked: remove it and register it again.')
+        challenge_hash = hashlib.sha256(challenge).hexdigest()
+        if cred.last_challenge_hash and constant_time_compare(cred.last_challenge_hash, challenge_hash):
+            # The same assertion again (double submit or a concurrent request
+            # that copied the session before the first consumed the challenge).
+            raise PasskeyError('replay', 'That passkey response was already used. Start again.')
         try:
             handle = response.get('userHandle')
             if handle and b64url_decode(handle, 'userHandle') != user_handle(request.user):
@@ -283,7 +294,14 @@ def authenticate(request, body, purpose):
             cred.sign_count = result.sign_count
             cred.backup_state = result.backup_state
             cred.last_used_at = timezone.now()
-            cred.save(update_fields=['sign_count', 'backup_state', 'last_used_at'])
+            cred.last_challenge_hash = challenge_hash
+            cred.save(update_fields=['sign_count', 'backup_state', 'last_used_at', 'last_challenge_hash'])
+    if return_error is not None and return_error.code == 'sign_count':
+        # A cloned authenticator may already hold a verified session: end all
+        # of this user's sessions, not only the request that tripped the check.
+        from . import session_epoch
+        session_epoch.sign_out(cred.user, session_epoch.SCOPE_ALL, request=request,
+                               reason='passkey signature counter went backwards')
     if return_error:
         raise return_error
     return cred

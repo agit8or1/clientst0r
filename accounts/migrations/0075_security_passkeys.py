@@ -29,6 +29,7 @@ class Migration(migrations.Migration):
                 ('backup_eligible', models.BooleanField(default=False)),
                 ('backup_state', models.BooleanField(default=False)),
                 ('clone_warning', models.BooleanField(default=False, help_text='Set when a sign-in presented a signature counter that did not grow.')),
+                ('last_challenge_hash', models.CharField(blank=True, default='', max_length=64)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('last_used_at', models.DateTimeField(blank=True, null=True)),
                 ('user', models.ForeignKey(help_text='The user that this device belongs to.', on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),

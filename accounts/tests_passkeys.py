@@ -821,3 +821,77 @@ class PasskeyStepUpTests(TestCase):
     def test_step_up_page_renders(self):
         self.assertEqual(self.client.get(reverse('accounts:passkey_step_up')).status_code, 200)
         self.assertEqual(Client().get(reverse('accounts:passkey_step_up')).status_code, 302)
+
+
+@override_settings(WEBAUTHN_ORIGIN=ORIGIN, MIDDLEWARE=MIDDLEWARE_WITH_2FA, SECURE_SSL_REDIRECT=False,
+                   REQUIRE_2FA=False)
+class PasskeyReviewFixTests(TestCase):
+    """Independent review of 2026-12-08: a repeated assertion is a replay, not
+    a clone; a clone flag ends every session; no origin from the Host header
+    outside development."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('pk-review', password='pw-123456', is_staff=True)
+        self.auth = SoftAuthenticator()
+        self.cred = _store(self.user, self.auth)
+
+    def _pending(self):
+        client = Client()
+        _login(client, self.user)
+        client.post(reverse('accounts:passkey_verify_options'))
+        return client
+
+    def _copy_challenge(self, source, target):
+        session = target.session
+        session[passkeys.SESSION_CHALLENGE] = source.session[passkeys.SESSION_CHALLENGE]
+        session.save()
+
+    def _double_submit(self, **kw):
+        first = self._pending()
+        second = Client()
+        _login(second, self.user)
+        # The second request copied the session before the first consumed it.
+        self._copy_challenge(first, second)
+        body = _assertion_body(self.auth, _challenge(first), **kw)
+        url = reverse('accounts:passkey_verify_finish')
+        self.assertEqual(_post_json(first, url, body).status_code, 200)
+        return _post_json(second, url, body)
+
+    def test_double_submit_is_a_replay_not_a_clone(self):
+        resp = self._double_submit()
+        self.assertEqual(resp.json()['code'], 'replay')
+        self.cred.refresh_from_db()
+        self.assertFalse(self.cred.clone_warning)
+
+    def test_double_submit_with_zero_counter_refused(self):
+        self.auth.count = 0
+        self.cred.sign_count = 0
+        self.cred.save()
+        resp = self._double_submit(count=0, bump=False)
+        self.assertEqual(resp.json()['code'], 'replay')
+
+    def test_clone_flag_ends_all_sessions(self):
+        from accounts.models import UserProfile
+        before = UserProfile.objects.filter(user=self.user).values_list('sessions_valid_after', flat=True).first()
+        self.cred.sign_count = 10
+        self.cred.save()
+        self.auth.count = 3
+        client = self._pending()
+        resp = _post_json(client, reverse('accounts:passkey_verify_finish'),
+                          _assertion_body(self.auth, _challenge(client)))
+        self.assertEqual(resp.json()['code'], 'sign_count')
+        after = UserProfile.objects.get(user=self.user).sessions_valid_after
+        self.assertIsNotNone(after)
+        self.assertNotEqual(before, after)
+
+    @override_settings(WEBAUTHN_ORIGIN='', DEBUG=False)
+    def test_no_origin_from_host_header_in_production(self):
+        from core.models import SystemSetting
+        s = SystemSetting.get_settings()
+        s.site_url = ''
+        s.save()
+        from django.test import RequestFactory
+        request = RequestFactory().get('/', HTTP_HOST='evil.example')
+        with self.assertRaises(passkeys.PasskeyError) as ctx:
+            passkeys.relying_party(request)
+        self.assertEqual(ctx.exception.code, 'no_origin')

@@ -96,7 +96,11 @@ def passkey_register_options(request):
     if passkeys.user_passkeys(request.user).count() >= passkeys.MAX_PASSKEYS:
         return JsonResponse({'ok': False, 'error': 'You have the maximum number of passkeys.',
                              'code': 'too_many'}, status=400)
-    return JsonResponse({'ok': True, 'publicKey': passkeys.registration_options(request)})
+    try:
+        options = passkeys.registration_options(request)
+    except PasskeyError as exc:
+        return JsonResponse({'ok': False, 'error': exc.message, 'code': exc.code}, status=400)
+    return JsonResponse({'ok': True, 'publicKey': options})
 
 
 @login_required

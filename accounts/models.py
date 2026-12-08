@@ -2843,6 +2843,10 @@ class PasskeyCredential(_OTPDevice):
     backup_state = models.BooleanField(default=False)
     clone_warning = models.BooleanField(
         default=False, help_text='Set when a sign-in presented a signature counter that did not grow.')
+    # SHA-256 of the challenge of the last accepted assertion: a second
+    # submission of the same assertion (double submit, concurrent request) is
+    # refused as a replay instead of tripping the clone check (review 2026-12-08).
+    last_challenge_hash = models.CharField(max_length=64, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
 
