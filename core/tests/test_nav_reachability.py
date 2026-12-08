@@ -81,7 +81,7 @@ ALLOWED_UNLINKED = {
     'locations:location_list': 'reached from the dashboard and location forms (Clients > Infrastructure)',
     'netconfig:lifecycle': 'reached from netconfig:device_list',
     'processes:execution_list': 'reached from processes:process_list',
-    'processes:global_process_list': 'reached from core:global_dashboard',
+    'processes:global_process_list': 'reached from processes:process_list (Global Workflows button, superusers)',
     'psa:request_type_list': 'reached from psa:service_catalog',
     'psa:request_type_report': 'reached from psa:request_type_list',
     'psa:request_type_starters': 'reached from psa:request_type_list',

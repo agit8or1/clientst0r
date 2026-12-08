@@ -1906,6 +1906,118 @@ default (Settings → System → Optional modules → Pulse checks). Setup and u
 **Sizing:** **M** — a new app (`pulse`) with its own models, staff pages,
 portal pages, one scheduled task and an optional-module switch.
 
+<a id="phase-67"></a>
+
+### Phase 67 — Interface, navigation and dashboard redesign
+
+Shipped v3.17.677 to v3.17.NEXT (67.1–67.29; Classic dashboard retired v3.17.NEXT).
+
+A cleaner, more compact interface over the same features, URLs and permissions.
+Plan and audit: [docs/plans/2026-11-ui-redesign.md](plans/2026-11-ui-redesign.md).
+Hiding a link stays presentation only; every page keeps its own server-side check.
+
+- **67.1 One navigation definition** *(shipped v3.17.677)* — the sidebar, the settings
+  workspace, top-bar shortcuts and the account menu all come from
+  `core/navigation.py`; the separate settings menu is folded in; sidebar
+  groups Overview, Operations, Clients & Assets, Business, Tools & Automation,
+  Reports & Analytics and Administration.
+- **67.2 Every page has a path** *(shipped v3.17.677)* — pages that were reachable only
+  by bookmark get a place in the navigation (or are documented as reached from
+  their parent page); members and roles reachable for the organization admins
+  the pages already admit; a test fails when a new page has no path.
+- **67.3 Compact page frame** *(shipped v3.17.677)* — top bar that stays usable on
+  1366-px laptops; breadcrumb and section tabs on one row; shortcut pins in
+  the sidebar.
+- **67.4 Settings workspace** *(shipped v3.17.677)* — nine settings categories (ten since 67.12) with
+  secondary navigation, settings search, unsaved-change warnings.
+- **67.5 Dashboard that fits the window** *(shipped v3.17.677)* — compact dashboard
+  (default) built from permission-checked widgets that fits 1366×768 and up
+  without page scrolling; the previous dashboard stayed available as Classic until v3.17.NEXT (67.16).
+- **67.6 Dashboard customization** *(shipped v3.17.677)* — show / hide, order and size
+  widgets by drag or keyboard, compact or comfortable density, restore
+  defaults, built-in role presets and administrator-set role defaults.
+- **67.7 Professional Dark theme** *(shipped v3.17.677; every existing profile switched to it v3.17.678)* — default for new profiles,
+  wallpaper optional, shared design tokens; existing preferences kept.
+- **67.8 Validation** *(shipped v3.17.NEXT — per-role navigation and dashboard tests, direct-URL checks and viewport screenshots v3.17.677; customer-role screenshots at 1920×1080, 1600×900, 1440×900, 1366×768, 125 % zoom and 390 px, with direct-URL denials, verified on a private demo copy 2026-12-08; the review period ended by the owner's decision 2026-12-08)* — role matrix with direct-URL denial checks,
+  viewport screenshots, regression suite.
+- **67.9 Phones and the sign-in page** *(shipped v3.17.679)* — one-row top bar with a
+  distinct menu button, wide tables scroll inside their own frame, section tabs scroll
+  sideways, phone-sized dashboard panels, ticket list drops secondary columns on small
+  screens; sign-in fields stack full width at every size.
+- **67.10 Customer Portal settings** *(shipped v3.17.679)* — Settings → General → Customer
+  Portal: portal address, branding (name, logo, accent colour, sign-in background and
+  welcome message, support contact), layout (top or side navigation, content width,
+  default theme), portal features, per-customer portal on/off, country-policy summary.
+- **67.11 Ten-section navigation** *(shipped v3.17.680)* — Dashboard, My Work, Service Desk,
+  Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring, Reports, with
+  Administration pinned at the foot; navy sidebar with an icon rail and keyboard-accessible
+  flyouts (rail by default on tablets); per-section Configure menus for secondary tools; tab
+  strips that never wrap (More menu); breadcrumbs; duplicate labels removed (VLAN Ports vs
+  VLANs, one Contracts heading, one Knowledge Base entry). No URL changed.
+- **67.12 Settings center** *(shipped v3.17.680)* — Administration opens a searchable page of
+  ten categories (General, Users & Access, Security, Integrations, AI Configuration — OPTIONAL
+  AI, Automation, Communications, Modules, System, Maintenance), each listing only the pages
+  the user may open.
+- **67.13 Client workspace** *(shipped v3.17.680)* — the client page becomes a tabbed workspace
+  (Overview, Tickets, Assets, RMM, Contacts, Documents, Passwords — names only, Contracts,
+  Billing, Projects, Activity, Members) with a KPI row, renewals, open invoices, recent activity
+  and permission-aware quick actions; opening it makes the client current, with a way back to
+  the MSP-wide view.
+- **67.14 Command palette, Favorites and Recent** *(shipped v3.17.680)* — Ctrl+K / Cmd+K
+  searches pages, settings, clients, tickets, devices, projects, documents, KB and reports with
+  the list pages' own scoping (passwords excluded), plus quick commands; star any page; Recent
+  menu; entries vanish when access, the record or the module goes away.
+- **67.15 Dashboard KPIs and role layouts** *(shipped v3.17.680)* — compact header with quick
+  actions, KPI row (my open, SLA at risk, overdue, unassigned, pending approvals, due today),
+  my ticket queue, SLA overview, technician workload, sales pipeline, my time; default layouts
+  for admin, manager/dispatcher, L1/L2/L3 technician, sales and customer roles.
+- **67.17 Security update alert** *(shipped v3.17.682)* — the update pill, bell and System status
+  panel turn red while a release with security fixes (a "Security" section in its notes) is
+  newer than the running version.
+- **67.16 Follow-ups** *(shipped v3.17.NEXT — v3.17.683: sales Quotes/Contracts panels, the
+  Escalated ticket view and KPI, ticket-list Unassigned / SLA / Approvals tabs, Security Overview;
+  v3.17.NEXT: Classic dashboard retired (owner decision 2026-12-08) — the Classic and old Global View
+  pages, templates and button removed, saved Classic choices moved to the dashboard by migration,
+  `?layout=classic` and `/core/dashboard/variant/` redirect to the dashboard, global runbooks linked
+  from Processes — see docs/plans/classic-dashboard-retirement.md)*
+- **67.18 Ticket workspace tabs** *(shipped v3.17.683)* — Overview, Unassigned, SLA, Escalated and
+  Approvals views of the ticket list with filters in the URL; assignment from the Unassigned view
+  and the dispatch board; one SLA definition shared with the dashboard.
+- **67.19 Security Overview** *(shipped v3.17.683)* — read-only operational page: alerts,
+  incidents, RMM security, monitoring and response times, each panel gated by its source page;
+  "Not configured" / "No data" instead of zero; alert → incident → device → RMM links.
+- **67.20 Global View, sales and manager dashboards, role dashboards** *(shipped v3.17.683)* —
+  all-clients widget dashboard scoped to the clients a role reaches; quotes, contracts, pipeline
+  and team utilization panels; per-role widgets, quick actions, landing page and sidebar default
+  (remove-only).
+- **67.21 Workflow polish** *(shipped v3.17.683)* — back-to-ticket links, sidebar-matching
+  breadcrumbs, settings search synonyms and "/" shortcut, access-denied page, favorite indicator,
+  phone menu as a modal; security review of search, workspace, audit and map data.
+- **67.22 Layout and help follow-ups** *(shipped v3.17.684)* — sidebar stays in view on long
+  pages, table columns break between words, help diagrams redrawn in the current layout.
+- **67.23 Business Overview tile alignment** *(shipped v3.17.739)* — tiles in a row line up: title, figure,
+  chart and footer at the same height whatever each card contains.
+- **67.24 Dark-theme contrast for category headings** *(shipped v3.17.739)* — knowledge-base category rows
+  and count badges no longer show a near-white bar in dark themes.
+- **67.25 Faster page loads** *(shipped v3.17.745)* — the sidebar's permission decisions are kept per worker and dropped the moment any access changes; system settings are read once per request; reloading a page no longer writes to the database; Font Awesome, DataTables, Select2, Leaflet and jQuery are served from the app; SQLite installs run in WAL mode with a busy timeout, and every backup and restore goes through SQLite's backup API. Server render time roughly halved (about 55–115 ms per page on the production dataset). Second pass *(shipped v3.17.758)*: the sidebar and settings header HTML is reused when unchanged, the customer tree, memberships and ticket priorities are read once per request, ticket billing lines read prepaid postings and agreements once, and per-page query ceilings are tested — 20–50% less server time per page and 40–60% fewer queries for technicians. The sign-in activity stamp is saved at most once a minute instead of on every page *(shipped v3.17.759)*.
+- **67.26 Sign-in opens where you left off** *(shipped v3.17.765)* — a new session opens the last client you worked in, or Global View when that was more recent (superusers and staff with every client only); a default organization in My Profile still wins. Signing in no longer writes a stale cached profile back.
+- **67.27 Clientst0r Docs in the app** *(shipped v3.17.766)* — the guides in `docs/` read in the application with screenshots, a table of contents and search (also in Help search); linked from the sidebar foot and the page footer. New Getting started guide; annotated screenshots with numbered legends generated from a capture manifest so they cannot drift.
+- **67.28 Readable text in the light and dark themes** *(shipped v3.17.770)* — Executive Scorecard cards, headers
+  and charts follow the theme (the cards were white in dark mode) and the margin chart keeps its size; the
+  scorecard has its own Reports menu entry and every report opened from Reports Home keeps it selected; muted
+  text, info / warning / success text, outline buttons, badges, solid alerts, tinted table rows, in-page pill
+  menus and user-coloured tags clear WCAG AA in both themes; the customer portal's ticket conversation reads in
+  dark mode. `scripts/contrast_check.py` measures every page of the screenshot manifests in both themes.
+- **67.29 One product name: Clientst0r** *(shipped v3.17.771)* — the guides, page titles, footer, e-mails,
+  settings, translations and help text say "Clientst0r"; an install still on the shipped site name or e-mail
+  sender name takes the new spelling, a name the administrator chose is kept. Kept as they were: outgoing
+  user-agent strings (receivers may filter on them), code identifiers such as the LDAP backend's class path
+  (stored in signed-in sessions) and the release history. The logo spells the name on one line *(shipped v3.17.772)*. Screenshots in the guides and the
+  gallery are retaken as Phase 112 reaches each area.
+
+**Sizing:** **L** — navigation and settings, dashboard, visual system, then
+validation across roles and viewports.
+
 <a id="phase-76"></a>
 
 ### Phase 76 — Profitability and pricing advisor

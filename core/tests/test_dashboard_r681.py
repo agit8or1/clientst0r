@@ -753,15 +753,28 @@ class GlobalViewTests(_Base):
         # The all-clients map would list every client's locations.
         self.assertFalse(dw._dg.gate_g_map(req))
 
-    def test_classic_fallback(self):
+    def test_classic_global_view_retired(self):
+        # v3.17.NEXT: a saved Classic choice no longer brings back the old
+        # Global View page; its address and ?layout= bookmarks still work.
         self._global(self.root)
         p = self.root.profile
         p.dashboard_variant = 'classic'
         p.save(update_fields=['dashboard_variant'])
         r = self.client.get(reverse('core:dashboard'))
-        self.assertTemplateUsed(r, 'core/global_dashboard.html')
-        r = self.client.get(reverse('core:global_dashboard') + '?layout=modern')
         self.assertTemplateUsed(r, 'core/dashboard_modern.html')
+        self.assertTrue(r.context['global_view'])
+        r = self.client.get(reverse('core:global_dashboard') + '?layout=classic')
+        self.assertRedirects(r, reverse('core:global_dashboard'), fetch_redirect_response=False)
+        r = self.client.get(reverse('core:global_dashboard'))
+        self.assertTemplateUsed(r, 'core/dashboard_modern.html')
+
+    def test_global_address_with_a_customer_selected_goes_to_its_dashboard(self):
+        self._login(self.root)
+        s = self.client.session
+        s['current_organization_id'] = self.org_a.pk
+        s.save()
+        r = self.client.get(reverse('core:global_dashboard'))
+        self.assertRedirects(r, reverse('core:dashboard'), fetch_redirect_response=False)
 
     def test_global_layout_saved_apart_from_client_layout(self):
         from accounts.models import UserProfile

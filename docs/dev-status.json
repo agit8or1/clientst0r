@@ -146,20 +146,20 @@
     },
     {
       "active": 1,
-      "completed": 4,
+      "completed": 5,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 4,
+        "completed": 5,
         "deferred": 0,
-        "in_progress": 4,
+        "in_progress": 3,
         "operational": 0,
         "partial": 0,
         "planned": 0
       },
       "key": "usability",
       "label": "Usability",
-      "percent_complete": 50.0,
+      "percent_complete": 62.5,
       "total": 8
     }
   ],
@@ -352,20 +352,20 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 97.7,
+        "development_pct": 98.4,
         "features": 77,
         "implementation": {
-          "complete": 72,
+          "complete": 74,
           "early": 1,
           "not_started": 0,
           "partial": 0,
-          "substantial": 4
+          "substantial": 2
         },
         "implemented_untested": 0,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 87.0,
-        "ready": 67,
+        "readiness_pct": 89.6,
+        "ready": 69,
         "tested": 77,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
@@ -380,18 +380,18 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.7,
+      "development_pct": 93.8,
       "features": 920,
       "implementation": {
-        "complete": 823,
+        "complete": 825,
         "early": 20,
         "not_started": 25,
         "partial": 20,
-        "substantial": 32
+        "substantial": 30
       },
       "implemented_untested": 4,
-      "readiness_pct": 82.3,
-      "ready": 757,
+      "readiness_pct": 82.5,
+      "ready": 759,
       "scope": {
         "current": 920,
         "future": 138,
@@ -422,21 +422,21 @@
   "overall": {
     "activity": {
       "active": 5,
-      "inactive": 34,
+      "inactive": 33,
       "not_started": 21
     },
-    "completed": 51,
+    "completed": 52,
     "counts": {
       "awaiting_verification": 2,
       "blocked": 0,
-      "completed": 51,
+      "completed": 52,
       "deferred": 1,
-      "in_progress": 28,
+      "in_progress": 27,
       "operational": 0,
       "partial": 9,
       "planned": 22
     },
-    "percent_complete": 45.1,
+    "percent_complete": 46.0,
     "total": 113
   },
   "phases": [
@@ -1135,12 +1135,12 @@
       "workstream": "G"
     },
     {
-      "activity": "inactive",
+      "activity": "closed",
       "areas": [
         "usability"
       ],
-      "category": "in_progress",
-      "last_activity_version": "3.17.772",
+      "category": "completed",
+      "last_activity_version": null,
       "number": "67",
       "title": "Interface, navigation and dashboard redesign",
       "workstream": "I"

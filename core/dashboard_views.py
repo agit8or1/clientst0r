@@ -4,49 +4,33 @@ Dashboard views - Main application dashboard
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.utils import timezone
-from django.db.models import Count, Q
 from django.conf import settings
-from datetime import timedelta
-from accounts.permission_utils import filter_by_org_perm
 from core.middleware import get_request_organization
-from core.models import SystemSetting
-from vault.models import Password
-from assets.models import Asset
-from docs.models import Document
-from monitoring.models import WebsiteMonitor
-from core.dashboard_panels import get_schedule, get_tasks
 from audit.models import AuditLog
 
-# PSA integration imports (may not be available)
-try:
-    from integrations.models import PSACompany, PSATicket
-    HAS_PSA_INTEGRATION = True
-except ImportError:
-    HAS_PSA_INTEGRATION = False
 
-
-VARIANTS = ('modern', 'classic')
-
-
-def dashboard_variant(request):
-    """'modern' or 'classic': `?layout=` for this one view, else the user's
-    saved choice (UserProfile.dashboard_variant, default modern)."""
-    asked = (request.GET.get('layout') or '').strip().lower()
-    if asked in VARIANTS:
-        return asked
-    profile = getattr(request.user, 'profile', None)
-    saved = getattr(profile, 'dashboard_variant', '') if profile is not None else ''
-    return saved if saved in VARIANTS else 'modern'
+def _drop_layout_param(request):
+    """v3.17.NEXT: the Classic dashboard is retired. Old bookmarks with
+    `?layout=classic` (or `?layout=modern`) are sent to the same address
+    without the parameter, so they keep working instead of 404ing."""
+    if 'layout' not in request.GET:
+        return None
+    params = request.GET.copy()
+    params.pop('layout', None)
+    query = params.urlencode()
+    return redirect(request.path + ('?' + query if query else ''))
 
 
 @login_required
 def dashboard(request):
     """
-    Main dashboard. Phase 67: the compact widget dashboard by default, the
-    previous one as the "Classic dashboard" (per-user switch, `?layout=`).
+    Main dashboard: the compact widget dashboard (Phase 67). The Classic
+    dashboard was retired in v3.17.NEXT; `?layout=` is dropped by redirect.
     Routes to global dashboard if superuser and no org context.
     """
+    stale = _drop_layout_param(request)
+    if stale:
+        return stale
     # v3.17.681: straight after sign-in, the role's landing page (only when
     # this user may open it; see landing_for).
     # Phase 96.2: on a fresh install, the Setup Assistant's start screen
@@ -83,198 +67,34 @@ def dashboard(request):
             messages.error(request, 'Organization context not available.')
             return redirect('home')
 
-    if dashboard_variant(request) == 'classic':
-        return classic_dashboard(request, org)
     return modern_dashboard(request, org)
-
-
-def classic_dashboard(request, org):
-    """The dashboard as it was before Phase 67 (unchanged behaviour)."""
-    system_settings = SystemSetting.get_settings_for_request()
-
-    # Monitors live under /monitoring/ and follow its role flag.
-    monitors_qs = filter_by_org_perm(
-        WebsiteMonitor.objects.filter(organization=org), request.user, 'monitoring_view')
-
-    # Stats cards
-    stats = {
-        # Gated by the same role flags as /vault/, /assets/ and /docs/.
-        'passwords': filter_by_org_perm(
-            Password.objects.for_organization(org), request.user, 'vault_view').count(),
-        'assets': filter_by_org_perm(
-            Asset.objects.for_organization(org), request.user, 'assets_view').count(),
-        'documents': filter_by_org_perm(
-            Document.objects.filter(organization=org, is_published=True),
-            request.user, 'docs_view').count(),
-        'monitors': monitors_qs.count(),
-        'psa_companies': 0,
-        'psa_tickets': 0,
-    }
-
-    # PSA integration stats
-    if HAS_PSA_INTEGRATION:
-        try:
-            stats['psa_companies'] = filter_by_org_perm(
-                PSACompany.objects.for_organization(org), request.user,
-                'integrations_view').count()
-            stats['psa_tickets'] = filter_by_org_perm(
-                PSATicket.objects.for_organization(org), request.user,
-                'integrations_view').filter(
-                status__in=['new', 'in_progress']
-            ).count()
-        except Exception:
-            pass  # Integrations app might not be available
-
-    # Website monitor status summary (single aggregated query)
-    monitor_counts = monitors_qs.aggregate(
-        monitors_down=Count('id', filter=Q(status='down')),
-        monitors_warning=Count('id', filter=Q(status='warning')),
-        monitors_active=Count('id', filter=Q(status='active')),
-    )
-    monitors_down = monitor_counts['monitors_down']
-    monitors_warning = monitor_counts['monitors_warning']
-    monitors_active = monitor_counts['monitors_active']
-
-    # Check if user has 2FA enabled or authenticated via Azure AD SSO
-    has_2fa = False
-    from accounts.sso_mfa import sso_counts_as_2fa
-    if sso_counts_as_2fa(request):
-        # Microsoft confirmed MFA for this sign-in (v3.17.660: no longer any
-        # Microsoft sign-in)
-        has_2fa = True
-    elif hasattr(request.user, 'totpdevice_set'):
-        has_2fa = request.user.totpdevice_set.filter(confirmed=True).exists()
-
-    return render(request, 'core/dashboard_classic.html', {
-        'current_organization': org,
-        'stats': stats,
-        # v3.17.524 — Schedule + Tasks replace My Recent, Recent Activity and
-        # Expiring Soon. The audit-log tails and the three expiring_* querysets
-        # that fed those panels are gone: get_tasks() covers the expiring items,
-        # and nothing else in the codebase read any of those context keys.
-        'schedule_days': get_schedule(request.user, org),
-        'task_rows': get_tasks(request.user, org),
-        'monitors_down': monitors_down,
-        'monitors_warning': monitors_warning,
-        'monitors_active': monitors_active,
-        'has_2fa': has_2fa,
-        'map_default_zoom': system_settings.map_default_zoom,
-        'map_dragging_enabled': system_settings.map_dragging_enabled,
-    })
 
 
 @login_required
 def global_dashboard(request):
     """
-    Global View for MSP staff (no customer selected). v3.17.681: the widget
-    dashboard with the all-clients widgets (core.dashboard_global), or the
-    previous page (classic_global_dashboard) for users on the Classic
-    dashboard. Customer users don't get either.
+    Global View for MSP staff (no customer selected): the widget dashboard
+    with the all-clients widgets (core.dashboard_global). The previous
+    Global View page went with the Classic dashboard in v3.17.NEXT.
+    Customer users don't get it.
     """
     from django.core.exceptions import PermissionDenied
     if not (request.user.is_superuser or request.user.is_staff
             or getattr(request, 'is_staff_user', False)):
         raise PermissionDenied("MSP staff only")
-    if get_request_organization(request) is None and dashboard_variant(request) == 'modern':
-        from core import dashboard_widgets as dw
-        if dw.is_global_view(request):
-            return modern_dashboard(request, None)
-    return classic_global_dashboard(request)
-
-
-def classic_global_dashboard(request):
-    """
-    Global system dashboard for MSP staff: system-wide statistics across all
-    customers, including every customer's name and the install-wide audit
-    log, so customer users don't get it. (Access checked by global_dashboard.)
-    """
-
-    from core.models import Organization
-    from accounts.models import Membership
-    from django.contrib.auth.models import User
-    from processes.models import Process, ProcessExecution
-
-    # System-wide stats
-    stats = {
-        'organizations': Organization.objects.filter(is_active=True).count(),
-        'users': User.objects.filter(is_active=True).count(),
-        'total_passwords': filter_by_org_perm(
-            Password.objects.all(), request.user, 'vault_view').count(),
-        'total_assets': filter_by_org_perm(
-            Asset.objects.all(), request.user, 'assets_view').count(),
-        'total_documents': filter_by_org_perm(
-            Document.objects.filter(is_published=True, is_archived=False),
-            request.user, 'docs_view').count(),
-        'total_processes': Process.objects.count(),
-        'total_monitors': filter_by_org_perm(
-            WebsiteMonitor.objects.all(), request.user, 'monitoring_view').count(),
-    }
-
-    # Organization stats (top 10 by member count)
-    # IMPORTANT: Use distinct=True to avoid Cartesian product when counting multiple relations
-    top_orgs = Organization.objects.filter(is_active=True).annotate(
-        member_count=Count('memberships', filter=Q(memberships__is_active=True), distinct=True),
-        asset_count=Count('assets', distinct=True),
-        document_count=Count('documents', distinct=True),
-    ).order_by('-member_count')[:10]
-
-    # Recent global activity (last 20 actions). The install-wide audit log
-    # is audit_view across every customer — not every technician's to read.
-    from reports.access import has_msp_wide_perm
-    if has_msp_wide_perm(request.user, 'audit_view', legacy='staff'):
-        global_activity = AuditLog.objects.select_related(
-            'user', 'organization'
-        ).order_by('-timestamp')[:20]
-    else:
-        global_activity = AuditLog.objects.none()
-
-    # System health indicators
-    now = timezone.now()
-    thirty_days_ago = now - timedelta(days=30)
-
-    health_stats = {
-        'active_users_30d': AuditLog.objects.filter(
-            timestamp__gte=thirty_days_ago
-        ).values('user').distinct().count(),
-        'new_orgs_30d': Organization.objects.filter(
-            created_at__gte=thirty_days_ago
-        ).count(),
-        'active_processes': ProcessExecution.objects.filter(
-            status='in_progress'
-        ).count(),
-        'monitors_down': filter_by_org_perm(
-            WebsiteMonitor.objects.filter(status='down'), request.user,
-            'monitoring_view').count(),
-    }
-
-    # Global processes stats
-    process_stats = {
-        'total': Process.objects.count(),
-        'global': Process.objects.filter(is_global=True).count(),
-        'org_specific': Process.objects.filter(is_global=False).count(),
-        'active_executions': ProcessExecution.objects.filter(
-            status__in=['not_started', 'in_progress']
-        ).count(),
-    }
-
-    # Storage stats (approximate)
-    from files.models import Attachment
-    total_attachments = Attachment.objects.count()
-    total_storage = Attachment.objects.aggregate(
-        total=Count('id')
-    )['total'] or 0
-
-    return render(request, 'core/global_dashboard.html', {
-        'stats': stats,
-        'top_orgs': top_orgs,
-        'global_activity': global_activity,
-        'health_stats': health_stats,
-        'process_stats': process_stats,
-        'total_attachments': total_attachments,
-        'total_storage': total_storage,
-        'map_default_zoom': SystemSetting.get_settings_for_request().map_default_zoom,
-        'map_dragging_enabled': SystemSetting.get_settings_for_request().map_dragging_enabled,
-    })
+    stale = _drop_layout_param(request)
+    if stale:
+        return stale
+    if get_request_organization(request) is not None:
+        # A customer is selected: its dashboard (Global View is chosen from
+        # the client switcher, which clears the selection first).
+        return redirect('core:dashboard')
+    from core import dashboard_widgets as dw
+    if dw.is_global_view(request):
+        return modern_dashboard(request, None)
+    # Django staff flag without MSP staff standing: no all-clients widgets
+    # apply, so pick a customer instead.
+    return redirect('accounts:organization_list')
 
 
 # ---------------------------------------------------------------------------
@@ -410,7 +230,6 @@ def modern_dashboard(request, org):
         'can_manage_role_defaults': manage_defaults,
         'ui_density': profile.ui_density or 'compact',
         'layout_json': _json.dumps(layout),
-        'one_off_layout': (request.GET.get('layout') or '') in VARIANTS,
     })
 
 
@@ -522,16 +341,10 @@ def dashboard_layout_save(request):
 
 
 @login_required
-@require_POST
 def dashboard_variant_save(request):
-    """Switch between the new and the classic dashboard (saved per user)."""
-    variant = request.POST.get('variant', '')
-    if variant not in VARIANTS:
-        messages.error(request, 'Unknown dashboard.')
-        return redirect('core:dashboard')
-    profile = _profile(request.user)
-    profile.dashboard_variant = variant
-    profile.save(update_fields=['dashboard_variant'])
+    """Retired with the Classic dashboard (v3.17.NEXT). The address stays so
+    an old form post or bookmark lands on the dashboard instead of a 404;
+    it saves nothing."""
     return redirect('core:dashboard')
 
 

@@ -11,6 +11,11 @@
             <i class="fas fa-clipboard-list"></i> View All Executions
         </a>
         {% endif %}
+        {% if user.is_superuser %}
+        <a href="{% url 'processes:global_process_list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-globe" aria-hidden="true"></i> Global Workflows
+        </a>
+        {% endif %}
         <a href="{% url 'processes:process_create' %}" class="btn btn-primary">
             <i class="fas fa-plus"></i> New Workflow
         </a>

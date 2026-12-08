@@ -729,10 +729,13 @@ class UserProfile(BaseModel):
         help_text='Workspace layout: how much of the ticket page and My Work starts expanded. '
                   'Layout only; it never changes what you are allowed to do.',
     )
-    DASHBOARD_VARIANT_CHOICES = [('modern', 'Dashboard'), ('classic', 'Classic dashboard')]
+    # The Classic dashboard was retired in v3.17.NEXT (accounts migration
+    # 0073 moved every saved 'classic' to 'modern'). Nothing reads this any
+    # more; the column stays until a later cleanup release drops it.
+    DASHBOARD_VARIANT_CHOICES = [('modern', 'Dashboard')]
     dashboard_variant = models.CharField(
         max_length=12, default='modern', choices=DASHBOARD_VARIANT_CHOICES,
-        help_text='The classic dashboard stays available while the new one beds in.',
+        help_text='Retired: every user has the same dashboard.',
     )
     # {"order": [widget keys], "hidden": [keys], "sizes": {key: 1|2|3}}.
     # Empty = this user's role default (or the built-in preset). Unknown keys

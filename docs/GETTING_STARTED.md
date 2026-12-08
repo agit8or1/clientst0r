@@ -26,6 +26,10 @@ the application against a demo database; the customers and people in it are inve
   section (the shortcuts list shows which).
 - **Favorites and Recent** (the star and clock in the top bar) keep the pages you pin and the ones you
   opened last.
+- **One dashboard for everyone.** The older Classic dashboard was retired in v3.17.NEXT; anyone who had
+  chosen it now opens this one, and old links (`?layout=classic`, the former Global View page) land here.
+  To bring back its count cards, open **Customize** and show Passwords, Assets, Documents and Monitors
+  (plus Schedule, Tasks, Monitors and the map), or ask an administrator to save that as your role's default.
 
 ## Choosing the customer you work for
 

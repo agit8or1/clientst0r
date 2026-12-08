@@ -1,6 +1,6 @@
 """Dashboard overhaul: role-based defaults on the real built-in roles, the
 service-desk figures (scoping and definitions), the header's primary actions
-and their gates, layout save / restore and the Classic fallback."""
+and their gates, layout save / restore; the Classic dashboard is retired."""
 import json
 from datetime import timedelta
 
@@ -388,13 +388,15 @@ class PersonalisationTests(_Base):
         keys = {p.key for p in r.context['kpis']} | {p.key for p in r.context['grid']}
         self.assertFalse(keys & {'my_queue', 'kpi_overdue', 'workload'})
 
-    def test_classic_fallback_still_renders(self):
+    def test_classic_bookmark_lands_on_the_role_dashboard(self):
+        # v3.17.NEXT: Classic retired; the old address follows to each role's
+        # own dashboard.
         for user in (self.root, self.user('tech_l1'), self.customer):
             with self.subTest(user=user.username):
                 self._login(user, self.org_a)
-                r = self.client.get(reverse('core:dashboard') + '?layout=classic')
+                r = self.client.get(reverse('core:dashboard') + '?layout=classic', follow=True)
                 self.assertEqual(r.status_code, 200)
-                self.assertTemplateUsed(r, 'core/dashboard_classic.html')
+                self.assertTemplateUsed(r, 'core/dashboard_modern.html')
 
     def test_every_role_dashboard_renders(self):
         for seed in self.users:

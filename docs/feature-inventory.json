@@ -14231,20 +14231,25 @@
    "title": "Dashboard KPIs and role layouts"
   },
   "67.16": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/dashboard_views.py",
+    "accounts/migrations/0073_retire_classic_dashboard.py",
+    "templates/core/dashboard_modern.html",
+    "templates/processes/process_list.html",
     "docs/plans/classic-dashboard-retirement.md"
    ],
-   "implementation_note": "Shipped follow-ups present; Classic dashboard retirement still planned after review period.",
+   "implementation_note": "Shipped follow-ups present (v3.17.683). v3.17.NEXT: Classic dashboard retired on the owner's decision (2026-12-08): classic_dashboard, classic_global_dashboard, core/dashboard_classic.html, core/global_dashboard.html and the Classic button removed; accounts 0073 moves saved classic choices to modern (layouts untouched); ?layout= redirects without the parameter, /core/dashboard/variant/ saves nothing and returns to the dashboard, /core/global-dashboard/ is the Global View widget dashboard (customer selected: its dashboard); Global Workflows button on Processes replaces the old page's link.",
    "phase": "67",
-   "readiness": "not_ready",
-   "readiness_gap": "Classic dashboard retirement pending review period.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_ticket_list_workspace.py::TabNavigationTests",
-    "core/tests/test_dashboard_r681.py::SalesWidgetTests"
+    "core/tests/test_dashboard_r681.py::SalesWidgetTests",
+    "core/tests/test_dashboard_widgets.py::ClassicRetiredTests",
+    "core/tests/test_dashboard_r681.py::GlobalViewTests"
    ],
    "testing": "automated",
    "title": "Follow-ups"
@@ -14599,21 +14604,29 @@
    "title": "Professional Dark theme"
   },
   "67.8": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "core/tests/test_nav_roles.py"
+    "core/tests/test_nav_roles.py",
+    "core/tests/test_dashboard_roles.py",
+    "core/tests/test_dashboard_widgets.py"
    ],
-   "implementation_note": "Role navigation and dashboard tests exist; customer-role screenshots and review period still planned.",
+   "implementation_note": "Role navigation and dashboard tests exist; customer-role screenshots and review period still planned. v3.17.NEXT: customer-role screenshots taken on a private demo copy; review period ended by the owner on 2026-12-08 and the Classic dashboard retired (67.16).",
    "phase": "67",
-   "readiness": "not_ready",
-   "readiness_gap": "Customer-role screenshots and Classic review period pending.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_nav_roles.py::RoleSidebarTests"
+    "core/tests/test_nav_roles.py::RoleSidebarTests",
+    "core/tests/test_dashboard_widgets.py::ClassicRetiredTests"
    ],
    "testing": "automated",
-   "title": "Validation"
+   "title": "Validation",
+   "verification": {
+    "by": "Claude Code (headless Chromium, Playwright, private demo copy /var/tmp/clientst0r-demo-classic)",
+    "date": "2026-12-08",
+    "note": "Customer-role dashboard at 1920x1080, 1600x900, 1440x900, 1366x768, 1920x1080 at 125% zoom and 390 px, opened through the old ?layout=classic address (each user also had a saved Classic choice): non-portal customer users with the Customer Administrator, Customer Standard User and Customer Read-Only roles (Ridgeline Dental Group, portal off) land on /core/dashboard/ with HTTP 200, no page or console errors, no horizontal overflow, no controls off screen, no text under WCAG AA contrast and no staff-only text (Administration, Dispatch Board, Global View, Technician workload, Classic dashboard); portal customers (demo.dwhitfield, demo.nlindgren, demo.rbennett at Northwind) are sent to /portal/ at every size. Direct URLs refused for the non-portal customer users: /core/global-dashboard/ 403, a Global View widget 404, /core/dashboard/roles/ 403, /settings/ 404, /psa/dispatch/ 403. Screenshots checked by eye (1366x768 and 390 px)."
+   }
   },
   "67.9": {
    "implementation": "complete",
