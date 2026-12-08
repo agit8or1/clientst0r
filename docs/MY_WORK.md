@@ -235,6 +235,33 @@ customer selected, the lists are empty.
 - The **My Queue** Appointments panel lists your assigned tasks across all customers, so you can see them
   without switching customer.
 
+## Field Mode
+
+**My Queue → Field mode** (`/psa/field/`) gathers what a technician needs on the road. Every ticket page also has a
+**Site visit** card under the timer.
+
+- **Site check-in / check-out.** **I have arrived** and **I have left** on the ticket record a site visit for you on that
+  ticket, separate from the Timeclock. The card shows the total onsite minutes on the ticket and every visit; you can
+  be checked in on one ticket at a time. **Onsite now** lists technicians currently checked in on tickets you can see.
+- **Location (optional).** Turn on **Share my location with field records** to attach the device location and its
+  accuracy (in metres) to timer start/stop and check-in/out. The browser asks permission first; nothing requires it,
+  and with it off everything is recorded without a location. Field mode lists your located visits and time entries,
+  and **Remove my stored locations** clears the coordinates from all of them (durations and miles stay).
+- **Mileage.** When you check in with a location and your previous check-out (within 14 hours) also had one, a trip
+  is logged automatically with the straight-line distance (fixes less accurate than 1 km are skipped). Correct it to
+  the road distance in **My trips** (the computed figure is kept), or log a trip by hand against a ticket or customer.
+  **Mileage report** totals miles per technician and per customer for a date range, with CSV export; people who
+  approve timesheets can switch it to all technicians at those customers.
+- **Offline.** Check-in, check-out, timer start/stop and manual trips made without a connection are kept on the device
+  and sent when it reconnects (or with **Sync now**), with the time they really happened (up to 72 hours back). A
+  retried action is never recorded twice. Pages themselves still need a connection to open.
+- **Browser notifications.** **Turn on notifications on this device** subscribes the browser (on iPhone, add the app to
+  the home screen first). You then get a notification when a ticket is assigned or scheduled for you; **Send a test**
+  checks it. The install creates its own notification keys on first use; to use fixed keys set
+  `WEBPUSH_VAPID_PUBLIC_KEY` / `WEBPUSH_VAPID_PRIVATE_KEY` (and optionally `WEBPUSH_VAPID_SUBJECT`). Only the
+  standard browser push services are contacted (`WEBPUSH_ALLOWED_HOST_SUFFIXES` adds others), with short timeouts,
+  away from page loads.
+
 ## Related guides
 
 - [Getting started](GETTING_STARTED.md)

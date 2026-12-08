@@ -1,0 +1,54 @@
+{# 21.13 Field Mode: site check-in / check-out on the ticket (psa/field_mode.py, static/js/field_mode.js). Works as plain form POSTs without JS; with JS the actions are queued on the device while offline (21.1) and carry the opted-in location (21.6). #}
+{% load static %}
+{% if show %}
+<div class="card mb-3" id="fieldVisitPanel" data-field-panel data-field-geo-consent="{% if geo_consent %}1{% else %}0{% endif %}">
+    <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>Site visit</h2>
+        <span class="small text-muted">Onsite on this ticket: <strong>{{ onsite_total_minutes }} min</strong> · <a href="{% url 'psa:field_home' %}">Field mode</a></span>
+    </div>
+    <div class="card-body py-2">
+        {% if open_here %}
+        <p class="mb-2"><span class="badge bg-success">Onsite</span> Checked in {{ my_open_visit.checked_in_at|date:"M j, H:i" }}{% if my_open_visit.arrival_lat is not None %} <span class="text-muted small">(location ±{{ my_open_visit.arrival_accuracy_m|default:"?" }} m)</span>{% endif %}</p>
+        <form method="post" action="{% url 'psa:site_check_out' ticket.ticket_number %}" class="d-flex flex-wrap gap-2 align-items-end" data-field-action="check_out">
+            {% csrf_token %}
+            <div class="flex-grow-1">
+                <label class="form-label small mb-1" for="fieldCheckoutNotes">Departure note (optional)</label>
+                <input type="text" class="form-control form-control-sm" id="fieldCheckoutNotes" name="notes" maxlength="2000">
+            </div>
+            <button type="submit" class="btn btn-sm btn-warning"><i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i>I have left</button>
+        </form>
+        {% elif open_elsewhere %}
+        <p class="mb-0 small">You are checked in at <a href="{% url 'psa:ticket_detail' open_elsewhere.ticket.ticket_number %}">{{ open_elsewhere.ticket.ticket_number }}</a>. Check out there before checking in here.</p>
+        {% else %}
+        <form method="post" action="{% url 'psa:site_check_in' ticket.ticket_number %}" class="m-0" data-field-action="check_in">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-right-to-bracket me-1" aria-hidden="true"></i>I have arrived</button>
+        </form>
+        {% endif %}
+        <p class="small text-muted mt-2 mb-0">
+            {% if geo_consent %}<i class="fas fa-satellite-dish me-1" aria-hidden="true"></i>Your device location is attached to check-in, check-out and the timer when the device provides one.
+            {% else %}<i class="fas fa-location-crosshairs me-1" aria-hidden="true"></i>Location sharing is off; times are recorded without a location. Change it in <a href="{% url 'psa:field_home' %}">Field mode</a>.{% endif %}
+        </p>
+        <p class="small mb-0 mt-1" role="status" aria-live="polite" data-field-status></p>
+        {% if visits %}
+        <div class="table-responsive mt-2">
+            <table class="table table-sm small mb-0">
+                <caption class="visually-hidden">Site visits on this ticket</caption>
+                <thead><tr><th scope="col">Technician</th><th scope="col">Arrived</th><th scope="col">Left</th><th scope="col">Minutes</th></tr></thead>
+                <tbody>
+                {% for v in visits %}
+                <tr>
+                    <td>{{ v.technician.get_full_name|default:v.technician.username|default:"—" }}</td>
+                    <td>{{ v.checked_in_at|date:"M j H:i" }}{% if v.arrival_lat is not None %} <i class="fas fa-location-dot text-muted" title="Arrival location recorded" aria-label="Arrival location recorded"></i>{% endif %}</td>
+                    <td>{% if v.checked_out_at %}{{ v.checked_out_at|date:"M j H:i" }}{% else %}<span class="badge bg-success">onsite</span>{% endif %}</td>
+                    <td>{{ v.duration_minutes|default_if_none:"—" }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<script src="{% static 'js/field_mode.js' %}" defer></script>
+{% endif %}

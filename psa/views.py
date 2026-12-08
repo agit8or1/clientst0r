@@ -2938,6 +2938,15 @@ def _wants_json(request):
     return 'application/json' in (request.headers.get('Accept') or '')
 
 
+def _timer_done(request, ticket, entry, message):
+    if _wants_json(request):
+        entry = entry or TicketTimeEntry.objects.filter(
+            ticket=ticket, user=request.user, ended_at__isnull=True).first()
+        return JsonResponse(_timer_payload(ticket, entry, message))
+    messages.info(request, message)
+    return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
+
+
 def _timer_payload(ticket, entry, message=''):
     """Server truth for the inline timer control."""
     data = {'ok': True, 'ticket': ticket.ticket_number, 'running': bool(entry), 'message': message}
@@ -2986,11 +2995,18 @@ def timer_start(request, ticket_number):
     is_billable = (request.POST.get('is_billable') or '').lower() in ('1', 'true', 'on', 'yes')
     role_code = (request.POST.get('role_code') or '').strip()[:40]
     classification, work_type, agreement = _time_form_billing(request, ticket, role_code=role_code)
+    # 21.1: a start queued offline carries when it happened; 21.6: an
+    # opted-in location fix (psa/field_mode.py).
+    from . import field_mode
+    if field_mode.already_synced(request) is not None:
+        return _timer_done(request, ticket, None, 'Timer start already synced.')
     entry = TicketTimeEntry.objects.create(
         ticket=ticket, user=request.user,
-        started_at=timezone.now(), is_billable=is_billable,
+        started_at=field_mode.occurred_at(request) or timezone.now(), is_billable=is_billable,
         role_code=role_code, classification=classification, rate_type=work_type,
     )
+    field_mode.apply_timer_geo(request, entry, 'start')
+    field_mode.record_receipt(request, 'timer_start', entry)
     _choose_time_agreement(request, entry, agreement)
     AuditLog.log(
         user=request.user, action='create', organization=ticket.organization,
@@ -3021,9 +3037,12 @@ def timer_stop(request, ticket_number):
             return JsonResponse(_timer_payload(ticket, None, 'No running timer to stop.'))
         messages.info(request, 'No running timer to stop.')
         return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
-    entry.ended_at = timezone.now()
+    from . import field_mode
+    entry.ended_at = field_mode.occurred_at(request, floor=entry.started_at) or timezone.now()
     entry.notes = (request.POST.get('notes') or entry.notes or '').strip()[:2000]
     entry.save()  # save() computes duration_minutes
+    field_mode.apply_timer_geo(request, entry, 'stop')
+    field_mode.record_receipt(request, 'timer_stop', entry)
     AuditLog.log(
         user=request.user, action='update', organization=ticket.organization,
         object_type='psa.TicketTimeEntry', object_id=entry.pk,

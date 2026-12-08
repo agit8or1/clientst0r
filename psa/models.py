@@ -991,6 +991,10 @@ class TicketTimeEntry(models.Model):
                                     null=True, blank=True)
     end_lng = models.DecimalField(max_digits=11, decimal_places=7,
                                     null=True, blank=True)
+    # 21.6: reported accuracy radius (metres) of the start / end fix. Only
+    # stored when the technician has opted in (psa.field_mode).
+    start_accuracy_m = models.PositiveIntegerField(null=True, blank=True)
+    end_accuracy_m = models.PositiveIntegerField(null=True, blank=True)
 
     # Phase 25 (v3.17.242): batch approval. When a TimesheetSubmission is
     # created, all of the tech's time entries in that period get the
@@ -8210,6 +8214,9 @@ class SiteVisit(models.Model):
                                           null=True, blank=True)
     departure_lng = models.DecimalField(max_digits=11, decimal_places=7,
                                           null=True, blank=True)
+    # 21.13: accuracy radius (metres) of each fix; null when no fix was taken.
+    arrival_accuracy_m = models.PositiveIntegerField(null=True, blank=True)
+    departure_accuracy_m = models.PositiveIntegerField(null=True, blank=True)
 
     notes = models.TextField(blank=True)
 
@@ -8230,23 +8237,27 @@ class SiteVisit(models.Model):
     def is_open(self):
         return self.checked_out_at is None
 
-    def check_out(self, *, lat=None, lng=None, notes=''):
-        """Mark the visit closed and compute `duration_minutes`."""
+    def check_out(self, *, lat=None, lng=None, notes='', accuracy_m=None, at=None):
+        """Mark the visit closed and compute `duration_minutes`. `at` is the
+        time the technician left (an offline check-out synced later); never
+        before the check-in."""
         from django.utils import timezone as _tz
         if self.checked_out_at:
             return False  # already checked out
-        self.checked_out_at = _tz.now()
+        self.checked_out_at = max(at or _tz.now(), self.checked_in_at)
         if lat is not None:
             self.departure_lat = lat
         if lng is not None:
             self.departure_lng = lng
+        if accuracy_m is not None:
+            self.departure_accuracy_m = accuracy_m
         if notes:
             self.notes = (self.notes + ('\n' if self.notes else '')
                           + notes)[:5000]
         delta = self.checked_out_at - self.checked_in_at
         self.duration_minutes = max(0, int(delta.total_seconds() / 60))
         self.save(update_fields=[
-            'checked_out_at', 'departure_lat', 'departure_lng',
+            'checked_out_at', 'departure_lat', 'departure_lng', 'departure_accuracy_m',
             'duration_minutes', 'notes',
         ])
         return True
@@ -8294,7 +8305,19 @@ class MileageLog(models.Model):
         help_text='Optional label, e.g. "Onsite at ACME / Boston site"',
     )
     notes = models.TextField(blank=True)
+    # 21.14: an automatic trip is the straight-line distance between the
+    # previous visit's departure and this visit's arrival. A technician may
+    # correct it (road distance); the computed figure is kept.
+    from_visit = models.ForeignKey(
+        'psa.SiteVisit', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    to_visit = models.ForeignKey(
+        'psa.SiteVisit', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='arrival_trips')
+    computed_miles = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True,
+        help_text='Straight-line distance computed for an automatic trip, kept when corrected.')
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True)
 
     class Meta:
         db_table = 'psa_mileage_logs'
@@ -8577,35 +8600,78 @@ class WebPushSubscription(models.Model):
         return f'{self.user} push @ {self.endpoint[:60]}…'
 
     def send(self, *, title: str, body: str = '', url: str = ''):
-        """Phase 21 v9 helper. Sends a push notification to this
-        subscription. Returns a result dict; updates `last_delivery_at`
-        on success / `last_error` on failure.
+        """Deliver one notification to this subscription now (blocking,
+        bounded timeouts) and return a result dict. Callers on a request
+        path use `psa.webpush.notify_user`, which delivers off the request
+        on a background thread. VAPID keys come from settings or are
+        generated once per install (psa.webpush.vapid_keys)."""
+        from . import webpush
+        return webpush.deliver(self, {'title': title, 'body': body, 'url': url})
 
-        Today this is a stub that requires VAPID keys to be configured;
-        the live `pywebpush` integration lands when an MSP adds keys
-        to settings."""
-        from django.utils import timezone as _tz
-        from django.conf import settings as _settings
-        public = getattr(_settings, 'WEBPUSH_VAPID_PUBLIC_KEY', '')
-        private = getattr(_settings, 'WEBPUSH_VAPID_PRIVATE_KEY', '')
-        if not (public and private):
-            err = 'VAPID keys not configured (WEBPUSH_VAPID_PUBLIC_KEY / WEBPUSH_VAPID_PRIVATE_KEY)'
-            self.last_error = err
-            self.save(update_fields=['last_error'])
-            return {'success': False, 'error': err}
-        try:
-            from pywebpush import webpush, WebPushException  # noqa: F401
-        except ImportError:
-            err = 'pywebpush package not installed'
-            self.last_error = err
-            self.save(update_fields=['last_error'])
-            return {'success': False, 'error': err}
-        # Live path would call webpush(...) here; keep stubbed until
-        # someone actually wires a real key.
-        self.last_delivery_at = _tz.now()
-        self.last_error = ''
-        self.save(update_fields=['last_delivery_at', 'last_error'])
-        return {'success': True, 'title': title, 'body': body, 'url': url}
+
+# ---------------------------------------------------------------------------
+# 21.1 / 21.6 / 21.9 — Field Mode preferences, offline sync receipts, VAPID.
+# ---------------------------------------------------------------------------
+
+class FieldModePreference(models.Model):
+    """A technician's own Field Mode choices. Location is captured only
+    while `location_consent` is on; nothing in the app requires it."""
+    user = models.OneToOneField(
+        django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='field_mode_preference')
+    location_consent = models.BooleanField(
+        default=False,
+        help_text='Attach the device location to timer start/stop and site check-in/out.')
+    location_consent_changed_at = models.DateTimeField(null=True, blank=True)
+    push_assignments = models.BooleanField(
+        default=True,
+        help_text='Send a browser notification when a ticket is assigned or scheduled for me.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_field_mode_preferences'
+
+    def __str__(self):
+        return f'Field mode for {self.user}'
+
+    @classmethod
+    def for_user(cls, user):
+        pref = cls.objects.filter(user=user).first()
+        return pref or cls(user=user)
+
+
+class FieldSyncReceipt(models.Model):
+    """One field action replayed from a device's offline queue. The client
+    sends a random `client_id` with every queued action; a second delivery
+    of the same id (a retry after a lost response) is answered without
+    acting twice."""
+    user = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name='+')
+    client_id = models.CharField(max_length=64)
+    action = models.CharField(max_length=40)
+    object_id = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'psa_field_sync_receipts'
+        unique_together = [['user', 'client_id']]
+
+    def __str__(self):
+        return f'{self.action} {self.client_id}'
+
+
+class WebPushVapidKey(models.Model):
+    """The install's VAPID key pair for Web Push, generated on first use
+    when settings.WEBPUSH_VAPID_* are not set. One row."""
+    public_key = models.CharField(max_length=120, help_text='Uncompressed P-256 point, base64url.')
+    private_key = EncryptedTextField(help_text='PKCS#8 PEM. Encrypted at rest.')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'psa_web_push_vapid_keys'
+
+    def __str__(self):
+        return f'VAPID key {self.public_key[:12]}…'
 
 
 class EmailOutboundJob(models.Model):

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Mileage report{% endblock %}
+{% block content %}
+{% page_header title="Mileage report" icon="fas fa-road" %}
+{% ph_subtitle %}{% if team %}All technicians at the customers whose timesheets you approve{% else %}Your trips{% endif %}, {{ start|date:"M j, Y" }} – {{ end|date:"M j, Y" }}: {{ totals.miles|default:0 }} mi in {{ totals.trips }} trip{{ totals.trips|pluralize }}.{% end_ph_subtitle %}
+        <a href="{% url 'psa:field_home' %}" class="btn btn-outline-secondary"><i class="fas fa-truck-fast" aria-hidden="true"></i> Field mode</a>
+        <a href="?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}{% if team %}&amp;scope=team{% endif %}&amp;format=csv" class="btn btn-outline-primary"><i class="fas fa-file-csv" aria-hidden="true"></i> CSV</a>
+{% endpage_header %}
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mrStart">From</label><input type="date" class="form-control form-control-sm" id="mrStart" name="start" value="{{ start|date:'Y-m-d' }}"></div>
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mrEnd">To</label><input type="date" class="form-control form-control-sm" id="mrEnd" name="end" value="{{ end|date:'Y-m-d' }}"></div>
+    {% if may_review_team %}
+    <div class="col-12 col-md-3"><label class="form-label small mb-1" for="mrScope">Show</label>
+        <select class="form-select form-select-sm" id="mrScope" name="scope"><option value="">My trips</option><option value="team"{% if team %} selected{% endif %}>All technicians</option></select></div>
+    {% endif %}
+    <div class="col-12 col-md-3"><button type="submit" class="btn btn-sm btn-primary">Show</button></div>
+</form>
+<div class="row g-3">
+    <div class="col-md-6">
+        <h2 class="h6">By technician</h2>
+        <div class="table-responsive"><table class="table table-sm">
+            <caption class="visually-hidden">Miles by technician</caption>
+            <thead><tr><th scope="col">Technician</th><th scope="col" class="text-end">Trips</th><th scope="col" class="text-end">Miles</th></tr></thead>
+            <tbody>{% for r in by_tech %}<tr><td>{% if team %}<a href="?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}&amp;scope=team&amp;tech={{ r.technician__id }}">{{ r.technician__username|default:"—" }}</a>{% else %}{{ r.technician__username|default:"—" }}{% endif %}</td><td class="text-end">{{ r.trips }}</td><td class="text-end">{{ r.miles }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No trips.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+    <div class="col-md-6">
+        <h2 class="h6">By customer</h2>
+        <div class="table-responsive"><table class="table table-sm">
+            <caption class="visually-hidden">Miles by customer</caption>
+            <thead><tr><th scope="col">Customer</th><th scope="col" class="text-end">Trips</th><th scope="col" class="text-end">Miles</th></tr></thead>
+            <tbody>{% for r in by_org %}<tr><td>{{ r.organization__name }}</td><td class="text-end">{{ r.trips }}</td><td class="text-end">{{ r.miles }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No trips.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+</div>
+<h2 class="h6 mt-3">Trips</h2>
+<div class="table-responsive"><table class="table table-sm small">
+    <caption class="visually-hidden">Trips in the period</caption>
+    <thead><tr><th scope="col">Date</th><th scope="col">Technician</th><th scope="col">Customer</th><th scope="col">Ticket</th><th scope="col">Purpose</th><th scope="col" class="text-end">Miles</th></tr></thead>
+    <tbody>{% for m in rows %}<tr>
+        <td>{{ m.trip_date|date:"M j" }}</td><td>{{ m.technician.username|default:"—" }}</td><td>{{ m.organization.name }}</td>
+        <td>{% if m.ticket %}<a href="{% url 'psa:ticket_detail' m.ticket.ticket_number %}">{{ m.ticket.ticket_number }}</a>{% else %}—{% endif %}</td>
+        <td class="ui-wrap">{{ m.purpose }}{% if m.is_auto %} <span class="badge bg-secondary">auto</span>{% endif %}</td>
+        <td class="text-end">{{ m.miles }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No trips in this period.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

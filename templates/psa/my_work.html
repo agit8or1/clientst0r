@@ -12,6 +12,7 @@ list's ?queue= filter, so every count below equals the list its link opens.
 {% ph_subtitle %}
             {{ open_sec.count }} open · {{ replied_sec.count }} customer repl{{ replied_sec.count|pluralize:"y,ies" }} · {{ timers|length }} running timer{{ timers|length|pluralize }}{% if is_staff_view %} · {{ approvals_total }} pending approval{{ approvals_total|pluralize }}{% endif %}
 {% end_ph_subtitle %}
+        <a href="{% url 'psa:field_home' %}" class="btn btn-outline-secondary"><i class="fas fa-truck-fast" aria-hidden="true"></i> Field mode</a>
         <a href="{% url 'psa:ticket_list' %}" class="btn btn-outline-secondary"><i class="fas fa-list"></i> All tickets</a>
         <a href="{% url 'psa:ticket_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> New ticket</a>
 {% endpage_header %}

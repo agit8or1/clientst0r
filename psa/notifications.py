@@ -2,7 +2,8 @@
 PSA tech notifications - fired when a ticket is assigned, or when an
 already-assigned ticket gets a due date set/changed.
 
-Channels (email + SMS) are opt-in per user via UserProfile fields. SMS
+Channels (email + SMS) are opt-in per user via UserProfile fields; browser
+push (21.9) goes to devices the technician subscribed in Field Mode. SMS
 requires SystemSetting.sms_enabled AND a phone number on the profile.
 
 Failures are caught + logged; they NEVER block ticket save flow.
@@ -73,6 +74,19 @@ def _send_sms(user, body):
         return False, str(exc)[:200]
 
 
+def _send_push(user, title, body, ticket, *, tag=''):
+    """Browser push (21.9) to the technician's subscribed devices, queued
+    off the request path; honours their Field Mode push preference."""
+    try:
+        from .webpush import notify_user
+        path = reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number})
+        n = notify_user(user, title, body, url=path, tag=tag)
+        return f'queued {n}' if n else None
+    except Exception as exc:
+        logger.warning('web push notification failed for %s: %s', user.username, exc)
+        return f'fail: {str(exc)[:200]}'
+
+
 def _sms_globally_enabled() -> bool:
     try:
         from core.models import SystemSetting
@@ -121,6 +135,8 @@ def notify_tech_assigned(ticket, *, by_user=None):
     if profile.notify_assigned_sms and _sms_globally_enabled():
         ok, err = _send_sms(user, body_sms)
         out['sms'] = 'sent' if ok else f'fail: {err}'
+    out['push'] = _send_push(user, f'{ticket.ticket_number} assigned to you',
+                             f'{org_name}: {ticket.subject[:120]}', ticket, tag=f'assign-{ticket.pk}')
     return out
 
 
@@ -160,6 +176,8 @@ def notify_tech_scheduled(ticket, *, by_user=None, prior_due_date=None):
     if profile.notify_scheduled_sms and _sms_globally_enabled():
         ok, err = _send_sms(user, body_sms)
         out['sms'] = 'sent' if ok else f'fail: {err}'
+    out['push'] = _send_push(user, f'{ticket.ticket_number} scheduled for {when}',
+                             ticket.subject[:120], ticket, tag=f'schedule-{ticket.pk}')
     return out
 
 

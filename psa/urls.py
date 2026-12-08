@@ -377,3 +377,9 @@ gate_patterns(urlpatterns, 'procurement_enabled', only={
 })
 # The staff-only global knowledge base (Knowledge Base browser).
 gate_patterns(urlpatterns, 'global_kb_enabled', only={'kb_browse', 'kb_move_articles'})
+
+# Field Mode (roadmap 21.1, 21.6, 21.9, 21.13, 21.14): site check-in / out,
+# mileage, location consent, browser push (psa/field_mode.py).
+from . import field_mode as _field_mode  # noqa: E402
+
+urlpatterns += _field_mode.urlpatterns

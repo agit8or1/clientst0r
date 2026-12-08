@@ -5708,19 +5708,25 @@
    "title": "Change tracking"
   },
   "21.1": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
+    "static/js/field_mode.js",
     "static/sw.js",
-    "static/service-worker.js"
+    "static/js/ticket_timer_inline.js",
+    "psa/field_mode.py",
+    "psa/views.py",
+    "psa/models.py"
    ],
-   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect.",
+   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.NEXT: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). Pages and ticket replies are not available offline.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No offline queue or sync-on-reconnect; only static caching and fallback page.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Pages and ticket replies/notes need a connection (only field actions are queued); browser-side queue not yet verified on a device.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_field_mode.py::OfflineReplayTests"
+   ],
+   "testing": "automated",
    "title": "Offline workflow support (work without connectivity, sync on reconnect)"
   },
   "21.10": {
@@ -5774,34 +5780,43 @@
    "title": "Mobile asset lookup"
   },
   "21.13": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "psa/field_mode.py",
+    "psa/templatetags/field_mode.py",
+    "templates/psa/_field_visit_panel.html",
+    "templates/psa/field/onsite.html",
+    "psa/urls.py"
    ],
-   "implementation_note": "SiteVisit model with check-in/out methods only; no views, URLs or UI buttons.",
+   "implementation_note": "SiteVisit model with check-in/out methods only; no views, URLs or UI buttons. v3.17.NEXT: check-in/check-out views and Site visit card on the ticket page and Field Mode page; one open visit per technician; onsite total per ticket; Onsite now list scoped to visible tickets; audit-logged.",
    "phase": "21",
-   "readiness": "not_ready",
-   "readiness_gap": "No views or UI for check-in/out.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_field_mode.py::SiteVisitViewTests",
     "psa/tests/test_workflow_kb_contracts.py::SiteVisitTests"
    ],
    "testing": "automated",
    "title": "Site check-in / check-out (Field Mode)"
   },
   "21.14": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "psa/field_mode.py",
+    "templates/psa/field/home.html",
+    "templates/psa/field/mileage_report.html",
     "psa/models.py"
    ],
-   "implementation_note": "MileageLog model and haversine helper only; no views, reports or UI.",
+   "implementation_note": "MileageLog model and haversine helper only; no views, reports or UI. v3.17.NEXT: automatic trip on located check-in from the previous located check-out (haversine, 14 h window, accuracy <= 1 km), correction keeps computed_miles, manual trips, mileage report per technician / per customer with CSV and team view (timesheets_approve).",
    "phase": "21",
-   "readiness": "not_ready",
-   "readiness_gap": "No UI, auto-distance wiring or mileage reports.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_field_mode.py::MileageTests",
     "psa/tests/test_workflow_kb_contracts.py::MileageLogTests"
    ],
    "testing": "automated",
@@ -5889,18 +5904,26 @@
    "title": "NFC scanning"
   },
   "21.6": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "psa/field_mode.py",
+    "psa/views.py",
+    "psa/models.py",
+    "static/js/field_mode.js",
+    "static/js/ticket_timer_inline.js",
+    "templates/psa/field/home.html"
    ],
-   "implementation_note": "TicketTimeEntry lat/lng fields exist; nothing captures or writes them (no geolocation code).",
+   "implementation_note": "TicketTimeEntry lat/lng fields exist; nothing captures or writes them (no geolocation code). v3.17.NEXT: opt-in location consent (FieldModePreference); timer start/stop store lat/lng + accuracy only with consent and a plausible fix; technician sees their located entries on /psa/field/ and can remove stored locations.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No client capture or views write coordinates.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Browser geolocation capture not yet verified on a device.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_field_mode.py::OfflineReplayTests",
+    "psa/tests/test_field_mode.py::FieldHomeTests"
+   ],
+   "testing": "automated",
    "title": "GPS time tracking"
   },
   "21.7": {
@@ -5940,17 +5963,25 @@
    "title": "Onsite checklist enforcement (must complete X before close)"
   },
   "21.9": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py"
+    "psa/webpush.py",
+    "psa/field_mode.py",
+    "psa/notifications.py",
+    "static/sw.js",
+    "static/js/field_mode.js",
+    "config/settings.py"
    ],
-   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler.",
+   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler. v3.17.NEXT: Web Push implemented with cryptography (VAPID ES256 JWT, RFC 8291 aes128gcm verified against the RFC test vector); per-install VAPID key (WebPushVapidKey) or WEBPUSH_VAPID_* settings; subscribe/unsubscribe/test endpoints; ticket assigned/scheduled notifications delivered on a background thread after commit with (3.05, 6) s timeouts; push-service host allow-list; 404/410 deactivate.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "No subscribe endpoint, push handler or pywebpush dependency.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not yet verified end to end against a live browser push service.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_field_mode.py::WebPushCryptoTests",
+    "psa/tests/test_field_mode.py::WebPushDeliveryTests",
+    "psa/tests/test_field_mode.py::PushEndpointTests",
     "psa/tests/test_workflow_kb_contracts.py::WebPushSubscriptionTests"
    ],
    "testing": "automated",
