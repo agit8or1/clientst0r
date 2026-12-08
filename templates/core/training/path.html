@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ path.title }} - Training paths - {{ system_settings.custom_company_name|default:"Clientst0r" }}{% endblock %}
+{% block content %}
+<div class="ui-page-head">
+    <div class="ui-page-head__main">
+        <h1 class="ui-page-title"><i class="fas {{ path.icon }}" aria-hidden="true"></i> {{ path.title }}</h1>
+        <p class="ui-page-sub">{{ path.summary }}{% if recommended %} <span class="badge text-bg-primary">For your role</span>{% endif %}</p>
+    </div>
+    <div class="ui-page-head__actions">
+        <a class="btn btn-outline-secondary" href="{% url 'core:training_index' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> All paths</a>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label class="small" for="tpProgress">{{ done }} of {{ total }} sections done</label>
+    <progress id="tpProgress" class="w-100" max="{{ total }}" value="{{ done }}">{{ percent }}%</progress>
+    {% if next_step %}
+    <p class="mt-2 mb-0">Next: <a href="{{ next_step.url }}" id="tpNext">{{ next_step.step.title }}</a></p>
+    {% else %}
+    <p class="mt-2 mb-0 text-success" id="tpFinished"><i class="fas fa-circle-check" aria-hidden="true"></i> Path finished.</p>
+    {% endif %}
+</div>
+
+<ol class="list-group list-group-numbered mb-3" id="tpSteps">
+    {% for s in steps %}
+    <li class="list-group-item d-flex flex-wrap gap-2 align-items-start justify-content-between">
+        <div class="ms-2 me-auto">
+            <a href="{{ s.url }}" class="fw-semibold">{{ s.step.title }}</a>
+            {% if s.done %}<span class="badge text-bg-success ms-1">Done</span>{% endif %}
+            {% if s.step.why %}<div class="small text-muted">{{ s.step.why }}</div>{% endif %}
+        </div>
+        <form method="post" action="{% url 'core:training_step_toggle' path.key s.step.key %}" class="m-0">
+            {% csrf_token %}
+            {% if s.done %}
+            <input type="hidden" name="done" value="0">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark not done<span class="visually-hidden">: {{ s.step.title }}</span></button>
+            {% else %}
+            <input type="hidden" name="done" value="1">
+            <button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-check" aria-hidden="true"></i> Mark done<span class="visually-hidden">: {{ s.step.title }}</span></button>
+            {% endif %}
+        </form>
+    </li>
+    {% endfor %}
+</ol>
+{% if done %}
+<form method="post" action="{% url 'core:training_reset' path.key %}" data-confirm="Clear your progress on this path?">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-link">Start over</button>
+</form>
+{% endif %}
+{% endblock %}

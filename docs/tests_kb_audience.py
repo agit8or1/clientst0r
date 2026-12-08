@@ -248,3 +248,34 @@ class BulkMakeGlobalTests(_Base):
         c.post('/docs/bulk/make-global/', {'ids': [d.pk]})
         d.refresh_from_db()
         self.assertFalse(d.is_global)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class BulkMakeGlobalPreviewTests(_Base):
+    """113.11: the list's bulk form previews the documents first; nothing
+    moves until the confirm form posts again."""
+
+    def test_preview_lists_documents_and_changes_nothing(self):
+        mk = Document.objects.create
+        d1 = mk(organization=self.org, title='Preview One', slug='p-one', body='x', is_published=True)
+        c = self.client_for(self.staff)
+        self.assertContains(c.get('/docs/'), 'name="bulk_step" value="preview"')
+        r = c.post('/docs/bulk/make-global/', {'ids': [d1.pk], 'bulk_step': 'preview', 'next': '/docs/'})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Preview One')
+        self.assertContains(r, 'bulkPreviewConfirm')
+        self.assertNotContains(r, 'name="bulk_step"')
+        d1.refresh_from_db()
+        self.assertFalse(d1.is_global)
+        c.post('/docs/bulk/make-global/', {'ids': [d1.pk], 'next': '/docs/'})
+        d1.refresh_from_db()
+        self.assertTrue(d1.is_global)
+
+    def test_customer_user_gets_no_preview(self):
+        d = Document.objects.create(organization=self.org, title='Cust doc', slug='cust-doc', body='x',
+                                    created_by=self.publisher)
+        r = self.client_for(self.publisher).post('/docs/bulk/make-global/',
+                                                  {'ids': [d.pk], 'bulk_step': 'preview'})
+        self.assertNotContains(r, 'Cust doc', status_code=r.status_code)
+        d.refresh_from_db()
+        self.assertFalse(d.is_global)

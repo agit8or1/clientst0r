@@ -490,6 +490,19 @@ SAVED_VIEW_LISTS = {
             ('Sent, unpaid', 'status=sent'),
         ),
     },
+    # Saved searches (113.11): the search page's query, per user. Any signed-in
+    # user may search, and the page scopes every result group itself, so a
+    # saved search is only ever a search the user could type again. It never
+    # opens by default (an empty search page stays empty).
+    'search': {
+        'view': 'core:search', 'label': 'searches',
+        'params': ('q',),
+        'gate': None,
+        'no_default': True,
+        'all_label': 'New search',
+        'save_label': 'Save search',
+        'presets': (),
+    },
     'timesheets': {
         'view': 'psa:timesheet_approval_queue', 'label': 'timesheets',
         'params': ('tech', 'decision'),
@@ -566,6 +579,9 @@ def saved_view_bar(request):
         'presets': presets,
         'current_query': current,
         'can_save': bool(current) and len(views) < MAX_SAVED_VIEWS,
+        'can_default': not spec.get('no_default'),
+        'all_label': spec.get('all_label', ''),
+        'save_label': spec.get('save_label', ''),
         'all_url': f'{base}?{NO_DEFAULT_PARAM}=all',
         'next': request.get_full_path(),
     }
@@ -597,7 +613,7 @@ def saved_view_save(request):
         return _back_to_list(request, key, query)
     view, _created = SavedView.objects.update_or_create(
         user=request.user, list_key=key, name=name, defaults={'query': query})
-    if request.POST.get('is_default'):
+    if request.POST.get('is_default') and not SAVED_VIEW_LISTS[key].get('no_default'):
         existing.exclude(pk=view.pk).update(is_default=False)
         view.is_default = True
         view.save(update_fields=['is_default', 'updated_at'])
@@ -611,6 +627,8 @@ def saved_view_default(request, pk):
     from core.models import SavedView
     view = SavedView.objects.filter(user=request.user, pk=pk).first()
     if view is None:
+        raise Http404
+    if SAVED_VIEW_LISTS.get(view.list_key, {}).get('no_default'):
         raise Http404
     turn_on = not view.is_default
     SavedView.objects.filter(user=request.user, list_key=view.list_key).update(is_default=False)
@@ -669,7 +687,7 @@ class WorkspaceMiddleware:
             return None
         match = getattr(request, 'resolver_match', None)
         key = SAVED_VIEW_BY_VIEW.get(getattr(match, 'view_name', '') or '')
-        if key is None:
+        if key is None or SAVED_VIEW_LISTS[key].get('no_default'):
             return None
         from core.models import SavedView
         view = SavedView.objects.filter(user=user, list_key=key, is_default=True).first()

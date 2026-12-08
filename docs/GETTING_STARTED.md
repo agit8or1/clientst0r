@@ -83,6 +83,11 @@ open the same lists filtered to this customer. More about customers, members and
 
 The guides are the Markdown files in the repository's `docs/` folder, so the copy in the app always matches
 the version installed. Search matches every word you type and opens the guide at the section it found.
+
+**Training paths** (Help → Training Paths, `/core/help/training/`) are short checklists of guide sections in a
+sensible order: Your first day, Technician essentials, Service manager, Administrator and Sales for MSP staff, and
+Using the support portal for customer users. The paths for your role are marked "For your role" and listed first.
+Tick each section as you read it; the progress is yours alone and changes nothing else.
 For a short answer about one screen, **Help** in the top bar opens the quick help topics.
 
 ## Next steps

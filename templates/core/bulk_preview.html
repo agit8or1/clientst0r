@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - {{ system_settings.custom_company_name|default:"Clientst0r" }}{% endblock %}
+{% block content %}
+{% comment %}
+Bulk-action preview (core/bulk_preview.py, roadmap 113.11): what the bulk action will change,
+then Confirm, which posts the original fields again without the preview step.
+{% endcomment %}
+<div class="ui-page-head">
+    <div class="ui-page-head__main">
+        <h1 class="ui-page-title"><i class="fas fa-list-check" aria-hidden="true"></i> {{ title }}</h1>
+        <p class="ui-page-sub" id="bulkPreviewSummary">
+            {% if count %}{{ count }} item{{ count|pluralize }} will change.{% else %}Nothing you selected would change.{% endif %}
+            {% if skipped %} {{ skipped }} selected item{{ skipped|pluralize }} will be left as {{ skipped|pluralize:"it is,they are" }} (already done, or not yours to change).{% endif %}
+            Nothing has changed yet.
+        </p>
+    </div>
+</div>
+
+{% if note %}<div class="alert {% if danger %}alert-warning{% else %}alert-info{% endif %}" role="note">{{ note }}</div>{% endif %}
+
+{% if rows %}
+<div class="card mb-3">
+    <div class="ui-table-wrap">
+        <table class="table table-sm mb-0" id="bulkPreviewRows">
+            <thead><tr><th scope="col">{{ columns.0 }}</th><th scope="col">{{ columns.1 }}</th></tr></thead>
+            <tbody>
+            {% for r in rows %}
+                <tr>
+                    <td>{% if r.href %}<a href="{{ r.href }}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</td>
+                    <td class="text-muted">{{ r.detail }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if more %}<div class="card-footer small text-muted">and {{ more }} more.</div>{% endif %}
+</div>
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2">
+    {% if count %}
+    <form method="post" action="{{ action_url }}" class="m-0">
+        {% csrf_token %}
+        {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <button type="submit" class="btn {% if danger %}btn-danger{% else %}btn-primary{% endif %}" id="bulkPreviewConfirm">
+            <i class="fas fa-check" aria-hidden="true"></i> {{ action_label }} ({{ count }})
+        </button>
+    </form>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+</div>
+{% endblock %}

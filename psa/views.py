@@ -11066,6 +11066,22 @@ def timesheet_bulk_decide(request):
     if not request.user.is_superuser:
         qs = qs.exclude(user=request.user)  # never your own (see timesheet_decide)
     notes = (request.POST.get('notes') or '').strip()[:5000]
+    from core.bulk_preview import render_preview, wants_preview
+    if wants_preview(request):
+        # 113.11: the submissions this decision would change, before it runs.
+        from django.urls import reverse
+        affected = list(qs.select_related('user').order_by('period_start', 'user__username'))
+        verb = 'Approve' if decision == 'approve' else 'Reject'
+        return render_preview(
+            request, title=f'{verb} timesheets', action_label=verb, danger=decision == 'reject',
+            rows=[{'label': f'{sub.user.username}, week of {sub.period_start}',
+                   'detail': f'{sub.total_minutes} min, {sub.total_billable_minutes} billable'}
+                  for sub in affected],
+            skipped=len([i for i in ids if str(i).isdigit()]) - len(affected),
+            note=('Rejected weeks have their entries detached so the technician can fix and '
+                  're-submit them.') if decision == 'reject' else '',
+            columns=('Timesheet', 'Time'),
+            cancel_url=reverse('psa:timesheet_approval_queue'))
     n = 0
     for sub in qs:
         if decision == 'approve':
