@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.6%** | 840 complete, 23 substantial, 18 partial, 18 early, 21 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.7%** | 880 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.7%** | 770 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **94.9%** | 844 complete, 22 substantial, 17 partial, 17 early, 20 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.9%** | 882 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.8%** | 771 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
 | Billing | 99 | 87.4% | 96.0% | 64.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 96.7% | 96.6% | 84.0% |
+| Documentation | 175 | 98.1% | 97.7% | 84.6% |
 | Security | 183 | 97.1% | 96.7% | 92.9% |
 | Integrations | 84 | 87.2% | 88.1% | 75.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
@@ -2437,15 +2437,15 @@ Builds on Phase 44, which covers customer sync, invoice create and payment pull 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **73.1 Software licensing** *(partial — audit 2026-11-30: Google Workspace sync not built; shipped v3.17.699 — Google Workspace planned)* — license subscriptions,
+- **73.1 Software licensing** *(shipped v3.17.NEXT — Google Workspace license sync: per-customer service-account connection (sealed key, domain-wide delegation, read-only licensing scope), Enterprise License Manager assignments per SKU into subscriptions and seats; audit 2026-11-30: Google Workspace sync not built; shipped v3.17.699)* — license subscriptions,
   seat assignments, renewals and utilization alerts; Microsoft 365 and Pax8 sync; per-customer monthly
   license cost feeds the Pricing Advisor (a subscription without a unit cost leaves the cost unknown).
-- **73.2 Distributor ordering** *(partial — audit 2026-11-30: provider place_order methods exist, unused; no PO submission; planned)* — submit purchase orders to distributors, order status.
+- **73.2 Distributor ordering** *(shipped v3.17.NEXT — submit a purchase order to a distributor from the order page (confirmation, one live submission per distributor, audit), order status and tracking refresh by hand and on the scheduled distributor probe; audit 2026-11-30: provider place_order methods existed, unused)* — submit purchase orders to distributors, order status.
 - **73.3 Distributor adapters** *(planned)* — production endpoints, TD SYNNEX catalog, further
   distributors.
-- **73.4 Receiving to inventory and assets** *(partial — audit 2026-11-30: receiving creates receipts, back-orders and assets; no stock movements; planned)* — stock movements, complete asset records, no
+- **73.4 Receiving to inventory and assets** *(shipped v3.17.NEXT — receiving writes stock movements (stock_in per line into the MSP's inventory item for the SKU), complete asset records (cost, supplier, PO number, purchase date; existing serials completed, not duplicated), a per-line destination, and validated all-or-nothing receipts with errors shown instead of swallowed; audit 2026-11-30: receiving created receipts, back-orders and assets)* — stock movements, complete asset records, no
   swallowed errors.
-- **73.5 Warranty consolidation** *(planned)* — one warranty lookup path and credential store.
+- **73.5 Warranty consolidation** *(shipped v3.17.NEXT — one lookup path (integrations.warranty_lookup) used by the scheduled check, the asset page's "Check warranty now" and the connection test; WarrantyConnection is the only credential store (System Settings credentials migrated); live Dell TechDirect, HP Inc. and Lenovo adapters, HPE recognised without an API; Integrations → Warranty lookups page)* — one warranty lookup path and credential store.
 - **73.6 Asset acquisition cost and replacement history** *(shipped v3.17.811)* — purchase cost, supplier
   and PO/invoice number on the asset; "replaced by" link to the newer asset (same customer, no loops) with
   the replacement date, shown in both directions on the asset page.

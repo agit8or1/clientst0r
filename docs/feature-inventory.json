@@ -15301,18 +15301,23 @@
    "title": "Quote tax default"
   },
   "73.1": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "licensing/forms.py",
+    "licensing/google_workspace.py",
+    "licensing/models.py",
     "licensing/sync.py",
-    "licensing/models.py"
+    "licensing/views.py"
    ],
-   "implementation_note": "Subscriptions, seats, renewals, alerts, M365 and Pax8 sync exist; Google Workspace not implemented.",
+   "implementation_note": "Subscriptions, seats, renewals, alerts, M365 and Pax8 sync exist; Google Workspace not implemented. 73.1 v3.17.NEXT: GoogleWorkspaceConnection (sealed service-account JSON); RS256 JWT for the delegated admin exchanged at oauth2.googleapis.com (the key's token_uri is ignored); listForProduct paged with 20 s timeouts; one subscription per SKU and one assignment per user, idempotent; vanished SKUs expired; purchased count stays the admin's (Google does not report seats); included in sync_all and the scheduled Software License Sync; customer page connect/edit/remove, audited.",
    "phase": "73",
    "readiness": "not_ready",
-   "readiness_gap": "Google Workspace sync not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not verified against a real Google Workspace tenant (mocked API); purchased seat counts are manual (License Manager reports assignments only, Reseller API not used).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "licensing/tests.py::GoogleWorkspaceSyncTests",
+    "licensing/tests.py::GoogleWorkspaceViewTests",
     "licensing/tests.py::M365SyncTests",
     "licensing/tests.py::Pax8SyncTests"
    ],
@@ -15320,18 +15325,26 @@
    "title": "Software licensing"
   },
   "73.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "integrations/providers/distributors/synnex.py"
+    "integrations/management/commands/sync_distributors.py",
+    "integrations/providers/distributors/synnex.py",
+    "psa/distributor_orders.py",
+    "psa/models.py",
+    "psa/views.py",
+    "templates/psa/po_detail.html"
    ],
-   "implementation_note": "Provider place_order methods exist but nothing calls them; no PO submission UI.",
+   "implementation_note": "Provider place_order methods exist but nothing calls them; no PO submission UI. 73.2 v3.17.NEXT: DistributorOrder records each submission (lines sent, distributor order number/status, tracking, error); po_distributor_submit/refresh/cancel views (procurement_send_po, MSP staff, order scoped to the current client, only platform or the order's own distributor accounts); lines need SKUs and whole quantities; Pax8 uses the license customer mapping; get_order_status added to all three adapters; live orders refreshed by sync_distributors.",
    "phase": "73",
    "readiness": "not_ready",
-   "readiness_gap": "No caller or UI submits POs to distributors.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not verified against real distributor accounts; the Ingram adapter still calls sandbox paths (production endpoints are 73.3); distributor status words are mapped to closed/cancelled by keyword.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_procurement_73.py::DistributorOrderingTests",
+    "psa/tests/test_procurement_73.py::ProviderOrderStatusTests"
+   ],
+   "testing": "automated",
    "title": "Distributor ordering"
   },
   "73.3": {
@@ -15352,35 +15365,50 @@
    "title": "Distributor adapters"
   },
   "73.4": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "psa/models.py",
+    "psa/receiving.py",
+    "psa/views.py",
+    "templates/psa/po_receive_form.html"
    ],
-   "implementation_note": "po_receive creates receipts, back-orders and assets from serials; no stock movements and one broad except.",
+   "implementation_note": "po_receive creates receipts, back-orders and assets from serials; no stock movements and one broad except. 73.4 v3.17.NEXT: parse_receipt validates first (bad quantity, too many or duplicate serials, fractional stock, assets without serials); record_receipt in one transaction writes InventoryTransaction(stock_in) linked from POReceiptLine.stock_transaction, assets linked via POReceiptLine.assets, back-orders; broad except blocks and the silent asset skip removed; audit records stock units and assets.",
    "phase": "73",
-   "readiness": "not_ready",
-   "readiness_gap": "Stock movements and swallowed errors outstanding.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "psa/tests/test_procurement_73.py::ReceivingToInventoryTests",
     "psa/tests/test_procurement_itil.py::POReceivingTests"
    ],
    "testing": "automated",
    "title": "Receiving to inventory and assets"
   },
   "73.5": {
-   "implementation": "not_started",
+   "implementation": "complete",
    "implementation_evidence": [
-    "integrations/providers/warranty"
+    "assets/health.py",
+    "integrations/migrations/0046_warranty_single_store.py",
+    "integrations/providers/warranty",
+    "integrations/views.py",
+    "integrations/warranty_lookup.py",
+    "templates/integrations/warranty_list.html"
    ],
-   "implementation_note": "Warranty providers exist but no consolidation of lookup path or credential store.",
+   "implementation_note": "Warranty providers exist but no consolidation of lookup path or credential store. 73.5 v3.17.NEXT: the urllib lookups in assets/health.py were replaced by the adapter classes (requests, 15 s timeouts, safe error text); a customer connection takes precedence over the platform one; HPE is never sent to the HP Inc. API; warranty connection list/edit/delete/test pages (Django staff, audited); per-asset check needs assets_edit for the customer.",
    "phase": "73",
    "readiness": "not_ready",
-   "readiness_gap": "Consolidation not done.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Vendor APIs not verified with real credentials (mocked); no HPE lookup (HPE offers no partner API); the old SystemSetting credential columns remain in the schema, unused and cleared on migration.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests.py::WarrantyConnectionScaffoldTests",
+    "integrations/tests_warranty.py::AdapterTests",
+    "integrations/tests_warranty.py::LookupPathTests",
+    "integrations/tests_warranty.py::SettingsMigrationTests",
+    "integrations/tests_warranty.py::VendorRoutingTests",
+    "integrations/tests_warranty.py::WarrantyViewTests"
+   ],
+   "testing": "automated",
    "title": "Warranty consolidation"
   },
   "73.6": {
