@@ -61,12 +61,12 @@ def azure_link_start(request):
     account. This and an administrator confirming a recorded request are the
     only ways an existing account becomes linked.
     """
-    from tech_access.protected import verify_credentials
+    from tech_access.protected import confirmed_with_passkey, reauth_locked, verify_credentials
     if getattr(request, 'limited', False):
         messages.error(request, 'Too many attempts. Wait a few minutes and try again.')
         return redirect('accounts:profile')
-    error = verify_credentials(request.user, request.POST.get('password', ''), request.POST.get('otp', ''),
-                               request=request)
+    error = '' if (confirmed_with_passkey(request) and not reauth_locked(request.user)) else verify_credentials(
+        request.user, request.POST.get('password', ''), request.POST.get('otp', ''), request=request)
     if error:
         AuditLog.log(user=request.user, action='login_failed', success=False,
                      description='Re-authentication to link Microsoft sign-in failed',
@@ -219,7 +219,7 @@ def azure_link_request_decide(request, user_id, request_id):
     """
     from django.shortcuts import get_object_or_404
     from django.contrib.auth.models import User
-    from tech_access.protected import verify_credentials
+    from tech_access.protected import confirmed_with_passkey, reauth_locked, verify_credentials
     from .azure_auth import approve_link_request
     from .models import AzureADLinkRequest
     if not request.user.is_superuser:
@@ -240,8 +240,8 @@ def azure_link_request_decide(request, user_id, request_id):
         return redirect('accounts:user_detail', user_id=target.pk)
     if decision != 'approve':
         return redirect('accounts:user_detail', user_id=target.pk)
-    error = verify_credentials(request.user, request.POST.get('password', ''), request.POST.get('otp', ''),
-                               request=request)
+    error = '' if (confirmed_with_passkey(request) and not reauth_locked(request.user)) else verify_credentials(
+        request.user, request.POST.get('password', ''), request.POST.get('otp', ''), request=request)
     if error:
         messages.error(request, error)
         return redirect('accounts:user_detail', user_id=target.pk)

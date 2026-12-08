@@ -1,3 +1,4 @@
+{% load passkey_tags %}
 <div class="d-flex flex-wrap align-items-center gap-2">
     <span class="badge {% if o.effect == 'deny' %}bg-danger{% elif o.effect == 'allow' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ o.get_effect_display }}</span>
     <strong>#{{ o.pk }} {{ o.action }}</strong> for {{ o.subject_label }} at {{ o.where_label }}
@@ -13,6 +14,7 @@
     {% if o.status == 'pending' or lifting %}
     <input type="password" name="password" class="form-control form-control-sm w-auto" placeholder="Your password" aria-label="Password" autocomplete="current-password">
     <input name="otp" class="form-control form-control-sm w-auto" placeholder="Authenticator code" aria-label="Authenticator code" autocomplete="one-time-code">
+    {% passkey_confirm_link %}
     {% if lifting %}
     <button name="op" value="confirm_lift" class="btn btn-sm btn-outline-danger">Confirm lift</button>
     <button name="op" value="keep" class="btn btn-sm btn-outline-secondary">Keep</button>

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Passkeys - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1><i class="fas fa-fingerprint" aria-hidden="true"></i> Passkeys</h1>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'accounts:profile' %}">Profile</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'accounts:two_factor_setup' %}">2FA Settings</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Passkeys</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <p class="mb-2">
+                    A passkey is a key held by your device, security key or password manager. After your password,
+                    you confirm sign-in with the passkey instead of typing a code, and you can confirm sensitive
+                    actions with your password and passkey. Passkeys work only on this site's address.
+                </p>
+                {% if not has_totp %}
+                <p class="text-muted small mb-0">Keep recovery codes (2FA Settings) or a second passkey in case you lose this one.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header"><h2 class="h5 mb-0">Your passkeys</h2></div>
+            <div class="card-body">
+                {% if passkeys %}
+                <ul class="list-group mb-0" id="passkey-list">
+                    {% for pk in passkeys %}
+                    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <strong>{{ pk.name }}</strong>
+                            {% if pk.clone_warning %}<span class="badge bg-danger ms-1">Blocked — possible copy</span>{% endif %}
+                            <div class="small text-muted">
+                                Added {{ pk.created_at|date:"Y-m-d" }} ·
+                                {% if pk.last_used_at %}last used {{ pk.last_used_at|date:"Y-m-d H:i" }}{% else %}not used yet{% endif %}
+                                {% if pk.backup_eligible %} · synced passkey{% endif %}
+                            </div>
+                        </div>
+                        {% if fresh_auth %}
+                        <form method="post" action="{% url 'accounts:passkey_delete' pk.pk %}" data-confirm="Remove the passkey {{ pk.name }}?">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted mb-0" id="passkey-empty">You have no passkeys yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="h5 mb-0">Add or remove passkeys</h2></div>
+            <div class="card-body">
+                {% if fresh_auth %}
+                {% if passkeys|length < max_passkeys %}
+                <form data-passkey="register"
+                      data-options-url="{% url 'accounts:passkey_register_options' %}"
+                      data-finish-url="{% url 'accounts:passkey_register' %}">
+                    {% csrf_token %}
+                    <label for="passkey-name" class="form-label">Name for this passkey</label>
+                    <input type="text" class="form-control mb-2" id="passkey-name" name="name" maxlength="64" placeholder="e.g. Work laptop">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Add a passkey</button>
+                    <div data-passkey-status role="status" hidden></div>
+                </form>
+                {% else %}
+                <p class="text-muted mb-0">You have the maximum of {{ max_passkeys }} passkeys.</p>
+                {% endif %}
+                {% else %}
+                <p>Confirm it is you before adding or removing a passkey.</p>
+                <form method="post" action="{% url 'accounts:passkey_confirm' %}" id="passkey-confirm-form">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label for="pk-password" class="form-label">Current password</label>
+                        <input type="password" class="form-control" id="pk-password" name="password" autocomplete="current-password" required>
+                    </div>
+                    {% if has_totp %}
+                    <div class="mb-2">
+                        <label for="pk-otp" class="form-label">Code from your authenticator app</label>
+                        <input type="text" class="form-control" id="pk-otp" name="otp" inputmode="numeric" autocomplete="one-time-code">
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-outline-primary">Confirm</button>
+                    {% if passkeys %}
+                    <a class="btn btn-link" href="{% url 'accounts:passkey_step_up' %}?next={{ request.path|urlencode }}">Confirm with a passkey instead</a>
+                    {% endif %}
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/passkeys.js' %}"></script>
+{% endblock %}

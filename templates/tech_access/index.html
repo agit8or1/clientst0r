@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load passkey_tags %}
 {% load tech_access_tags %}
 {% load oidc_sso_tags %}
 
@@ -37,6 +38,7 @@
                     <span>Confirming, approving or lifting containment needs your password:</span>
                     <input type="password" name="password" aria-label="Your password" class="form-control form-control-sm w-auto" placeholder="Password" autocomplete="current-password" required>
                     <input type="text" name="otp" aria-label="Authenticator code" class="form-control form-control-sm w-auto" placeholder="Authenticator code" inputmode="numeric" autocomplete="one-time-code">
+                    {% passkey_confirm_link %}
                     <button class="btn btn-sm btn-primary">Confirm</button>
                 </form>
                 {% oidc_stepup_buttons %}

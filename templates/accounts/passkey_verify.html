@@ -1,0 +1,35 @@
+{% extends "two_factor/_base.html" %}
+{% load static %}
+
+{% block page_title %}Confirm sign-in with your passkey{% endblock %}
+{% block card_title %}Confirm sign-in with your passkey{% endblock %}
+
+{% block two_factor_content %}
+<p>Your password was accepted. Use your passkey to finish signing in.</p>
+<form data-passkey="verify"
+      data-options-url="{% url 'accounts:passkey_verify_options' %}"
+      data-finish-url="{% url 'accounts:passkey_verify_finish' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn btn-primary"><i class="fas fa-fingerprint" aria-hidden="true"></i> Use passkey</button>
+    <div data-passkey-status role="status" hidden></div>
+</form>
+<details class="mt-3">
+    <summary>Use a recovery code instead</summary>
+    <form method="post" action="{% url 'accounts:passkey_verify' %}" class="mt-2">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="recovery-code" class="form-label">Recovery code</label>
+        <input type="text" class="form-control mb-2" id="recovery-code" name="recovery_code" autocomplete="one-time-code" required>
+        <button type="submit" class="btn btn-outline-primary">Continue</button>
+    </form>
+</details>
+<p class="mt-3 mb-0 small">
+    {% if has_totp %}To use your authenticator app instead, sign out and sign in again.{% endif %}
+    <a href="{% url 'logout' %}">Sign out</a>
+</p>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/passkeys.js' %}"></script>
+{% endblock %}

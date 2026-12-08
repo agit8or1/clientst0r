@@ -2816,3 +2816,48 @@ from .identity_models import (  # noqa: E402,F401
     AccessReview, AccessReviewItem, AccessReviewSchedule, BreakGlassUse, CredentialRotationTask,
     OffboardingRecord,
 )
+
+
+from django_otp.models import Device as _OTPDevice  # noqa: E402
+
+
+class PasskeyCredential(_OTPDevice):
+    """A passkey (WebAuthn credential) registered by a user (Phase 111.1).
+
+    A django-otp Device, so `user_has_device` counts it as a second factor and
+    `django_otp.login()` marks the session verified after a passkey sign-in
+    (accounts/passkey_views.py). It never verifies a typed token. The private
+    key never leaves the authenticator; only the COSE public key is stored.
+    `name` is the user's label and is never "default" (that name is reserved
+    for the TOTP device django-two-factor-auth treats as the default)."""
+    credential_id = models.TextField(help_text='base64url credential id from the authenticator')
+    # SHA-256 of the raw credential id: the unique, indexed lookup key (a
+    # credential id may be up to 1023 bytes, too long for a MySQL index).
+    credential_hash = models.CharField(max_length=64, unique=True)
+    public_key = models.BinaryField(help_text='COSE public key as registered')
+    alg = models.IntegerField(help_text='COSE algorithm (-7 ES256, -257 RS256)')
+    sign_count = models.BigIntegerField(default=0)
+    aaguid = models.CharField(max_length=36, blank=True)
+    attestation_format = models.CharField(max_length=20, blank=True)
+    backup_eligible = models.BooleanField(default=False)
+    backup_state = models.BooleanField(default=False)
+    clone_warning = models.BooleanField(
+        default=False, help_text='Set when a sign-in presented a signature counter that did not grow.')
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(_OTPDevice.Meta):
+        verbose_name = 'Passkey'
+        ordering = ['created_at']
+
+    def verify_token(self, token):
+        return False
+
+    def verify_is_allowed(self):
+        return (not self.clone_warning, None if not self.clone_warning else {'reason': 'clone_warning'})
+
+    def throttle_reset(self, commit=True):
+        pass
+
+    def throttle_increment(self, commit=True):
+        pass

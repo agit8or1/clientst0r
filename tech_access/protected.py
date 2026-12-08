@@ -44,6 +44,7 @@ logger = logging.getLogger('tech_access')
 FRESH_AUTH_SECONDS = 300
 CHANGE_LIFETIME = timedelta(hours=72)
 SESSION_KEY = 'tech_access_reauth_at'
+SESSION_VIA = 'tech_access_reauth_via'
 
 _APPLIERS = {}
 
@@ -106,6 +107,9 @@ def _record_reauth_failure(user, request=None):
         logger.exception('could not record a failed re-authentication')
 
 
+PASSKEY_REQUIRED = 'Your second factor is a passkey: use "Confirm with a passkey" instead.'
+
+
 def verify_credentials(user, password, otp_token='', request=None) -> str:
     """'' when the password (and authenticator code, if the user has a
     confirmed device) are right, else an error to show.
@@ -129,16 +133,54 @@ def verify_credentials(user, password, otp_token='', request=None) -> str:
     if devices:
         token = (otp_token or '').strip().replace(' ', '')
         otp_ok = bool(token) and any(d.verify_token(token) for d in devices)
+    elif _has_passkey(user):
+        # A passkey is this user's second factor: the password alone is not
+        # enough; they confirm with password + passkey on the step-up page
+        # (accounts.passkey_views.passkey_step_up), which calls mark_fresh_auth.
+        # Same answer whether or not the password was right (no oracle); a
+        # wrong password still counts towards the lockout.
+        if not password_ok:
+            _record_reauth_failure(user, request)
+        return PASSKEY_REQUIRED
     if password_ok and otp_ok:
         return ''
     _record_reauth_failure(user, request)
     return REAUTH_FAILED
 
 
+def _has_passkey(user) -> bool:
+    from accounts.passkeys import has_passkey
+    return has_passkey(user)
+
+
+def mark_fresh_auth(request, via='passkey'):
+    """Record a successful confirmation made another way (password + passkey
+    with user verification, accounts.passkey_views.passkey_step_up_finish)."""
+    request.session[SESSION_KEY] = int(timezone.now().timestamp())
+    request.session[SESSION_VIA] = via
+
+
+def confirmed_with_passkey(request) -> bool:
+    """The session confirmed password + passkey within FRESH_AUTH_SECONDS.
+    Pages that check the password and code in the same request accept this
+    instead for a user whose second factor is a passkey."""
+    return bool(request is not None and has_fresh_auth(request)
+                and request.session.get(SESSION_VIA) == 'passkey' and _has_passkey(request.user))
+
+
 def reauthenticate(request, password, otp_token='') -> str:
+    if (password and confirmed_with_passkey(request) and not reauth_locked(request.user)
+            and request.user.check_password(password)):
+        # Right password, and the passkey was confirmed (with user
+        # verification) on the step-up page within FRESH_AUTH_SECONDS. The
+        # window is not extended: it still ends FRESH_AUTH_SECONDS after the
+        # passkey confirmation. A wrong password falls through to
+        # verify_credentials, which counts it towards the lockout.
+        return ''
     error = verify_credentials(request.user, password, otp_token, request=request)
     if not error:
         request.session[SESSION_KEY] = int(timezone.now().timestamp())
+        request.session[SESSION_VIA] = 'password'
     return error
 
 

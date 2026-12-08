@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Confirm with a passkey - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><h1 class="h5 mb-0"><i class="fas fa-fingerprint" aria-hidden="true"></i> Confirm with a passkey</h1></div>
+            <div class="card-body">
+                {% if has_passkey %}
+                <p>Enter your password and use your passkey (with its PIN or biometric). Sensitive actions are then allowed for five minutes.</p>
+                <form data-passkey="step-up"
+                      data-options-url="{% url 'accounts:passkey_step_up_options' %}"
+                      data-finish-url="{% url 'accounts:passkey_step_up_finish' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <div class="mb-2">
+                        <label for="stepup-password" class="form-label">Current password</label>
+                        <input type="password" class="form-control" id="stepup-password" name="password" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Confirm</button>
+                    <div data-passkey-status role="status" hidden></div>
+                </form>
+                {% else %}
+                <p class="mb-0">You have no passkey. <a href="{% url 'accounts:passkeys' %}">Add one</a> or confirm with your password and authenticator code.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/passkeys.js' %}"></script>
+{% endblock %}

@@ -603,6 +603,10 @@ CSP_POLICY = {
 }
 
 # Additional Security Headers via Middleware
+# Passkeys (accounts/passkeys.py): the WebAuthn origin, e.g. https://psa.example.com.
+# Empty: Settings → General → Site URL, else the request's own address.
+WEBAUTHN_ORIGIN = os.getenv('WEBAUTHN_ORIGIN', '').strip()
+
 # Permissions-Policy (formerly Feature-Policy)
 PERMISSIONS_POLICY = {
     'geolocation': [],  # Disable geolocation

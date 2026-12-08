@@ -1,3 +1,4 @@
+{% load passkey_tags %}
 {% comment %}Source rules for one layer (installation, or one connection) with staged changes. Rendered on the Network page and the connection detail page.{% endcomment %}
 <table class="table table-sm small mb-2"><thead><tr><th>Rule</th><th>Status</th><th>Purpose</th><th>Expires</th><th>Matches</th><th></th></tr></thead><tbody>
 {% for r in source_rules %}<tr data-source-rule="{{ r.network }}"><td><span class="badge {% if r.action == 'deny' %}bg-danger{% else %}bg-success{% endif %}">{{ r.get_action_display }}</span> <code>{{ r.network }}</code>{% if r.private %} <span class="badge bg-secondary">private</span>{% endif %} <span class="text-muted">{{ r.description }}</span></td>
@@ -25,6 +26,7 @@
 {% if can_manage and ch.status == 'staged' %}<form method="post" action="{% url 'connect:change' ch.pk %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}
 <input type="password" class="form-control form-control-sm w-auto" name="password" placeholder="Your password" autocomplete="current-password" aria-label="Your password">
 <input class="form-control form-control-sm w-auto" name="otp" placeholder="Authenticator code" autocomplete="one-time-code" aria-label="Authenticator code">
+{% passkey_confirm_link %}
 <button class="btn btn-sm btn-primary" name="op" value="approve">Approve</button><button class="btn btn-sm btn-outline-secondary" name="op" value="reject">Reject</button></form>
 {% elif ch.protected_change_id %}<div><a href="{% url 'tech_access:change_detail' ch.protected_change_id %}">Protected change #{{ ch.protected_change_id }}</a></div>{% endif %}
 </div></div>{% endfor %}
