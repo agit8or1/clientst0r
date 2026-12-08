@@ -1,0 +1,120 @@
+/* Workflow rule canvas (Phase 14.1): trigger -> conditions -> then/otherwise
+   branches -> chained rules, drawn as nodes. Tokens from tokens.css with
+   Bootstrap variables as fallback. Stacks to one column on narrow screens. */
+.wf-canvas {
+    --wf-gap: var(--cs-space-3, .75rem);
+    --wf-line: var(--cs-color-border-strong, var(--bs-border-color));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: var(--cs-space-3, .75rem);
+    background: var(--cs-color-bg-sunken, var(--bs-tertiary-bg));
+    border: var(--cs-border-width-hairline, 1px) solid var(--cs-color-border-subtle, var(--bs-border-color));
+    border-radius: var(--cs-radius-lg, .5rem);
+    margin-bottom: var(--cs-space-3, .75rem);
+    max-width: 100%;
+    overflow-x: hidden;
+}
+.wf-canvas[hidden] { display: none; }
+
+.wf-node {
+    background: var(--cs-color-bg-surface, var(--bs-body-bg));
+    color: var(--cs-color-text-primary, var(--bs-body-color));
+    border: var(--cs-border-width-hairline, 1px) solid var(--cs-color-border-default, var(--bs-border-color));
+    border-radius: var(--cs-radius-md, .375rem);
+    box-shadow: var(--cs-shadow-1, none);
+    padding: var(--cs-space-2, .5rem) var(--cs-space-3, .75rem);
+    font-size: var(--cs-font-size-sm, .875rem);
+    min-width: 0;
+}
+.wf-node-title {
+    font-weight: var(--cs-font-weight-semibold, 600);
+    display: flex; align-items: center; gap: var(--cs-space-2, .5rem);
+    margin-bottom: var(--cs-space-1, .25rem);
+}
+.wf-node--trigger { border-left: var(--cs-border-width-thick, 3px) solid var(--cs-color-status-info-border, var(--bs-info)); }
+.wf-node--conditions { border-left: var(--cs-border-width-thick, 3px) solid var(--cs-color-status-warning-border, var(--bs-warning)); }
+
+/* Connector between stacked nodes */
+.wf-edge {
+    align-self: center;
+    width: 0;
+    height: var(--wf-gap);
+    border-left: 2px solid var(--wf-line);
+    position: relative;
+    margin: 2px 0 6px;
+}
+.wf-edge::after {
+    content: '';
+    position: absolute; left: -6px; bottom: -6px;
+    border: 5px solid transparent;
+    border-top-color: var(--wf-line);
+}
+
+.wf-branches {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--wf-gap);
+}
+.wf-lane {
+    border: var(--cs-border-width-hairline, 1px) dashed var(--cs-color-border-default, var(--bs-border-color));
+    border-radius: var(--cs-radius-md, .375rem);
+    padding: var(--cs-space-2, .5rem);
+    min-width: 0;
+    display: flex; flex-direction: column; gap: var(--cs-space-2, .5rem);
+    background: var(--cs-color-bg-raised, var(--bs-body-bg));
+}
+.wf-lane--then { border-top: var(--cs-border-width-thick, 3px) solid var(--cs-color-status-success-border, var(--bs-success)); }
+.wf-lane--else { border-top: var(--cs-border-width-thick, 3px) solid var(--cs-color-status-neutral-border, var(--bs-secondary)); }
+.wf-lane-title { font-weight: var(--cs-font-weight-semibold, 600); font-size: var(--cs-font-size-sm, .875rem); }
+.wf-lane--then .wf-lane-title { color: var(--cs-color-status-success-text, var(--bs-success-text-emphasis)); }
+.wf-lane--else .wf-lane-title { color: var(--cs-color-text-secondary, var(--bs-secondary-color)); }
+.wf-lane.wf-drop-target { outline: 2px solid var(--cs-color-focus-ring, var(--bs-primary)); outline-offset: 2px; }
+.wf-lane-empty { color: var(--cs-color-text-muted, var(--bs-secondary-color)); font-size: var(--cs-font-size-xs, .75rem); }
+
+.wf-step { cursor: grab; }
+.wf-step.wf-dragging { opacity: .5; }
+.wf-step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.5rem; height: 1.5rem; border-radius: var(--cs-radius-pill, 999px);
+    background: var(--cs-color-bg-selected, var(--bs-primary-bg-subtle));
+    color: var(--cs-color-text-primary, var(--bs-body-color));
+    font-size: var(--cs-font-size-xs, .75rem);
+}
+.wf-step-value { color: var(--cs-color-text-secondary, var(--bs-secondary-color)); word-break: break-word; }
+.wf-step-tools, .wf-cond-tools { display: flex; flex-wrap: wrap; gap: var(--cs-space-1, .25rem); margin-top: var(--cs-space-1, .25rem); }
+.wf-step-tools .btn, .wf-cond-tools .btn { min-height: 2rem; min-width: 2rem; }
+
+/* Chained rule: a sub-node hanging off its step */
+.wf-chain {
+    margin-top: var(--cs-space-2, .5rem);
+    margin-left: var(--cs-space-3, .75rem);
+    padding: var(--cs-space-1, .25rem) var(--cs-space-2, .5rem);
+    border-left: 2px solid var(--cs-color-accent-graphic, var(--bs-primary));
+    background: var(--cs-color-bg-sunken, var(--bs-tertiary-bg));
+    border-radius: 0 var(--cs-radius-sm, .25rem) var(--cs-radius-sm, .25rem) 0;
+    font-size: var(--cs-font-size-xs, .75rem);
+}
+.wf-chain--missing { border-left-color: var(--cs-color-status-danger-border, var(--bs-danger)); color: var(--cs-color-status-danger-text, var(--bs-danger-text-emphasis)); }
+
+.wf-cond-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--cs-space-1, .25rem); }
+.wf-cond { padding: var(--cs-space-1, .25rem) 0; border-bottom: var(--cs-border-width-hairline, 1px) solid var(--cs-color-border-subtle, var(--bs-border-color)); }
+.wf-cond:last-child { border-bottom: 0; }
+
+.wf-editor {
+    margin-top: var(--cs-space-2, .5rem);
+    display: flex; flex-wrap: wrap; gap: var(--cs-space-2, .5rem); align-items: center;
+}
+.wf-editor .form-select, .wf-editor .form-control { width: auto; max-width: 100%; flex: 1 1 10rem; }
+.wf-canvas-locked { color: var(--cs-color-text-secondary, var(--bs-secondary-color)); font-size: var(--cs-font-size-sm, .875rem); }
+.wf-sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 767.98px) {
+    .wf-branches { grid-template-columns: 1fr; }
+    .wf-canvas { padding: var(--cs-space-2, .5rem); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .wf-step { transition: box-shadow var(--cs-motion-duration-fast, .1s); }
+}
+.wf-ed-slot { display: contents; }

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if item %}Edit{% else %}New{% endif %} Workflow Rule — Service Desk{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -64,7 +65,24 @@
 
         <hr>
 
-        <div id="visual-builder" class="rule-builder">
+        <div id="visual-builder" class="rule-builder" data-wf-view="form">
+            <div class="wf-view-toggle d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="small text-muted" id="wf-view-label">Edit as</span>
+                <div class="btn-group btn-group-sm" role="group" aria-labelledby="wf-view-label">
+                    <button type="button" class="btn btn-outline-primary active" data-wf-view-btn="form" aria-pressed="true">
+                        <i class="fas fa-list" aria-hidden="true"></i> Form
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" data-wf-view-btn="canvas" aria-pressed="false">
+                        <i class="fas fa-project-diagram" aria-hidden="true"></i> Canvas
+                    </button>
+                </div>
+            </div>
+
+            <div id="wf-canvas" class="wf-canvas" hidden
+                 aria-label="Workflow canvas: trigger, conditions, then and otherwise branches"
+                 data-trigger-select="select[name=trigger]"></div>
+
+            <div id="wf-form-view">
             <div class="d-flex justify-content-between align-items-baseline mb-2">
                 <h6 class="mb-0"><i class="fas fa-list-check me-1"></i>If <em>all</em> of these are true</h6>
                 <button type="button" class="btn btn-sm btn-outline-primary" id="add-condition">
@@ -102,6 +120,7 @@
                 <i class="fas fa-share me-1"></i>"Run another rule" chains a second rule into this one: its own
                 conditions pick which of its branches runs. Loops and missing rules are refused when you save.
             </small>
+            </div>{# /#wf-form-view #}
 
             <details class="mt-3">
                 <summary class="text-muted small">Advanced — edit raw JSON instead</summary>
@@ -374,7 +393,7 @@
         return acts;
     }
 
-    document.getElementById('rule-form').addEventListener('submit', () => {
+    function serialize() {
         if (builder.classList.contains('builder-locked')) return;
         const conds = {};
         condRows.querySelectorAll('.rule-row').forEach(r => {
@@ -390,7 +409,30 @@
         condJSON.value = JSON.stringify(conds, null, 2);
         actionJSON.value = JSON.stringify(collect(actionRows), null, 2);
         elseJSON.value = JSON.stringify(collect(elseRows), null, 2);
+    }
+
+    function clearRows() {
+        [condRows, actionRows, elseRows].forEach(c => { c.innerHTML = ''; });
+    }
+
+    // On submit the form rows write the JSON, unless the canvas is showing:
+    // the canvas writes the same JSON on every change (static/js/workflow_canvas.js).
+    document.getElementById('rule-form').addEventListener('submit', () => {
+        if (builder.dataset.wfView === 'canvas') return;
+        serialize();
     });
+
+    // Shared with the canvas view: same option lists, same value keys,
+    // same "can the builder show this?" checks.
+    window.wfBuilder = {
+        options: {priority: PRIORITIES, queue: QUEUES, status: STATUSES, rules: RULES},
+        valueKey: VALUE_KEY,
+        isSimpleConditions: isSimpleConditions,
+        representable: representable,
+        isLocked: () => builder.classList.contains('builder-locked'),
+        serialize: serialize,
+        reload: () => { clearRows(); builder.classList.remove('builder-locked'); hydrate(); },
+    };
 })();
 </script>
 
@@ -399,9 +441,13 @@
 .rule-builder.builder-locked #conditions-rows,
 .rule-builder.builder-locked .wf-builder-branches,
 .rule-builder.builder-locked #add-condition { display: none; }
+.rule-builder[data-wf-view="canvas"] #wf-form-view { display: none; }
 .rule-builder.builder-locked::before {
     content: 'This rule uses JSON the builder cannot show (combinators, operators or extra settings): edit it under Advanced below.';
     display: block; font-size: .85rem; color: var(--bs-secondary-color); margin-bottom: .5rem;
 }
 </style>
 {% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workflow_canvas.css' %}">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/workflow_canvas.js' %}" defer></script>{% endblock %}
