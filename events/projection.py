@@ -46,6 +46,10 @@ def _upsert(source, source_id, data):
     dedup_key = data.pop('dedup_key')
     data['projected_at'] = timezone.now()
     data['source_id'] = source_id
+    if data.get('correlation_group'):
+        from .switches import CORRELATION, enabled
+        if not enabled(CORRELATION):
+            data['correlation_group'] = ''  # correlation switched off (82.6)
     try:
         with transaction.atomic():
             event, _ = M.OperationalEvent.objects.update_or_create(source=source, dedup_key=dedup_key,

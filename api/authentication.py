@@ -90,6 +90,20 @@ class APIKeyAuthentication(authentication.BaseAuthentication):
         except Exception:
             pass  # Never block auth due to audit log failure
 
+        # Concurrency limit for this key, counted across workers (81.4). Taken
+        # last so a refused or failed check above never holds a slot; the
+        # middleware frees it when the response is produced.
+        from . import concurrency
+        try:
+            lease_id = concurrency.acquire(api_key)
+        except concurrency.LimitReached as exc:
+            from api_access.enforce import record_concurrency_refusal
+            record_concurrency_refusal(request, api_key, exc.limit)
+            raise exceptions.Throttled(
+                wait=concurrency.RETRY_AFTER_SECONDS,
+                detail='Too many requests in flight with this API key; retry shortly.')
+        concurrency.attach(request, lease_id)
+
         # Return user and set organization context
         request.current_organization = api_key.organization
         request.api_key = api_key

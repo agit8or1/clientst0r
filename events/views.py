@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from accounts.permission_utils import has_perm_for_org, orgs_with_perm, require_perm, user_has_perm
 
 from . import models as M
-from . import projection
+from . import projection, switches
 from .queue import QUEUE_CAP
 
 VIEW_PERM = 'events_view'
@@ -99,7 +99,8 @@ def event_detail(request, pk):
     return render(request, 'events/event_detail.html', {
         'event': event, 'links': links, 'source_url': source_url(event), 'can_act': _may_act(request.user, event),
         'related': (scoped_events(request.user).filter(correlation_group=event.correlation_group)
-                    .exclude(pk=event.pk).order_by('-last_seen_at')[:20] if event.correlation_group else []),
+                    .exclude(pk=event.pk).order_by('-last_seen_at')[:20]
+                    if event.correlation_group and switches.enabled(switches.CORRELATION) else []),
     })
 
 
@@ -178,6 +179,8 @@ def ingestion_health(request):
             return _customer_retention(request)
         elif action == 'coverage':
             return _coverage_settings(request, settings)
+        elif action == 'modules':
+            return _module_settings(request, settings)
         elif action == 'settings':
             try:
                 values = {k: int(request.POST.get(k) or 0)
@@ -220,7 +223,37 @@ def ingestion_health(request):
         'dead_count': queue.filter(dead=True).count(), 'event_count': M.OperationalEvent.objects.count(),
         'live_count': M.OperationalEvent.objects.filter(status__in=(M.STATUS_OPEN, M.STATUS_ACK)).count(),
         'queue_cap': QUEUE_CAP,
+        'ingest_rates': _scoped_ingest_rates(request.user),
     })
+
+
+def _scoped_ingest_rates(user):
+    """Webhook connection counters, limited to the viewer's customers."""
+    rows = M.IngestRate.objects.select_related('organization')
+    orgs = orgs_with_perm(user, VIEW_PERM)
+    if orgs is not None:
+        rows = rows.filter(organization_id__in=orgs)
+    return rows[:50]
+
+
+def _module_settings(request, settings):
+    """Module switches (82.6) and the push-connector rate limit (82.3).
+    Install-wide; audited with the old and new values."""
+    raw = (request.POST.get('push_rate_limit_per_minute') or '0').strip()
+    if not raw.isdigit() or int(raw) > 100000:
+        messages.error(request, 'The webhook rate limit must be a whole number from 0 to 100000.')
+        return redirect('events:health')
+    fields = switches.SWITCHES + ('push_rate_limit_per_minute',)
+    before = {k: getattr(settings, k) for k in fields}
+    for name in switches.SWITCHES:
+        setattr(settings, name, request.POST.get(name) == '1')
+    settings.push_rate_limit_per_minute = int(raw)
+    settings.save()
+    after = {k: getattr(settings, k) for k in fields}
+    if after != before:
+        _audit(request, None, 'Changed security module switches', extra={'before': before, 'after': after})
+    messages.success(request, 'Saved.')
+    return redirect('events:health')
 
 
 def _coverage_settings(request, settings):

@@ -227,9 +227,16 @@ the whole key, never by its prefix, so rules and rotation treat both alike. Each
   and appear in the rules table here; clearing the list removes them. Narrowing the sources of a key that was
   last used from an address outside the new list asks for confirmation first.
 - **Rate limit.** Requests per minute for the key, on top of the standard limits; over it, `429`.
+- **Concurrent requests.** How many requests with the key may be in flight at once, across every server worker.
+  One more is refused with `429` and `Retry-After: 2`, and listed under **Refused requests** as "Too many requests
+  in flight with this API key". Empty means no limit. The count is kept in the database (one short write when a
+  request starts and one when it ends, only for keys with a limit), because the cache is per worker. A worker
+  that dies mid-request leaves its slot taken until it expires after 330 seconds (longer than the 300-second
+  request timeout), so the limit errs on the refusing side. A streamed response frees its slot when the view
+  returns, not when the last byte is sent.
 
 **Rotation.** The key's owner (or a superuser) can rotate a key: a new key is issued with the same name,
-owner, level, scope, expiry, rate limit and network rules, and the old key keeps working for the chosen grace
+owner, level, scope, expiry, rate and concurrency limits and network rules, and the old key keeps working for the chosen grace
 period (immediately stopped, 1 hour, 24 hours, 3 days or 7 days) — never longer than its own expiry. The new
 secret is shown once. Only the owner rotates, because the new secret acts as the owner.
 
@@ -316,9 +323,6 @@ page shows the certificate your own connection presents.
 
 ## Not included
 
-- **Concurrency limits.** The server runs a fixed number of single-request workers (four in the default install) with a
-  per-process cache, so it never has more requests in flight than it has workers and a per-key count could not be shared between workers. Per-key and
-  per-address rate limits cover abuse; revisit with a shared cache.
 - **Payment webhooks** keep their own verification (signed timestamps for Stripe) and de-duplicate by provider
   event id permanently, so a replay is never processed twice.
 - Refusals are not yet sent to the shared event layer (Events); they are listed under **Refused requests** only.

@@ -67,6 +67,17 @@ def parse_rate(value):
     return int(value)
 
 
+def parse_concurrency(value):
+    """Requests in flight at once for a key (81.4); empty means no limit."""
+    from api.concurrency import MAX_CONCURRENT
+    value = (value or '').strip()
+    if not value:
+        return None
+    if not value.isdigit() or not (1 <= int(value) <= MAX_CONCURRENT):
+        raise ValidationError(f'The concurrency limit must be a whole number from 1 to {MAX_CONCURRENT}.')
+    return int(value)
+
+
 def parse_cert(value):
     from api_access.mtls import normalize_fingerprint
     try:
@@ -131,9 +142,11 @@ def rotate(key, user, grace_hours):
                                                name=key.name, role=key.role, scope=key.scope)
         new_key.expires_at = key.expires_at
         new_key.rate_limit_per_minute = key.rate_limit_per_minute
+        new_key.max_concurrent_requests = key.max_concurrent_requests
         new_key.client_cert_sha256 = key.client_cert_sha256
         new_key.rotated_from = key
-        new_key.save(update_fields=['expires_at', 'rate_limit_per_minute', 'client_cert_sha256',
+        new_key.save(update_fields=['expires_at', 'rate_limit_per_minute', 'max_concurrent_requests',
+                                    'client_cert_sha256',
                                     'rotated_from'])
         rules = list(R.objects.filter(scope=R.SCOPE_API_KEY, api_key=key))
         for rule in rules:

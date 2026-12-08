@@ -108,6 +108,7 @@ def apikey_create(request):
             expires_at = key_lifecycle.parse_expiry(request.POST.get('expiry'),
                                                     request.POST.get('expiry_date'))
             rate = key_lifecycle.parse_rate(request.POST.get('rate_limit_per_minute'))
+            concurrent = key_lifecycle.parse_concurrency(request.POST.get('max_concurrent_requests'))
             sources = key_lifecycle.parse_sources(request.POST.get('allowed_sources'))
             cert = key_lifecycle.parse_cert(request.POST.get('client_cert_sha256'))
         except ValidationError as exc:
@@ -125,8 +126,10 @@ def apikey_create(request):
         )
         api_key_obj.expires_at = expires_at
         api_key_obj.rate_limit_per_minute = rate
+        api_key_obj.max_concurrent_requests = concurrent
         api_key_obj.client_cert_sha256 = cert
-        api_key_obj.save(update_fields=['expires_at', 'rate_limit_per_minute', 'client_cert_sha256'])
+        api_key_obj.save(update_fields=['expires_at', 'rate_limit_per_minute', 'max_concurrent_requests',
+                                        'client_cert_sha256'])
         if sources:
             key_lifecycle.set_sources(api_key_obj, sources, request.user)
 
@@ -229,6 +232,7 @@ def apikey_edit(request, pk):
             expires_at = key_lifecycle.parse_expiry(request.POST.get('expiry'),
                                                     request.POST.get('expiry_date'), api_key.expires_at)
             rate = key_lifecycle.parse_rate(request.POST.get('rate_limit_per_minute'))
+            concurrent = key_lifecycle.parse_concurrency(request.POST.get('max_concurrent_requests'))
             new_sources = key_lifecycle.parse_sources(request.POST.get('allowed_sources'))
             cert = key_lifecycle.parse_cert(request.POST.get('client_cert_sha256'))
         except ValidationError as exc:
@@ -239,7 +243,7 @@ def apikey_edit(request, pk):
                 and request.POST.get('confirm') != '1'):
             return render(request, 'api/apikey_edit.html', {
                 'api_key': api_key, 'sources_text': '\n'.join(new_sources), 'name': name,
-                'rate': rate or '', 'expiry_choices': key_lifecycle.EXPIRY_CHOICES,
+                'rate': rate or '', 'concurrent': concurrent or '', 'expiry_choices': key_lifecycle.EXPIRY_CHOICES,
                 'posted_expiry': request.POST.get('expiry', 'keep'),
                 'posted_expiry_date': request.POST.get('expiry_date', ''), 'cert': cert,
                 'cut_off': True, 'your_ip': _client_ip(request), 'your_cert': _client_cert(request)})
@@ -250,11 +254,15 @@ def apikey_edit(request, pk):
             changed.append('expiry')
         if rate != api_key.rate_limit_per_minute:
             changed.append('rate limit')
+        if concurrent != api_key.max_concurrent_requests:
+            changed.append('concurrency limit')
         if cert != api_key.client_cert_sha256:
             changed.append('client certificate')
         api_key.name, api_key.expires_at, api_key.rate_limit_per_minute = name, expires_at, rate
+        api_key.max_concurrent_requests = concurrent
         api_key.client_cert_sha256 = cert
-        api_key.save(update_fields=['name', 'expires_at', 'rate_limit_per_minute', 'client_cert_sha256',
+        api_key.save(update_fields=['name', 'expires_at', 'rate_limit_per_minute', 'max_concurrent_requests',
+                                    'client_cert_sha256',
                                     'updated_at'])
         if changed:
             from audit.models import AuditLog
@@ -262,13 +270,15 @@ def apikey_edit(request, pk):
                          object_type='APIKey', object_id=api_key.pk, object_repr=str(api_key)[:200],
                          description=f'API key {api_key.key_prefix}… changed: {", ".join(changed)}',
                          extra_data={'expires_at': expires_at.isoformat() if expires_at else None,
-                                     'rate_limit_per_minute': rate, 'client_cert_sha256': cert})
+                                     'rate_limit_per_minute': rate, 'max_concurrent_requests': concurrent,
+                                     'client_cert_sha256': cert})
         key_lifecycle.set_sources(api_key, new_sources, request.user)
         messages.success(request, f'API key "{api_key.name}" saved.')
         return redirect('api:apikey_list')
     return render(request, 'api/apikey_edit.html', {
         'api_key': api_key, 'sources_text': '\n'.join(sources), 'name': api_key.name,
-        'rate': api_key.rate_limit_per_minute or '', 'expiry_choices': key_lifecycle.EXPIRY_CHOICES,
+        'rate': api_key.rate_limit_per_minute or '', 'concurrent': api_key.max_concurrent_requests or '',
+        'expiry_choices': key_lifecycle.EXPIRY_CHOICES,
         'posted_expiry': 'keep', 'your_ip': _client_ip(request), 'cert': api_key.client_cert_sha256,
         'your_cert': _client_cert(request)})
 

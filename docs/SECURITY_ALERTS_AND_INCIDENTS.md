@@ -374,3 +374,22 @@ in, and each is protected by its own token or signature.
 - Incidents have no assignee control; SLA policies and playbooks are edited in the Django admin.
 - The playbook workflow-rule step runs nothing, and quarantine only tags the asset.
 - The alert list shows at most 500 alerts and the incident list 300; use the filters.
+
+## Module switches and webhook limits
+
+**Security & Monitoring → Events → Ingestion health → Module switches and webhook limits** (needs
+`events_manage_ingestion` for every customer) holds install-wide switches next to the ingestion switch. All are
+on after an upgrade; every change is audit-logged with the old and new values.
+
+- **Correlation** — grouping new security alerts into incidents and filling the related-events grouping. Off:
+  each alert stays on its own and no incident is opened automatically.
+- **Automation** — alert ticket rules and remediation playbooks marked to run automatically. Off: no
+  automatic tickets, and a matching auto-run playbook is only suggested and waits for approval like any other.
+- **AI analysis** (optional AI) — AI incident analysis. It also needs AI features switched on in System
+  Settings (`psa_ai_enabled`); everything else works with it off.
+- **Webhook deliveries per minute per connection** (default 600, 0 = no limit) — a per-connection limit for
+  security vendor webhooks and SIEM endpoints, checked after the token and signature. A delivery over it is
+  answered `429` with `Retry-After` and is not stored and not marked as seen, so a sender that retries delivers it
+  later; one that does not retry loses it. Accepted and rate-limited counts per connection are shown on the same
+  page (limited to the customers you can see). The counter is kept in the database so every server worker
+  shares it.

@@ -16,6 +16,11 @@
     <input type="number" min="1" max="10000" class="form-control" id="rate_limit_per_minute" name="rate_limit_per_minute" value="{{ rate|default:'' }}" placeholder="Standard limits">
     <small class="form-text text-muted">Optional, on top of the standard API limits.</small>
   </div>
+  <div class="col-md-6">
+    <label for="max_concurrent_requests" class="form-label">Concurrent requests</label>
+    <input type="number" min="1" max="1000" class="form-control" id="max_concurrent_requests" name="max_concurrent_requests" value="{{ concurrent|default:'' }}" placeholder="No limit">
+    <small class="form-text text-muted">Optional. Requests with this key in flight at once, across all server workers; more are refused with 429.</small>
+  </div>
   <div class="col-12">
     <label for="client_cert_sha256" class="form-label">Required client certificate <span class="text-muted small">(optional, mutual TLS)</span></label>
     <input type="text" class="form-control font-monospace" id="client_cert_sha256" name="client_cert_sha256" maxlength="110" value="{{ cert|default:'' }}" placeholder="SHA-256 fingerprint, e.g. 3F:A2:…">

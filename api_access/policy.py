@@ -50,6 +50,7 @@ POLICY_ERROR = 'policy_error'
 POLICY_UNAVAILABLE = 'policy_unavailable'
 RATE_LIMITED = 'rate_limited'
 TOO_LARGE = 'body_too_large'
+CONCURRENCY_LIMITED = 'concurrency_limited'
 REASONS = {
     DENY_RULE: 'Matched a deny rule',
     NOT_ALLOWLISTED: 'Not in the allowlist',
@@ -59,6 +60,7 @@ REASONS = {
     POLICY_UNAVAILABLE: 'Policy could not be loaded',
     RATE_LIMITED: 'Too many requests from this address',
     TOO_LARGE: 'Request body too large',
+    CONCURRENCY_LIMITED: 'Too many requests in flight with this API key',
 }
 
 _SCOPE_ORDER = (R.SCOPE_GLOBAL, R.SCOPE_CUSTOMER, R.SCOPE_INTEGRATION,

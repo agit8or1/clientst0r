@@ -434,6 +434,12 @@ def webhook_receive(request, token):
         if not (conn.webhook_secret and verify_signature(conn.webhook_secret, material, sig_header)):
             return HttpResponseForbidden('Invalid or missing signature')
     receiver = f'security_vendor:{conn.pk}'
+    # Per-connection rate limit (82.3): checked after authentication, before
+    # the replay claim, so a refused delivery is accepted when retried.
+    from events.ingest_limits import allow, throttled_response
+    ok, retry_after = allow(receiver, label=f'Security vendor: {conn.name}', organization=conn.organization)
+    if not ok:
+        return throttled_response(retry_after)
     if not G.claim(receiver, material, ts is not None):
         return G.duplicate_response()
     try:
@@ -617,6 +623,10 @@ def siem_webhook_receive(request, token):
         if not sig_header or not verify_signature(endpoint.hmac_secret, material, sig_header):
             return HttpResponseForbidden('Invalid or missing signature')
     receiver = f'siem:{endpoint.pk}'
+    from events.ingest_limits import allow, throttled_response
+    ok, retry_after = allow(receiver, label=f'SIEM: {endpoint.name}', organization=endpoint.organization)
+    if not ok:
+        return throttled_response(retry_after)
     if not G.claim(receiver, material, ts is not None):
         return G.duplicate_response()
     try:

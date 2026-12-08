@@ -195,6 +195,19 @@ class EventSettings(models.Model):
                                              help_text='Storage quota: oldest closed events go first when exceeded')
     source_retention_days = models.JSONField(default=dict, blank=True,
                                              help_text='Per-source override of retention_days {source: days}')
+    # Module switches (82.6). On by default so nothing changes on upgrade;
+    # switching one off only makes that work manual, never less checked.
+    correlation_enabled = models.BooleanField(
+        default=True, help_text='Group new security alerts into incidents and related events automatically')
+    automation_enabled = models.BooleanField(
+        default=True, help_text='Run alert ticket rules and auto-run remediation playbooks automatically')
+    ai_analysis_enabled = models.BooleanField(
+        default=True, help_text='OPTIONAL AI: allow AI analysis of incidents (also needs AI features switched on)')
+    # Per-connection rate limit for push connectors (82.3): deliveries per
+    # minute to one webhook connection; over it the sender gets 429 and
+    # retries later. 0 = no limit.
+    push_rate_limit_per_minute = models.PositiveIntegerField(
+        default=600, help_text='Webhook deliveries per minute per connection (0 = no limit)')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -204,6 +217,31 @@ class EventSettings(models.Model):
     def get(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+class IngestRate(models.Model):
+    """Per-connection delivery counter for push connectors (82.3).
+
+    One row per webhook connection (``key`` such as ``security_vendor:12``),
+    counting deliveries in the current one-minute window. Kept in the
+    database so every application worker shares the count; throttled
+    deliveries are counted here and shown on the ingestion page."""
+    key = models.CharField(max_length=80, unique=True)
+    label = models.CharField(max_length=200, blank=True, default='')
+    organization = models.ForeignKey('core.Organization', null=True, blank=True, on_delete=models.CASCADE,
+                                     related_name='+')
+    window_start = models.DateTimeField()
+    window_count = models.PositiveIntegerField(default=0)
+    accepted_total = models.PositiveBigIntegerField(default=0)
+    throttled_total = models.PositiveBigIntegerField(default=0)
+    last_throttled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'events_ingest_rate'
+        ordering = ['-last_throttled_at', 'key']
+
+    def __str__(self):
+        return self.label or self.key
 
 
 class CustomerRetention(models.Model):
