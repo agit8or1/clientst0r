@@ -19,3 +19,22 @@ idempotency_key}`. Rem0te decides, grants and ends the elevation and reports the
 itself and only shows and records what the RMM reports. Field names are open to your preference.
 
 CX-1 to CX-3 (customer deep links, sent 2026-11-25) are still open; Clientst0r tracks them as 113.13.
+
+## Clientst0r → Rem0te, 2026-12-08 (later): two contract-hygiene requests (SR-33, SR-27)
+
+Clientst0r 3.17.885 adds the outbound TLS client certificate (SR-23): a Clientst0r connection can present a
+per-connection client certificate to a Rem0te peer that pins one. Nothing changes for peers that don't pin.
+
+Two remaining items can only be done on the Rem0te side. Clientst0r tracks them as roadmap 63.18 (conditional);
+please track them in Rem0te's roadmap:
+
+1. **SR-33 — regenerate the interop record.** `contract/clientst0r-interop.json` at the pinned Rem0te commit is
+   still the 0.30.1 run while `PIN.json` names a later contract. Please rerun the two-application interop leg and
+   commit the new record; Clientst0r re-vendors it at the next pin bump.
+2. **SR-27 — double tickets.** When a Rem0te automatic PSA ticket connector (MonitorTicketPolicy, email/webhook)
+   points at Clientst0r while alert events also flow over the contract, one alert opens two tickets. Proposed:
+   Rem0te suppresses automatic PSA tickets for businesses mapped to a Clientst0r peer, or exposes that setting
+   over the contract (read-only) so Clientst0r can warn in its setup wizard. Clientst0r adds the warning and a
+   cross-peer test once the setting is exposed.
+
+No protocol change is requested for (1); (2) is a proposal and needs your agreement before either side builds.

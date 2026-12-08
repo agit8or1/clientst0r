@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.6%** | 883 complete, 13 substantial, 8 partial, 6 early, 10 not started (credit 100/75/50/25/0) |
+| **Development completion** | **97.7%** | 884 complete, 13 substantial, 7 partial, 6 early, 10 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **97.3%** | 895 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **86.6%** | 797 of 920 features implemented, tested and without a known gap |
 
-920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 98.1% | 97.7% | 84.6% |
 | Security | 183 | 98.8% | 98.4% | 95.1% |
-| Integrations | 84 | 92.0% | 92.9% | 78.6% |
+| Integrations | 84 | 92.6% | 92.9% | 78.6% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 92.2% |
 
@@ -163,7 +163,7 @@ Approved, in priority order, not started (or started only in parts already liste
 |---|---|---|---|---|---|
 | 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | — | 15, 36, 75, 92, 101 |
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
-| 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
+| 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.11–63.16 and 63.19 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
 | 5 | 111 — [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 111.1 passkeys; 111.3 one-action offboarding | 57, 64, 80 |
 | 6 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
@@ -280,7 +280,7 @@ unchanged. Click a feature for its details.
 | 9 | [Security alert ingestion: EDR / AV / Firewall on the dashboard](#phase-9) | — | 🟡 Partial | — | Real vendor API connectors (Phase 84); today every vendor is webhook-only |
 | 23 | [Security Event & Incident Workflows](#phase-23) | — | 🟡 Partial | — | Approval-driven security automation (Phase 86); playbooks run only after approval since v3.17.737 |
 | 56 | [Ticket AI Assist and RMM handoff](#phase-56) | — | 🔵 In progress | 57; Rem0te ticket-rmm-v1 | Remaining Rem0te-side items move with 63.11–63.16 |
-| 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item |
+| 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.11–63.16 and 63.19 as Rem0te ships each item |
 | 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.11 permissioned backup actions; 74.7 when the St0r API lands |
 | 79 | [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | Rem0te contract | 79.26 suspended is not revoked; 79.23 reference-peer and TypeScript runs; then 79.24 security review |
 | 82 | [Shared operational event and alert foundation](#phase-82) | — | 🔵 In progress | 81 | 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors |
@@ -1991,9 +1991,9 @@ Microsoft 365 and Google Docs 1–2 weeks each.
 <a id="phase-63"></a>
 
 ## Phase 63 — RMM integration and technician workspace **(XL · P0 · RMM)** [in progress]
-<!-- phase: ws=D stage=1 view=next order=4 deps="52, 56, 57; Rem0te contract" next="63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item" blocker="63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2)" unblock="Rem0te ships the items; two-application tests pass" -->
+<!-- phase: ws=D stage=1 view=next order=4 deps="52, 56, 57; Rem0te contract" next="63.11–63.16 and 63.19 as Rem0te ships each item" blocker="63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2)" unblock="Rem0te ships the items; two-application tests pass" -->
 **Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 52, 56, 57; Rem0te contract  
-**Next:** 63.17 contract hygiene now; 63.11–63.16 as Rem0te ships each item  
+**Next:** 63.11–63.16 and 63.19 as Rem0te ships each item  
 **Blocked:** 63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2) — *unblocks when:* Rem0te ships the items; two-application tests pass
 
 <details markdown="1">
@@ -2064,12 +2064,14 @@ approves, executes and verifies.
 - **63.15 Handoff note and ticket status to Rem0te** *(planned — needs Rem0te P7)*.
 - **63.16 Patch status on demand and newer alert kinds** *(planned — needs Rem0te revision negotiation, R2)* —
   the six newer alert kinds only after both sides declare the revision.
-- **63.17 Contract hygiene** *(partial — SR-23 outbound client certificate shipped v3.17.NEXT: optional per-connection TLS client certificate presented to a Rem0te peer that pins one, stored encrypted, validated, rotated and audit-logged (`manage.py rem0te_client_cert`); SR-33 needs Rem0te to regenerate the interop record (the file at the pinned Rem0te commit is itself the 0.30.1 run); SR-27 needs Rem0te's setting for automatic PSA tickets, through the coordination file)* — re-vendor the interop file (SR-33), outbound client certificate to
+- **63.17 Contract hygiene** *(shipped v3.17.NEXT — SR-23 outbound client certificate: optional per-connection TLS client certificate presented to a Rem0te peer that pins one, stored encrypted, validated, rotated and audit-logged (`manage.py rem0te_client_cert`); the Rem0te-side parts (SR-33 interop record, SR-27 automatic PSA tickets) are 63.19, owner decision 2026-12-08)* — re-vendor the interop file (SR-33), outbound client certificate to
   Rem0te (SR-23), complete the double-ticket guard (SR-27).
 - **63.18 Platform-aware device views (P2)** *(planned — needs per-endpoint capability flags from Rem0te)* —
   Windows, Linux and macOS endpoints shown at the capability Rem0te actually reports; read-only agents
   labelled read-only; no Windows-only action offered on Linux or macOS, refused at the API as well as hidden.
   See `docs/plans/platform-program/CROSS_PLATFORM_REQUIREMENTS.md`.
+- **63.19 Rem0te-side contract hygiene** *(planned — conditional on Rem0te: SR-33 needs Rem0te to regenerate the interop record, SR-27 needs Rem0te to suppress automatic PSA tickets for mapped businesses or expose that setting; requested in the coordination file 2026-12-08)* —
+  re-vendor the regenerated interop file; warn in the setup wizard and add a cross-peer test when both ticket paths are on.
 
 Acceptance: the end-to-end chain alert → ticket → diagnostics → proposal → approval in Rem0te → signed
 result → verified recovery → ticket update runs in the cross-peer suite with both applications' real code.

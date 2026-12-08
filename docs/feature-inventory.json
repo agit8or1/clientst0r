@@ -13628,16 +13628,16 @@
    "title": "Patch status on demand and newer alert kinds"
   },
   "63.17": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "integrations/rem0te/client_cert.py",
     "integrations/rem0te/client.py",
     "integrations/management/commands/rem0te_client_cert.py"
    ],
-   "implementation_note": "No functional code found; item still planned. v3.17.NEXT: SR-23 optional TLS client certificate per Rem0te connection (encrypted, validated, rotated, audited, presented per request from private temp files). SR-33 and SR-27 open: both need Rem0te-side work through the coordination file.",
+   "implementation_note": "v3.17.NEXT: SR-23 optional TLS client certificate per Rem0te connection (encrypted, validated, rotated, audited, presented per request from private temp files). SR-33 and SR-27 need Rem0te-side work and moved to 63.19 (owner decision 2026-12-08).",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "SR-33: the interop record at the pinned Rem0te commit is still the 0.30.1 run, so Rem0te must regenerate it; SR-27: double-ticket guard needs Rem0te to suppress or expose automatic PSA tickets for mapped businesses.",
+   "readiness_gap": "Not run against a Rem0te peer that pins a client certificate.",
    "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -13659,6 +13659,20 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Platform-aware device views (P2)"
+  },
+  "63.19": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Clientst0r has conflicting-link detection only (integrations alerts); the regenerated interop record and Rem0te's automatic-ticket setting do not exist yet.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-08 owner decision",
+   "scope": "future",
+   "scope_reason": "Conditional on Rem0te regenerating the interop record (SR-33) and exposing or suppressing automatic PSA tickets (SR-27) through the coordination file.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Rem0te-side contract hygiene"
   },
   "63.2": {
    "implementation": "complete",

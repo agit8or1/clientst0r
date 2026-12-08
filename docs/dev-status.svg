@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="596" viewBox="0 0 840 596" role="img" aria-labelledby="ds-title ds-desc">
 <title id="ds-title">Clientst0r development status</title>
-<desc id="ds-desc">Development completion 97.6%, testing and validation 97.3%, production readiness 86.6% of 920 current features. Phases: 54 of 113 complete per their records. Completed 54, Operational 0, In progress 28, Partial 6, Awaiting verification 2, Blocked 0, Planned 22, Deferred 1. Open phases: 5 active, 31 inactive, 21 not started. By area (development, testing, readiness): PSA 97.3%, 95.3%, 87.2%; Ticketing 95.0%, 95.2%, 83.8%; Billing 100.0%, 100.0%, 77.8%; CRM 100.0%, 100.0%, 58.8%; Documentation 98.1%, 97.7%, 84.6%; Security 98.8%, 98.4%, 95.1%; Integrations 92.0%, 92.9%, 78.6%; Reporting 100.0%, 100.0%, 100.0%; Usability 99.7%, 100.0%, 92.2%. Generated from docs/ROADMAP.md and docs/feature-inventory.json at v3.17.884.</desc>
+<desc id="ds-desc">Development completion 97.7%, testing and validation 97.3%, production readiness 86.6% of 920 current features. Phases: 54 of 113 complete per their records. Completed 54, Operational 0, In progress 28, Partial 6, Awaiting verification 2, Blocked 0, Planned 22, Deferred 1. Open phases: 5 active, 31 inactive, 21 not started. By area (development, testing, readiness): PSA 97.3%, 95.3%, 87.2%; Ticketing 95.0%, 95.2%, 83.8%; Billing 100.0%, 100.0%, 77.8%; CRM 100.0%, 100.0%, 58.8%; Documentation 98.1%, 97.7%, 84.6%; Security 98.8%, 98.4%, 95.1%; Integrations 92.6%, 92.9%, 78.6%; Reporting 100.0%, 100.0%, 100.0%; Usability 99.7%, 100.0%, 92.2%. Generated from docs/ROADMAP.md and docs/feature-inventory.json at v3.17.884.</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.bg{fill:#FFFFFF}.edge{stroke:#D0D7DE}.tx{fill:#0F172A}.mu{fill:#475569}.track{fill:#E2E8F0}.c-completed{fill:#15803D}.c-operational{fill:#0D9488}.c-in-progress{fill:#2563EB}.c-partial{fill:#B45309}.c-awaiting-verification{fill:#7C3AED}.c-blocked{fill:#DC2626}.c-planned{fill:#64748B}.c-deferred{fill:#DB2777}@media (prefers-color-scheme:dark){.bg{fill:#0D1117}.edge{stroke:#30363D}.tx{fill:#E6EDF3}.mu{fill:#9198A1}.track{fill:#21262D}.c-completed{fill:#4ADE80}.c-operational{fill:#2DD4BF}.c-in-progress{fill:#60A5FA}.c-partial{fill:#FBBF24}.c-awaiting-verification{fill:#A78BFA}.c-blocked{fill:#F87171}.c-planned{fill:#94A3B8}.c-deferred{fill:#F472B6}}</style>
 <rect class="bg edge" x="0.5" y="0.5" width="839" height="595" rx="8"/>
 <text class="tx" x="24" y="38" font-size="18" font-weight="600">Development status</text>
 <text class="mu" x="816" y="38" font-size="12" text-anchor="end">current release scope · v3.17.884</text>
 <text class="tx" x="24" y="74" font-size="14">Development completion</text>
-<text class="tx" x="816" y="74" font-size="16" font-weight="700" text-anchor="end">97.6%</text>
+<text class="tx" x="816" y="74" font-size="16" font-weight="700" text-anchor="end">97.7%</text>
 <rect class="track" x="224" y="63" width="512" height="14" rx="3"/>
-<rect class="c-completed" x="224" y="63" width="500" height="14" rx="3"><title>Development completion: 97.6%</title></rect>
+<rect class="c-completed" x="224" y="63" width="500" height="14" rx="3"><title>Development completion: 97.7%</title></rect>
 <text class="tx" x="24" y="104" font-size="14">Testing &amp; validation</text>
 <text class="tx" x="816" y="104" font-size="16" font-weight="700" text-anchor="end">97.3%</text>
 <rect class="track" x="224" y="93" width="512" height="14" rx="3"/>
@@ -17,8 +17,8 @@
 <text class="tx" x="816" y="134" font-size="16" font-weight="700" text-anchor="end">86.6%</text>
 <rect class="track" x="224" y="123" width="512" height="14" rx="3"/>
 <rect class="c-operational" x="224" y="123" width="443" height="14" rx="3"><title>Production readiness: 86.6%</title></rect>
-<text class="mu" x="24" y="160" font-size="12">920 current features: 883 complete, 13 substantial, 8 partial, 6 early, 10 not started (credit 100/75/50/25/0)</text>
-<text class="mu" x="24" y="178" font-size="12">5 implemented features awaiting tests · 140 future and 3 withdrawn features not counted</text>
+<text class="mu" x="24" y="160" font-size="12">920 current features: 884 complete, 13 substantial, 7 partial, 6 early, 10 not started (credit 100/75/50/25/0)</text>
+<text class="mu" x="24" y="178" font-size="12">5 implemented features awaiting tests · 141 future and 3 withdrawn features not counted</text>
 <text class="tx" x="24" y="214" font-size="14" font-weight="600">Phase status</text>
 <text class="mu" x="816" y="214" font-size="12" text-anchor="end">54 of 113 phases complete per their records (47.8%)</text>
 <rect class="track" x="24" y="222" width="792" height="14" rx="3"/>
@@ -73,8 +73,8 @@
 <text class="tx" x="816" y="489" font-size="13" text-anchor="end">98.8% · 98.4% · 95.1% (183)</text>
 <text class="tx" x="24" y="515" font-size="13">Integrations</text>
 <rect class="track" x="144" y="504" width="442" height="12" rx="3"/>
-<rect class="c-completed" x="144" y="504" width="407" height="12" rx="3"><title>Integrations development: 92.0%</title></rect>
-<text class="tx" x="816" y="515" font-size="13" text-anchor="end">92.0% · 92.9% · 78.6% (84)</text>
+<rect class="c-completed" x="144" y="504" width="409" height="12" rx="3"><title>Integrations development: 92.6%</title></rect>
+<text class="tx" x="816" y="515" font-size="13" text-anchor="end">92.6% · 92.9% · 78.6% (84)</text>
 <text class="tx" x="24" y="541" font-size="13">Reporting</text>
 <rect class="track" x="144" y="530" width="442" height="12" rx="3"/>
 <rect class="c-completed" x="144" y="530" width="442" height="12" rx="3"><title>Reporting development: 100.0%</title></rect>
