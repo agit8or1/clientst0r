@@ -108,5 +108,10 @@ operation, a signed test event, reverse connectivity, last success), each with a
 never changes the connection and never sends customer data; 6 runs per 10 minutes per connection. The history
 shows each run and compares it with the previous one. **Export** gives JSON or text with tokens, keys,
 signatures and pairing codes removed. The emergency **kill switch** blocks approvals while it is engaged; releasing it activates nothing.
+Releasing the kill switch and resuming a suspended connection ask for your password (and authenticator code)
+again. After five wrong passwords or codes within the lockout duration (Settings → Security), every password
+confirmation is refused until you sign out and sign in again. Quick Connect works over HTTPS on port 443 only
+and pairs only with exact addresses; use a pairing code for another port. The independent review of
+2026-12-08 and its resolutions are in `docs/agit8or-connect/SECURITY_REVIEW_2026-12-08.md`.
 
 The Rem0te link keeps working as before, and existing connections are not retested when upgrading.

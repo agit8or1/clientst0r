@@ -104,10 +104,27 @@ def _qc_on():
     return quick_connect.enabled_here()
 
 
+ROTATION_DAYS_ERROR = 'Key rotation must be a whole number of days between 7 and 365.'
+
+
+def _rotation_days(raw):
+    """Key rotation interval in days (7-365, default 90), or None when what
+    was entered is not a whole number in range: the form shows an error
+    instead of a server error (review I5)."""
+    text = str(raw or '').strip()
+    if not text:
+        return 90
+    try:
+        days = int(text)
+    except ValueError:
+        return None
+    return days if 7 <= days <= 365 else None
+
+
 def _advanced(request):
     return {'allow_private': request.POST.get('allow_private') == 'on',
             'ca_pem': (request.POST.get('ca_pem') or '').strip()[:20000],
-            'rotation_days': max(7, min(365, int(request.POST.get('rotation_days') or 90)))}
+            'rotation_days': _rotation_days(request.POST.get('rotation_days'))}
 
 
 @page()
@@ -125,9 +142,12 @@ def connect_app(request, app_type):
     adv = _advanced(request)
     ctx.update(adv, peer_sources=request.POST.get('peer_sources', '')[:300])
     op = request.POST.get('op')
+    if adv['rotation_days'] is None:
+        ctx.update(error=ROTATION_DAYS_ERROR, rotation_days=request.POST.get('rotation_days', '')[:10])
+        return render(request, 'connect/wizard.html', ctx, status=400)
     try:
         pv = pairing.preview_destination(request.POST.get('url', ''), allow_private=adv['allow_private'],
-                                         ca_pem=adv['ca_pem'])
+                                         ca_pem=adv['ca_pem'], user=request.user)
         ctx.update(destination=pv, dest_name=app['name'],
                    destination_addresses=request.POST.get('destination_addresses', '')[:600]
                    or ', '.join(pv.addresses))
@@ -235,7 +255,7 @@ def request_review(request, pk):
                 conn.allow_private_network = request.POST.get('allow_private') == 'on'
                 conn.tls_ca_bundle = (request.POST.get('ca_pem') or '').strip()[:20000]
                 pv = pairing.preview_destination(conn.base_url, allow_private=conn.allow_private_network,
-                                                 ca_pem=conn.tls_ca_bundle)
+                                                 ca_pem=conn.tls_ca_bundle, user=request.user)
                 request.session[f'connect_dest_preview_{preq.pk}'] = {
                     'host': pv.host, 'port': pv.port, 'addresses': pv.addresses, 'cert_names': pv.cert_names,
                     'spki': pv.spki, 'error': pv.error}
@@ -542,6 +562,11 @@ def _detail_post(request, conn):
             lifecycle.suspend(conn, request.user)
             messages.info(request, 'Suspended. Nothing is exchanged until you resume it.')
         elif op == 'resume':
+            # Undoing a suspension (by hand, by the kill switch or for a
+            # security reason) needs a fresh re-authentication, like retest
+            # (security review L3, 2026-12-08).
+            if not _fresh_or_refuse(request, 'Re-enter your password to resume this connection.'):
+                return back
             lifecycle.resume(conn, request.user)
             conn.refresh_from_db()
             if conn.state == conn.ACTIVE:
@@ -588,6 +613,8 @@ def _detail_post(request, conn):
 @require_POST
 def kill_switch(request):
     if request.POST.get('op') == 'release':
+        if not _fresh_or_refuse(request, 'Re-enter your password to release the kill switch.'):
+            return redirect('connect:index')
         lifecycle.release_kill_switch(request.user)
         messages.success(request, 'Kill switch released. Resume each connection you want back.')
     else:
@@ -616,6 +643,21 @@ def _reauth(request):
 
 class _Refused(Exception):
     pass
+
+
+def _fresh_or_refuse(request, message) -> bool:
+    """Inline password (and authenticator code) or a re-authentication in
+    the last few minutes; otherwise an error message and False."""
+    from tech_access.protected import has_fresh_auth
+    try:
+        _reauth(request)
+    except _Refused as e:
+        messages.error(request, str(e))
+        return False
+    if not has_fresh_auth(request):
+        messages.error(request, message)
+        return False
+    return True
 
 
 def _entry_from_post(request, layer, connection=None):

@@ -289,10 +289,10 @@ class ProtectedChangeTests(TestCase):
 
     def test_wrong_password_and_missing_otp_are_refused(self):
         r = _Req(self.alice)
-        self.assertEqual(protected.reauthenticate(r, 'nope'), 'Password incorrect.')
+        self.assertEqual(protected.reauthenticate(r, 'nope'), protected.REAUTH_FAILED)
         from django_otp.plugins.otp_totp.models import TOTPDevice
         TOTPDevice.objects.create(user=self.alice, name='phone', confirmed=True)
-        self.assertEqual(protected.reauthenticate(r, 'pw-alice'), 'Authenticator code incorrect.')
+        self.assertEqual(protected.reauthenticate(r, 'pw-alice'), protected.REAUTH_FAILED)
         self.assertFalse(protected.has_fresh_auth(r))
 
     def test_self_promotion_is_refused(self):
@@ -629,7 +629,7 @@ class EmailProtectionTests(TestCase):
         c = self._client(self.tech)
         r = c.post('/accounts/profile/edit/', _profile_post(self.tech, email='new@msp.test',
                                                              email_change_password='nope'))
-        self.assertContains(r, 'Password incorrect.')
+        self.assertContains(r, 'Password or authenticator code incorrect.')
         self.assertFalse(ProtectedChange.objects.filter(kind='account_email').exists())
 
     def test_customer_user_changes_own_address_directly(self):

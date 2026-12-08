@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.7%** | 823 complete, 32 substantial, 20 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.9%** | 873 of 920 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **93.8%** | 824 complete, 32 substantial, 20 partial, 19 early, 25 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.0%** | 874 of 920 features with test evidence; 4 implemented features awaiting tests |
 | **Production readiness** | **82.3%** | 757 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 138 future and 3 withdrawn features are excluded (1061 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 95.3% | 95.4% | 81.7% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
-| Integrations | 84 | 81.8% | 83.3% | 69.0% |
+| Integrations | 84 | 82.7% | 84.5% | 69.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
 | Usability | 77 | 97.7% | 100.0% | 87.0% |
 
@@ -2761,7 +2761,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.21 Public Agit8or Connect standard** *(partial — public repository published at github.com/agit8or1/agit8or-connect on 2026-11-21 with its hardening work merged; pinning Clientst0r to a released version of it is still to do)* — a public repository with the specification, OpenAPI, message schemas, test vectors, conformance tests, a reference peer, examples and an integration guide; this repository keeps a pinned copy.
 - **79.22 SDK updates for protocol revision 1.1** *(shipped — audit 2026-11-30: complete; first — specification, OpenAPI, test vectors and Python/TypeScript SDK support shipped v3.17.747; publishing in the public repository is 79.21)* — Python and TypeScript support for the optional bootstrap, source-binding and diagnostics extensions with new test vectors; version 1 messages and vectors unchanged, so version 1 peers keep working.
 - **79.23 Independent interoperability testing** *(partial — Clientst0r↔Clientst0r on one host over real HTTPS with a per-run test CA shipped v3.17.763, 31 of 32 steps passing; reference-peer and TypeScript runs against an installation still planned)* — Clientst0r and the reference peer connect over real HTTPS on one host, covering both pairing flows, address and certificate changes, outages and recovery, without changes to host firewalls, DNS or proxies.
-- **79.24 Security review of Quick Connect** *(partial — audit 2026-11-30: limitations document exists; independent review and owner sign-off outstanding; planned)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
+- **79.24 Security review of Quick Connect** *(shipped v3.17.NEXT — independent review 2026-12-08 (docs/agit8or-connect/SECURITY_REVIEW_2026-12-08.md), findings fixed; owner sign-off pending; audit 2026-11-30: limitations document existed, review outstanding)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
 - **79.25 Quick Connect wizard** *(shipped — wizard v3.17.748, connection test before Connected v3.17.750; automatic retests follow with 79.16–79.18)* — enter a host name or address (HTTPS on 443 by default), check the network and certificate, authorise in the other application, compare the code, choose permissions and customers, allow the other side's address, watch the tests, and only then see Connected.
 - **79.26 Suspended is not revoked** *(planned)* — a suspended connection answers with its own protocol error, so
   suspend → resume and a kill-switch release recover without pairing again (today the other side treats suspension

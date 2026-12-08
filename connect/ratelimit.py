@@ -11,6 +11,8 @@ LIMITS = {
     'pairing_ip': (10, 600), 'pairing_global': (60, 600),
     'token_ip': (120, 60), 'token_global': (1200, 60),
     'events_ip': (600, 60), 'api_ip': (600, 60), 'poll_ip': (120, 60), 'jwks_ip': (120, 60),
+    # Destination previews (DNS + TLS handshake) per signed-in user (review L4).
+    'preview_user': (20, 600),
 }
 
 

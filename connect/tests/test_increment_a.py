@@ -69,7 +69,7 @@ class OutboundPolicyIgnoresSiteOptIn(SimpleTestCase):
 
     def refused(self, t, url):
         calls = []
-        with mock.patch.object(type(t), '_session', lambda self, ctx: _StubSession(calls)):
+        with mock.patch.object(type(t), '_session', lambda self, ctx, deadline=None: _StubSession(calls)):
             with self.assertRaises(ConnectError) as e:
                 t.request('GET', url)
         self.assertEqual(e.exception.code, 'blocked_destination', url)
@@ -77,7 +77,7 @@ class OutboundPolicyIgnoresSiteOptIn(SimpleTestCase):
 
     def allowed(self, t, url):
         calls = []
-        with mock.patch.object(type(t), '_session', lambda self, ctx: _StubSession(calls)):
+        with mock.patch.object(type(t), '_session', lambda self, ctx, deadline=None: _StubSession(calls)):
             self.assertEqual(t.request('GET', url).status, 200)
         self.assertEqual(calls, [url])
 

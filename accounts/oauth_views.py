@@ -65,7 +65,8 @@ def azure_link_start(request):
     if getattr(request, 'limited', False):
         messages.error(request, 'Too many attempts. Wait a few minutes and try again.')
         return redirect('accounts:profile')
-    error = verify_credentials(request.user, request.POST.get('password', ''), request.POST.get('otp', ''))
+    error = verify_credentials(request.user, request.POST.get('password', ''), request.POST.get('otp', ''),
+                               request=request)
     if error:
         AuditLog.log(user=request.user, action='login_failed', success=False,
                      description='Re-authentication to link Microsoft sign-in failed',
@@ -239,7 +240,8 @@ def azure_link_request_decide(request, user_id, request_id):
         return redirect('accounts:user_detail', user_id=target.pk)
     if decision != 'approve':
         return redirect('accounts:user_detail', user_id=target.pk)
-    error = verify_credentials(request.user, request.POST.get('password', ''), request.POST.get('otp', ''))
+    error = verify_credentials(request.user, request.POST.get('password', ''), request.POST.get('otp', ''),
+                               request=request)
     if error:
         messages.error(request, error)
         return redirect('accounts:user_detail', user_id=target.pk)
