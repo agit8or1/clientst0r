@@ -16566,18 +16566,30 @@
    "title": "Independent interoperability testing"
   },
   "79.24": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "docs/agit8or-connect/LIMITATIONS.md"
+    "docs/agit8or-connect/SECURITY_REVIEW_2026-12-08.md",
+    "docs/agit8or-connect/LIMITATIONS.md",
+    "tech_access/protected.py",
+    "agit8or_connect/adapters/safe_http.py",
+    "connect/quick_connect.py",
+    "connect/views_ui.py",
+    "connect/views_qc.py",
+    "connect/pairing.py"
    ],
-   "implementation_note": "Limitations document exists; no independent review or owner sign-off.",
+   "implementation_note": "Limitations document exists. 2026-12-08 v3.17.NEXT: independent review (0 critical, 0 high, 2 medium, 5 low, 6 info) copied into the repo with a Resolution section; M1 step-up re-authentication limited per user with a generic answer and audit, M2 overall outbound deadline, L1 exact egress at pairing, L2 review re-render not counted, L3 fresh auth for resume and kill-switch release, L4 generic unreachable preview + per-user limit, L5 confirm by the starting administrator or fresh auth, I1 LIMITATIONS.md updated, I2 port 443 up front, I5 rotation days form error; I3/I4/I6 and L4/L2 residuals accepted with reasons. Owner sign-off pending.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Independent review not done",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Owner sign-off pending",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "tech_access/tests_reauth_lockout.py::ReauthLockoutTests",
+    "connect/tests/test_security_review_2026_12_08.py::OutboundDeadlineTests",
+    "connect/tests/test_security_review_2026_12_08.py::QuickConnectReviewFixes",
+    "connect/tests/test_security_review_2026_12_08.py::ConnectPageReviewFixes"
+   ],
+   "testing": "automated",
    "title": "Security review of Quick Connect"
   },
   "79.25": {

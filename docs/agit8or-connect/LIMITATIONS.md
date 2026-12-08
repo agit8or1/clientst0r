@@ -78,7 +78,10 @@ What is **not** done or not proven yet. Keep this list current. Don't describe a
   pairings and other connections are enforced. It cannot be extended, the Network page shows the end date, an
   administrator can end it early (**Enforce now**), and start and end are in the audit chain. Installations that
   had no Connect connection enforce from the start.
-- **Connections show Connected as soon as both sides approve**, before a connection test (QC-07, planned).
+- **Connected only after a connection test** (QC-07, increment C3, `connect/activation.py`). After both sides
+  approve, a connection waits in Awaiting network / Testing and becomes active only when the commit test passes;
+  resume after a suspension goes through the same test. Resume and releasing the kill switch need a fresh
+  re-authentication (security review L3, 2026-12-08).
 - **Rate limits use the Django cache.** With the default local-memory cache they are per gunicorn worker. The
   buckets are keyed by source address and connection, and only allowlisted sources reach them (QC-13 is bounded
   by the allowlist, not fixed). The brute-force limit on pairing codes is durable (database).
@@ -91,12 +94,35 @@ What is **not** done or not proven yet. Keep this list current. Don't describe a
   cannot reach the pairing endpoint at all (QC-02, contained by B1).
 - **Event delivery is scheduled** (every minute through `connect_deliver_events`), apart from the connection
   test and disconnect notices, which are sent immediately.
-- **Protocol revision 1.1 (Quick Connect) is specified and in the SDKs only.** `PROTOCOL-1.1.md`, the
-  `qc-*.json` vectors, the Python and TypeScript functions and the in-memory reference peer implement it;
-  Clientst0r does not advertise or serve any 1.1 extension yet (bootstrap pages and `qc_exchange` come with
-  increment C2, `qc_probe` with E). The reference peer has no real source-address policy beyond the temporary
-  rule on `qc_exchange`, and the TypeScript SDK has no reference peer. Not tested against an independent
-  implementation.
+- **Protocol revision 1.1 (Quick Connect) is served when it is turned on.** With Quick Connect enabled under
+  Connected Applications → Network, Clientst0r advertises `qc-bootstrap/1`, `qc-source-binding/1` and
+  `qc-diagnostics/1` in discovery and serves the browser entry point `/agit8or-connect/qc-authorize` (a signed-in
+  admin page, not a Connect API route), `POST /connect/v1/qc/exchange` and `/connect/v1/qc/probe` (Connect API
+  routes, under the default-deny source policy: the exchange is admitted from the temporary pairing rule an
+  administrator approved, the probe needs a connection's access token). With Quick Connect off these routes
+  answer 404. Limits:
+  - Quick Connect pairs only over HTTPS on port 443; the other side's address is refused up front on another
+    port (use a pairing code instead; an administrator-approved initiator port is roadmap item 79.28);
+  - the other side's declared egress becomes a temporary pairing rule only when it lists exact addresses
+    (/32, /128); a declared range is refused at pairing time and can be added afterwards as a reviewed change;
+  - the protection against a malicious initiator rests on the responder administrator reading the review page
+    and comparing the code; approving only yields a pending connection (permissions, network approval and the
+    commit test still apply);
+  - the reference peer has no real source-address policy beyond the temporary rule on `qc_exchange`, and the
+    TypeScript SDK has no reference peer. Not tested against an independent implementation.
+- **Step-up re-authentication is limited per user.** The "Confirm it's you" page and every inline password
+  (network approval, retest, resume, kill-switch release, Quick Connect) share
+  `tech_access.protected.verify_credentials`: failures are recorded in the audit log, both factors are checked
+  and the answer never says which was wrong, and after the Security lockout limit (default 5 within the lockout
+  duration) every attempt is refused until the window passes or the user signs in again.
+- **Outbound requests have an overall deadline** (30 seconds with the default 15-second read timeout) covering
+  the connection, the TLS handshake, the response headers and the body, so a peer that answers one byte at a
+  time cannot hold a web worker or the scheduler. DNS resolution is bounded by the system resolver's own
+  timeouts, not by this deadline.
+- **Destination previews** (wizard and Quick Connect address check) show one "nothing answered" result for a
+  refused port, a timeout and a failed handshake, and are limited to 20 per user per 10 minutes (per worker with
+  the local-memory cache). The pairing-code wizard still accepts an explicit port in the other application's
+  address.
 - **QR scanning** is not implemented on Clientst0r's side (it only shows a QR). The SDKs parse the QR payload.
 - **Phases 3–5** (other applications' catalogs, event forwarding between more than two apps, shared rate-limit
   store, signed audit exports, health alerting) are design notes only.

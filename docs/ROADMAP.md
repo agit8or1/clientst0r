@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.7%** | 884 complete, 13 substantial, 7 partial, 6 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.3%** | 895 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Development completion** | **97.8%** | 885 complete, 13 substantial, 7 partial, 5 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.4%** | 896 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **86.6%** | 797 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 98.1% | 97.7% | 84.6% |
 | Security | 183 | 98.8% | 98.4% | 95.1% |
-| Integrations | 84 | 92.6% | 92.9% | 78.6% |
+| Integrations | 84 | 93.5% | 94.0% | 78.6% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 92.2% |
 
@@ -2665,7 +2665,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.21 Public Agit8or Connect standard** *(partial — public repository published at github.com/agit8or1/agit8or-connect on 2026-11-21 with its hardening work merged; pinning Clientst0r to a released version of it is still to do)* — a public repository with the specification, OpenAPI, message schemas, test vectors, conformance tests, a reference peer, examples and an integration guide; this repository keeps a pinned copy.
 - **79.22 SDK updates for protocol revision 1.1** *(shipped — audit 2026-11-30: complete; first — specification, OpenAPI, test vectors and Python/TypeScript SDK support shipped v3.17.747; publishing in the public repository is 79.21)* — Python and TypeScript support for the optional bootstrap, source-binding and diagnostics extensions with new test vectors; version 1 messages and vectors unchanged, so version 1 peers keep working.
 - **79.23 Independent interoperability testing** *(partial — Clientst0r↔Clientst0r on one host over real HTTPS with a per-run test CA shipped v3.17.763, 31 of 32 steps passing; reference-peer and TypeScript runs against an installation still planned)* — Clientst0r and the reference peer connect over real HTTPS on one host, covering both pairing flows, address and certificate changes, outages and recovery, without changes to host firewalls, DNS or proxies.
-- **79.24 Security review of Quick Connect** *(partial — audit 2026-11-30: limitations document exists; independent review and owner sign-off outstanding; planned)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
+- **79.24 Security review of Quick Connect** *(shipped v3.17.NEXT — independent review 2026-12-08 (docs/agit8or-connect/SECURITY_REVIEW_2026-12-08.md), findings fixed; owner sign-off pending; audit 2026-11-30: limitations document existed, review outstanding)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
 - **79.25 Quick Connect wizard** *(shipped — wizard v3.17.748, connection test before Connected v3.17.750; automatic retests follow with 79.16–79.18)* — enter a host name or address (HTTPS on 443 by default), check the network and certificate, authorise in the other application, compare the code, choose permissions and customers, allow the other side's address, watch the tests, and only then see Connected.
 - **79.26 Suspended is not revoked** *(shipped v3.17.NEXT — a suspended connection answers connection_suspended only to its own key holder from an admitted address; the other side shows "Suspended by the other application", is not blocked, checks every 15 minutes and reconnects after a resume or kill-switch release without pairing again)* — a suspended connection answers with its own protocol error, so
   suspend → resume and a kill-switch release recover without pairing again (today the other side treats suspension

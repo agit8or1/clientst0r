@@ -61,22 +61,82 @@ def applier(kind):
 
 # --- fresh authentication --------------------------------------------------
 
-def verify_credentials(user, password, otp_token='') -> str:
+REAUTH_FAILED = 'Password or authenticator code incorrect.'
+REAUTH_LOCKED = ('Too many failed attempts. Sign out and sign in again, '
+                 'or wait {minutes} minutes and try again.')
+REAUTH_AUDIT_TYPE = 'step_up_reauth'
+
+
+def _reauth_window_start(user):
+    """Failures count from the later of the lockout window and the user's
+    last sign-in: signing in again (which needs the password and, when
+    required, the second factor on the sign-in page) lifts a step-up lockout."""
+    from core import security_policy
+    start = timezone.now() - security_policy.lockout_cooloff()
+    last_login = getattr(user, 'last_login', None)
+    return max(start, last_login) if last_login else start
+
+
+def reauth_failures(user) -> int:
+    from audit.models import AuditLog
+    return AuditLog.objects.filter(user=user, action='login_failed', object_type=REAUTH_AUDIT_TYPE,
+                                   timestamp__gte=_reauth_window_start(user)).count()
+
+
+def reauth_locked(user) -> bool:
+    from core import security_policy
+    return reauth_failures(user) >= security_policy.lockout_failure_limit()
+
+
+def _record_reauth_failure(user, request=None):
+    from audit.models import AuditLog
+    ip = None
+    if request is not None:
+        try:
+            from core.client_ip import get_client_ip
+            ip = get_client_ip(request)
+        except Exception:  # noqa: BLE001 - the address is context only
+            ip = (getattr(request, 'META', None) or {}).get('REMOTE_ADDR')
+    try:
+        AuditLog.log(user=user, action='login_failed', success=False, object_type=REAUTH_AUDIT_TYPE,
+                     description='Step-up re-authentication failed',
+                     ip_address=ip or None, path=getattr(request, 'path', '') or '',
+                     extra_data={'event': 'step_up_reauth_failed'})
+    except Exception:  # noqa: BLE001 - never turn a refusal into a 500
+        logger.exception('could not record a failed re-authentication')
+
+
+def verify_credentials(user, password, otp_token='', request=None) -> str:
     """'' when the password (and authenticator code, if the user has a
-    confirmed device) are right, else why not."""
-    if not password or not user.check_password(password):
-        return 'Password incorrect.'
+    confirmed device) are right, else an error to show.
+
+    The error never says which factor was wrong, and both factors are checked
+    before answering. Failures are recorded in the audit log and counted per
+    user (Settings -> Security lockout attempts / duration); once the limit is
+    reached every attempt is refused, even a correct one, until the window
+    passes or the user signs in again (security review M1, 2026-12-08)."""
+    from core import security_policy
+    if user is None or not getattr(user, 'is_authenticated', False):
+        return REAUTH_FAILED
+    if reauth_locked(user):
+        _record_reauth_failure(user, request)
+        minutes = int(security_policy.lockout_cooloff().total_seconds() // 60)
+        return REAUTH_LOCKED.format(minutes=minutes)
+    password_ok = bool(password) and user.check_password(password)
     from django_otp.plugins.otp_totp.models import TOTPDevice
     devices = list(TOTPDevice.objects.filter(user=user, confirmed=True))
+    otp_ok = True
     if devices:
         token = (otp_token or '').strip().replace(' ', '')
-        if not token or not any(d.verify_token(token) for d in devices):
-            return 'Authenticator code incorrect.'
-    return ''
+        otp_ok = bool(token) and any(d.verify_token(token) for d in devices)
+    if password_ok and otp_ok:
+        return ''
+    _record_reauth_failure(user, request)
+    return REAUTH_FAILED
 
 
 def reauthenticate(request, password, otp_token='') -> str:
-    error = verify_credentials(request.user, password, otp_token)
+    error = verify_credentials(request.user, password, otp_token, request=request)
     if not error:
         request.session[SESSION_KEY] = int(timezone.now().timestamp())
     return error

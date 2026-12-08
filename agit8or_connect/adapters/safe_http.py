@@ -5,7 +5,8 @@ socket opened to the validated IP, peer re-checked).
 Used automatically by `agit8or_connect.http.default_transport()` when
 core.safe_http is importable. TLS is always verified (system CAs, or ONLY the
 connection's private CA bundle when one is configured), minimum TLS 1.2,
-redirects never followed, proxies ignored, body capped.
+redirects never followed, proxies ignored, body capped, and the whole request
+(connect, handshake, headers and body) bounded by one wall-clock deadline.
 
 Destination policy (PROTOCOL.md §4). It never follows the site-wide
 ALLOW_PRIVATE_IP_INTEGRATIONS opt-in:
@@ -36,7 +37,9 @@ import glob
 import os
 import shutil
 import ssl
+import socket
 import tempfile
+import threading
 import time
 from typing import Iterable, Optional
 from urllib.parse import urlsplit
@@ -47,6 +50,80 @@ from ..http import DEFAULT_MAX_BYTES, DEFAULT_TIMEOUT, Response
 
 DEFAULT_PORT = 443
 TMP_PREFIX = 'a8c-'
+# Upper bound for one whole request (connect, TLS handshake, sending, the
+# response headers and the body). requests' read timeout applies to each
+# socket read, so a peer that drips one byte at a time would otherwise hold
+# the worker for as long as it likes (security review M2, 2026-12-08).
+MAX_TOTAL_TIMEOUT = 30.0
+
+
+class _Deadline:
+    """Wall-clock deadline for one request. Every socket the request opens
+    is registered (as a duplicate descriptor, so closing it never touches a
+    reused number); when the deadline passes, a timer shuts them down, which
+    interrupts a blocked connect, TLS handshake or read in the worker."""
+
+    def __init__(self, seconds: float):
+        self.seconds = float(seconds)
+        self.ends = time.monotonic() + self.seconds
+        self.expired = False
+        self._socks = []
+        self._lock = threading.Lock()
+        self._done = False
+        self._timer = threading.Timer(max(self.seconds, 0.0), self._fire)
+        self._timer.daemon = True
+
+    def __enter__(self):
+        self._timer.start()
+        return self
+
+    def remaining(self) -> float:
+        return self.ends - time.monotonic()
+
+    def check(self):
+        if self.expired or self.remaining() <= 0:
+            self.expired = True
+            raise ConnectError(TRANSPORT, f'the other side did not answer within {self.seconds:g} seconds', 504)
+
+    def register(self, sock):
+        try:
+            dup = sock.dup()
+        except OSError:
+            return
+        with self._lock:
+            if self._done:
+                dup.close()
+                return
+            self._socks.append(dup)
+            if self.expired:
+                self._shutdown(dup)
+
+    @staticmethod
+    def _shutdown(sock):
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+    def _fire(self):
+        with self._lock:
+            if self._done:
+                return
+            self.expired = True
+            for sock in self._socks:
+                self._shutdown(sock)
+
+    def __exit__(self, *exc):
+        self._timer.cancel()
+        with self._lock:
+            self._done = True
+            socks, self._socks = self._socks, []
+        for sock in socks:
+            try:
+                sock.close()
+            except OSError:
+                pass
+        return False
 
 
 def available() -> bool:
@@ -158,11 +235,13 @@ class SafeHttpTransport:
                  max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,
                  client_cert_pem: Optional[str] = None, client_key_pem: Optional[str] = None,
                  allowed_ports: Optional[Iterable[int]] = None, allow_loopback_http: bool = False,
-                 pinned: Optional[Iterable] = None, spki_pins: Optional[Iterable[str]] = None, **_ignored):
+                 pinned: Optional[Iterable] = None, spki_pins: Optional[Iterable[str]] = None,
+                 total_timeout: Optional[float] = None, **_ignored):
         self.allow_private = allow_private
         self.ca_pem = ca_pem
         self.max_bytes = max_bytes
         self.timeout = timeout
+        self.total_timeout = float(total_timeout) if total_timeout else min(MAX_TOTAL_TIMEOUT, 2 * float(timeout))
         self.client_cert_pem = client_cert_pem
         self.client_key_pem = client_key_pem
         self.allowed_ports = frozenset(int(p) for p in (allowed_ports or ())) | {DEFAULT_PORT}
@@ -193,7 +272,7 @@ class SafeHttpTransport:
             ctx.load_cert_chain(files.path_for(self.client_cert_pem), files.path_for(self.client_key_pem))
         return ctx
 
-    def _session(self, ctx):
+    def _session(self, ctx, deadline: Optional[_Deadline] = None):
         import requests
         from core.safe_http import GuardedHTTPAdapter
 
@@ -201,6 +280,21 @@ class SafeHttpTransport:
             def init_poolmanager(self, *args, **kwargs):
                 kwargs['ssl_context'] = ctx
                 super().init_poolmanager(*args, **kwargs)
+                if deadline is None:
+                    return
+                # Register every socket this session opens with the deadline.
+                tracked = {}
+                for scheme, pool_cls in self.poolmanager.pool_classes_by_scheme.items():
+                    conn_cls = pool_cls.ConnectionCls
+
+                    def _new_conn(conn, _base=conn_cls):
+                        sock = _base._new_conn(conn)
+                        deadline.register(sock)
+                        return sock
+
+                    tracked_conn = type(conn_cls.__name__, (conn_cls,), {'_new_conn': _new_conn})
+                    tracked[scheme] = type(pool_cls.__name__, (pool_cls,), {'ConnectionCls': tracked_conn})
+                self.poolmanager.pool_classes_by_scheme = tracked
 
             def cert_verify(self, conn, url, verify, cert):
                 # Trust comes only from ctx: requests must not add its own
@@ -239,15 +333,29 @@ class SafeHttpTransport:
                                                   'connection could not be loaded', 502) from e
             # The memfd / private files are closed and removed here: OpenSSL
             # has copied the certificate and key into the context.
-            with self._session(ctx) as s:
-                r = s.request(method, url, headers=headers or {}, data=body, timeout=(5, self.timeout),
-                              allow_redirects=False, stream=True, verify=True)
-                data = b''
-                for chunk in r.iter_content(65536):
-                    data += chunk
-                    if len(data) > self.max_bytes:
-                        r.close()
-                        raise ConnectError(TOO_LARGE, 'response too large', 502)
+            with _Deadline(self.total_timeout) as deadline, self._session(ctx, deadline) as s:
+                try:
+                    r = s.request(method, url, headers=headers or {}, data=body,
+                                  timeout=(min(5, self.total_timeout), self.timeout),
+                                  allow_redirects=False, stream=True, verify=True)
+                    data = b''
+                    for chunk in r.iter_content(65536):
+                        data += chunk
+                        if len(data) > self.max_bytes:
+                            r.close()
+                            raise ConnectError(TOO_LARGE, 'response too large', 502)
+                        deadline.check()
+                except ConnectError:
+                    raise
+                except Exception:
+                    # A socket shut down by the deadline surfaces as a
+                    # connection, protocol or TLS error: report the deadline.
+                    if deadline.expired:
+                        deadline.check()
+                    raise
+                # A body that ends because the deadline closed the socket is
+                # truncated, never a complete answer.
+                deadline.check()
                 return Response(r.status_code, dict(r.headers), data)
         except ConnectError:
             raise

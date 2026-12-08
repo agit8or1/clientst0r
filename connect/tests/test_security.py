@@ -453,9 +453,11 @@ class KillSwitchAndDisconnect(ConnectTestCase):
         self.assertEqual(events.deliver_due()['delivered'], 0)
         ev.refresh_from_db()
         self.assertEqual(ev.status, OutboundEvent.QUEUED)
-        r = self.ui.post('/settings/integrations/connected-apps/kill-switch/', {'op': 'release'}, secure=True,
-                         HTTP_HOST='clientst0r.test')
+        r = self.ui.post('/settings/integrations/connected-apps/kill-switch/',
+                         {'op': 'release', 'password': 'pw-Admin-1!x'}, secure=True, HTTP_HOST='clientst0r.test')
         self.assertEqual(r.status_code, 302)
+        from connect import identity
+        self.assertFalse(identity.kill_switch_engaged())
         conn.refresh_from_db()
         self.assertEqual(conn.state, Connection.SUSPENDED)  # stays suspended until resumed
 

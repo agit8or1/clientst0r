@@ -291,7 +291,13 @@ def normalize_destination(text: str) -> str:
         host = f'[{ip.compressed}]' if ip.version == 6 else ip.compressed
     except ValueError:
         host = host.lower()
-    origin = f'https://{host}' + (f':{port}' if port != 443 else '')
+    if port != 443:
+        # The accept is verified with port 443 only (PROTOCOL-1.1.md §4.3), so
+        # another port would fail at the callback, after the other side's
+        # administrator approved and opened a temporary rule (review I2).
+        raise QuickConnectError('invalid_base', 'Quick Connect uses HTTPS on port 443 only. For another port, '
+                                                'pair with a pairing code instead.')
+    origin = f'https://{host}'
     try:
         qc.check_base(origin, allowed_ports=(port,))
     except ConnectError as e:
@@ -309,7 +315,7 @@ class PeerCheck:
     negotiated: dict = field(default_factory=dict)
 
 
-def check_peer(origin: str, *, allow_private=False, ca_pem='') -> PeerCheck:
+def check_peer(origin: str, *, allow_private=False, ca_pem='', user=None) -> PeerCheck:
     """Screen 2: DNS + TLS preview, then (pinned to the previewed addresses)
     an attempt to read the peer's discovery. A default-deny responder does
     not answer it yet, which is normal: the conventional entry point
@@ -317,7 +323,7 @@ def check_peer(origin: str, *, allow_private=False, ca_pem='') -> PeerCheck:
     does not offer qc-bootstrap/1 means: use the v1 code flow."""
     from . import pairing
     try:
-        pv = pairing.preview_destination(origin, allow_private=allow_private, ca_pem=ca_pem)
+        pv = pairing.preview_destination(origin, allow_private=allow_private, ca_pem=ca_pem, user=user)
     except pairing.PairingFailed as e:
         raise QuickConnectError(e.code or 'blocked_destination', e.message) from e
     out = PeerCheck(origin=origin, preview=pv, authorize_endpoint=origin + qc.AUTHORIZE_ENTRY_PATH)
@@ -491,8 +497,39 @@ def peer_egress_rows(conn) -> List[dict]:
     out = []
     for e in getattr(getattr(conn, 'qc_invitation', None), 'peer_egress', None) or []:
         out.append({'net': e['net'], 'note': e.get('note', ''), 'private': qc.is_private_net(e['net']),
+                    'exact': is_exact_net(e['net']),
                     'installation_ok': source_policy.installation_allows(e['net'])})
     return out
+
+
+def is_exact_net(net: str) -> bool:
+    try:
+        n = ipaddress.ip_network(str(net), strict=False)
+    except ValueError:
+        return False
+    return n.prefixlen == n.max_prefixlen
+
+
+def pairing_nets(entries, *, private_ok=False) -> List[str]:
+    """The other side's declared egress as temporary pairing rules: exact
+    addresses only, as in the pairing-code flow. A declared range (up to /16
+    or /32 is valid egress) would let one administrator's approval open the
+    pairing endpoints to a whole network, so it is refused here; ranges are
+    added after pairing as a reviewed change under Network (security review
+    L1, 2026-12-08)."""
+    from . import source_policy
+    nets = []
+    try:
+        for e in entries or []:
+            net, _ = source_policy.validate_entry(e['net'], private=private_ok)
+            if not is_exact_net(net):
+                raise ValidationError(f'{net}: Quick Connect pairs only with exact addresses. Ask the other '
+                                      'side to declare its exact egress address; ranges can be added after '
+                                      'pairing under Network, as a reviewed change.')
+            nets.append(net)
+    except ValidationError as e:
+        raise QuickConnectError('invalid_egress', ' '.join(e.messages)) from e
+    return nets
 
 
 def confirm_peer(conn, user, *, private_ok=False):
@@ -508,13 +545,7 @@ def confirm_peer(conn, user, *, private_ok=False):
     if conn.qc_attempt_expires_at and conn.qc_attempt_expires_at <= timezone.now():
         rollback_attempt(conn, 'attempt_expired', user)
         raise QuickConnectError('attempt_expired')
-    nets = []
-    try:
-        for e in inv.peer_egress:
-            net, _ = source_policy.validate_entry(e['net'], private=private_ok)
-            nets.append(net)
-    except ValidationError as e:
-        raise QuickConnectError('invalid_egress', ' '.join(e.messages)) from e
+    nets = pairing_nets(inv.peer_egress, private_ok=private_ok)
     source_policy.pairing_rules_for_connection(conn, nets, user, expires_at=conn.qc_attempt_expires_at,
                                                private=private_ok)
     return _exchange(conn, inv, user)
@@ -609,6 +640,22 @@ def _reviews_in_last_hour(user=None) -> int:
     return qs.count()
 
 
+def _already_reviewed(user, invitation: str) -> bool:
+    """This user recorded a review of this invitation (by its jti) in the
+    last hour. Only skips counting and recording; verification still runs."""
+    import time
+    from .models import ConnectAuditEvent
+    try:
+        jti = str(unverified_payload(invitation).get('jti') or '')
+    except Exception:  # noqa: BLE001 - malformed: verification refuses it
+        return False
+    if not jti:
+        return False
+    return ConnectAuditEvent.objects.filter(
+        operation='qc.invitation_reviewed', actor=audit_log.actor_for(user), detail__invitation_jti=jti[:300],
+        ts_us__gte=int((time.time() - 3600) * 1_000_000)).exists()
+
+
 @dataclass
 class Review:
     claims: dict
@@ -627,8 +674,12 @@ def review_invitation(request, invitation: str, state: str) -> Review:
     signed-in administrator. Records nothing single-use and fetches nothing."""
     from . import source_policy
     require_available()
-    if _reviews_in_last_hour(request.user) >= REVIEW_LIMIT_USER or \
-            _reviews_in_last_hour() >= REVIEW_LIMIT_INSTALLATION:
+    # Showing the same invitation again (a reload, the return from "Confirm
+    # it's you", an error re-render) is neither counted nor recorded twice
+    # (security review L2, 2026-12-08).
+    seen = _already_reviewed(request.user, invitation)
+    if not seen and (_reviews_in_last_hour(request.user) >= REVIEW_LIMIT_USER or
+                     _reviews_in_last_hour() >= REVIEW_LIMIT_INSTALLATION):
         raise QuickConnectError('rate_limited')
     try:
         qc._check_state(state)
@@ -638,11 +689,13 @@ def review_invitation(request, invitation: str, state: str) -> Review:
     except ConnectError as e:
         audit_log.record('qc.invitation_refused', e.code, user=request.user)
         raise _from(e) from e
-    audit_log.record('qc.invitation_reviewed', 'ok', user=request.user, app=claims['iss'],
-                     scopes=claims.get('requested_scopes') or [],
-                     detail={'initiator_base': claims['base'], 'egress': qc.egress_nets(claims['egress']),
-                             'attempt': claims['attempt']})
+    if not seen:
+        audit_log.record('qc.invitation_reviewed', 'ok', user=request.user, app=claims['iss'],
+                         scopes=claims.get('requested_scopes') or [],
+                         detail={'initiator_base': claims['base'], 'egress': qc.egress_nets(claims['egress']),
+                                 'attempt': claims['attempt'], 'invitation_jti': str(claims.get('jti') or '')})
     egress = [{'net': e['net'], 'note': e.get('note', ''), 'private': qc.is_private_net(e['net']),
+               'exact': is_exact_net(e['net']),
                'installation_ok': source_policy.installation_allows(e['net'])} for e in claims['egress']]
     asked = [s for s in claims.get('requested_scopes') or [] if isinstance(s, str)]
     return Review(claims=claims, jwk=jwk, invitation=invitation, state=state, egress=egress,
@@ -677,13 +730,7 @@ def decide(request, invitation: str, state: str, *, approve: bool, private_ok=Fa
             if not approve:
                 url = qc.authorization_response_url(claims['redirect_uri'], state=state, error='access_denied')
             else:
-                nets = []
-                try:
-                    for e in claims['egress']:
-                        net, _ = source_policy.validate_entry(e['net'], private=private_ok)
-                        nets.append(net)
-                except ValidationError as ve:
-                    raise QuickConnectError('invalid_egress', ' '.join(ve.messages)) from ve
+                nets = pairing_nets(claims['egress'], private_ok=private_ok)
                 app = claims['app']
                 now = timezone.now()
                 conn = Connection.objects.create(

@@ -150,12 +150,29 @@ def scope_fingerprint(connection, scopes, grants) -> str:
 
 # --- outbound ----------------------------------------------------------------------
 
-def preview_destination(base_url: str, *, allow_private=False, ca_pem=''):
+PREVIEW_UNREACHABLE = 'Nothing answered with HTTPS on port {port}. Check the address, the port and the firewall.'
+_PREVIEW_GENERIC_CODES = ('tcp_refused', 'tcp_timeout', 'tls_handshake')
+
+
+def preview_destination(base_url: str, *, allow_private=False, ca_pem='', user=None):
     """Resolve + TLS handshake (no request) for the administrator to approve
-    the destination (B2). Raises PairingFailed when it cannot be reached."""
+    the destination (B2). Raises PairingFailed when it cannot be reached.
+
+    Before a destination is approved, a refused port, a timeout and a failed
+    handshake read the same ("nothing answered"), and each user's previews are
+    rate limited, so the preview is not a port scanner for internal hosts
+    (security review L4, 2026-12-08). The connection test and diagnostics of
+    an approved destination keep the precise step."""
+    import dataclasses
+    from . import ratelimit
+    if user is not None and getattr(user, 'pk', None) and not ratelimit.hit('preview_user', str(user.pk)):
+        raise PairingFailed('Too many address checks in the last few minutes. Wait a little and try again.',
+                            'rate_limited')
     pv = transport.probe(base_url, allow_private=allow_private, ca_pem=ca_pem)
     if not pv.addresses:
         raise PairingFailed(pv.error or 'The address did not resolve.', 'blocked_destination')
+    if pv.code in _PREVIEW_GENERIC_CODES:
+        pv = dataclasses.replace(pv, error=PREVIEW_UNREACHABLE.format(port=pv.port), code='unreachable')
     return pv
 
 

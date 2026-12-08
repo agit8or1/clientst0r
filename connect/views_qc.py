@@ -78,7 +78,7 @@ def qc_start(request):
     ctx.update(allow_private=allow_private, ca_pem=ca_pem)
     try:
         origin = qcm.normalize_destination(request.POST.get('url', ''))
-        check = qcm.check_peer(origin, allow_private=allow_private, ca_pem=ca_pem)
+        check = qcm.check_peer(origin, allow_private=allow_private, ca_pem=ca_pem, user=request.user)
         ctx.update(step=1, origin=origin, check=check, destination=check.preview,
                    destination_addresses=request.POST.get('destination_addresses', '')[:600]
                    or ', '.join(check.preview.addresses), organizations=_orgs(request),
@@ -121,6 +121,17 @@ def qc_attempt(request, pk):
         op = request.POST.get('op')
         try:
             if op == 'confirm':
+                inv = getattr(conn, 'qc_invitation', None)
+                if inv is not None and inv.created_by_id != request.user.pk:
+                    # Only the administrator who started the attempt (the
+                    # callback is bound to them) or one who just confirmed
+                    # their password may approve the other side's address
+                    # and run the exchange (security review L5, 2026-12-08).
+                    from tech_access.protected import has_fresh_auth
+                    if not has_fresh_auth(request):
+                        raise qcm.QuickConnectError(
+                            'reauth_required', 'Another administrator started this attempt. Confirm it\'s you '
+                                               '(your password) before approving the other application.')
                 if request.POST.get('approve_peer') != 'on':
                     raise qcm.QuickConnectError('peer_unconfirmed', 'Tick the box to approve the other '
                                                                     'application\'s address first.')

@@ -118,7 +118,7 @@ class AdminPages(ConnectTestCase):
         _post(self.ui, UI + f'{conn.pk}/', {'op': 'suspend'})
         conn.refresh_from_db()
         self.assertEqual(conn.state, Connection.SUSPENDED)
-        _post(self.ui, UI + f'{conn.pk}/', {'op': 'resume'})
+        _post(self.ui, UI + f'{conn.pk}/', {'op': 'resume', 'password': 'pw-Admin-1!x'})
         _post(self.ui, UI + f'{conn.pk}/', {'op': 'disconnect'})
         conn.refresh_from_db()
         self.assertEqual(conn.state, Connection.REVOKED)
