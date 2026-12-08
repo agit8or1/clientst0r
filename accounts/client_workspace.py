@@ -634,7 +634,33 @@ class Workspace:
         if self.visible.get('contracts'):
             out.append(('View contracts', _url('accounts:organization_detail', org.pk, query='tab=contracts'),
                         'fa-file-contract'))
+        out.extend(self._c360_actions())
         return [{'label': label, 'url': url, 'icon': icon} for label, url, icon in out if url]
+
+    def _c360_actions(self):
+        """Customer 360 quick actions (116.27): call the customer's main
+        number, open the site sheet (the primary location, or the only one;
+        otherwise the Locations tab) and open the support policy. Each needs
+        the section the target lives in to be visible to this user."""
+        org, out = self.org, []
+        phone = (org.phone or '').strip()
+        if phone:
+            # Same number and tel: link the page header already shows.
+            out.append((f'Call {phone}', 'tel:' + ''.join(c for c in phone if c.isdigit() or c in '+,;#*'),
+                        'fa-phone'))
+        if 'locations' in self.sections:
+            from customer360 import sites
+            first_two = list(sites.customer_locations(org)[:2])
+            primary = first_two[0] if first_two and (first_two[0].is_primary or len(first_two) == 1) else None
+            if primary is not None:
+                out.append(('Site sheet', _url('customer360:site_sheet', org.pk, primary.pk), 'fa-map-location-dot'))
+            elif first_two:
+                out.append(('Site sheets', _url('accounts:organization_detail', org.pk, query='tab=locations'),
+                            'fa-map-location-dot'))
+        if 'policy' in self.sections:
+            out.append(('Support policy', _url('accounts:organization_detail', org.pk, query='tab=policy'),
+                        'fa-clipboard-list'))
+        return out
 
 
 def _balances(invoice_qs):

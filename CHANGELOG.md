@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.881] - 2026-12-08
+
+### Added
+- **Customer 360 quick actions** (roadmap 116.27). The Quick actions row on the customer page gains three actions:
+  - **Call** the customer's main number. It is a phone link, so it dials from a phone.
+  - **Site sheet** opens the primary location's site sheet, or the only location's. When there are several locations and none is primary, it opens the Locations tab as **Site sheets**.
+  - **Support policy** opens the customer's support policy.
+
+  Each action appears only when you can see the tab it opens. Profile favourites, inline editing and a phone layout remain planned.
+
 ## [3.17.880] - 2026-12-08
 
 ### Added

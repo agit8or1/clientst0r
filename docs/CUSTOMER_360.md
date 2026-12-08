@@ -103,7 +103,9 @@ next to it when the title holds a badge or button. Folded cards stay folded on e
 you open them again; nothing is hidden from anyone else. Keyboard users reach the title with Tab and fold it with
 Enter or Space.
 
-Planned: favourites and recent records on the profile, quick actions, inline editing and a phone layout.
+The **Quick actions** row under the customer's name adds three Customer 360 actions next to Create ticket, Add contact and the others: **Call** the customer's main number (a phone link, so it dials on a phone), **Site sheet** (the primary location's site sheet, or the only location's; with several locations and none primary it opens the Locations tab as **Site sheets**) and **Support policy**. Each appears only when you can see the tab it opens.
+
+Planned: favourites and recent records on the profile, inline editing and a phone layout.
 
 ## Record verification
 

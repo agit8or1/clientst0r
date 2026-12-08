@@ -231,6 +231,31 @@ class ClientWorkspaceTests(TestCase):
         self.assertNotIn('Create quote', html)
         self.assertNotIn('Add document', html)
 
+    def test_customer360_quick_actions(self):
+        # 116.27: call the main number, open the site sheet, open the support policy.
+        from locations.models import Location
+        from core.models import Organization
+        Organization.objects.filter(pk=self.a.pk).update(phone='+1 (555) 010-2000')
+        html = _actions(self._get(self.su, self.a).content.decode())
+        self.assertIn('href="tel:+15550102000"', html)
+        self.assertIn('Call +1 (555) 010-2000', html)
+        self.assertNotIn('Site sheet', html)                 # no locations yet
+        self.assertIn(reverse('accounts:organization_detail', args=[self.a.pk]) + '?tab=policy', html)
+        hq = Location.objects.create(organization=self.a, name='HQ WS')
+        html = _actions(self._get(self.su, self.a).content.decode())
+        self.assertIn(reverse('customer360:site_sheet', args=[self.a.pk, hq.pk]), html)
+        Location.objects.create(organization=self.a, name='Annex WS')
+        html = _actions(self._get(self.su, self.a).content.decode())
+        self.assertIn('Site sheets', html)                   # two, none primary: the Locations tab
+        self.assertIn('?tab=locations', html)
+        Location.objects.filter(pk=hq.pk).update(is_primary=True)
+        html = _actions(self._get(self.su, self.a).content.decode())
+        self.assertIn(reverse('customer360:site_sheet', args=[self.a.pk, hq.pk]), html)
+        # A customer user whose role opens assets only gets neither section.
+        html = _actions(self._get(self.limited, self.a).content.decode())
+        self.assertNotIn('Site sheet', html)
+        self.assertNotIn('Support policy', html)
+
     def test_organization_list_links_to_workspace(self):
         r = self._get(self.su, self.a)
         self.assertEqual(r.status_code, 200)
