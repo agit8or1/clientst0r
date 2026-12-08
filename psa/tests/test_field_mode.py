@@ -353,6 +353,13 @@ class FieldHomeTests(_FieldBase):
         self.assertContains(r, '42.10000, -71.20000 ±5 m')
         self.assertContains(r, 'Offline queue')
 
+    def test_home_allows_location_for_this_origin_only(self):
+        # The site-wide Permissions-Policy blocks geolocation; Field Mode's
+        # "Share my location" needs it on this page.
+        r = self.client.get('/psa/field/')
+        self.assertIn('geolocation=(self)', r['Permissions-Policy'])
+        self.assertIn('camera=()', r['Permissions-Policy'])
+
     def test_consent_toggle_and_clear(self):
         self.client.post('/psa/field/preferences/', {'location_consent': '1', 'push_assignments': '1'})
         pref = FieldModePreference.objects.get(user=self.tech)

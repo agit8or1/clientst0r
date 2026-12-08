@@ -22,6 +22,8 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+
+from core.permissions_policy import allow_browser_features
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
@@ -332,6 +334,7 @@ def _may_review_team(user):
 @login_required
 @require_psa_enabled
 @require_http_methods(['GET'])
+@allow_browser_features('geolocation')  # 21.6 "Share my location" reads the device position here
 def field_home(request):
     _staff_or_403(request)
     user = request.user
