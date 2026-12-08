@@ -130,8 +130,9 @@ self.addEventListener('push', (event) => {
     const title = data.title || 'Clientst0r Notification';
     const options = {
         body: data.body || 'You have a new notification',
-        icon: '/static/images/pwa-icon-192.png',
-        badge: '/static/images/badge-96.png',
+        icon: '/static/icons/icon-192x192.png',
+        badge: '/static/icons/icon-96x96.png',
+        tag: data.tag || undefined,
         vibrate: [200, 100, 200],
         data: data,
         actions: [
@@ -156,8 +157,13 @@ self.addEventListener('notificationclick', (event) => {
     console.log('[Service Worker] Notification clicked');
     event.notification.close();
 
-    if (event.action === 'view') {
-        const urlToOpen = event.notification.data?.url || '/';
+    // 21.9: a click on the notification (or its View action) opens the
+    // ticket; only same-origin paths are opened.
+    if (event.action !== 'dismiss') {
+        let urlToOpen = event.notification.data?.url || '/';
+        if (typeof urlToOpen !== 'string' || !urlToOpen.startsWith('/') || urlToOpen.startsWith('//')) {
+            urlToOpen = '/';
+        }
         event.waitUntil(
             clients.openWindow(urlToOpen)
         );
@@ -167,9 +173,10 @@ self.addEventListener('notificationclick', (event) => {
 // Helper function for background sync
 async function syncData() {
     try {
-        // Implement your sync logic here
-        console.log('[Service Worker] Syncing data...');
-        // Example: send pending changes to server
+        // 21.1: the Field Mode offline queue lives in the page
+        // (static/js/field_mode.js, IndexedDB); ask open pages to replay it.
+        const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        all.forEach((client) => client.postMessage({ type: 'FIELD_SYNC' }));
         return Promise.resolve();
     } catch (error) {
         console.error('[Service Worker] Sync failed:', error);

@@ -566,6 +566,13 @@ from django.utils.csp import CSP as _CSP
 CSP_ENABLED = os.getenv('CSP_ENABLED', 'True').lower() == 'true'
 CSP_REPORT_ONLY = os.getenv('CSP_REPORT_ONLY', 'True').lower() == 'true'
 CSP_REPORT_URI = os.getenv('CSP_REPORT_URI', '/csp-report/')
+
+# Browser push for Field Mode (psa/webpush.py, roadmap 21.9). Empty: the
+# install generates and stores its own VAPID key pair on first use.
+WEBPUSH_VAPID_PUBLIC_KEY = os.getenv('WEBPUSH_VAPID_PUBLIC_KEY', '')
+WEBPUSH_VAPID_PRIVATE_KEY = os.getenv('WEBPUSH_VAPID_PRIVATE_KEY', '')
+WEBPUSH_VAPID_SUBJECT = os.getenv('WEBPUSH_VAPID_SUBJECT', '')
+WEBPUSH_ALLOWED_HOST_SUFFIXES = [h.strip() for h in os.getenv('WEBPUSH_ALLOWED_HOST_SUFFIXES', '').split(',') if h.strip()]
 CSP_REPORT_RATE_LIMIT = int(os.getenv('CSP_REPORT_RATE_LIMIT', '30'))  # reports / minute / client IP
 # No CDN hosts: every script, stylesheet and font is served from static/vendor
 # (core/tests/test_no_cdn.py, static/vendor/VENDORED.md).

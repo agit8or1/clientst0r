@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}Field Mode{% endblock %}
+{% block content %}
+{% page_header title="Field Mode" icon="fas fa-truck-fast" %}
+{% ph_subtitle %}Site visits, location, mileage, offline sync and notifications for your work in the field.{% end_ph_subtitle %}
+        <a href="{% url 'psa:field_onsite' %}" class="btn btn-outline-secondary"><i class="fas fa-users" aria-hidden="true"></i> Onsite now</a>
+        <a href="{% url 'psa:mileage_report' %}" class="btn btn-outline-secondary"><i class="fas fa-road" aria-hidden="true"></i> Mileage report</a>
+{% endpage_header %}
+
+<div id="fieldHome" data-field-panel data-field-geo-consent="{% if pref.location_consent %}1{% else %}0{% endif %}"
+     data-push-key-url="{% url 'psa:push_key_api' %}" data-push-subscribe-url="{% url 'psa:push_subscribe' %}"
+     data-push-unsubscribe-url="{% url 'psa:push_unsubscribe' %}">
+<p class="small mb-3" role="status" aria-live="polite" data-field-status></p>
+
+<div class="row g-3">
+<div class="col-lg-6">
+    <div class="card mb-3" id="field-open-visit">
+        <div class="card-header py-2"><h2 class="h6 mb-0"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>Current visit</h2></div>
+        <div class="card-body">
+            {% if open_visit %}
+            <p class="mb-2"><span class="badge bg-success">Onsite</span> at <a href="{% url 'psa:ticket_detail' open_visit.ticket.ticket_number %}">{{ open_visit.ticket.ticket_number }}</a> — {{ open_visit.ticket.subject|truncatechars:60 }}, since {{ open_visit.checked_in_at|date:"M j, H:i" }}.</p>
+            <form method="post" action="{% url 'psa:site_check_out' open_visit.ticket.ticket_number %}" data-field-action="check_out" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-warning btn-sm"><i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i>I have left</button>
+            </form>
+            {% else %}
+            <p class="mb-2 text-muted">You are not checked in anywhere.</p>
+            {% if my_tickets %}
+            <ul class="list-unstyled mb-0">
+                {% for t in my_tickets %}
+                <li class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-1 border-bottom">
+                    <a href="{% url 'psa:ticket_detail' t.ticket_number %}" class="ui-wrap">{{ t.ticket_number }} — {{ t.organization.name }}: {{ t.subject|truncatechars:50 }}</a>
+                    <form method="post" action="{% url 'psa:site_check_in' t.ticket_number %}" data-field-action="check_in" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-success">I have arrived</button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="small text-muted mb-0">Tickets assigned to you appear here for a quick check-in.</p>{% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3" id="field-offline">
+        <div class="card-header py-2"><h2 class="h6 mb-0"><i class="fas fa-cloud-arrow-up me-1" aria-hidden="true"></i>Offline queue</h2></div>
+        <div class="card-body">
+            <p class="small text-muted">Check-ins, check-outs, timer start/stop and trips made without a connection are kept on this device and sent when it reconnects, with the time they really happened (up to 72 hours back).</p>
+            <p class="mb-2" data-field-queue-summary>Nothing waiting on this device.</p>
+            <ul class="small mb-2" data-field-queue-list></ul>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-field-sync-now><i class="fas fa-rotate me-1" aria-hidden="true"></i>Sync now</button>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="field-preferences">
+        <div class="card-header py-2"><h2 class="h6 mb-0"><i class="fas fa-sliders me-1" aria-hidden="true"></i>Location and notifications</h2></div>
+        <div class="card-body">
+            <form method="post" action="{% url 'psa:field_preferences' %}">
+                {% csrf_token %}
+                <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" role="switch" id="fieldGeoConsent" name="location_consent" value="1"{% if pref.location_consent %} checked{% endif %}>
+                    <label class="form-check-label" for="fieldGeoConsent">Share my location with field records</label>
+                </div>
+                <p class="small text-muted ms-4">When on, this device's location and its accuracy are attached to timer start/stop and site check-in/out, and automatic trips are calculated between visits. Your browser asks for permission first. Nothing requires it: with it off everything works without a location.{% if pref.location_consent_changed_at %} Last changed {{ pref.location_consent_changed_at|date:"M j, Y H:i" }}.{% endif %}</p>
+                <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" role="switch" id="fieldPushAssign" name="push_assignments" value="1"{% if pref.push_assignments %} checked{% endif %}>
+                    <label class="form-check-label" for="fieldPushAssign">Browser notifications when a ticket is assigned or scheduled for me</label>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary mt-2">Save</button>
+            </form>
+            <hr>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-push-enable><i class="fas fa-bell me-1" aria-hidden="true"></i>Turn on notifications on this device</button>
+                <form method="post" action="{% url 'psa:push_test' %}" class="m-0">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">Send a test</button></form>
+            </div>
+            <p class="small text-muted mt-2 mb-1" data-push-support></p>
+            {% if push_subscriptions %}
+            <ul class="list-unstyled small mb-0">
+                {% for s in push_subscriptions %}
+                <li class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-1 border-bottom">
+                    <span class="ui-wrap">{{ s.user_agent|truncatechars:60|default:"Browser" }} · added {{ s.created_at|date:"M j" }}{% if s.last_delivery_at %} · last delivered {{ s.last_delivery_at|date:"M j H:i" }}{% endif %}{% if s.last_error %} · <span class="text-danger">{{ s.last_error|truncatechars:80 }}</span>{% endif %}</span>
+                    <form method="post" action="{% url 'psa:push_unsubscribe' %}" class="m-0">{% csrf_token %}<input type="hidden" name="id" value="{{ s.pk }}"><button type="submit" class="btn btn-link btn-sm p-0">Turn off</button></form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            <hr>
+            <form method="post" action="{% url 'psa:field_preferences' %}" class="m-0">
+                {% csrf_token %}<input type="hidden" name="action" value="clear_locations">
+                <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Remove the stored location from all of your time entries, site visits and trips? Durations and miles are kept.">Remove my stored locations</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-6">
+    <div class="card mb-3" id="field-mileage">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center"><h2 class="h6 mb-0"><i class="fas fa-road me-1" aria-hidden="true"></i>My trips (14 days)</h2><a class="small" href="{% url 'psa:mileage_report' %}">Report</a></div>
+        <div class="card-body">
+            <form method="post" action="{% url 'psa:mileage_add' %}" class="row g-2 mb-3" data-field-action="mileage_add">
+                {% csrf_token %}
+                <div class="col-6 col-md-4"><label class="form-label small mb-1" for="mlDate">Date</label><input type="date" class="form-control form-control-sm" id="mlDate" name="trip_date" value="{{ today|date:'Y-m-d' }}" required></div>
+                <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mlMiles">Miles</label><input type="number" step="0.01" min="0.01" max="2000" class="form-control form-control-sm" id="mlMiles" name="miles" required></div>
+                <div class="col-12 col-md-5"><label class="form-label small mb-1" for="mlTicket">Ticket number</label><input type="text" class="form-control form-control-sm" id="mlTicket" name="ticket_number" maxlength="40"></div>
+                <div class="col-12 col-md-6"><label class="form-label small mb-1" for="mlOrg">or customer</label>
+                    <select class="form-select form-select-sm" id="mlOrg" name="organization"><option value="">—</option>{% for o in orgs %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select></div>
+                <div class="col-12 col-md-6"><label class="form-label small mb-1" for="mlPurpose">Purpose</label><input type="text" class="form-control form-control-sm" id="mlPurpose" name="purpose" maxlength="200"></div>
+                <div class="col-12"><button type="submit" class="btn btn-sm btn-primary">Log trip</button></div>
+            </form>
+            {% if trips %}
+            <div class="table-responsive">
+            <table class="table table-sm small">
+                <caption class="visually-hidden">My trips</caption>
+                <thead><tr><th scope="col">Date</th><th scope="col">Trip</th><th scope="col">Miles</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                {% for m in trips %}
+                <tr>
+                    <td>{{ m.trip_date|date:"M j" }}</td>
+                    <td class="ui-wrap">{{ m.purpose|default:m.organization.name }}{% if m.is_auto %} <span class="badge bg-secondary">auto</span>{% if m.computed_miles is not None and m.computed_miles != m.miles %} <span class="text-muted">(computed {{ m.computed_miles }})</span>{% endif %}{% endif %}</td>
+                    <td>
+                        <form method="post" action="{% url 'psa:mileage_edit' m.pk %}" class="d-flex gap-1 m-0">
+                            {% csrf_token %}
+                            <label class="visually-hidden" for="mlEdit{{ m.pk }}">Miles</label>
+                            <input type="number" step="0.01" min="0.01" max="2000" class="form-control form-control-sm" style="max-width:6rem" id="mlEdit{{ m.pk }}" name="miles" value="{{ m.miles }}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="post" action="{% url 'psa:mileage_edit' m.pk %}" class="m-0">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="btn btn-sm btn-link text-danger p-0" data-confirm="Delete this trip?">Delete</button></form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            <p class="small text-muted mb-0">Automatic trips are the straight-line distance from your previous check-out to the next check-in; correct them to the road distance if needed.</p>
+            {% else %}<p class="small text-muted mb-0">No trips in the last 14 days.</p>{% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3" id="field-visits">
+        <div class="card-header py-2"><h2 class="h6 mb-0"><i class="fas fa-clock-rotate-left me-1" aria-hidden="true"></i>My site visits (14 days)</h2></div>
+        <div class="card-body">
+            {% if visits %}
+            <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+                <caption class="visually-hidden">My site visits</caption>
+                <thead><tr><th scope="col">Ticket</th><th scope="col">Arrived</th><th scope="col">Left</th><th scope="col">Min</th><th scope="col">Location</th></tr></thead>
+                <tbody>
+                {% for v in visits %}
+                <tr>
+                    <td><a href="{% url 'psa:ticket_detail' v.ticket.ticket_number %}">{{ v.ticket.ticket_number }}</a></td>
+                    <td>{{ v.checked_in_at|date:"M j H:i" }}</td>
+                    <td>{% if v.checked_out_at %}{{ v.checked_out_at|date:"H:i" }}{% else %}<span class="badge bg-success">onsite</span>{% endif %}</td>
+                    <td>{{ v.duration_minutes|default_if_none:"—" }}</td>
+                    <td>{% if v.arrival_lat is not None %}{{ v.arrival_lat|floatformat:5 }}, {{ v.arrival_lng|floatformat:5 }} ±{{ v.arrival_accuracy_m|default:"?" }} m{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}<p class="small text-muted mb-0">No site visits in the last 14 days.</p>{% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3" id="field-gps-time">
+        <div class="card-header py-2"><h2 class="h6 mb-0"><i class="fas fa-stopwatch me-1" aria-hidden="true"></i>My located time entries (14 days)</h2></div>
+        <div class="card-body">
+            {% if entries %}
+            <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+                <caption class="visually-hidden">Time entries with a location</caption>
+                <thead><tr><th scope="col">Ticket</th><th scope="col">Start</th><th scope="col">Start location</th><th scope="col">End location</th></tr></thead>
+                <tbody>
+                {% for e in entries %}
+                <tr>
+                    <td><a href="{% url 'psa:ticket_detail' e.ticket.ticket_number %}">{{ e.ticket.ticket_number }}</a></td>
+                    <td>{{ e.started_at|date:"M j H:i" }}</td>
+                    <td>{% if e.start_lat is not None %}{{ e.start_lat|floatformat:5 }}, {{ e.start_lng|floatformat:5 }} ±{{ e.start_accuracy_m|default:"?" }} m{% else %}—{% endif %}</td>
+                    <td>{% if e.end_lat is not None %}{{ e.end_lat|floatformat:5 }}, {{ e.end_lng|floatformat:5 }} ±{{ e.end_accuracy_m|default:"?" }} m{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}<p class="small text-muted mb-0">No time entries with a location.</p>{% endif %}
+        </div>
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/field_mode.js' %}" defer></script>{% endblock %}

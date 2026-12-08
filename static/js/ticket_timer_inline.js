@@ -69,6 +69,28 @@
     if (busy) return;
     busy = true; btn.disabled = true;
     var body = new URLSearchParams(new FormData(form));
+    // Field Mode (static/js/field_mode.js, on the ticket page): attach the
+    // opted-in location (21.6) and keep the action on the device when
+    // offline, synced on reconnect (21.1).
+    if (window.FieldQueue && window.FieldGeo) {
+      var wasRunning = running;
+      body.delete('csrfmiddlewaretoken');
+      window.FieldGeo.capture().then(function (fix) {
+        window.FieldGeo.addTo(body, fix);
+        return window.FieldQueue.submit(form.action, body, wasRunning ? 'Timer stop' : 'Timer start', form);
+      }).then(function (r) {
+        var d = r.data || {};
+        if (r.queued) {
+          d = { running: !wasRunning, elapsed_seconds: 0, message: d.message };
+        } else if (!r.ok) {
+          throw new Error(r.status === 403 ? 'You are not allowed to time this ticket.' : (d.message || 'The timer could not be changed (' + r.status + ').'));
+        }
+        render(d, true);
+        if (r.queued) status.textContent = d.message;
+      }).catch(function (err) { live.textContent = err.message; status.textContent = err.message; })
+        .then(function () { busy = false; btn.disabled = false; });
+      return;
+    }
     request(form.action, { method: 'POST', body: body, headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'application/x-www-form-urlencoded' } })
       .then(function (d) { render(d, true); })
       .catch(function (err) { live.textContent = err.message; status.textContent = err.message; })

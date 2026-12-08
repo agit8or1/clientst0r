@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Onsite now{% endblock %}
+{% block content %}
+{% page_header title="Onsite now" icon="fas fa-users" %}
+{% ph_subtitle %}Technicians checked in at a site, on tickets you can see.{% end_ph_subtitle %}
+        <a href="{% url 'psa:field_home' %}" class="btn btn-outline-secondary"><i class="fas fa-truck-fast" aria-hidden="true"></i> Field mode</a>
+{% endpage_header %}
+{% if visits %}
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <caption class="visually-hidden">Open site visits</caption>
+    <thead><tr><th scope="col">Technician</th><th scope="col">Customer</th><th scope="col">Ticket</th><th scope="col">Since</th><th scope="col">Onsite for</th></tr></thead>
+    <tbody>
+    {% for v in visits %}
+    <tr>
+        <td>{{ v.technician.get_full_name|default:v.technician.username|default:"—" }}</td>
+        <td>{{ v.organization.name }}</td>
+        <td><a href="{% url 'psa:ticket_detail' v.ticket.ticket_number %}">{{ v.ticket.ticket_number }}</a> <span class="text-muted ui-wrap">{{ v.ticket.subject|truncatechars:50 }}</span></td>
+        <td>{{ v.checked_in_at|date:"M j H:i" }}</td>
+        <td>{{ v.checked_in_at|timesince:now }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-muted">Nobody is checked in at a site right now.</p>
+{% endif %}
+{% endblock %}

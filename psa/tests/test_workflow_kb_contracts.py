@@ -1779,20 +1779,25 @@ class WebPushSubscriptionTests(TestCase):
                 p256dh_key='pub2', auth_secret='auth2',
             )
 
-    def test_send_without_vapid_returns_clear_error(self):
+    def test_send_with_invalid_browser_keys_returns_clear_error(self):
+        """21.9: delivery is real now (psa/webpush.py); bad subscription keys
+        give a clear error instead of a request."""
+        from unittest import mock
         from psa.models import WebPushSubscription
         sub = WebPushSubscription.objects.create(
             user=self.user,
             endpoint='https://fcm.googleapis.com/fcm/send/xyz',
             p256dh_key='pub', auth_secret='auth',
         )
-        result = sub.send(title='Hello', body='New ticket')
+        with mock.patch('requests.post') as post:
+            result = sub.send(title='Hello', body='New ticket')
+        post.assert_not_called()
         self.assertFalse(result['success'])
-        self.assertIn('VAPID', result['error'])
+        self.assertIn('p256dh', result['error'])
         sub.refresh_from_db()
-        self.assertIn('VAPID', sub.last_error)
+        self.assertIn('p256dh', sub.last_error)
 
-    def test_send_with_vapid_but_no_pywebpush_clear_error(self):
+    def test_send_with_invalid_settings_vapid_keys_clear_error(self):
         from unittest import mock
         from psa.models import WebPushSubscription
         from django.test import override_settings
@@ -1804,19 +1809,11 @@ class WebPushSubscriptionTests(TestCase):
         with override_settings(
             WEBPUSH_VAPID_PUBLIC_KEY='pub-key',
             WEBPUSH_VAPID_PRIVATE_KEY='priv-key',
-        ):
-            with mock.patch.dict('sys.modules', {'pywebpush': None}):
-                # The mock above causes ImportError when pywebpush
-                # is imported. Skip when local environment has it
-                # installed (false-negative protection).
-                try:
-                    import pywebpush  # noqa: F401
-                    self.skipTest('pywebpush installed in environment; '
-                                   'cannot reliably mock missing import')
-                except ImportError:
-                    result = sub.send(title='Hello')
-                    self.assertFalse(result['success'])
-                    self.assertIn('pywebpush', result['error'])
+        ), mock.patch('requests.post') as post:
+            result = sub.send(title='Hello')
+        post.assert_not_called()
+        self.assertFalse(result['success'])
+        self.assertIn('WEBPUSH_VAPID', result['error'])
 
     def test_subscription_unique_across_endpoints_same_user(self):
         from psa.models import WebPushSubscription
