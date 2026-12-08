@@ -673,7 +673,15 @@ def purge_expired(now=None) -> dict:
         created_at__lt=cutoff, status__in=(ResolutionOutput.STATUS_PENDING, ResolutionOutput.STATUS_DISMISSED,
                                            ResolutionOutput.STATUS_SUPERSEDED)).delete()
     triggers, _ = ResolutionTrigger.objects.filter(created_at__lt=cutoff, processed_at__isnull=False).delete()
-    return {'outputs': outputs, 'triggers': triggers, 'usage': limits.prune(now)}
+    # 115.2–115.12: unreviewed, dismissed and replaced proposals and reviews; approved workflows stay as the
+    # record of what was added. Response review rows hold no reply text and feed the yearly report.
+    from .models import IntelligenceOutput, ResponseReview
+    proposals, _ = IntelligenceOutput.objects.filter(
+        created_at__lt=cutoff, status__in=(IntelligenceOutput.STATUS_PENDING, IntelligenceOutput.STATUS_DISMISSED,
+                                           IntelligenceOutput.STATUS_SUPERSEDED)).delete()
+    reviews, _ = ResponseReview.objects.filter(created_at__lt=now - timedelta(days=max(days, 400))).delete()
+    return {'outputs': outputs, 'triggers': triggers, 'usage': limits.prune(now), 'proposals': proposals,
+            'reviews': reviews}
 
 
 def tick(now=None) -> dict:

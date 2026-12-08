@@ -1473,7 +1473,7 @@
 {% if ai_enabled %}<script src="{% static 'js/ticket_ai_assist.js' %}" defer></script>{% endif %}
 <script src="{% static 'js/ticket_conversation.js' %}" defer></script>
 <script src="{% static 'js/ticket_dropzone.js' %}" defer></script>
-{% if si_comm %}<script src="{% static 'js/service_intelligence/reply_check.js' %}" defer></script>{% endif %}
+{% if si_comm %}<script src="{% static 'js/service_intelligence/reply_check.js' %}" defer></script><script src="{% static 'js/service_intelligence/response_review.js' %}" defer></script>{% endif %}
 {% if handoff_text %}<script src="{% static 'js/ticket_handoff.js' %}" defer></script>{% endif %}
 <script nonce="{{ csp_nonce }}">
 (function () {

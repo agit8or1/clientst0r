@@ -176,8 +176,25 @@ def direct_client_org_ids(user):
 
 def _membership_rows(user):
     def compute():
-        return list(user.memberships.filter(is_active=True, organization__is_active=True)
-                    .select_related('role_template', 'organization').prefetch_related('additional_roles'))
+        from django.db.models import Exists, OuterRef, prefetch_related_objects
+
+        from .models import Membership
+        # Whether a membership has additional roles rides on the same query;
+        # the roles themselves are read (one query) only when some do, which
+        # on most installs is none (113.7: one query less on every page).
+        through = Membership.additional_roles.through
+        owner = Membership._meta.get_field('additional_roles').m2m_field_name()
+        rows = list(user.memberships.filter(is_active=True, organization__is_active=True)
+                    .select_related('role_template', 'organization')
+                    .annotate(_has_additional_roles=Exists(
+                        through.objects.filter(**{owner: OuterRef('pk')}))))
+        with_extras = [m for m in rows if m._has_additional_roles]
+        if with_extras:
+            prefetch_related_objects(with_extras, 'additional_roles')
+        for m in rows:
+            if not m._has_additional_roles:
+                m._additional_roles_memo = []  # Membership._additional_role_list
+        return rows
     return authz_cache.memo(('memberships', user.pk), compute)
 
 

@@ -16,6 +16,7 @@
 
 {% page_header title="Knowledge Base" icon="fas fa-book" %}
     <div class="d-flex gap-2">
+        {# The page is MSP staff only (kb_browse). 115.12 / 115.17 #}<a href="{% url 'service_intelligence:knowledge' %}" class="btn btn-sm btn-outline-secondary" data-si-kb-link><i class="fas fa-recycle me-1" aria-hidden="true"></i>Knowledge reuse</a>{% include "service_intelligence/_help.html" with help_key="kb" %}
         {% if can_edit_kb %}
         <a href="{% url 'docs:global_kb_create' %}{% if selected_cat %}?category={{ selected_cat.slug }}{% endif %}" class="btn btn-sm btn-primary">
             <i class="fas fa-plus me-1"></i>New article

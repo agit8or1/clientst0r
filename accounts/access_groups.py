@@ -131,7 +131,48 @@ def group_grants(user) -> List[GroupGrant]:
                 ids = frozenset(ids)
             out.append(GroupGrant(g.pk, g.name, g.role_template, ids, features))
         return out
-    return authz_cache.memo(('access_groups', user.pk), compute)
+    return authz_cache.memo(('access_groups', user.pk), lambda: _kept_grants(user, compute))
+
+
+# Grants kept between requests (113.7), per worker process. An entry is used
+# only while both authorization generations still match the ones it was
+# computed under: accounts.authz_cache.local_generation() (bumped in this
+# process by every group, member, customer, role or organization change) and
+# shared_generation() (the database row the same changes bump, read once per
+# request), so a change made in any worker is seen by the next request. Entries
+# also expire after GRANTS_TTL seconds and the store is bounded. Outside a
+# request (background jobs) nothing is kept: every check reads the rows.
+GRANTS_TTL = 30
+GRANTS_MAX = 1000
+_grants_store: dict = {}
+_grants_lock = __import__('threading').Lock()
+
+
+def clear_kept_grants():
+    with _grants_lock:
+        _grants_store.clear()
+
+
+def _kept_grants(user, compute):
+    import time
+    request = authz_cache.current_request()
+    shared = authz_cache.shared_generation(request) if request is not None else None
+    if shared is None:
+        return compute()
+    key = (user.pk, authz_cache.local_generation(), shared)
+    now = time.monotonic()
+    with _grants_lock:
+        hit = _grants_store.get(key)
+    if hit is not None and now - hit[0] < GRANTS_TTL:
+        return list(hit[1])
+    value = compute()
+    with _grants_lock:
+        if len(_grants_store) >= GRANTS_MAX:
+            # Drop the oldest half (insertion order) rather than one entry a call.
+            for k in list(_grants_store)[:GRANTS_MAX // 2]:
+                _grants_store.pop(k, None)
+        _grants_store[key] = (now, tuple(value))
+    return value
 
 
 def holds_at(user, org_id, perm_name) -> bool:

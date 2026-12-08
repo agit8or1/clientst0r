@@ -165,7 +165,21 @@ def validate_portal_hostname(value, request=None):
 def _request_hostname(request) -> str:
     cached = getattr(request, '_portal_surface_hostname', None)
     if cached is None:
-        cached = portal_hostname()
+        if getattr(settings, 'PORTAL_HOSTNAME', '') or '':
+            cached = portal_hostname()
+        else:
+            # The settings row read here is handed to the request memo that
+            # accounts.authz_cache.bind_request starts a few middlewares later
+            # (SystemSetting.get_settings_for_request), so a page reads the
+            # row once instead of twice (113.7).
+            try:
+                from core.models import SystemSetting
+                row = SystemSetting.get_settings()
+            except Exception:
+                # Settings table not migrated yet (upgrade window): no portal host.
+                row = None
+            cached = _normalise_host(row.portal_hostname) if row is not None else ''
+            request._system_settings_row = row
         request._portal_surface_hostname = cached
     return cached
 

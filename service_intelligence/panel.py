@@ -37,6 +37,15 @@ class Section:
     context: Optional[Callable] = None
     heading: bool = True  # False: the section template draws its own heading
 
+    @property
+    def help_key(self) -> str:
+        """115.17: the contextual help entry (service_intelligence.help) for this section."""
+        return SECTION_HELP.get(self.key, '')
+
+
+SECTION_HELP = {'communication': 'reply_rules', 'workflows': 'checklist', 'quality': 'closure', 'field': 'visit',
+                'resolution_suggestions': 'resolution', 'resolution_note': 'resolution'}
+
 
 _REGISTRY: dict = {}
 

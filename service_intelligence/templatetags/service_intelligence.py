@@ -41,3 +41,10 @@ def si_resolution_state(context, ticket):
     if request is None or ticket is None:
         return {}
     return state(request, ticket)
+
+
+@register.simple_tag
+def si_help(key):
+    """115.17: contextual help for one capability ({} for an unknown key)."""
+    from service_intelligence.help import entry
+    return entry(key)

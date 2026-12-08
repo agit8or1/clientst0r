@@ -79,6 +79,7 @@
                     {% if s.kb_article %}KB: {{ s.kb_article.title }}{% endif %}
                 </div>
                 {% if s.description %}<div class="small">{{ s.description|linebreaksbr }}</div>{% endif %}
+                {% if s.subtasks %}<ul class="small mb-1 si-subtasks">{% for t in s.subtasks %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
                 {% if s.instructions or s.rollback_instructions %}
                 <details class="small"><summary>Instructions</summary>
                     {% if s.instructions %}<div>{{ s.instructions|linebreaksbr }}</div>{% endif %}

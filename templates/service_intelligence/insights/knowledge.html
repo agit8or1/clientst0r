@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% comment %}115.12 Knowledge reuse (insights_views.knowledge).{% endcomment %}
+{% block title %}Knowledge reuse{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'service_intelligence:overview' %}">{{ si_name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Knowledge reuse</li>
+</ol></nav>
+<h1 class="h4"><i class="fas fa-recycle me-2" aria-hidden="true"></i>Knowledge reuse {% include "service_intelligence/_help.html" with help_key="knowledge" %}</h1>
+<p class="text-muted small">Suggestions only. Changing a template starts a new version that needs approval; a KB article drafted from a ticket needs approval before it is published. Nothing here changes anything by itself.</p>
+
+<section class="card mb-3" aria-labelledby="h-success"><div class="card-body">
+    <h2 class="h6" id="h-success">Template success rates</h2>
+    <p class="small text-muted">Success: resolved tickets that used the version and were never reopened.</p>
+    <div class="table-responsive"><table class="table table-sm mb-0" id="si-template-stats"><thead><tr><th scope="col">Template</th><th scope="col">Status</th><th scope="col">Tickets</th><th scope="col">Resolved</th><th scope="col">Reopened</th><th scope="col">Success rate</th></tr></thead><tbody>
+    {% for s in stats %}<tr data-template="{{ s.template.pk }}"><td><a href="{% url 'service_intelligence:workflow_template_detail' s.template.pk %}">{{ s.template.name }} v{{ s.template.version }}</a></td><td>{{ s.template.get_status_display }}</td><td>{{ s.uses }}</td><td>{{ s.resolved }}</td><td>{{ s.reopened }}</td><td>{% if s.success_rate is None %}—{% else %}{{ s.success_rate }}%{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No approved templates yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div></section>
+
+<section class="card mb-3" aria-labelledby="h-improve"><div class="card-body">
+    <h2 class="h6" id="h-improve">Improvement suggestions</h2>
+    {% if suggestions %}<ul class="small mb-0" id="si-improvements">{% for s in suggestions %}<li data-kind="{{ s.kind }}">{{ s.text }} <a href="{% url 'service_intelligence:workflow_template_detail' s.template.pk %}">Open template</a></li>{% endfor %}</ul>
+    {% else %}<p class="text-muted small mb-0">No suggestions: templates need at least three uses before a step's pattern counts.</p>{% endif %}
+</div></section>
+
+<section class="card mb-3" aria-labelledby="h-dup"><div class="card-body">
+    <h2 class="h6" id="h-dup">Possible duplicate templates</h2>
+    {% if duplicates %}<ul class="small mb-0" id="si-duplicates">{% for d in duplicates %}<li><a href="{% url 'service_intelligence:workflow_template_detail' d.a.pk %}">{{ d.a.name }} v{{ d.a.version }}</a> and <a href="{% url 'service_intelligence:workflow_template_detail' d.b.pk %}">{{ d.b.name }} v{{ d.b.version }}</a> share {{ d.similarity }}% of their steps. Consider retiring one.</li>{% endfor %}</ul>
+    {% else %}<p class="text-muted small mb-0">None found.</p>{% endif %}
+</div></section>
+
+<section class="card mb-3" aria-labelledby="h-recurring" id="recurring"><div class="card-body">
+    <h2 class="h6" id="h-recurring">Recurring issues without a KB article</h2>
+    <p class="small text-muted">Tickets of one customer with the same type and a similar subject, three or more in 90 days, none linked to a KB article. Customers in your scope only.</p>
+    {% if recurring %}
+    <ul class="list-unstyled small mb-0" id="si-recurring">
+        {% for g in recurring %}
+        <li class="mb-2" data-recurring="{{ g.index }}"><strong>{{ g.organization.name }}</strong> · {{ g.ticket_type }} · "{{ g.words }}": {{ g.count }} tickets ({{ g.resolved_with_summary }} with a resolution summary) —
+            {% for t in g.tickets %}<a href="{% url 'psa:ticket_detail' t.ticket_number %}">{{ t.ticket_number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+            Draft a KB article from a resolved one (ticket page → Draft KB article) or open a problem record.
+            {% if g.ai_ok %}<form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="group" value="{{ g.index }}"><button class="btn btn-link btn-sm p-0 align-baseline">Suggest KB articles (OPTIONAL AI)</button></form>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}<p class="text-muted small mb-0">None found.</p>{% endif %}
+</div></section>
+
+{% if ai_outputs %}
+<section class="card mb-3" aria-labelledby="h-ai"><div class="card-body">
+    <h2 class="h6" id="h-ai">AI knowledge base suggestions <span class="badge bg-info text-dark">AI-generated — unverified</span></h2>
+    {% for o in ai_outputs %}
+    <div class="border rounded p-2 mb-2 small">
+        <p class="mb-1"><strong>{{ o.organization.name }}</strong> — tickets {{ o.result.tickets|join:", " }}</p>
+        {% if o.result.summary %}<p class="mb-1">{{ o.result.summary }}</p>{% endif %}
+        {% for a in o.result.articles %}<p class="mb-0"><strong>{{ a.title }}</strong></p><ul class="mb-1">{% for line in a.outline %}<li>{{ line }}</li>{% endfor %}</ul>{% endfor %}
+        {% if o.result.prevention %}<p class="mb-0">Prevention:</p><ul class="mb-1">{% for p in o.result.prevention %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+        <form method="post" action="{% url 'service_intelligence:insight_dismiss' o.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'service_intelligence:knowledge' %}"><button class="btn btn-sm btn-outline-secondary">Dismiss</button></form>
+    </div>
+    {% endfor %}
+</div></section>
+{% endif %}
+{% endblock %}

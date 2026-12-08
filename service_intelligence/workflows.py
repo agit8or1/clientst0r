@@ -268,6 +268,11 @@ def set_step_status(item, status, *, user, outcome='', reason='', evidence_note=
                 raise WorkflowRuleError("This step needs the customer's acknowledgment first.")
             if item.requires_approval and not item.approved_at:
                 raise WorkflowRuleError('This step needs an approval before it can be completed.')
+            if status == 'done':
+                open_subtasks = item.si_subtasks.filter(required=True, is_done=False).count()
+                if open_subtasks:
+                    raise WorkflowRuleError(f'Finish its {open_subtasks} open subtask'
+                                            f'{"s" if open_subtasks != 1 else ""} first.')
         elif status == 'skipped':
             if not reason:
                 raise WorkflowRuleError('Say why the step is skipped.')
@@ -438,6 +443,7 @@ def _copy_items(ticket, rows, *, user, origin, request=None, template=None):
         )
         by_key[row['key']] = item
         made.append(item)
+        _create_subtasks(item, row.get('subtasks') or [])
     _audit(user, 'update', obj_type='psa.Ticket', obj_id=ticket.pk, obj_repr=ticket.ticket_number,
            organization=ticket.organization, request=request,
            description=f'Added {len(made)} checklist step(s) to {ticket.ticket_number} from {origin}',
@@ -462,6 +468,7 @@ def apply_template(ticket, template, *, user, request=None, allow_example=False)
         rows.append({
             'key': step.pk, 'parent_key': step.depends_on_id, 'branch_on': step.branch_on,
             'label': step.title, 'is_required': step.required, 'version': template.version,
+            'subtasks': list(step.subtasks or []),
             **{f: getattr(step, f) for f in _STEP_COPY_FIELDS},
         })
     rows = _parents_first(rows)
@@ -501,6 +508,7 @@ def _rows_from_items(items):
         'key': i.pk, 'parent_key': i.depends_on_id, 'branch_on': i.branch_on, 'label': i.label,
         'is_required': i.is_required, 'version': i.source_template_version,
         'template_id': i.source_template_id,
+        'subtasks': [t.title for t in i.si_subtasks.all()],
         **{f: getattr(i, f) for f in _STEP_COPY_FIELDS},
     } for i in items])
 
@@ -628,7 +636,7 @@ def _copy_template_steps(src_steps, template):
             estimated_minutes=s.estimated_minutes, requires_evidence=s.requires_evidence,
             requires_customer_ack=s.requires_customer_ack, requires_approval=s.requires_approval,
             depends_on=by_key.get(r['parent_key']), branch_on=r['branch_on'] if r['parent_key'] else '',
-            kb_article_id=s.kb_article_id, phase=s.phase,
+            kb_article_id=s.kb_article_id, phase=s.phase, subtasks=list(s.subtasks or []),
         )
 
 
@@ -659,7 +667,7 @@ def template_from_ticket(ticket, *, user, name, category='other', description=''
             estimated_minutes=src.estimated_minutes, requires_evidence=src.requires_evidence,
             requires_customer_ack=src.requires_customer_ack, requires_approval=src.requires_approval,
             depends_on=by_key.get(r['parent_key']), branch_on=r['branch_on'] if r['parent_key'] else '',
-            kb_article_id=src.kb_article_id, phase=src.phase,
+            kb_article_id=src.kb_article_id, phase=src.phase, subtasks=r.get('subtasks') or [],
         )
     _audit_template(user, template, f'Created template draft from ticket {ticket.ticket_number}',
                     request=request, action='create', extra={'ticket': ticket.ticket_number})
@@ -685,6 +693,11 @@ def editable_version(template, *, user, request=None):
         description=template.description, category=template.category, is_example=template.is_example,
         is_active=False, created_by=user,
     )
+    draft.recommend_keywords = template.recommend_keywords
+    draft.save(update_fields=['recommend_keywords'])
+    draft.recommend_ticket_types.set(template.recommend_ticket_types.all())
+    draft.recommend_queues.set(template.recommend_queues.all())
+    draft.recommend_priorities.set(template.recommend_priorities.all())
     _copy_template_steps(template.steps.all(), draft)
     _audit_template(user, draft, f'Started version {version} of "{template.name}" from v{template.version}',
                     request=request, action='create')
@@ -818,3 +831,113 @@ def ordered_for_display(items) -> list:
             walk(n['then'] + n['if_pass'] + n['if_fail'], depth + 1)
     walk(flow_tree(items), 0)
     return out
+
+
+# --- 115.7 subtasks -----------------------------------------------------------------------
+
+MAX_SUBTASKS = 50
+
+
+def clean_subtask_titles(titles) -> list:
+    out = []
+    for t in titles or []:
+        t = str(t or '').strip()[:TITLE_MAX]
+        if t:
+            out.append(t)
+    return out[:MAX_SUBTASKS]
+
+
+def _create_subtasks(item, titles):
+    from .models import ChecklistSubtask
+    for n, title in enumerate(clean_subtask_titles(titles), 1):
+        ChecklistSubtask.objects.create(item=item, title=title, order=n)
+
+
+@transaction.atomic
+def add_subtask(item, *, user, title, required=True, request=None):
+    from django.db.models import Max as _Max
+    from .models import ChecklistSubtask
+    title = (title or '').strip()[:TITLE_MAX]
+    if not title:
+        raise WorkflowRuleError('A subtask needs a title.')
+    if item.status != 'pending':
+        raise WorkflowRuleError('Reopen the step before adding subtasks.')
+    if item.si_subtasks.count() >= MAX_SUBTASKS:
+        raise WorkflowRuleError(f'A step can have at most {MAX_SUBTASKS} subtasks.')
+    order = (item.si_subtasks.aggregate(m=_Max('order'))['m'] or 0) + 1
+    sub = ChecklistSubtask.objects.create(item=item, title=title, order=order, required=bool(required))
+    _audit_step(user, item, f'Added subtask "{title[:80]}"', request=request, extra={'subtask': sub.pk})
+    return sub
+
+
+@transaction.atomic
+def set_subtask_done(sub, done, *, user, request=None):
+    item = sub.item
+    if item.status != 'pending':
+        raise WorkflowRuleError('The step is already settled; reopen it to change its subtasks.')
+    sub.is_done = bool(done)
+    sub.done_by = user if done else None
+    sub.done_at = timezone.now() if done else None
+    sub.save(update_fields=['is_done', 'done_by', 'done_at'])
+    _audit_step(user, item, f'Subtask "{sub.title[:80]}" {"done" if done else "reopened"}', request=request,
+                extra={'subtask': sub.pk, 'done': bool(done)})
+    return sub
+
+
+@transaction.atomic
+def delete_subtask(sub, *, user, request=None):
+    item = sub.item
+    if item.status != 'pending':
+        raise WorkflowRuleError('The step is already settled; reopen it to change its subtasks.')
+    title = sub.title
+    sub.delete()
+    _audit_step(user, item, f'Removed subtask "{title[:80]}"', request=request, action='delete')
+
+
+# --- 115.7 template recommendation by classification -----------------------------------------
+
+def recommended_templates(ticket, limit=3) -> list:
+    """[{'template', 'reasons': [str], 'score'}] — approved, active templates
+    whose classification matches the ticket (type, queue, priority, subject
+    keywords), or that were used on resolved tickets of the same type and
+    customer. Templates already on the ticket are left out. A few queries,
+    whatever the number of templates (prefetched)."""
+    from django.db.models import Count
+    from .models import ChecklistTemplate
+    used = set(ticket.checklist_items.exclude(source_template__isnull=True)
+               .values_list('source_template__family', flat=True))
+    subject = (ticket.subject or '').lower()
+    history = dict(
+        _item_model().objects.filter(
+            ticket__organization_id=ticket.organization_id, ticket__ticket_type_id=ticket.ticket_type_id,
+            ticket__resolved_at__isnull=False, source_template__isnull=False)
+        .exclude(ticket_id=ticket.pk).values('source_template__family')
+        .annotate(n=Count('ticket', distinct=True)).values_list('source_template__family', 'n'))
+    out = []
+    for t in applicable_templates().prefetch_related('recommend_ticket_types', 'recommend_queues',
+                                                     'recommend_priorities'):
+        if t.family in used:
+            continue
+        score, reasons = 0, []
+        if any(x.pk == ticket.ticket_type_id for x in t.recommend_ticket_types.all()):
+            score += 3
+            reasons.append(f'ticket type {ticket.ticket_type}')
+        if any(x.pk == ticket.queue_id for x in t.recommend_queues.all()):
+            score += 2
+            reasons.append(f'queue {ticket.queue}')
+        if any(x.pk == ticket.priority_id for x in t.recommend_priorities.all()):
+            score += 1
+            reasons.append(f'priority {ticket.priority}')
+        words = [w.strip().lower() for w in (t.recommend_keywords or '').split(',') if w.strip()]
+        hit = next((w for w in words if w in subject), None)
+        if hit:
+            score += 2
+            reasons.append(f'subject mentions "{hit}"')
+        n = history.get(t.family, 0)
+        if n:
+            score += min(3, n)
+            reasons.append(f'used on {n} resolved ticket{"s" if n != 1 else ""} of this type for this customer')
+        if score:
+            out.append({'template': t, 'reasons': reasons, 'score': score})
+    out.sort(key=lambda r: (-r['score'], r['template'].name))
+    return out[:limit]

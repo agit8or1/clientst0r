@@ -58,20 +58,13 @@ _NOT_RECENT = {'core:dashboard', 'core:search', 'core:favorite_list'}
 # ---------------------------------------------------------------------------
 
 def nav_context(request):
-    """The template context the sidebar is built from (the configured
-    context processors), for JSON views that render no template."""
-    from django.template import engines
-    ctx = {'request': request, 'user': request.user}
-    try:
-        processors = engines['django'].engine.template_context_processors
-    except Exception:  # pragma: no cover - misconfigured engine
-        processors = ()
-    for proc in processors:
-        try:
-            ctx.update(proc(request) or {})
-        except Exception:
-            logger.debug('context processor %r failed for the palette', proc, exc_info=True)
-    return ctx
+    """The context keys the navigation and the palette's gates read
+    (core.navigation.request_context: the request, user, MSP-staff flag,
+    selected customer, settings row and every module switch). The palette
+    renders no template, so the other context processors (client switcher,
+    quick-action strip, update badge) are not run for it (113.7)."""
+    from core import navigation
+    return navigation.request_context(request)
 
 
 class Palette:
@@ -90,6 +83,10 @@ class Palette:
         self._scope = None
         self._dest = None
         self._dest_by_path = None
+        # path -> item (or None) for record pages read in one query per kind
+        # (prefetch_records), so Favorites and Recent don't read a row per page.
+        self._records = {}
+        self._stored = None
 
     @property
     def ctx(self):
@@ -139,6 +136,38 @@ class Palette:
         if self._dest_by_path is None:
             self._dest_by_path = {d['href'].split('?', 1)[0]: d for d in self.destinations}
         return self._dest_by_path
+
+    @property
+    def stored(self):
+        """The user's stored favorites and recent rows (stored_rows), read
+        once for Favorites and Recent together."""
+        if self._stored is None:
+            self._stored = stored_rows(self.user)
+        return self._stored
+
+    def prefetch_records(self, paths):
+        """Read the record pages among `paths` with one query per kind
+        (RECORD_BATCH) instead of one per page. Each answer is what the
+        record's own reader returns; `describe` still applies every gate."""
+        groups = {}
+        for raw in paths:
+            path = clean_path(raw)
+            if not path or path in self._records or path in self.dest_by_path:
+                continue
+            match = _match(path)
+            view_name = getattr(match, 'view_name', '') or ''
+            spec = RECORD_BATCH.get(view_name)
+            if spec is None or not self.allows(path):
+                continue
+            groups.setdefault(view_name, {})[path] = match.kwargs.get(spec[0])
+        for view_name, by_path in groups.items():
+            try:
+                found = RECORD_BATCH[view_name][1](self, {k for k in by_path.values() if k is not None})
+            except Exception:
+                logger.debug('palette could not read %s records', view_name, exc_info=True)
+                continue
+            for path, key in by_path.items():
+                self._records[path] = found.get(key)
 
 
 def _clean_dest(d):
@@ -546,6 +575,82 @@ RECORD_VIEWS = {
         'customer360:cloud_detail', 'customer360:app_detail', 'customer360:roadmap_detail')},
 }
 
+def _first_by(qs, key, build):
+    """{key(row): build(row)} keeping the row `.first()` would return for
+    each key (the queryset's ordering, else primary key)."""
+    if not qs.ordered:
+        qs = qs.order_by('pk')
+    out = {}
+    for row in qs:
+        out.setdefault(key(row), build(row))
+    return out
+
+
+def _batch_tickets(pal, keys):
+    if not pal.flag('psa_enabled'):
+        return {}
+    qs = pal.scope.tickets(None)
+    if qs is None:
+        return {}
+    return _first_by(qs.filter(ticket_number__in=keys), lambda t: t.ticket_number, _ticket_item)
+
+
+def _batch_projects(pal, keys):
+    qs = projects_qs(pal)
+    return {} if qs is None else _first_by(qs.filter(pk__in=keys), lambda p: p.pk, _project_item)
+
+
+def _batch_documents(pal, keys):
+    return _first_by(pal.scope.documents(None).filter(slug__in=keys), lambda d: d.slug, _doc_item)
+
+
+def _batch_kb(pal, keys):
+    qs = pal.scope.global_kb(None)
+    return {} if qs is None else _first_by(qs.filter(slug__in=keys), lambda d: d.slug, _kb_item)
+
+
+def _batch_reports(pal, keys):
+    qs = report_templates_qs(pal)
+    return {} if qs is None else _first_by(qs.filter(pk__in=keys), lambda r: r.pk, _report_item)
+
+
+def _batch_clients(pal, keys):
+    from core.client_switcher import authorized_organizations
+    return _first_by(authorized_organizations(pal.request).filter(pk__in=keys), lambda o: o.pk, _client_item)
+
+
+def _batch_devices(kind):
+    def read(pal, keys):
+        from core.workspace import _visible_device_ids
+        qs = _visible_device_ids(pal.request, kind, list(keys)).select_related('organization')
+        if kind == 'asset':
+            build = _asset_item
+        elif kind == 'rmm_device':
+            build = _rmm_item
+        else:
+            def build(obj):
+                return _item(str(obj), _rev('hardware:device_detail', obj.pk), 'fas fa-hdd',
+                             _('Hardware device'), _org_name(obj))
+        return _first_by(qs, lambda o: o.pk, build)
+    return read
+
+
+# The RECORD_VIEWS readers that can read many pages at once: view name ->
+# (URL kwarg, reader(pal, {kwarg values}) -> {value: item}). Same scoping
+# as the single readers above.
+RECORD_BATCH = {
+    'psa:ticket_detail': ('ticket_number', _batch_tickets),
+    'psa:project_detail': ('pk', _batch_projects),
+    'docs:document_detail': ('slug', _batch_documents),
+    'docs:global_kb_detail': ('slug', _batch_kb),
+    'reports:template_detail': ('pk', _batch_reports),
+    'assets:asset_detail': ('pk', _batch_devices('asset')),
+    'integrations:rmm_device_detail': ('pk', _batch_devices('rmm_device')),
+    'hardware:device_detail': ('pk', _batch_devices('hardware')),
+    'core:customer_ops': ('org_id', _batch_clients),
+}
+
+
 # Records that already have a content-type Favorite (core.favorites_views):
 # view name -> (app_label, model, url kwarg).
 CONTENT_FAVORITES = {
@@ -569,11 +674,15 @@ def describe(pal, path):
     reader = RECORD_VIEWS.get(getattr(match, 'view_name', '') or '')
     if reader is None or not pal.allows(path):
         return None
-    try:
-        item = reader(pal, match.kwargs)
-    except Exception:
-        logger.debug('palette could not describe %s', path, exc_info=True)
-        return None
+    if path in pal._records:
+        item = pal._records[path]
+        item = dict(item) if item is not None else None
+    else:
+        try:
+            item = reader(pal, match.kwargs)
+        except Exception:
+            logger.debug('palette could not describe %s', path, exc_info=True)
+            return None
     if item is None or not pal.allows(item['href']):
         return None
     return item
@@ -583,9 +692,87 @@ def describe(pal, path):
 # Favorites
 # ---------------------------------------------------------------------------
 
-def _content_favorite_item(pal, fav):
+class _Row:
+    __slots__ = ('pk', 'when', 'text', 'ref')
+
+    def __init__(self, pk, when, text, ref):
+        self.pk, self.when, self.text, self.ref = pk, when, text, ref
+
+
+def stored_rows(user):
+    """{kind: [_Row newest first]} for the user's content favorites
+    ('favorite': ref = (content type id, object id)), starred pages
+    ('page': text = path), recent pages ('recent': text = path), recent
+    devices ('device': text = kind, ref = object id) and recent clients of
+    active customers ('client': text = name, ref = organization id), in one
+    query (113.7).
+
+    Each list is trimmed to what the separate reads returned (the newest
+    FAVORITES_KEEP / RECENT_KEEP / RECENT_DEVICE_KEEP rows). The recent
+    tables are pruned to those sizes when written, so the trim only drops
+    rows the reads never showed."""
+    from django.db.models import CharField, F, IntegerField, Value
+
+    from core.models import Favorite, PageFavorite, RecentClient, RecentDevice, RecentPage
+    from core.workspace import RECENT_DEVICE_KEEP
+
+    def s(v):
+        return Value(v, output_field=CharField())
+
+    def i(v):
+        return Value(v, output_field=IntegerField())
+
+    parts = [
+        Favorite.objects.filter(user=user).values_list(
+            s('favorite'), 'pk', 'created_at', s(''), 'content_type_id', 'object_id'),
+        PageFavorite.objects.filter(user=user).values_list(
+            s('page'), 'pk', 'created_at', 'path', i(0), i(0)),
+        RecentPage.objects.filter(user=user).values_list(
+            s('recent'), 'pk', 'visited_at', 'path', i(0), i(0)),
+        RecentDevice.objects.filter(user=user).values_list(
+            s('device'), 'pk', 'opened_at', 'kind', 'object_id', i(0)),
+        RecentClient.objects.filter(user=user, organization__is_active=True).values_list(
+            s('client'), 'pk', 'switched_at', F('organization__name'), F('organization_id'), i(0)),
+    ]
+    # No ORDER BY or LIMIT inside a compound statement (SQLite): the
+    # ordering and trimming are done below.
+    parts = [p.order_by() for p in parts]
+    out = {'favorite': [], 'page': [], 'recent': [], 'device': [], 'client': []}
+    for kind, pk, when, text, a, b in parts[0].union(*parts[1:], all=True):
+        ref = (a, b) if kind == 'favorite' else a
+        out[kind].append(_Row(pk, when, text, ref))
+    keep = {'favorite': FAVORITES_KEEP, 'page': FAVORITES_KEEP, 'recent': RECENT_KEEP,
+            'device': RECENT_DEVICE_KEEP, 'client': None}
+    for kind, rows in out.items():
+        # Newest first; the id breaks ties the way the table order would.
+        rows.sort(key=lambda r: (r.when, r.pk), reverse=True)
+        if keep[kind] is not None:
+            del rows[keep[kind]:]
+    return out
+
+
+def _content_objects(refs):
+    """{(content type id, object id): object} for content favorites, one
+    query per content type (a favorite's content_object, read in bulk)."""
+    from django.contrib.contenttypes.models import ContentType
+    by_type = {}
+    for ct_id, obj_id in refs:
+        by_type.setdefault(ct_id, set()).add(obj_id)
+    out = {}
+    for ct_id, ids in by_type.items():
+        try:
+            model = ContentType.objects.get_for_id(ct_id).model_class()
+        except ContentType.DoesNotExist:
+            continue
+        if model is None:
+            continue
+        for obj in model._base_manager.filter(pk__in=ids):
+            out[(ct_id, obj.pk)] = obj
+    return out
+
+
+def _content_favorite_item(pal, obj):
     from core.favorites_views import _may_see
-    obj = fav.content_object
     if obj is None or not _may_see(pal.request, obj):
         return None
     model = obj._meta.model_name
@@ -605,21 +792,22 @@ def favorites(pal, limit=FAVORITES_SHOW):
     """The user's favorites they may still open, newest first: the existing
     content-type favorites (passwords by title only, assets, clients) and
     starred pages."""
-    from core.models import Favorite, PageFavorite
+    stored = pal.stored
     rows = []
-    for fav in (Favorite.objects.filter(user=pal.user).select_related('content_type')
-                .order_by('-created_at')[:FAVORITES_KEEP]):
+    objects = _content_objects(r.ref for r in stored['favorite'])
+    for fav in stored['favorite']:
         try:
-            item = _content_favorite_item(pal, fav)
+            item = _content_favorite_item(pal, objects.get(fav.ref))
         except Exception:
             item = None
         if item:
-            rows.append((fav.created_at, item))
-    for fav in PageFavorite.objects.filter(user=pal.user).order_by('-created_at')[:FAVORITES_KEEP]:
-        item = describe(pal, fav.path)
+            rows.append((fav.when, item))
+    pal.prefetch_records(f.text for f in stored['page'])
+    for fav in stored['page']:
+        item = describe(pal, fav.text)
         if item:
-            item['path'] = fav.path
-            rows.append((fav.created_at, item))
+            item['path'] = fav.text
+            rows.append((fav.when, item))
     rows.sort(key=lambda r: r[0], reverse=True)
     out, seen = [], set()
     for _when, item in rows:
@@ -791,29 +979,46 @@ def record_recent_page(user, path):
 def recent(pal, limit=RECENT_SHOW):
     """Recently opened pages, records, devices and clients the user may
     still open, newest first."""
-    from core.models import RecentClient, RecentPage
+    stored = pal.stored
     rows = []
-    for r in RecentPage.objects.filter(user=pal.user).order_by('-visited_at')[:RECENT_KEEP]:
-        item = describe(pal, r.path)
+    pal.prefetch_records(r.text for r in stored['recent'])
+    for r in stored['recent']:
+        item = describe(pal, r.text)
         if item:
-            rows.append((r.visited_at, item))
+            rows.append((r.when, item))
     try:
         from core.workspace import recent_devices
-        for d in recent_devices(pal.request, limit=limit):
+        for d in recent_devices(pal.request, limit=limit,
+                                rows=[(r.text, r.ref, r.when) for r in stored['device']]):
             icon = {'asset': 'fas fa-server', 'rmm_device': 'fas fa-desktop'}.get(d['kind'], 'fas fa-hdd')
             item = _item(d['title'], d['url'], icon, d['kind_label'], d['customer'])
             if pal.allows(d['url']):
                 rows.append((d['opened_at'], item))
     except Exception:
         logger.debug('palette: recent devices unavailable', exc_info=True)
-    if pal.scope.staff_user:
-        from core.client_switcher import authorized_organizations
-        for r in (RecentClient.objects.filter(user=pal.user, organization__is_active=True,
-                                              organization__in=authorized_organizations(pal.request))
-                  .select_related('organization').order_by('-switched_at')[:limit]):
-            item = _client_item(r.organization)
+    if pal.scope.staff_user and stored['client']:
+        from types import SimpleNamespace
+
+        from core.client_switcher import authorized_organization_ids, authorized_organizations
+        # The switcher's reach (authorized_organizations), as ids when that
+        # needs no query; the rows already carry the customer's name.
+        try:
+            reach = authorized_organization_ids(pal.request)
+            orgs = {r.ref: SimpleNamespace(pk=r.ref, name=r.text) for r in stored['client']
+                    if reach is None or r.ref in reach}
+        except LookupError:
+            orgs = authorized_organizations(pal.request).in_bulk([r.ref for r in stored['client']])
+        shown = 0
+        for r in stored['client']:
+            org = orgs.get(r.ref)
+            if org is None:
+                continue
+            shown += 1
+            if shown > limit:
+                break
+            item = _client_item(org)
             if pal.allows(item['href']):
-                rows.append((r.switched_at, item))
+                rows.append((r.when, item))
     rows.sort(key=lambda r: r[0], reverse=True)
     out, seen = [], set()
     for _when, item in rows:

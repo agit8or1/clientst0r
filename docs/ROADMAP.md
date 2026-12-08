@@ -20,23 +20,23 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.2%** | 892 complete, 11 substantial, 6 partial, 2 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 901 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **86.8%** | 799 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **98.8%** | 901 complete, 8 substantial, 3 partial, 2 early, 6 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.5%** | 906 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **87.6%** | 806 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 97.3% | 95.3% | 87.2% |
-| Ticketing | 105 | 95.0% | 95.2% | 83.8% |
+| PSA | 148 | 97.5% | 95.3% | 87.2% |
+| Ticketing | 105 | 99.8% | 100.0% | 91.4% |
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 99.7% | 99.4% | 85.7% |
 | Security | 183 | 99.6% | 99.5% | 95.1% |
 | Integrations | 84 | 93.5% | 94.0% | 78.6% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 77 | 99.7% | 100.0% | 92.2% |
+| Usability | 77 | 99.7% | 100.0% | 90.9% |
 
 <!-- /generated:progress -->
 
@@ -146,7 +146,7 @@ Work being implemented now or approved as the next P0 task.
 |---|---|---|---|---|---|
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
-| 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.2 response review; 115.16 API documentation and phone acceptance | 52, 56, 63, 114 |
+| 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
 | 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.23 profile templates and custom sections; 116.13 mobile app site-sheet screen | 53, 74, 78, 93, 115 |
 
 <!-- /generated:now -->
@@ -190,7 +190,7 @@ unchanged. Click a feature for its details.
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.7 signature pad, 21.3/21.4 asset scanning, 21.1 offline pages and replies |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
-| 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.2 response review; 115.16 API documentation and phone acceptance |
+| 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.16 phone-layout acceptance by field technicians |
 
 <details markdown="1">
 <summary>14 completed phases</summary>
@@ -733,7 +733,7 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 **Roadmap item:** Visual Workflow & Operational Automation Engine. Extends the workflow rules engine (v3.17.111) + visual rule builder (v3.17.112).
 
 Planned capabilities:
-- Visual workflow builder *(partial — visual rule builder shipped v3.17.112)* *(shipped v3.17.664: the builder edits both branches of a rule (then / otherwise), chains rules with "Run another rule" steps and sets the once-per-ticket guard; a flow view per rule and a flow map of every rule draw trigger → condition → branches with chained rules inline; definitions are checked before saving (action types, required settings, missing chained rules, loops) and the engine refuses chain loops at run time; raw JSON editing stays available and the stored shape is unchanged)* <!-- f:14.1 -->
+- Visual workflow builder *(history: partial — visual rule builder shipped v3.17.112)* *(shipped v3.17.664: the builder edits both branches of a rule (then / otherwise), chains rules with "Run another rule" steps and sets the once-per-ticket guard; a flow view per rule and a flow map of every rule draw trigger → condition → branches with chained rules inline; definitions are checked before saving (action types, required settings, missing chained rules, loops) and the engine refuses chain loops at run time; raw JSON editing stays available and the stored shape is unchanged)* *(shipped v3.17.NEXT — graphical canvas on the rule form: trigger → conditions → then/otherwise branches → chained rules drawn as nodes; steps added, edited, deleted, dragged to reorder or to the other branch, with button equivalents for keyboard use and a stacked layout at phone width; static JS/CSS, no CDN; writes the same JSON the form view writes and the server validates it unchanged; not yet checked in a browser)* <!-- f:14.1 -->
 - Conditional workflow routing (branching based on ticket fields) *(shipped v3.17.285 — `WorkflowRule.else_actions` JSONField runs when `conditions` evaluate false; engine picks branch and counts both as fires)* <!-- f:14.2 -->
 - SLA-driven automation *(shipped v3.17.286 — `sla_threshold_crossed` trigger + `sla_pct_at_least` condition + `WorkflowRule.fire_once_per_ticket` guard via `WorkflowRuleFiring` join table; `psa_sla_workflow_tick` cron evaluates open tickets every 5 min)* <!-- f:14.3 -->
 - Ticket orchestration (multi-step automated sequences) *(shipped v3.17.285 — new `fire_rule` action type chains by name within the same org / MSP-wide scope; sub-rule's else_actions also honored)* <!-- f:14.4 -->
@@ -3873,7 +3873,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.6 Standalone hardening** *(shipped v3.17.783; audit 2026-12-03: the two GitHub update checks that ran while a page loaded were removed in v3.17.804 — the smoke test no longer exempts any page, v3.17.845)* — no-network smoke test over every page, peer-unreachable fixture, RMM-only
   navigation, widgets and tabs hidden when no RMM is connected, timeout lint, safe removal of an RMM connection,
   restore-without-peer test.
-- **113.7 Page performance** *(partial — audit 2026-11-30: Ctrl+K and ticket detail targets not met; shipped v3.17.788 — Ctrl+K fully opened is 25 queries against a target of 10; ticket detail time target not met under load; concurrent and MariaDB runs to follow; worker warm-up shipped v3.17.828 — each worker builds the URL tables at start and compiles every template in the background, so the first page it serves after an update's reload no longer takes 1–5 s; the sidebar and page frame still cost ~100 ms of every page)* — ticket detail, dispatch board, My Work, client workspace and palette within
+- **113.7 Page performance** *(partial — audit 2026-11-30: Ctrl+K and ticket detail targets not met; shipped v3.17.788 — Ctrl+K fully opened is 25 queries against a target of 10; ticket detail time target not met under load; concurrent and MariaDB runs to follow; worker warm-up shipped v3.17.828 — each worker builds the URL tables at start and compiles every template in the background, so the first page it serves after an update's reload no longer takes 1–5 s; the sidebar and page frame still cost ~100 ms of every page)* *(partial — query targets met v3.17.NEXT: Ctrl+K fully opened 9 queries (superuser) / 10 (technician), was 18/23 on the budget fixture; ticket detail 92/94, was 104/109; the page frame reads 3–7 fewer queries per page; budgets tightened in core/tests/test_page_budgets.py; the 400 ms ticket detail time target is still not met — 0.6–0.9 s on a loaded host, about a third SQL compilation and a third template rendering; not yet timed under concurrent load or on MariaDB)* — ticket detail, dispatch board, My Work, client workspace and palette within
   query budgets; synthetic 10/100, 60/1,200 and 200/5,000 datasets.
 - **113.8 Shell and page headers** *(shipped v3.17.790 — page header used on 27 main pages; the rest move to it as they are touched; the guide screenshots it changed were retaken v3.17.799)* — one page-header component, section tabs only when the sidebar is collapsed
   or on phones, "Service Desk" and "Customer" used consistently, less space above content.
@@ -3965,9 +3965,9 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
 <a id="phase-115"></a>
 
 ## Phase 115 — Clientst0r Service Intelligence **(XL · P2 · ticketing)** [in progress]
-<!-- phase: ws=A area=ticketing view=now deps="52, 56, 63, 114" next="115.2 response review; 115.16 API documentation and phone acceptance" -->
+<!-- phase: ws=A area=ticketing view=now deps="52, 56, 63, 114" next="115.16 phone-layout acceptance by field technicians" -->
 **Status:** 🔵 In progress · **Priority:** P2 · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** 52, 56, 63, 114  
-**Next:** 115.2 response review; 115.16 API documentation and phone acceptance
+**Next:** 115.16 phone-layout acceptance by field technicians
 
 
 Requested 2026-12-03. *Smarter tickets. Better communication. Consistent results.* One named, integrated capability
@@ -3993,14 +3993,14 @@ parallel engines. Full requirements, the reuse map and open decisions:
   rule is mandatory. Deterministic rules (credential requests, secrets in a reply, missing next steps) need no AI;
   when an AI-backed mandatory rule cannot run the reply is held, with an audited override. A preview shows which
   rules apply to a customer, contact, technician or ticket and where each was inherited from.
-- **115.2 Response review in the reply editor** **OPTIONAL AI** *(planned)* — Analyze response and optional review
+- **115.2 Response review in the reply editor** **OPTIONAL AI** *(shipped v3.17.NEXT — "Analyze response" in the reply box: built-in checks (sensitive data, commitments and times, tone, empathy, unanswered questions, next steps, clarity, jargon by the customer's preference, spelling) with reasons, suggestions and a score, each applied or ignored; OPTIONAL AI review (findings must quote the reply), AI score and seven rewrites that may not add times, numbers, links or commitments; reviews recorded without the reply text)* — Analyze response and optional review
   before sending: possible concerns about tone, clarity, completeness, jargon, empathy, promises, sensitive data and
   next steps (never judgments of intent), a score, highlighted wording with reasons and suggestions, and rewrite
   actions (professional, simpler, more empathetic, concise, more technical, explain simply, spelling and grammar),
   each accepted or rejected individually. Never sends on its own; never invents findings, actions or times.
 - **115.3 Customer and contact communication preferences** *(shipped v3.17.847; browser-checked 2026-12-06 v3.17.866)* — technical level, length and format per
   customer and contact, shown in the reply editor and used by 115.2.
-- **115.4 Communication quality reporting** **OPTIONAL AI** *(planned)* — recurring concerns, scores, triggered
+- **115.4 Communication quality reporting** **OPTIONAL AI** *(shipped v3.17.NEXT — Service Intelligence → Communication quality: recurring concerns, scores, triggered rules and outcomes, technician and customer rows, monthly customer trends, coaching opportunities, scoped to the manager's customers and labelled coaching input; OPTIONAL AI coaching summary for one customer from its aggregated figures only)* — recurring concerns, scores, triggered
   rules, acknowledgments and overrides, customer trends and coaching opportunities; coaching input, not a basis for
   discipline on its own.
 - **115.5 Troubleshooting recommendations** **OPTIONAL AI** *(shipped v3.17.847)* — causes, diagnostic
@@ -4010,7 +4010,7 @@ parallel engines. Full requirements, the reuse map and open decisions:
 - **115.6 Internal AI notes** **OPTIONAL AI** *(shipped v3.17.847)* — structured internal notes on demand, on creation, on new
   information, on escalation or after a set unresolved time; labelled unverified until reviewed, never shown to
   customers, de-duplicated and rate-limited, never triggered by AI content, never executing anything.
-- **115.7 Ticket checklists and workflows** *(partial — checklists, versioned templates, copy, KB steps, dependencies, approvals and evidence shipped v3.17.847; template recommendation by classification, subtasks and API / mobile planned)* — manual checklists
+- **115.7 Ticket checklists and workflows** *(shipped — checklists, versioned templates, copy, KB steps, dependencies, approvals and evidence v3.17.847; template recommendation by type, queue, priority, subject keywords and use on resolved tickets, subtasks on steps and templates, and checklist endpoints in the mobile API v3.17.NEXT)* — manual checklists
   and process flows, versioned templates, copy from a ticket, build from a KB article or resolved ticket, template
   recommended by classification; steps with instructions, assignee, required or optional, times, dependencies,
   approvals, evidence, photos, pass or fail, customer acknowledgment, skip and failure reasons, rollback, and linked
@@ -4020,21 +4020,21 @@ parallel engines. Full requirements, the reuse map and open decisions:
 - **115.9 Onsite visit preparation** *(shipped v3.17.847)* — a checklist tied to a dispatch appointment: site, contact, access,
   tools, parts, documents, pre-visit diagnostics, photos, customer verification and follow-up; completed from a
   phone, offline with sync where practical (with 21.1).
-- **115.10 Workflow generation** **OPTIONAL AI** *(planned)* — a proposed workflow from the ticket, environment,
+- **115.10 Workflow generation** **OPTIONAL AI** *(shipped v3.17.NEXT — Propose a workflow on the checklist page: inactive until approved, disruptive steps need an approval and open questions need answers first, branches only with Process flow generation, one proposed step regenerated at a time, pending steps get a regenerated text to accept, settled steps never change)* — a proposed workflow from the ticket, environment,
   history, KB and templates; asks for missing information before disruptive steps; inactive until approved; single
   steps regenerated without touching completed ones.
-- **115.11 Closure requirements and closure review** *(partial — configurable closure requirements with audited override shipped v3.17.847; OPTIONAL AI closure review planned)* — configurable requirements before
+- **115.11 Closure requirements and closure review** *(shipped — configurable closure requirements with audited override v3.17.847; built-in closure review (missing documentation, unanswered customer questions, KB opportunities) and OPTIONAL AI closure review on closure readiness v3.17.NEXT)* — configurable requirements before
   close (steps, root cause, resolution, evidence, customer notified or confirmed, supervisor approval,
   documentation, testing, time entries), each without AI, with an authorized, audited override; **OPTIONAL AI**
   review of missing documentation, unanswered questions and KB opportunities.
-- **115.12 Knowledge reuse and template versions** *(partial — save as template and template versions with approval shipped v3.17.847, draft KB article from a resolution exists (52.29); suggestions and success rates planned)* — completed workflows to templates,
+- **115.12 Knowledge reuse and template versions** *(shipped — save as template and template versions with approval v3.17.847, draft KB article from a resolution (52.29); Service Intelligence → Knowledge reuse with template success rates, improvement, duplicate-template and recurring-issue suggestions and OPTIONAL AI KB article ideas v3.17.NEXT)* — completed workflows to templates,
   resolutions to draft articles, improvement, duplicate and recurring-issue suggestions, success rates; template
   versions with approval, history and rollback; tickets keep their version; nothing published changes without
   approval.
 - **115.13 Service Intelligence administration** *(shipped v3.17.847)* — one settings page; independent switches, automatic AI off by
   default; model from the existing AI settings; per-customer and per-contact settings, role permissions, request,
   token and cost limits, retention, audit, notifications, thresholds and customer exclusions.
-- **115.14 Security, privacy and tenancy** *(partial — redaction, untrusted-content fencing, scoping and limits shipped v3.17.847 for the AI parts that exist; applies to later AI parts as they ship)* — AI context limited to what the requesting user may see, no
+- **115.14 Security, privacy and tenancy** *(shipped — redaction, untrusted-content fencing, scoping and limits v3.17.847 for 115.5 / 115.6; every later AI part (115.2, 115.4, 115.10, 115.11, 115.12) goes through one path (service_intelligence/ai_path.py) with the same switches, exclusions, per-ticket AI access, customer policy and sharing rules, redaction, fencing, limits, one customer per request and audit v3.17.NEXT)* — AI context limited to what the requesting user may see, no
   cross-customer analysis, credentials redacted before any provider call, ticket and document content treated as
   untrusted data (prompt-injection tests), no command execution or automatic customer messages, rate limits, audit
   and retention.
@@ -4042,10 +4042,10 @@ parallel engines. Full requirements, the reuse map and open decisions:
   Checklist, Process Flow, Related Resolutions, Closure Review); AI controls only when switched on; authored,
   suggested, verified, approved, pending and completed content visibly distinct; checklist progress on the ticket
   and the dispatch board.
-- **115.16 Documentation, tests and acceptance** *(partial — automated tests shipped v3.17.847; guide with screenshots (docs/SERVICE_INTELLIGENCE.md, in Clientst0r Docs) shipped v3.17.849; API documentation and phone acceptance planned)* — guides, help, API documentation; tests with AI off,
+- **115.16 Documentation, tests and acceptance** *(partial — automated tests v3.17.847; guide with screenshots v3.17.849; checklist API documentation and tests for every later AI part v3.17.NEXT; phone-layout acceptance by field technicians still to be done with real technicians)* — guides, help, API documentation; tests with AI off,
   provider failures and limits (mandatory rules fail closed), rule inheritance, isolation and RBAC, prompt
   injection and leakage, branching and closure requirements, phone layout.
-- **115.17 Service Intelligence branding and product pages** *(partial — name, icon and single navigation entry shipped v3.17.847; README, feature list, guide and screenshots shipped v3.17.849; contextual help on each capability and product pages planned)* — one icon and name across the ticket,
+- **115.17 Service Intelligence branding and product pages** *(shipped — name, icon and single navigation entry v3.17.847; README, feature list, guide and screenshots v3.17.849; the Service Intelligence product page (Service Desk → Service Management) and contextual help on each capability in the ticket panel, reply box, checklist, closure readiness, dispatch, reports and knowledge base screens, linked to the guide v3.17.NEXT)* — one icon and name across the ticket,
   dispatch, reporting and KB screens, contextual help on each capability, no separate top-level menus; README,
   feature list, guides, screenshots and release notes describe each component once it ships (never before).
 

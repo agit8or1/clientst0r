@@ -65,6 +65,19 @@ def authorized_organizations(request):
     ).distinct()
 
 
+def authorized_organization_ids(request):
+    """authorized_organizations(request) as ids, when that needs no query:
+    None for every active client, a set of ids for a scoped technician.
+    Raises LookupError for everyone else (members: ask the queryset)."""
+    if has_all_client_access(request):
+        return None
+    if getattr(request, 'is_staff_user', False):
+        from accounts.permission_utils import navigable_org_ids
+        scope = navigable_org_ids(request.user)
+        return None if scope is None else set(scope)
+    raise LookupError('membership-based reach')
+
+
 def organization_list_queryset(user):
     """Clients shown on the organizations list page (accounts:organization_list).
 

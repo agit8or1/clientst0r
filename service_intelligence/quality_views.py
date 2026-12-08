@@ -283,7 +283,12 @@ def ticket_readiness(request, ticket_number):
     rows = quality.closure_status(ticket, request.user)
     overrides = quality.active_overrides(ticket, record)
     from accounts.permission_utils import user_has_org_perm
+    from . import closure_review  # 115.11 closure review (built-in; OPTIONAL AI)
+    ai_review_ok = closure_review.ai_available(request.user, ticket)
     return render(request, 'service_intelligence/quality/ticket.html', {
+        'review': closure_review.builtin_review(ticket),
+        'ai_review': closure_review.latest_ai_review(ticket) if ai_review_ok else None,
+        'ai_review_ok': ai_review_ok,
         'ticket': ticket, 'record': record, 'rows': rows,
         'missing': [r for r in rows if r['state'] == 'missing'],
         'overridable_missing': [r for r in rows if r['state'] == 'missing' and r['overridable']],

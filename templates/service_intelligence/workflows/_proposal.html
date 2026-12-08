@@ -1,0 +1,57 @@
+{% comment %}115.10 OPTIONAL AI proposed workflow on the ticket checklist page. Context: gen, proposal,
+proposal_needs_answers, proposal_items (from workflows_views.ticket_checklist).{% endcomment %}
+{% if gen.generate or proposal %}
+<div class="card" id="si-proposal">
+    <div class="card-header"><strong>Proposed workflow</strong> <span class="badge text-bg-light border">OPTIONAL AI</span>{% include "service_intelligence/_help.html" with help_key="workflow_generation" %}</div>
+    <div class="card-body small">
+        {% if proposal and proposal.status == 'pending' %}
+        <p class="mb-1"><span class="badge bg-info text-dark">AI-generated — inactive until you approve it</span></p>
+        {% if proposal.result.summary %}<p class="mb-2">{{ proposal.result.summary }}</p>{% endif %}
+        <form method="post" action="{% url 'service_intelligence:workflow_action' ticket.ticket_number proposal.pk %}">
+            {% csrf_token %}
+            <ol class="mb-2 ps-3" data-proposal-steps>
+                {% for st in proposal.result.steps %}
+                <li class="mb-1"><strong>{{ st.title }}</strong>{% if st.disruptive %} <span class="badge text-bg-warning">disruptive — needs approval</span>{% endif %}{% if not st.required %} <span class="text-muted">(optional)</span>{% endif %}{% if st.branch_on %} <span class="text-muted">(if step {{ st.depends_on|add:1 }} {% if st.branch_on == 'pass' %}passed{% else %}failed{% endif %})</span>{% elif st.depends_on is not None %} <span class="text-muted">(after step {{ st.depends_on|add:1 }})</span>{% endif %}
+                    {% if st.instructions %}<div class="text-muted">{{ st.instructions }}</div>{% endif %}
+                    {% if st.subtasks %}<ul class="mb-0">{% for t in st.subtasks %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+                    {% if gen.generate %}<button class="btn btn-link btn-sm p-0" name="action" value="regenerate_step_{{ forloop.counter0 }}" formnovalidate>Regenerate this step<span class="visually-hidden"> {{ forloop.counter }}</span></button>{% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+            {% if proposal.result.questions %}
+            <p class="mb-1"><strong>Before any disruptive step{% if proposal_needs_answers %} (answers required to approve){% endif %}:</strong></p>
+            {% for q in proposal.result.questions %}
+            <div class="mb-1"><label class="form-label mb-0" for="answer-{{ forloop.counter }}">{{ q }}</label>
+                <input class="form-control form-control-sm" id="answer-{{ forloop.counter }}" name="answer" maxlength="2000"{% if proposal_needs_answers %} required{% endif %}></div>
+            {% endfor %}
+            {% endif %}
+            <div class="d-flex flex-wrap gap-1 mt-2">
+                <button class="btn btn-sm btn-primary" name="action" value="approve">Approve and add steps</button>
+                <button class="btn btn-sm btn-outline-secondary" name="action" value="dismiss" formnovalidate>Dismiss</button>
+            </div>
+        </form>
+        {% elif proposal and proposal_items %}
+        <p class="mb-1">Steps from the approved proposal that are still pending can get a regenerated text; settled steps never change.</p>
+        <ul class="list-unstyled mb-0">
+            {% for row in proposal_items %}
+            <li class="mb-2">{{ row.item.label }}
+                <form method="post" action="{% url 'service_intelligence:workflow_action' ticket.ticket_number proposal.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="item" value="{{ row.item.pk }}">
+                    {% if row.replacement %}
+                    <div class="border rounded p-1 my-1"><span class="badge bg-info text-dark">AI suggestion</span> <strong>{{ row.replacement.title }}</strong>{% if row.replacement.instructions %} — {{ row.replacement.instructions }}{% endif %}</div>
+                    <button class="btn btn-link btn-sm p-0" name="action" value="accept_replacement">Use it</button>
+                    <button class="btn btn-link btn-sm p-0 ms-2" name="action" value="discard_replacement">Keep the current text</button>
+                    {% elif gen.generate %}<button class="btn btn-link btn-sm p-0" name="action" value="suggest">Regenerate</button>{% endif %}
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if gen.generate %}
+        <form method="post" action="{% url 'service_intelligence:workflow_propose' ticket.ticket_number %}" class="mt-2">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-primary" type="submit"><i class="fas fa-wand-magic-sparkles me-1" aria-hidden="true"></i>{% if proposal and proposal.status == 'pending' %}Propose again{% else %}Propose a workflow{% endif %}</button>
+            <span class="text-muted d-block mt-1">Built from this ticket, its history and your templates; nothing is added until you approve it.</span>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

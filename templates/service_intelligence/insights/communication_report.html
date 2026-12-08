@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% comment %}115.4 Communication quality reporting (insights_views.communication_report).{% endcomment %}
+{% block title %}Communication quality{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'service_intelligence:overview' %}">{{ si_name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Communication quality</li>
+</ol></nav>
+<h1 class="h4"><i class="fas fa-comments me-2" aria-hidden="true"></i>Communication quality {% include "service_intelligence/_help.html" with help_key="quality_reporting" %}</h1>
+<div class="alert alert-info small" role="note" id="si-disclaimer">{{ data.disclaimer }}</div>
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <div><label class="form-label small mb-0" for="r-days">Period</label>
+        <select class="form-select form-select-sm" name="days" id="r-days">
+            <option value="7"{% if days == 7 %} selected{% endif %}>7 days</option>
+            <option value="30"{% if days == 30 %} selected{% endif %}>30 days</option>
+            <option value="90"{% if days == 90 %} selected{% endif %}>90 days</option>
+            <option value="180"{% if days == 180 %} selected{% endif %}>180 days</option>
+            <option value="365"{% if days == 365 %} selected{% endif %}>365 days</option>
+        </select></div>
+    <div><label class="form-label small mb-0" for="r-customer">Customer</label>
+        <select class="form-select form-select-sm" name="customer" id="r-customer">
+            <option value="">All in your scope</option>
+            {% for o in orgs %}<option value="{{ o.pk }}"{% if org and org.pk == o.pk %} selected{% endif %}>{{ o.name }}</option>{% endfor %}
+        </select></div>
+    <div><label class="form-label small mb-0" for="r-tech">Technician</label>
+        <select class="form-select form-select-sm" name="technician" id="r-tech">
+            <option value="">Everyone</option>
+            {% for u in technicians %}<option value="{{ u.pk }}"{% if technician_id == u.pk %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+        </select></div>
+    <button class="btn btn-sm btn-primary" type="submit">Show</button>
+</form>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Analyzed replies</div><div class="h5 mb-0" id="si-total-reviews">{{ data.total_reviews }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Average score</div><div class="h5 mb-0">{{ data.avg_score|default_if_none:"—" }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Reply-rule checks with findings</div><div class="h5 mb-0">{{ data.total_checks }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body py-2"><div class="small text-muted">Coaching opportunities</div><div class="h5 mb-0">{{ data.coaching|length }}</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="h-recurring"><div class="card-body">
+            <h2 class="h6" id="h-recurring">Recurring concerns</h2>
+            {% if data.recurring %}<table class="table table-sm mb-0"><thead><tr><th scope="col">Concern</th><th scope="col">Count</th><th scope="col">Share of replies</th></tr></thead><tbody>
+            {% for r in data.recurring %}<tr><td>{{ r.category }}</td><td>{{ r.count }}</td><td>{{ r.share }}%</td></tr>{% endfor %}
+            </tbody></table>{% else %}<p class="text-muted small mb-0">No analyzed replies in this period.</p>{% endif %}
+        </div></section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="h-rules"><div class="card-body">
+            <h2 class="h6" id="h-rules">Triggered reply rules and outcomes</h2>
+            {% if data.rules %}<ul class="small mb-2">{% for name, n in data.rules %}<li>{{ name }}: {{ n }}</li>{% endfor %}</ul>{% endif %}
+            {% if data.decisions %}<p class="small mb-0">{% for k, v in data.decisions.items %}<span class="badge text-bg-light border me-1">{{ k }} {{ v }}</span>{% endfor %}</p>{% else %}<p class="text-muted small mb-0">No reply rule findings in this period.</p>{% endif %}
+        </div></section>
+    </div>
+    <div class="col-12">
+        <section class="card" aria-labelledby="h-coaching"><div class="card-body">
+            <h2 class="h6" id="h-coaching">Coaching opportunities</h2>
+            {% if data.coaching %}<ul class="small mb-0" id="si-coaching">{% for c in data.coaching %}<li><strong>{{ c.technician }}</strong>: {{ c.text }}</li>{% endfor %}</ul>
+            {% else %}<p class="text-muted small mb-0">None in this period.</p>{% endif %}
+        </div></section>
+    </div>
+    <div class="col-12">
+        <section class="card" aria-labelledby="h-techs"><div class="card-body">
+            <h2 class="h6" id="h-techs">By technician</h2>
+            <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th scope="col">Technician</th><th scope="col">Analyzed</th><th scope="col">Avg score</th><th scope="col">Most frequent concerns</th><th scope="col">Rule checks</th><th scope="col">Acknowledged</th><th scope="col">Held</th><th scope="col">Exceptions</th><th scope="col">Suggestions applied / ignored</th></tr></thead><tbody>
+            {% for t in data.technicians %}<tr><td>{{ t.name }}</td><td>{{ t.reviews }}</td><td>{{ t.avg_score|default_if_none:"—" }}</td><td>{% for c, n in t.top %}{{ c }} ({{ n }}){% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td><td>{{ t.checks }}</td><td>{{ t.acknowledged }}</td><td>{{ t.held }}</td><td>{{ t.exceptions }}</td><td>{{ t.accepted }} / {{ t.rejected }}</td></tr>
+            {% empty %}<tr><td colspan="9" class="text-muted">Nothing recorded in this period.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </div></section>
+    </div>
+    <div class="col-12">
+        <section class="card" aria-labelledby="h-customers"><div class="card-body">
+            <h2 class="h6" id="h-customers">Customer trends</h2>
+            <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th scope="col">Customer</th><th scope="col">Analyzed</th><th scope="col">Avg score</th><th scope="col">By month</th><th scope="col">Most frequent concerns</th></tr></thead><tbody>
+            {% for c in data.customers %}<tr><td>{{ c.name }}</td><td>{{ c.reviews }}</td><td>{{ c.avg_score|default_if_none:"—" }}</td><td>{% for m in c.months %}{{ m.month }}: {{ m.avg_score }}{% if not forloop.last %}; {% endif %}{% empty %}—{% endfor %}</td><td>{% for k, n in c.top %}{{ k }} ({{ n }}){% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td></tr>
+            {% empty %}<tr><td colspan="5" class="text-muted">Nothing recorded in this period.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </div></section>
+    </div>
+    {% if org %}
+    <div class="col-12">
+        <section class="card" aria-labelledby="h-ai"><div class="card-body">
+            <h2 class="h6" id="h-ai">Coaching summary for {{ org.name }} <span class="badge text-bg-light border">OPTIONAL AI</span></h2>
+            {% if summary %}
+            <p class="small"><span class="badge bg-info text-dark">AI-generated — unverified</span> {{ summary.result.summary }}</p>
+            {% if summary.result.themes %}<p class="small mb-1"><strong>Themes</strong></p><ul class="small">{% for t in summary.result.themes %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+            {% if summary.result.suggestions %}<p class="small mb-1"><strong>Suggestions</strong></p><ul class="small">{% for t in summary.result.suggestions %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+            <form method="post" action="{% url 'service_intelligence:insight_dismiss' summary.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{% url 'service_intelligence:communication_report' %}"><button class="btn btn-sm btn-outline-secondary">Dismiss</button></form>
+            {% endif %}
+            {% if ai_ok %}
+            <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="customer" value="{{ org.pk }}"><button class="btn btn-sm btn-outline-primary" type="submit">{% if summary %}Write a new summary{% else %}Write an AI coaching summary{% endif %}</button></form>
+            <p class="small text-muted mb-0 mt-1">Only this customer's aggregated figures are sent — no reply text, no other customer.</p>
+            {% elif not summary %}<p class="small text-muted mb-0">AI coaching summaries are switched off.</p>{% endif %}
+        </div></section>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

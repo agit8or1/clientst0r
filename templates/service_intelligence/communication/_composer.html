@@ -32,4 +32,26 @@ Static JS (no inline handlers): js/service_intelligence/reply_check.js.{% endcom
     <button type="button" class="btn btn-sm btn-outline-secondary" data-si-check>
         <i class="fas fa-spell-check me-1" aria-hidden="true"></i>Check reply
     </button>
+    {% if si_comm.review_url %}
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-si-review
+            data-review-url="{{ si_comm.review_url }}" data-rewrite-url="{{ si_comm.rewrite_url }}"
+            data-feedback-url="{{ si_comm.feedback_url }}">
+        <i class="fas fa-magnifying-glass-chart me-1" aria-hidden="true"></i>Analyze response
+    </button>
+    {% include "service_intelligence/_help.html" with help_key="response_review" %}
+    <div class="si-review small mt-2" data-si-review-out aria-live="polite" hidden>
+        <p class="mb-1"><strong>Response review</strong> <span class="badge bg-secondary" data-si-review-score></span>
+            <span class="text-muted" data-si-review-source></span></p>
+        <p class="text-muted mb-1">Possible concerns about the wording, for you to accept or reject. Nothing is sent from here.</p>
+        <ul class="list-unstyled mb-1" data-si-review-list></ul>
+        <div class="d-flex flex-wrap gap-1 mb-1" data-si-rewrite-actions hidden></div>
+        <div class="border rounded p-2 mb-1" data-si-rewrite-box hidden>
+            <p class="mb-1"><strong data-si-rewrite-label></strong> <span class="badge bg-info text-dark">AI suggestion — review before using</span></p>
+            <pre class="si-rewrite-text mb-1" data-si-rewrite-text></pre>
+            <button type="button" class="btn btn-sm btn-primary" data-si-rewrite-accept>Use this text</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-si-rewrite-reject>Keep mine</button>
+        </div>
+        <p class="text-muted mb-0" data-si-review-note hidden></p>
+    </div>
+    {% endif %}
 </div>

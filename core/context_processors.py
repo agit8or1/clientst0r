@@ -53,37 +53,17 @@ def organization_context(request):
         **feature_toggles,  # Add feature toggles to context
     }
 
-    # v3.17.230: resolve user's quick actions for the dashboard partial.
+    # The user's quick actions, the customers they may switch to and the
+    # navbar client switcher are read once per request: a template that
+    # renders a partial with its own request context (the {% page_header %}
+    # tag) runs these processors again. The request memo is dropped by any
+    # access or settings change (accounts.signals), so a later render in the
+    # same request still sees such a change (113.7).
     if request.user.is_authenticated:
-        try:
-            from .quick_actions import resolve_for_user
-            from .dashboard_widgets import action_enabled
-            # Actions an administrator removed for the user's role
-            # (Role Dashboards) leave the shortcut strip too.
-            context['resolved_quick_actions'] = [
-                a for a in resolve_for_user(request.user, context)
-                if action_enabled(request, f"qa:{a['key']}")]
-        except Exception:
-            context['resolved_quick_actions'] = []
-
-    # Add user's organizations for org switcher
-    if request.user.is_authenticated:
-        # Superusers and MSP staff: the customers they may switch to (116.33)
-        # -- every active customer, or a scoped technician's client scope
-        # plus access-group customers, the rule the switch view refuses with.
-        if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-            from .client_switcher import authorized_organizations
-            context['user_organizations'] = list(authorized_organizations(request).order_by('name'))
-        # Org users see only their memberships
-        elif hasattr(request.user, 'memberships'):
-            context['user_organizations'] = [
-                m.organization for m in request.user.memberships.filter(
-                    is_active=True,
-                    organization__is_active=True
-                ).select_related('organization').order_by('organization__name')
-            ]
-        else:
-            context['user_organizations'] = []
+        from accounts import authz_cache
+        key = ('organization_context', request.user.pk, bool(context['is_staff_user']),
+               getattr(context['current_organization'], 'pk', None))
+        context.update(authz_cache.memo(key, lambda: _user_lists(request, context)))
     else:
         context['user_organizations'] = []
 
@@ -92,17 +72,49 @@ def organization_context(request):
     # the navbar doesn't offer links that end in a 403.
     context['section_view'] = _section_view(request)
 
+    return context
+
+
+def _user_lists(request, context):
+    """organization_context's per-user lists (signed-in users only)."""
+    out = {}
+    # v3.17.230: resolve user's quick actions for the dashboard partial.
+    try:
+        from .quick_actions import resolve_for_user
+        from .dashboard_widgets import action_enabled
+        # Actions an administrator removed for the user's role
+        # (Role Dashboards) leave the shortcut strip too.
+        out['resolved_quick_actions'] = [
+            a for a in resolve_for_user(request.user, context)
+            if action_enabled(request, f"qa:{a['key']}")]
+    except Exception:
+        out['resolved_quick_actions'] = []
+
+    # Superusers and MSP staff: the customers they may switch to (116.33)
+    # -- every active customer, or a scoped technician's client scope
+    # plus access-group customers, the rule the switch view refuses with.
+    if request.user.is_superuser or getattr(request, 'is_staff_user', False):
+        from .client_switcher import authorized_organizations
+        out['user_organizations'] = list(authorized_organizations(request).order_by('name'))
+    # Org users see only their memberships
+    elif hasattr(request.user, 'memberships'):
+        out['user_organizations'] = [
+            m.organization for m in request.user.memberships.filter(
+                is_active=True,
+                organization__is_active=True
+            ).select_related('organization').order_by('organization__name')
+        ]
+    else:
+        out['user_organizations'] = []
+
     # Navbar client switcher (templates/core/_client_switcher.html): recents,
     # search and the "View all clients" link, bounded for large client lists.
-    if request.user.is_authenticated:
-        try:
-            from .client_switcher import switcher_context
-            context['client_switcher'] = switcher_context(
-                request, context['user_organizations'])
-        except Exception:
-            context['client_switcher'] = None
-
-    return context
+    try:
+        from .client_switcher import switcher_context
+        out['client_switcher'] = switcher_context(request, out['user_organizations'])
+    except Exception:
+        out['client_switcher'] = None
+    return out
 
 
 class _SectionView(dict):

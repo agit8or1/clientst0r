@@ -1,7 +1,7 @@
 {% comment %}115.15: the Service Intelligence panel body, served by service_intelligence:ticket_panel when the panel is opened.{% endcomment %}{% for si_section in si_sections %}
 {% if si_section.heading %}<section class="{% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}" id="si-section-{{ si_section.key }}"
          aria-labelledby="si-section-{{ si_section.key }}-title">
-    <h3 class="h6 mb-2" id="si-section-{{ si_section.key }}-title">{% if si_section.icon %}<i class="fas {{ si_section.icon }} me-1" aria-hidden="true"></i>{% endif %}{{ si_section.title }}</h3>
+    <h3 class="h6 mb-2" id="si-section-{{ si_section.key }}-title">{% if si_section.icon %}<i class="fas {{ si_section.icon }} me-1" aria-hidden="true"></i>{% endif %}{{ si_section.title }}{% if si_section.help_key %}{% include "service_intelligence/_help.html" with help_key=si_section.help_key %}{% endif %}</h3>
     {% include si_section.template %}
 </section>{% else %}<div class="{% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}" id="si-section-{{ si_section.key }}">{% include si_section.template %}</div>{% endif %}
 {% empty %}<p class="small text-muted mb-0">Nothing to show for this ticket.</p>{% endfor %}

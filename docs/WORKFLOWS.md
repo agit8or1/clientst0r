@@ -101,6 +101,25 @@ workflow rule, for one customer or MSP-wide, and opens the rule editor so you ca
 
 Workflow rules themselves are under **Service Desk → Tickets → Configure → Workflow Rules**.
 
+### Editing a rule: form or canvas
+
+The rule editor has two views of the same rule; switch with **Edit as: Form / Canvas** above the conditions.
+The browser remembers the view you used last.
+
+- **Form** lists the conditions and the *Then* and *Otherwise* steps as rows.
+- **Canvas** draws the rule as a flow: the trigger, then the conditions, then the *Then* and *Otherwise* branches
+  side by side (stacked on a phone). A *Run another rule* step shows the chained rule hanging off it, or a warning
+  when no active rule has that name.
+  - **Add condition** / **Add step** open a small editor in place; **Apply** (or Enter) keeps it, **Cancel** (or
+    Escape) drops it. The pen button edits a condition or step, the bin deletes it.
+  - Drag a step to reorder it or to drop it into the other branch. Every drag has a button too: the arrows move a
+    step up or down, **Move to Otherwise** / **Move to Then** sends it to the end of the other branch.
+- Both views write the same conditions and actions JSON, so a rule saves identically from either. The server checks
+  every save the same way: unknown step types, missing settings, chained rules that don't exist and chains that loop
+  back are refused, and the form comes back with what you entered.
+- A rule that uses something neither view can show (`any`/`all` combinators, operators such as `__in`, charges or
+  extra settings) opens under **Advanced — edit raw JSON** so nothing is lost; the canvas says so instead of drawing.
+
 ## Suggestions (OPTIONAL AI)
 
 Suggested workflow rules, drawn from recent ticket patterns. The page shows them only while AI features

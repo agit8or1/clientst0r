@@ -7,11 +7,22 @@ from .models import ChecklistTemplate, ChecklistTemplateStep
 class TemplateForm(forms.ModelForm):
     class Meta:
         model = ChecklistTemplate
-        fields = ['name', 'category', 'description']
+        fields = ['name', 'category', 'description', 'recommend_ticket_types', 'recommend_queues',
+                  'recommend_priorities', 'recommend_keywords']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 200}),
             'category': forms.Select(attrs={'class': 'form-select'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'recommend_ticket_types': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 5}),
+            'recommend_queues': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 5}),
+            'recommend_priorities': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 4}),
+            'recommend_keywords': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 500}),
+        }
+        labels = {
+            'recommend_ticket_types': 'Recommend for ticket types (115.7)',
+            'recommend_queues': 'Recommend for queues',
+            'recommend_priorities': 'Recommend for priorities',
+            'recommend_keywords': 'Recommend when the subject contains (comma-separated)',
         }
 
 
@@ -49,8 +60,14 @@ class TemplateStepForm(forms.ModelForm):
             'phase': 'Visit phase (onsite visits)',
         }
 
+    subtasks_text = forms.CharField(
+        label='Subtasks (one per line)', required=False,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        help_text='Copied to the ticket step; the step cannot be completed until each one is done.')
+
     def __init__(self, *args, template=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['subtasks_text'].initial = '\n'.join(self.instance.subtasks or [])
         from docs.models import Document
         self.template = template
         steps = template.steps.all()
@@ -72,4 +89,6 @@ class TemplateStepForm(forms.ModelForm):
                                    data.get('depends_on'), data.get('branch_on') or '')
         except WorkflowRuleError as exc:
             raise forms.ValidationError(str(exc))
+        from .workflows import clean_subtask_titles
+        self.instance.subtasks = clean_subtask_titles((data.get('subtasks_text') or '').splitlines())
         return data

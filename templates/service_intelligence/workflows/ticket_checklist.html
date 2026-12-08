@@ -10,10 +10,10 @@
 </nav>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <h1 class="h4 mb-0"><i class="fas fa-list-check me-2" aria-hidden="true"></i>Checklist <span class="text-muted fw-normal">{{ ticket.ticket_number }} · {{ ticket.subject|truncatechars:80 }}</span></h1>
+    <h1 class="h4 mb-0"><i class="fas fa-list-check me-2" aria-hidden="true"></i>Checklist <span class="text-muted fw-normal">{{ ticket.ticket_number }} · {{ ticket.subject|truncatechars:80 }}</span>{% include "service_intelligence/_help.html" with help_key="checklist" %}</h1>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:workflow_template_list' %}"><i class="fas fa-layer-group me-1" aria-hidden="true"></i>Checklist templates</a>
 </div>
-<p class="text-muted small mb-3">Service Intelligence · Workflow Intelligence. Steps are completed by technicians; nothing here runs commands or uses AI.</p>
+<p class="text-muted small mb-3">Service Intelligence · Workflow Intelligence. Steps are completed by technicians; nothing here runs commands. Only a proposed workflow (OPTIONAL AI, when switched on) uses AI, and it changes nothing until you approve it.</p>
 
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item"><a class="nav-link{% if view == 'list' %} active{% endif %}" {% if view == 'list' %}aria-current="page"{% endif %} href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}">Checklist</a></li>
@@ -58,6 +58,28 @@
                 {% if item.is_required %}<span class="badge text-bg-light border">required</span>{% else %}<span class="badge text-bg-light border">optional</span>{% endif %}{% if item.phase %} <span class="badge text-bg-light border">{{ item.get_phase_display|lower }}</span>{% endif %}
                 {% if item.branch_on and item.depends_on %}<span class="badge text-bg-light border"><i class="fas fa-code-branch me-1" aria-hidden="true"></i>if “{{ item.depends_on.label|truncatechars:40 }}” {% if item.branch_on == 'pass' %}passed{% else %}failed{% endif %}</span>
                 {% elif item.depends_on %}<span class="badge text-bg-light border">after “{{ item.depends_on.label|truncatechars:40 }}”</span>{% endif %}
+                {% with subs=item.si_subtasks.all %}{% if subs or can_work and item.status == 'pending' and not is_closed %}
+                <ul class="list-unstyled small mb-1 mt-1 ms-2 si-subtasks" aria-label="Subtasks of {{ item.label }}">
+                    {% for sub in subs %}
+                    <li class="d-flex flex-wrap align-items-center gap-1" data-subtask="{{ sub.pk }}">
+                        <i class="fas {% if sub.is_done %}fa-square-check text-success{% else %}fa-square{% endif %}" aria-hidden="true"></i>
+                        <span class="{% if sub.is_done %}text-decoration-line-through{% endif %}">{{ sub.title }}</span>{% if not sub.required %} <span class="text-muted">(optional)</span>{% endif %}
+                        <span class="visually-hidden">{% if sub.is_done %}done{% else %}open{% endif %}</span>
+                        {% if can_work and item.status == 'pending' and not is_closed %}
+                        <form method="post" action="{% url 'service_intelligence:ticket_checklist_subtask' ticket.ticket_number item.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="subtask" value="{{ sub.pk }}">
+                            <button class="btn btn-link btn-sm p-0" name="action" value="{% if sub.is_done %}undo{% else %}done{% endif %}">{% if sub.is_done %}Undo{% else %}Done{% endif %}<span class="visually-hidden">: {{ sub.title }}</span></button>
+                            <button class="btn btn-link btn-sm p-0 ms-1 text-danger" name="action" value="delete" data-confirm="Remove this subtask?">Remove<span class="visually-hidden">: {{ sub.title }}</span></button>
+                        </form>{% endif %}
+                    </li>
+                    {% endfor %}
+                    {% if can_work and item.status == 'pending' and not is_closed %}
+                    <li><form method="post" action="{% url 'service_intelligence:ticket_checklist_subtask' ticket.ticket_number item.pk %}" class="d-flex flex-wrap gap-1 align-items-center">{% csrf_token %}<input type="hidden" name="action" value="add">
+                        <label class="visually-hidden" for="sub-new-{{ item.pk }}">New subtask for {{ item.label }}</label>
+                        <input class="form-control form-control-sm w-auto" id="sub-new-{{ item.pk }}" name="title" maxlength="300" placeholder="Add a subtask" required>
+                        <button class="btn btn-sm btn-outline-secondary" type="submit">Add</button></form></li>
+                    {% endif %}
+                </ul>
+                {% endif %}{% endwith %}
                 {% if item.branch_state == 'awaiting' %}<span class="badge text-bg-light border">waiting for that outcome</span>{% endif %}
                 <div class="small text-muted mt-1">
                     {% if item.assigned_to %}Assigned to {{ item.assigned_to.get_full_name|default:item.assigned_to.username }} · {% endif %}
@@ -232,6 +254,20 @@
         </div>
     </div>
     <div class="col-lg-6 d-flex flex-column gap-3">
+        {% if recommended %}
+        <div class="card" id="si-recommended">
+            <div class="card-header"><strong>Recommended templates</strong> <span class="small text-muted">by this ticket's classification</span></div>
+            <ul class="list-group list-group-flush small">
+                {% for r in recommended %}
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" data-recommended="{{ r.template.pk }}">
+                    <span><strong>{{ r.template.name }}</strong> v{{ r.template.version }} <span class="text-muted">— {{ r.reasons|join:"; " }}</span></span>
+                    <form method="post" action="{% url 'service_intelligence:ticket_checklist_apply' ticket.ticket_number %}">{% csrf_token %}<input type="hidden" name="template" value="{{ r.template.pk }}"><button class="btn btn-sm btn-outline-primary" type="submit">Apply<span class="visually-hidden"> {{ r.template.name }}</span></button></form>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        {% include "service_intelligence/workflows/_proposal.html" %}
         <div class="card">
             <div class="card-header"><strong>Apply a template</strong></div>
             <div class="card-body small">

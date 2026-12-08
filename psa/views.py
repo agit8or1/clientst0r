@@ -675,7 +675,9 @@ def ticket_detail(request, ticket_number):
             ticket.organization),
     }
     if workspace['is_msp_staff']:
-        context.update(_ticket_charges_context(request, ticket))
+        # The kit picker and the stock picker list the same items: read once.
+        context['kit_inventory'] = list(context['kit_inventory'])
+        context.update(_ticket_charges_context(request, ticket, inventory=context['kit_inventory']))
         if kit_items:
             # 116.7: parts on the job kit checked against the customer's
             # technology standards (no queries when the kit is empty).
@@ -715,21 +717,29 @@ def ticket_detail(request, ticket_number):
     return render(request, 'psa/ticket_detail.html', context)
 
 
-def _ticket_charges_context(request, ticket):
+def _ticket_charges_context(request, ticket, inventory=None):
     """Phase 101.5-101.7: Time & Charges, items and the billing summary.
     Cost and margin are computed only with pricing_view_internal_cost_rates
     at the ticket's customer; the agreement picker only with
     billing_manage_charges, listing agreements valid for the customer today."""
+    from .billing import coverage
     from .billing import ticket_charges as tc
     org = ticket.organization
     show_costs = tc.can_view_costs(request.user, org)
-    try:
-        charges = tc.ticket_estimate(ticket, show_costs=show_costs)
-    except Exception:
-        logger.exception('ticket billing estimate failed for %s', ticket.ticket_number)
-        charges = None
     can_choose = tc.can_choose_agreement(request.user, org)
-    # Phase 102.9: customer and MSP stock, optionally one storage location.
+    # Read-only: the estimate, its forecast and the agreement picker take the
+    # customer's agreements from one read (coverage.preload_agreements)
+    # instead of one query per date and pass (113.7).
+    with coverage.agreements_read_once():
+        coverage.preload_agreements([ticket.organization_id])
+        try:
+            charges = tc.ticket_estimate(ticket, show_costs=show_costs)
+        except Exception:
+            logger.exception('ticket billing estimate failed for %s', ticket.ticket_number)
+            charges = None
+        agreement_options = tc.agreements_for_ticket(ticket) if can_choose else []
+    # Phase 102.9: customer and MSP stock, optionally one storage location
+    # (supersedes the customer-only `inventory` list passed by ticket_detail).
     raw_loc = (request.GET.get('stock_location') or '')
     stock, stock_locations = tc.stock_choices(ticket, get_request_organization(request),
                                               int(raw_loc) if raw_loc.isdigit() else None)
@@ -738,7 +748,7 @@ def _ticket_charges_context(request, ticket):
         'charges': charges,
         'show_costs': show_costs,
         'can_choose_agreement': can_choose,
-        'agreement_options': tc.agreements_for_ticket(ticket) if can_choose else [],
+        'agreement_options': agreement_options,
         'can_add_credit': tc.can_add_credit(request.user, org),
         'classification_choices': tc.CLASSIFICATION_FORM_CHOICES,
         'work_types': tc.WORK_TYPES,
