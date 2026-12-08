@@ -1617,45 +1617,63 @@
    "title": "Passkeys (WebAuthn)"
   },
   "111.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/access_reviews.py",
+    "accounts/identity_models.py",
+    "accounts/identity_views.py",
+    "accounts/management/commands/identity_tick.py"
+   ],
+   "implementation_note": "No code found for this feature. 111.2 v3.17.NEXT: Access review schedules per customer, keep/revoke applied at once, typed attestation, overdue reminder once, identity_tick every 15 minutes.",
    "phase": "111",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_identity_lifecycle.py::AccessReviewTests",
+    "accounts/tests_identity_lifecycle.py::SchedulerWiringTests"
+   ],
+   "testing": "automated",
    "title": "Periodic access reviews"
   },
   "111.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/identity_views.py",
+    "accounts/offboarding.py",
+    "templates/accounts/identity/offboard.html"
+   ],
+   "implementation_note": "No code found for this feature. 111.3 v3.17.NEXT: Offboarding deactivates, signs out, revokes keys and tokens, ends memberships, groups and technician access, reassigns open work, queues shared vault entries for rotation, stores a record.",
    "phase": "111",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_identity_lifecycle.py::OffboardingTests",
+    "accounts/tests_identity_lifecycle.py::RotationQueueTests"
+   ],
+   "testing": "automated",
    "title": "One-action technician offboarding"
   },
   "111.4": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "accounts/break_glass.py",
+    "accounts/identity_models.py",
+    "api/authentication.py",
+    "docs/ACCESS_REVIEWS_AND_OFFBOARDING.md",
     "docs/OIDC_SSO.md",
     "vault/views.py"
    ],
-   "implementation_note": "Local superuser fallback documented for SSO; no dedicated break-glass account or use alerting.",
+   "implementation_note": "Local superuser fallback documented for SSO; no dedicated break-glass account or use alerting. 111.4 v3.17.NEXT: Break-glass flag; every sign-in, token and API key use audited and alerted (e-mail with retry, critical system warning, bell until acknowledged).",
    "phase": "111",
-   "readiness": "not_ready",
-   "readiness_gap": "No account type or alerting.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_identity_lifecycle.py::BreakGlassTests"
+   ],
+   "testing": "automated",
    "title": "Break-glass account"
   },
   "111.5": {
@@ -16519,42 +16537,68 @@
    "title": "Quick Connect wizard"
   },
   "79.26": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Suspension still treated as revocation by the peer; no distinct protocol error.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "agit8or_connect/errors.py",
+    "connect/alerts.py",
+    "connect/auth.py",
+    "connect/health.py",
+    "connect/status.py",
+    "docs/agit8or-connect/PROTOCOL.md"
+   ],
+   "implementation_note": "Suspension still treated as revocation by the peer; no distinct protocol error. 79.26 v3.17.NEXT: Distinct connection_suspended refusal, verified with keys already held; peer state suspended_by_peer with slow checks and automatic resume.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not run in the live two-installation harness (79.23); a Rem0te peer treats the new error code as an unknown refusal until adopted via the coordination document.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_peer_states.py::PeerSuspended",
+    "connect/tests/test_peer_states.py::SuspendedAnswers"
+   ],
+   "testing": "automated",
    "title": "Suspended is not revoked"
   },
   "79.27": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No distinct revoked-by-peer reason on the other side.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "connect/auth.py",
+    "connect/diagnostics.py",
+    "connect/lifecycle.py",
+    "connect/source_policy.py",
+    "docs/agit8or-connect/LIMITATIONS.md"
+   ],
+   "implementation_note": "No distinct revoked-by-peer reason on the other side. 79.27 v3.17.NEXT: Revoke narrows source rules to a 7-day revocation notice on the token endpoint; connection_revoked answered to the verified key holder only.",
    "phase": "79",
    "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not run in the live two-installation harness (79.23); a Rem0te peer treats the new error code as an unknown refusal until adopted.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_increment_b1.py::PairingSources",
+    "connect/tests/test_peer_states.py::PeerRevoked",
+    "connect/tests/test_peer_states.py::RevokedAnswers"
+   ],
+   "testing": "automated",
    "title": "Accurate reason after a revoke"
   },
   "79.28": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Quick Connect initiator fixed to 443; no approved-port setting.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "connect/qc_ports.py",
+    "connect/quick_connect.py",
+    "connect/views_ui.py",
+    "templates/connect/network.html"
+   ],
+   "implementation_note": "Quick Connect initiator fixed to 443; no approved-port setting. 79.28 v3.17.NEXT: Initiator ports added through a protected change (fresh password, second administrator, kill switch respected, audited); invitation check only, outbound still to the approved destination.",
    "phase": "79",
-   "readiness": "not_ready",
-   "readiness_gap": "Not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "connect/tests/test_peer_states.py::InitiatorPorts"
+   ],
+   "testing": "automated",
    "title": "Administrator-approved initiator port"
   },
   "79.3": {
@@ -17208,22 +17252,27 @@
    "title": "Settings → Security → API Access Control"
   },
   "81.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "api/concurrency.py",
+    "api/key_views.py",
     "api/models.py",
     "api_access/enforce.py",
     "api_access/mtls.py"
    ],
-   "implementation_note": "Per-key sources, expiry, rotation, rate and size limits, pinning done; concurrency limits deferred.",
+   "implementation_note": "Per-key sources, expiry, rotation, rate and size limits, pinning done; concurrency limits deferred. 81.4 v3.17.NEXT: max_concurrent_requests per key with APIKeyLease rows (expire after 330 s) counted across workers; 429 + Retry-After; freed by ApiKeyConcurrencyMiddleware; form, edit audit and rotation carry it.",
    "phase": "81",
-   "readiness": "not_ready",
-   "readiness_gap": "Concurrency limits deferred pending shared cache",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "api/tests_key_lifecycle.py::SourcesTests",
+    "api/tests_key_concurrency.py::FormTests",
+    "api/tests_key_concurrency.py::LeaseTests",
+    "api/tests_key_concurrency.py::ParsingTests",
+    "api/tests_key_concurrency.py::RequestTests",
     "api/tests_key_lifecycle.py::RateLimitTests",
-    "api/tests_key_lifecycle.py::RotationTests"
+    "api/tests_key_lifecycle.py::RotationTests",
+    "api/tests_key_lifecycle.py::SourcesTests"
    ],
    "testing": "automated",
    "title": "API key network restrictions"
@@ -17562,20 +17611,24 @@
    "title": "Rem0te alert feed coverage and history"
   },
   "82.3": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "events/ingest_limits.py",
+    "events/models.py",
     "events/queue.py",
-    "events/models.py"
+    "events/views.py",
+    "security_alerts/adapters/base.py"
    ],
-   "implementation_note": "Scheduler queue, backpressure, retries, dead letters, idempotency done; per-connection rate limits missing.",
+   "implementation_note": "Scheduler queue, backpressure, retries, dead letters, idempotency done; per-connection rate limits missing. 82.3 v3.17.NEXT: IngestRate DB-backed per-connection limit for vendor and SIEM webhooks, after auth and before the replay claim so retries are accepted; counts on the ingestion page scoped by customer.",
    "phase": "82",
-   "readiness": "not_ready",
-   "readiness_gap": "Per-connection rate limits not built",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "events/tests.py::MonitorTests",
     "events/tests.py::ProjectionTests",
-    "events/tests.py::MonitorTests"
+    "events/tests_ingest_limits.py::LimiterTests",
+    "events/tests_ingest_limits.py::WebhookThrottleTests"
    ],
    "testing": "automated",
    "title": "Bounded ingestion"
@@ -17619,20 +17672,24 @@
    "title": "Ingestion health"
   },
   "82.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "accounts/role_seeds.py",
-    "events/models.py"
+    "events/models.py",
+    "events/switches.py",
+    "events/views.py",
+    "security_alerts/ai_summarizer.py"
    ],
-   "implementation_note": "Permission keys and Security Analyst/Administrator roles seeded; ingestion switch only; other switches arrive later.",
+   "implementation_note": "Permission keys and Security Analyst/Administrator roles seeded; ingestion switch only; other switches arrive later. 82.6 v3.17.NEXT: EventSettings switches gate incident correlation, event grouping, auto tickets, auto-run playbooks and AI incident analysis (OPTIONAL AI, also behind psa_ai_enabled); edited with audit.",
    "phase": "82",
-   "readiness": "not_ready",
-   "readiness_gap": "Correlation, automation and AI switches pending",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_roles_access.py::SeedingTests",
-    "events/tests.py::PermissionTests"
+    "events/tests.py::PermissionTests",
+    "events/tests_ingest_limits.py::ModuleSettingsViewTests",
+    "events/tests_ingest_limits.py::SwitchTests"
    ],
    "testing": "automated",
    "title": "Permissions and feature switches"

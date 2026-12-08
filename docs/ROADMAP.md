@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.3%** | 863 complete, 18 substantial, 15 partial, 7 early, 17 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.4%** | 887 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **84.8%** | 780 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **97.0%** | 872 complete, 15 substantial, 15 partial, 6 early, 12 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.1%** | 893 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **85.5%** | 787 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,8 +33,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 96.0% | 99.0% | 70.7% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 98.1% | 97.7% | 84.6% |
-| Security | 183 | 97.1% | 96.7% | 92.9% |
-| Integrations | 84 | 87.2% | 88.1% | 75.0% |
+| Security | 183 | 98.8% | 98.4% | 95.1% |
+| Integrations | 84 | 91.4% | 91.7% | 78.6% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
 | Usability | 77 | 99.7% | 100.0% | 92.2% |
 
@@ -2667,12 +2667,12 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.23 Independent interoperability testing** *(partial — Clientst0r↔Clientst0r on one host over real HTTPS with a per-run test CA shipped v3.17.763, 31 of 32 steps passing; reference-peer and TypeScript runs against an installation still planned)* — Clientst0r and the reference peer connect over real HTTPS on one host, covering both pairing flows, address and certificate changes, outages and recovery, without changes to host firewalls, DNS or proxies.
 - **79.24 Security review of Quick Connect** *(partial — audit 2026-11-30: limitations document exists; independent review and owner sign-off outstanding; planned)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
 - **79.25 Quick Connect wizard** *(shipped — wizard v3.17.748, connection test before Connected v3.17.750; automatic retests follow with 79.16–79.18)* — enter a host name or address (HTTPS on 443 by default), check the network and certificate, authorise in the other application, compare the code, choose permissions and customers, allow the other side's address, watch the tests, and only then see Connected.
-- **79.26 Suspended is not revoked** *(planned)* — a suspended connection answers with its own protocol error, so
+- **79.26 Suspended is not revoked** *(shipped v3.17.NEXT — a suspended connection answers connection_suspended only to its own key holder from an admitted address; the other side shows "Suspended by the other application", is not blocked, checks every 15 minutes and reconnects after a resume or kill-switch release without pairing again)* — a suspended connection answers with its own protocol error, so
   suspend → resume and a kill-switch release recover without pairing again (today the other side treats suspension
   as revocation and blocks the pair; found by the 79.23 harness).
-- **79.27 Accurate reason after a revoke** *(planned)* — the other side shows "revoked by the peer" rather than
+- **79.27 Accurate reason after a revoke** *(shipped v3.17.NEXT — the revoking side keeps a 7-day revocation notice on its token endpoint only and answers the verified key holder connection_revoked, never a token; the other side shows "Revoked by the peer"; the previously approved addresses can reach the token endpoint for those 7 days, see LIMITATIONS.md)* — the other side shows "revoked by the peer" rather than
   "source not authorised" once a connection is revoked.
-- **79.28 Administrator-approved initiator port** *(planned)* — let a Quick Connect responder accept an initiator on
+- **79.28 Administrator-approved initiator port** *(shipped v3.17.NEXT — a responder accepts initiator ports besides 443 after a fresh password and a second administrator's approval through a protected change; ports below 1024, 443, well-known database/cache/cluster ports and more than 4 ports are refused; removals take effect at once; audited; Initiator ports card on the Network page)* — let a Quick Connect responder accept an initiator on
   an approved port other than 443.
 
 **Sizing:** **XL** — protocol and Clientst0r side first, then the Rem0te side, then integration features.
@@ -2743,14 +2743,14 @@ read.
   references, deduplication key, correlation group and a size-capped raw-event reference.
 - **82.2 One alert ↔ incident ↔ ticket link** *(shipped v3.17.719 — existing source links copied, manual linking per customer)* — replaces the five per-source ticket links for new
   work; alert, incident and ticket lifecycles stay separate, synchronized only on purpose.
-- **82.3 Bounded ingestion** *(partial — scheduler queue with time budget, backpressure cap, retries, dead letters and idempotent projection shipped v3.17.719; webhook payload caps since v3.17.716; per-connection rate limits come with the push connectors)* — scheduler-driven queues with backpressure, retries, a dead-letter
+- **82.3 Bounded ingestion** *(shipped v3.17.NEXT — per-connection delivery rate limit for security vendor and SIEM webhooks, checked after authentication and before the replay claim, counts on the ingestion page; scheduler queue with time budget, backpressure cap, retries, dead letters and idempotent projection shipped v3.17.719; webhook payload caps since v3.17.716)* — scheduler-driven queues with backpressure, retries, a dead-letter
   table, idempotency, per-connection rate limits and payload caps; a failing source cannot slow the Service
   Desk.
 - **82.4 Retention and storage quotas** *(shipped — install-wide retention, raw-payload pruning and an event quota v3.17.719; per-source and per-customer retention v3.17.720)* — per-customer and per-source retention, raw-event
   pruning and quotas, sized for the SQLite and PostgreSQL deployments.
 - **82.5 Ingestion health** *(shipped v3.17.719)* — last successful ingestion, error counts and diagnostics per source;
   monitoring of the monitoring.
-- **82.6 Permissions and feature switches** *(partial — ingestion switch v3.17.719; permission keys and the Security Analyst / Security Administrator roles v3.17.720 (Level 1–3 Technician roles extended); the correlation, automation and AI analysis switches arrive with those features in Phases 85, 86 and 90)* — new permission keys and seeded roles (Level 1–3
+- **82.6 Permissions and feature switches** *(shipped v3.17.NEXT — correlation, automation (event grouping, auto tickets, auto-run playbooks) and AI incident analysis switches on the ingestion page, audited; ingestion switch v3.17.719; permission keys and the Security Analyst / Security Administrator roles v3.17.720 (Level 1–3 Technician roles extended))* — new permission keys and seeded roles (Level 1–3
   technician, Security Analyst, Security Administrator), all editable; module switches for ingestion,
   correlation, automation and AI analysis.
 
@@ -3800,10 +3800,10 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 <summary>Details, completed work and acceptance criteria</summary>
 
 - **111.1 Passkeys (WebAuthn)** as second factor and for step-up *(planned)*.
-- **111.2 Periodic access reviews** with attestation per customer *(planned)*.
+- **111.2 Periodic access reviews** with attestation per customer *(shipped v3.17.NEXT — periodic per-customer access reviews on a schedule: keep/revoke decisions applied at once, typed attestation, overdue reminders on the identity_tick job, bell for reviewers)*.
 - **111.3 One-action technician offboarding** — sessions, keys and assignments revoked, tickets reassigned,
-  shared vault entries queued for rotation *(planned)*.
-- **111.4 Break-glass account** documented, alerting on every use *(partial — audit 2026-11-30: local superuser fallback documented; no break-glass account type or alerting; planned)*.
+  shared vault entries queued for rotation *(shipped v3.17.NEXT — one action deactivates the account, signs it out, revokes API keys and tokens, ends memberships, groups and technician access, reassigns open tickets and queues shared vault entries for rotation, with a stored offboarding record)*.
+- **111.4 Break-glass account** documented, alerting on every use *(shipped v3.17.NEXT — break-glass account flag; every sign-in, token and API key use is audited and alerts by e-mail (retried by identity_tick), a critical system warning and the superusers' bell until acknowledged; documented in docs/ACCESS_REVIEWS_AND_OFFBOARDING.md; local superuser fallback documented earlier)*.
 - **111.5 Live verification of OIDC sign-in** against a real Keycloak (Phase 80) *(partial v3.17.NEXT — root helper `test-idp start|stop|status` runs a pinned Keycloak 26.8.1 (digest, dev mode, 127.0.0.1 only, no admin, 4 h auto-removal) with a test realm from the signed release and per-start secrets; `scripts/oidc/live_check.py` drives the full code + PKCE sign-in, MSP pin, 2FA gate, replay/PKCE/org refusals and RP logout on a private demo copy; live run pending the helper release)*.
 - **111.6 Access groups** *(shipped v3.17.742)* — named groups of staff (L1/L2/L3 Tech, Managers, Sales, Sales
   Managers, Owners, Administrators, Billing, Auditors) that carry a role and a customer scope; adding a person

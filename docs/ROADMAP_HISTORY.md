@@ -2083,7 +2083,7 @@ never replaces them. Ships before any new vendor API or webhook endpoint from Ph
   scope, key or integration, customer, status, owner, last change, expiry, recent matches), add / edit /
   enable / disable / delete, bulk import and export, search and filters, "test an address", effective-policy
   preview before saving, recent denials and rule history.
-- **81.4 API key network restrictions** *(partial — audit 2026-11-30: concurrency limits deferred; shipped — allowed sources per key v3.17.713; set on the key,
+- **81.4 API key network restrictions** *(shipped v3.17.NEXT — concurrent-request limit per key, counted across workers, 429 with Retry-After, refusal logged; audit 2026-11-30: concurrency limits deferred; shipped — allowed sources per key v3.17.713; set on the key,
   expiry, rotation with a grace period, per-key and per-address rate limits and request size limits shipped
   v3.17.714; read-only / write split already enforced by key levels since v3.17.618; client certificate pinning
   v3.17.718. Concurrency limits deferred: the single-host server runs four single-request workers with no
