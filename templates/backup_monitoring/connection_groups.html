@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Provider Accounts{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-database me-2"></i>{{ conn.name }}: provider accounts</h2>
+{% include "backup_monitoring/_nav.html" with bm_tab="connections" %}
+<p class="text-muted small">Map each account the server reports (a Comet user or tenant) to one customer. Mapping is explicit; nothing is matched by name.
+Devices reported under a mapped account belong to that customer.</p>
+<div class="row g-3"><div class="col-12 col-lg-6"><div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 small"><thead class="table-light"><tr><th>Account</th><th>Customer</th><th></th></tr></thead><tbody>
+{% for m in mappings %}<tr><td>{{ m.group_name }}</td><td>{{ m.customer.name }}</td><td class="text-end"><form method="post" data-confirm="Remove this mapping?">{% csrf_token %}<button name="delete" value="{{ m.pk }}" class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>
+{% empty %}<tr><td colspan="3" class="text-muted text-center py-3">No accounts mapped yet.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+<div class="col-12 col-lg-6"><form method="post" class="card card-body">{% csrf_token %}
+<h3 class="h6">Map an account</h3>
+<label class="form-label" for="id_group_name">Account</label>
+<select class="form-select form-select-sm mb-2" id="id_group_name" name="group_name">{% for g in unmapped_groups %}<option value="{{ g }}">{{ g }}</option>{% empty %}<option value="">(no unmapped accounts reported)</option>{% endfor %}</select>
+{{ form.group_name.errors }}
+<label class="form-label" for="id_customer">Customer</label>{{ form.customer }}{{ form.customer.errors }}
+<button class="btn btn-sm btn-primary mt-2">Map</button></form></div></div>
+{% endblock %}

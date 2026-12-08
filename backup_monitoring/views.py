@@ -15,8 +15,8 @@ from accounts.permission_utils import require_perm_any_org, user_has_org_perm, u
 from . import ingest as ingest_mod
 from .access import MANAGE, VIEW, allowed_orgs, can_act_on, has_global_reach, visible
 from .alerts import evaluate_connection
-from .forms import (BackupAlertPolicyForm, BackupConnectionForm, ManualSystemForm, ProtectedSystemForm,
-                    RestoreTestForm)
+from .forms import (AssetCoverageForm, BackupAlertPolicyForm, BackupConnectionForm, GroupMappingForm,
+                    ManualSystemForm, ProtectedSystemForm, RestoreTestForm)
 from .health import BADGE, LABEL, age_text, connection_freshness, job_rows
 from .models import (ALERT_ACK, ALERT_RESOLVED, BackupAlert, BackupAlertPolicy, BackupConnection, BackupJob,
                      ProtectedSystem, RestoreTest)
@@ -132,8 +132,11 @@ def alert_decide(request, pk):
         alert.status, alert.acknowledged_by, alert.acknowledged_at = ALERT_ACK, request.user, now
         alert.save(update_fields=['status', 'acknowledged_by', 'acknowledged_at'])
     elif decision == 'resolve' and alert.status != ALERT_RESOLVED:
+        # A recorded technician decision (74.10): who, when, why.
         alert.status, alert.resolved_at = ALERT_RESOLVED, now
-        alert.save(update_fields=['status', 'resolved_at'])
+        alert.resolution, alert.resolved_by = 'technician', request.user
+        alert.resolution_note = (request.POST.get('note') or '').strip()[:500]
+        alert.save(update_fields=['status', 'resolved_at', 'resolution', 'resolved_by', 'resolution_note'])
         messages.info(request, 'Resolved. It reopens on the next check if the condition is still present.')
     elif decision == 'ticket':
         from .tickets import create_ticket_for_alert
@@ -333,7 +336,14 @@ def system_edit(request, pk):
     system = get_object_or_404(ProtectedSystem.objects.filter(visible(request.user, MANAGE, 'customer')), pk=pk)
     form = ProtectedSystemForm(request.POST or None, instance=system, orgs=orgs)
     if request.method == 'POST' and form.is_valid():
-        obj = form.save()
+        obj = form.save(commit=False)
+        if 'asset' in form.changed_data:
+            # Picking the asset by hand is a confirmed match (74.9).
+            from .models import MATCH_CONFIRMED, MATCH_UNMATCHED
+            obj.match_state = MATCH_CONFIRMED if obj.asset_id else MATCH_UNMATCHED
+            obj.suggested_asset = None
+            obj.matched_by, obj.matched_at = request.user, timezone.now()
+        obj.save()
         # Jobs follow their system's customer; so do repositories-less alerts.
         # Mapping a system moves its jobs and their alerts to that customer.
         obj.jobs.update(organization=obj.customer)
@@ -395,3 +405,153 @@ def ingest(request, ingest_id):
     except Exception:
         logger.exception('alert evaluation after ingest failed')
     return JsonResponse({'status': 'duplicate' if result['run'] == 'duplicate' else 'ok', **result})
+
+
+# --------------------------------------------------------------------------
+# Overview and protection coverage (74.9)
+# --------------------------------------------------------------------------
+
+def _filtered_orgs(request, perm=VIEW):
+    orgs = allowed_orgs(request.user, perm)
+    wanted = request.GET.get('customer') or ''
+    if wanted.isdigit():
+        orgs = orgs.filter(pk=int(wanted))
+    return orgs, wanted
+
+
+@login_required
+@require_perm_any_org(VIEW)
+def overview(request):
+    from .coverage import BADGE as COV_BADGE, LABEL as COV_LABEL, STATES, counts, overview_rows, review_queue
+    orgs, wanted = _filtered_orgs(request)
+    unmapped = has_global_reach(request.user) and not wanted.isdigit()
+    rows = overview_rows(orgs, include_unmapped=unmapped)
+    totals = counts(rows)
+    provider = request.GET.get('provider') or ''
+    state = request.GET.get('state') or ''
+    q = (request.GET.get('q') or '').strip().lower()
+    if provider:
+        rows = [r for r in rows if r['provider_key'] == provider]
+    if state in STATES:
+        rows = [r for r in rows if r['state'] == state]
+    if q:
+        rows = [r for r in rows if q in r['device'].lower() or q in (r['group'] or '').lower()
+                or q in r['customer_name'].lower()]
+    from .models import PROVIDER_CHOICES
+    manage_ids = set(allowed_orgs(request.user, MANAGE).values_list('pk', flat=True))
+    for r in rows:
+        r['can_decide'] = r['kind'] == 'asset' and r['customer'].pk in manage_ids
+    return render(request, 'backup_monitoring/overview.html', _ctx(
+        request, rows=rows[:500], truncated=len(rows) > 500, totals=totals,
+        states=[(k, COV_LABEL[k], COV_BADGE[k], totals[k]) for k in STATES],
+        customers=allowed_orgs(request.user).order_by('name'), providers=PROVIDER_CHOICES,
+        f_customer=wanted, f_provider=provider, f_state=state, f_q=request.GET.get('q') or '',
+        review_count=review_queue(orgs, include_unmapped=unmapped).count()))
+
+
+@login_required
+@require_perm_any_org(MANAGE)
+def coverage_review(request):
+    """Suggested asset matches waiting for a technician."""
+    from .coverage import confirm_match, reject_match, review_queue
+    orgs = allowed_orgs(request.user, MANAGE)
+    unmapped = has_global_reach(request.user, MANAGE)
+    if request.method == 'POST':
+        system = get_object_or_404(review_queue(orgs, include_unmapped=unmapped), pk=request.POST.get('system'))
+        if request.POST.get('decision') == 'confirm' and system.suggested_asset_id:
+            confirm_match(system, system.suggested_asset, request.user)
+            system.jobs.update(organization=system.customer)
+            messages.success(request, f'{system.name} linked to {system.asset}.')
+        elif request.POST.get('decision') == 'reject':
+            reject_match(system, request.user)
+            messages.info(request, f'Suggestion for {system.name} rejected; it stays unknown until linked by hand.')
+        return redirect('backup_monitoring:coverage_review')
+    return render(request, 'backup_monitoring/coverage_review.html', _ctx(
+        request, systems=review_queue(orgs, include_unmapped=unmapped)[:300]))
+
+
+@login_required
+@require_perm_any_org(MANAGE)
+@require_POST
+def asset_coverage(request, asset_id):
+    """Record (or clear) the decision for an asset no provider reports."""
+    from assets.models import Asset
+    from .models import AssetBackupCoverage
+    asset = get_object_or_404(Asset.objects.filter(organization__in=allowed_orgs(request.user, MANAGE)), pk=asset_id)
+    form = AssetCoverageForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, 'Choose a valid decision.')
+        return redirect(_back(request, 'backup_monitoring:overview'))
+    decision = form.cleaned_data['decision']
+    if not decision:
+        AssetBackupCoverage.objects.filter(asset=asset).delete()
+        messages.info(request, f'{asset.name}: decision cleared (coverage unknown).')
+    else:
+        AssetBackupCoverage.objects.update_or_create(asset=asset, defaults={
+            'organization_id': asset.organization_id, 'decision': decision, 'note': form.cleaned_data['note'],
+            'decided_by': request.user, 'decided_at': timezone.now()})
+        messages.success(request, f'{asset.name}: decision recorded.')
+    from audit.models import AuditLog
+    AuditLog.log(user=request.user, action='update', organization=asset.organization,
+                 object_type='assets.Asset', object_id=asset.pk, object_repr=asset.name[:200],
+                 description=f'Backup coverage decision for {asset.name}: {decision or "cleared"}',
+                 extra_data={'event': 'backup_coverage_decision', 'decision': decision})
+    return redirect(_back(request, 'backup_monitoring:overview'))
+
+
+@login_required
+@require_perm_any_org(MANAGE)
+def connection_groups(request, pk):
+    """Map provider accounts (Comet users / tenants) to customers."""
+    from .models import BackupGroupMapping
+    conn = get_object_or_404(BackupConnection.objects.filter(visible(request.user, MANAGE)), pk=pk)
+    orgs = allowed_orgs(request.user, MANAGE)
+    groups = sorted(set(conn.systems.exclude(group_name='').values_list('group_name', flat=True)))
+    form = GroupMappingForm(request.POST or None, orgs=orgs, groups=groups)
+    if request.method == 'POST' and request.POST.get('delete'):
+        BackupGroupMapping.objects.filter(connection=conn, pk=request.POST.get('delete')).delete()
+        messages.info(request, 'Mapping removed. Systems already mapped keep their customer.')
+        return redirect('backup_monitoring:connection_groups', pk=conn.pk)
+    if request.method == 'POST' and form.is_valid():
+        group, customer = form.cleaned_data['group_name'], form.cleaned_data['customer']
+        BackupGroupMapping.objects.update_or_create(connection=conn, group_name=group,
+                                                    defaults={'customer': customer, 'created_by': request.user})
+        systems = conn.systems.filter(group_name=group, customer__isnull=True)
+        ids = list(systems.values_list('pk', flat=True))
+        systems.update(customer=customer)
+        BackupJob.objects.filter(system_id__in=ids).update(organization=customer)
+        BackupAlert.objects.filter(system_id__in=ids).update(organization=customer)
+        messages.success(request, f'{group} mapped to {customer.name}; {len(ids)} system(s) assigned.')
+        return redirect('backup_monitoring:connection_groups', pk=conn.pk)
+    mapped = {m.group_name: m for m in BackupGroupMapping.objects.filter(connection=conn).select_related('customer')}
+    return render(request, 'backup_monitoring/connection_groups.html', _ctx(
+        request, conn=conn, form=form, mappings=list(mapped.values()),
+        unmapped_groups=[g for g in groups if g not in mapped]))
+
+
+# --------------------------------------------------------------------------
+# Reports (74.12)
+# --------------------------------------------------------------------------
+
+@login_required
+@require_perm_any_org(VIEW)
+def customer_report(request, org_id):
+    from django.http import HttpResponse
+    from .report import as_csv, as_pdf, protection_report
+    org = get_object_or_404(allowed_orgs(request.user), pk=org_id)
+    report = protection_report(org)
+    fmt = request.GET.get('format') or ''
+    slug = ''.join(ch if ch.isalnum() else '-' for ch in org.name)[:60].strip('-') or 'customer'
+    stamp = report['generated_at'].strftime('%Y%m%d')
+    if fmt == 'csv':
+        resp = HttpResponse(as_csv(report), content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="backup-protection-{slug}-{stamp}.csv"'
+        return resp
+    if fmt == 'pdf':
+        resp = HttpResponse(as_pdf(report), content_type='application/pdf')
+        resp['Content-Disposition'] = f'attachment; filename="backup-protection-{slug}-{stamp}.pdf"'
+        return resp
+    from .coverage import BADGE as COV_BADGE
+    for r in report['rows']:
+        r['badge'] = COV_BADGE[r['state']]
+    return render(request, 'backup_monitoring/report.html', _ctx(request, report=report, org=org))

@@ -167,7 +167,7 @@ class Rem0teAdapter(Adapter):
 
 class BackupAlertAdapter(Adapter):
     source = M.SOURCE_BACKUP
-    select = ('connection', 'system')
+    select = ('connection', 'system', 'asset')
     STATUS = {'open': M.STATUS_OPEN, 'acknowledged': M.STATUS_ACK, 'resolved': M.STATUS_RESOLVED}
 
     @property
@@ -177,10 +177,13 @@ class BackupAlertAdapter(Adapter):
 
     def envelope(self, b):
         system = b.system
-        hint = system.name if system else ''
+        hint = system.name if system else (b.asset.name if b.asset_id else '')
+        asset_id = b.asset_id or (getattr(system, 'asset_id', None) if system else None)
         return {
             'organization_id': b.organization_id,
-            'connection_label': b.connection.name[:160],
+            # Customer-level alerts (unprotected device, failed restore test)
+            # have no connection.
+            'connection_label': (b.connection.name if b.connection_id else 'Backup coverage')[:160],
             'vendor_event_id': b.dedup_key[:200],
             'event_type': f'backup {b.kind}'[:120],
             'title': b.title[:300] or f'Backup {b.kind}',
@@ -192,7 +195,7 @@ class BackupAlertAdapter(Adapter):
             'last_seen_at': b.last_seen_at,
             'resolved_at': b.resolved_at,
             'occurrences': b.occurrences or 1,
-            'asset_id': getattr(system, 'asset_id', None) if system else None,
+            'asset_id': asset_id,
             'asset_hint': str(hint)[:200],
             'dedup_key': f'backup:{b.pk}',
             'correlation_group': _group(b.organization_id, hint),

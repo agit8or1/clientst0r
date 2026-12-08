@@ -376,6 +376,7 @@ AUTOMATIC_CLOSE_SOURCES = {
     'followup': 'customer follow-up auto-close',
     'alert_recovery': 'monitoring alert recovery',
     'connect_incident': 'connected application recovery',
+    'backup_recovery': 'backup recovered (later successful backup)',
 }
 
 AUTOMATIC_CLOSE_EVENT = 'automatic_close_blocked'

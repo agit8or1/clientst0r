@@ -314,23 +314,23 @@
         "testing_pct": 96.2
       },
       {
-        "development_pct": 81.8,
+        "development_pct": 86.6,
         "features": 84,
         "implementation": {
-          "complete": 62,
-          "early": 2,
-          "not_started": 11,
-          "partial": 2,
-          "substantial": 7
+          "complete": 68,
+          "early": 1,
+          "not_started": 9,
+          "partial": 0,
+          "substantial": 6
         },
         "implemented_untested": 0,
         "key": "integrations",
         "label": "Integrations",
-        "readiness_pct": 69.0,
-        "ready": 58,
-        "tested": 70,
+        "readiness_pct": 72.6,
+        "ready": 61,
+        "tested": 74,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 83.3
+        "testing_pct": 88.1
       },
       {
         "development_pct": 97.3,
@@ -380,26 +380,26 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.7,
+      "development_pct": 94.1,
       "features": 920,
       "implementation": {
-        "complete": 823,
-        "early": 20,
-        "not_started": 25,
-        "partial": 20,
-        "substantial": 32
+        "complete": 829,
+        "early": 19,
+        "not_started": 23,
+        "partial": 18,
+        "substantial": 31
       },
       "implemented_untested": 4,
-      "readiness_pct": 82.3,
-      "ready": 757,
+      "readiness_pct": 82.6,
+      "ready": 760,
       "scope": {
         "current": 920,
         "future": 138,
         "withdrawn": 3
       },
-      "tested": 873,
+      "tested": 877,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 94.9,
+      "testing_pct": 95.3,
       "total": 1061
     },
     "source": "docs/feature-inventory.json"

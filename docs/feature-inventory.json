@@ -15342,19 +15342,24 @@
    "title": "Backup monitoring framework"
   },
   "74.10": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "backup_monitoring/alerts.py",
+    "backup_monitoring/tickets.py",
     "events/sources.py",
-    "backup_monitoring/alerts.py"
+    "backup_monitoring/models.py"
    ],
-   "implementation_note": "Backup alerts flow to event layer with dedup and tickets; RPO, replication and restore-failure kinds missing.",
+   "implementation_note": "Backup alerts flow to event layer with dedup and tickets; RPO, replication and restore-failure kinds missing. v3.17.NEXT: RPO, replication_failed, replication_lag, unprotected (confirmed only) and restore_failed alert kinds; customer-level alerts without a connection with their own dedup constraint; event-layer envelope for them; ticket resolves only after a later successful backup (automatic-close checks) or a recorded technician decision.",
    "phase": "74",
-   "readiness": "not_ready",
-   "readiness_gap": "Replication, unprotected-device and RPO alert kinds missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "backup_monitoring/tests_coverage.py::CoverageAlertTests",
+    "backup_monitoring/tests.py::AlertRuleTests"
+   ],
+   "testing": "automated",
    "title": "Backup alerts on the event layer"
   },
   "74.11": {
@@ -15372,35 +15377,45 @@
    "title": "Permissioned backup actions"
   },
   "74.12": {
-   "implementation": "not_started",
+   "implementation": "complete",
    "implementation_evidence": [
+    "backup_monitoring/report.py",
+    "backup_monitoring/views.py",
+    "templates/backup_monitoring/report.html",
     "compliance/views.py"
    ],
-   "implementation_note": "Only compliance evidence section exists; no per-customer backup report export.",
+   "implementation_note": "Only compliance evidence section exists; no per-customer backup report export. v3.17.NEXT: per-customer protection and restore-verification report (screen, PDF via reportlab, CSV with formula neutralising); coverage in the compliance evidence pack and its ZIP; protection_report() for service reviews (89.2, planned).",
    "phase": "74",
-   "readiness": "not_ready",
-   "readiness_gap": "Report not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "backup_monitoring/tests_coverage.py::CoverageViewTests"
+   ],
+   "testing": "automated",
    "title": "Backup reports"
   },
   "74.2": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "backup_monitoring/providers/comet.py",
+    "backup_monitoring/providers/veeam.py",
+    "backup_monitoring/providers/_http.py",
     "backup_monitoring/providers/pbs.py",
     "backup_monitoring/providers/push.py"
    ],
-   "implementation_note": "PBS polling and signed push for restic, Borg, Kopia exist; commercial products not built.",
+   "implementation_note": "PBS polling and signed push for restic, Borg, Kopia exist; commercial products not built. v3.17.NEXT: commercial providers Comet Backup (admin API) and Veeam Backup & Replication (REST v12, job level) registered, polled with sealed credentials, SR-02 address policy and bounded timeouts.",
    "phase": "74",
    "readiness": "not_ready",
-   "readiness_gap": "Commercial backup products not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Comet and Veeam verified only against mocked API responses; no real server available for verification. Veeam reports per job (no per-machine systems).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "backup_monitoring/tests.py::PBSProviderTests",
-    "backup_monitoring/tests.py::IngestTests"
+    "backup_monitoring/tests.py::IngestTests",
+    "backup_monitoring/tests_coverage.py::CometProviderTests",
+    "backup_monitoring/tests_coverage.py::VeeamProviderTests"
    ],
    "testing": "automated",
    "title": "Standalone backup providers"
@@ -15434,19 +15449,21 @@
    "title": "Security product adapters"
   },
   "74.5": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "assets/device_workspace.py",
-    "assets/workspace_views.py"
+    "assets/workspace_views.py",
+    "templates/assets/_ws_related.html"
    ],
-   "implementation_note": "Backup panel plus software, alerts, services, patches panels; security and events panels not built.",
+   "implementation_note": "Backup panel plus software, alerts, services, patches panels; security and events panels not built. v3.17.NEXT: security panel (event-layer security alerts naming the device; vulnerabilities matching RMM-reported software, unknown when none reported) and events panel (all event-layer sources for the asset), scoped to the asset customer and events_view.",
    "phase": "74",
-   "readiness": "not_ready",
-   "readiness_gap": "Security and events panels missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "assets/tests_device_workspace.py::WorkspaceContentTests"
+    "assets/tests_device_workspace.py::WorkspaceContentTests",
+    "assets/tests_device_workspace.py::WorkspaceSecurityEventsTests"
    ],
    "testing": "automated",
    "title": "Device workspace panels"
@@ -15483,34 +15500,46 @@
    "title": "St0r / UrBackup provider"
   },
   "74.8": {
-   "implementation": "not_started",
+   "implementation": "complete",
    "implementation_evidence": [
-    "docs/plans/backup-integrations/COMET_API_NOTES.md"
+    "backup_monitoring/providers/comet.py",
+    "backup_monitoring/recording.py",
+    "backup_monitoring/views.py",
+    "backup_monitoring/models.py"
    ],
-   "implementation_note": "Only API notes exist; no Comet provider code.",
+   "implementation_note": "Only API notes exist; no Comet provider code. v3.17.NEXT: read-only Comet provider: users, devices (systems), protected items (jobs, last success size), storage vaults (repositories with quota), job history (get-jobs-for-date-range, 5xxx/6xxx/7xxx mapping), restore job counts, meta/version and meta/stats licensing counts stored on the connection; explicit account-to-customer mapping (BackupGroupMapping); stable ids for asset matching; console deep links.",
    "phase": "74",
    "readiness": "not_ready",
-   "readiness_gap": "Provider not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not verified against a real Comet server; console deep-link routes are not in the documented API and need checking; Comet replication status and webhooks are not read yet.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "backup_monitoring/tests_coverage.py::CometProviderTests",
+    "backup_monitoring/tests_coverage.py::CoverageViewTests"
+   ],
+   "testing": "automated",
    "title": "Comet Backup provider"
   },
   "74.9": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "backup_monitoring/coverage.py",
     "backup_monitoring/views.py",
-    "backup_monitoring/summary.py"
+    "templates/backup_monitoring/overview.html",
+    "templates/backup_monitoring/coverage_review.html",
+    "backup_monitoring/models.py"
    ],
-   "implementation_note": "Per-customer dashboard exists; no cross-provider coverage comparison or unknown/review queue.",
+   "implementation_note": "Per-customer dashboard exists; no cross-provider coverage comparison or unknown/review queue. v3.17.NEXT: overview page across all providers with customer/provider/coverage/name filters; coverage vs asset inventory (verified, failed, overdue, not protected, not required, unknown); unmatched never shown unprotected; suggested matches (serial, host name, name) in a review queue; asset decisions audited; separate backup, replication, integrity-check and restore-verification columns; RPO from Customer 360 objectives or policy.",
    "phase": "74",
    "readiness": "not_ready",
-   "readiness_gap": "Coverage against asset inventory not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Site column not shown: assets carry no site; provider grouping (account) is shown instead.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "backup_monitoring/tests_coverage.py::CoverageTests",
+    "backup_monitoring/tests_coverage.py::CoverageViewTests"
+   ],
+   "testing": "automated",
    "title": "Backup overview and protection coverage"
   },
   "75.1": {

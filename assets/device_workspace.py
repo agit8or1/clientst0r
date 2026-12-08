@@ -365,6 +365,87 @@ def backup_panel(asset, user) -> Optional[list]:
         return None
 
 
+def _asset_events(asset, user):
+    """Operational events (Phase 82 event layer) about this asset that the
+    user may see: linked by asset id, or a source that names the device
+    (security alerts carry a host hint) — within the asset's own customer."""
+    from django.db.models import Q
+    from accounts.permission_utils import has_perm_for_org
+    from events.views import VIEW_PERM
+    from events.models import OperationalEvent
+    if not has_perm_for_org(user, asset.organization, VIEW_PERM):
+        return None
+    hints = {v.strip() for v in (asset.name, asset.hostname, asset.hostname.split('.')[0] if asset.hostname else '',
+                                 str(asset.ip_address or '')) if v and v.strip()}
+    q = Q(asset_id=asset.pk)
+    for h in hints:
+        q |= Q(asset_id__isnull=True, asset_hint__iexact=h)
+    return OperationalEvent.objects.filter(q, organization_id=asset.organization_id)
+
+
+def events_panel(asset, user, limit=20) -> Optional[dict]:
+    """74.5: recent events for the device from every source on the event
+    layer (security, RMM, Rem0te, backup, monitoring). None without
+    events_view at the asset's customer."""
+    try:
+        qs = _asset_events(asset, user)
+    except Exception:
+        return None
+    if qs is None:
+        return None
+    rows = list(qs.order_by('-last_seen_at')[:limit])
+    return {'rows': rows, 'open': qs.filter(status__in=('open', 'acknowledged')).count(),
+            'newest': rows[0].last_seen_at if rows else None}
+
+
+def security_panel(asset, user, limit=15) -> Optional[dict]:
+    """74.5: security alerts about the device (event layer, security
+    source) and active vulnerabilities whose pattern matches software its
+    RMM reports. None when the user may see neither."""
+    from accounts.permission_utils import has_perm_for_org
+    out = {'alerts': None, 'vulns': None, 'software_known': False}
+    try:
+        qs = _asset_events(asset, user)
+        if qs is not None:
+            from events.models import SOURCE_SECURITY
+            sec = qs.filter(source=SOURCE_SECURITY)
+            out['alerts'] = list(sec.order_by('-last_seen_at')[:limit])
+            out['alerts_open'] = sec.filter(status__in=('open', 'acknowledged')).count()
+    except Exception:
+        out['alerts'] = None
+    if has_perm_for_org(user, asset.organization, 'assets_view') or user.is_superuser:
+        try:
+            out['vulns'], out['software_known'] = matching_vulnerabilities(asset)
+        except Exception:
+            out['vulns'] = None
+    if out['alerts'] is None and out['vulns'] is None:
+        return None
+    return out
+
+
+def matching_vulnerabilities(asset, cap=500):
+    """(active vulnerabilities matching software the asset's own RMM
+    devices report, whether any software is known at all). The same match
+    the asset health score uses."""
+    from integrations.models import RMMSoftware
+    from .models import Vulnerability
+    software = RMMSoftware.objects.filter(device__linked_asset=asset, device__organization_id=asset.organization_id,
+                                          device__ownership_status='resolved')
+    names = [n.lower() for n in software.values_list('name', flat=True)[:5000]]
+    if not names:
+        return [], False
+    out = []
+    from django.db.models import Q
+    for v in Vulnerability.objects.filter(Q(organization__isnull=True) | Q(organization_id=asset.organization_id),
+                                          is_active=True).exclude(affected_pattern='')[:cap]:
+        pattern = v.affected_pattern.lower()
+        if any(pattern in n for n in names):
+            out.append(v)
+    rank = {'critical': 0, 'high': 1, 'medium': 2, 'low': 3}
+    out.sort(key=lambda v: (rank.get(v.severity, 9), v.cve_id or ''))
+    return out[:50], True
+
+
 def related_runbooks(asset) -> list:
     from django.db.models import Q
     from processes.models import Process

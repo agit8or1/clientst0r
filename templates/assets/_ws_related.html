@@ -34,3 +34,23 @@
     {% endfor %}
 </div>
 {% endif %}
+{% if security %}
+<div class="small mt-3" data-ws-security>
+    <h6 class="text-uppercase text-muted small">Security</h6>
+    {% if security.alerts is not None %}
+    <p class="mb-1">Security alerts about this device{% if security.alerts_open %}: <span class="badge bg-danger">{{ security.alerts_open }} open</span>{% endif %}</p>
+    <ul class="list-unstyled ms-2" data-ws-security-alerts>{% for e in security.alerts %}<li><a href="{% url 'events:detail' e.pk %}">{{ e.title|truncatechars:90 }}</a> <span class="badge bg-{% if e.severity == 'critical' or e.severity == 'high' %}danger{% elif e.severity == 'medium' %}warning text-dark{% else %}secondary{% endif %}">{{ e.get_severity_display }}</span> <span class="text-muted">· {{ e.get_status_display }} · {{ e.connection_label }} · {{ e.last_seen_at|timesince }} ago</span></li>{% empty %}<li class="text-muted">No security alerts name this device.</li>{% endfor %}</ul>
+    {% endif %}
+    {% if security.vulns is not None %}
+    <p class="mb-1">Known vulnerabilities matching its installed software</p>
+    {% if not security.software_known %}<p class="text-muted ms-2" data-ws-vulns-unknown>Unknown: no RMM reports installed software for this device, so nothing can be matched.</p>
+    {% else %}<ul class="list-unstyled ms-2" data-ws-vulns>{% for v in security.vulns %}<li>{{ v.cve_id|default:"" }} {{ v.title|truncatechars:80 }} <span class="badge bg-{% if v.severity == 'critical' or v.severity == 'high' %}danger{% else %}warning text-dark{% endif %}">{{ v.get_severity_display }}</span></li>{% empty %}<li class="text-muted">None of the tracked vulnerabilities match its software.</li>{% endfor %}</ul>{% endif %}
+    {% endif %}
+</div>
+{% endif %}
+{% if events %}
+<div class="small mt-3" data-ws-events>
+    <h6 class="text-uppercase text-muted small">Events{% if events.open %} <span class="badge bg-warning text-dark">{{ events.open }} open</span>{% endif %}</h6>
+    <ul class="list-unstyled ms-2">{% for e in events.rows %}<li><a href="{% url 'events:detail' e.pk %}">{{ e.title|truncatechars:90 }}</a> <span class="text-muted">· {{ e.get_source_display }} · {{ e.get_status_display }} · {{ e.last_seen_at|timesince }} ago</span></li>{% empty %}<li class="text-muted">No events on record for this device.</li>{% endfor %}</ul>
+</div>
+{% endif %}

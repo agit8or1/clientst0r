@@ -14,26 +14,55 @@ VALID_STATUSES = {c[0] for c in RUN_STATUS_CHOICES}
 GOOD = (RUN_SUCCESS, RUN_WARNING)   # a completed backup (warnings still produced one)
 
 
-def ensure_system(connection, external_id, name):
+def _group_customer(connection, group_name):
+    if not group_name:
+        return None
+    from .models import BackupGroupMapping
+    m = BackupGroupMapping.objects.filter(connection=connection, group_name=group_name[:255]).first()
+    return m.customer if m else None
+
+
+def ensure_system(connection, external_id, name, hostname='', serial='', group='', console_path=''):
     external_id = (external_id or '')[:255]
     if not external_id:
         return None
-    system, _ = ProtectedSystem.objects.get_or_create(
+    details = {'hostname': (hostname or '')[:255], 'serial_number': (serial or '')[:255],
+               'group_name': (group or '')[:255], 'console_path': (console_path or '')[:500]}
+    system, created = ProtectedSystem.objects.get_or_create(
         connection=connection, external_id=external_id,
-        defaults={'customer': connection.default_customer, 'name': (name or external_id)[:255]})
+        defaults=dict(details, customer=_group_customer(connection, group) or connection.default_customer,
+                      name=(name or external_id)[:255]))
+    if not created:
+        changed = [f for f, v in details.items() if v and getattr(system, f) != v]
+        for f in changed:
+            setattr(system, f, details[f])
+        if system.customer_id is None:
+            mapped = _group_customer(connection, system.group_name)
+            if mapped is not None:
+                system.customer = mapped
+                changed.append('customer')
+        if changed:
+            system.save(update_fields=changed)
     return system
 
 
 def ensure_job(connection, external_id, name='', system_external_id='', system_name='', schedule='',
-               retention=''):
+               retention='', info=None):
+    """`info` is the provider's JobInfo when the job came from a job listing
+    (system details, deep link, verification state)."""
     external_id = external_id[:255]
-    system = ensure_system(connection, system_external_id, system_name)
+    system = ensure_system(connection, system_external_id, system_name,
+                           **({'hostname': info.system_hostname, 'serial': info.system_serial,
+                               'group': info.system_group, 'console_path': info.system_console_path}
+                              if info is not None else {}))
     job = BackupJob.objects.filter(connection=connection, external_id=external_id).first()
     if job is None:
         job = BackupJob.objects.create(
             connection=connection, external_id=external_id, name=(name or external_id)[:255],
             organization=system.customer if system else connection.default_customer, system=system,
             schedule=schedule[:255], retention=retention[:255])
+        if info is not None:
+            _apply_job_info(job, info)
         return job
     changed = []
     for field, value in (('name', name), ('schedule', schedule), ('retention', retention)):
@@ -41,12 +70,43 @@ def ensure_job(connection, external_id, name='', system_external_id='', system_n
         if value and getattr(job, field) != value:
             setattr(job, field, value)
             changed.append(field)
+    if info is not None:
+        changed += _apply_job_info(job, info, save=False)
     if system is not None and job.system_id is None:
         job.system, job.organization = system, system.customer
         changed += ['system', 'organization']
     if changed:
         job.save(update_fields=changed)
     return job
+
+
+def _apply_job_info(job, info, save=True):
+    changed = []
+    for field, value in (('verification_state', info.verification_state[:10]), ('verified_at', info.verified_at),
+                         ('protected_bytes', info.protected_bytes), ('console_path', info.console_path[:500])):
+        if getattr(job, field) != value:
+            setattr(job, field, value)
+            changed.append(field)
+    if save and changed:
+        job.save(update_fields=changed)
+    return changed
+
+
+def record_replication(connection, info, now=None):
+    from .models import BackupReplication
+    rep, _ = BackupReplication.objects.get_or_create(
+        connection=connection, external_id=info.external_id[:255],
+        defaults={'organization': connection.default_customer, 'name': info.name[:255]})
+    rep.name, rep.target = info.name[:255], (info.target or '')[:255]
+    rep.state = info.state if info.state in {c[0] for c in BackupReplication.STATE_CHOICES} else 'unknown'
+    rep.last_run_at = info.last_run_at
+    if info.last_success_at:
+        rep.last_success_at = info.last_success_at
+    rep.lag_seconds = info.lag_seconds
+    rep.message = (info.message or '')[:500]
+    rep.last_checked_at = now or timezone.now()
+    rep.save()
+    return rep
 
 
 def refresh_job_summary(job):
@@ -120,6 +180,8 @@ def poll_connection(connection, now=None):
         repos = provider.list_repositories()
         jobs = provider.list_jobs()
         runs = provider.list_runs(since)
+        replications = provider.list_replications()
+        server = provider.server_info()
     except ProviderError as exc:
         connection.last_poll_status, connection.last_poll_error = 'error', exc.public_message
         connection.save(update_fields=['last_poll_attempt_at', 'last_poll_status', 'last_poll_error'])
@@ -148,7 +210,9 @@ def poll_connection(connection, now=None):
                               r.message, now)
         for j in jobs:
             ensure_job(connection, j.external_id, j.name, j.system_external_id, j.system_name, j.schedule,
-                       j.retention)
+                       j.retention, info=j)
+        for rep in replications:
+            record_replication(connection, rep, now)
         created = 0
         for run in runs:
             job = ensure_job(connection, run.job_external_id, run.job_name or run.job_external_id,
@@ -163,8 +227,16 @@ def poll_connection(connection, now=None):
                 max_delay = d if max_delay is None or (d is not None and d > max_delay) else max_delay
         connection.last_poll_at = now
         connection.last_poll_status, connection.last_poll_error = 'ok', ''
-        connection.save(update_fields=['last_poll_attempt_at', 'last_poll_at', 'last_poll_status',
-                                       'last_poll_error'])
+        update = ['last_poll_attempt_at', 'last_poll_at', 'last_poll_status', 'last_poll_error']
+        if server:
+            connection.capabilities = dict(server, checked_at=now.isoformat())
+            update.append('capabilities')
+        connection.save(update_fields=update)
+    try:
+        from .coverage import suggest_matches
+        suggest_matches(connection)
+    except Exception:
+        logger.exception('asset match suggestions failed for backup connection %s', connection.pk)
     coverage.note_delivered(window, late=late, max_delay=max_delay)
     _record_health(connection, now, window_start=since_window, retrieved=len(runs), committed=len(runs) - rejected,
                    rejected=rejected, times=[r.finished_at or r.started_at for r in runs])

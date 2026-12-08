@@ -26,7 +26,9 @@ The dashboard shows one row per customer, worst health first; it follows the cus
 | restic | Push: the backup host POSTs a signed JSON report | Supported |
 | BorgBackup | Push (same endpoint) | Supported |
 | Kopia | Push (same endpoint) | Supported |
-| Veeam, Acronis, Cove, Datto, Synology | | Planned, not implemented |
+| Comet Backup | Polled through the Management Server admin API with a read-only administrator account | Supported (read-only) |
+| Veeam Backup & Replication | Polled through the REST API (v12+, port 9419) with a Backup Viewer account; job level | Supported (read-only) |
+| Acronis, Cove, Datto, Synology | | Planned, not implemented |
 
 Planned sources have no code yet and do not appear in the provider list.
 
@@ -103,6 +105,59 @@ curl -fsS -X POST "$URL" -H 'Content-Type: application/json' \
 
 The same wrapper works for `borg create` or `kopia snapshot create`; only the backup command and exit-code handling change. Send the body with `--data` unchanged between signing and posting.
 
+## Comet Backup
+
+One connection per Comet Management Server (several allowed). Enter the server address, and the user name and password
+of a dedicated administrator account restricted to read-only access (Comet 26.8.2 and later), limited to the tenants you
+want to monitor; an account with two-factor sign-in cannot be used by the poller. Credentials are stored encrypted.
+
+Each poll reads users, devices, protected items, storage vaults and the job history (`list-users-full`,
+`get-jobs-for-date-range`) plus the server version and licensing counts (`meta/version`, `meta/stats`). Each device
+becomes a protected system, each protected item a job and each storage vault a repository (size as the client measured
+it, against the vault quota when one is set). Restore jobs are counted on the connection, not treated as backups. The
+connection list shows the version, licensing counts and account, device and item counts from the last poll.
+
+Comet users (or tenants) are mapped to customers explicitly under **Connections → Accounts**; nothing is matched by
+name. Devices of a mapped account belong to that customer. **Console** links open the device in the Comet console; the
+console's page addresses are not part of Comet's documented API, so check them against your console.
+
+## Veeam Backup & Replication
+
+Polled through the REST API with a user holding the *Veeam Backup Viewer* role. Jobs come from `jobs/states`, runs from
+job sessions, repositories (capacity and used space) from `backupInfrastructure/repositories/states`. Veeam jobs protect
+many machines and report per job, so no protected systems are created: machines behind a Veeam job stay *Unknown* in
+coverage until another source links them or you record a decision.
+
+## Overview and protection coverage
+
+**Overview & coverage** lists every protected system from every provider, and every server, workstation, desktop,
+laptop, NAS and SAN in the asset inventory, with customer, provider, coverage, last success, RPO, replication,
+integrity check, restore verification, storage, open alerts and tickets. Filter by customer, provider, coverage or
+name. Coverage states:
+
+| State | Meaning |
+|---|---|
+| Protected (verified) | Linked to an asset; newest completed backup within the RPO |
+| Failed | Latest backup failed |
+| Overdue | Newest completed backup older than the RPO (or the job's missed threshold) |
+| Not protected | An administrator confirmed that no provider covers the asset |
+| Not required | An administrator decided the asset needs no backup |
+| Unknown | No confirmed match yet, or the data is stale — never shown as not protected |
+
+Backup success, replication (PBS sync jobs), integrity checks (PBS snapshot verification) and restore tests are
+separate columns; none is inferred from another. The RPO is the device's recovery objective from Customer 360 when one
+is set, otherwise the customer's alert policy RPO.
+
+Matching: a provider system is linked to an asset only by a technician. After each poll, systems with the same serial
+number, host name or name as one asset of the same customer get a *suggested match*; **Review suggested matches**
+confirms or rejects them. Confirmed links are kept by the provider's stable identifier.
+
+## Protection report
+
+Each customer page has **Protection report** (on screen, PDF or CSV): every device with its coverage, last success,
+RPO, replication, integrity check, restore verification and data age, plus the restore-test history. The compliance
+evidence pack includes the same coverage figures (`backup_coverage.csv` in the download).
+
 ## Alerts
 
 Evaluated after each poll and each accepted report. Thresholds are per customer (Alert policy on the customer page), with built-in defaults of:
@@ -116,6 +171,15 @@ Evaluated after each poll and each accepted report. Thresholds are per customer 
 | Repository unavailable | always |
 | Protected system with no job | on |
 | No recent data from a connection | polled: 2 hours |
+| Backup older than the RPO | off until an RPO is set (policy or device objective) |
+| Replication failed / lagging | always / 24 hours without a successful copy |
+| Device not protected | on; only for assets confirmed as not protected (never for unknown ones) |
+| Restore test failed | on; the latest restore test of a system failed |
+
+Backup alerts are written to the event layer (Events) like every other source. A ticket opened for an alert about a
+backup job is resolved automatically only when a later backup succeeds (and nobody has worked on the ticket and the
+closure requirements allow it); when an alert clears any other way the ticket stays open with a note for a technician
+to decide. Resolving an alert by hand records who resolved it and an optional note.
 
 One live alert exists per (connection, rule key); re-evaluation updates it. Alerts clear themselves when the condition clears, but never on stale data. Lifecycle: open, acknowledged, resolved. **Create ticket** opens one PSA ticket per alert (never a second); with *Open a PSA ticket for each new alert* on in the policy, new alerts open a ticket automatically.
 
@@ -140,4 +204,4 @@ The poller is `manage.py poll_backup_monitoring [--connection ID] [--no-alerts]`
 
 ## Planned
 
-Veeam, Acronis, Cove, Datto and Synology adapters; importing restore-test records from other tools; routing backup alerts through the shared alert policy engine; customer portal visibility.
+Acronis, Cove, Datto and Synology adapters; Comet replication status and webhooks; actions (74.11); importing restore-test records from other tools; routing backup alerts through the shared alert policy engine; customer portal visibility.

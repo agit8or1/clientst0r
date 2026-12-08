@@ -9,6 +9,9 @@ Mapping:
   * job + system<- GET /admin/datastore/{store}/groups (one group = one
                    backup job and one protected system, e.g. vm/100)
   * retention   <- GET /config/prune (best effort; needs Datastore.Audit)
+  * verification<- the verification state of each group's newest snapshot
+                   (integrity check; kept apart from backup success)
+  * replication <- GET /admin/sync (sync jobs: last-run-state / endtime)
   * run         <- GET /nodes/localhost/tasks?typefilter=backup (one task =
                    one run; OK / WARNINGS: n / any other status = failed),
                    sized from the matching snapshot in
@@ -21,7 +24,7 @@ import requests
 
 from core.safe_http import OutboundPolicy, UnsafeURLError, configured_service_policy, guard_session, validate_url
 
-from .base import BaseBackupProvider, JobInfo, ProviderError, RepositoryInfo, RunInfo
+from .base import BaseBackupProvider, JobInfo, ProviderError, ReplicationInfo, RepositoryInfo, RunInfo
 
 TIMEOUT = 20
 
@@ -125,6 +128,7 @@ class ProxmoxBackupServerProvider(BaseBackupProvider):
 
     def list_jobs(self) -> List[JobInfo]:
         retention = self._prune_by_store()
+        verification = self._verification()
         out = []
         for s in self._stores():
             if s.get('error'):
@@ -137,10 +141,50 @@ class ProxmoxBackupServerProvider(BaseBackupProvider):
                     external_id=f'{store}:{gid}', name=f'{store}: {gid}' + (f' ({comment})' if comment else ''),
                     system_external_id=gid, system_name=comment or gid,
                     schedule='Set by the backup client (Proxmox VE / proxmox-backup-client)',
-                    retention=retention.get(store, '')))
+                    retention=retention.get(store, ''),
+                    verification_state=verification.get(f'{store}:{gid}', ('', None))[0],
+                    verified_at=verification.get(f'{store}:{gid}', ('', None))[1]))
+        return out
+
+    def list_replications(self):
+        try:
+            jobs = self._get('/admin/sync') or []
+        except ProviderError:
+            return []     # needs Datastore.Audit on the sync jobs; nothing reported = nothing concluded
+        out = []
+        now = datetime.now(timezone.utc)
+        for j in jobs:
+            if not j.get('id'):
+                continue
+            raw = (j.get('last-run-state') or '').strip()
+            ended = _ts(j.get('last-run-endtime'))
+            if not raw:
+                state = 'running' if j.get('last-run-upid') and ended is None else 'unknown'
+            elif raw == 'OK':
+                state = 'ok'
+            else:
+                state = 'failed'
+            last_ok = ended if state == 'ok' else None
+            out.append(ReplicationInfo(
+                external_id=str(j['id']), name=f"sync {j['id']} -> {j.get('store', '')}",
+                target=f"{j.get('remote', 'local')}:{j.get('remote-store', '')}"[:255], state=state,
+                last_run_at=ended, last_success_at=last_ok,
+                lag_seconds=int((now - last_ok).total_seconds()) if last_ok else None,
+                message='' if state in ('ok', 'unknown', 'running') else raw[:500]))
+        return out
+
+    def _verification(self) -> dict:
+        """{store:type/id: (state, when)} from each group's newest snapshot."""
+        out = {}
+        for key, snaps in self._snapshot_sizes().items():
+            newest = max(snaps, key=lambda t: t[0])
+            if newest[2] in ('ok', 'failed'):
+                out[key] = (newest[2], _ts(newest[0]))
         return out
 
     def _snapshot_sizes(self) -> dict:
+        if getattr(self, '_sizes_cache', None) is not None:
+            return self._sizes_cache
         sizes = {}
         for s in self._stores():
             if s.get('error'):
@@ -154,6 +198,7 @@ class ProxmoxBackupServerProvider(BaseBackupProvider):
                 key = f"{store}:{sn['backup-type']}/{sn['backup-id']}"
                 sizes.setdefault(key, []).append((sn.get('backup-time') or 0, sn.get('size'),
                                                   (sn.get('verification') or {}).get('state', '')))
+        self._sizes_cache = sizes
         return sizes
 
     def list_runs(self, since: Optional[datetime] = None) -> List[RunInfo]:

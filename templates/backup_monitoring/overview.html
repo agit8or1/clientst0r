@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Backup Overview{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-database me-2"></i>Backup Monitoring</h2>
+{% include "backup_monitoring/_nav.html" with bm_tab="overview" %}
+<p class="text-muted small">Every provider on one page. Coverage compares the asset inventory with what the providers report.
+<strong>Unknown</strong> means no confirmed match or no current data &mdash; it is never shown as not protected.
+Backup success, replication, integrity checks and restore tests are separate columns; none is inferred from another.</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for key, label, badge, n in states %}<a class="badge bg-{{ badge }} {% if badge == 'light' or badge == 'warning' %}text-dark{% endif %} text-decoration-none p-2" href="?state={{ key }}{% if f_customer %}&amp;customer={{ f_customer }}{% endif %}" data-filter-state="{{ key }}">{{ label }}: {{ n }}</a>{% endfor %}
+  {% if can_manage and review_count %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'backup_monitoring:coverage_review' %}">Review suggested matches ({{ review_count }})</a>{% endif %}
+</div>
+<form method="get" class="row g-2 mb-3 small" aria-label="Filter">
+  <div class="col-12 col-md-3"><label class="visually-hidden" for="f-customer">Customer</label><select id="f-customer" name="customer" class="form-select form-select-sm"><option value="">All customers</option>{% for c in customers %}<option value="{{ c.pk }}" {% if f_customer == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="visually-hidden" for="f-provider">Provider</label><select id="f-provider" name="provider" class="form-select form-select-sm"><option value="">All providers</option>{% for k, v in providers %}<option value="{{ k }}" {% if f_provider == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="visually-hidden" for="f-state">Coverage</label><select id="f-state" name="state" class="form-select form-select-sm"><option value="">Any coverage</option>{% for key, label, badge, n in states %}<option value="{{ key }}" {% if f_state == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-3"><label class="visually-hidden" for="f-q">Device</label><input id="f-q" name="q" value="{{ f_q }}" class="form-control form-control-sm" placeholder="Device, account or customer"></div>
+  <div class="col-4 col-md-1"><button class="btn btn-sm btn-primary w-100">Filter</button></div>
+</form>
+<div class="card"><div class="card-body p-0"><div class="table-responsive">
+<table class="table table-sm table-hover mb-0 small align-middle">
+<thead class="table-light"><tr><th>Customer</th><th>Device</th><th>Provider</th><th>Coverage</th><th>Last success</th><th>RPO</th><th>Replication</th><th>Integrity check</th><th>Restore verification</th><th>Storage</th><th>Alerts / tickets</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}<tr>
+  <td>{{ r.customer_name }}</td>
+  <td>{% if r.asset %}<a href="{% url 'assets:asset_detail' r.asset.pk %}">{{ r.device }}</a>{% else %}{{ r.device }}{% endif %}
+    {% if r.kind == 'system' and not r.asset %}<div class="text-muted">{% if r.match_state == 'suggested' %}Suggested match waiting for review{% else %}Not matched to an asset{% endif %}</div>{% endif %}
+    {% if r.group %}<div class="text-muted">{{ r.group }}</div>{% endif %}</td>
+  <td>{{ r.provider|default:"&mdash;" }}{% if r.data_age %}<div class="text-muted">data {{ r.data_age }}{% if r.freshness != 'fresh' %} <span class="badge bg-warning text-dark">stale</span>{% endif %}</div>{% endif %}</td>
+  <td><span class="badge bg-{{ r.badge }}{% if r.badge == 'light' or r.badge == 'warning' %} text-dark{% endif %}" data-state="{{ r.state }}">{{ r.label }}</span>
+    {% if r.decision %}<div class="text-muted">{{ r.decision.decided_by|default:"" }} {{ r.decision.decided_at|date:"Y-m-d" }}</div>{% endif %}</td>
+  <td>{% if r.last_success %}{{ r.last_success|timesince }} ago{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+  <td>{% if r.rpo_hours %}{{ r.rpo_hours }} h{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+  <td><span class="badge bg-{{ r.replication.badge }}{% if r.replication.badge == 'warning' %} text-dark{% endif %}">{{ r.replication.label }}</span></td>
+  <td><span class="badge bg-{{ r.verification.badge }}">{{ r.verification.label }}</span></td>
+  <td><span class="badge bg-{{ r.restore.badge }}{% if r.restore.badge == 'warning' %} text-dark{% endif %}">{{ r.restore.label }}</span></td>
+  <td>{% if r.storage_bytes %}{{ r.storage_bytes|filesizeformat }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+  <td>{% if r.alerts %}<a href="{% url 'backup_monitoring:alert_list' %}"><span class="badge bg-danger">{{ r.alerts|length }}</span></a>{% endif %}
+    {% for t in r.tickets %}<a href="{% url 'psa:ticket_detail' t.ticket_number %}">{{ t.ticket_number }}</a> {% endfor %}</td>
+  <td class="text-nowrap">{% if r.console_link %}<a class="btn btn-sm btn-outline-secondary" href="{{ r.console_link }}" target="_blank" rel="noopener noreferrer" title="Open in the provider console">Console</a>{% endif %}
+    {% if r.system and can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_monitoring:system_edit' r.system.pk %}" title="Map to a customer or asset">Map</a>{% endif %}
+    {% if r.can_decide %}<form method="post" action="{% url 'backup_monitoring:asset_coverage' r.asset.pk %}" class="d-inline-flex gap-1">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label class="visually-hidden" for="dec-{{ r.asset.pk }}">Decision</label>
+      <select id="dec-{{ r.asset.pk }}" name="decision" class="form-select form-select-sm"><option value="">Unknown</option><option value="not_protected" {% if r.state == 'not_protected' %}selected{% endif %}>Confirmed not protected</option><option value="not_required" {% if r.state == 'not_required' %}selected{% endif %}>Not required</option></select>
+      <button class="btn btn-sm btn-outline-primary">Save</button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="12" class="text-center text-muted py-4">Nothing to show.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% if truncated %}<p class="small text-muted mt-2">Showing the first 500 rows; filter to narrow down.</p>{% endif %}
+{% endblock %}

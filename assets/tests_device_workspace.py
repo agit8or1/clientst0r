@@ -337,3 +337,57 @@ class WorkspaceRefreshTests(WorkspaceBase):
         html = self.ws().content.decode()
         self.assertIn('data-ws-refresh-unavailable', html)
         self.assertIn('switched off', html)
+
+
+class WorkspaceSecurityEventsTests(WorkspaceBase):
+    """74.5: security and events panels (event layer + vulnerability match)."""
+
+    def _event(self, org, source='security_alert', **kw):
+        from events.models import OperationalEvent
+        n = OperationalEvent.objects.count() + 1
+        defaults = dict(organization=org, source=source, source_id=n, title=f'event {n}', dedup_key=f'k{n}',
+                        severity='high', connection_label='EDR')
+        defaults.update(kw)
+        return OperationalEvent.objects.create(**defaults)
+
+    def test_panels_scoped_to_asset_and_customer(self):
+        mine = self._event(self.a, title='EDR detection on front desk', asset_hint='frontdesk-01')
+        linked = self._event(self.a, source='backup', title='Backup failed: front desk', asset=self.asset)
+        self._event(self.b, title='beta secret detection', asset_hint='FRONTDESK-01')
+        self._event(self.a, title='other device detection', asset_hint='OTHER-PC')
+        admin = User.objects.create_superuser('ws-root', 'r@x.com', 'pw')
+        sec = ws.security_panel(self.asset, admin)
+        self.assertEqual([e.pk for e in sec['alerts']], [mine.pk])
+        ev = ws.events_panel(self.asset, admin)
+        self.assertEqual({e.pk for e in ev['rows']}, {mine.pk, linked.pk})
+        self.assertEqual(ev['open'], 2)
+
+    def test_vulnerabilities_match_reported_software_only(self):
+        from assets.models import Vulnerability
+        admin = User.objects.create_superuser('ws-root2', 'r2@x.com', 'pw')
+        Vulnerability.objects.create(cve_id='CVE-2026-0001', title='Old reader', severity='critical',
+                                     affected_pattern='acrobat reader')
+        Vulnerability.objects.create(cve_id='CVE-2026-0002', title='Unrelated', severity='high',
+                                     affected_pattern='nginx')
+        sec = ws.security_panel(self.asset, admin)
+        self.assertFalse(sec['software_known'])          # nothing reported: unknown, not "no vulnerabilities"
+        RMMSoftware.objects.create(organization=self.a, connection=self.conn_a, device=self.device,
+                                   name='Adobe Acrobat Reader DC')
+        sec = ws.security_panel(self.asset, admin)
+        self.assertTrue(sec['software_known'])
+        self.assertEqual([v.cve_id for v in sec['vulns']], ['CVE-2026-0001'])
+
+    def test_no_event_permission_hides_events(self):
+        nobody = User.objects.create_user('ws-nobody', 'n@x.com', 'pw')
+        self._event(self.a, title='hidden', asset=self.asset)
+        self.assertIsNone(ws.events_panel(self.asset, nobody))
+
+    def test_page_renders_panels(self):
+        from accounts.permission_utils import has_perm_for_org
+        self._event(self.a, title='EDR detection on front desk', asset_hint='FRONTDESK-01')
+        html = self.ws().content.decode()
+        if has_perm_for_org(self.tech, self.a, 'events_view'):
+            self.assertIn('data-ws-events', html)
+            self.assertIn('EDR detection on front desk', html)
+        else:
+            self.assertNotIn('EDR detection on front desk', html)
