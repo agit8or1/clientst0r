@@ -79,7 +79,7 @@ class WorkflowRunRecordingTests(TestCase):
         self.assertEqual([a['result'] for a in run.actions], ['ok', 'error', 'skip'])
 
     def test_refused_step_is_partial(self):
-        rule = self._rule([{'type': 'create_charge', 'amount': '10'}])
+        rule = self._rule([{'type': 'create_charge', 'amount': '10'}], charge_auto_limit=100)
         _touch(self.ticket)
         _touch(self.ticket)  # second time: already charged -> refused
         runs = list(WorkflowRuleRun.objects.filter(rule=rule).order_by('id'))

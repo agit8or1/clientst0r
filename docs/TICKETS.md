@@ -210,10 +210,29 @@ A customer user who opens a ticket sees the shared conversation and their own at
 time, items, contract hours, the side column's technician panels and similar tickets are not sent to them
 at all.
 
+Internal notes and internal attachments are shown to MSP staff whose role includes *See internal ticket notes*
+(`tickets_view_internal`) for the ticket's customer. Every built-in technician, manager and auditor role has it;
+the Sales roles do not.
+
 ### Ticket settings
 
 The **Configure** menu on the Tickets tabs holds Recurring Tickets, Canned Replies, Email Ingestion, and
 (MSP staff) Workflow Rules and the Workflow Flow Map.
+
+#### Workflow rule limits and charges
+
+- **Firing limits.** A rule runs at most 300 times an hour on all tickets together and 20 times an hour on one
+  ticket, unless the rule sets its own *Most runs per hour* / *Most runs per ticket per hour* (1–500; install-wide
+  defaults: `PSA_WORKFLOW_MAX_FIRES_PER_HOUR`, `PSA_WORKFLOW_MAX_FIRES_PER_TICKET_PER_HOUR`). A firing over a limit
+  is not run; the rule's run log shows *Cut off by the firing limit*, with later cut-offs within 10 minutes counted
+  on the same entry, and the rule list shows the reason. Inside one ticket event the loop guard and the 50-action
+  budget still apply.
+- **Charges need approval above a limit.** An *Add a charge* step creates the charge at once only when the amount
+  is within the rule's *Automatic charge limit*. Larger amounts — and every charge when the limit is blank, the
+  default — wait under **Workflow Rules → Charges awaiting approval** (also linked from Billing review) until someone
+  with *Add charges* (`billing_manage_charges`) for the ticket's customer approves or rejects them. Nothing is
+  billed before that; each decision is audited; a rule still bills a ticket at most once. Setting or changing the
+  limit needs the same permission for the rule's customer (every customer for an MSP-wide rule).
 
 ## Dispatch Board
 

@@ -150,6 +150,16 @@ offers **Reset to defaults**, which follows the editing rule above.
 Check alert recipients both when the alert is generated and again when it is delivered, so someone whose access was
 revoked in between gets nothing.
 
+MSP-wide capabilities that are not about one customer (payroll, timesheet review, fleet, the scheduling wallboard,
+report exports with no customer selected) use `staff_holds_everywhere(user, perm)`; per-customer staff capabilities
+use `staff_holds_at(user, org, perm)`. Both keep the earlier behaviour for a Django-staff account with no role at
+all. Fleet (`/vehicles/`) and report exports (`?format=csv|pdf|xlsx` under `/reports/`, generated report
+downloads) are gated by URL in `SectionPermissionMiddleware`.
+
+Since the 64.8 enforcement release every registry permission is checked except `portal_contract_review` (there is
+no customer page for reading contracts yet; signers use the signing link) and `vault_export` (no bulk vault export
+exists).
+
 ## Contracts
 
 Provider actions need `contracts_view` plus the action's own permission for that customer: view pricing, edit drafts,
@@ -550,7 +560,7 @@ Service Desk tickets, internal notes, assignment, routing and sharing.
 | `tickets_view_all` | View / list | elevated | no | enforced | View tickets across all organizations (not just those the user is a member of) |
 | `tickets_close` | Edit | standard | yes | enforced | Move a ticket to a terminal status (resolved / closed) |
 | `tickets_delete` | Delete | sensitive | no | enforced | Hard-delete a ticket |
-| `tickets_view_internal` | View / list | elevated | staff only | pending | See internal ticket notes and internal-only attachments (MSP staff only) |
+| `tickets_view_internal` | View / list | elevated | staff only | enforced | See internal ticket notes and internal-only attachments (MSP staff only) |
 | `outsourcing_share_tickets` | Send / publish | sensitive | no | enforced | Share a ticket with an outsourcing partner via signed webhook |
 | `routing_manage_rules` | Manage settings | elevated | staff only | enforced | Ticket routing: change settings, customer overrides, rules and on-call shifts |
 | `routing_test` | View / list | standard | staff only | enforced | Ticket routing: use Test routing (read-only dry run) |
@@ -587,7 +597,7 @@ Assets, hardware and network discovery.
 | `assets_edit` | Edit | standard | no | enforced | Edit assets |
 | `assets_delete` | Delete | elevated | no | enforced | Delete assets |
 | `network_discovery_generate` | Execute scripts / actions | sensitive | no | enforced | Generate remote network discovery scripts and tokens |
-| `netconfig_view_configs` | Reveal / copy secrets | sensitive | no | pending | Read stored device configurations (may contain secrets) |
+| `netconfig_view_configs` | Reveal / copy secrets | sensitive | no | enforced | Read stored device configurations (may contain secrets) |
 
 ### Documentation
 
@@ -600,7 +610,7 @@ Documents, diagrams and their publication.
 | `docs_edit` | Edit | standard | yes | enforced | Edit documents |
 | `docs_delete` | Delete | elevated | no | enforced | Delete documents |
 | `docs_publish` | Send / publish | elevated | no | enforced | Publish / unpublish documents |
-| `docs_view_internal` | View / list | sensitive | yes | pending | Customer users: see internal documentation (internal blocks, MSP-written source and versions) |
+| `docs_view_internal` | View / list | sensitive | yes | enforced | Customer users: see internal documentation (internal blocks, MSP-written source and versions) |
 | `office_edit_in_m365` | Edit | elevated | yes | enforced | Customer users: edit Office files in Microsoft 365 through a working copy in OneDrive / SharePoint (MSP staff follow their edit permission on the file) |
 
 ### Knowledge base
@@ -637,7 +647,7 @@ The password vault and the browser extension.
 | `vault_delete` | Delete | sensitive | no | enforced | Delete passwords and secrets |
 | `vault_export` | Export / bulk export | sensitive | no | unimplemented | Export passwords (no bulk export exists yet) |
 | `vault_view_password` | Reveal / copy secrets | sensitive | yes | enforced | Reveal / copy password values |
-| `vault_approve_reveal` | Approve | sensitive | no | pending | Approve another technician's password reveal request |
+| `vault_approve_reveal` | Approve | sensitive | no | enforced | Approve another technician's password reveal request |
 | `vault_manage_access_rules` | Manage settings | critical | no | enforced | Manage vault GeoIP / IP / time access rules |
 | `vault_extension_use` | Reveal / copy secrets | sensitive | no | enforced | Use the browser extension (autofill / TOTP / reveal) |
 | `vault_extension_offline_cache` | Export / bulk export | sensitive | no | enforced | Let the browser extension bulk-sync the visible vault for offline use |
@@ -684,7 +694,7 @@ PSA / RMM / M365 and other connections and syncs.
 | Key | Action | Sensitivity | Customer | Status | Description |
 |---|---|---|---|---|---|
 | `integrations_view` | View / list | standard | no | enforced | View integrations |
-| `integrations_view_synced_psa` | View / list | elevated | staff only | pending | View synced PSA companies, contacts and tickets (raw provider data) |
+| `integrations_view_synced_psa` | View / list | elevated | staff only | enforced | View synced PSA companies, contacts and tickets (raw provider data) |
 | `integrations_configure` | Manage settings | critical | no | enforced | Configure integrations |
 | `integrations_sync` | Execute scripts / actions | elevated | no | enforced | Trigger sync operations |
 | `view_app_connections` | View / list | elevated | staff only | enforced | Connected applications (Agit8or Connect): view connections, permissions, customer grants and activity |
@@ -702,11 +712,11 @@ Leads, pipeline, campaigns, forecast and quotes.
 | `crm_manage_campaigns` | Edit | elevated | staff only | enforced | Create / edit marketing campaigns and view ROI |
 | `manage_customer_onboarding` | Create | elevated | staff only | enforced | Run the customer onboarding and lifecycle change wizards (commercial changes are drafts that still go through approval; each step also needs the permission of the thing it changes) |
 | `crm_view_forecast` | View / list | sensitive | staff only | enforced | See the weighted pipeline forecast |
-| `crm_approve_commissions` | Approve | sensitive | staff only | pending | Decide and pay out sales commissions |
-| `quotes_view` | View / list | standard | staff only | pending | View quotes and the priced service catalog |
-| `quotes_edit` | Edit | elevated | staff only | pending | Create and edit draft quotes |
-| `quotes_send` | Send / publish | elevated | staff only | pending | Send quotes to customers for acceptance |
-| `quotes_approve_discount` | Approve | sensitive | staff only | pending | Approve discounts and pricing exceptions on quotes |
+| `crm_approve_commissions` | Approve | sensitive | staff only | enforced | Decide and pay out sales commissions |
+| `quotes_view` | View / list | standard | staff only | enforced | View quotes and the priced service catalog |
+| `quotes_edit` | Edit | elevated | staff only | enforced | Create and edit draft quotes |
+| `quotes_send` | Send / publish | elevated | staff only | enforced | Send quotes to customers for acceptance |
+| `quotes_approve_discount` | Approve | sensitive | staff only | enforced | Approve discounts and pricing exceptions on quotes |
 
 ### Contracts & signing
 
@@ -738,9 +748,9 @@ Invoices, payments, aging.
 | `billing_send_invoices` | Send / publish | sensitive | no | enforced | Send invoices |
 | `billing_record_payments` | Edit | sensitive | no | enforced | Record payments |
 | `billing_view_aging` | View / list | sensitive | no | enforced | See the aging report (MSP staff: every client; customer users: their own account) |
-| `billing_approve_invoices` | Approve | sensitive | staff only | pending | Approve invoices through the approval gate |
-| `billing_issue_credit` | Edit | sensitive | staff only | pending | Issue credit memos |
-| `billing_manage_charges` | Edit | sensitive | staff only | pending | Add charges, invoice tickets / projects and push invoices to accounting |
+| `billing_approve_invoices` | Approve | sensitive | staff only | enforced | Approve invoices through the approval gate |
+| `billing_issue_credit` | Edit | sensitive | staff only | enforced | Issue credit memos |
+| `billing_manage_charges` | Edit | sensitive | staff only | enforced | Add charges, invoice tickets / projects and push invoices to accounting |
 | `process_refunds` | Edit | sensitive | staff only | enforced | Refund card / bank payments through the payment provider (full or partial) |
 | `manage_payment_providers` | Manage settings | critical | staff only | enforced | Configure payment provider connections (keys, webhook secrets) and autopay |
 | `manage_tax_settings` | Manage settings | sensitive | staff only | enforced | Configure sales tax (mode, provider, manual rates, categories, customer exemptions) and apply audited manual tax overrides |
@@ -773,7 +783,7 @@ Dashboards, financial / SLA / capacity reports, schedules.
 | `manage_health_score_settings` | Manage settings | elevated | staff only | enforced | Customer health score: change the dimension / signal weights and thresholds |
 | `reports_manage_dashboards` | Edit | elevated | no | enforced | Create / edit / delete dashboards and widgets |
 | `reports_manage_scheduled` | Export / bulk export | sensitive | no | enforced | Configure scheduled reports |
-| `reports_export` | Export / bulk export | sensitive | staff only | pending | Export reports (CSV / PDF), saved-query results and generated report files |
+| `reports_export` | Export / bulk export | sensitive | staff only | enforced | Export reports (CSV / PDF), saved-query results and generated report files |
 
 ### Resourcing
 
@@ -841,12 +851,12 @@ Fleet vehicles, scheduling wallboard, workflow rules, timesheets, payroll.
 
 | Key | Action | Sensitivity | Customer | Status | Description |
 |---|---|---|---|---|---|
-| `vehicles_view` | View / list | standard | staff only | pending | View fleet vehicles, receipts and vehicle inventory |
-| `vehicles_manage` | Edit | elevated | staff only | pending | Create, edit and delete vehicles, receipts and vehicle inventory |
-| `scheduling_manage_wallboard` | Manage settings | elevated | staff only | pending | Configure the public scheduling wallboard |
+| `vehicles_view` | View / list | standard | staff only | enforced | View fleet vehicles, receipts and vehicle inventory |
+| `vehicles_manage` | Edit | elevated | staff only | enforced | Create, edit and delete vehicles, receipts and vehicle inventory |
+| `scheduling_manage_wallboard` | Manage settings | elevated | staff only | enforced | Configure the public scheduling wallboard |
 | `psa_manage_workflow_rules` | Manage settings | elevated | staff only | enforced | Manage ticket workflow rules and workflow templates (at the customers in the client scope; rules for every customer need an unrestricted client scope) |
-| `timesheets_approve` | Approve | elevated | staff only | pending | Review and approve timesheets |
-| `resourcing_view_payroll` | Export / bulk export | sensitive | staff only | pending | Timeclock dashboard and payroll export |
+| `timesheets_approve` | Approve | elevated | staff only | enforced | Review and approve timesheets |
+| `resourcing_view_payroll` | Export / bulk export | sensitive | staff only | enforced | Timeclock dashboard and payroll export |
 
 ### Customer portal
 

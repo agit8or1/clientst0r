@@ -68,7 +68,7 @@ ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
 from .attachment_rules import attachment_problem  # noqa: E402  (SR-06)
 
 
-from .visibility import (is_msp_staff, msp_technicians, scope_staff_approvals, visible_attachments,
+from .visibility import (can_see_internal, is_msp_staff, msp_technicians, scope_staff_approvals, visible_attachments,
                          visible_comments)
 
 
@@ -115,7 +115,25 @@ def _quote_scope(request, qs):
     org = get_request_organization(request)
     if org is not None:
         qs = qs.filter(Q(organization=org) | Q(client_org=org))
+    if qs.model is Quote:
+        qs = _quotes_viewable(request, qs)
     return qs
+
+
+def _quotes_viewable(request, qs):
+    """64.8: MSP staff see the quotes of customers where their role grants
+    quotes_view (every role that existed got it, accounts 0046). Customer
+    users keep their own rule (_for_customer: the quotes addressed to them).
+    Superusers and Django-staff accounts without a role are unchanged."""
+    user = request.user
+    if user.is_superuser or not _is_msp_staff(request) or _django_staff_without_role(user):
+        return qs
+    from django.db.models import Q
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(user, 'quotes_view')
+    if allowed is None:
+        return qs
+    return qs.filter(Q(client_org_id__in=allowed) | Q(client_org__isnull=True, organization_id__in=allowed))
 
 
 def _scoped_ticket_qs(request):
@@ -598,7 +616,7 @@ def ticket_detail(request, ticket_number):
                        .select_related('uploaded_by').order_by('-created_at'))
     conversation = build_conversation(
         ticket, comments, attachments=attachments,
-        include_internal=workspace['is_msp_staff'],
+        include_internal=can_see_internal(request.user, ticket),
     )
 
     context = {
@@ -1806,8 +1824,9 @@ def _ticket_activity(request, ticket):
     from .activity import decorate
     from .my_work import annotate_activity
     from .visibility import is_msp_staff
+    from .visibility import can_see_internal
     rows = decorate(annotate_activity(Ticket.objects.filter(pk=ticket.pk)).select_related('status'),
-                    include_internal=is_msp_staff(request.user))
+                    include_internal=can_see_internal(request.user, ticket))
     return rows[0] if rows else None
 
 
@@ -4020,6 +4039,10 @@ def approval_decide(request, pk):
     if approval.kind == 'action':
         # AI actions: the AI approval capability for that customer.
         _require_org_perm(request, approval.organization_id, 'psa_ai_approve_action')
+    if approval.kind == 'quote':
+        # 64.8: a quote's approval chain signs off its pricing (discounts and
+        # exceptions): quotes_approve_discount for that customer.
+        _require_org_perm(request, approval.organization_id, 'quotes_approve_discount')
 
     approval.decide(user=request.user, approved=(decision == 'approve'), comment=comment)
     # Phase 20 v6 (v3.17.274): the model's decide() now writes the
@@ -4673,6 +4696,8 @@ def quote_list(request):
         qs = _quote_scope(request, qs)
     elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
         qs = qs.none()
+    else:
+        qs = _quotes_viewable(request, qs)
     status = request.GET.get('status')
     if status in {'draft', 'sent', 'accepted', 'rejected', 'expired'}:
         qs = qs.filter(status=status)
@@ -4693,6 +4718,7 @@ def quote_form(request, pk=None):
         item = get_object_or_404(_for_customer(request, Quote.objects.all()), pk=pk)
         org = item.organization
         _require_org_perm(request, item.organization_id, 'crm_manage_pipeline')
+        _require_org_perm(request, item.organization_id, 'quotes_edit')  # 64.8
         if item.is_signature_locked:
             # The signature is bound to this exact content (lines, totals,
             # terms): changing it would make the signature describe a quote
@@ -4737,6 +4763,7 @@ def quote_form(request, pk=None):
             messages.error(request, 'Please choose a client for this quote.')
             return _render()
         _require_org_perm(request, item_org, 'crm_manage_pipeline')
+        _require_org_perm(request, item_org, 'quotes_edit')  # 64.8
 
         # On an edit, a POST that does not carry the title or client keeps
         # the saved ones; posting either blank is still refused.
@@ -4858,6 +4885,7 @@ def quote_accept(request, pk):
     qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     _require_org_perm(request, item.organization_id, 'crm_manage_pipeline')
+    _require_org_perm(request, item.organization_id, 'quotes_edit')  # 64.8
     # Phase 20 v7 (v3.17.275): block acceptance while approvals are open.
     if item.has_open_approvals:
         messages.error(
@@ -4965,6 +4993,7 @@ def quote_send_for_approval(request, pk):
     qs = _quote_scope(request, qs)
     item = get_object_or_404(qs, pk=pk)
     _require_org_perm(request, item.organization_id, 'crm_manage_pipeline')
+    _require_org_perm(request, item.organization_id, 'quotes_edit')  # 64.8
 
     threshold_raw = (request.POST.get('threshold') or '').strip()
     threshold = None
@@ -5394,6 +5423,8 @@ def workflow_rule_form(request, pk=None):
         if not errors:
             errors = workflow_access.reference_problems(request.user, scoped_org, parsed['actions'],
                                                         parsed['else_actions'])
+        limits, limit_errors = _workflow_limit_fields(request, item, scoped_org)
+        errors = list(errors) + limit_errors
         if errors:
             for e in errors:
                 messages.error(request, e)
@@ -5406,6 +5437,10 @@ def workflow_rule_form(request, pk=None):
                 'conditions': request.POST.get('conditions') or '{}',
                 'actions': request.POST.get('actions') or '[]',
                 'else_actions': request.POST.get('else_actions') or '[]',
+                'max_fires_per_hour': request.POST.get('max_fires_per_hour') or None,
+                'max_fires_per_ticket_per_hour': request.POST.get('max_fires_per_ticket_per_hour') or None,
+                'charge_auto_limit': (request.POST.get('charge_auto_limit') or None) if 'charge_auto_limit' in request.POST
+                else (item.charge_auto_limit if item else None),
             })
 
         if item is None:
@@ -5421,6 +5456,8 @@ def workflow_rule_form(request, pk=None):
         item.else_actions = parsed['else_actions']
         item.is_active = request.POST.get('is_active') == 'on'
         item.fire_once_per_ticket = request.POST.get('fire_once_per_ticket') == 'on'
+        for field, value in limits.items():
+            setattr(item, field, value)
         try:
             item.sort_order = max(0, int(request.POST.get('sort_order') or 0))
         except ValueError:
@@ -5434,6 +5471,7 @@ def workflow_rule_form(request, pk=None):
 
 def _workflow_rule_form_render(request, item, posted=None):
     from django.contrib.auth.models import Group
+    from .workflow_engine import LIMIT_CEILING, default_limits
     from .models import WorkflowRule
     from . import workflow_access
     import json as _json
@@ -5457,6 +5495,9 @@ def _workflow_rule_form_render(request, item, posted=None):
             'is_active': item.is_active if item else True,
             'fire_once_per_ticket': item.fire_once_per_ticket if item else False,
             'sort_order': item.sort_order if item else 0,
+            'max_fires_per_hour': item.max_fires_per_hour if item else None,
+            'max_fires_per_ticket_per_hour': item.max_fires_per_ticket_per_hour if item else None,
+            'charge_auto_limit': item.charge_auto_limit if item else None,
         }
         conditions_pretty = _json.dumps(item.conditions if item else {}, indent=2)
         actions_pretty = _json.dumps(item.actions if item else [], indent=2)
@@ -5478,7 +5519,63 @@ def _workflow_rule_form_render(request, item, posted=None):
         # Rules a "Run another rule" step can chain to.
         'rule_names': workflow_access.rule_names_for(request.user, state.get('organization_id'),
                                                      exclude_pk=item.pk if item else None),
+        'default_limits': default_limits(), 'limit_ceiling': LIMIT_CEILING,
+        'can_set_charge_limit': _may_set_charge_limit(request.user, state.get('organization_id')),
     }, status=400 if posted is not None else 200)
+
+
+def _may_set_charge_limit(user, organization_id):
+    """Roadmap 91.4: the automatic charge limit decides what a rule may bill
+    without a person, so only someone who may add charges there sets it: at
+    the rule's customer, or at every customer for an MSP-wide rule."""
+    from accounts.permission_utils import has_perm_for_org
+    return has_perm_for_org(user, organization_id, 'billing_manage_charges')
+
+
+def _workflow_limit_fields(request, item, scoped_org):
+    """({field: value}, errors) for the firing limits (91.9) and the automatic
+    charge limit (91.4) from the rule form. The charge limit is kept as it was
+    unless the user may set it; a change attempted without that permission is
+    refused."""
+    from decimal import Decimal, InvalidOperation
+    from .workflow_engine import LIMIT_CEILING as _ceiling
+    out, errors = {}, []
+    for field, label in (('max_fires_per_hour', 'Most runs per hour'),
+                         ('max_fires_per_ticket_per_hour', 'Most runs per ticket per hour')):
+        raw = (request.POST.get(field) or '').strip()
+        if not raw:
+            out[field] = None
+            continue
+        if not raw.isdigit() or not (1 <= int(raw) <= _ceiling):
+            errors.append(f'{label} must be a whole number from 1 to {_ceiling}.')
+            continue
+        out[field] = int(raw)
+    current = item.charge_auto_limit if item is not None else None
+    if 'charge_auto_limit' in request.POST:
+        raw = (request.POST.get('charge_auto_limit') or '').strip()
+        new = None
+        if raw:
+            try:
+                new = Decimal(raw).quantize(Decimal('0.01'))
+            except (InvalidOperation, ValueError):
+                errors.append('Automatic charge limit must be an amount.')
+                return out, errors
+            if new < 0 or new >= Decimal('10000000000'):
+                errors.append('Automatic charge limit must be zero or more.')
+                return out, errors
+        if new != current:
+            if not _may_set_charge_limit(request.user, scoped_org.pk if scoped_org else None):
+                errors.append("Changing the automatic charge limit needs the 'billing_manage_charges' "
+                              'permission for this customer.')
+                return out, errors
+            out['charge_auto_limit'] = new
+    elif (item is not None and current is not None
+          and item.organization_id != (scoped_org.pk if scoped_org else None)
+          and not _may_set_charge_limit(request.user, scoped_org.pk if scoped_org else None)):
+        # Moving a rule to a customer where the editor may not bill does not
+        # carry an automatic limit along.
+        out['charge_auto_limit'] = None
+    return out, errors
 
 
 @login_required
@@ -5507,8 +5604,10 @@ def workflow_rule_flow(request, pk=None):
         flows.append({'flow': flow, 'problems': problems,
                       'only_chained': rule.name in chained,
                       'can_edit': workflow_access.can_edit_rule(request.user, rule)})
-    runs, current_fp = [], ''
+    runs, current_fp, rule_limits = [], '', None
     if pk:
+        from .workflow_engine import effective_limits
+        rule_limits = effective_limits(rules[0])
         # Roadmap 91.2: the rule's recent runs, limited to tickets of
         # customers the viewer can reach (an MSP-wide rule's runs on other
         # customers' tickets are left out).
@@ -5522,6 +5621,7 @@ def workflow_rule_flow(request, pk=None):
     return render(request, 'psa/workflow_rule_flow.html', {
         'flows': flows, 'single': bool(pk), 'trigger_labels': dict(WorkflowRule.TRIGGER_CHOICES),
         'runs': runs, 'current_fingerprint': current_fp, 'runs_shown': RULE_RUNS_SHOWN,
+        'rule_limits': rule_limits,
     })
 
 
@@ -6658,6 +6758,7 @@ def invoice_approve(request, pk):
     if not is_msp_staff(request.user):
         raise PermissionDenied('Only MSP staff can approve invoices.')
     _require_invoice_flag(request, item, 'billing_send_invoices')
+    _require_invoice_flag(request, item, 'billing_approve_invoices')  # 64.8
     if not item.requires_approval:
         messages.info(request, f'Invoice {item.invoice_number} does not require approval.')
         return redirect('psa:invoice_detail', pk=item.pk)
@@ -6766,6 +6867,7 @@ def billing_review_decide(request, pk):
                                 'only draft invoices are reviewed here.')
         return back
     if decision == 'approve':
+        _require_invoice_flag(request, invoice, 'billing_approve_invoices')  # 64.8
         was = invoice.approval_reason if invoice.requires_approval else ''
         br.approve(invoice, user=request.user)
         description = (f'Approved invoice {invoice.invoice_number} at billing review'
@@ -6845,6 +6947,7 @@ def invoice_credit_memo(request, pk):
         qs = qs.filter(organization=org)
     invoice = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     _require_invoice_flag(request, invoice, 'billing_send_invoices')
+    _require_invoice_flag(request, invoice, 'billing_issue_credit')  # 64.8
 
     reason = (request.POST.get('reason') or '').strip()[:500]
     amount_raw = (request.POST.get('amount') or '').strip()
@@ -7060,6 +7163,7 @@ def quote_email(request, pk):
     qs = _quote_scope(request, qs)
     quote = get_object_or_404(qs.select_related('client_org', 'organization'), pk=pk)
     _require_org_perm(request, quote.organization_id, 'crm_manage_pipeline')
+    _require_org_perm(request, quote.organization_id, 'quotes_send')  # 64.8
     recipient = (request.POST.get('recipient') or '').strip()
     subject = (request.POST.get('subject') or '').strip()
     body = (request.POST.get('body') or '').strip()
@@ -7306,6 +7410,7 @@ def charge_add(request, org_id):
     # Charges become invoice lines: the invoice-writing flag, which this
     # path never checked.
     _require_org_perm(request, client, 'billing_send_invoices')
+    _require_org_perm(request, client, 'billing_manage_charges')  # 64.8
 
     description = (request.POST.get('description') or '').strip()
     if not description:
@@ -11082,16 +11187,16 @@ def timesheet_bulk_decide(request):
 
 
 def _may_approve_timesheets(request):
-    """Timesheet review: superusers, and MSP staff whose role holds the
-    approval flag everywhere. There is no timesheet flag yet; the closest is
-    resourcing_approve_leave (NEEDED_PERMISSIONS: timesheets_approve). Staff
-    without a global role keep the access they had."""
+    """Timesheet review: superusers, and MSP staff whose role holds
+    timesheets_approve everywhere (64.8; derived from resourcing_approve_leave,
+    the flag that gated it before, for existing roles). Staff without a
+    global role keep the access they had."""
     if request.user.is_superuser:
         return True
     if not getattr(request, 'is_staff_user', False):
         return False
     from accounts.permission_utils import orgs_with_perm
-    return orgs_with_perm(request.user, 'resourcing_approve_leave') is None
+    return orgs_with_perm(request.user, 'timesheets_approve') is None
 
 
 def _can_see_time_entry_history(user, entry, request):
@@ -11204,6 +11309,10 @@ def timesheet_payroll_export(request):
     from accounts.permission_utils import orgs_with_perm
     if orgs_with_perm(request.user, 'resourcing_view_team') is not None:
         raise PermissionDenied("You don't have the 'resourcing_view_team' permission.")
+    # Payroll data (64.8): also resourcing_view_payroll.
+    from accounts.permission_utils import staff_holds_everywhere
+    if not staff_holds_everywhere(request.user, 'resourcing_view_payroll'):
+        raise PermissionDenied("You don't have the 'resourcing_view_payroll' permission.")
 
     today = _date.today()
     try:

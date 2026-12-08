@@ -4795,6 +4795,24 @@ class WorkflowRule(models.Model):
     last_error = models.TextField(blank=True)
     fire_count = models.PositiveIntegerField(default=0)
 
+    # Roadmap 91.1 / 91.9: firing limits across events. Blank = the
+    # install-wide default (psa.workflow_engine.default_limits). A firing
+    # over a limit is not run; the cut-off is recorded in the run log.
+    max_fires_per_hour = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text='Most times this rule may run in any hour, on all tickets together. '
+                  'Blank = the default.')
+    max_fires_per_ticket_per_hour = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text='Most times this rule may run on one ticket in any hour. Blank = the default.')
+    # Roadmap 91.4: create_charge amounts up to this are created at once;
+    # anything above it (and every charge when blank) waits for someone
+    # holding billing_manage_charges at the customer to approve it.
+    charge_auto_limit = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        help_text='Charges up to this amount are created automatically; larger ones (and every '
+                  'charge when blank) wait for billing approval.')
+
     created_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='created_psa_workflow_rules',
@@ -5012,6 +5030,7 @@ class WorkflowRuleRun(models.Model):
         ('error', 'Failed'),
         ('loop_guard', 'Stopped by the loop guard'),
         ('budget', 'Stopped by the action budget'),
+        ('rate_limited', 'Cut off by the firing limit'),
     ]
     ACTOR_CHOICES = [('user', 'User'), ('system', 'System'), ('scheduler', 'Scheduler')]
 
@@ -5037,6 +5056,9 @@ class WorkflowRuleRun(models.Model):
     message = models.TextField(blank=True)
     actions = models.JSONField(default=list, blank=True)
     reentry_blocked = models.PositiveIntegerField(default=0)
+    # Roadmap 91.9: further firings cut off by the same limit soon after this
+    # one, counted here instead of one row each (a storm cannot flood the log).
+    suppressed_count = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = 'psa_workflow_rule_runs'
@@ -5059,6 +5081,26 @@ class WorkflowCharge(models.Model):
     charge = models.ForeignKey('Charge', on_delete=models.SET_NULL, null=True, blank=True,
                                related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Roadmap 91.4: a charge above the rule's automatic limit is held here
+    # (no Charge row) until billing approves or rejects it. The row still
+    # claims (rule, ticket), so a held charge is never billed twice either.
+    STATUS_CREATED, STATUS_PENDING, STATUS_APPROVED, STATUS_REJECTED = 'created', 'pending', 'approved', 'rejected'
+    STATUS_CHOICES = [
+        (STATUS_CREATED, 'Created automatically'),
+        (STATUS_PENDING, 'Awaiting billing approval'),
+        (STATUS_APPROVED, 'Approved'),
+        (STATUS_REJECTED, 'Rejected'),
+    ]
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_CREATED)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=8, blank=True, default='')
+    description = models.CharField(max_length=300, blank=True, default='')
+    is_credit = models.BooleanField(default=False)
+    decided_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True, default='')
 
     class Meta:
         db_table = 'psa_workflow_charges'

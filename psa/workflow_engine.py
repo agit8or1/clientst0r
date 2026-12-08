@@ -31,6 +31,60 @@ MAX_CHAIN_DEPTH = 8
 MAX_ACTIONS_PER_EVENT = 50
 
 
+# Roadmap 91.1 / 91.9: firing limits across events. A rule may run at most
+# max_fires_per_hour times in any hour (all tickets) and
+# max_fires_per_ticket_per_hour times on one ticket; blank on the rule = these
+# defaults (settings PSA_WORKFLOW_MAX_FIRES_PER_HOUR /
+# PSA_WORKFLOW_MAX_FIRES_PER_TICKET_PER_HOUR). Counted from the run log
+# (psa.workflow_runs), which keeps at most 500 runs per rule, so a per-rule
+# limit can never be set above that.
+DEFAULT_MAX_FIRES_PER_HOUR = 300
+DEFAULT_MAX_FIRES_PER_TICKET_PER_HOUR = 20
+LIMIT_CEILING = 500
+LIMIT_WINDOW_SECONDS = 3600
+
+
+def default_limits():
+    """(per rule per hour, per ticket per hour) install-wide defaults."""
+    from django.conf import settings as _s
+
+    def _val(name, fallback):
+        try:
+            v = int(getattr(_s, name, fallback))
+        except (TypeError, ValueError):
+            v = fallback
+        return max(1, min(LIMIT_CEILING, v))
+    return (_val('PSA_WORKFLOW_MAX_FIRES_PER_HOUR', DEFAULT_MAX_FIRES_PER_HOUR),
+            _val('PSA_WORKFLOW_MAX_FIRES_PER_TICKET_PER_HOUR', DEFAULT_MAX_FIRES_PER_TICKET_PER_HOUR))
+
+
+def effective_limits(rule):
+    """(per rule per hour, per ticket per hour) for `rule`."""
+    per_rule, per_ticket = default_limits()
+    if getattr(rule, 'max_fires_per_hour', None):
+        per_rule = max(1, min(LIMIT_CEILING, int(rule.max_fires_per_hour)))
+    if getattr(rule, 'max_fires_per_ticket_per_hour', None):
+        per_ticket = max(1, min(LIMIT_CEILING, int(rule.max_fires_per_ticket_per_hour)))
+    return per_rule, per_ticket
+
+
+def limit_problem(rule, ticket):
+    """Why `rule` may not run on `ticket` now (its firing limits), or ''.
+    Returns (reason, per_ticket) where per_ticket says which limit was hit."""
+    from datetime import timedelta
+    from .models import WorkflowRuleRun
+    per_rule, per_ticket = effective_limits(rule)
+    since = timezone.now() - timedelta(seconds=LIMIT_WINDOW_SECONDS)
+    recent = WorkflowRuleRun.objects.filter(rule_id=rule.pk, started_at__gte=since).exclude(outcome='rate_limited')
+    if getattr(ticket, 'pk', None) and recent.filter(ticket_id=ticket.pk).count() >= per_ticket:
+        return (f'firing limit: already ran {per_ticket} time{"s" if per_ticket != 1 else ""} on ticket '
+                f'{ticket.ticket_number} in the last hour; not run'), True
+    if recent.count() >= per_rule:
+        return (f'firing limit: already ran {per_rule} time{"s" if per_rule != 1 else ""} in the last hour; '
+                'not run'), False
+    return '', False
+
+
 def _chain():
     stack = getattr(_chain_state, 'stack', None)
     if stack is None:
@@ -148,6 +202,11 @@ class ActionSkipped(Exception):
 class BudgetExceeded(ValueError):
     """More than MAX_ACTIONS_PER_EVENT actions for one ticket event (a
     ValueError, as before; the subclass lets the run log tell it apart)."""
+
+
+class ActionHeld(ActionSkipped):
+    """An action that was recorded but waits for a person (a charge above the
+    rule's automatic limit, roadmap 91.4). Not an error on the rule."""
 
 
 class LoopRefused(ValueError):
@@ -273,6 +332,15 @@ def parse_charge_amount(action):
     return amount
 
 
+def charge_needs_approval(rule_pk, amount) -> bool:
+    """True when a create_charge of `amount` by rule `rule_pk` must wait for
+    billing approval: the rule has no automatic limit, or the amount is
+    above it (roadmap 91.4)."""
+    from .models import WorkflowRule
+    limit = WorkflowRule.objects.filter(pk=rule_pk).values_list('charge_auto_limit', flat=True).first()
+    return limit is None or amount > limit
+
+
 def find_chained_rule(ticket, name):
     """The active rule `name` a fire_rule step on this ticket runs: MSP-wide
     or the ticket's own customer's (None when there is none)."""
@@ -303,6 +371,9 @@ def run_action(ticket, action: Dict[str, Any]) -> None:
     entry = workflow_runs.action_started(action, len(_chain()))
     try:
         _run_action(ticket, action)
+    except ActionHeld as exc:
+        workflow_runs.action_done(entry, 'held', exc)
+        raise
     except ActionSkipped as exc:
         workflow_runs.action_done(entry, 'refused', exc)
         raise
@@ -424,14 +495,28 @@ def _run_action(ticket, action: Dict[str, Any]) -> None:
         rule_pk = chain[-1]
         if _WC.objects.filter(rule_id=rule_pk, ticket_id=ticket.pk).exists():
             raise ActionSkipped(f'create_charge: ticket {ticket.ticket_number} was already charged by this rule')
+        currency = (action.get('currency') or 'USD')[:8]
+        # Roadmap 91.4: only amounts up to the rule's automatic limit are
+        # billed at once; anything larger (every charge when the rule has no
+        # limit) is held for someone with billing_manage_charges.
+        held = charge_needs_approval(rule_pk, amount)
         try:
             with transaction.atomic():
-                key = _WC.objects.create(rule_id=rule_pk, ticket_id=ticket.pk)
-                key.charge = _create_charge_row(_C, ticket, client, description, amount,
-                                                action, is_credit, _d)
-                key.save(update_fields=['charge'])
+                key = _WC.objects.create(
+                    rule_id=rule_pk, ticket_id=ticket.pk,
+                    status=_WC.STATUS_PENDING if held else _WC.STATUS_CREATED,
+                    amount=amount, currency=currency, description=description, is_credit=is_credit)
+                if not held:
+                    key.charge = _create_charge_row(_C, ticket, client, description, amount,
+                                                    action, is_credit, _d)
+                    key.save(update_fields=['charge'])
         except IntegrityError:
             raise ActionSkipped(f'create_charge: ticket {ticket.ticket_number} was already charged by this rule')
+        if held:
+            logger.info('workflow rule %s held a charge on ticket %s for approval (%s %s)', rule_pk, ticket.pk,
+                        amount, currency)
+            raise ActionHeld(f'create_charge: {amount} {currency} waits for billing approval '
+                             "(above this rule's automatic charge limit)")
         logger.info('workflow rule %s charged ticket %s (%s %s)', rule_pk, ticket.pk,
                     amount, action.get('currency') or 'USD')
 
@@ -534,6 +619,15 @@ def fire(trigger: str, ticket, *, prior_status=None) -> int:
                 branch_name = 'else'
             else:
                 continue
+            # Roadmap 91.9: firing limits across events. Over a limit the
+            # rule is not run; the cut-off is recorded and shown.
+            problem, per_ticket = limit_problem(rule, ticket)
+            if problem:
+                workflow_runs.record_cutoff(rule, ticket, trigger, problem, per_ticket=per_ticket)
+                logger.warning('workflow rule %s on ticket %s: %s', rule.pk, ticket.pk, problem)
+                rule.last_error = problem[:1000]
+                rule.save(update_fields=['last_error'])
+                continue
             run = workflow_runs.begin(rule, ticket, trigger, branch, chain, branch_name)
             chain.append(rule.pk)
             skipped = []
@@ -541,6 +635,8 @@ def fire(trigger: str, ticket, *, prior_status=None) -> int:
                 for action in branch:
                     try:
                         run_action(ticket, action)
+                    except ActionHeld:
+                        pass
                     except ActionSkipped as exc:
                         skipped.append(str(exc))
             finally:

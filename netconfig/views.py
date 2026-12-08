@@ -66,11 +66,13 @@ def device_list(request):
 
 def _may_read_config(request, asset):
     """Stored configurations carry secrets (enable hashes, SNMP communities,
-    VPN keys). MSP staff keep them; customer users need vault_view_password
-    in the device's customer, as for any other credential."""
+    VPN keys). MSP staff need netconfig_view_configs in the device's customer
+    (64.8; derived from vault_view_password for existing roles); customer
+    users need vault_view_password there, as for any other credential."""
     from psa.visibility import is_msp_staff
     if is_msp_staff(request.user):
-        return True
+        from accounts.permission_utils import staff_holds_at
+        return staff_holds_at(request.user, asset.organization_id, 'netconfig_view_configs')
     return user_has_org_perm(request.user, asset.organization, 'vault_view_password')
 
 

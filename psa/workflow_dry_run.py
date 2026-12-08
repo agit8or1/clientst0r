@@ -285,6 +285,9 @@ def _plan_create_charge(plan, t, action):
     client = getattr(t, 'client_org', None) or t.organization
     description = (action.get('description') or f'Auto-charge for ticket {t.ticket_number}')[:300]
     kind = 'credit' if action.get('is_credit') else 'charge'
+    if eng.charge_needs_approval(rule_pk, amount):
+        return WOULD, (f'would hold {kind} {amount} {currency} for {client.name}: "{description}" for billing '
+                       "approval (above this rule's automatic charge limit; once per ticket)")
     return WOULD, f'would add {kind} {amount} {currency} to {client.name}: "{description}" (once per ticket)'
 
 

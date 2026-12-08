@@ -39,16 +39,34 @@ def customer_visible_tickets(qs, user):
     return qs.filter(client_can_view=True)
 
 
+INTERNAL_NOTES_FLAG = 'tickets_view_internal'
+
+
+def can_see_internal(user, ticket_or_org):
+    """Internal notes and internal attachments: MSP staff whose role grants
+    tickets_view_internal at the ticket's customer (64.8). Customer users
+    never. Every built-in technician role has it and accounts 0046 gave it to
+    every role that existed; staff with no role at all keep it, as before
+    (accounts.permission_utils.orgs_with_perm's no-role rule)."""
+    if not is_msp_staff(user):
+        return False
+    from accounts.permission_utils import staff_holds_at
+    org_id = getattr(ticket_or_org, 'organization_id', None)
+    if org_id is None:
+        org_id = getattr(ticket_or_org, 'pk', ticket_or_org)
+    return staff_holds_at(user, org_id, INTERNAL_NOTES_FLAG)
+
+
 def visible_comments(ticket, user):
     qs = ticket.comments.all()
-    if is_msp_staff(user):
+    if can_see_internal(user, ticket):
         return qs
     return qs.filter(is_internal=False)
 
 
 def visible_attachments(ticket, user):
     qs = ticket.attachments.all()
-    if is_msp_staff(user):
+    if can_see_internal(user, ticket):
         return qs
     return qs.filter(is_internal=False).exclude(comment__is_internal=True)
 
@@ -126,8 +144,9 @@ def user_can_view_ticket(user, ticket):
 
 
 def user_can_see_comment(user, ticket, comment):
-    """`user_can_view_ticket`, and internal notes only for MSP staff."""
-    if comment.is_internal and not is_msp_staff(user):
+    """`user_can_view_ticket`, and internal notes only for MSP staff who may
+    read them (can_see_internal)."""
+    if comment.is_internal and not can_see_internal(user, ticket):
         return False
     return user_can_view_ticket(user, ticket)
 

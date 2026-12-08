@@ -42,7 +42,7 @@ class VaultAuthzTechTests(TestCase):
             vault_create=False, vault_edit=False, vault_delete=False, docs_create=True)
         cls.rules_admin = RoleTemplate.objects.create(
             name='authz rules admin', vault_view=True, vault_view_password=True,
-            vault_manage_access_rules=True)
+            vault_manage_access_rules=True, vault_approve_reveal=True)
         cls.viewer = RoleTemplate.objects.create(
             name='authz vault viewer', vault_view=True, vault_view_password=False,
             vault_manage_access_rules=False)

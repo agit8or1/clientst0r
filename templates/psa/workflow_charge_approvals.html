@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Service Desk — Workflow charges awaiting approval{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'psa:ticket_list' %}">Service Desk</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'psa:workflow_rule_list' %}">Workflow Rules</a></li>
+        <li class="breadcrumb-item active">Charges awaiting approval</li>
+    </ol>
+</nav>
+
+{% page_header title="Workflow charges awaiting approval" icon="fas fa-file-invoice-dollar" %}
+{% ph_subtitle %}Charges a workflow rule wanted to add above its automatic charge limit. Nothing is billed until you approve it.{% end_ph_subtitle %}
+{% endpage_header %}
+
+<div class="card mb-3">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Held</th><th>Ticket</th><th>Customer</th><th>Rule</th><th>Amount</th><th>Description</th><th>Decision</th></tr></thead>
+            <tbody>
+            {% for c in pending %}
+            <tr>
+                <td class="text-nowrap"><small>{{ c.created_at|date:"M j, H:i" }}</small></td>
+                <td><a href="{% url 'psa:ticket_detail' c.ticket.ticket_number %}">{{ c.ticket.ticket_number }}</a></td>
+                <td>{{ c.ticket.organization.name }}</td>
+                <td>{{ c.rule.name }}</td>
+                <td class="text-nowrap">{% if c.is_credit %}credit {% endif %}{{ c.amount }} {{ c.currency }}</td>
+                <td><small>{{ c.description }}</small></td>
+                <td>
+                    <form method="post" action="{% url 'psa:workflow_charge_decide' c.pk %}" class="d-flex flex-wrap gap-1">
+                        {% csrf_token %}
+                        <label class="visually-hidden" for="note-{{ c.pk }}">Note</label>
+                        <input type="text" name="note" id="note-{{ c.pk }}" maxlength="500" class="form-control form-control-sm" placeholder="Note (optional)">
+                        <button type="submit" name="action" value="approve" class="btn btn-sm btn-success" data-confirm="Add this charge to the customer's account?">Approve</button>
+                        <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-muted p-3">No workflow charges are waiting for your approval.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+{% if recent %}
+<h2 class="h6">Recently decided</h2>
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <thead><tr><th>Decided</th><th>Ticket</th><th>Rule</th><th>Amount</th><th>Decision</th><th>By</th></tr></thead>
+    <tbody>
+    {% for c in recent %}
+    <tr>
+        <td><small>{{ c.decided_at|date:"M j, H:i" }}</small></td>
+        <td>{{ c.ticket.ticket_number }}</td>
+        <td>{{ c.rule.name }}</td>
+        <td>{{ c.amount }} {{ c.currency }}</td>
+        <td>{{ c.get_status_display }}{% if c.decision_note %} <small class="text-muted">— {{ c.decision_note }}</small>{% endif %}</td>
+        <td><small>{{ c.decided_by.get_username|default:"-" }}</small></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

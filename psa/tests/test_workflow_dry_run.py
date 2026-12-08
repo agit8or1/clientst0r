@@ -142,7 +142,7 @@ class DryRunPlanTests(TestCase):
     def test_no_side_effects_at_all(self):
         WorkflowCharge.objects.create(rule=_rule('Other'), ticket=self.ticket)  # unrelated key
         _rule('Child', actions=[{'type': 'add_watcher', 'username': 'jdoe'}])
-        rule = _rule('Everything', fire_once_per_ticket=True, actions=[
+        rule = _rule('Everything', fire_once_per_ticket=True, charge_auto_limit=100, actions=[
             {'type': 'set_priority', 'code': self.p1.code},
             {'type': 'set_queue', 'name': Queue.objects.first().name},
             {'type': 'assign_to', 'username': 'jdoe'},

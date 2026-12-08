@@ -364,7 +364,25 @@ def _check_timesheet_approver(u, ctx):
     if not ctx.get('is_staff_user'):
         return False
     from accounts.permission_utils import orgs_with_perm
-    return orgs_with_perm(u, 'resourcing_approve_leave') is None
+    return orgs_with_perm(u, 'timesheets_approve') is None
+
+
+def _check_payroll_reader(u, ctx):
+    """field_ops.views._payroll_ok (64.8)."""
+    from accounts.permission_utils import staff_holds_everywhere
+    return (u.is_staff or u.is_superuser) and staff_holds_everywhere(u, 'resourcing_view_payroll')
+
+
+def _check_fleet_reader(u, ctx):
+    """accounts.middleware.SectionPermissionMiddleware fleet rule (64.8)."""
+    from accounts.permission_utils import staff_holds_everywhere
+    return staff_holds_everywhere(u, 'vehicles_view')
+
+
+def _check_wallboard_manager(u, ctx):
+    """scheduling wallboard settings (64.8)."""
+    from accounts.permission_utils import staff_holds_everywhere
+    return staff_holds_everywhere(u, 'scheduling_manage_wallboard')
 
 
 def _check_catalog_manager(u, ctx):
@@ -401,6 +419,9 @@ _office_org_manager = _view_check(_check_office_org_manager)
 _office_templates = _view_check(_check_office_templates)
 _field_ops_admin = _view_check(_check_field_ops_admin)
 _timesheet_approver = _view_check(_check_timesheet_approver)
+_payroll_reader = _view_check(_check_payroll_reader)
+_fleet_reader = _view_check(_check_fleet_reader)
+_wallboard_manager = _view_check(_check_wallboard_manager)
 _catalog_manager = _view_check(_check_catalog_manager)
 # psa.visibility.is_msp_staff: the ticket workspace views and the AI Inbox.
 _psa_tech = _view_check(lambda u, ctx: _is_msp_staff(u))
@@ -547,9 +568,9 @@ SECTIONS = (
         Tab(_('Shift Schedule'), 'resourcing:shift_schedule', 'fa-user-clock'),
         # A technician's own opt-in to share their position with dispatch.
         Tab(_('Location Sharing'), 'field_ops:dispatch_sharing', 'fa-location-dot', gate=_field_ops),
-        # field_ops.views.timeclock_dashboard: Django staff or superuser.
+        # field_ops.views.timeclock_dashboard: staff holding resourcing_view_payroll.
         Tab(_('Timeclock'), 'field_ops:timeclock_dashboard', 'fa-stopwatch',
-            gate=_all(_field_ops, _django_staff_or_superuser)),
+            gate=_all(_field_ops, _payroll_reader)),
     ), configure=(
         Tab(_('Shift Templates'), 'resourcing:shift_templates', 'fa-layer-group', gate=_shift_manager),
         Tab(_('Dispatch Locations'), 'field_ops:dispatch_geo_settings', 'fa-map-location-dot',
@@ -560,7 +581,7 @@ SECTIONS = (
         Tab(_('My Tasks'), 'scheduling:my_tasks', 'fa-user-check'),
         Tab(_('Calendar'), 'scheduling:task_calendar', 'fa-calendar-alt'),
     ), configure=(
-        Tab(_('Wallboard'), 'scheduling:wallboard_settings', 'fa-tv', gate=_msp_staff),
+        Tab(_('Wallboard'), 'scheduling:wallboard_settings', 'fa-tv', gate=_all(_msp_staff, _wallboard_manager)),
     )),
     Section('psa_projects', 'psa', _('Projects'), gate=_all(_psa, _flag('projects_enabled')), tabs=(
         Tab(_('Projects'), 'psa:project_list', 'fa-diagram-project'),
@@ -681,7 +702,7 @@ SECTIONS = (
         Tab(_('Tools'), 'inventory:tool_list', 'fa-screwdriver-wrench'),
     )),
     # The fleet pages are MSP staff only (vehicles/urls.py).
-    Section('ops_vehicles', 'ops', _('Vehicles'), gate=_all(_msp_staff, _flag('vehicles_enabled')),
+    Section('ops_vehicles', 'ops', _('Vehicles'), gate=_all(_msp_staff, _fleet_reader, _flag('vehicles_enabled')),
             also=('vehicles:inventory_global_list', 'vehicles:inventory_by_vehicle',
                   'vehicles:shop_inventory_list'), tabs=(
         Tab(_('All Vehicles'), 'vehicles:vehicle_list', 'fa-truck'),
