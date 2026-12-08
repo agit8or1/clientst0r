@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('core', '0131_missing_doc_tickets'),
-        ('events', '0004_monitoring_coverage'),
+        ('events', '0005_endpoint_mdm_source'),
     ]
 
     operations = [
