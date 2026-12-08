@@ -488,13 +488,13 @@ class UserProfileForm(forms.ModelForm):
         self.email_change = None
         new = (cleaned.get('email') or '').strip()
         if self.user and new and new.lower() != (self.user.email or '').lower() and self.email_change_protected():
-            from tech_access.protected import can_widen_at_all, verify_credentials
+            from tech_access.protected import can_widen_at_all, confirmed_with_passkey, verify_credentials
             if not can_widen_at_all(self.user):
                 self.add_error('email', 'Changing this address needs a second administrator to approve it, '
                                         'and this install has only one.')
             else:
-                error = verify_credentials(self.user, cleaned.get('email_change_password') or '',
-                                           cleaned.get('email_change_otp') or '')
+                error = '' if confirmed_with_passkey(getattr(self, 'request', None)) else verify_credentials(
+                    self.user, cleaned.get('email_change_password') or '', cleaned.get('email_change_otp') or '')
                 if error:
                     self.add_error('email_change_password', error)
                 else:

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load passkey_tags %}
 {% comment %}One connection. Key ids and fingerprints only — never private material.{% endcomment %}
 {% block title %}{{ conn.remote_display_name|default:conn.remote_app_type }} — Connected Applications{% endblock %}
 {% block content %}
@@ -48,6 +49,7 @@ The other application's administrator sees a code for this request. It must be i
 <label class="d-block"><input type="checkbox" name="private"> The address is private (LAN or VPN)</label>
 <div class="d-flex flex-wrap gap-2 mt-2"><input type="password" class="form-control form-control-sm w-auto" name="password" placeholder="Your password" autocomplete="current-password" aria-label="Your password">
 <input class="form-control form-control-sm w-auto" name="otp" placeholder="Authenticator code" autocomplete="one-time-code" aria-label="Authenticator code">
+{% passkey_confirm_link %}
 <button class="btn btn-sm btn-primary" name="op" value="approve_network">Approve and test</button></div></form>
 {% endif %}
 {% if can_manage and approved_network_changes %}<form method="post" class="mt-2">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" name="op" value="commit_test" data-connect-commit-test>Run the connection test</button></form>{% endif %}

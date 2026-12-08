@@ -44,6 +44,7 @@ logger = logging.getLogger('tech_access')
 FRESH_AUTH_SECONDS = 300
 CHANGE_LIFETIME = timedelta(hours=72)
 SESSION_KEY = 'tech_access_reauth_at'
+SESSION_VIA = 'tech_access_reauth_via'
 
 _APPLIERS = {}
 
@@ -72,13 +73,45 @@ def verify_credentials(user, password, otp_token='') -> str:
         token = (otp_token or '').strip().replace(' ', '')
         if not token or not any(d.verify_token(token) for d in devices):
             return 'Authenticator code incorrect.'
+    elif _has_passkey(user):
+        # A passkey is this user's second factor: the password alone is not
+        # enough; they confirm with password + passkey on the step-up page
+        # (accounts.passkey_views.passkey_step_up), which calls mark_fresh_auth.
+        return 'Your second factor is a passkey: use "Confirm with a passkey" instead.'
     return ''
+
+
+def _has_passkey(user) -> bool:
+    from accounts.passkeys import has_passkey
+    return has_passkey(user)
+
+
+def mark_fresh_auth(request, via='passkey'):
+    """Record a successful confirmation made another way (password + passkey
+    with user verification, accounts.passkey_views.passkey_step_up_finish)."""
+    request.session[SESSION_KEY] = int(timezone.now().timestamp())
+    request.session[SESSION_VIA] = via
+
+
+def confirmed_with_passkey(request) -> bool:
+    """The session confirmed password + passkey within FRESH_AUTH_SECONDS.
+    Pages that check the password and code in the same request accept this
+    instead for a user whose second factor is a passkey."""
+    return bool(request is not None and has_fresh_auth(request)
+                and request.session.get(SESSION_VIA) == 'passkey' and _has_passkey(request.user))
 
 
 def reauthenticate(request, password, otp_token='') -> str:
     error = verify_credentials(request.user, password, otp_token)
+    if error and password and request.user.check_password(password) and confirmed_with_passkey(request):
+        # Right password, and the passkey was confirmed (with user
+        # verification) on the step-up page within FRESH_AUTH_SECONDS. The
+        # window is not extended: it still ends FRESH_AUTH_SECONDS after the
+        # passkey confirmation.
+        return ''
     if not error:
         request.session[SESSION_KEY] = int(timezone.now().timestamp())
+        request.session[SESSION_VIA] = 'password'
     return error
 
 

@@ -347,6 +347,7 @@ def profile_edit(request):
 
     if request.method == 'POST':
         form = UserProfileForm(post_data, request.FILES, instance=profile, user=request.user)
+        form.request = request  # password + passkey confirmation (tech_access.protected)
         if form.is_valid():
             # Save normally: this form's save() also writes first_name/last_name/
             # email onto the User, which commit=False would skip.

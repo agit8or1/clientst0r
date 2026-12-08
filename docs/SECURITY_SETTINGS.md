@@ -88,6 +88,17 @@ every account, staff and customer portal alike.
   for it (or `AZURE_SSO_TRUSTED_AS_2FA` is set); an OIDC sign-in only when its provider is set to accept the
   identity provider's MFA. Otherwise the user still enters their code. A user who already has an authenticator
   must use it at every sign-in, whatever this switch says.
+- **Passkeys.** Each user can add up to ten passkeys under *My Profile → 2FA Settings → Passkeys* after confirming
+  their password (and authenticator code, if they have one). A passkey counts as the second factor: after the
+  password, the sign-in asks for the passkey (or a recovery code) and nothing else is reachable until it
+  verifies. Sensitive actions that ask for the password and code can be confirmed with *Confirm with a passkey*
+  (password plus the passkey with its PIN or biometric); a user whose only second factor is a passkey can no
+  longer confirm with the password alone. Passkeys are tied to the site's host name: the origin is
+  `WEBAUTHN_ORIGIN` when set, else *Site URL* in General settings, else the address in the browser; changing it
+  makes existing passkeys unusable. Browsers do not offer passkeys on a bare IP address. Only ES256 and RS256
+  keys are accepted; attestation is not used to vouch for the make of an authenticator. A passkey whose
+  signature counter goes backwards (a possible copy) is blocked until its owner removes it and adds it again.
+  Registration, removal, every use and every refusal are in the audit log (object type *passkey*).
 - **Limits.** The session limits apply to browser sessions. Mobile app tokens last until revoked unless
   `MOBILE_TOKEN_TTL_DAYS` is set. Existing passwords are not re-checked when you raise the minimum length; the
   rule applies at the next change.

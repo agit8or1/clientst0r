@@ -157,6 +157,12 @@ class Enforce2FAMiddleware:
         '/portal/logout/',
     ]
 
+    PASSKEY_VERIFY_PATHS = (
+        '/accounts/passkey/verify/',
+        '/accounts/passkey/verify/options/',
+        '/accounts/passkey/verify/finish/',
+    )
+
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -186,12 +192,23 @@ class Enforce2FAMiddleware:
         if not sso_2fa and user_has_device(request.user) and not self._is_verified(request):
             if any(request.path.startswith(path) for path in self.UNVERIFIED_ALLOWED_PATHS):
                 return self.get_response(request)
+            # A passkey is a second factor (accounts.passkeys): the session
+            # may reach only the passkey verification page and its two JSON
+            # endpoints, which mark the session verified on success.
+            from .passkeys import has_passkey
+            user_has_passkey = has_passkey(request.user)
+            if user_has_passkey and request.path in self.PASSKEY_VERIFY_PATHS:
+                return self.get_response(request)
             verify_url = sso_verify_url(request)
             if verify_url:
                 if request.path in (verify_url, '/logout/'):
                     return self.get_response(request)
                 from urllib.parse import urlencode
                 return redirect(f'{verify_url}?{urlencode({"next": request.get_full_path()})}')
+            if user_has_passkey:
+                from urllib.parse import urlencode
+                return redirect(f'{reverse("accounts:passkey_verify")}?'
+                                f'{urlencode({"next": request.get_full_path()})}')
             from django.contrib.auth.views import redirect_to_login
             from core.portal_surface import is_portal_user
             login_url = (reverse('portal_auth:login') if is_portal_user(request.user)

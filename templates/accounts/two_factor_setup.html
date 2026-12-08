@@ -34,6 +34,13 @@
                     Two-Factor Authentication (2FA) adds an extra layer of security to your account. In addition to your password, you'll need to enter a code from an authenticator app on your phone.
                 </div>
 
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="passkeys-link">
+                    <a href="{% url 'accounts:passkeys' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-fingerprint" aria-hidden="true"></i> Passkeys
+                    </a>
+                    <span class="text-muted small">Use a passkey as your second factor and to confirm sensitive actions.</span>
+                </div>
+
                 {% if profile.two_factor_enabled %}
                 <div class="alert alert-success">
                     <i class="fas fa-check-circle"></i> Your account is currently protected with 2FA using TOTP (Time-based One-Time Password).

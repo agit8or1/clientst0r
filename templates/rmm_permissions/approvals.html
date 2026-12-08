@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load passkey_tags %}
 
 {% block title %}RMM Approvals{% endblock %}
 
@@ -22,6 +23,7 @@
                 {% elif r.can_decide %}
                 <input type="password" name="password" class="form-control form-control-sm w-auto" placeholder="Your password" aria-label="Password" autocomplete="current-password">
                 <input name="otp" class="form-control form-control-sm w-auto" placeholder="Authenticator code" aria-label="Authenticator code" autocomplete="one-time-code">
+                {% passkey_confirm_link %}
                 <input name="note" class="form-control form-control-sm w-auto" placeholder="Note" aria-label="Note">
                 <button name="op" value="approve" class="btn btn-sm btn-outline-success">Approve</button>
                 <button name="op" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>

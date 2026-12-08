@@ -8,6 +8,7 @@ from . import quick_views
 from . import shortcut_views
 from . import oauth_views
 from . import ldap_mapping_views
+from . import passkey_views
 
 app_name = 'accounts'
 
@@ -48,6 +49,21 @@ urlpatterns = [
     path('profile/toggle-theme/', views.toggle_theme, name='toggle_theme'),
     path('profile/password/', views.password_change, name='password_change'),
     path('profile/2fa/', views.two_factor_setup, name='two_factor_setup'),
+    # Passkeys (WebAuthn, Phase 111.1): manage, sign-in second factor, step-up.
+    path('profile/passkeys/', passkey_views.passkey_list, name='passkeys'),
+    path('profile/passkeys/confirm/', passkey_views.passkey_confirm, name='passkey_confirm'),
+    path('profile/passkeys/register/options/', passkey_views.passkey_register_options,
+         name='passkey_register_options'),
+    path('profile/passkeys/register/', passkey_views.passkey_register, name='passkey_register'),
+    path('profile/passkeys/<int:pk>/delete/', passkey_views.passkey_delete, name='passkey_delete'),
+    path('profile/passkeys/step-up/', passkey_views.passkey_step_up, name='passkey_step_up'),
+    path('profile/passkeys/step-up/options/', passkey_views.passkey_step_up_options,
+         name='passkey_step_up_options'),
+    path('profile/passkeys/step-up/finish/', passkey_views.passkey_step_up_finish,
+         name='passkey_step_up_finish'),
+    path('passkey/verify/', passkey_views.passkey_verify, name='passkey_verify'),
+    path('passkey/verify/options/', passkey_views.passkey_verify_options, name='passkey_verify_options'),
+    path('passkey/verify/finish/', passkey_views.passkey_verify_finish, name='passkey_verify_finish'),
     path('profile/mobile-sessions/revoke/', views.mobile_sessions_revoke, name='mobile_sessions_revoke'),
     path('profile/sessions/sign-out/', views.sessions_sign_out, name='sessions_sign_out'),
 

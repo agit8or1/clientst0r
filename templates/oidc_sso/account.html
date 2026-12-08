@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load passkey_tags %}
 {% load oidc_sso_tags %}
 {% block title %}Single sign-on{% endblock %}
 {% block content %}
@@ -19,6 +20,7 @@
           {% csrf_token %}
           <div class="col-sm-5"><label class="form-label" for="pw">Password</label><input type="password" id="pw" name="password" class="form-control" autocomplete="current-password" required></div>
           <div class="col-sm-4"><label class="form-label" for="otp">Authenticator code</label><input type="text" id="otp" name="otp" class="form-control" inputmode="numeric" autocomplete="one-time-code"></div>
+          {% passkey_confirm_link %}
           <div class="col-sm-3"><button class="btn btn-primary w-100">Confirm</button></div>
         </form>
         {% endif %}
