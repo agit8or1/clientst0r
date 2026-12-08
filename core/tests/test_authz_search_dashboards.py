@@ -183,13 +183,28 @@ class DashboardScopeTests(TestCase):
         AuditLog.log(user=None, action='update', organization=self.other,
                      object_type='x', object_id=1, object_repr='secret-change',
                      description='Rotated Umbrella payroll credentials')
+        # v3.17.NEXT: the old Global View page is retired; the install-wide
+        # audit feed is the Global View's g_audit widget, with the same rule.
+        widget = reverse('core:dashboard_widget', args=['g_audit'])
         l1 = _staff('authz_d_l1', RoleTemplate.objects.create(name='AuthzDL1', audit_view=False))
-        r = _login(l1).get(reverse('core:global_dashboard'))
+        def global_view(user):
+            c = _login(user)
+            s = c.session
+            s.pop('current_organization_id', None)
+            s['global_view_mode'] = True
+            s.save()
+            return c
+        c = global_view(l1)
+        r = c.get(reverse('core:global_dashboard'))
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(list(r.context['global_activity']), [])
+        keys = {p.key for p in r.context['grid']} | {p.key for p in r.context['kpis']}
+        self.assertNotIn('g_audit', keys)
+        self.assertEqual(c.get(widget).status_code, 404)
+        self.assertNotIn(b'Rotated Umbrella', r.content)
         auditor = _staff('authz_d_aud', RoleTemplate.objects.create(name='AuthzDAud', audit_view=True))
-        r = _login(auditor).get(reverse('core:global_dashboard'))
-        self.assertTrue(len(list(r.context['global_activity'])) >= 1)
+        r = global_view(auditor).get(widget)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'secret-change')
 
     def test_customer_ops_sla_section_follows_customer_ticket_audience(self):
         from types import SimpleNamespace

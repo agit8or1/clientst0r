@@ -33,6 +33,7 @@ A runbook (the page title says Processes) is an ordered list of stages for a job
 offboarding a user, deploying a server, monthly patching. The list shows the selected customer's published
 runbooks plus the global ones that apply to every customer. In Global View, superusers and MSP staff see the
 runbooks of all customers. Without a customer selected, everyone else is sent to pick one first.
+Superusers manage the global runbooks from the **Global Workflows** button on the list.
 
 - **Search and Category** narrow the list. Categories include user onboarding and offboarding, client onboarding,
   offboarding and termination, system deployment, maintenance, incident response, backup and recovery, security

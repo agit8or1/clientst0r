@@ -10,8 +10,7 @@ Every widget on the new dashboard is one `Widget` here:
     visibility among widgets whose gate passes; it never grants anything.
   * `build(request, org) -> dict | None` computes the widget's context for
     the selected customer (`request.current_organization`) only. `None`
-    means "nothing to show" (for example the PSA integration cards at 0,
-    which the classic dashboard also hides). Hidden or gated widgets are
+    means "nothing to show" (for example the PSA integration cards at 0). Hidden or gated widgets are
     never built.
   * `zone`: 'banner' (2FA warning), 'kpi' (the KPI row), 'toolbar' (quick
     actions) or 'grid' (the panels filling the rest of the viewport).
@@ -27,8 +26,7 @@ preset's list; a user's own layout replaces both.
 The header's primary actions (`header_actions`) are fixed, not widgets:
 each is drawn only when its page's own check would let the user in.
 
-The classic dashboard (core/dashboard_views.py, templates/core/dashboard.html)
-does not use this module.
+The Classic dashboard that predated this module was retired in v3.17.NEXT.
 """
 from __future__ import annotations
 
@@ -213,7 +211,7 @@ def visible_tickets(request, org):
     """PSA tickets of the selected customer this user may see: tickets_view
     for the customer, shared tickets only for customer users, and only their
     own unless their role sees the whole organization's (the rule the
-    classic dashboard's Schedule panel and the portal use)."""
+    portal uses as well)."""
     from accounts.permission_utils import filter_by_org_perm
     from psa.models import Ticket
     from psa.visibility import customer_ticket_q, customer_visible_tickets
@@ -414,7 +412,7 @@ def build_kpi_psa_companies(request, org):
     n = filter_by_org_perm(PSACompany.objects.for_organization(org), request.user,
                            'integrations_view').count()
     if not n:
-        return None  # the classic dashboard hides the card at 0 as well
+        return None  # hidden at 0
     return _kpi(n, 'PSA companies', 'fa-building', url('integrations:psa_companies'),
                 tone='secondary')
 

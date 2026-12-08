@@ -32,7 +32,8 @@ urlpatterns = [
     path('clients/switcher-search/', client_switcher.client_switcher_search, name='client_switcher_search'),
     path('dashboard/', dashboard_views.dashboard, name='dashboard'),
     # Phase 67 compact dashboard: one widget's body (gate re-checked), the
-    # user's own layout, the classic/new switch and role default layouts.
+    # user's own layout and role default layouts. dashboard/variant/ was the
+    # Classic switch (retired v3.17.NEXT); it now just returns to the dashboard.
     path('dashboard/widget/<slug:key>/', dashboard_views.dashboard_widget, name='dashboard_widget'),
     path('dashboard/layout/', dashboard_views.dashboard_layout_save, name='dashboard_layout_save'),
     path('dashboard/variant/', dashboard_views.dashboard_variant_save, name='dashboard_variant_save'),

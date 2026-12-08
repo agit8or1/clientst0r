@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.9%** | 828 complete, 27 substantial, 21 partial, 20 early, 24 not started (credit 100/75/50/25/0) |
+| **Development completion** | **93.9%** | 830 complete, 25 substantial, 21 partial, 20 early, 24 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **95.0%** | 874 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **82.9%** | 763 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **83.2%** | 765 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 183 | 97.1% | 96.7% | 92.9% |
 | Integrations | 84 | 82.4% | 83.3% | 71.4% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
-| Usability | 77 | 98.1% | 100.0% | 88.3% |
+| Usability | 77 | 98.7% | 100.0% | 90.9% |
 
 <!-- /generated:progress -->
 
@@ -50,10 +50,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **113** in total |
-| Phases complete (records) | **45.1%** — 51 of 113 phases ([how this is counted](#maintaining)) |
-| ✅ Complete | 53 (of which 2 marked for verification) |
+| Phases complete (records) | **46.0%** — 52 of 113 phases ([how this is counted](#maintaining)) |
+| ✅ Complete | 54 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 29 |
+| 🔵 In progress | 28 |
 | 🟡 Partial | 8 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -119,7 +119,6 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 - 59 — [Verified installs and upgrades](#phase-59) (🔵 In progress)
 - 62 — [Pluggable document editors](#phase-62) (🔵 In progress)
 - 65 — [Contract documents and digital signing](#phase-65) (🔵 In progress)
-- 67 — [Interface, navigation and dashboard redesign](#phase-67) (🔵 In progress)
 - 68 — [Commercial price book and service plans](#phase-68) (🔵 In progress)
 - 69 — [Labor rate cards and cost rates](#phase-69) (🔵 In progress)
 - 71 — [Accounting sync completion](#phase-71) (🔵 In progress)
@@ -397,12 +396,11 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 59 | [Verified installs and upgrades](#phase-59) | — | 🔵 In progress | updater, root helper | 59.7 LTS channel |
-| 67 | [Interface, navigation and dashboard redesign](#phase-67) | — | 🔵 In progress | 64 | 67.8 validation and 67.16 follow-ups |
 | 96 | [First-install setup wizard and interactive onboarding](#phase-96) | P0 | 🔵 In progress | 59, 64, 67 | 96.5 sample data |
 | 113 | [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 67 | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards |
 
 <details markdown="1">
-<summary>5 completed phases</summary>
+<summary>6 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
@@ -410,6 +408,7 @@ unchanged. Click a feature for its details.
 | 45 | [System-wide Appearance Controls](#phase-45) | ✅ Complete | v3.17.527 | — |
 | 50 | ["Help Us Grow" call to action](#phase-50) | ✅ Complete | v3.17.586 | — |
 | 58 | [Condensed navigation](#phase-58) | ✅ Complete | v3.17.647 | — |
+| 67 | [Interface, navigation and dashboard redesign](#phase-67) | ✅ Complete | — | — |
 | 112 | [Complete user documentation with annotated screenshots](#phase-112) | ✅ Complete | v3.17.798 | — |
 
 </details>
@@ -489,7 +488,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 64 [Roles, permission groups and access settings](#phase-64) (P0\*), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
 - **G. Customer Portal & Communications:** 77 [Customer command center portal](#phase-77) (P3\*), 99 [Phone system integration and call-to-ticket](#phase-99) (P2), 100 [Optional simple PBX appliance](#phase-100) (P4)
 - **H. Reporting, Analytics & Optional AI:** 75 [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) (P3\*), 83 [NOC/SOC wallboards and secure display pairing](#phase-83) (P3\*), 89 [Security posture scorecards and customer service reviews](#phase-89) (P3\*), 90 [AI Operations Analyst](#phase-90) (P3\*), 110 [Service-delivery reporting and one set of definitions](#phase-110) (P3)
-- **I. Deployment, Updates & Reliability:** 59 [Verified installs and upgrades](#phase-59) (—), 67 [Interface, navigation and dashboard redesign](#phase-67) (—), 96 [First-install setup wizard and interactive onboarding](#phase-96) (P0)
+- **I. Deployment, Updates & Reliability:** 59 [Verified installs and upgrades](#phase-59) (—), 96 [First-install setup wizard and interactive onboarding](#phase-96) (P0)
 
 <!-- /generated:later -->
 
@@ -505,7 +504,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 | 4 | Sales and documentation: CRM discovery, estimator, quotes, documentation, discovery staging | P3 | [97](#phase-97), [98](#phase-98), [103](#phase-103), [104](#phase-104), [107](#phase-107), [108](#phase-108) |
 | 5 | Reporting and customer portal | P3 | [75](#phase-75), [77](#phase-77), [89](#phase-89), [110](#phase-110) |
 | 6 | Advanced integrations and optional AI | P3 | [83](#phase-83), [84](#phase-84), [85](#phase-85), [86](#phase-86), [87](#phase-87), [88](#phase-88), [90](#phase-90), [99](#phase-99), [105](#phase-105), [109](#phase-109) |
-| 7 | Polish, regression coverage, documentation, completion checklist | — | [59](#phase-59), [67](#phase-67), [112](#phase-112), [113](#phase-113) |
+| 7 | Polish, regression coverage, documentation, completion checklist | — | [59](#phase-59), [112](#phase-112), [113](#phase-113) |
 | 8 | Rem0te functional expansion (separate backlog) | after Stage 7 | [Rem0te backlog](plans/platform-program/REM0TE_FEATURE_EXPANSION_ROADMAP.md) |
 
 <!-- /generated:stages -->
@@ -2271,119 +2270,11 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 6
 
 <a id="phase-67"></a>
 
-## Phase 67 — Interface, navigation and dashboard redesign **(L · usability)** [in progress]
-<!-- phase: ws=I area=usability stage=7 view=later deps=64 next="67.8 validation and 67.16 follow-ups" -->
-**Status:** 🔵 In progress · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 64  
-**Next:** 67.8 validation and 67.16 follow-ups
+## Phase 67 — Interface, navigation and dashboard redesign **(L · usability)** [complete]
+<!-- phase: ws=I area=usability deps=64 -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 64
 
-<details markdown="1">
-<summary>Details, completed work and acceptance criteria</summary>
-
-A cleaner, more compact interface over the same features, URLs and permissions.
-Plan and audit: [docs/plans/2026-11-ui-redesign.md](plans/2026-11-ui-redesign.md).
-Hiding a link stays presentation only; every page keeps its own server-side check.
-
-- **67.1 One navigation definition** *(shipped v3.17.677)* — the sidebar, the settings
-  workspace, top-bar shortcuts and the account menu all come from
-  `core/navigation.py`; the separate settings menu is folded in; sidebar
-  groups Overview, Operations, Clients & Assets, Business, Tools & Automation,
-  Reports & Analytics and Administration.
-- **67.2 Every page has a path** *(shipped v3.17.677)* — pages that were reachable only
-  by bookmark get a place in the navigation (or are documented as reached from
-  their parent page); members and roles reachable for the organization admins
-  the pages already admit; a test fails when a new page has no path.
-- **67.3 Compact page frame** *(shipped v3.17.677)* — top bar that stays usable on
-  1366-px laptops; breadcrumb and section tabs on one row; shortcut pins in
-  the sidebar.
-- **67.4 Settings workspace** *(shipped v3.17.677)* — nine settings categories (ten since 67.12) with
-  secondary navigation, settings search, unsaved-change warnings.
-- **67.5 Dashboard that fits the window** *(shipped v3.17.677)* — compact dashboard
-  (default) built from permission-checked widgets that fits 1366×768 and up
-  without page scrolling; the previous dashboard stays available as Classic.
-- **67.6 Dashboard customization** *(shipped v3.17.677)* — show / hide, order and size
-  widgets by drag or keyboard, compact or comfortable density, restore
-  defaults, built-in role presets and administrator-set role defaults.
-- **67.7 Professional Dark theme** *(shipped v3.17.677; every existing profile switched to it v3.17.678)* — default for new profiles,
-  wallpaper optional, shared design tokens; existing preferences kept.
-- **67.8 Validation** *(partial — per-role navigation and dashboard tests, direct-URL checks and viewport screenshots v3.17.677; customer-role screenshots and a review period before the Classic dashboard is retired planned)* — role matrix with direct-URL denial checks,
-  viewport screenshots, regression suite.
-- **67.9 Phones and the sign-in page** *(shipped v3.17.679)* — one-row top bar with a
-  distinct menu button, wide tables scroll inside their own frame, section tabs scroll
-  sideways, phone-sized dashboard panels, ticket list drops secondary columns on small
-  screens; sign-in fields stack full width at every size.
-- **67.10 Customer Portal settings** *(shipped v3.17.679)* — Settings → General → Customer
-  Portal: portal address, branding (name, logo, accent colour, sign-in background and
-  welcome message, support contact), layout (top or side navigation, content width,
-  default theme), portal features, per-customer portal on/off, country-policy summary.
-- **67.11 Ten-section navigation** *(shipped v3.17.680)* — Dashboard, My Work, Service Desk,
-  Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring, Reports, with
-  Administration pinned at the foot; navy sidebar with an icon rail and keyboard-accessible
-  flyouts (rail by default on tablets); per-section Configure menus for secondary tools; tab
-  strips that never wrap (More menu); breadcrumbs; duplicate labels removed (VLAN Ports vs
-  VLANs, one Contracts heading, one Knowledge Base entry). No URL changed.
-- **67.12 Settings center** *(shipped v3.17.680)* — Administration opens a searchable page of
-  ten categories (General, Users & Access, Security, Integrations, AI Configuration — OPTIONAL
-  AI, Automation, Communications, Modules, System, Maintenance), each listing only the pages
-  the user may open.
-- **67.13 Client workspace** *(shipped v3.17.680)* — the client page becomes a tabbed workspace
-  (Overview, Tickets, Assets, RMM, Contacts, Documents, Passwords — names only, Contracts,
-  Billing, Projects, Activity, Members) with a KPI row, renewals, open invoices, recent activity
-  and permission-aware quick actions; opening it makes the client current, with a way back to
-  the MSP-wide view.
-- **67.14 Command palette, Favorites and Recent** *(shipped v3.17.680)* — Ctrl+K / Cmd+K
-  searches pages, settings, clients, tickets, devices, projects, documents, KB and reports with
-  the list pages' own scoping (passwords excluded), plus quick commands; star any page; Recent
-  menu; entries vanish when access, the record or the module goes away.
-- **67.15 Dashboard KPIs and role layouts** *(shipped v3.17.680)* — compact header with quick
-  actions, KPI row (my open, SLA at risk, overdue, unassigned, pending approvals, due today),
-  my ticket queue, SLA overview, technician workload, sales pipeline, my time; default layouts
-  for admin, manager/dispatcher, L1/L2/L3 technician, sales and customer roles.
-- **67.17 Security update alert** *(shipped v3.17.682)* — the update pill, bell and System status
-  panel turn red while a release with security fixes (a "Security" section in its notes) is
-  newer than the running version.
-- **67.16 Follow-ups** *(partial — shipped v3.17.683: sales Quotes/Contracts panels, the
-  Escalated ticket view and KPI, ticket-list Unassigned / SLA / Approvals tabs, Security Overview;
-  planned: retire the Classic dashboard after the review period — see
-  docs/plans/classic-dashboard-retirement.md)*
-- **67.18 Ticket workspace tabs** *(shipped v3.17.683)* — Overview, Unassigned, SLA, Escalated and
-  Approvals views of the ticket list with filters in the URL; assignment from the Unassigned view
-  and the dispatch board; one SLA definition shared with the dashboard.
-- **67.19 Security Overview** *(shipped v3.17.683)* — read-only operational page: alerts,
-  incidents, RMM security, monitoring and response times, each panel gated by its source page;
-  "Not configured" / "No data" instead of zero; alert → incident → device → RMM links.
-- **67.20 Global View, sales and manager dashboards, role dashboards** *(shipped v3.17.683)* —
-  all-clients widget dashboard scoped to the clients a role reaches; quotes, contracts, pipeline
-  and team utilization panels; per-role widgets, quick actions, landing page and sidebar default
-  (remove-only).
-- **67.21 Workflow polish** *(shipped v3.17.683)* — back-to-ticket links, sidebar-matching
-  breadcrumbs, settings search synonyms and "/" shortcut, access-denied page, favorite indicator,
-  phone menu as a modal; security review of search, workspace, audit and map data.
-- **67.22 Layout and help follow-ups** *(shipped v3.17.684)* — sidebar stays in view on long
-  pages, table columns break between words, help diagrams redrawn in the current layout.
-- **67.23 Business Overview tile alignment** *(shipped v3.17.739)* — tiles in a row line up: title, figure,
-  chart and footer at the same height whatever each card contains.
-- **67.24 Dark-theme contrast for category headings** *(shipped v3.17.739)* — knowledge-base category rows
-  and count badges no longer show a near-white bar in dark themes.
-- **67.25 Faster page loads** *(shipped v3.17.745)* — the sidebar's permission decisions are kept per worker and dropped the moment any access changes; system settings are read once per request; reloading a page no longer writes to the database; Font Awesome, DataTables, Select2, Leaflet and jQuery are served from the app; SQLite installs run in WAL mode with a busy timeout, and every backup and restore goes through SQLite's backup API. Server render time roughly halved (about 55–115 ms per page on the production dataset). Second pass *(shipped v3.17.758)*: the sidebar and settings header HTML is reused when unchanged, the customer tree, memberships and ticket priorities are read once per request, ticket billing lines read prepaid postings and agreements once, and per-page query ceilings are tested — 20–50% less server time per page and 40–60% fewer queries for technicians. The sign-in activity stamp is saved at most once a minute instead of on every page *(shipped v3.17.759)*.
-- **67.26 Sign-in opens where you left off** *(shipped v3.17.765)* — a new session opens the last client you worked in, or Global View when that was more recent (superusers and staff with every client only); a default organization in My Profile still wins. Signing in no longer writes a stale cached profile back.
-- **67.27 Clientst0r Docs in the app** *(shipped v3.17.766)* — the guides in `docs/` read in the application with screenshots, a table of contents and search (also in Help search); linked from the sidebar foot and the page footer. New Getting started guide; annotated screenshots with numbered legends generated from a capture manifest so they cannot drift.
-- **67.28 Readable text in the light and dark themes** *(shipped v3.17.770)* — Executive Scorecard cards, headers
-  and charts follow the theme (the cards were white in dark mode) and the margin chart keeps its size; the
-  scorecard has its own Reports menu entry and every report opened from Reports Home keeps it selected; muted
-  text, info / warning / success text, outline buttons, badges, solid alerts, tinted table rows, in-page pill
-  menus and user-coloured tags clear WCAG AA in both themes; the customer portal's ticket conversation reads in
-  dark mode. `scripts/contrast_check.py` measures every page of the screenshot manifests in both themes.
-- **67.29 One product name: Clientst0r** *(shipped v3.17.771)* — the guides, page titles, footer, e-mails,
-  settings, translations and help text say "Clientst0r"; an install still on the shipped site name or e-mail
-  sender name takes the new spelling, a name the administrator chose is kept. Kept as they were: outgoing
-  user-agent strings (receivers may filter on them), code identifiers such as the LDAP backend's class path
-  (stored in signed-in sessions) and the release history. The logo spells the name on one line *(shipped v3.17.772)*. Screenshots in the guides and the
-  gallery are retaken as Phase 112 reaches each area.
-
-**Sizing:** **L** — navigation and settings, dashboard, visual system, then
-validation across roles and viewports.
-
-</details>
+Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 67](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-67).
 
 ---
 

@@ -2278,7 +2278,7 @@ def help_workflows(request):
         <li>Organizations can <strong>copy</strong> a global process to customize it</li>
     </ul>
     <p>Examples: Employee Onboarding Checklist, New Client Onboarding, Security Incident Response, Quarterly Review.</p>
-    <p>Manage global processes from the Global View dashboard (client switcher → <em>Global View</em>), or at <code>/processes/global/</code> (staff only).</p>
+    <p>Manage global processes from <em>Processes → Global Workflows</em>, or at <code>/processes/global/</code> (superusers only).</p>
     """
     return render(request, 'core/help/section.html', {
         'title': 'Workflows',

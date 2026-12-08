@@ -1,7 +1,25 @@
 # Classic dashboard: audit and retirement plan
 
-Status: audit (v3.17.681). The Classic dashboard stays. Nothing here removes it
-or changes anyone's saved choice.
+Status: **retired in v3.17.NEXT.** On 2026-12-08 the owner ended the review
+period and asked for the retirement straight away (steps 1–4 below were
+folded into one release). What shipped:
+
+* `classic_dashboard`, `classic_global_dashboard` and their templates
+  (`core/dashboard_classic.html`, `core/global_dashboard.html`) are gone, and
+  so is the "Classic dashboard" button.
+* `accounts` migration 0073 moves every `dashboard_variant = 'classic'` to
+  `'modern'`. New-dashboard layouts were never touched by the switch, so each
+  user keeps any layout they saved. The column stays (one choice) until a
+  later cleanup release drops it.
+* Old addresses keep working: `?layout=` on `/core/dashboard/` and
+  `/core/global-dashboard/` redirects to the same page without it;
+  `/core/global-dashboard/` is the Global View widget dashboard (with a
+  customer selected it goes to that customer's dashboard);
+  `/core/dashboard/variant/` saves nothing and returns to the dashboard.
+* The global runbooks list, formerly linked only from the old Global View
+  page, is the **Global Workflows** button on Processes (superusers).
+
+The audit below is kept as the record of the comparison.
 
 ## What "Classic" is
 

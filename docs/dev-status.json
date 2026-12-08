@@ -146,20 +146,20 @@
     },
     {
       "active": 1,
-      "completed": 4,
+      "completed": 5,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 4,
+        "completed": 5,
         "deferred": 0,
-        "in_progress": 4,
+        "in_progress": 3,
         "operational": 0,
         "partial": 0,
         "planned": 0
       },
       "key": "usability",
       "label": "Usability",
-      "percent_complete": 50.0,
+      "percent_complete": 62.5,
       "total": 8
     }
   ],
@@ -352,20 +352,20 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 98.1,
+        "development_pct": 98.7,
         "features": 77,
         "implementation": {
-          "complete": 73,
+          "complete": 75,
           "early": 1,
           "not_started": 0,
           "partial": 0,
-          "substantial": 3
+          "substantial": 1
         },
         "implemented_untested": 0,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 88.3,
-        "ready": 68,
+        "readiness_pct": 90.9,
+        "ready": 70,
         "tested": 77,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
@@ -383,15 +383,15 @@
       "development_pct": 93.9,
       "features": 920,
       "implementation": {
-        "complete": 828,
+        "complete": 830,
         "early": 20,
         "not_started": 24,
         "partial": 21,
-        "substantial": 27
+        "substantial": 25
       },
       "implemented_untested": 5,
-      "readiness_pct": 82.9,
-      "ready": 763,
+      "readiness_pct": 83.2,
+      "ready": 765,
       "scope": {
         "current": 920,
         "future": 140,
@@ -422,21 +422,21 @@
   "overall": {
     "activity": {
       "active": 5,
-      "inactive": 34,
+      "inactive": 33,
       "not_started": 21
     },
-    "completed": 51,
+    "completed": 52,
     "counts": {
       "awaiting_verification": 2,
       "blocked": 0,
-      "completed": 51,
+      "completed": 52,
       "deferred": 1,
-      "in_progress": 29,
+      "in_progress": 28,
       "operational": 0,
       "partial": 8,
       "planned": 22
     },
-    "percent_complete": 45.1,
+    "percent_complete": 46.0,
     "total": 113
   },
   "phases": [
@@ -1135,12 +1135,12 @@
       "workstream": "G"
     },
     {
-      "activity": "inactive",
+      "activity": "closed",
       "areas": [
         "usability"
       ],
-      "category": "in_progress",
-      "last_activity_version": "3.17.772",
+      "category": "completed",
+      "last_activity_version": null,
       "number": "67",
       "title": "Interface, navigation and dashboard redesign",
       "workstream": "I"

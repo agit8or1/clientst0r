@@ -1,5 +1,5 @@
 """Phase 67 compact dashboard: widget gates, lazy endpoint, layouts, the
-classic switch, role presets and role defaults, quick-action checks and
+retired Classic dashboard, role presets and role defaults, quick-action checks and
 current-organization scoping (core/dashboard_widgets.py)."""
 import json
 from datetime import timedelta
@@ -124,30 +124,10 @@ class DashboardViewTests(_Base):
         r = self._get(self.root)
         self.assertEqual(r.status_code, 200)
         self.assertTemplateUsed(r, 'core/dashboard_modern.html')
-        self.assertContains(r, 'Classic dashboard')
+        self.assertNotContains(r, 'Classic dashboard')
+        self.assertNotContains(r, reverse('core:dashboard_variant_save'))
         self.assertEqual(r.context['widget_errors'], [])
 
-    def test_layout_query_is_one_off(self):
-        r = self._get(self.root, reverse('core:dashboard') + '?layout=classic')
-        self.assertTemplateUsed(r, 'core/dashboard_classic.html')
-        self.assertContains(r, 'New dashboard')
-        self.root.refresh_from_db()
-        self.assertEqual(UserProfile.objects.get(user=self.root).dashboard_variant, 'modern')
-
-    def test_switch_saves_the_choice(self):
-        self._login(self.root, self.org_a)
-        r = self.client.post(reverse('core:dashboard_variant_save'), {'variant': 'classic'})
-        self.assertRedirects(r, reverse('core:dashboard'), fetch_redirect_response=False)
-        self.assertEqual(UserProfile.objects.get(user=self.root).dashboard_variant, 'classic')
-        self.assertTemplateUsed(self.client.get(reverse('core:dashboard')), 'core/dashboard_classic.html')
-        r = self.client.get(reverse('core:dashboard') + '?layout=modern')
-        self.assertTemplateUsed(r, 'core/dashboard_modern.html')
-        self.client.post(reverse('core:dashboard_variant_save'), {'variant': 'bogus'})
-        self.assertEqual(UserProfile.objects.get(user=self.root).dashboard_variant, 'classic')
-
-    def test_switch_needs_post(self):
-        self._login(self.root, self.org_a)
-        self.assertEqual(self.client.get(reverse('core:dashboard_variant_save')).status_code, 405)
 
     def test_gated_widgets_are_not_rendered(self):
         r = self._get(self.narrow)
@@ -211,6 +191,67 @@ class DashboardViewTests(_Base):
                 with self.subTest(key=w.key):
                     r = self.client.get(reverse('core:dashboard_widget', args=[w.key]))
                     self.assertEqual(r.status_code, 200)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ClassicRetiredTests(_Base):
+    """v3.17.NEXT: the Classic dashboard is retired. Old addresses land on
+    the dashboard everyone uses; nothing renders the Classic templates."""
+
+    def test_layout_classic_bookmark_redirects(self):
+        self._login(self.root, self.org_a)
+        r = self.client.get(reverse('core:dashboard') + '?layout=classic')
+        self.assertRedirects(r, reverse('core:dashboard'), fetch_redirect_response=False)
+        r = self.client.get(reverse('core:dashboard') + '?layout=classic', follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertTemplateUsed(r, 'core/dashboard_modern.html')
+        self.assertTemplateNotUsed(r, 'core/dashboard_classic.html')
+        # Other parameters survive the redirect.
+        r = self.client.get(reverse('core:dashboard') + '?layout=classic&x=1')
+        self.assertEqual(r['Location'], reverse('core:dashboard') + '?x=1')
+
+    def test_saved_classic_value_is_ignored(self):
+        UserProfile.objects.get_or_create(user=self.root)
+        UserProfile.objects.filter(user=self.root).update(dashboard_variant='classic')
+        self._login(self.root, self.org_a)
+        r = self.client.get(reverse('core:dashboard'))
+        self.assertEqual(r.status_code, 200)
+        self.assertTemplateUsed(r, 'core/dashboard_modern.html')
+
+    def test_variant_address_saves_nothing_and_returns(self):
+        self._login(self.root, self.org_a)
+        for method in ('get', 'post'):
+            r = getattr(self.client, method)(reverse('core:dashboard_variant_save'), {'variant': 'classic'})
+            self.assertRedirects(r, reverse('core:dashboard'), fetch_redirect_response=False)
+        self.assertEqual(UserProfile.objects.get(user=self.root).dashboard_variant, 'modern')
+
+    def test_variant_address_needs_sign_in(self):
+        self.client.logout()
+        r = self.client.get(reverse('core:dashboard_variant_save'))
+        self.assertEqual(r.status_code, 302)
+        self.assertNotEqual(r['Location'], reverse('core:dashboard'))
+
+    def test_customer_user_bookmark_lands_on_their_dashboard(self):
+        self._login(self.reader, self.org_a)
+        r = self.client.get(reverse('core:dashboard') + '?layout=classic', follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertTemplateUsed(r, 'core/dashboard_modern.html')
+        self.assertEqual(r.context['current_organization'], self.org_a)
+        self.assertEqual(self.client.get(reverse('core:global_dashboard')).status_code, 403)
+
+    def test_migration_moves_classic_profiles(self):
+        import importlib
+        from django.apps import apps as django_apps
+        mod = importlib.import_module('accounts.migrations.0073_retire_classic_dashboard')
+        for u in (self.root, self.narrow):
+            UserProfile.objects.get_or_create(user=u)
+        UserProfile.objects.filter(user=self.root).update(dashboard_variant='classic')
+        UserProfile.objects.filter(user=self.narrow).update(
+            dashboard_variant='classic', dashboard_layout={'order': ['tasks'], 'hidden': [], 'sizes': {}})
+        mod.to_modern(django_apps, None)
+        self.assertFalse(UserProfile.objects.exclude(dashboard_variant='modern').exists())
+        # The user's own new-dashboard layout is untouched.
+        self.assertEqual(UserProfile.objects.get(user=self.narrow).dashboard_layout['order'], ['tasks'])
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

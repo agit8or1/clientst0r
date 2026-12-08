@@ -250,7 +250,7 @@
     });
 
     // ------------------------------------------------------------------
-    // Location map (same endpoints as the classic dashboard). Its height
+    // Location map (same endpoints as the earlier dashboard). Its height
     // follows its grid cell; Leaflet is told whenever the cell changes.
     // ------------------------------------------------------------------
     function invalidateMaps() {
