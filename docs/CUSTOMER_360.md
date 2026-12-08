@@ -105,7 +105,9 @@ Enter or Space.
 
 The **Quick actions** row under the customer's name adds three Customer 360 actions next to Create ticket, Add contact and the others: **Call** the customer's main number (a phone link, so it dials on a phone), **Site sheet** (the primary location's site sheet, or the only location's; with several locations and none primary it opens the Locations tab as **Site sheets**) and **Support policy**. Each appears only when you can see the tab it opens.
 
-Planned: favourites and recent records on the profile, inline editing and a phone layout.
+Site sheets and the phone system, vendor account, cloud service, application and roadmap item pages can be starred with the star in the top bar, and appear under **Favorites** and **Recent** (and in the Ctrl+K palette) like tickets and documents. Each entry is checked again every time the menu opens, with the same rules as the page, so a deleted record or a lost permission drops it from the list.
+
+Planned: inline editing and a phone layout.
 
 ## Record verification
 

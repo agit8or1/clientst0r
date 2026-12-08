@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.882] - 2026-12-08
+
+### Added
+- **Customer 360 pages in Favorites and Recent** (roadmap 116.27). These pages can now be starred with the star in the top bar:
+  - site sheets
+  - phone system, vendor account, cloud service and application pages
+  - roadmap item pages
+
+  Starred pages appear under Favorites, and visited pages under Recent, in the top bar and in the Ctrl+K palette, like tickets and documents. Each entry is checked against the page's own access rules every time a menu opens, so a deleted record or a lost permission removes it from the list. Inline editing and a phone layout remain planned.
+
 ## [3.17.881] - 2026-12-08
 
 ### Added

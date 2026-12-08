@@ -518,6 +518,16 @@ def _record_client(pal, kw):
     return _client_item(o) if o else None
 
 
+def _record_c360(view_name):
+    # Customer 360 record pages (116.27): customer360.palette_records runs
+    # the page's own customer and record loaders.
+    def read(pal, kw):
+        from customer360.palette_records import describe as c360_describe
+        found = c360_describe(view_name, pal.request, kw)
+        return _item(*found) if found else None
+    return read
+
+
 RECORD_VIEWS = {
     'psa:ticket_detail': _record_ticket,
     'psa:project_detail': _record_project,
@@ -528,6 +538,9 @@ RECORD_VIEWS = {
     'integrations:rmm_device_detail': _record_device('rmm_device'),
     'hardware:device_detail': _record_device('hardware'),
     'core:customer_ops': _record_client,
+    **{name: _record_c360(name) for name in (
+        'customer360:site_sheet', 'customer360:phone_system_detail', 'customer360:vendor_account_detail',
+        'customer360:cloud_detail', 'customer360:app_detail', 'customer360:roadmap_detail')},
 }
 
 # Records that already have a content-type Favorite (core.favorites_views):
