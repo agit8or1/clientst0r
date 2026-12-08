@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Access reviews{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-user-check"></i> Access reviews</h2>
+<p class="text-muted">Per customer, a periodic review of everyone who can reach it — memberships, access groups, technician access, selected-customer scopes, global roles and superusers. The reviewer keeps or revokes each entry (revokes apply at once) and attests the result. Reviews open on schedule and the reviewer (or every superuser) gets one reminder when a review is overdue.</p>
+<div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Customer</th><th>Status</th><th>Last completed</th><th>Schedule</th></tr></thead>
+<tbody>
+{% for row in rows %}
+<tr>
+    <td><strong>{{ row.org.name }}</strong></td>
+    <td>{% if row.open %}<a href="{% url 'accounts:access_review_detail' row.open.pk %}">Open — due {{ row.open.due_at|date:"M j, Y" }}</a>
+        {% else %}<form method="post" action="{% url 'accounts:access_review_open' row.org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Start review</button></form>{% endif %}</td>
+    <td>{% if row.last %}<a href="{% url 'accounts:access_review_detail' row.last.pk %}">{{ row.last.completed_at|date:"M j, Y" }}</a> ({{ row.last.revoked_count }} revoked){% else %}<span class="text-muted">Never</span>{% endif %}</td>
+    <td>
+        <form method="post" action="{% url 'accounts:access_review_schedule' row.org.pk %}" class="d-flex flex-wrap gap-1 align-items-center">
+            {% csrf_token %}
+            <input type="hidden" name="enabled" value="0">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="enabled" value="1" id="sch-on-{{ row.org.pk }}" {% if not row.schedule or row.schedule.enabled %}checked{% endif %}><label class="form-check-label small" for="sch-on-{{ row.org.pk }}">On</label></div>
+            <label class="small" for="sch-int-{{ row.org.pk }}">every</label>
+            <input type="number" min="7" max="730" name="interval_days" id="sch-int-{{ row.org.pk }}" class="form-control form-control-sm w-auto" value="{{ row.schedule.interval_days|default:90 }}">
+            <label class="small" for="sch-due-{{ row.org.pk }}">days, due in</label>
+            <input type="number" min="1" name="due_days" id="sch-due-{{ row.org.pk }}" class="form-control form-control-sm w-auto" value="{{ row.schedule.due_days|default:14 }}">
+            <select name="reviewer" class="form-select form-select-sm w-auto" aria-label="Reviewer">
+                <option value="">Superusers</option>
+                {% for u in reviewers %}<option value="{{ u.id }}" {% if row.schedule.reviewer_id == u.id %}selected{% endif %}>{{ u.username }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-sm btn-outline-secondary">Save</button>
+            {% if row.schedule.next_review_at %}<span class="small text-muted">next {{ row.schedule.next_review_at|date:"M j, Y" }}</span>{% endif %}
+        </form>
+    </td>
+</tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center">No customers.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

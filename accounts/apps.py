@@ -18,3 +18,6 @@ class AccountsConfig(AppConfig):
         # Sign out everywhere: login stamps + epoch moves on deactivation / 2FA removal.
         from . import session_epoch
         session_epoch.connect()
+        # Break-glass accounts: alert on every use (roadmap 111.4).
+        from . import break_glass
+        break_glass.connect()

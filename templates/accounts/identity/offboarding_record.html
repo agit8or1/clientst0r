@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Offboarding of {{ rec.username }}{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-user-minus"></i> Offboarding of {{ rec.username }}</h2>
+<dl class="row">
+    <dt class="col-sm-3">When</dt><dd class="col-sm-9">{{ rec.performed_at|date:"M j, Y H:i" }}</dd>
+    <dt class="col-sm-3">By</dt><dd class="col-sm-9">{{ rec.performed_by.username|default:"—" }}</dd>
+    <dt class="col-sm-3">Reason</dt><dd class="col-sm-9">{{ rec.reason|default:"—" }}</dd>
+    <dt class="col-sm-3">Work reassigned to</dt><dd class="col-sm-9">{{ rec.reassigned_to.username|default:"Unassigned queue" }}</dd>
+    <dt class="col-sm-3">API keys revoked</dt><dd class="col-sm-9">{{ rec.summary.api_keys_revoked }}</dd>
+    <dt class="col-sm-3">Extension tokens revoked</dt><dd class="col-sm-9">{{ rec.summary.extension_tokens_revoked }}</dd>
+    <dt class="col-sm-3">Mobile sessions revoked</dt><dd class="col-sm-9">{{ rec.summary.mobile_sessions_revoked }}</dd>
+    <dt class="col-sm-3">Memberships deactivated</dt><dd class="col-sm-9">{{ rec.summary.memberships_deactivated|join:", "|default:"—" }}</dd>
+    <dt class="col-sm-3">Access groups left</dt><dd class="col-sm-9">{{ rec.summary.groups_left|join:", "|default:"—" }}</dd>
+    <dt class="col-sm-3">Technician access revoked</dt><dd class="col-sm-9">{{ rec.summary.assignments_revoked|join:", "|default:"—" }}</dd>
+    <dt class="col-sm-3">Tickets reassigned</dt><dd class="col-sm-9">{{ rec.summary.tickets_reassigned|length }}</dd>
+    <dt class="col-sm-3">Tickets unassigned</dt><dd class="col-sm-9">{{ rec.summary.tickets_unassigned|length }}{% if rec.summary.tickets_unassigned %} (the chosen technician may not take them){% endif %}</dd>
+    <dt class="col-sm-3">Project tasks reassigned</dt><dd class="col-sm-9">{{ rec.summary.tasks_reassigned }}</dd>
+</dl>
+<h5>Vault entries queued for rotation</h5>
+<ul>{% for t in tasks %}<li>{{ t.password.title }} ({{ t.organization.name }}) — {{ t.get_status_display }}</li>{% empty %}<li class="text-muted">None</li>{% endfor %}</ul>
+<a href="{% url 'accounts:rotation_queue' %}">Credential rotation queue</a>
+{% endblock %}

@@ -23,6 +23,9 @@ so a number never points at a page the user cannot open:
 * unread agreement over- / under-servicing alerts (reports.agreement_usage,
   Phase 36.3: reports on, MSP staff with reports_view_financial; only
   customers in the user's scope);
+* uses of a break-glass account not yet acknowledged (superusers;
+  accounts.break_glass) and overdue access reviews (reviewers;
+  accounts.access_reviews);
 * a newer release found by the scheduled update check (superusers).
 
 Counts are cached per user and customer for a minute, so a page costs one
@@ -129,6 +132,16 @@ def _agreement_usage(user, ctx):
     return unread_count(user) or None
 
 
+def _break_glass(user, ctx):
+    from accounts.break_glass import bell_count
+    return bell_count(user, ctx)
+
+
+def _access_reviews(user, ctx):
+    from accounts.access_reviews import bell_count
+    return bell_count(user, ctx)
+
+
 def _connected_apps(user, ctx):
     from connect.alerts import bell_count
     return bell_count(user, ctx)
@@ -149,6 +162,10 @@ SOURCES = (
      _connected_apps),
     ('agreement_usage', _('Agreement over- / under-servicing alerts'), 'fa-scale-unbalanced',
      'reports:agreement_reconciliation', _agreement_usage),
+    ('break_glass', _('Break-glass account uses to acknowledge'), 'fa-triangle-exclamation', 'accounts:break_glass',
+     _break_glass),
+    ('access_reviews', _('Overdue access reviews'), 'fa-user-check', 'accounts:access_review_list',
+     _access_reviews),
 )
 
 

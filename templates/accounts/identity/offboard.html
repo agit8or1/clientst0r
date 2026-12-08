@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Offboard {{ target.username }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0"><i class="fas fa-user-minus"></i> Offboard {{ target.username }}</h2>
+    <a href="{% url 'accounts:user_detail' target.id %}" class="btn btn-outline-secondary">Back to user</a>
+</div>
+{% if refusal %}
+<div class="alert alert-warning" role="alert">{{ refusal }}</div>
+{% else %}
+<div class="alert alert-info">
+    One action: the account is deactivated and signed out everywhere, its API keys, browser extension and mobile
+    tokens are revoked, its memberships, access groups and technician access end, open tickets and project tasks
+    move to the technician you choose (tickets that technician may not take go to the unassigned queue), and the
+    shared vault entries it revealed, created or changed are queued for rotation. Nothing is deleted.
+</div>
+<div class="card mb-3"><div class="card-body">
+    <h5 class="card-title">What will change</h5>
+    <ul class="mb-0">
+        <li>{{ preview.memberships|length }} membership(s){% for m in preview.memberships %}{% if forloop.first %}: {% endif %}{{ m.organization.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+        <li>{{ preview.groups|length }} access group(s){% for g in preview.groups %}{% if forloop.first %}: {% endif %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>
+        <li>{{ preview.assignments|length }} technician access assignment(s)</li>
+        <li>{{ preview.api_keys }} active API key(s)</li>
+        <li>{{ preview.tickets }} open ticket(s) and {{ preview.tasks }} open project task(s)</li>
+        <li>{{ preview.vault_entries }} shared vault entr{{ preview.vault_entries|pluralize:"y,ies" }} to queue for rotation</li>
+    </ul>
+</div></div>
+<form method="post" class="card" data-confirm="Offboard {{ target.username }} now? The account is deactivated at once.">
+    <div class="card-body">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label class="form-label" for="ob-reassign">Reassign open work to</label>
+            <select name="reassign_to" id="ob-reassign" class="form-select">
+                <option value="">Nobody (unassigned queue)</option>
+                {% for u in candidates %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} ({{ u.username }})</option>{% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="ob-reason">Reason (kept on the record)</label>
+            <input type="text" name="reason" id="ob-reason" class="form-control" maxlength="500">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="ob-confirm">Type <code>{{ target.username }}</code> to confirm</label>
+            <input type="text" name="confirm" id="ob-confirm" class="form-control" autocomplete="off" required>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <input type="password" name="password" class="form-control w-auto" placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+            <input type="text" name="otp" class="form-control w-auto" placeholder="Authenticator code" inputmode="numeric" autocomplete="one-time-code" aria-label="Authenticator code">
+        </div>
+        <button type="submit" class="btn btn-danger"><i class="fas fa-user-minus"></i> Offboard now</button>
+    </div>
+</form>
+{% endif %}
+{% if records %}
+<h5 class="mt-4">Earlier offboarding records</h5>
+<ul>{% for r in records %}<li><a href="{% url 'accounts:offboarding_record' r.pk %}">{{ r.performed_at|date:"M j, Y H:i" }}</a></li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

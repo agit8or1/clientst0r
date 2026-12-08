@@ -1476,6 +1476,7 @@ class ScheduledTask(models.Model):
         ('accounting_queue', 'Accounting Sync Queue (QuickBooks Online / Xero)'),
         # Phase 36.3: recurring over- / under-servicing alerts on agreements.
         ('agreement_usage_alerts', 'Agreement Over- / Under-servicing Alerts'),
+        ('identity_tick', 'Access Reviews and Break-glass Alerts'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2257,6 +2258,13 @@ class ScheduledTask(models.Model):
             'description': 'Alert account managers when an agreement used under 30% or over 130% of its '
                            'monthly included hours in each of the last 3 complete months',
             'interval_minutes': 1440,
+            'enabled': True,
+        },
+        {
+            'task_type': 'identity_tick',
+            'description': 'Open access reviews that are due, remind overdue reviews once, and retry '
+                           'break-glass alert e-mails that could not be sent at the time of use',
+            'interval_minutes': 15,
             'enabled': True,
         },
     ]

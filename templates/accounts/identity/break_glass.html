@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Break-glass accounts{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-triangle-exclamation"></i> Break-glass accounts</h2>
+<p class="text-muted">Emergency local accounts for when single sign-on, the directory or the usual administrators are unavailable. Every sign-in, mobile or extension sign-in and API key use by one is recorded, e-mailed to every superuser and shown as a critical system warning until another superuser acknowledges it. Mark or unmark an account on its user page.</p>
+<h5>Accounts</h5>
+<ul>{% for p in accounts %}<li><a href="{% url 'accounts:user_detail' p.user_id %}">{{ p.user.username }}</a>{% if not p.user.is_active %} (inactive){% endif %} — marked {{ p.break_glass_set_at|date:"M j, Y" }}{% if p.break_glass_set_by %} by {{ p.break_glass_set_by.username }}{% endif %}</li>{% empty %}<li class="text-muted">No break-glass account is marked.</li>{% endfor %}</ul>
+<h5>Uses</h5>
+<div class="table-responsive"><table class="table">
+<thead><tr><th>When</th><th>Account</th><th>How</th><th>From</th><th>Alert e-mail</th><th>Acknowledged</th></tr></thead>
+<tbody>
+{% for u in uses %}
+<tr>
+    <td>{{ u.occurred_at|date:"M j, Y H:i" }}</td><td>{{ u.username }}</td><td>{{ u.get_channel_display }}</td>
+    <td><code>{{ u.ip_address|default:"—" }}</code></td>
+    <td>{% if u.emailed_at %}Sent{% else %}Not sent ({{ u.email_attempts }} attempt{{ u.email_attempts|pluralize }}){% endif %}</td>
+    <td>{% if u.acknowledged_at %}{{ u.acknowledged_by.username|default:"—" }}, {{ u.acknowledged_at|date:"M j, Y H:i" }}{% if u.acknowledgement_note %}<div class="small text-muted">{{ u.acknowledgement_note }}</div>{% endif %}
+        {% elif u.user_id == request.user.id %}<span class="text-muted small">Another superuser must acknowledge</span>
+        {% else %}<form method="post" action="{% url 'accounts:break_glass_acknowledge' u.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}
+            <input type="text" name="note" class="form-control form-control-sm w-auto" placeholder="Why it was used" aria-label="Why it was used" maxlength="500">
+            <button class="btn btn-sm btn-outline-primary">Acknowledge</button></form>{% endif %}</td>
+</tr>
+{% empty %}<tr><td colspan="6" class="text-muted text-center">No uses recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

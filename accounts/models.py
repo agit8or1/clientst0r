@@ -541,6 +541,17 @@ class UserProfile(BaseModel):
         null=True, blank=True,
         help_text='Web sessions signed in before this time are signed out on their next request.')
 
+    # Break-glass account (roadmap 111.4, accounts.break_glass): an emergency
+    # local account. Every sign-in or key use by it raises an alert. Set and
+    # cleared by a superuser only (with a fresh password confirmation); the
+    # account itself can never clear its own flag.
+    is_break_glass = models.BooleanField(
+        default=False,
+        help_text='Emergency (break-glass) account: every use alerts the administrators.')
+    break_glass_set_at = models.DateTimeField(null=True, blank=True)
+    break_glass_set_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                           related_name='+')
+
     # Name fields
     phone = models.CharField(max_length=50, blank=True)
     title = models.CharField(max_length=100, blank=True, help_text='Job title')
@@ -2797,3 +2808,11 @@ class EmailDigestItem(models.Model):
 
     def __str__(self):
         return f'{self.user_id}: {self.subject}'
+
+
+# Identity lifecycle (roadmap 111.2-111.4): access reviews, offboarding,
+# break-glass uses and the credential rotation queue.
+from .identity_models import (  # noqa: E402,F401
+    AccessReview, AccessReviewItem, AccessReviewSchedule, BreakGlassUse, CredentialRotationTask,
+    OffboardingRecord,
+)
