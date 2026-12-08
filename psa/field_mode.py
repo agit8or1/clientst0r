@@ -211,7 +211,7 @@ def auto_trip_for(visit):
     if MileageLog.objects.filter(to_visit=visit).exists():
         return None
     miles = Decimal(str(MileageLog.haversine_miles(prev.departure_lat, prev.departure_lng,
-                                                   visit.arrival_lat, visit.arrival_lng)))
+                                                   visit.arrival_lat, visit.arrival_lng))).quantize(Decimal('0.01'))
     if miles < AUTO_TRIP_MIN_MILES:
         return None
     return MileageLog.objects.create(
