@@ -212,6 +212,7 @@
                 </tfoot>
             </table>
         </div>
+        {% include "psa/_quote_terms_summary.html" with q=item %}
         {% include "customer360/_standards_warnings.html" %}
         {% if item.description %}
         <div class="card"><div class="card-body">

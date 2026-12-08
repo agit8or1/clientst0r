@@ -1,0 +1,16 @@
+{# Customer-facing summary of the plan and contract terms signed with a quote (no cost, no internal fields). `q` is the quote. #}
+{% with t=q.normalized_contract_terms %}{% if t or q.service_plan %}
+<div class="card mb-3"><div class="card-body small">
+  <h6>Service plan and contract terms</h6>
+  <dl class="row mb-0">
+    {% if q.service_plan %}<dt class="col-sm-4">Service plan</dt><dd class="col-sm-8">{{ q.service_plan.name }}</dd>{% endif %}
+    {% if t.included_hours %}<dt class="col-sm-4">Included support hours</dt><dd class="col-sm-8">{{ t.included_hours }} per billing period</dd>{% endif %}
+    {% if t.hourly_rate %}<dt class="col-sm-4">Hourly rate</dt><dd class="col-sm-8">{{ t.hourly_rate }}</dd>{% endif %}
+    {% if t.overage_rate %}<dt class="col-sm-4">Rate beyond included hours</dt><dd class="col-sm-8">{{ t.overage_rate }}</dd>{% endif %}
+    {% if t.payment_terms_days is not None %}<dt class="col-sm-4">Payment terms</dt><dd class="col-sm-8">Due {{ t.payment_terms_days }} days after the invoice date</dd>{% endif %}
+    {% if t.sla_matrix %}<dt class="col-sm-4">Response and resolution</dt><dd class="col-sm-8">{% for code, e in t.sla_matrix.items %}{{ code }}: {% if e.response_minutes %}response {{ e.response_minutes }} min{% endif %}{% if e.resolution_minutes %}, resolution {{ e.resolution_minutes }} min{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</dd>{% endif %}
+    {% if t.inclusions %}<dt class="col-sm-4">Included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ t.inclusions }}</dd>{% endif %}
+    {% if t.exclusions %}<dt class="col-sm-4">Not included</dt><dd class="col-sm-8" style="white-space:pre-line">{{ t.exclusions }}</dd>{% endif %}
+  </dl>
+</div></div>
+{% endif %}{% endwith %}

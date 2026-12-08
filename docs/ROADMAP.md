@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 874 complete, 13 substantial, 15 partial, 6 early, 12 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.1%** | 893 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **85.7%** | 788 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **97.6%** | 883 complete, 13 substantial, 8 partial, 6 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 895 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **86.6%** | 797 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -30,12 +30,12 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---:|---:|---:|---:|
 | PSA | 148 | 97.3% | 95.3% | 87.2% |
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
-| Billing | 99 | 96.0% | 99.0% | 70.7% |
+| Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 98.1% | 97.7% | 84.6% |
 | Security | 183 | 98.8% | 98.4% | 95.1% |
-| Integrations | 84 | 91.4% | 91.7% | 78.6% |
-| Reporting | 37 | 97.3% | 100.0% | 94.6% |
+| Integrations | 84 | 92.0% | 92.9% | 78.6% |
+| Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 92.2% |
 
 <!-- /generated:progress -->
@@ -2064,7 +2064,7 @@ approves, executes and verifies.
 - **63.15 Handoff note and ticket status to Rem0te** *(planned — needs Rem0te P7)*.
 - **63.16 Patch status on demand and newer alert kinds** *(planned — needs Rem0te revision negotiation, R2)* —
   the six newer alert kinds only after both sides declare the revision.
-- **63.17 Contract hygiene** *(planned)* — re-vendor the interop file (SR-33), outbound client certificate to
+- **63.17 Contract hygiene** *(partial — SR-23 outbound client certificate shipped v3.17.NEXT: optional per-connection TLS client certificate presented to a Rem0te peer that pins one, stored encrypted, validated, rotated and audit-logged (`manage.py rem0te_client_cert`); SR-33 needs Rem0te to regenerate the interop record (the file at the pinned Rem0te commit is itself the 0.30.1 run); SR-27 needs Rem0te's setting for automatic PSA tickets, through the coordination file)* — re-vendor the interop file (SR-33), outbound client certificate to
   Rem0te (SR-23), complete the double-ticket guard (SR-27).
 - **63.18 Platform-aware device views (P2)** *(planned — needs per-endpoint capability flags from Rem0te)* —
   Windows, Linux and macOS endpoints shown at the capability Rem0te actually reports; read-only agents
@@ -2289,15 +2289,14 @@ A single priced catalog and named service plans, so quotes, contracts and invoic
 hand. Audit: [docs/plans/COMMERCIAL_OPS_AUDIT.md](plans/COMMERCIAL_OPS_AUDIT.md). Separate from the ticket
 request catalog (`ServiceCatalogItem`).
 
-- **68.1 Price book and products** *(partial — models and Django admin shipped v3.17.692; staff screens and a caller of the price lookup in quotes and invoices planned, Phase 103)* — products and services with SKU,
+- **68.1 Price book and products** *(shipped v3.17.NEXT — staff screens (Billing → Price Book & Plans: books, items with price history, distributor price) and the customer price lookup used by the quote, invoice and contract editors; models and Django admin shipped v3.17.692)* — products and services with SKU,
   unit, cost, list price and markup.
-- **68.2 Service plans** *(partial — plans shipped v3.17.692; billing contracts cannot reference a plan yet and plan prices are read only by onboarding drafts)* — named plans (included hours, meters, bundled
+- **68.2 Service plans** *(shipped v3.17.NEXT — plan screens (create, edit, items); a billing contract references a plan and "Apply plan" copies its hours, SLA, inclusions and prices (as bundled services, once); quotes carry a plan; plans shipped v3.17.692)* — named plans (included hours, meters, bundled
   items) that a contract can reference.
-- **68.3 Catalog links on quote, invoice and contract lines** *(partial — line fields and price snapshot shipped v3.17.692; picking items in the quote and invoice editors planned)* — optional product reference on
+- **68.3 Catalog links on quote, invoice and contract lines** *(shipped v3.17.NEXT — item picker in the quote, invoice and contract bundle editors fills the customer's price and links the line; cost and list price are snapshotted once and never re-priced; another customer's own items are refused; line fields and snapshot shipped v3.17.692)* — optional product reference on
   each line type.
-- **68.4 Distributor price into the price book** *(partial — cost refreshed from a distributor connection on
-  request, with price history, shipped v3.17.816; a lookup at quote time follows the quote editor's item picker
-  in 68.3)* — copy distributor pricing at quote time.
+- **68.4 Distributor price into the price book** *(shipped v3.17.NEXT — "Distributor price" in the quote and invoice item picker and on the price book page copies the distributor's current price into the item cost (with history and audit) and re-prices the pick; cost refreshed from a distributor connection on
+  request, with price history, shipped v3.17.816)* — copy distributor pricing at quote time.
 
 **Sizing:** **L** — models and admin, then line-level integration across quotes, contracts and invoices.
 
@@ -2340,9 +2339,8 @@ request catalog (`ServiceCatalogItem`).
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **70.1 Quote to contract** *(partial — an accepted, signed quote's recurring lines (one billing frequency) create
-  a linked draft billing contract once, with term, start date and renewal, shipped v3.17.822; inclusions, hours,
-  overage rates, payment terms and SLA follow contract line items in 70.4)* — accepting a quote can create a billing contract after a conversion
+- **70.1 Quote to contract** *(shipped v3.17.NEXT — the quote carries a service plan and contract terms (included hours, hourly and overage rates, payment terms, SLA, inclusions, exclusions) that are part of what the customer signs; the billing contract gets them, and the chosen recurring lines become catalog-linked bundled services billed line by line; one-off lines stay with the quote invoice; an accepted, signed quote's recurring lines (one billing frequency) create
+  a linked draft billing contract once, with term, start date and renewal, shipped v3.17.822)* — accepting a quote can create a billing contract after a conversion
   review: selected package, inclusions and exclusions, recurring and one-time charges, included and block hours,
   overage rates, quantities, term, frequency, payment terms, effective dates, renewal and SLA carried across;
   idempotent (a retry or reopened quote never creates a second contract, invoice or project); the signed legal
@@ -2350,9 +2348,9 @@ request catalog (`ServiceCatalogItem`).
 - **70.2 Quote to invoice** *(shipped v3.17.821)* — one-off lines copied to an invoice using the existing source link;
   never the whole contract value up front unless agreed, no one-time charge for a recurring item, prices frozen at
   acceptance, lines reference the quote and catalog item.
-- **70.3 Signed document to billing contract** *(partial — a signed document creates a draft billing contract with the header fields; line items, hours and rates planned)* — carry line items, hours, rates and next billing
+- **70.3 Signed document to billing contract** *(shipped v3.17.NEXT — contract documents carry included hours and hourly / overage rates in the signed terms; the draft billing contract gets them, the payment terms in days, the start and next billing date and the signed lines as bundled services, billed line by line when untaxed and exact, else the signed total stays the recurring amount)* — carry line items, hours, rates and next billing
   date across.
-- **70.4 Bill bundle items and recurring charges** *(planned)*.
+- **70.4 Bill bundle items and recurring charges** *(shipped v3.17.NEXT — per contract "Bill bundled services": each bundle item becomes an invoice line (with its catalog snapshot) on the recurring invoice and the consolidated invoice; frequencies convert exactly (monthly on quarterly x3, yearly on its anniversary), prorated with the base fee; one-time items billed once (a void invoice releases them); the hours x rate fallback never adds to a line-billed contract; off for existing contracts so nothing is billed twice; legacy and renewal e-signature checks include the bundle; renewals carry it without one-time items; due date from payment terms)*.
 - **70.5 Database uniqueness for recurring invoices** *(shipped v3.17.690)* — constraint on contract and billing period.
 - **70.6 Quote and requisition pages with a customer selected** *(shipped v3.17.867 — found by the browser acceptance pass 2026-12-06)* — with a customer selected, quote and requisition pages (list, detail and actions) open records where that customer is the owning organization or the client, and stay closed to every other customer; customer users still see only records their organizations own. The quote form labels its fields Owning organization and Client.
 
@@ -2544,14 +2542,14 @@ Customer-portal backup status is 77.8; backup billing from verified counts is 92
 
 - **75.1 Profitability analytics** *(shipped v3.17.692; audit 2026-11-20: reports use three revenue definitions — one includes tax, one counts unbilled bundles, one uses contract terms — unified in Phase 102.7, shipped v3.17.768)* — margin by client, contract, plan and service line from
   rate snapshots.
-- **75.2 Customer commercial portal** *(partial — audit 2026-11-30: portal invoices and payment exist; plans, device health and backup status not shown; planned)* — plans, invoices, device health and backup status.
+- **75.2 Customer commercial portal** *(shipped v3.17.NEXT — portal Billing → "Plans, agreements & backups" for billing contacts: the customer's plans with their own prices, customer-visible items and entitlements, active agreements (term, billing, payment terms, hours remaining, inclusions, billed services) and backup job status with the time the data arrived; device health is the portal Health page (78.6); invoices and payment shipped earlier)* — plans, invoices, device health and backup status.
 - **75.3 Commercial onboarding wizard** *(shipped v3.17.700)* — new-customer onboarding (customer, locations,
   quantities, service plan and add-ons from the price book, contract template, SLA, billing, accounting mapping,
   payment, RMM, backup, warranty, draft quote or agreement, approval, activation) and lifecycle changes (plan
   change, users, devices, locations, renewal, price increase, offboarding). Commercial changes are drafts that go
   through approval; missing prices stay missing.
 - **75.4 Executive dashboard** *(shipped v3.17.693 — backup and license cards follow those modules)* — recurring revenue, margin, renewals and receivables.
-- **75.5 Commercial permissions** *(partial — pricing, profitability, payments and tax permissions shipped v3.17.690–692)* — roles for rates, cost visibility and payments.
+- **75.5 Commercial permissions** *(shipped v3.17.NEXT — the new price book, plan, picker and portal screens enforce the pricing permissions server-side (customer users 403; reading needs a pricing, quoting or invoicing permission; cost and margin only with pricing_view_internal_cost_rates, in pages and JSON); customer users editing their own billing contract can no longer change hours, rates, payment terms or bundled services; pricing, profitability, payments and tax permissions shipped v3.17.690–692)* — roles for rates, cost visibility and payments.
 - **75.6 Executive dashboard drill-down** *(shipped v3.17.693)* — drill from every metric to the
   underlying records, with date, customer, service-line and location filters; estimates labelled as not
   accounting-certified.

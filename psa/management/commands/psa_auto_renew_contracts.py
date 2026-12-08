@@ -111,7 +111,10 @@ class Command(BaseCommand):
                     client_org=c.client_org,
                     name=c.name,
                     contract_type=c.contract_type,
-                    status='active',
+                    # Created as a draft and activated once its bundle is
+                    # copied: activation compares the billed bundle with the
+                    # parent's (70.4, esign_status basis "renewal").
+                    status='draft',
                     start_date=new_start,
                     end_date=new_end,
                     total_hours=c.total_hours,
@@ -145,14 +148,26 @@ class Command(BaseCommand):
                     parent_contract=c,
                     sla_matrix=dict(c.sla_matrix or {}),
                     notes=c.notes,
+                    # Roadmap 68.2 / 70.1 / 70.4: plan, payment terms, scope
+                    # and bundle billing carry over unchanged.
+                    service_plan_id=c.service_plan_id,
+                    payment_terms_days=c.payment_terms_days,
+                    inclusions=c.inclusions,
+                    exclusions=c.exclusions,
+                    bill_bundle_items=c.bill_bundle_items,
                 )
-                # Copy bundle items
+                # Copy bundle items. A one-time item was billed in the first
+                # term; copying it to a billed renewal would bill it again.
                 for b in c.bundle_items.all():
+                    if c.bill_bundle_items and b.recurring_period == 'one_time':
+                        continue
                     b.pk = None
                     b.id = None
                     b._state.adding = True
                     b.contract = new_c
                     b.save()
+                new_c.status = 'active'
+                new_c.save(update_fields=['status', 'updated_at'])
 
                 # Copy usage meters. Unbilled usage moves with the meter: the
                 # old contract is expired and will not be invoiced again, so

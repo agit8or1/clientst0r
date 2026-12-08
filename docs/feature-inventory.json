@@ -13628,16 +13628,22 @@
    "title": "Patch status on demand and newer alert kinds"
   },
   "63.17": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No functional code found; item still planned.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/rem0te/client_cert.py",
+    "integrations/rem0te/client.py",
+    "integrations/management/commands/rem0te_client_cert.py"
+   ],
+   "implementation_note": "No functional code found; item still planned. v3.17.NEXT: SR-23 optional TLS client certificate per Rem0te connection (encrypted, validated, rotated, audited, presented per request from private temp files). SR-33 and SR-27 open: both need Rem0te-side work through the coordination file.",
    "phase": "63",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "SR-33: the interop record at the pinned Rem0te commit is still the 0.30.1 run, so Rem0te must regenerate it; SR-27: double-ticket guard needs Rem0te to suppress or expose automatic PSA tickets for mapped businesses.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_rem0te_client_cert.py::ClientCertificateTests"
+   ],
+   "testing": "automated",
    "title": "Contract hygiene"
   },
   "63.18": {
@@ -14857,73 +14863,89 @@
    }
   },
   "68.1": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "pricing/models.py",
-    "pricing/admin.py",
-    "pricing/services.py"
+    "pricing/views.py",
+    "pricing/catalog.py",
+    "pricing/urls.py",
+    "templates/pricing/book_detail.html",
+    "core/navigation.py"
    ],
-   "implementation_note": "Models, admin and resolve_price exist; no staff screens, no quote/invoice caller beyond ticket charges.",
+   "implementation_note": "Models, admin and resolve_price exist; no staff screens, no quote/invoice caller beyond ticket charges. v3.17.NEXT: staff screens (Billing → Price Book & Plans: books, items, price history) and the customer price lookup (pricing:item_lookup) called by the quote, invoice and contract editors.",
    "phase": "68",
-   "readiness": "not_ready",
-   "readiness_gap": "Staff screens and quote/invoice price lookup missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "pricing/tests.py::PriceBookTests",
-    "pricing/tests.py::PricePrecedenceTests"
+    "pricing/tests.py::PricePrecedenceTests",
+    "pricing/tests_commerce.py::CatalogScreenTests",
+    "pricing/tests_commerce.py::LookupTests"
    ],
    "testing": "automated",
    "title": "Price book and products"
   },
   "68.2": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "pricing/models.py"
+    "pricing/models.py",
+    "pricing/views.py",
+    "pricing/catalog.py",
+    "psa/models.py",
+    "psa/migrations/0110_commerce_contract_terms.py",
+    "templates/pricing/plan_detail.html"
    ],
-   "implementation_note": "ServicePlan models exist; billing contracts cannot reference a plan.",
+   "implementation_note": "ServicePlan models exist; billing contracts cannot reference a plan. v3.17.NEXT: plan screens; psa.Contract.service_plan and Quote.service_plan; apply_plan copies hours, SLA, inclusions and plan prices (bundled services, once).",
    "phase": "68",
-   "readiness": "not_ready",
-   "readiness_gap": "Contracts cannot reference a plan yet.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "pricing/tests.py::ServicePlanTests"
+    "pricing/tests.py::ServicePlanTests",
+    "pricing/tests_commerce.py::ApplyPlanTests",
+    "pricing/tests_commerce.py::CatalogScreenTests"
    ],
    "testing": "automated",
    "title": "Service plans"
   },
   "68.3": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/models.py",
-    "pricing/services.py"
+    "psa/views.py",
+    "pricing/catalog.py",
+    "static/js/catalog_picker.js",
+    "templates/psa/quote_form.html",
+    "templates/psa/invoice_form.html",
+    "templates/psa/contract_form.html"
    ],
-   "implementation_note": "Price book FK and snapshot fields on lines exist; no item picker in quote and invoice editors.",
+   "implementation_note": "Price book FK and snapshot fields on lines exist; no item picker in quote and invoice editors. v3.17.NEXT: item picker in quote, invoice and contract bundle editors; li_item / price_book_item linked with snapshot, never re-priced; cross-customer items refused.",
    "phase": "68",
-   "readiness": "not_ready",
-   "readiness_gap": "Item picker in quote and invoice editors missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "pricing/tests.py::LineSnapshotTests"
+    "pricing/tests.py::LineSnapshotTests",
+    "pricing/tests_commerce.py::EditorLinkTests"
    ],
    "testing": "automated",
    "title": "Catalog links on quote, invoice and contract lines"
   },
   "68.4": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "pricing/distributor_prices.py"
+    "pricing/distributor_prices.py",
+    "pricing/views.py",
+    "static/js/catalog_picker.js"
    ],
-   "implementation_note": "On-request cost refresh with history exists; quote-time lookup not built.",
+   "implementation_note": "On-request cost refresh with history exists; quote-time lookup not built. v3.17.NEXT: quote-time \"Distributor price\" from the editors' picker (pricing:item_distributor_price, JSON) updates the cost with history and audit and re-prices the pick.",
    "phase": "68",
-   "readiness": "not_ready",
-   "readiness_gap": "Quote-time distributor lookup not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "pricing/tests.py::DistributorPriceTests"
+    "pricing/tests.py::DistributorPriceTests",
+    "pricing/tests_commerce.py::LookupTests"
    ],
    "testing": "automated",
    "title": "Distributor price into the price book"
@@ -15034,18 +15056,22 @@
    "title": "Polish backlog"
   },
   "70.1": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/quote_contracting.py"
+    "psa/quote_contracting.py",
+    "psa/models.py",
+    "psa/views.py",
+    "templates/psa/_quote_contract_terms.html",
+    "templates/psa/quote_contract.html"
    ],
-   "implementation_note": "Accepted quote recurring lines create linked draft billing contract once; inclusions, hours, overage, SLA not carried.",
+   "implementation_note": "Accepted quote recurring lines create linked draft billing contract once; inclusions, hours, overage, SLA not carried. v3.17.NEXT: Quote.contract_terms + service_plan (in the signed content when set) carried to the contract: hours, rates, payment terms, SLA, inclusions, exclusions; recurring lines become catalog-linked billed bundle items.",
    "phase": "70",
-   "readiness": "not_ready",
-   "readiness_gap": "Inclusions, hours, overage rates, payment terms and SLA not carried across.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_quote_to_contract.py::QuoteToContractTests"
+    "psa/tests/test_quote_to_contract.py::QuoteToContractTests",
+    "psa/tests/test_commerce_billing.py::QuoteTermsToContractTests"
    ],
    "testing": "automated",
    "title": "Quote to contract"
@@ -15068,37 +15094,44 @@
    "title": "Quote to invoice"
   },
   "70.3": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "contracts/services.py",
-    "psa/models.py"
+    "contracts/models.py",
+    "contracts/content.py",
+    "contracts/forms.py",
+    "contracts/migrations/0005_commerce_hours_rates.py"
    ],
-   "implementation_note": "Signed document creates draft billing contract with header fields only; line items and rates not carried.",
+   "implementation_note": "Signed document creates draft billing contract with header fields only; line items and rates not carried. v3.17.NEXT: signed hours and rates in documents; billing contract gets lines (bundle), hours, rates, payment terms days, next billing date; line billing only when untaxed and exact.",
    "phase": "70",
-   "readiness": "not_ready",
-   "readiness_gap": "Line items, hours, rates and next billing date not carried.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "contracts/tests/test_terms_samples.py::SignedBillingContractTests",
-    "contracts/tests/test_billing_link.py::BillingLinkTests"
+    "contracts/tests/test_billing_link.py::BillingLinkTests",
+    "contracts/tests/test_billing_carry.py::SignedDocumentCarryTests"
    ],
    "testing": "automated",
    "title": "Signed document to billing contract"
   },
   "70.4": {
-   "implementation": "not_started",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/management/commands/psa_generate_recurring_invoices.py"
+    "psa/models.py",
+    "psa/management/commands/psa_generate_recurring_invoices.py",
+    "psa/management/commands/psa_auto_renew_contracts.py",
+    "psa/views.py"
    ],
-   "implementation_note": "ContractBundleItem model exists but recurring invoice generation does not bill bundle items.",
+   "implementation_note": "ContractBundleItem model exists but recurring invoice generation does not bill bundle items. v3.17.NEXT: Contract.bill_bundle_items; recurring_period_lines adds bundle lines (frequency conversion, proration, one-time once via live invoice lines); base fallback suppressed; esign legacy/renewal checks include bundle; renewal carries it.",
    "phase": "70",
-   "readiness": "not_ready",
-   "readiness_gap": "Bundle items not billed by recurring invoice generation.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_commerce_billing.py::BundleBillingTests"
+   ],
+   "testing": "automated",
    "title": "Bill bundle items and recurring charges"
   },
   "70.5": {
@@ -15844,19 +15877,21 @@
    "title": "Profitability analytics"
   },
   "75.2": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "payments/portal_views.py",
-    "portal/views.py"
+    "pricing/portal_views.py",
+    "templates/pricing/portal_services.html",
+    "portal/urls.py",
+    "payments/portal_views.py"
    ],
-   "implementation_note": "Portal invoices and payment exist; plans and backup status not shown.",
+   "implementation_note": "Portal invoices and payment exist; plans and backup status not shown. v3.17.NEXT: portal Billing → Plans, agreements & backups (billing contacts): plans, agreements, backup job status with data time; device health is the portal Health page (78.6).",
    "phase": "75",
-   "readiness": "not_ready",
-   "readiness_gap": "Plans and backup status in portal missing.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "payments/tests.py::PortalBillingTests"
+    "payments/tests.py::PortalBillingTests",
+    "pricing/tests_commerce.py::PortalServicesTests"
    ],
    "testing": "automated",
    "title": "Customer commercial portal"
@@ -15899,20 +15934,25 @@
    "title": "Executive dashboard"
   },
   "75.5": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "pricing/permissions.py",
+    "pricing/views.py",
+    "pricing/catalog.py",
+    "psa/views.py",
     "payments/permissions.py"
    ],
-   "implementation_note": "Pricing, profitability, payments and tax permissions exist; remaining commercial roles not done.",
+   "implementation_note": "Pricing, profitability, payments and tax permissions exist; remaining commercial roles not done. v3.17.NEXT: pricing permissions enforced on the new screens and JSON (cost/margin only with the cost permission); customer users cannot change contract hours, rates, payment terms or bundle.",
    "phase": "75",
-   "readiness": "not_ready",
-   "readiness_gap": "Rate and cost visibility roles incomplete.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "pricing/tests.py::PermissionTests",
-    "tax/tests/test_views.py::PermissionRegistryTests"
+    "tax/tests/test_views.py::PermissionRegistryTests",
+    "pricing/tests_commerce.py::CatalogScreenTests",
+    "pricing/tests_commerce.py::LookupTests",
+    "pricing/tests_commerce.py::EditorLinkTests"
    ],
    "testing": "automated",
    "title": "Commercial permissions"

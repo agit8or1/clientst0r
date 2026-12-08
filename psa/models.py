@@ -2531,6 +2531,23 @@ class Contract(models.Model):
     source_quote = models.ForeignKey(
         'Quote', on_delete=models.SET_NULL, null=True, blank=True, related_name='billing_contracts',
         help_text='Accepted quote this contract was created from, if any.')
+    # Roadmap 68.2: the service plan this contract sells (pricing.ServicePlan).
+    service_plan = models.ForeignKey(
+        'pricing.ServicePlan', on_delete=models.SET_NULL, null=True, blank=True, related_name='contracts',
+        help_text='Service plan this contract sells, if any (pricing app).')
+    # Roadmap 70.1 / 70.3: terms carried from the accepted quote or the signed document.
+    payment_terms_days = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        help_text='Recurring invoices are due this many days after the invoice date. Blank = no due date.')
+    inclusions = models.TextField(blank=True, help_text='What the contract includes (customer-facing).')
+    exclusions = models.TextField(blank=True, help_text='What the contract excludes (customer-facing).')
+    # Roadmap 70.4: bill the bundle items on each recurring invoice. Off for
+    # contracts that existed before (their recurring amount may already
+    # include the bundle, so turning it on would bill the bundle twice).
+    bill_bundle_items = models.BooleanField(
+        default=False,
+        help_text='Bill each bundled service as its own line on the recurring invoice, in addition to the '
+                  'recurring amount. When off, bundled services are informational only.')
 
     # Phase 15 v13 (v3.17.298) — subscription lifecycle. `paused_at` /
     # `paused_until` are non-null when the contract is paused; the
@@ -2718,7 +2735,10 @@ class Contract(models.Model):
         if not out['required']:
             out.update(satisfied=True, basis='not_required')
             return out
-        if self.legacy_terms_hash and self.legacy_terms_hash == terms_hash(self):
+        # Billing the bundle (70.4) is not part of the legacy fingerprint, so a
+        # legacy contract with it switched on needs a signature.
+        if (self.legacy_terms_hash and self.legacy_terms_hash == terms_hash(self)
+                and not self.bill_bundle_items):
             out.update(satisfied=True, basis='legacy',
                        message='Created before e-signatures were required; its terms are unchanged.')
             return out
@@ -2731,7 +2751,8 @@ class Contract(models.Model):
                 return out
             mismatches.append(f'{doc.reference} differs in {diff}')
         parent = self.parent_contract if self.parent_contract_id else None
-        if parent is not None and _depth < 50 and terms_hash(parent) == terms_hash(self):
+        if (parent is not None and _depth < 50 and terms_hash(parent) == terms_hash(self)
+                and parent.bundle_terms_key() == self.bundle_terms_key()):
             ps = parent.esign_status(_depth + 1, for_billing=for_billing)
             if ps['satisfied']:
                 out.update(satisfied=True, basis='renewal', document=ps['document'],
@@ -2789,10 +2810,27 @@ class Contract(models.Model):
         """Phase 15 v1 (v3.17.291): the dollar amount for this billing
         period. If `recurring_amount` is set explicitly, use that;
         otherwise fall back to `total_hours * hourly_rate` for
-        retainer/managed-services contracts."""
+        retainer/managed-services contracts.
+
+        Roadmap 70.4: with `bill_bundle_items` on, the bundled services billed
+        every period are added (`bundle_period_total`)."""
+        from decimal import Decimal as _D
+        amount = self.base_recurring_amount
+        if self.bill_bundle_items and self.pk:
+            amount += self.bundle_period_total()
+        return amount
+
+    @property
+    def base_recurring_amount(self):
+        """The period fee without bundled services: `recurring_amount`, else
+        `total_hours * hourly_rate`. With `bill_bundle_items` on and no
+        recurring amount the bundle lines ARE the fee, so the hours x rate
+        fallback does not apply (it would bill the hours on top)."""
         from decimal import Decimal as _D, ROUND_HALF_UP
         if self.recurring_amount and self.recurring_amount > 0:
             return _D(str(self.recurring_amount))
+        if self.bill_bundle_items:
+            return _D('0')
         if self.total_hours and self.hourly_rate:
             return (_D(str(self.total_hours)) * _D(str(self.hourly_rate))).quantize(
                 _D('0.01'), rounding=ROUND_HALF_UP)
@@ -2817,6 +2855,119 @@ class Contract(models.Model):
             due += 1
             nxt = Contract._advance_billing(nxt, self.billing_frequency)
         return due
+
+    # --- Roadmap 70.4: billing bundled services ------------------------------
+
+    PERIOD_MONTHS = {'monthly': 1, 'quarterly': 3, 'yearly': 12}
+
+    def _months_since_start(self, on_date):
+        anchor = self.start_date or on_date
+        return (on_date.year - anchor.year) * 12 + (on_date.month - anchor.month)
+
+    def bundle_billing_plan(self, on_date):
+        """[(bundle item, multiplier)] of the recurring bundle items billed in
+        the period starting `on_date`, under this contract's frequency.
+
+        * an item billed as often as the contract: x1;
+        * a shorter item (monthly on a quarterly contract): x3 (whole months,
+          exact);
+        * a longer item (yearly on a monthly contract): x1 in the periods on
+          its anniversary from the contract start, otherwise not billed.
+        One-time items are not here (see `unbilled_one_time_items`)."""
+        from decimal import Decimal as _D
+        months = self.PERIOD_MONTHS.get(self.billing_frequency)
+        if not months or not self.pk:
+            return []
+        out = []
+        for b in self.bundle_items.all():
+            item_months = self.PERIOD_MONTHS.get(b.recurring_period)
+            if not item_months:
+                continue
+            if item_months <= months:
+                if months % item_months:
+                    continue
+                out.append((b, _D(months // item_months)))
+            elif self._months_since_start(on_date) % item_months == 0:
+                out.append((b, _D(1)))
+        return out
+
+    def bundle_period_total(self):
+        """Per-period amount of the bundle items billed EVERY period (items
+        with a longer period than the contract are billed on anniversaries
+        and are not part of the regular period amount)."""
+        from decimal import Decimal as _D, ROUND_HALF_UP
+        months = self.PERIOD_MONTHS.get(self.billing_frequency)
+        if not months or not self.pk:
+            return _D('0')
+        total = _D('0')
+        for b in self.bundle_items.all():
+            item_months = self.PERIOD_MONTHS.get(b.recurring_period)
+            if not item_months or item_months > months or months % item_months:
+                continue
+            total += (_D(str(b.quantity or 0)) * _D(str(b.unit_price or 0))
+                      * _D(months // item_months)).quantize(_D('0.01'), rounding=ROUND_HALF_UP)
+        return total
+
+    def unbilled_one_time_items(self):
+        """One-time bundle items not yet on a live invoice (void releases)."""
+        if not self.pk:
+            return []
+        from psa.billing.billed import live_lines
+        billed = set(live_lines('contract').filter(source_id__startswith='bundle:')
+                     .values_list('source_id', flat=True))
+        return [b for b in self.bundle_items.filter(recurring_period='one_time')
+                if f'bundle:{b.pk}' not in billed]
+
+    def bundle_period_lines(self, on_date, proration=1.0):
+        """InvoiceLineItem field dicts for the bundled services of the period
+        starting `on_date`. [] unless `bill_bundle_items` is on. Recurring
+        items are prorated with the base fee; one-time items are billed once
+        (the first period after they were added) and never prorated."""
+        from decimal import Decimal as _D, ROUND_HALF_UP
+        if not self.bill_bundle_items:
+            return []
+        cent = _D('0.01')
+        lines = []
+
+        def snap(b):
+            return {'price_book_item_id': b.price_book_item_id, 'unit_cost': b.unit_cost,
+                    'list_price_snapshot': b.list_price_snapshot, 'price_source': b.price_source,
+                    'price_resolved_at': b.price_resolved_at}
+
+        for b, mult in self.bundle_billing_plan(on_date):
+            qty = _D(str(b.quantity or 0)) * mult
+            price = _D(str(b.unit_price or 0))
+            if qty <= 0 or price == 0:
+                continue
+            unit = f' {b.unit_label}' if b.unit_label else ''
+            descr = f'{b.name} — {b.quantity}{unit}'
+            if mult != 1:
+                descr += f' × {mult} {b.get_recurring_period_display().lower()} periods'
+            row = {'source': 'contract', 'source_id': f'bundle:{b.pk}', **snap(b)}
+            if proration < 1.0:
+                amount = (qty * price * _D(str(proration))).quantize(cent, rounding=ROUND_HALF_UP)
+                if amount <= 0:
+                    continue
+                row.update(description=f'{descr} (prorated {proration:.2%})'[:300], quantity=_D('1'),
+                           unit_price=amount)
+            else:
+                row.update(description=descr[:300], quantity=qty, unit_price=price)
+            lines.append(row)
+        for b in self.unbilled_one_time_items():
+            if (b.quantity or 0) <= 0 or (b.unit_price or 0) == 0:
+                continue
+            unit = f' {b.unit_label}' if b.unit_label else ''
+            lines.append({'description': f'{b.name} — one-time, {b.quantity}{unit}'[:300],
+                          'quantity': _D(str(b.quantity)), 'unit_price': _D(str(b.unit_price)),
+                          'source': 'contract', 'source_id': f'bundle:{b.pk}', **snap(b)})
+        return lines
+
+    def bundle_terms_key(self):
+        """What the bundle bills, for comparing a renewal with its parent."""
+        if not self.bill_bundle_items or not self.pk:
+            return ()
+        return tuple(sorted((b.name, f'{b.quantity:.2f}', f'{b.unit_price:.2f}', b.recurring_period)
+                            for b in self.bundle_items.exclude(recurring_period='one_time')))
 
     @staticmethod
     def _advance_billing(date_in, frequency: str):
@@ -2898,7 +3049,7 @@ class Contract(models.Model):
         method now stamps what it is responsible for, the way it already does
         for meters.
         """
-        from datetime import date as _d
+        from datetime import date as _d, timedelta as _td
         if self.billing_frequency == 'none':
             return None
         on_date = on_date or _d.today()
@@ -2959,6 +3110,9 @@ class Contract(models.Model):
                     currency='USD',
                     source_contract=self,
                     created_by=user,
+                    # Roadmap 70.1: payment terms carried from the quote.
+                    due_date=(on_date + _td(days=self.payment_terms_days)
+                              if self.payment_terms_days is not None else None),
                 )
         except IntegrityError:
             existing = Invoice.objects.filter(
@@ -2981,12 +3135,14 @@ class Contract(models.Model):
         invoice (psa.billing.consolidated, Phase 102.4) so the period fee is
         priced one way."""
         from decimal import Decimal as _D, ROUND_HALF_UP
-        amount = self.effective_recurring_amount
+        amount = self.base_recurring_amount
         usage = self.usage_line_items()
-        if amount <= 0 and not usage:
-            return []
         # Phase 15 v4: prorate the base amount when applicable
         proration = self._proration_factor(on_date, self.billing_frequency)
+        # Roadmap 70.4: bundled services (only with bill_bundle_items on).
+        bundle = self.bundle_period_lines(on_date, proration)
+        if amount <= 0 and not usage and not bundle:
+            return []
         prorated_amount = (_D(str(amount)) * _D(str(proration))).quantize(
             _D('0.01'), rounding=ROUND_HALF_UP)
         lines = []
@@ -3003,6 +3159,7 @@ class Contract(models.Model):
             lines.append({'description': u['description'][:300], 'quantity': u['quantity'],
                           'unit_price': u['unit_price'], 'source': 'contract',
                           'source_id': f'meter:{u["meter_id"]}'})
+        lines.extend(bundle)
         return lines
 
     def mark_period_billed(self, on_date):
@@ -3823,6 +3980,15 @@ class Quote(models.Model):
         'Project', on_delete=models.SET_NULL,
         null=True, blank=True, related_name='source_quotes',
     )
+    # Roadmap 68.2 / 70.1: the plan sold and the contract terms the customer
+    # signs with the quote (part of the signed content when set), carried to
+    # the billing contract (psa.quote_contracting). Keys of contract_terms:
+    # included_hours, hourly_rate, overage_rate (decimal strings),
+    # payment_terms_days (int), inclusions, exclusions (text), sla_matrix
+    # (same shape as Contract.sla_matrix).
+    service_plan = models.ForeignKey(
+        'pricing.ServicePlan', on_delete=models.SET_NULL, null=True, blank=True, related_name='quotes')
+    contract_terms = models.JSONField(default=dict, blank=True)
 
     # The sign link is embedded in the quote PDF and email every time staff
     # view, download or (re)send the quote, so it must stay re-displayable:
@@ -3916,7 +4082,7 @@ class Quote(models.Model):
 
         lines = line_items if line_items is not None else (
             list(self.line_items.order_by('sort_order', 'pk')) if self.pk else [])
-        return {
+        snap = {
             'schema': self.CONTENT_SCHEMA,
             'quote_number': self.quote_number or '',
             'title': self.title or '',
@@ -3932,6 +4098,44 @@ class Quote(models.Model):
                        'is_taxable': bool(li.is_taxable), 'line_total': money(li.line_total)}
                       for li in lines],
         }
+        # Added only when set, so quotes signed before these existed keep
+        # their content hash.
+        terms = self.normalized_contract_terms()
+        if terms:
+            snap['contract_terms'] = terms
+        if self.service_plan_id:
+            # The id only: renaming the plan later must not void a signature.
+            snap['service_plan'] = {'id': self.service_plan_id}
+        return snap
+
+    CONTRACT_TERM_MONEY = ('included_hours', 'hourly_rate', 'overage_rate')
+    CONTRACT_TERM_TEXT = ('inclusions', 'exclusions')
+
+    def normalized_contract_terms(self) -> dict:
+        """contract_terms with blanks dropped and numbers in canonical form."""
+        from decimal import Decimal, InvalidOperation
+        raw = self.contract_terms if isinstance(self.contract_terms, dict) else {}
+        out = {}
+        for k in self.CONTRACT_TERM_MONEY:
+            v = raw.get(k)
+            if v in (None, ''):
+                continue
+            try:
+                out[k] = f'{Decimal(str(v)):.2f}'
+            except (InvalidOperation, ValueError):
+                continue
+        v = raw.get('payment_terms_days')
+        if v not in (None, ''):
+            try:
+                out['payment_terms_days'] = int(v)
+            except (TypeError, ValueError):
+                pass
+        for k in self.CONTRACT_TERM_TEXT:
+            if (raw.get(k) or '').strip():
+                out[k] = str(raw[k]).strip()
+        if isinstance(raw.get('sla_matrix'), dict) and raw['sla_matrix']:
+            out['sla_matrix'] = raw['sla_matrix']
+        return out
 
     def content_json(self, line_items=None) -> bytes:
         import json as _json

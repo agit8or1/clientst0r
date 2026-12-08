@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if item %}Edit{% else %}New{% endif %} Quote — Service Desk{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -65,13 +66,19 @@
                        value="{{ item.description|default:'' }}">
             </div>
 
+            {% include "psa/_quote_contract_terms.html" %}
+
             <div class="col-12 mt-2 d-flex justify-content-between align-items-baseline">
                 <h6 class="mb-0">Line items</h6>
                 <button type="button" class="btn btn-sm btn-outline-primary" id="add-line">
                     <i class="fas fa-plus"></i> Add line
                 </button>
             </div>
-            <div class="col-12">
+            <div class="col-12" data-catalog-picker data-lookup-url="{% url 'pricing:item_lookup' %}"
+                 data-distributor-url="{% url 'pricing:item_distributor_price' 0 %}"
+                 data-client-select="select[name=client_org]" data-desc=".li-desc" data-price=".li-price"
+                 data-qty=".li-qty" data-item=".li-item">
+                <div class="table-responsive">
                 <table class="table table-sm mb-0">
                     <thead>
                         <tr>
@@ -85,7 +92,7 @@
                     <tbody id="line-items-tbody">
                         {% for li in line_items %}
                         <tr class="li-row">
-                            <td><input type="text" name="li_description" class="form-control form-control-sm" value="{{ li.description }}"></td>
+                            <td><div class="input-group input-group-sm"><input type="hidden" name="li_id" value="{{ li.pk }}"><input type="hidden" name="li_item" class="li-item" value="{{ li.price_book_item_id|default_if_none:'' }}"><input type="text" name="li_description" class="form-control form-control-sm li-desc" value="{{ li.description }}" aria-label="Description"><button type="button" class="btn btn-outline-secondary catalog-pick" title="Pick from the price book"><i class="fas fa-tags" aria-hidden="true"></i><span class="visually-hidden">Pick from the price book</span></button></div><button type="button" class="badge bg-secondary border-0 mt-1 catalog-sku catalog-unlink" title="Linked to the price book; click to unlink"{% if not li.price_book_item_id %} hidden{% endif %}>{{ li.price_book_item.sku }}</button></td>
                             <td><input type="number" step="0.01" name="li_quantity" class="form-control form-control-sm li-qty" value="{{ li.quantity }}"></td>
                             <td><input type="number" step="0.01" name="li_unit_price" class="form-control form-control-sm li-price" value="{{ li.unit_price }}"></td>
                             <td class="li-total text-end small">{{ li.line_total }}</td>
@@ -93,7 +100,7 @@
                         </tr>
                         {% empty %}
                         <tr class="li-row">
-                            <td><input type="text" name="li_description" class="form-control form-control-sm"></td>
+                            <td><div class="input-group input-group-sm"><input type="hidden" name="li_id" value=""><input type="hidden" name="li_item" class="li-item" value=""><input type="text" name="li_description" class="form-control form-control-sm li-desc" aria-label="Description"><button type="button" class="btn btn-outline-secondary catalog-pick" title="Pick from the price book"><i class="fas fa-tags" aria-hidden="true"></i><span class="visually-hidden">Pick from the price book</span></button></div><button type="button" class="badge bg-secondary border-0 mt-1 catalog-sku catalog-unlink" title="Linked to the price book; click to unlink" hidden></button></td>
                             <td><input type="number" step="0.01" name="li_quantity" class="form-control form-control-sm li-qty" value="1"></td>
                             <td><input type="number" step="0.01" name="li_unit_price" class="form-control form-control-sm li-price" value="0"></td>
                             <td class="li-total text-end small">0.00</td>
@@ -119,6 +126,7 @@
                         </tr>
                     </tfoot>
                 </table>
+                </div>
                 {% url 'customer360:standards_check' 0 as std_check_tpl %}{% include "customer360/_standards_check_js.html" with check_url_template=std_check_tpl org_select="select[name=client_org]|select[name=client_org_id]" %}
             </div>
         </div>
@@ -131,7 +139,7 @@
 
 <template id="line-row-template">
     <tr class="li-row">
-        <td><input type="text" name="li_description" class="form-control form-control-sm"></td>
+        <td><div class="input-group input-group-sm"><input type="hidden" name="li_id" value=""><input type="hidden" name="li_item" class="li-item" value=""><input type="text" name="li_description" class="form-control form-control-sm li-desc" aria-label="Description"><button type="button" class="btn btn-outline-secondary catalog-pick" title="Pick from the price book"><i class="fas fa-tags" aria-hidden="true"></i><span class="visually-hidden">Pick from the price book</span></button></div><button type="button" class="badge bg-secondary border-0 mt-1 catalog-sku catalog-unlink" title="Linked to the price book; click to unlink" hidden></button></td>
         <td><input type="number" step="0.01" name="li_quantity" class="form-control form-control-sm li-qty" value="1"></td>
         <td><input type="number" step="0.01" name="li_unit_price" class="form-control form-control-sm li-price" value="0"></td>
         <td class="li-total text-end small">0.00</td>
@@ -139,6 +147,7 @@
     </tr>
 </template>
 
+<script src="{% static 'js/catalog_picker.js' %}" nonce="{{ csp_nonce }}" defer></script>
 <script nonce="{{ csp_nonce }}">
 (function() {
     const tbody = document.getElementById('line-items-tbody');

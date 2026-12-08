@@ -222,6 +222,7 @@ def clone_contract(src, by, *, relation='cloned_from', kind=None, title=None, re
         payment_terms=src.payment_terms, billing_frequency=src.billing_frequency,
         effective_date=timezone.localdate(), duration_months=src.duration_months,
         renewal_terms=src.renewal_terms, auto_renew=src.auto_renew, notice_period_days=src.notice_period_days,
+        included_hours=src.included_hours, hourly_rate=src.hourly_rate, overage_rate=src.overage_rate,
         acceptance_deadline=_default_deadline(settings), require_email_verification=src.require_email_verification,
         require_countersignature=src.require_countersignature, signing_order=src.signing_order,
         require_internal_approval=src.require_internal_approval)
@@ -278,7 +279,7 @@ def _recompute_totals(contract):
 
 DRAFT_FIELDS = ('title', 'kind', 'currency', 'tax_rate', 'payment_terms', 'billing_frequency', 'effective_date',
                 'term_type', 'duration_months', 'expiration_date', 'renewal_terms', 'auto_renew', 'notice_period_days',
-                'acceptance_deadline', 'require_email_verification', 'require_countersignature', 'signing_order',
+                'acceptance_deadline', 'included_hours', 'hourly_rate', 'overage_rate', 'require_email_verification', 'require_countersignature', 'signing_order',
                 'require_internal_approval', 'invitation_expiry_days', 'reminders_enabled')
 
 
@@ -726,9 +727,61 @@ def void(contract, by, reason, request=None):
     return contract
 
 
+def payment_terms_days(text):
+    """Days from a payment-terms text: "Net 30" / "30 days" -> 30, "Due on
+    receipt" -> 0, anything else -> None (left for a person)."""
+    import re as _re
+    t = (text or '').strip().lower()
+    if not t:
+        return None
+    if 'receipt' in t or t in ('immediate', 'immediately', 'net 0'):
+        return 0
+    m = _re.search(r'net\s*(\d{1,3})\b', t) or _re.search(r'\b(\d{1,3})\s*days?\b', t)
+    if m and int(m.group(1)) <= 365:
+        return int(m.group(1))
+    return None
+
+
+def _bundle_rows(items, kind):
+    """(name, quantity, unit_price, net line total) for the signed lines of
+    `kind`, discounts applied. A discounted line whose net unit price is not a
+    whole cent is carried as quantity 1 at its net total, so the carried
+    amount is exactly what the customer signed."""
+    from decimal import Decimal as _D
+    from .content import line_total
+    rows = []
+    for li in items:
+        if li['kind'] != kind:
+            continue
+        qty, net = _D(li['quantity']), line_total(li)
+        unit = (net / qty) if qty else net
+        if (qty and qty == qty.quantize(_D('0.01')) and unit == unit.quantize(_D('0.01'))
+                and (unit.quantize(_D('0.01')) * qty) == net):
+            rows.append((li['description'], qty, unit.quantize(_D('0.01')), net))
+        else:
+            label = f'{li["description"]} ({li["quantity"]} × {li["unit_price"]}'
+            if _D(li['discount_percent']):
+                label += f', {li["discount_percent"]}% off'
+            rows.append((label + ')', _D('1'), net, net))
+    return rows
+
+
 def create_billing_contract(contract, by, request=None):
-    """Create a draft PSA billing contract from a signed contract document."""
-    from psa.models import Contract
+    """Create a draft PSA billing contract from a signed contract document.
+
+    Roadmap 70.3: carries what the customer signed in the frozen version —
+    term, frequency, renewal, notice, hours and rates, payment terms, the
+    start and next billing date, and the line items as bundled services.
+    When the signed lines carry no tax and their net totals add up to the
+    signed totals exactly, the bundle is billed line by line (70.4,
+    bill_bundle_items) with no separate recurring amount; otherwise (tax, or
+    a rounding difference) the signed recurring total stays the recurring
+    amount, as before, and the lines are carried for reference only, so no
+    amount is ever billed twice or differently from the signature.
+    Idempotent: a document already linked returns its billing contract."""
+    from decimal import Decimal as _D
+    from psa.models import Contract, ContractBundleItem
+    from .content import normalize_line_items
     perms.require(by, perms.EDIT, contract.organization_id)
     if contract.status != D.SIGNED:
         raise ContractError('Only a signed contract can create a billing contract.')
@@ -738,20 +791,69 @@ def create_billing_contract(contract, by, request=None):
     # customer agreed to), so psa.Contract.esign_status can match them.
     from psa.contract_terms import DOC_TO_BILLING_FREQUENCY, normalize
     v = contract.current_version
-    terms = ((v.content if v is not None else None) or {}).get('terms') or {}
+    content = (v.content if v is not None else None) or {}
+    terms = content.get('terms') or {}
     term_type, months = normalize(terms.get('term_type') or contract.term_type,
                                   terms.get('duration_months', contract.duration_months))
     freq = DOC_TO_BILLING_FREQUENCY.get(terms.get('billing_frequency') or contract.billing_frequency, 'none')
-    bc = Contract.objects.create(
-        organization=contract.organization, client_org=contract.organization, name=contract.title[:200],
-        contract_type='managed_services', status='draft', start_date=contract.effective_date or timezone.localdate(),
-        end_date=contract.expiration_date, billing_frequency=freq, recurring_amount=contract.recurring_total,
-        auto_renew=contract.auto_renew, term_type=term_type, term_months=months,
-        notice_period_days=terms.get('notice_period_days', contract.notice_period_days))
-    ContractDocument.objects.filter(pk=contract.pk).update(billing_contract=bc)
+    items = normalize_line_items(content.get('line_items') if 'line_items' in content else contract.line_items)
+    totals = content.get('totals') or {}
+
+    def _total(kind, key='total'):
+        try:
+            return _D(str((totals.get(kind) or {}).get(key) or '0'))
+        except Exception:  # noqa: BLE001
+            return _D('0')
+
+    def _dec(key):
+        raw = terms.get(key)
+        if raw in (None, ''):
+            raw = getattr(contract, key, None)
+        try:
+            return _D(str(raw)) if raw not in (None, '') else _D('0')
+        except Exception:  # noqa: BLE001
+            return _D('0')
+
+    recurring = _bundle_rows(items, 'recurring')
+    one_time = _bundle_rows(items, 'one_time')
+    no_tax = _total('recurring', 'tax') == 0 and _total('one_time', 'tax') == 0
+    exact = (sum((r[3] for r in recurring), _D('0')) == _total('recurring')
+             and sum((r[3] for r in one_time), _D('0')) == _total('one_time'))
+    bill_lines = bool(no_tax and exact and freq in ('monthly', 'quarterly', 'yearly') and (recurring or one_time))
+    start = contract.effective_date or timezone.localdate()
+    with transaction.atomic():
+        locked = ContractDocument.objects.select_for_update().get(pk=contract.pk)
+        if locked.billing_contract_id:
+            return locked.billing_contract
+        bc = Contract.objects.create(
+            organization=contract.organization, client_org=contract.organization, name=contract.title[:200],
+            contract_type='managed_services', status='draft', start_date=start,
+            end_date=contract.expiration_date, billing_frequency=freq,
+            next_billing_date=start if freq != 'none' else None,
+            recurring_amount=_D('0') if bill_lines else contract.recurring_total,
+            bill_bundle_items=bill_lines,
+            total_hours=_dec('included_hours'), hourly_rate=_dec('hourly_rate'), overage_rate=_dec('overage_rate'),
+            payment_terms_days=payment_terms_days(terms.get('payment_terms', contract.payment_terms)),
+            auto_renew=contract.auto_renew, term_type=term_type, term_months=months,
+            notice_period_days=terms.get('notice_period_days', contract.notice_period_days),
+            notes=f'Created from signed contract {contract.reference}.'
+                  + ('' if bill_lines else ' The signed recurring total (including any tax) is the recurring '
+                                           'amount; the bundled services below are for reference and are not '
+                                           'billed separately.'))
+        order = 0
+        period = {'monthly': 'monthly', 'quarterly': 'quarterly', 'yearly': 'yearly'}.get(freq, 'monthly')
+        for kind, rows in (('recurring', recurring), ('one_time', one_time)):
+            for name, qty, unit, _net in rows:
+                ContractBundleItem.objects.create(
+                    contract=bc, name=name[:200], quantity=qty, unit_price=unit, sort_order=order,
+                    recurring_period=period if kind == 'recurring' else 'one_time',
+                    price_source='contract_document')
+                order += 1
+        ContractDocument.objects.filter(pk=contract.pk).update(billing_contract=bc)
     contract.billing_contract = bc
     events.record(contract, 'billing_linked', actor=by, request=request,
-                  message=f'Draft PSA billing contract #{bc.pk} created (review it before activating)')
+                  message=(f'Draft PSA billing contract #{bc.pk} created with {order} line(s)'
+                           + (', billed line by line' if bill_lines else '') + ' (review it before activating)')[:450])
     return bc
 
 

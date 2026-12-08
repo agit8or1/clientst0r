@@ -160,7 +160,41 @@ customer). The review page lists the quote's lines:
   the signed contract document stays separate and is linked to the billing contract.
 - A quote creates one billing contract; opening the page again goes to it. Cancelling that contract lets you create
   a new one.
-- Included hours, overage rates, payment terms and SLA are not taken from the quote yet; set them on the contract.
+- The quote's **Service plan and contract terms** (included hours, hourly and overage rates, payment terms, SLA,
+  inclusions and exclusions, plus the plan) are part of what the customer signs and are copied onto the contract.
+  The chosen lines become the contract's bundled services, keeping their price-book links, and are billed line by
+  line on each recurring invoice; their total is the per-period amount.
+
+## Price book, plans and the item picker
+
+**Billing → Price Book & Plans** lists price books (install-wide, or one customer's own) and service plans. People
+with *Manage price books* add and edit items (SKU, unit, price, minimum, recurring frequency, distributor SKU);
+every price change is kept in the item's price history. Cost and margin are shown only to roles with *See internal
+costs*. *Distributor price* copies a distributor's current price into an item's cost.
+
+In the quote, invoice and contract editors the tag button on a line opens the item picker: it searches the price
+book items that apply to the customer and fills the description and the customer's price (overrides, tiers and
+scheduled changes applied). The line keeps a link to the item and a snapshot of cost and list price taken when it
+was picked; later price-book changes never re-price it. The price stays editable; a price below the item minimum
+is flagged for discount approval.
+
+A billing contract can reference a plan: **Apply plan** on the contract page copies the plan's hours (per billing
+period), SLA and included items, and adds the plan's monthly and per-user / device / server prices as bundled
+services (once).
+
+## Billing bundled services
+
+A contract's bundled services are informational unless **Bill bundled services** is on (Edit contract → Renewal
+and billing). With it on, every recurring invoice gets one line per bundled service in addition to the recurring
+amount: a monthly service on a quarterly contract is billed ×3, a yearly one on the anniversary of the start date,
+and both are prorated with the base fee. One-time services are billed once, on the next invoice (voiding that
+invoice releases them). The hours × rate fallback is not used when the bundle is billed. Contracts that existed
+before this setting keep it off, so a recurring amount that already includes the bundle is never billed twice.
+Payment terms set a due date on recurring invoices.
+
+A signed contract document creates its billing contract with the signed lines, hours, rates, payment terms and
+start / next billing date. When the signed lines are untaxed and add up exactly, they are billed line by line;
+otherwise the signed total stays the recurring amount and the lines are shown for reference.
 
 ## Prepaid-hour ledger
 

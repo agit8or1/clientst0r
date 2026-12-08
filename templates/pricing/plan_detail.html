@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ plan.name }} — Service plan{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'pricing:home' %}">Price book and plans</a></li>
+  <li class="breadcrumb-item active">{{ plan.name }}</li>
+</ol></nav>
+{% page_header title=plan.name icon="fas fa-layer-group" %}
+    {% if can_manage %}<a href="{% url 'pricing:plan_edit' plan.pk %}" class="btn btn-outline-secondary btn-sm">Edit plan</a>{% endif %}
+{% endpage_header %}
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <div class="card"><div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-6">Applies to</dt><dd class="col-6">{{ plan.organization.name|default:"Every customer" }}</dd>
+        <dt class="col-6">Type</dt><dd class="col-6">{% if plan.is_addon %}Add-on{% else %}Primary plan{% endif %}{% if not plan.is_active %} (inactive){% endif %}</dd>
+        <dt class="col-6">Monthly price</dt><dd class="col-6">{{ plan.monthly_price|default_if_none:"not set" }} {{ plan.currency }}</dd>
+        <dt class="col-6">Per user / device / server</dt><dd class="col-6">{{ plan.per_user_price|default_if_none:"—" }} / {{ plan.per_device_price|default_if_none:"—" }} / {{ plan.per_server_price|default_if_none:"—" }}</dd>
+        <dt class="col-6">Included hours / month</dt><dd class="col-6">{{ plan.included_support_hours|default_if_none:"—" }}</dd>
+        <dt class="col-6">Term</dt><dd class="col-6">{% if plan.contract_term_months %}{{ plan.contract_term_months }} months{% else %}—{% endif %}{% if plan.auto_renew %}, auto-renews{% endif %}</dd>
+      </dl>
+      {% if plan.description %}<p class="mt-2 mb-0">{{ plan.description }}</p>{% endif %}
+    </div></div>
+    {% if entitlements %}
+    <div class="card mt-3"><div class="card-header py-2"><strong>Entitlements</strong></div>
+      <ul class="list-group list-group-flush small">
+      {% for e in entitlements %}<li class="list-group-item">{{ e.name }}{% if e.quantity is not None %} — {{ e.quantity }} {{ e.get_unit_display }} {{ e.get_period_display }}{% endif %}</li>{% endfor %}
+      </ul></div>
+    {% endif %}
+  </div>
+  <div class="col-12 col-lg-7">
+    <div class="card"><div class="card-header py-2"><strong>Items</strong></div>
+      <div class="table-responsive">
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Item</th><th class="text-end">Qty</th><th>In plan price</th><th></th></tr></thead>
+        <tbody>
+        {% for pi in plan_items %}
+          <tr><td><code>{{ pi.item.sku }}</code> {{ pi.item.name }}</td><td class="text-end">{{ pi.quantity }}</td><td>{% if pi.is_included %}Included{% else %}Optional extra{% endif %}</td>
+            <td class="text-end">{% if can_manage %}<form method="post" action="{% url 'pricing:plan_item_remove' plan.pk pi.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-link text-danger" data-confirm="Remove {{ pi.item.sku }} from the plan?" title="Remove"><i class="fas fa-times"></i><span class="visually-hidden">Remove</span></button></form>{% endif %}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-muted">No items.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% if can_manage %}
+      <form method="post" action="{% url 'pricing:plan_item_add' plan.pk %}" class="card-footer row g-2 align-items-end">{% csrf_token %}
+        <div class="col-12 col-md-6"><label class="form-label small mb-0" for="pi-item">Item</label>
+          <select name="item" id="pi-item" class="form-select form-select-sm" required>
+            {% for i in items %}<option value="{{ i.pk }}">{{ i.sku }} — {{ i.name }}</option>{% endfor %}
+          </select></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-0" for="pi-qty">Qty</label><input type="number" step="0.01" min="0.01" name="quantity" id="pi-qty" value="1" class="form-control form-control-sm"></div>
+        <div class="col-6 col-md-2 form-check ms-2"><input type="checkbox" class="form-check-input" name="is_included" id="pi-inc" checked> <label class="form-check-label small" for="pi-inc">Included</label></div>
+        <div class="col-12 col-md-auto"><button class="btn btn-sm btn-primary">Add</button></div>
+      </form>
+      {% endif %}
+    </div>
+    <div class="card mt-3"><div class="card-header py-2"><strong>Billing contracts on this plan</strong></div>
+      <ul class="list-group list-group-flush small">
+      {% for c in contracts %}<li class="list-group-item"><a href="{% url 'psa:contract_detail' c.pk %}">{{ c.client_org.name }} — {{ c.name }}</a> ({{ c.get_status_display }})</li>
+      {% empty %}<li class="list-group-item text-muted">None yet. Apply the plan from a contract's page.</li>{% endfor %}
+      </ul></div>
+  </div>
+</div>
+{% endblock %}

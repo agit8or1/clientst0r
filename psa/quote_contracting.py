@@ -11,6 +11,13 @@ An accepted, signed quote's recurring lines become a draft billing contract
 * the per-period amount is the sum of the chosen lines at the accepted prices;
 * one billing contract per quote: a retry or reopened page returns the contract
   already made (any contract with ``source_quote`` that is not cancelled);
+* the chosen lines become the contract's bundled services, billed line by line
+  on each recurring invoice (70.4), with their price-book links and the price
+  snapshot taken when the quote was priced; the period amount is their sum;
+* the terms signed with the quote (Quote.contract_terms, 70.1) are carried:
+  service plan, included hours, hourly and overage rates, payment terms, SLA,
+  inclusions and exclusions. One-time lines stay with the quote invoice
+  (70.2) and are never put on the contract, so they cannot be billed twice;
 * the result is always a draft. Activating it keeps the e-signature rule of
   psa.contract_terms: the signed contract document (Phase 65) stays separate
   and is linked to this billing contract, not replaced by the quote.
@@ -93,21 +100,45 @@ def create_contract(quote, user, line_ids, *, start_date=None, term_type='', ter
     if start_date is None:
         start_date = timezone.localdate()
     term_type, months = normalize(term_type, term_months)
+    from .models import ContractBundleItem
     amount = sum((r['total'] for r in rows), Decimal('0')).quantize(Decimal('0.01'))
     lines_note = '\n'.join(f'- {r["line"].description}: {r["line"].quantity} × {r["line"].unit_price}' for r in rows)
+    terms = quote.normalized_contract_terms()
+    freq = freqs.pop()
     bc = Contract.objects.create(
         organization=quote.organization, client_org=quote.client_org,
         name=(name.strip() or quote.title)[:200], contract_type='managed_services', status='draft',
-        start_date=start_date, billing_frequency=freqs.pop(), recurring_amount=amount,
+        start_date=start_date, billing_frequency=freq, next_billing_date=start_date,
+        # The chosen lines are billed as bundled services (70.4); the period
+        # amount is their sum (effective_recurring_amount), never added twice.
+        recurring_amount=Decimal('0'), bill_bundle_items=True,
         term_type=term_type, term_months=months, auto_renew=bool(auto_renew), source_quote=quote,
+        service_plan_id=quote.service_plan_id,
+        total_hours=Decimal(terms.get('included_hours', '0')),
+        hourly_rate=Decimal(terms.get('hourly_rate', '0')),
+        overage_rate=Decimal(terms.get('overage_rate', '0')),
+        payment_terms_days=terms.get('payment_terms_days'),
+        sla_matrix=dict(terms.get('sla_matrix') or {}),
+        inclusions=terms.get('inclusions', ''), exclusions=terms.get('exclusions', ''),
         notes=f'Created from accepted quote {quote.quote_number}. Recurring lines:\n{lines_note}')
+    for i, r in enumerate(rows):
+        li = r['line']
+        b = ContractBundleItem(contract=bc, name=li.description[:200], quantity=li.quantity,
+                               unit_label=(li.price_book_item.unit_of_measure or '')[:40],
+                               unit_price=li.unit_price, recurring_period=freq, sort_order=i)
+        from pricing.catalog import copy_snapshot
+        copy_snapshot(li, b)
+        b.save()
+    if bc.effective_recurring_amount != amount:  # pragma: no cover - guards the arithmetic above
+        raise QuoteContractError('The contract amount does not match the quote lines; nothing was created.')
     try:
         from audit.models import AuditLog
         AuditLog.log(user=user, action='create', organization=quote.organization, object_type='psa.Contract',
                      object_id=bc.pk, object_repr=bc.name,
                      description=f'Draft billing contract created from accepted quote {quote.quote_number} '
                                  f'({len(rows)} recurring line(s), {amount} {bc.billing_frequency})',
-                     extra_data={'quote_id': quote.pk, 'quote_line_ids': sorted(wanted)})
+                     extra_data={'quote_id': quote.pk, 'quote_line_ids': sorted(wanted),
+                                 'carried_terms': sorted(terms), 'service_plan_id': quote.service_plan_id})
     except Exception:  # noqa: BLE001 — the audit entry never blocks the contract
         pass
     return bc, True

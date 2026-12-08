@@ -16,6 +16,7 @@ from . import agreement_views as _agreement_views  # noqa: E402
 from pulse import portal_views as _pulse_views  # noqa: E402
 # Billing: invoices, online payment, receipts, autopay (billing contacts only).
 from payments import portal_views as _billing_views  # noqa: E402
+from pricing.portal_views import services as _services_view  # noqa: E402
 
 urlpatterns = [
     path('', views.ticket_list, name='ticket_list'),
@@ -78,6 +79,8 @@ urlpatterns = [
     path('feedback/opt-out/<str:token>/', _pulse_views.opt_out, name='pulse_opt_out'),
     # Billing (portal_billing_contact): invoices, Pay now, receipts, autopay.
     path('billing/', _billing_views.billing_home, name='billing_home'),
+    # Roadmap 75.2: plans, agreements and backup status (billing contacts only).
+    path('billing/services/', _services_view, name='billing_services'),
     path('billing/invoices/<int:pk>/', _billing_views.invoice_detail, name='billing_invoice'),
     path('billing/invoices/<int:pk>/pay/', _billing_views.invoice_pay, name='billing_invoice_pay'),
     path('billing/invoices/<int:pk>/seen/', _billing_views.invoice_seen, name='billing_invoice_seen'),

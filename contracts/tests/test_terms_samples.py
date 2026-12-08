@@ -144,7 +144,13 @@ class SignedBillingContractTests(ContractTestCase):
         bc.next_billing_date = date.today()
         bc.save()
         inv = bc.generate_invoice(on_date=date.today())
-        self.assertEqual(inv.total, Decimal('250.00'))   # 10 users x 25, what the customer signed
+        # 70.3 / 70.4: the signed lines are billed line by line: 10 users x 25
+        # per period, and the one-time setup (500) once, on the first invoice.
+        self.assertEqual(inv.total, Decimal('750.00'))
+        from dateutil.relativedelta import relativedelta
+        bc.refresh_from_db()
+        second = bc.generate_invoice(on_date=date.today() + relativedelta(months=1))
+        self.assertEqual(second.total, Decimal('250.00'))
 
     def test_changed_terms_need_a_new_signature(self):
         bc = services.create_billing_contract(self._signed(), self.staff)

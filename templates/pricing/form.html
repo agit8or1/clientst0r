@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'pricing:home' %}">Price book and plans</a></li>
+  <li class="breadcrumb-item active">{{ title }}</li>
+</ol></nav>
+{% page_header title=title icon="fas fa-tags" %}{% endpage_header %}
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  <div class="card-body">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-2">
+    {% for field in form %}
+      <div class="{% if field.field.widget.input_type == 'checkbox' %}col-12 col-md-4 form-check ms-2{% elif field.name == 'description' or field.name == 'internal_notes' or field.name == 'renewal_terms' %}col-12{% else %}col-12 col-md-4{% endif %}">
+        {% if field.field.widget.input_type == 'checkbox' %}
+          {{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% else %}
+          <label class="form-label small mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    </div>
+  </div>
+  <div class="card-footer py-2">
+    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+    {% if back_pk %}<a href="{% url back_url back_pk %}" class="btn btn-outline-secondary btn-sm">Cancel</a>{% else %}<a href="{% url back_url %}" class="btn btn-outline-secondary btn-sm">Cancel</a>{% endif %}
+  </div>
+</form>
+{% if history %}
+<div class="card mt-3">
+  <div class="card-header py-2"><strong>Price history</strong></div>
+  <div class="table-responsive">
+  <table class="table table-sm mb-0">
+    <thead><tr><th>When</th><th>Field</th><th class="text-end">Old</th><th class="text-end">New</th><th>By</th><th>Source</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td>{{ h.changed_at|date:"Y-m-d H:i" }}</td><td>{{ h.field }}</td><td class="text-end">{{ h.old_value|default_if_none:"—" }}</td><td class="text-end">{{ h.new_value|default_if_none:"—" }}</td><td>{{ h.changed_by_username }}</td><td>{{ h.source }}{% if h.note %} — {{ h.note }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

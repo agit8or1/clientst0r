@@ -315,6 +315,10 @@ def build_content(contract, settings, signing, *, preview=False):
             'billing_frequency_label': contract.get_billing_frequency_display(),
             'currency': contract.currency, 'tax_rate': str(contract.tax_rate),
             'acceptance_deadline': contract.acceptance_deadline.isoformat() if contract.acceptance_deadline else '',
+            # 70.3: hours and rates ('' when not set).
+            'included_hours': '' if contract.included_hours is None else f'{contract.included_hours:.2f}',
+            'hourly_rate': '' if contract.hourly_rate is None else f'{contract.hourly_rate:.2f}',
+            'overage_rate': '' if contract.overage_rate is None else f'{contract.overage_rate:.2f}',
         },
         'sections': sections,
         'line_items': items,
@@ -436,6 +440,13 @@ def key_terms(content) -> list[tuple[str, str]]:
         rows.append(('Notice period', f'{t["notice_period_days"]} days'))
     if t['payment_terms']:
         rows.append(('Payment terms', t['payment_terms']))
+    cur = t.get('currency') or ''
+    if t.get('included_hours'):
+        rows.append(('Included support hours', f'{t["included_hours"]} per billing period'))
+    if t.get('hourly_rate'):
+        rows.append(('Hourly rate', fmt_money(t['hourly_rate'], cur)))
+    if t.get('overage_rate'):
+        rows.append(('Rate beyond included hours', fmt_money(t['overage_rate'], cur)))
     rows.append(('Billing frequency', t['billing_frequency_label']))
     if t['acceptance_deadline']:
         rows.append(('Accept by', fmt_date(t['acceptance_deadline'])))

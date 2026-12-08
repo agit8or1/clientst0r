@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if item %}Edit{% else %}New{% endif %} Contract — Service Desk{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -83,7 +84,7 @@
             {% endif %}
             <div class="col-md-4">
                 <label class="form-label">Total hours (0 = unlimited)</label>
-                <input type="number" step="0.25" name="total_hours" class="form-control" value="{{ item.total_hours|default:0 }}">
+                {% if is_msp_staff %}<input type="number" step="0.25" name="total_hours" class="form-control" value="{{ item.total_hours|default:0 }}">{% else %}<div class="form-control-plaintext">{{ item.total_hours|default:0 }}</div>{% endif %}
             </div>
             <div class="col-md-4">
                 <label class="form-label">Start date</label>
@@ -93,6 +94,7 @@
                 <label class="form-label">End date (optional)</label>
                 <input type="date" name="end_date" class="form-control" value="{{ item.end_date|date:'Y-m-d'|default:'' }}">
             </div>
+            {% if is_msp_staff %}
             <div class="col-md-2">
                 <label class="form-label">Hourly rate</label>
                 <input type="number" step="0.01" name="hourly_rate" class="form-control" value="{{ item.hourly_rate|default:0 }}">
@@ -100,6 +102,31 @@
             <div class="col-md-2">
                 <label class="form-label">Overage rate</label>
                 <input type="number" step="0.01" name="overage_rate" class="form-control" value="{{ item.overage_rate|default:0 }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="c-pay-terms">Payment terms (days)</label>
+                <input type="number" min="0" name="payment_terms_days" id="c-pay-terms" class="form-control" value="{{ item.payment_terms_days|default_if_none:'' }}">
+                <small class="text-muted">Recurring invoices are due this many days after the invoice date.</small>
+            </div>
+            {% else %}
+            <div class="col-md-4 small">
+                <label class="form-label">Rates</label>
+                <div class="form-control-plaintext">{{ item.hourly_rate|default:0 }} / hour, overage {{ item.overage_rate|default:0 }}{% if item.payment_terms_days is not None %}; due {{ item.payment_terms_days }} days after the invoice date{% endif %}</div>
+            </div>
+            {% endif %}
+            {% if item.service_plan %}
+            <div class="col-md-4 small">
+                <label class="form-label">Service plan</label>
+                <div class="form-control-plaintext">{{ item.service_plan.name }}</div>
+            </div>
+            {% endif %}
+            <div class="col-md-6">
+                <label class="form-label" for="c-incl">Inclusions</label>
+                <textarea name="inclusions" id="c-incl" rows="2" class="form-control">{{ item.inclusions|default:'' }}</textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="c-excl">Exclusions</label>
+                <textarea name="exclusions" id="c-excl" rows="2" class="form-control">{{ item.exclusions|default:'' }}</textarea>
             </div>
             <div class="col-12">
                 <label class="form-label">Notes</label>
@@ -174,6 +201,18 @@
                       {% comment %}Auto-renewal. `contract_flags` tells the view these checkboxes were
                          rendered, so an unticked (absent) one means "off" rather than "not submitted".{% endcomment %}
                       <input type="hidden" name="contract_flags" value="1">
+                      {% if is_msp_staff %}
+                      <div class="col-12">
+                        <div class="form-check">
+                          <input class="form-check-input" type="checkbox" name="bill_bundle_items" id="bill_bundle_items"
+                                 {% if item.bill_bundle_items %}checked{% endif %}>
+                          <label class="form-check-label" for="bill_bundle_items">
+                            Bill bundled services on each recurring invoice (one line each, added to the recurring amount)
+                          </label>
+                          <div class="form-text">Leave off when the recurring amount already includes the bundle, or it is billed twice. One-time services are billed once, on the next invoice.</div>
+                        </div>
+                      </div>
+                      {% endif %}
                       <div class="col-md-6 d-flex align-items-center pt-3">
                         <div class="form-check">
                           <input class="form-check-input" type="checkbox" name="auto_renew" id="auto_renew"
@@ -273,7 +312,7 @@
         <a href="{% url 'psa:contract_list' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
 
-{% if item %}{# only show on edit; bundle items need a parent contract pk #}
+{% if item and is_msp_staff %}{# only show on edit; bundle items need a parent contract pk #}
 <div class="card mt-3">
     <div class="card-header py-2 d-flex justify-content-between align-items-center">
         <strong><i class="fas fa-boxes-stacked me-1"></i>Bundled services</strong>
@@ -281,6 +320,10 @@
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
+            <div data-catalog-picker data-lookup-url="{% url 'pricing:item_lookup' %}"
+                 data-distributor-url="{% url 'pricing:item_distributor_price' 0 %}" data-client="{{ item.client_org_id }}"
+                 data-client-select="select[name=client_org]" data-desc=".bundle-name" data-price=".bundle-price"
+                 data-qty=".bundle-qty" data-item=".catalog-item-id">
             <table class="table table-sm mb-0 align-middle" id="bundle-table">
                 <thead class="table-light">
                     <tr>
@@ -296,7 +339,7 @@
                 <tbody id="bundle-rows">
                     {% for b in item.bundle_items.all %}
                     <tr class="bundle-row" data-bundle-pk="{{ b.pk }}">
-                        <td><input type="text" class="form-control form-control-sm bundle-name" value="{{ b.name }}" required></td>
+                        <td><div class="input-group input-group-sm"><input type="hidden" class="catalog-item-id" value="{{ b.price_book_item_id|default_if_none:'' }}"><input type="text" class="form-control form-control-sm bundle-name" value="{{ b.name }}" aria-label="Name" required><button type="button" class="btn btn-outline-secondary catalog-pick" title="Pick from the price book"><i class="fas fa-tags" aria-hidden="true"></i><span class="visually-hidden">Pick from the price book</span></button></div><button type="button" class="badge bg-secondary border-0 mt-1 catalog-sku catalog-unlink" title="Linked to the price book; click to unlink"{% if not b.price_book_item_id %} hidden{% endif %}>{{ b.price_book_item.sku }}</button></td>
                         <td><input type="number" step="0.01" min="0" class="form-control form-control-sm bundle-qty" value="{{ b.quantity }}"></td>
                         <td><input type="text" class="form-control form-control-sm bundle-unit" value="{{ b.unit_label }}" placeholder="seat / device"></td>
                         <td><input type="number" step="0.01" min="0" class="form-control form-control-sm bundle-price" value="{{ b.unit_price }}"></td>
@@ -323,6 +366,7 @@
                     </tr>
                 </tfoot>
             </table>
+            </div>
         </div>
     </div>
     <div class="card-footer text-end">
@@ -334,7 +378,7 @@
 
 <template id="bundle-row-template">
     <tr class="bundle-row" data-bundle-pk="">
-        <td><input type="text" class="form-control form-control-sm bundle-name" required></td>
+        <td><div class="input-group input-group-sm"><input type="hidden" class="catalog-item-id" value=""><input type="text" class="form-control form-control-sm bundle-name" aria-label="Name" required><button type="button" class="btn btn-outline-secondary catalog-pick" title="Pick from the price book"><i class="fas fa-tags" aria-hidden="true"></i><span class="visually-hidden">Pick from the price book</span></button></div><button type="button" class="badge bg-secondary border-0 mt-1 catalog-sku catalog-unlink" title="Linked to the price book; click to unlink" hidden></button></td>
         <td><input type="number" step="0.01" min="0" class="form-control form-control-sm bundle-qty" value="1"></td>
         <td><input type="text" class="form-control form-control-sm bundle-unit" placeholder="seat / device"></td>
         <td><input type="number" step="0.01" min="0" class="form-control form-control-sm bundle-price" value="0"></td>
@@ -355,6 +399,7 @@
 
 {# Hidden input: serialized JSON of all rows. Submitted with the form. #}
 <input type="hidden" name="bundle_items_json" id="bundle-items-json" value="">
+<script src="{% static 'js/catalog_picker.js' %}" nonce="{{ csp_nonce }}" defer></script>
 
 <script nonce="{{ csp_nonce }}">
 (function() {
@@ -388,6 +433,7 @@
                 unit_label: row.querySelector('.bundle-unit').value.trim(),
                 unit_price: row.querySelector('.bundle-price').value || '0',
                 recurring_period: row.querySelector('.bundle-period').value,
+                price_book_item: (row.querySelector('.catalog-item-id') || {}).value || '',
             });
         });
         hidden.value = JSON.stringify(items);
@@ -428,7 +474,7 @@
     recompute();
 })();
 </script>
-{% else %}
+{% elif not item %}
 <div class="card mt-3">
     <div class="card-body small text-muted">
         <i class="fas fa-info-circle me-1"></i>Save the contract first to add bundled service line items.

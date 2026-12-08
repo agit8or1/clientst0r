@@ -1,0 +1,42 @@
+{# Roadmap 68.2 / 70.1: the plan and contract terms the customer signs with this quote; carried to the billing contract. #}
+<div class="col-12 mt-2">
+  <details class="border rounded p-2"{% if item.service_plan_id or item.contract_terms %} open{% endif %}>
+    <summary class="fw-semibold">Service plan and contract terms <span class="text-muted fw-normal">(optional; part of what the customer signs)</span></summary>
+    <input type="hidden" name="ct_present" value="1">
+    <div class="row g-2 mt-1">
+      <div class="col-md-4">
+        <label class="form-label" for="ct-plan">Service plan</label>
+        <select name="ct_service_plan" id="ct-plan" class="form-select form-select-sm">
+          <option value="">— None —</option>
+          {% for p in service_plans %}<option value="{{ p.pk }}" {% if item.service_plan_id == p.pk %}selected{% endif %}>{{ p.name }}{% if p.organization_id %} ({{ p.organization.name }} only){% endif %}</option>{% endfor %}
+        </select>
+        <small class="text-muted">Blank hours and SLA are filled from the plan on save.</small>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="ct-hours">Included hours / period</label>
+        <input type="number" step="0.25" min="0" name="ct_included_hours" id="ct-hours" class="form-control form-control-sm" value="{{ contract_terms.included_hours|default:'' }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="ct-rate">Hourly rate</label>
+        <input type="number" step="0.01" min="0" name="ct_hourly_rate" id="ct-rate" class="form-control form-control-sm" value="{{ contract_terms.hourly_rate|default:'' }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="ct-overage">Overage rate</label>
+        <input type="number" step="0.01" min="0" name="ct_overage_rate" id="ct-overage" class="form-control form-control-sm" value="{{ contract_terms.overage_rate|default:'' }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="ct-terms">Payment terms (days)</label>
+        <input type="number" min="0" max="365" name="ct_payment_terms_days" id="ct-terms" class="form-control form-control-sm" value="{{ contract_terms.payment_terms_days|default_if_none:'' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="ct-incl">Inclusions</label>
+        <textarea name="ct_inclusions" id="ct-incl" rows="2" class="form-control form-control-sm">{{ contract_terms.inclusions|default:'' }}</textarea>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="ct-excl">Exclusions</label>
+        <textarea name="ct_exclusions" id="ct-excl" rows="2" class="form-control form-control-sm">{{ contract_terms.exclusions|default:'' }}</textarea>
+      </div>
+      {% if contract_terms.sla_matrix %}<div class="col-12 small text-muted">SLA: {% for code, e in contract_terms.sla_matrix.items %}{{ code }} response {{ e.response_minutes|default:"—" }} min / resolution {{ e.resolution_minutes|default:"—" }} min{% if not forloop.last %}; {% endif %}{% endfor %} (from the plan)</div>{% endif %}
+    </div>
+  </details>
+</div>

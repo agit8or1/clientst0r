@@ -131,6 +131,23 @@ def parse_contract(post, contract, *, pricing=True):
     data['renewal_terms'] = plain_text(post.get('renewal_terms'), 2000)
     data['auto_renew'] = post.get('auto_renew') == 'on'
     data['notice_period_days'] = _int(post, 'notice_period_days', errors, 'Notice period', 0, 3650)
+    if pricing:
+        # 70.3: hours and rates (pricing, like the line items).
+        for f, label in (('included_hours', 'Included hours'), ('hourly_rate', 'Hourly rate'),
+                         ('overage_rate', 'Overage rate')):
+            if f not in post:
+                continue
+            raw = (post.get(f) or '').strip()
+            if not raw:
+                data[f] = None
+                continue
+            try:
+                v = Decimal(raw)
+                if not v.is_finite() or v < 0 or v > Decimal('99999999'):
+                    raise InvalidOperation
+                data[f] = v.quantize(Decimal('0.01'))
+            except InvalidOperation:
+                errors.append(f'{label}: enter a number of zero or more.')
     data['acceptance_deadline'] = _date(post, 'acceptance_deadline', errors, 'Acceptance deadline')
     data['require_email_verification'] = _tri(post, 'require_email_verification')
     data['require_countersignature'] = _tri(post, 'require_countersignature')
