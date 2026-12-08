@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.2%** | 862 complete, 18 substantial, 15 partial, 8 early, 17 not started (credit 100/75/50/25/0) |
+| **Development completion** | **96.3%** | 863 complete, 18 substantial, 15 partial, 7 early, 17 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **96.4%** | 887 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **84.7%** | 779 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **84.8%** | 780 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 140 future and 3 withdrawn features are excluded (1063 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 183 | 97.1% | 96.7% | 92.9% |
 | Integrations | 84 | 87.2% | 88.1% | 75.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
-| Usability | 77 | 98.7% | 100.0% | 90.9% |
+| Usability | 77 | 99.7% | 100.0% | 92.2% |
 
 <!-- /generated:progress -->
 
@@ -145,7 +145,7 @@ Work being implemented now or approved as the next P0 task.
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
-| 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards | 67 |
+| 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
 | 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.2 response review; 115.16 API documentation and phone acceptance | 52, 56, 63, 114 |
 | 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.23 profile templates and custom sections; 116.13 mobile app site-sheet screen | 53, 74, 78, 93, 115 |
 
@@ -395,7 +395,7 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 59 | [Verified installs and upgrades](#phase-59) | — | 🔵 In progress | updater, root helper | 59.7 LTS channel |
 | 96 | [First-install setup wizard and interactive onboarding](#phase-96) | P0 | 🔵 In progress | 59, 64, 67 | 96.5 sample data |
-| 113 | [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 67 | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards |
+| 113 | [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 67 | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed |
 
 <details markdown="1">
 <summary>6 completed phases</summary>
@@ -3829,9 +3829,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 1
 <a id="phase-113"></a>
 
 ## Phase 113 — One consistent interface, shared design system and standalone guarantees **(L · P1 · usability)** [in progress]
-<!-- phase: ws=I area=usability stage=7 view=now order=4 deps=67 next="113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards" -->
+<!-- phase: ws=I area=usability stage=7 view=now order=4 deps=67 next="113.10 customer deep links once contract proposals CX-1–CX-3 are agreed" -->
 **Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** I. Deployment, Updates & Reliability · **Area:** Usability · **Depends on:** 67  
-**Next:** 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed; 113.11 role dashboards
+**Next:** 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed
 
 
 Builds on Phase 67 (navigation, settings center, palette, dashboard, workspaces — shipped) rather than replacing it.
@@ -3871,7 +3871,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.10 Optional application switcher** *(shipped v3.17.784 — switcher with stored status, verified home links and per-customer greying; customer deep links are 113.13)* — shown only when a peer is paired and the user may open it;
   depends on the contract proposals agreed with the peer.
 - **113.13 Customer deep links in the switcher** *(planned — conditional on contract proposals CX-1–CX-3, sent to the Rem0te session 2026-11-25)* — open the same customer in the peer app from the switcher, only for customers both apps verifiably share.
-- **113.11 Later** *(partial — setup assistant shipped v3.17.786 as Phase 96.2–96.4; interface components page shipped v3.17.787; the rest planned)* — component showcase, role dashboards, customer onboarding and setup wizard, migration
+- **113.11 Later** *(shipped v3.17.NEXT — search ranking (exact, starts-with, word start, contains) in the Ctrl+K palette and search page, saved searches in the saved-views bar, bulk-action previews (security alert decide, timesheet approve/reject, documentation Make global), six training paths with per-user progress; role dashboards, migration previews and the security overview already existed; setup assistant shipped v3.17.786 as Phase 96.2–96.4; interface components page shipped v3.17.787)* — component showcase, role dashboards, customer onboarding and setup wizard, migration
   previews, search ranking and saved searches, bulk-action previews, security-center views, training paths.
 - **113.12 Button contrast in every theme** *(shipped v3.17.834 — found by the dispatch acceptance pass 2026-12-01; themes whose primary colour can't carry a white label set their own button fill and label (`--btn-primary-*`: dark labels in Dracula, Gruvbox and Sunset, deeper fills in Monokai, Nord and Solarized); secondary outline buttons use the theme's secondary text colour; core/tests/test_theme_contrast.py checks every theme; acceptance pass re-run 2026-12-02 with no contrast failures; link-style buttons use the theme's readable link colour v3.17.859, found on the onboarding "Reopen this step" button in Dracula)* — secondary
   outline buttons fall under 4.5:1 in Dark (3.39), Dracula (3.04), Monokai (3.17), Nord, Gruvbox, Solarized, Ocean,

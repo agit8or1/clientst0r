@@ -1955,19 +1955,40 @@
    "title": "Optional application switcher"
   },
   "113.11": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "core/bulk_preview.py",
+    "core/component_showcase.py",
+    "core/dashboard_widgets.py",
+    "core/search_ranking.py",
     "core/setup_assistant_steps.py",
-    "core/tests/test_component_showcase.py"
+    "core/tests/test_component_showcase.py",
+    "core/training_paths.py",
+    "core/training_views.py",
+    "core/workspace.py",
+    "imports/rehearsal_views.py",
+    "onboarding/engine.py",
+    "security_alerts/overview.py"
    ],
-   "implementation_note": "Setup assistant and components page shipped; role dashboards, saved searches, training paths etc. missing.",
+   "implementation_note": "Component showcase (core/component_showcase.py, v3.17.787); role dashboards with per-role presets, admin role defaults and personal layouts (core/dashboard_widgets.py); onboarding app and setup assistant; import dry runs and migration rehearsals; /security/overview/. v3.17.NEXT: core/search_ranking.py orders already-scoped results in the palette and search page; saved searches through core/workspace.py saved views (only q stored); core/bulk_preview.py preview page lists rows the action would change within the user's reach plus a skipped count, confirm re-posts through the same checks (KB bulk audience has no preview); six training paths (core/training_paths.py) with per-user TrainingStepProgress and a test that every step points at an existing guide heading.",
    "phase": "113",
-   "readiness": "not_ready",
-   "readiness_gap": "Most listed items unbuilt.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_component_showcase.py::ComponentShowcaseTests"
+    "core/tests/test_component_showcase.py::ComponentShowcaseTests",
+    "core/tests/test_dashboard_roles.py::PersonalisationTests",
+    "core/tests/test_dashboard_roles.py::RolePresetTests",
+    "core/tests/test_ux_later.py::RankKeyTests",
+    "core/tests/test_ux_later.py::SavedSearchTests",
+    "core/tests/test_ux_later.py::SearchRankingTests",
+    "core/tests/test_ux_later.py::TrainingPathDefinitionTests",
+    "core/tests/test_ux_later.py::TrainingPathViewTests",
+    "docs/tests_kb_audience.py::BulkMakeGlobalPreviewTests",
+    "imports/tests_rehearsal.py::RehearsalViewTests",
+    "psa/tests/test_timesheet_bulk_preview.py::TimesheetBulkPreviewTests",
+    "security_alerts/tests_bulk_preview.py::AlertBulkPreviewTests",
+    "security_alerts/tests_overview.py::ScopingTests"
    ],
    "testing": "automated",
    "title": "Later"
