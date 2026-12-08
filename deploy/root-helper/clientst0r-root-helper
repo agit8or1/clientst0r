@@ -31,6 +31,7 @@ Usage (as root, normally via sudo from the app):
     clientst0r-root-helper office-site-include on|off
     clientst0r-root-helper front-proxy status | on | off
     clientst0r-root-helper web-workers status | N
+    clientst0r-root-helper test-idp start | stop | status
 
 With the managed ONLYOFFICE service configured (/etc/clientst0r/office-service.conf),
 `apt upgrade` and `apt upgrade-packages` leave the container engine alone, and
@@ -58,6 +59,15 @@ gunicorn, starts Nginx, and compares /health/ through the port with
 /health/ on the socket. Anything else and it puts everything back. `off`
 undoes it. X-Forwarded-For is appended to and X-Forwarded-Proto/Host are
 passed through unchanged, so clientst0r sees the same client and scheme.
+
+test-idp runs a throwaway Keycloak (pinned image digest, dev mode) on
+127.0.0.1:18080 with the test realm deploy/test-idp/clientst0r-test-realm.json
+from the signed release this helper was installed from, for the live OIDC
+sign-in check (scripts/oidc/live_check.py). Each start generates a new client
+secret and test user password and writes them only to
+/var/lib/clientst0r/test-idp/credentials.json (0600, owned by APP_USER). It has
+no Keycloak administrator, is removed after 4 hours by a systemd timer, and
+`stop` removes the container, the image, the realm and the credentials.
 
 Files (all root-owned, none writable by the app user):
     /etc/clientst0r/root-helper.conf      APP_USER, APP_DIR, SERVICE, REPO_URL
@@ -1039,6 +1049,281 @@ def front_off(conf):
 
 
 # ---------------------------------------------------------------------------
+# test identity provider for the live OIDC sign-in check (feature 111.5)
+# ---------------------------------------------------------------------------
+# docs/OIDC_SSO.md "Live verification". A throwaway Keycloak in dev mode for
+# scripts/oidc/live_check.py: loopback only, a fixed test realm from the signed
+# release this helper was installed from (deploy/test-idp/), random secrets per
+# start, no Keycloak administrator account, and a timer that removes it after
+# TEST_IDP_LIFETIME even when nobody runs `test-idp stop`. Never for real users.
+# The container engine is not installed here: without Docker, start refuses.
+#
+# digest = the multi-arch index digest of quay.io/keycloak/keycloak:26.8.1,
+#          read 2026-12-08 from the quay.io tag API (manifest_digest).
+TEST_IDP_IMAGE = 'quay.io/keycloak/keycloak'
+TEST_IDP_VERSION = '26.8.1'
+TEST_IDP_DIGEST = 'sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332'
+TEST_IDP_CONTAINER = 'clientst0r-test-idp'
+TEST_IDP_PORT = 18080
+TEST_IDP_REALM = 'clientst0r-test'
+TEST_IDP_REALM_REPO_PATH = 'deploy/test-idp/clientst0r-test-realm.json'
+TEST_IDP_PLACEHOLDERS = ('__CLIENT_SECRET__', '__TEST_USER_PASSWORD__')
+# The app user's copy of the generated values (0600, owned by APP_USER).
+TEST_IDP_SHARE_DIR = '/var/lib/clientst0r/test-idp'
+TEST_IDP_EXPIRE_UNIT = 'clientst0r-test-idp-expire'
+TEST_IDP_LIFETIME = 4 * 3600
+TEST_IDP_READY_TIMEOUT = 300
+DOCKER_PATHS = ('/usr/bin/docker', '/usr/local/bin/docker')
+
+
+def _test_idp_dir():
+    """Root-only state: the rendered realm (it holds the secrets)."""
+    return os.path.join(STATE_DIR, 'test-idp')
+
+
+def _test_idp_credentials():
+    return os.path.join(TEST_IDP_SHARE_DIR, 'credentials.json')
+
+
+def test_idp_image_ref():
+    return f'{TEST_IDP_IMAGE}@{TEST_IDP_DIGEST}'
+
+
+def test_idp_issuer():
+    return f'http://127.0.0.1:{TEST_IDP_PORT}/realms/{TEST_IDP_REALM}'
+
+
+def _docker_binary():
+    for path in DOCKER_PATHS:
+        if os.path.isfile(path):
+            st = os.stat(path)
+            if not REQUIRE_ROOT_OWNED or (st.st_uid == 0 and not st.st_mode & 0o022):
+                return path
+    raise HelperError('Docker is not installed (or not root-owned); test-idp does not install it')
+
+
+def test_idp_run_argv(docker, import_dir):
+    """`docker run` for the test IdP: loopback port, read-only realm import,
+    no capabilities, bounded memory and processes."""
+    return [docker, 'run', '--detach', '--name', TEST_IDP_CONTAINER,
+            '--label', 'clientst0r.test-idp=1',
+            '--publish', f'127.0.0.1:{TEST_IDP_PORT}:8080',
+            '--volume', f'{import_dir}:/opt/keycloak/data/import:ro',
+            '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+            '--memory', '1536m', '--pids-limit', '512',
+            test_idp_image_ref(),
+            'start-dev', '--import-realm', '--http-port=8080',
+            f'--hostname=http://127.0.0.1:{TEST_IDP_PORT}']
+
+
+def render_test_realm(template, client_secret, password):
+    """The realm file with the generated secrets, after checking it is the
+    test realm this helper expects (loopback redirect URIs only)."""
+    import json
+    for marker in TEST_IDP_PLACEHOLDERS:
+        if template.count(marker) != 1:
+            raise HelperError(f'{TEST_IDP_REALM_REPO_PATH}: expected {marker} exactly once')
+    for value in (client_secret, password):
+        if not re.match(r'^[A-Za-z0-9_-]{20,100}$', value):
+            raise HelperError('generated secret has an unexpected form')
+    text = template.replace('__CLIENT_SECRET__', client_secret).replace('__TEST_USER_PASSWORD__', password)
+    try:
+        realm = json.loads(text)
+    except ValueError:
+        raise HelperError(f'{TEST_IDP_REALM_REPO_PATH} is not valid JSON')
+    if not isinstance(realm, dict) or realm.get('realm') != TEST_IDP_REALM:
+        raise HelperError(f'{TEST_IDP_REALM_REPO_PATH} is not the {TEST_IDP_REALM} realm')
+    clients = realm.get('clients') or []
+    users = realm.get('users') or []
+    if len(clients) != 1 or len(users) != 1:
+        raise HelperError(f'{TEST_IDP_REALM_REPO_PATH}: expected one client and one user')
+    for uri in clients[0].get('redirectUris') or ['']:
+        if not uri.startswith('http://127.0.0.1:'):
+            raise HelperError(f'{TEST_IDP_REALM_REPO_PATH}: redirect URIs must be on 127.0.0.1')
+    return text, realm
+
+
+def _test_realm_template():
+    """The realm template from the signed tag this helper was installed from."""
+    tag = installed_version()
+    mirror = os.path.join(STATE_DIR, 'mirror.git')
+    if not TAG_RE.match(tag or '') or not os.path.isdir(mirror):
+        raise HelperError('the root helper has no verified release to read the test realm from; '
+                          'run an update first')
+    _check_trusted_file(SIGNERS_PATH)
+    _verify_tag(mirror, tag)
+    r = _git(mirror, 'cat-file', 'blob', f'{tag}:{TEST_IDP_REALM_REPO_PATH}')
+    if r.returncode != 0:
+        raise HelperError(f'{tag} has no {TEST_IDP_REALM_REPO_PATH}')
+    return r.stdout
+
+
+def _test_idp_container(docker):
+    """{'exists': bool, 'running': bool, 'started': str, 'image': str}"""
+    import json
+    r = _run([docker, 'inspect', '--type', 'container', '--format', '{{json .}}', TEST_IDP_CONTAINER],
+             timeout=30, capture=True)
+    if r.returncode != 0:
+        return {'exists': False, 'running': False, 'started': '', 'image': ''}
+    try:
+        data = json.loads(r.stdout or '{}')
+    except ValueError:
+        data = {}
+    state = data.get('State') or {}
+    return {'exists': True, 'running': bool(state.get('Running')), 'started': str(state.get('StartedAt', '')),
+            'image': str((data.get('Config') or {}).get('Image', ''))}
+
+
+def _port_in_use(port):
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(2)
+        return s.connect_ex(('127.0.0.1', port)) == 0
+
+
+def _wait_for_test_idp(timeout=None):
+    """Poll the realm's discovery document until it names the expected issuer."""
+    import json
+    import time
+    import urllib.request
+    url = test_idp_issuer() + '/.well-known/openid-configuration'
+    deadline = time.monotonic() + (timeout or TEST_IDP_READY_TIMEOUT)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    while time.monotonic() < deadline:
+        try:
+            with opener.open(url, timeout=5) as resp:
+                if json.loads(resp.read(256 * 1024).decode()).get('issuer') == test_idp_issuer():
+                    return True
+        except Exception:
+            pass
+        time.sleep(3)
+    return False
+
+
+def _pull_test_idp(docker):
+    ref = test_idp_image_ref()
+    if _run([docker, 'pull', ref], timeout=1800).returncode != 0:
+        raise HelperError(f'could not download {TEST_IDP_IMAGE} {TEST_IDP_VERSION}')
+    out = _run([docker, 'image', 'inspect', '--format', '{{json .RepoDigests}}', ref], timeout=30, capture=True)
+    if not any(d.endswith('@' + TEST_IDP_DIGEST) for d in re.findall(r'"([^"]+)"', out.stdout or '')):
+        raise HelperError('the downloaded image does not carry the pinned digest; refusing to run it')
+
+
+def _write_test_idp_credentials(conf, data):
+    import json
+    import pwd
+    try:
+        account = pwd.getpwnam(conf['APP_USER'])
+    except KeyError:
+        raise HelperError(f'no such user: {conf["APP_USER"]}')
+    os.makedirs(TEST_IDP_SHARE_DIR, exist_ok=True)
+    os.chmod(TEST_IDP_SHARE_DIR, 0o755)
+    path = _test_idp_credentials()
+    _write_atomic(path, json.dumps(data, indent=1, sort_keys=True) + '\n', 0o600)
+    if REQUIRE_ROOT_OWNED:
+        os.chown(path, account.pw_uid, account.pw_gid)
+    return path
+
+
+def test_idp_start(conf, docker):
+    import secrets
+    if _run([docker, 'version', '--format', '{{.Server.Version}}'], timeout=30, capture=True).returncode != 0:
+        raise HelperError('the Docker daemon is not running')
+    if _test_idp_container(docker)['exists']:
+        raise HelperError('the test identity provider is already there; run `test-idp stop` first')
+    if _port_in_use(TEST_IDP_PORT):
+        raise HelperError(f'127.0.0.1:{TEST_IDP_PORT} is already in use')
+    client_secret, password = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
+    text, realm = render_test_realm(_test_realm_template(), client_secret, password)
+
+    base = _test_idp_dir()
+    shutil.rmtree(base, ignore_errors=True)
+    os.makedirs(base, mode=0o700)
+    os.chmod(base, 0o700)
+    import_dir = os.path.join(base, 'import')
+    os.makedirs(import_dir)
+    os.chmod(import_dir, 0o755)          # the container's keycloak user reads it
+    _write_atomic(os.path.join(import_dir, f'{TEST_IDP_REALM}-realm.json'), text, 0o644)
+
+    try:
+        _pull_test_idp(docker)
+        if _run(test_idp_run_argv(docker, import_dir), timeout=120).returncode != 0:
+            raise HelperError('docker run failed')
+        if not _wait_for_test_idp():
+            logs = _run([docker, 'logs', '--tail', '40', TEST_IDP_CONTAINER], timeout=30, capture=True)
+            print((logs.stdout or '') + (logs.stderr or ''), file=sys.stderr)
+            raise HelperError(f'the test realm did not come up within {TEST_IDP_READY_TIMEOUT}s')
+    except BaseException:
+        _test_idp_remove(docker)
+        raise
+
+    # Removed after TEST_IDP_LIFETIME even if nobody stops it.
+    _run(['systemctl', 'stop', f'{TEST_IDP_EXPIRE_UNIT}.timer'], timeout=30, capture=True)
+    _run(['systemctl', 'reset-failed', f'{TEST_IDP_EXPIRE_UNIT}.service'], timeout=30, capture=True)
+    timer = _run(['systemd-run', '--quiet', '--unit', TEST_IDP_EXPIRE_UNIT,
+                  f'--on-active={TEST_IDP_LIFETIME}', '--timer-property=AccuracySec=1min',
+                  HELPER_PATH, 'test-idp', 'stop'], timeout=30, capture=True)
+    expiry = (f'removed automatically in {TEST_IDP_LIFETIME // 3600} h' if timer.returncode == 0
+              else 'WARNING: could not schedule the automatic removal; run `test-idp stop` when done')
+
+    client, user = realm['clients'][0], realm['users'][0]
+    path = _write_test_idp_credentials(conf, {
+        'issuer': test_idp_issuer(), 'client_id': client['clientId'], 'client_secret': client_secret,
+        'username': user['username'], 'password': password,
+        'image': f'{TEST_IDP_IMAGE}:{TEST_IDP_VERSION}@{TEST_IDP_DIGEST}',
+        'lifetime_seconds': TEST_IDP_LIFETIME,
+    })
+    print(f'test identity provider running: {test_idp_issuer()} ({TEST_IDP_IMAGE} {TEST_IDP_VERSION}, '
+          f'127.0.0.1 only); {expiry}')
+    print(f'client and test user credentials for {conf["APP_USER"]}: {path} (mode 0600)')
+    return 0
+
+
+def _test_idp_remove(docker):
+    """Container, image, realm and credentials: everything start created."""
+    if docker:
+        _run([docker, 'rm', '--force', TEST_IDP_CONTAINER], timeout=120, capture=True)
+        _run([docker, 'image', 'rm', test_idp_image_ref()], timeout=120, capture=True)
+    shutil.rmtree(_test_idp_dir(), ignore_errors=True)
+    try:
+        os.unlink(_test_idp_credentials())
+    except FileNotFoundError:
+        pass
+
+
+def test_idp_stop(docker):
+    _test_idp_remove(docker)
+    if docker and _test_idp_container(docker)['exists']:
+        raise HelperError(f'could not remove the {TEST_IDP_CONTAINER} container')
+    _run(['systemctl', 'stop', f'{TEST_IDP_EXPIRE_UNIT}.timer'], timeout=30, capture=True)
+    print('test identity provider stopped; container, image, realm and credentials removed')
+    return 0
+
+
+def test_idp_status(docker):
+    state = _test_idp_container(docker) if docker else {'exists': False}
+    if not state['exists']:
+        print('test identity provider: not running')
+    else:
+        print(f'test identity provider: {"running" if state["running"] else "stopped"} since {state["started"]}, '
+              f'{test_idp_issuer()}, image {state["image"]}')
+    print(f'credentials file: {"present" if os.path.exists(_test_idp_credentials()) else "absent"}')
+    return 0
+
+
+def cmd_test_idp(conf, args):
+    if args not in (['start'], ['stop'], ['status']):
+        raise HelperError('test-idp start | stop | status')
+    if args == ['start']:
+        return test_idp_start(conf, _docker_binary())
+    try:
+        docker = _docker_binary()
+    except HelperError:
+        docker = None               # stop / status still work (and clean up) without Docker
+    return test_idp_stop(docker) if args == ['stop'] else test_idp_status(docker)
+
+
+# ---------------------------------------------------------------------------
 # system config the helper owns
 # ---------------------------------------------------------------------------
 
@@ -1211,6 +1496,8 @@ def main(argv):
                 return cmd_front_proxy(conf, args)
             if command == 'web-workers':
                 return cmd_web_workers(conf, args)
+            if command == 'test-idp':
+                return cmd_test_idp(conf, args)
         raise HelperError(f'unknown command: {command}')
     except HelperError as exc:
         print(f'clientst0r-root-helper: {exc}', file=sys.stderr)

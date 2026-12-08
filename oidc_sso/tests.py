@@ -9,6 +9,7 @@ import hashlib
 import json
 import secrets
 import time
+from pathlib import Path
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
@@ -17,7 +18,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from django.conf import settings as django_settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Membership, RoleTemplate, UserProfile, UserType
@@ -999,3 +1000,35 @@ class AdminTests(_Base):
         with connection.cursor() as cur:
             cur.execute('SELECT private_key_pem FROM oidc_providers WHERE id = %s', [p.pk])
             self.assertTrue(cur.fetchone()[0].startswith('enc2$'))
+
+
+class LiveCheckRealmTests(SimpleTestCase):
+    """The test realm the root helper's `test-idp` imports and the live check
+    (scripts/oidc/live_check.py) agree with the app's own URLs and claims."""
+
+    def setUp(self):
+        import importlib.util
+        path = Path(django_settings.BASE_DIR) / 'scripts' / 'oidc' / 'live_check.py'
+        spec = importlib.util.spec_from_file_location('oidc_live_check', path)
+        self.live = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.live)
+        self.facts = self.live.realm_facts()
+
+    def test_redirect_uris_are_the_app_callbacks_on_loopback(self):
+        for slug in (self.live.SLUG, self.live.OTHER_SLUG):
+            uri = self.live.APP_BASE + reverse('oidc_sso:callback', args=[slug])
+            self.assertIn(uri, self.facts['redirect_uris'])
+        self.assertTrue(all(u.startswith('http://127.0.0.1:8765/') for u in self.facts['redirect_uris']))
+        self.assertEqual(self.facts['post_logout'], self.live.APP_BASE + reverse('two_factor:login'))
+
+    def test_realm_claims_pass_the_msp_pin_and_role_filter(self):
+        provider = OIDCProvider(client_id='clientst0r-live', msp_org_alias=self.facts['alias'],
+                                msp_org_id=self.facts['org_id'])
+        claims = {'organization': {self.facts['alias']: {'id': self.facts['org_id']}},
+                  'resource_access': {'clientst0r-live': {'roles': [f'{self.facts["alias"]}:technician',
+                                                                    'other-msp:technician']}}}
+        claimlib.check_msp_pin(provider, claims)
+        self.assertEqual(claimlib.extract_roles(provider, claims).staff, {'technician'})
+        other = OIDCProvider(client_id='clientst0r-live', msp_org_alias='another-msp')
+        with self.assertRaises(TokenError):
+            claimlib.check_msp_pin(other, claims)

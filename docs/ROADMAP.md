@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **93.7%** | 823 complete, 32 substantial, 20 partial, 20 early, 25 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **94.9%** | 873 of 920 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **93.8%** | 823 complete, 32 substantial, 21 partial, 20 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.0%** | 874 of 920 features with test evidence; 4 implemented features awaiting tests |
 | **Production readiness** | **82.3%** | 757 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 138 future and 3 withdrawn features are excluded (1061 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 87.4% | 96.0% | 64.6% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 95.3% | 95.4% | 81.7% |
-| Security | 183 | 96.7% | 96.2% | 92.3% |
+| Security | 183 | 97.0% | 96.7% | 92.3% |
 | Integrations | 84 | 81.8% | 83.3% | 69.0% |
 | Reporting | 37 | 97.3% | 100.0% | 94.6% |
 | Usability | 77 | 97.7% | 100.0% | 87.0% |
@@ -3901,7 +3901,7 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 - **111.3 One-action technician offboarding** — sessions, keys and assignments revoked, tickets reassigned,
   shared vault entries queued for rotation *(planned)*.
 - **111.4 Break-glass account** documented, alerting on every use *(partial — audit 2026-11-30: local superuser fallback documented; no break-glass account type or alerting; planned)*.
-- **111.5 Live verification of OIDC sign-in** against a real Keycloak (Phase 80) *(planned)*.
+- **111.5 Live verification of OIDC sign-in** against a real Keycloak (Phase 80) *(partial v3.17.NEXT — root helper `test-idp start|stop|status` runs a pinned Keycloak 26.8.1 (digest, dev mode, 127.0.0.1 only, no admin, 4 h auto-removal) with a test realm from the signed release and per-start secrets; `scripts/oidc/live_check.py` drives the full code + PKCE sign-in, MSP pin, 2FA gate, replay/PKCE/org refusals and RP logout on a private demo copy; live run pending the helper release)*.
 - **111.6 Access groups** *(shipped v3.17.742)* — named groups of staff (L1/L2/L3 Tech, Managers, Sales, Sales
   Managers, Owners, Administrators, Billing, Auditors) that carry a role and a customer scope; adding a person
   gives them that access, removing them revokes it; enforced on the server, audit-logged, owner-level groups

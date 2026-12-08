@@ -201,3 +201,37 @@ setting; cloud metadata addresses are refused always. A private CA bundle
   RP-initiated logout with `id_token_hint` + `post_logout_redirect_uri`.
 - `acr` / `amr` values Keycloak emits with the realm's ACR-to-LoA and AMR
   mappers, and `max_age` / `prompt=login` behaviour for step-up.
+
+## Live verification against a real Keycloak (roadmap 111.5)
+
+A throwaway Keycloak for checking the sign-in end to end, run by the root
+helper (the app user cannot run Docker itself):
+
+```bash
+sudo -n clientst0r-root-helper test-idp start    # pinned Keycloak 26.8.1 image digest, dev mode, 127.0.0.1:18080
+venv/bin/python scripts/oidc/live_check.py --json /tmp/oidc-live.json
+sudo -n clientst0r-root-helper test-idp stop     # removes container, image, realm and credentials
+```
+
+- The realm (`deploy/test-idp/clientst0r-test-realm.json`) is read from the
+  signed release the helper was installed from, never from the app directory:
+  one confidential client with PKCE S256 required and redirect URIs on
+  `127.0.0.1:8765` only, a client-roles mapper and a fixed `organization`
+  claim for the MSP pin, and one test user. There is no Keycloak administrator.
+- Each start generates a new client secret and test-user password and writes
+  them only to `/var/lib/clientst0r/test-idp/credentials.json` (mode 0600,
+  owned by the app user). The container is removed after 4 hours by a systemd
+  timer if nobody runs `stop`. `test-idp status` shows whether it is running.
+- `live_check.py` builds a private demo copy of the app (a fresh SQLite
+  database in a new temp directory; the deployment's `.env` and database are
+  never read; migrating it takes 10–45 minutes depending on load) and drives
+  the full authorization code + PKCE sign-in through
+  Clientst0r's own OIDC code. It reports PASS/FAIL per step: discovery and
+  JWKS, the authorization request, the Keycloak sign-in, the callback (token
+  exchange, ID token validation, JIT account, role mapping, audit), the MSP pin
+  and role-prefix filtering, the local 2FA gate after a password-only sign-in,
+  state replay, authorization-code reuse, a wrong PKCE verifier, a token for
+  another organization, and RP-initiated logout. Exit code 0 only when every
+  step passed; secrets, codes and tokens are never printed.
+- Not covered by this check: `private_key_jwt` (the test client uses a client
+  secret), back-channel logout delivery and step-up `acr` values.

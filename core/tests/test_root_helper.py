@@ -287,6 +287,18 @@ class SelfUpdateTests(SimpleTestCase):
         with self.assertRaises(self.h.HelperError):
             self.h._extract_office_installer('v1.0.3')
 
+    def test_test_idp_realm_is_read_from_the_verified_tag(self):
+        realm = self.origin / 'deploy' / 'test-idp'
+        realm.mkdir(parents=True)
+        (realm / 'clientst0r-test-realm.json').write_text('{"signed": true}')
+        self.release('v1.0.2', "print('two')\n")
+        self.h.self_update(self.conf, 'v1.0.2')
+        self.assertEqual(self.h._test_realm_template(), '{"signed": true}')
+        # the app directory's copy is never used: without a verified release there is no realm
+        self.h.STATE_DIR = str(self.tmp / 'empty-state')
+        with self.assertRaises(self.h.HelperError):
+            self.h._test_realm_template()
+
     def test_bad_tag_names_are_refused(self):
         for tag in ('main', 'v1.0', 'v1.0.0; id', '../v1.0.0'):
             with self.assertRaises(self.h.HelperError, msg=tag):
@@ -893,3 +905,156 @@ class WebWorkersTests(SimpleTestCase):
         result, calls = self.run_cmd(['4'])
         self.assertEqual(result, 0)
         self.assertEqual(calls, [])
+
+
+class TestIdpTests(SimpleTestCase):
+    """test-idp: a throwaway Keycloak for the live OIDC check, loopback only,
+    pinned by digest, secrets per start, everything removed by stop."""
+
+    REALM = (Path(django_settings.BASE_DIR) / 'deploy' / 'test-idp' / 'clientst0r-test-realm.json').read_text()
+
+    def setUp(self):
+        import getpass
+        self.h = load_helper()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.h.STATE_DIR = str(self.tmp / 'state')
+        os.makedirs(self.h.STATE_DIR)
+        self.h.TEST_IDP_SHARE_DIR = str(self.tmp / 'share')
+        self.conf = {'APP_USER': getpass.getuser(), 'APP_DIR': '/srv/app'}
+        self.container_exists = False
+        self.digest_ok = True
+        self.calls = []
+
+    def fake_run(self, argv, env=None, timeout=600, capture=False):
+        self.calls.append(argv)
+        rc, out = 0, ''
+        if argv[1:3] == ['inspect', '--type']:
+            rc = 0 if self.container_exists else 1
+            out = '{"State": {"Running": true, "StartedAt": "now"}, "Config": {"Image": "kc"}}'
+        elif argv[1:3] == ['image', 'inspect']:
+            digest = self.h.TEST_IDP_DIGEST if self.digest_ok else 'sha256:' + '1' * 64
+            out = f'["quay.io/keycloak/keycloak@{digest}"]'
+        elif argv[1:2] == ['run']:
+            self.container_exists = True
+        elif argv[1:3] == ['rm', '--force']:
+            self.container_exists = False
+        return subprocess.CompletedProcess(argv, rc, out, '')
+
+    def start(self, ready=True):
+        with mock.patch.object(self.h, '_run', side_effect=self.fake_run), \
+                mock.patch.object(self.h, '_test_realm_template', return_value=self.REALM), \
+                mock.patch.object(self.h, '_port_in_use', return_value=False), \
+                mock.patch.object(self.h, '_wait_for_test_idp', return_value=ready):
+            return self.h.test_idp_start(self.conf, '/usr/bin/docker')
+
+    def credentials(self):
+        import json
+        return json.loads(Path(self.h._test_idp_credentials()).read_text())
+
+    def test_bad_arguments_are_refused(self):
+        for bad in ([], ['start', 'now'], ['restart'], ['start;id'], ['logs'], ['stop', '--force']):
+            with mock.patch.object(self.h, '_run') as run, self.assertRaises(self.h.HelperError, msg=bad):
+                self.h.cmd_test_idp(self.conf, bad)
+            run.assert_not_called()
+
+    def test_run_argv_is_loopback_pinned_and_unprivileged(self):
+        argv = self.h.test_idp_run_argv('/usr/bin/docker', '/x/import')
+        self.assertIn('127.0.0.1:18080:8080', argv)
+        self.assertIn('/x/import:/opt/keycloak/data/import:ro', argv)
+        self.assertIn('ALL', argv[argv.index('--cap-drop') + 1])
+        self.assertIn('quay.io/keycloak/keycloak@sha256:' + self.h.TEST_IDP_DIGEST.split(':')[1], argv)
+        self.assertNotIn('--privileged', argv)
+        self.assertFalse(any('0.0.0.0' in a for a in argv))
+        self.assertFalse(any(a.startswith('KC_BOOTSTRAP_ADMIN') for a in argv))
+        self.assertEqual(argv[argv.index(self.h.test_idp_image_ref()) + 1], 'start-dev')
+
+    def test_shipped_realm_renders(self):
+        text, realm = self.h.render_test_realm(self.REALM, 'S' * 40, 'P' * 32)
+        for marker in self.h.TEST_IDP_PLACEHOLDERS:
+            self.assertNotIn(marker, text)
+        self.assertEqual(realm['realm'], 'clientst0r-test')
+        client = realm['clients'][0]
+        self.assertEqual(client['secret'], 'S' * 40)
+        self.assertEqual(client['attributes']['pkce.code.challenge.method'], 'S256')
+        self.assertFalse(client['publicClient'])
+        self.assertFalse(client['directAccessGrantsEnabled'])
+        self.assertEqual(realm['users'][0]['credentials'][0]['value'], 'P' * 32)
+
+    def test_realm_checks(self):
+        bad_templates = [
+            self.REALM.replace('__CLIENT_SECRET__', 'fixed'),
+            self.REALM.replace('"clientst0r-test",', '"master",', 1),
+            self.REALM.replace('http://127.0.0.1:8765/accounts', 'https://evil.example/accounts', 1),
+            self.REALM + '__TEST_USER_PASSWORD__',
+        ]
+        for template in bad_templates:
+            with self.assertRaises(self.h.HelperError):
+                self.h.render_test_realm(template, 'S' * 40, 'P' * 32)
+        with self.assertRaises(self.h.HelperError):
+            self.h.render_test_realm(self.REALM, 'bad secret"', 'P' * 32)
+
+    def test_start_runs_the_pinned_image_and_hands_over_fresh_secrets(self):
+        self.assertEqual(self.start(), 0)
+        ref = self.h.test_idp_image_ref()
+        self.assertIn(['/usr/bin/docker', 'pull', ref], self.calls)
+        run = next(c for c in self.calls if c[1:2] == ['run'])
+        self.assertIn('127.0.0.1:18080:8080', run)
+        self.assertTrue(any(c[0] == 'systemd-run' and c[-2:] == ['test-idp', 'stop'] for c in self.calls))
+        creds = self.credentials()
+        self.assertEqual(creds['issuer'], 'http://127.0.0.1:18080/realms/clientst0r-test')
+        self.assertEqual(creds['client_id'], 'clientst0r-live')
+        self.assertEqual(creds['username'], 'live-check')
+        self.assertGreaterEqual(len(creds['password']), 24)
+        mode = os.stat(self.h._test_idp_credentials()).st_mode & 0o777
+        self.assertEqual(mode, 0o600)
+        realm = Path(self.h._test_idp_dir()) / 'import' / 'clientst0r-test-realm.json'
+        self.assertIn(creds['client_secret'], realm.read_text())
+        self.assertIn(creds['password'], realm.read_text())
+        self.assertEqual(os.stat(self.h._test_idp_dir()).st_mode & 0o777, 0o700)
+        first = creds['password']
+        # a second start is refused while it is there; after stop, a new start has new secrets
+        with self.assertRaises(self.h.HelperError):
+            self.start()
+        with mock.patch.object(self.h, '_run', side_effect=self.fake_run):
+            self.h.test_idp_stop('/usr/bin/docker')
+        self.start()
+        self.assertNotEqual(self.credentials()['password'], first)
+
+    def test_wrong_digest_is_refused_and_cleaned_up(self):
+        self.digest_ok = False
+        with self.assertRaises(self.h.HelperError):
+            self.start()
+        self.assertFalse(any(c[1:2] == ['run'] for c in self.calls))
+        self.assertFalse(os.path.exists(self.h._test_idp_dir()))
+        self.assertFalse(os.path.exists(self.h._test_idp_credentials()))
+
+    def test_not_ready_is_removed(self):
+        with self.assertRaises(self.h.HelperError):
+            self.start(ready=False)
+        self.assertIn(['/usr/bin/docker', 'rm', '--force', 'clientst0r-test-idp'], self.calls)
+        self.assertFalse(self.container_exists)
+        self.assertFalse(os.path.exists(self.h._test_idp_dir()))
+
+    def test_stop_removes_everything(self):
+        self.start()
+        self.calls.clear()
+        with mock.patch.object(self.h, '_run', side_effect=self.fake_run):
+            self.assertEqual(self.h.test_idp_stop('/usr/bin/docker'), 0)
+        self.assertIn(['/usr/bin/docker', 'rm', '--force', 'clientst0r-test-idp'], self.calls)
+        self.assertIn(['/usr/bin/docker', 'image', 'rm', self.h.test_idp_image_ref()], self.calls)
+        self.assertIn(['systemctl', 'stop', 'clientst0r-test-idp-expire.timer'], self.calls)
+        self.assertFalse(os.path.exists(self.h._test_idp_dir()))
+        self.assertFalse(os.path.exists(self.h._test_idp_credentials()))
+
+    def test_stop_and_status_work_without_docker(self):
+        Path(self.h.TEST_IDP_SHARE_DIR).mkdir()
+        Path(self.h._test_idp_credentials()).write_text('{}')
+        with mock.patch.object(self.h, '_docker_binary', side_effect=self.h.HelperError('no docker')), \
+                mock.patch.object(self.h, '_run', side_effect=self.fake_run):
+            self.assertEqual(self.h.cmd_test_idp(self.conf, ['status']), 0)
+            self.assertEqual(self.h.cmd_test_idp(self.conf, ['stop']), 0)
+            with self.assertRaises(self.h.HelperError):
+                self.h.cmd_test_idp(self.conf, ['start'])
+        self.assertFalse(os.path.exists(self.h._test_idp_credentials()))
+        self.assertFalse(any('docker' in c[0] for c in self.calls))

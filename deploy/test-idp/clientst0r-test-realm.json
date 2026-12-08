@@ -1,0 +1,95 @@
+{
+ "realm": "clientst0r-test",
+ "displayName": "Clientst0r live sign-in check (test only)",
+ "enabled": true,
+ "sslRequired": "external",
+ "registrationAllowed": false,
+ "resetPasswordAllowed": false,
+ "rememberMe": false,
+ "loginWithEmailAllowed": false,
+ "duplicateEmailsAllowed": false,
+ "bruteForceProtected": true,
+ "accessTokenLifespan": 300,
+ "ssoSessionIdleTimeout": 1800,
+ "ssoSessionMaxLifespan": 3600,
+ "roles": {
+  "client": {
+   "clientst0r-live": [
+    {"name": "clientst0r-test:technician", "description": "Staff role for the pinned test MSP"},
+    {"name": "other-msp:technician", "description": "Another organization's role; Clientst0r must discard it"}
+   ]
+  }
+ },
+ "clients": [
+  {
+   "clientId": "clientst0r-live",
+   "name": "Clientst0r live check",
+   "enabled": true,
+   "protocol": "openid-connect",
+   "publicClient": false,
+   "clientAuthenticatorType": "client-secret",
+   "secret": "__CLIENT_SECRET__",
+   "standardFlowEnabled": true,
+   "implicitFlowEnabled": false,
+   "directAccessGrantsEnabled": false,
+   "serviceAccountsEnabled": false,
+   "frontchannelLogout": false,
+   "fullScopeAllowed": true,
+   "redirectUris": [
+    "http://127.0.0.1:8765/accounts/sso/oidc/keycloak-test/callback/",
+    "http://127.0.0.1:8765/accounts/sso/oidc/keycloak-other-org/callback/"
+   ],
+   "webOrigins": [],
+   "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "post.logout.redirect.uris": "http://127.0.0.1:8765/account/login/",
+    "backchannel.logout.session.required": "true"
+   },
+   "protocolMappers": [
+    {
+     "name": "client roles in the ID token",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-usermodel-client-role-mapper",
+     "consentRequired": false,
+     "config": {
+      "usermodel.clientRoleMapping.clientId": "clientst0r-live",
+      "claim.name": "resource_access.${client_id}.roles",
+      "jsonType.label": "String",
+      "multivalued": "true",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "false",
+      "introspection.token.claim": "true"
+     }
+    },
+    {
+     "name": "test MSP organization",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-hardcoded-claim-mapper",
+     "consentRequired": false,
+     "config": {
+      "claim.name": "organization",
+      "claim.value": "{\"clientst0r-test\": {\"id\": \"c8bdf26b-7296-49c1-ba80-02b77546b39c\"}}",
+      "jsonType.label": "JSON",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true",
+      "introspection.token.claim": "true"
+     }
+    }
+   ]
+  }
+ ],
+ "users": [
+  {
+   "username": "live-check",
+   "enabled": true,
+   "email": "live-check@example.com",
+   "emailVerified": true,
+   "firstName": "Live",
+   "lastName": "Check",
+   "credentials": [{"type": "password", "value": "__TEST_USER_PASSWORD__", "temporary": false}],
+   "clientRoles": {"clientst0r-live": ["clientst0r-test:technician", "other-msp:technician"]}
+  }
+ ]
+}
