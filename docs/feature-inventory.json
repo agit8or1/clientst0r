@@ -1896,16 +1896,15 @@
    "title": "Audit and baselines"
   },
   "113.10": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "core/app_switcher.py",
     "core/templatetags/app_switcher_tags.py"
    ],
-   "implementation_note": "Switcher with status, home links and greying exist; customer deep links await peer contracts.",
+   "implementation_note": "Switcher with stored status, verified home links and per-customer greying (v3.17.784). Customer deep links are tracked as 113.13 (future, conditional on CX-1–CX-3).",
    "phase": "113",
-   "readiness": "not_ready",
-   "readiness_gap": "Customer deep links wait on CX-1 to CX-3 agreement.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 owner decision",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_app_switcher.py::AppSwitcherTests"
@@ -1952,6 +1951,20 @@
     "date": "2026-12-02",
     "note": "Private copy of the demo instance: dispatch board Week view in all 13 themes at 390, 768, 1280 and 1920 px, 9,880 text nodes measured, none under 4.5:1 (the 2026-12-01 run had button failures in nine themes); Dracula and Gruvbox screenshots checked by eye."
    }
+  },
+  "113.13": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Not built; waits on the peer contract.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-08 owner decision",
+   "scope": "future",
+   "scope_reason": "Conditional on contract proposals CX-1–CX-3 being agreed with Rem0te.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Customer deep links in the switcher"
   },
   "113.2": {
    "implementation": "complete",
@@ -12229,15 +12242,14 @@
    "title": "Signed integration channel"
   },
   "56.5": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa_ai/rmm_views.py"
    ],
-   "implementation_note": "Clientst0r side exists; RMM-side approval/execution or elevation lives in Rem0te or is not wired.",
+   "implementation_note": "Clientst0r side complete (v3.17.658): Send to RMM, advertised read-only diagnostics with staff-only results, remote view/control launch, works with AI off, tested against a fixture processor. The RMM-side processing belongs to Rem0te and is tracked in its roadmap (owner decision 2026-12-08).",
    "phase": "56",
-   "readiness": "not_ready",
-   "readiness_gap": "Rem0te-side or elevation part outstanding.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 owner decision",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rmm.py::HandoffTests"
@@ -12246,15 +12258,14 @@
    "title": "Private RMM handoffs, read-only diagnostics and remote launch"
   },
   "56.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa_ai/rmm_views.py"
    ],
-   "implementation_note": "Clientst0r side exists; RMM-side approval/execution or elevation lives in Rem0te or is not wired.",
+   "implementation_note": "Clientst0r referral and signed status (v3.17.658); approval and execution happen in the RMM, proven end to end by the cross-peer remediation-chain run against Rem0te 0.68.0 (v3.17.721). RMM side tracked in Rem0te's roadmap (owner decision 2026-12-08).",
    "phase": "56",
-   "readiness": "not_ready",
-   "readiness_gap": "Rem0te-side or elevation part outstanding.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 owner decision",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rmm.py::FixReferralTests"
@@ -12402,15 +12413,14 @@
    "title": "Read-only theft detection"
   },
   "57.6": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa_ai/rmm_views.py"
    ],
-   "implementation_note": "Clientst0r side exists; RMM-side approval/execution or elevation lives in Rem0te or is not wired.",
+   "implementation_note": "View/control launch with allowed or on-request grants (psa_ai/services/rmm_actions.py launch). Time-limited grants are implemented by the RMM (Rem0te roadmap, owner decision 2026-12-08). Elevation requests need a contract extension and are tracked as 57.8 (future, conditional).",
    "phase": "57",
-   "readiness": "not_ready",
-   "readiness_gap": "Rem0te-side or elevation part outstanding.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 owner decision",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rmm.py::LaunchTests"
@@ -12434,6 +12444,20 @@
    ],
    "testing": "automated",
    "title": "Why a technician can do something"
+  },
+  "57.8": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Request elevation permission exists in rmm_permissions/catalog.py; no request path, because the ticket-rmm contract has no elevation message yet.",
+   "phase": "57",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-08 owner decision",
+   "scope": "future",
+   "scope_reason": "Conditional on the ticket-rmm contract adding an elevation message (Rem0te coordination).",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Elevation request"
   },
   "58.1": {
    "implementation": "complete",
