@@ -1393,6 +1393,17 @@ def psa_revenue_leakage(request):
             'TOTAL', '', '', '',
             f"{data['totals']['grand_total']:.2f}",
         ])
+        # Phase 36.6: unbilled time of any age, by age, technician and month.
+        for b in data['aging']:
+            writer.writerow(['Unbilled aging', '', b['label'],
+                             f"{b['hours']:.2f} h ({b['entries']} entries)", f"{b['amount']:.2f}"])
+        for t in data['by_technician']:
+            writer.writerow(['Unbilled by technician', '', t['tech_name'],
+                             f"{t['hours']:.2f} h ({t['entries']} entries)", f"{t['amount']:.2f}"])
+        for r in data['trend']['rows']:
+            for cell in r['cells']:
+                writer.writerow(['Unbilled trend', r['client_name'], cell['month'].strftime('%Y-%m'),
+                                 f"{cell['hours']:.2f} h", f"{cell['amount']:.2f}"])
         return response
 
     return render(request, 'reports/psa_revenue_leakage.html', {
@@ -2429,7 +2440,10 @@ def agreement_reconciliation(request):
         'client_org', 'organization',
     )
     if request.user.is_superuser or getattr(request, 'is_staff_user', False):
-        pass  # see everything
+        # Staff: every customer in the viewer's client scope (Phase 36.3).
+        scope = viewer_client_scope(request.user)
+        if scope is not None:
+            qs = qs.filter(client_org_id__in=scope)
     else:
         ids = []
         if hasattr(request.user, 'memberships'):
@@ -2438,10 +2452,18 @@ def agreement_reconciliation(request):
         qs = qs.filter(client_org_id__in=ids)
     qs = qs.order_by('client_org__name', 'name')
 
+    # Phase 36.3: recurring patterns over the last complete months, and the
+    # viewer's unread over- / under-servicing alerts are now seen.
+    from . import agreement_usage as au
+    contracts = list(qs)
+    patterns = au.usage_patterns(contracts)
+    pattern_by_id = {p.contract.pk: p for p in patterns if p.kind}
+    au.mark_read(request.user, [c.pk for c in contracts])
+
     rows = []
     summary = {'under_served': 0, 'on_track': 0, 'over_served': 0, 'unlimited': 0}
     from psa.billing.reconciliation import summary_figures
-    for c in qs:
+    for c in contracts:
         # Phase 101.4: approved time from the prepaid-hour ledger (covered +
         # overage) against the hours bought; the old counter when the
         # contract has no ledger (no allowance). Same figures as the
@@ -2472,6 +2494,7 @@ def agreement_reconciliation(request):
             'flag': flag,
             'overage_hours': float(overage_h.quantize(D('0.01'))),
             'overage_cost': float(overage_cost.quantize(D('0.01'))),
+            'pattern': pattern_by_id.get(c.pk),
         })
 
     if (request.GET.get('format') or '').lower() == 'csv':
@@ -2484,7 +2507,7 @@ def agreement_reconciliation(request):
         w = _csv2.writer(resp)
         w.writerow(['Client', 'Contract', 'Type', 'Period start', 'Period end',
                     'Allowance (h)', 'Consumed (h)', '% used', 'Status',
-                    'Overage (h)', 'Overage cost'])
+                    'Overage (h)', 'Overage cost', 'Recurring pattern'])
         for r in rows:
             c = r['contract']
             w.writerow([
@@ -2494,13 +2517,129 @@ def agreement_reconciliation(request):
                 r['allowance_hours'], r['consumed_hours'],
                 r['pct'] if r['pct'] is not None else '',
                 r['flag'], r['overage_hours'], r['overage_cost'],
+                r['pattern'].label if r['pattern'] else '',
             ])
         return resp
 
+    from .models import AgreementUsageAlert
+    alert_qs = AgreementUsageAlert.objects.filter(contract__in=contracts).select_related(
+        'contract', 'client_org')
     return render(request, 'reports/agreement_reconciliation.html', {
         'rows': rows,
         'summary': summary,
         'total_contracts': len(rows),
+        'patterns': [p for p in patterns if p.kind],
+        'pattern_window': au.complete_months(timezone.localdate(), au.PATTERN_MONTHS),
+        'pattern_eligible': len(patterns),
+        'under_pct': au.UNDER_PCT,
+        'over_pct': au.OVER_PCT,
+        'pattern_months': au.PATTERN_MONTHS,
+        'recent_alerts': list(alert_qs[:20]),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Phase 36.4 — Agreement profitability (agreement-level P&L)
+# ---------------------------------------------------------------------------
+
+def _month_param(raw, fallback):
+    """'YYYY-MM' -> first day of that month; fallback when missing or bad."""
+    try:
+        y, m = (int(p) for p in (raw or '').split('-', 1))
+        return date(y, m, 1)
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _agreement_pnl_window(request):
+    """(first day of the 'from' month, last day of the 'to' month): default
+    the current month and the five before it; at most 36 months."""
+    from dateutil.relativedelta import relativedelta
+    this_month = date.today().replace(day=1)
+    first = _month_param(request.GET.get('from'), this_month - relativedelta(months=5))
+    last = _month_param(request.GET.get('to'), this_month)
+    if last < first:
+        first, last = last, first
+    if (last.year - first.year) * 12 + (last.month - first.month) >= 36:
+        first = last - relativedelta(months=35)
+    return first, last + relativedelta(months=1) - timedelta(days=1)
+
+
+def _pnl_summary(rows, totals):
+    reasons = []
+    for r in rows:
+        for reason in r['partial_reasons']:
+            if reason not in reasons:
+                reasons.append(reason)
+    return {'is_complete': not totals['cost_partial'], 'partial_reasons': reasons}
+
+
+def _pnl_csv_row(label, extra, r):
+    return [label, *extra, _fmt_money(r['recurring_fee']), _fmt_money(r['other_billed']),
+            _fmt_money(r['billed_revenue']), _fmt_money(r['recognized_revenue']),
+            _fmt_money(r['labour_cost']), _fmt_money(r['other_cost']), _fmt_money(r['direct_cost']),
+            _fmt_money(r['gross_profit']), _fmt_pct(r['margin_pct']),
+            _fmt_money(r['included_hours']), _fmt_money(r['used_hours']), _fmt_money(r['effective_rate']),
+            'Partial' if r['cost_partial'] else 'Complete']
+
+
+_PNL_CSV_HEADER = ['Recurring fee', 'Overage, extra work & credits', 'Billed revenue (excl. tax)',
+                   'Recognized revenue', 'Labour cost', 'Other direct cost', 'Direct cost (known)',
+                   'Gross profit', 'Margin %', 'Included hours', 'Used hours', 'Effective rate ($/h)',
+                   'Cost status']
+
+
+@login_required
+@require_msp_wide_perm('view_profitability')
+def agreement_profitability(request):
+    """Phase 36.4: P&L per agreement over a range of months (staff only;
+    the viewer's customers only)."""
+    from .agreement_pnl import agreement_list
+    start, end = _agreement_pnl_window(request)
+    rows, totals = agreement_list(start, end, organization=viewer_client_scope(request.user))
+    if (request.GET.get('format') or '').lower() == 'csv':
+        return _csv_response(
+            f'agreement-profitability-{start:%Y-%m}-{end:%Y-%m}.csv',
+            ['Customer', 'Agreement', *_PNL_CSV_HEADER],
+            [_pnl_csv_row(r['client_name'], [r['contract_name']], r) for r in rows],
+            totals_row=_pnl_csv_row('TOTAL', [''], totals),
+            label=PROFITABILITY_LABEL,
+        )
+    return render(request, 'reports/agreement_profitability.html', {
+        'rows': rows, 'totals': totals, 'start_date': start, 'end_date': end,
+        'summary': _pnl_summary(rows, totals),
+        'financial_definitions': _financial_definitions(),
+        'profitability_label': PROFITABILITY_LABEL,
+    })
+
+
+@login_required
+@require_msp_wide_perm('view_profitability')
+def agreement_profitability_detail(request, pk):
+    """Phase 36.4: month-by-month P&L for one agreement. 404 for an
+    agreement of a customer outside the viewer's scope."""
+    from psa.models import Contract
+    from .agreement_pnl import agreement_months
+    qs = Contract.objects.exclude(status='draft').select_related('client_org')
+    scope = viewer_client_scope(request.user)
+    if scope is not None:
+        qs = qs.filter(client_org_id__in=scope)
+    contract = get_object_or_404(qs, pk=pk)
+    start, end = _agreement_pnl_window(request)
+    rows, totals = agreement_months(contract, start, end)
+    if (request.GET.get('format') or '').lower() == 'csv':
+        return _csv_response(
+            f'agreement-{contract.pk}-pnl-{start:%Y-%m}-{end:%Y-%m}.csv',
+            ['Month', *_PNL_CSV_HEADER],
+            [_pnl_csv_row(r['month'].strftime('%Y-%m'), [], r) for r in rows],
+            totals_row=_pnl_csv_row('TOTAL', [], totals),
+            label=PROFITABILITY_LABEL,
+        )
+    return render(request, 'reports/agreement_profitability_detail.html', {
+        'contract': contract, 'rows': rows, 'totals': totals, 'start_date': start, 'end_date': end,
+        'summary': _pnl_summary(rows, totals),
+        'financial_definitions': _financial_definitions(),
+        'profitability_label': PROFITABILITY_LABEL,
     })
 
 
@@ -2731,6 +2870,10 @@ def agreement_reconciliation_detail(request, pk):
             ids = list(request.user.memberships.filter(is_active=True)
                                   .values_list('organization_id', flat=True))
         qs = qs.filter(client_org_id__in=ids)
+    else:
+        scope = viewer_client_scope(request.user)
+        if scope is not None:
+            qs = qs.filter(client_org_id__in=scope)
     contract = get_object_or_404(qs, pk=pk)
 
     # Phase 101.4: the prepaid-hour ledger decides (approved postings, in

@@ -24,7 +24,7 @@ Access to Reports is decided by your role's report permissions, not by being MSP
 | Manage dashboards | Creating and editing report templates, dashboards and wallboards |
 | Manage scheduled reports | Scheduled Reports (create, edit, pause, delete) |
 | **View financial reports** | Executive Scorecard, Revenue Leakage, Client Health, MRR Forecast, Agreement Reconciliation, Accounting Reconciliation, Vendor Cost History, Hardware Margin, Quote Conversion, and the MRR and ARR cards of the KPI Dashboard |
-| View profitability | Profitability by Client, Tech, Contract and Project; Effective Hourly Rate; Margin Analytics |
+| View profitability | Profitability by Client, Tech, Contract and Project; Agreement Profitability; Effective Hourly Rate; Margin Analytics |
 | View SLA reports | SLA Trends, SLA Forecast, Security Response Analytics |
 | View capacity reports | Operational Metrics |
 
@@ -93,14 +93,29 @@ have been generated.
   CSV with the same filters; AR Aging, MRR Forecast, Procurement Summary and the KPI Dashboard also export a
   one-page PDF):
   - **Billing and money**: Revenue Leakage (money that should have been collected but was not, three
-    categories on one page), Agreement Reconciliation (each active contract's included hours against hours
-    used, with an overage estimate), Accounting Reconciliation (invoices pushed to the accounting system but not
+    categories on one page, plus all unbilled billable time by age — 0-30, 31-60, 61-90 and 90+ days since
+    the work — by the technician who logged it, and per customer by month of work for the last six months),
+    Agreement Reconciliation (each active contract's included hours against hours used, with an overage
+    estimate, and a **Recurring patterns** card: an agreement that used under 30% of its monthly included
+    hours in each of the last three complete months is flagged under-serviced (upsell signal), one over 130% in
+    each of them over-serviced (re-quote signal). Monthly included hours are a retainer's hours per billing
+    cycle divided by the months in the cycle, otherwise the allowance spread over the term; open-ended blocks
+    and unlimited agreements are not checked. The daily scheduled task *Agreement Over- / Under-servicing
+    Alerts* (also `manage.py agreement_usage_alerts`) tells the customer's account manager (Customer 360
+    profile) — or, without one, everyone holding *View financial reports* for all customers in their scope —
+    once per agreement, pattern and month, through the notification bell and e-mail when SMTP is set up;
+    opening Agreement Reconciliation marks those alerts read. The thresholds can be changed with the
+    `AGREEMENT_UNDER_SERVICED_PCT`, `AGREEMENT_OVER_SERVICED_PCT` and `AGREEMENT_PATTERN_MONTHS` settings), Accounting Reconciliation (invoices pushed to the accounting system but not
     paid here, push errors, duplicate external ids), AR Aging (pushed, unpaid invoices in 0-30, 31-60, 61-90 and
     90+ day buckets per client), Bank Reconciliation (payments grouped by deposit batch, which you can mark
     reconciled or reopen), Billing Reconciliation (invoiced against paid per client), MRR Forecast (active
     contracts normalised to monthly, projected twelve months), Quote Conversion (quotes created, accepted and
     invoiced in a window, default 90 days).
-  - **Profitability**: Profitability by Client, Tech, Contract and Project, Effective Hourly Rate (revenue
+  - **Profitability**: Profitability by Client, Tech, Contract and Project, Agreement Profitability (a P&L
+    per agreement over a range of months — recurring fee and overage / extra work billed, recognized revenue,
+    labour and other direct cost, gross profit and margin, included against used hours and the effective
+    hourly rate — with a month-by-month statement per agreement; same financial definitions as below, gross
+    profit shown as Partial while any cost is unknown), Effective Hourly Rate (revenue
     divided by billable hours, per client or per tech), Margin Analytics (by ticket type, closure category or
     queue) and Client Health (a composite score per client).
   - **Service delivery**: Ticket Aging (open tickets by age: 0-24 h, 24-72 h, 3-7 days, 7-30 days, over 30

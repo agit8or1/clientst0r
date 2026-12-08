@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **94.0%** | 828 complete, 29 substantial, 20 partial, 20 early, 23 not started (credit 100/75/50/25/0) |
+| **Development completion** | **94.1%** | 831 complete, 27 substantial, 20 partial, 19 early, 23 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **95.1%** | 875 of 920 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **82.8%** | 762 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **82.9%** | 763 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 138 future and 3 withdrawn features are excluded (1061 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -30,7 +30,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---:|---:|---:|---:|
 | PSA | 148 | 94.6% | 93.9% | 85.1% |
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
-| Billing | 99 | 90.2% | 98.0% | 69.7% |
+| Billing | 99 | 91.4% | 98.0% | 70.7% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 95.3% | 95.4% | 81.7% |
 | Security | 183 | 96.7% | 96.2% | 92.3% |
@@ -50,11 +50,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **113** in total |
-| Phases complete (records) | **46.0%** — 52 of 113 phases ([how this is counted](#maintaining)) |
-| ✅ Complete | 54 (of which 2 marked for verification) |
+| Phases complete (records) | **46.9%** — 53 of 113 phases ([how this is counted](#maintaining)) |
+| ✅ Complete | 55 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
 | 🔵 In progress | 28 |
-| 🟡 Partial | 8 |
+| 🟡 Partial | 7 |
 | ⬜ Planned | 22 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
@@ -112,7 +112,6 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 - 21 — [Advanced Mobile Technician Workflows](#phase-21) (🟡 Partial)
 - 23 — [Security Event & Incident Workflows](#phase-23) (🟡 Partial)
 - 33 — [Network Discovery & Auto Documentation](#phase-33) (🟡 Partial)
-- 36 — [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) (🟡 Partial)
 - 56 — [Ticket AI Assist and RMM handoff](#phase-56) (🔵 In progress)
 - 57 — [Technician security levels and abuse prevention](#phase-57) (🔵 In progress)
 - 59 — [Verified installs and upgrades](#phase-59) (🔵 In progress)
@@ -220,7 +219,6 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
-| 36 | [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) | — | 🟡 Partial | — | 36.3 multi-month pattern alerts, 36.4 agreement P&L view, 36.6 leakage expansion |
 | 65 | [Contract documents and digital signing](#phase-65) | — | 🔵 In progress | 15, 64 | 65.10 reviewed legal wording |
 | 68 | [Commercial price book and service plans](#phase-68) | — | 🔵 In progress | 15 | 68.1 staff screens; 68.2 plans on contracts; 68.3 item picker |
 | 69 | [Labor rate cards and cost rates](#phase-69) | — | 🔵 In progress | 2, 68 | 69.1–69.3 rates used by invoicing (with 101.4) |
@@ -232,13 +230,14 @@ unchanged. Click a feature for its details.
 | 104 | [Customer approvals, deposits, change orders and portal billing](#phase-104) | P1 | ⬜ Planned | 72, 101, 103 | 104.1 out-of-scope approval |
 
 <details markdown="1">
-<summary>5 completed phases</summary>
+<summary>6 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
 | 1 | [Contract / agreement engine deepening](#phase-1) | ✅ Complete | — | Reopened by the 2026-11-30 code audit; 1.5 proration at contract end shipped v3.17.829 and 1.3 per-cycle rollover v3.17.NEXT (details in ROADMAP_HISTORY.md) |
 | 15 | [Recurring Billing & Contract Management](#phase-15) | ✅ Complete | v3.17.299 | — |
 | 27 | [Advanced Accounting Reconciliation](#phase-27) | ✅ Complete | v3.17.281 | — |
+| 36 | [Agreement Reconciliation & Pre-Invoice Approval](#phase-36) | ✅ Complete | — | Reopened by the 2026-11-30 code audit; 36.3 pattern alerts, 36.4 agreement P&L and 36.6 leakage expansion shipped v3.17.NEXT (details in ROADMAP_HISTORY.md) |
 | 44 | [Full Two-Way Accounting Sync](#phase-44) | ✅ Complete | v3.17.531 | — |
 | 101 | [Ticket Time & Charges and prepaid-hour ledger](#phase-101) | ✅ Complete | v3.17.751 | — |
 
@@ -1013,11 +1012,10 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 3
 
 <a id="phase-36"></a>
 
-## Phase 36 — Agreement Reconciliation & Pre-Invoice Approval **(M)** [in progress]
-<!-- phase: ws=B state=partial next="36.3 multi-month pattern alerts, 36.4 agreement P&L view, 36.6 leakage expansion" note="Reopened by the 2026-11-30 code audit: 36.3, 36.4 and 36.6 are partly built" -->
-**Status:** 🟡 Partial · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
-**Next:** 36.3 multi-month pattern alerts, 36.4 agreement P&L view, 36.6 leakage expansion  
-**Note:** Reopened by the 2026-11-30 code audit: 36.3, 36.4 and 36.6 are partly built
+## Phase 36 — Agreement Reconciliation & Pre-Invoice Approval **(M)** [complete]
+<!-- phase: ws=B note="Reopened by the 2026-11-30 code audit; 36.3 pattern alerts, 36.4 agreement P&L and 36.6 leakage expansion shipped v3.17.NEXT (details in ROADMAP_HISTORY.md)" -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** B. Billing & Financial Management · **Area:** Billing  
+**Note:** Reopened by the 2026-11-30 code audit; 36.3 pattern alerts, 36.4 agreement P&L and 36.6 leakage expansion shipped v3.17.NEXT (details in ROADMAP_HISTORY.md)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 36](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-36).
 

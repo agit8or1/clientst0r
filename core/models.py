@@ -1471,6 +1471,8 @@ class ScheduledTask(models.Model):
         ('customer360_domain_discovery', 'Customer Domain Discovery and Findings'),
         # Phase 116.22: tickets for missing critical documentation (opt-in per standard).
         ('readiness_missing_doc_tickets', 'Missing Documentation Tickets'),
+        # Phase 36.3: recurring over- / under-servicing alerts on agreements.
+        ('agreement_usage_alerts', 'Agreement Over- / Under-servicing Alerts'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2233,6 +2235,15 @@ class ScheduledTask(models.Model):
             'task_type': 'readiness_missing_doc_tickets',
             'description': 'Open a PSA ticket per customer when critical documentation required by a '
                            'documentation standard is missing (opt-in per standard)',
+            'interval_minutes': 1440,
+            'enabled': True,
+        },
+        {
+            # Phase 36.3: one alert per agreement, pattern and month, so a
+            # daily run is enough and re-runs never repeat an alert.
+            'task_type': 'agreement_usage_alerts',
+            'description': 'Alert account managers when an agreement used under 30% or over 130% of its '
+                           'monthly included hours in each of the last 3 complete months',
             'interval_minutes': 1440,
             'enabled': True,
         },

@@ -66,8 +66,70 @@
     </div>
 </div>
 
+<div class="card mb-3" data-usage-patterns>
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Recurring patterns</h5>
+        <small class="text-muted">
+            Last {{ pattern_months }} complete month{{ pattern_months|pluralize }}
+            ({% for m in pattern_window %}{{ m|date:"M Y" }}{% if not forloop.last %}, {% endif %}{% endfor %}):
+            under {{ under_pct }}% of monthly included hours every month = upsell signal;
+            over {{ over_pct }}% every month = re-quote signal.
+        </small>
+    </div>
+    <div class="card-body p-0">
+        {% if patterns %}
+        <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Customer</th>
+                    <th>Contract</th>
+                    <th>Pattern</th>
+                    <th class="text-end">Included / month (h)</th>
+                    {% for m in pattern_window %}<th class="text-end">{{ m|date:"M Y" }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in patterns %}
+                <tr>
+                    <td>{{ p.contract.client_org.name }}</td>
+                    <td><a href="{% url 'reports:agreement_reconciliation_detail' p.contract.pk %}">{{ p.contract.name }}</a></td>
+                    <td>
+                        {% if p.kind == 'over_serviced' %}<span class="badge bg-danger">{{ p.label }}</span>
+                        {% else %}<span class="badge bg-warning text-dark">{{ p.label }}</span>{% endif %}
+                    </td>
+                    <td class="text-end">{{ p.months.0.included_hours|floatformat:2 }}</td>
+                    {% for mu in p.months %}
+                    <td class="text-end">{{ mu.used_hours|floatformat:2 }} h<br><span class="text-muted">{{ mu.pct }}%</span></td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <div class="p-3 text-muted small">
+            No recurring pattern among the {{ pattern_eligible }} agreement{{ pattern_eligible|pluralize }} with monthly
+            included hours that ran the whole window.
+        </div>
+        {% endif %}
+        {% if recent_alerts %}
+        <div class="border-top p-3 small" data-usage-alerts>
+            <div class="fw-semibold mb-1">Alerts sent</div>
+            <ul class="mb-0 ps-3">
+                {% for a in recent_alerts %}
+                <li>{{ a.month|date:"M Y" }} — {{ a.client_org.name }} / {{ a.contract.name }}: {{ a.get_pattern_display }}
+                    <span class="text-muted">({{ a.notices.count }} notified)</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
 <div class="card">
     <div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-hover mb-0 small">
             <thead class="table-light">
                 <tr>
@@ -104,6 +166,7 @@
                         {% else %}
                             <span class="badge bg-info">Unlimited</span>
                         {% endif %}
+                        {% if r.pattern %}<br><span class="badge {% if r.pattern.kind == 'over_serviced' %}bg-danger{% else %}bg-warning text-dark{% endif %} mt-1" title="Recurring pattern over the last {{ pattern_months }} months">{{ r.pattern.label }}</span>{% endif %}
                     </td>
                     <td class="text-end">{{ r.overage_hours|floatformat:1 }}</td>
                     <td class="text-end">
@@ -121,6 +184,7 @@
             {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 
@@ -133,6 +197,10 @@
     Status thresholds: <strong>under-served</strong> if &lt; 30% used,
     <strong>over-served</strong> if &ge; 110% used, otherwise <strong>on track</strong>.
     Unlimited contracts (allowance = 0) skip the threshold check.
+    <strong>Recurring patterns</strong> compare each complete month's approved time with the agreement's
+    monthly included hours (a retainer's hours per billing cycle ÷ months per cycle, otherwise the allowance
+    spread over the term); account managers (or, without one, people with the financial reports permission)
+    get one alert per agreement, pattern and month.
 </p>
 
 {% endblock %}

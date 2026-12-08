@@ -8065,36 +8065,46 @@
    "title": "Included vs billable labor reconciliation"
   },
   "36.3": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "reports/views.py"
+    "core/notifications.py",
+    "reports/agreement_usage.py",
+    "reports/management/commands/agreement_usage_alerts.py",
+    "reports/models.py",
+    "reports/views.py",
+    "templates/reports/agreement_reconciliation.html"
    ],
-   "implementation_note": "Status badges and counts exist (threshold 110% not 130%); multi-month recurring pattern detection and account-manager alert missing.",
+   "implementation_note": "Status badges and counts exist (threshold 110% not 130%); multi-month recurring pattern detection and account-manager alert missing. 36.3 v3.17.NEXT: pattern over the last 3 complete months (thresholds overridable in settings); included hours from the retainer cycle or the allowance over the term, unlimited/open-ended skipped; used hours from the prepaid ledger; AgreementUsageAlert unique per contract, pattern and month, AgreementUsageNotice per recipient; bell + e-mail; reconciliation pages now limited to the viewer's client scope.",
    "phase": "36",
    "readiness": "not_ready",
-   "readiness_gap": "Recurring-pattern detection across months and alerting deferred.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Alerts are per agreement, not per customer; thresholds have no admin screen (settings only).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "reports/tests.py::AgreementReconciliationTests"
+    "reports/tests.py::AgreementReconciliationTests",
+    "reports/tests_agreement_billing.py::AgreementUsagePatternTests"
    ],
    "testing": "automated",
    "title": "Over-serviced / under-serviced client alerts"
   },
   "36.4": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "reports/agreement_pnl.py",
     "reports/queries.py",
-    "reports/views.py"
+    "reports/urls.py",
+    "reports/views.py",
+    "templates/reports/agreement_profitability.html",
+    "templates/reports/agreement_profitability_detail.html"
    ],
-   "implementation_note": "Per-contract profitability (labor cost vs billed revenue) report exists; no agreement-specific P&L view.",
+   "implementation_note": "Per-contract profitability (labor cost vs billed revenue) report exists; no agreement-specific P&L view. 36.4 v3.17.NEXT: figures from reports.financials (102.7) in Decimal; view_profitability permission, scoped to the viewer's customers (404 outside); CSV export; default last 6 months.",
    "phase": "36",
-   "readiness": "not_ready",
-   "readiness_gap": "Agreement-specific P&L not distinct from contract report; implementation not confirmed complete.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "reports/tests.py::ProfitabilityByContractTests"
+    "reports/tests.py::ProfitabilityByContractTests",
+    "reports/tests_agreement_billing.py::AgreementProfitabilityTests"
    ],
    "testing": "automated",
    "title": "Agreement profitability reports"
@@ -8119,18 +8129,21 @@
    "title": "Pre-invoice approval workflow"
   },
   "36.6": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "reports/queries.py"
+    "reports/queries.py",
+    "reports/views.py",
+    "templates/reports/psa_revenue_leakage.html"
    ],
-   "implementation_note": "Base revenue_leakage query exists; aging buckets, per-tech attribution and per-client trend not found.",
+   "implementation_note": "Base revenue_leakage query exists; aging buckets, per-tech attribution and per-client trend not found. 36.6 v3.17.NEXT: revenue_leakage returns aging, aging_total, by_technician and a per-client 6-month trend (Decimal) over all unbilled billable time; three cards on the leakage page and CSV columns; unbilled_hours widget unchanged.",
    "phase": "36",
    "readiness": "not_ready",
-   "readiness_gap": "Expansion features (aging, per-tech, trend) not built.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Billable time already covered by prepaid hours still counts as unbilled (existing definition).",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "reports/tests.py::RevenueLeakageTests"
+    "reports/tests.py::RevenueLeakageTests",
+    "reports/tests_agreement_billing.py::RevenueLeakageExpansionTests"
    ],
    "testing": "automated",
    "title": "Revenue leakage detection expansion"

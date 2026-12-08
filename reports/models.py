@@ -5,6 +5,7 @@ Reports and Analytics Models
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.conf import settings
 from accounts.models import Organization
 
 User = get_user_model()
@@ -623,3 +624,59 @@ class WallboardPairingRequest(models.Model):
     @property
     def is_expired(self):
         return self.expires_at <= timezone.now()
+
+
+class AgreementUsageAlert(models.Model):
+    """Phase 36.3: a recurring over- or under-servicing pattern on one
+    agreement, raised once per agreement, pattern and month.
+
+    `month` is the first day of the last complete month of the window the
+    pattern was found in; the unique constraint is the dedupe key, so the
+    scheduled job can run any number of times a month and alert once.
+    `details` keeps the monthly figures the pattern was found on (strings,
+    so Decimal values survive JSON exactly)."""
+
+    UNDER = 'under_serviced'
+    OVER = 'over_serviced'
+    PATTERN_CHOICES = [
+        (UNDER, 'Under-serviced (upsell signal)'),
+        (OVER, 'Over-serviced (re-quote signal)'),
+    ]
+
+    contract = models.ForeignKey('psa.Contract', on_delete=models.CASCADE, related_name='usage_alerts')
+    client_org = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    pattern = models.CharField(max_length=20, choices=PATTERN_CHOICES)
+    month = models.DateField(help_text='First day of the last month of the pattern window.')
+    window_months = models.PositiveSmallIntegerField(default=3)
+    details = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'reports_agreement_usage_alerts'
+        ordering = ['-month', '-pk']
+        constraints = [
+            models.UniqueConstraint(fields=['contract', 'pattern', 'month'],
+                                    name='reports_agreement_usage_alert_once'),
+        ]
+
+    def __str__(self):
+        return f'{self.get_pattern_display()}: contract {self.contract_id} ({self.month:%Y-%m})'
+
+
+class AgreementUsageNotice(models.Model):
+    """Phase 36.3: one person told about one AgreementUsageAlert (in-app,
+    counted by the notification bell until they open the reconciliation
+    page; e-mailed when SMTP is set up and they take e-mail)."""
+
+    alert = models.ForeignKey(AgreementUsageAlert, on_delete=models.CASCADE, related_name='notices')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name='agreement_usage_notices')
+    read_at = models.DateTimeField(null=True, blank=True)
+    emailed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'reports_agreement_usage_notices'
+        constraints = [
+            models.UniqueConstraint(fields=['alert', 'user'], name='reports_agreement_usage_notice_once'),
+        ]

@@ -91,6 +91,7 @@ TASK_SWITCHES = {
     'auto_document_field_visits': 'field_ops_enabled',
     'pulse_send_due': 'pulse_enabled',
     'readiness_missing_doc_tickets': 'psa_enabled',
+    'agreement_usage_alerts': 'reports_enabled',
 }
 
 

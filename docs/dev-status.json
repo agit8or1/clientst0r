@@ -38,20 +38,20 @@
     },
     {
       "active": 1,
-      "completed": 5,
+      "completed": 6,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 5,
+        "completed": 6,
         "deferred": 0,
         "in_progress": 7,
         "operational": 0,
-        "partial": 1,
+        "partial": 0,
         "planned": 2
       },
       "key": "billing",
       "label": "Billing",
-      "percent_complete": 33.3,
+      "percent_complete": 40.0,
       "total": 15
     },
     {
@@ -238,20 +238,20 @@
         "testing_pct": 95.2
       },
       {
-        "development_pct": 90.2,
+        "development_pct": 91.4,
         "features": 99,
         "implementation": {
-          "complete": 83,
-          "early": 5,
+          "complete": 86,
+          "early": 4,
           "not_started": 2,
           "partial": 7,
-          "substantial": 2
+          "substantial": 0
         },
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 69.7,
-        "ready": 69,
+        "readiness_pct": 70.7,
+        "ready": 70,
         "tested": 97,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 98.0
@@ -380,18 +380,18 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 94.0,
+      "development_pct": 94.1,
       "features": 920,
       "implementation": {
-        "complete": 828,
-        "early": 20,
+        "complete": 831,
+        "early": 19,
         "not_started": 23,
         "partial": 20,
-        "substantial": 29
+        "substantial": 27
       },
       "implemented_untested": 4,
-      "readiness_pct": 82.8,
-      "ready": 762,
+      "readiness_pct": 82.9,
+      "ready": 763,
       "scope": {
         "current": 920,
         "future": 138,
@@ -422,21 +422,21 @@
   "overall": {
     "activity": {
       "active": 5,
-      "inactive": 33,
+      "inactive": 32,
       "not_started": 21
     },
-    "completed": 52,
+    "completed": 53,
     "counts": {
       "awaiting_verification": 2,
       "blocked": 0,
-      "completed": 52,
+      "completed": 53,
       "deferred": 1,
       "in_progress": 28,
       "operational": 0,
-      "partial": 8,
+      "partial": 7,
       "planned": 22
     },
-    "percent_complete": 46.0,
+    "percent_complete": 46.9,
     "total": 113
   },
   "phases": [
@@ -794,11 +794,11 @@
       "workstream": "A"
     },
     {
-      "activity": "inactive",
+      "activity": "closed",
       "areas": [
         "billing"
       ],
-      "category": "partial",
+      "category": "completed",
       "last_activity_version": null,
       "number": "36",
       "title": "Agreement Reconciliation & Pre-Invoice Approval",

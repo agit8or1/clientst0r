@@ -20,6 +20,9 @@ so a number never points at a page the user cannot open:
   (psa.views.doc_view_notices: PSA on, MSP staff; psa.DocumentViewNotice);
 * connected applications that are Security Blocked, Offline or Degraded
   (connect.alerts.bell_count: Connect on, view_app_connections);
+* unread agreement over- / under-servicing alerts (reports.agreement_usage,
+  Phase 36.3: reports on, MSP staff with reports_view_financial; only
+  customers in the user's scope);
 * a newer release found by the scheduled update check (superusers).
 
 Counts are cached per user and customer for a minute, so a page costs one
@@ -113,6 +116,19 @@ def _doc_views(user, ctx):
     return DocumentViewNotice.objects.filter(user=user, read_at__isnull=True).count()
 
 
+def _agreement_usage(user, ctx):
+    # reports:agreement_reconciliation (MSP staff, reports_view_financial
+    # across customers); only listed while there is something unread.
+    from psa.visibility import is_msp_staff
+    if not is_msp_staff(user):
+        return None
+    from core.feature_gates import feature_on
+    if not feature_on('reports_enabled'):
+        return None
+    from reports.agreement_usage import unread_count
+    return unread_count(user) or None
+
+
 def _connected_apps(user, ctx):
     from connect.alerts import bell_count
     return bell_count(user, ctx)
@@ -131,6 +147,8 @@ SOURCES = (
      _doc_views),
     ('connected_apps', _('Connected applications needing attention'), 'fa-link', 'connect:index',
      _connected_apps),
+    ('agreement_usage', _('Agreement over- / under-servicing alerts'), 'fa-scale-unbalanced',
+     'reports:agreement_reconciliation', _agreement_usage),
 )
 
 
