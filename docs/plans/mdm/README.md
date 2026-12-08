@@ -1,11 +1,16 @@
 # Device management (MDM) integrations — specification
 
-Roadmap Phase 106 (P2) and 92.7; directive of 2026-11-20. **Planned; nothing here is built.** Clientst0r
+Roadmap Phase 106 (P2) and 92.7; directive of 2026-11-20. **Read-only part built (v3.17.NEXT, 2026-12-08): 106.1–106.3,
+106.5 and 106.6 in the `mdm` app — see [docs/DEVICE_MANAGEMENT.md](../../DEVICE_MANAGEMENT.md). 106.4 (device actions)
+and Mosyle are not built.** Clientst0r
 integrates established MDM/UEM providers and does not run an MDM server. Provider facts and their sources:
 [PROVIDER_API_NOTES.md](PROVIDER_API_NOTES.md) (official documentation, retrieved 2026-11-20).
 
 ## What exists today
 
+- (2026-12-08) The `mdm` app: connections (Intune + Entra, Jamf Pro, Kandji, Apple Business Manager, Android
+  Enterprise), inventory with asset/RMM matching, compliance alerts on the event layer, leaver/joiner checklist
+  steps, unified device report and verified counts. No device actions. Below is the state before it.
 - No MDM integration in Clientst0r. Microsoft 365 is a read-only tenant inventory (Phase 109 plans more).
 - Rem0te detects Intune update rings, and refuses to manage them, and does Apple warranty lookups. It has no MDM
   integration.

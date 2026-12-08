@@ -446,6 +446,21 @@ def matching_vulnerabilities(asset, cap=500):
     return out[:50], True
 
 
+def mdm_panel(asset, user) -> Optional[list]:
+    """Device-management (MDM) facts for this asset (roadmap 106.6): each
+    matched MDM record with its provider, last sync and whether the data is
+    current. None when nothing is matched, the module is off or the user may
+    not see MDM data at this customer."""
+    try:
+        from core.models import SystemSetting
+        if not getattr(SystemSetting.get_settings(), 'mdm_enabled', True):
+            return None
+        from mdm.summary import asset_mdm_panel
+        return asset_mdm_panel(asset, user)
+    except Exception:
+        return None
+
+
 def related_runbooks(asset) -> list:
     from django.db.models import Q
     from processes.models import Process

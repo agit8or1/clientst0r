@@ -51,7 +51,7 @@ OPERATIONS = ['psa:ticket_list', 'psa:dispatch_board', 'scheduling:task_list',
 CLIENTS = ['accounts:organization_list', 'CURRENT_ORG', 'onboarding:start', 'core:customer_ops_current']
 ASSETS = ['assets:asset_list', 'integrations:rmm_devices', 'assets:device_workspace_home',
           'hardware:device_list', ('hardware:diagram', 'connectivity'), 'monitoring:rack_list',
-          'backup_monitoring:dashboard', 'monitoring:subnet_list', 'inventory:inventory_dashboard', 'vehicles:vehicle_list']
+          'backup_monitoring:dashboard', 'mdm:dashboard', 'monitoring:subnet_list', 'inventory:inventory_dashboard', 'vehicles:vehicle_list']
 BUSINESS = ['crm:home', 'psa:contract_list', 'psa:quote_list', 'psa:invoice_list', 'psa:aging_report',
             'psa:requisition_list', 'psa:vendor_list', 'licensing:overview', 'pulse:check_list', 'health_score:list']
 KNOWLEDGE = ['docs:document_list', 'psa:kb_browse', 'docs:diagram_list', 'docs:document_drafts_list',

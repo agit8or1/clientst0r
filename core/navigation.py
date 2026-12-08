@@ -264,6 +264,14 @@ def _perm_any_org(name):
     return _view_check(check)
 
 
+def _mdm_access(name):
+    """mdm.views.require(name): MSP staff holding `name` at some customer."""
+    def check(u, ctx):
+        from mdm.access import has_any
+        return has_any(u, name)
+    return _view_check(check)
+
+
 def _msp_wide(name, legacy='membership'):
     """`reports.access.require_msp_wide_perm(name, legacy=...)`."""
     def check(u, ctx):
@@ -703,6 +711,19 @@ SECTIONS = (
             gate=_perm_any_org('manage_backup_integrations'),
             also=('backup_monitoring:connection_create', 'backup_monitoring:connection_edit',
                   'backup_monitoring:connection_groups')),
+    )),
+    # Managed devices from MDM providers (mdm); MSP technicians only.
+    Section('assets_mdm', 'assets', _('Device Management'),
+            gate=_all(_flag('mdm_enabled'), _mdm_access('integrations_view')),
+            render_tabs=False, tabs=(
+        Tab(_('Overview'), 'mdm:dashboard', 'fa-mobile-screen',
+            also=('mdm:policy_edit',), keywords='mdm intune jamf kandji android apple business manager'),
+        Tab(_('Managed Devices'), 'mdm:device_list', 'fa-tablet-screen-button'),
+        Tab(_('Device Compliance'), 'mdm:compliance', 'fa-shield-halved'),
+        Tab(_('Device Report'), 'mdm:report', 'fa-table-list'),
+        Tab(_('MDM Connections'), 'mdm:connection_list', 'fa-plug',
+            gate=_mdm_access('integrations_configure'),
+            also=('mdm:connection_create', 'mdm:connection_edit')),
     )),
     Section('assets_ipam', 'assets', _('IPAM'), tabs=(
         Tab(_('Subnets & IPs'), 'monitoring:subnet_list', 'fa-sitemap', keywords='ipam subnets addresses'),
@@ -1168,7 +1189,7 @@ NAMESPACE_MENU = {
     'processes': 'ops', 'inventory': 'ops', 'scheduling': 'ops',
     'vehicles': 'ops', 'statuspage': 'ops', 'netconfig': 'ops',
     'security_alerts': 'modules', 'crm': 'modules', 'reports': 'modules', 'pulse': 'modules', 'health_score': 'modules',
-    'assets': 'assets', 'hardware': 'assets', 'backup_monitoring': 'assets',
+    'assets': 'assets', 'hardware': 'assets', 'backup_monitoring': 'assets', 'mdm': 'assets',
     'docs': 'docs', 'readiness': 'docs', 'locations': 'docs',
     'vault': 'vault',
     'resourcing': 'account',
@@ -1520,6 +1541,8 @@ PRIMARY = (
               keywords='racks closets patch panels ports'),
         Entry(_('Backup Monitoring'), section='assets_backups', icon='fa-database',
               keywords='backups restore proxmox pbs restic borg kopia repositories'),
+        Entry(_('Device Management'), section='assets_mdm', icon='fa-mobile-screen',
+              keywords='mdm intune jamf kandji android apple business manager compliance encryption'),
         Entry(_('IPAM'), section='assets_ipam', icon='fa-sitemap', keywords='subnets ip addresses vlans'),
         Entry(_('Inventory'), section='ops_inventory', icon='fa-boxes', keywords='stock tools low'),
         Entry(_('Vehicles'), section='ops_vehicles', icon='fa-truck-pickup', keywords='fleet'),
@@ -1644,7 +1667,7 @@ NAMESPACE_GROUP = {
     'resourcing': 'my_work',
     'inventory': 'assets', 'vehicles': 'assets',
     'assets': 'assets', 'hardware': 'assets', 'network_discovery': 'assets', 'locations': 'assets',
-    'backup_monitoring': 'assets',
+    'backup_monitoring': 'assets', 'mdm': 'assets',
     'statuspage': 'security', 'netconfig': 'security', 'security_alerts': 'security', 'events': 'security',
     'crm': 'business', 'pulse': 'business', 'health_score': 'business', 'contracts': 'business',
     'reports': 'reports', 'executive': 'dashboard', 'advisor': 'reports',

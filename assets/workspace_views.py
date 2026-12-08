@@ -109,6 +109,7 @@ def device_workspace(request, pk):
         'backups': ws.backup_panel(asset, request.user),
         'security': ws.security_panel(asset, request.user),
         'events': ws.events_panel(asset, request.user),
+        'mdm_rows': ws.mdm_panel(asset, request.user),
         'credentials': ws.related_credentials(asset, request.user),
         'history': ws.remediation_history(devices),
         'launches': ws.launch_history(devices),

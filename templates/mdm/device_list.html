@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Managed Devices{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="devices" %}
+<form method="get" class="row g-2 mb-3 small">
+  <div class="col-12 col-md-3"><input type="search" name="q" value="{{ f.q }}" class="form-control form-control-sm" placeholder="Name, serial, user, model" aria-label="Search"></div>
+  <div class="col-6 col-md-2"><select name="customer" class="form-select form-select-sm" aria-label="Customer"><option value="">All customers</option>{% if global_reach %}<option value="unmapped" {% if f.customer == 'unmapped' %}selected{% endif %}>Unmapped</option>{% endif %}{% for c in customers %}<option value="{{ c.pk }}" {% if f.customer == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="platform" class="form-select form-select-sm" aria-label="Platform"><option value="">Any platform</option>{% for k, v in platforms %}<option value="{{ k }}" {% if f.platform == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="compliance" class="form-select form-select-sm" aria-label="Compliance"><option value="">Any compliance</option>{% for k, v in compliances %}<option value="{{ k }}" {% if f.compliance == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-1"><select name="ownership" class="form-select form-select-sm" aria-label="Ownership"><option value="">Any owner</option>{% for k, v in ownerships %}<option value="{{ k }}" {% if f.ownership == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="match" class="form-select form-select-sm" aria-label="Asset match"><option value="">Matched or not</option><option value="matched" {% if f.match == 'matched' %}selected{% endif %}>Matched to an asset</option><option value="unmatched" {% if f.match == 'unmatched' %}selected{% endif %}>Unmatched</option><option value="review" {% if f.match == 'review' %}selected{% endif %}>Needs review</option></select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button>
+  <a class="btn btn-sm btn-outline-secondary" href="?{{ request.GET.urlencode }}&format=csv">CSV</a></div>
+</form>
+<div class="card"><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 small align-middle">
+<thead class="table-light"><tr><th>Device</th><th>Customer</th><th>Platform</th><th>User</th><th>Compliance</th><th>Encrypted</th><th>Check-in</th><th>Asset</th><th>Source</th></tr></thead><tbody>
+{% for r in page.object_list %}{% with d=r.device %}<tr>
+<td><a href="{% url 'mdm:device_detail' d.pk %}"><strong>{{ d }}</strong></a><div class="text-muted">{{ d.model }} {% if d.serial_number %}· {{ d.serial_number }}{% endif %}</div></td>
+<td>{{ d.organization.name|default:"Unmapped" }}</td><td>{{ d.get_platform_display }} {{ d.os_version }}<div class="text-muted">{{ d.get_ownership_display }}</div></td>
+<td>{{ d.assigned_user_name|default:d.assigned_user_email|default:"—" }}</td>
+<td>{% include "mdm/_compliance_badge.html" %}</td>
+<td>{% if d.encrypted %}Yes{% elif d.encrypted is False %}<span class="text-danger fw-bold">No</span>{% else %}<span class="text-muted">Not reported</span>{% endif %}</td>
+<td>{{ r.checkin }}</td>
+<td>{% if d.asset %}<a href="{% url 'assets:asset_detail' d.asset.pk %}">{{ d.asset.name }}</a>{% elif d.link_status == 'review' %}<span class="badge bg-warning text-dark">Review</span>{% else %}<span class="text-muted">Unmatched</span>{% endif %}</td>
+<td>{{ r.source }}<div class="text-muted">sync {{ r.synced }}{% if not r.current %} · <span class="text-warning-emphasis">not current</span>{% endif %}</div></td></tr>{% endwith %}
+{% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No devices match.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if page.has_other_pages %}<nav class="mt-2 small">{% if page.has_previous %}<a href="?{{ request.GET.urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %} Page {{ page.number }} of {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?{{ request.GET.urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+{% endblock %}

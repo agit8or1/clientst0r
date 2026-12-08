@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}MDM Connections{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="connections" %}
+<div class="mb-2 text-end"><a class="btn btn-sm btn-primary" href="{% url 'mdm:connection_create' %}">New connection</a></div>
+{% for r in rows %}{% with c=r.c %}
+<div class="card mb-2"><div class="card-body small">
+<div class="d-flex flex-wrap justify-content-between gap-2">
+<div><strong>{{ c.name }}</strong> · {{ c.get_provider_display }} · {{ c.organization.name|default:"MSP-wide" }}{% if not c.active %} <span class="badge bg-secondary">Off</span>{% endif %}
+<div class="text-muted">Last sync {{ r.age }}{% if c.last_sync_count is not None %} ({{ c.last_sync_count }} devices){% endif %}
+{% if r.freshness == 'fresh' %}<span class="badge bg-success">Current</span>{% elif r.freshness == 'never' %}<span class="badge bg-secondary">Not synced yet</span>{% elif r.freshness == 'stale' %}<span class="badge bg-warning text-dark">Stale</span>{% endif %}
+{% if c.last_sync_status == 'error' %}<div class="text-danger">{{ c.last_sync_error }}</div>{% endif %}</div></div>
+<div class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mdm:connection_edit' c.pk %}">Edit / rotate</a>
+{% if not r.unavailable %}<form method="post" class="d-inline" action="{% url 'mdm:connection_test' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-info">Test</button></form>
+<form method="post" class="d-inline" action="{% url 'mdm:connection_sync' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Sync now</button></form>{% endif %}
+<form method="post" class="d-inline" action="{% url 'mdm:connection_delete' c.pk %}" data-confirm="Delete this connection and the device data it collected? Assets, tickets and audit records are kept.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form></div></div>
+{% if r.unavailable %}<div class="alert alert-warning py-1 mt-2 mb-0">{{ r.unavailable }}</div>{% endif %}
+<div class="mt-2">Test: {% if c.last_test_at %}{% if c.last_test_ok %}<span class="badge bg-success">Passed</span>{% else %}<span class="badge bg-danger">Failed</span>{% endif %} {{ c.last_test_at|date:"Y-m-d H:i" }} · {{ c.last_test_message }}{% else %}<span class="text-muted">not run</span>{% endif %}
+{% if c.provider_version %} · {{ c.provider_version }}{% endif %}</div>
+{% if c.granted_permissions %}<div>Granted: {{ c.granted_permissions|join:", " }}</div>{% endif %}
+{% if c.capabilities %}<div>Reads: {% for k, v in c.capabilities.items %}{% if v is True %}<span class="badge bg-light text-dark border">{{ k }}</span> {% endif %}{% endfor %} · device actions: none (read-only)</div>{% endif %}
+{% if c.excess_permissions %}<div class="text-warning-emphasis"><i class="fas fa-triangle-exclamation"></i> More than read-only access granted: {{ c.excess_permissions|join:", " }}. Clientst0r only reads; consider removing these permissions.</div>{% endif %}
+<div>Credentials updated {{ r.cred_age }}{% if c.credentials_expire_on %} · expire {{ c.credentials_expire_on|date:"Y-m-d" }}{% endif %}{% if c.consent_url %} · <a href="{{ c.consent_url }}" target="_blank" rel="noopener noreferrer">Admin consent link</a> for the customer's administrator{% endif %}</div>
+{% if c.is_msp_wide %}<div class="mt-2"><strong>Customer mapping</strong>{% for m in c.mappings.all %}
+<form method="post" action="{% url 'mdm:mapping_edit' m.pk %}" class="row g-1 align-items-center mt-1">{% csrf_token %}<div class="col-12 col-md-5">{{ m.scope_label }} <span class="text-muted">{{ m.scope_key }}</span></div>
+<div class="col-8 col-md-4"><select name="organization" class="form-select form-select-sm" aria-label="Customer for {{ m.scope_key }}"><option value="">Not mapped</option>{% for o in map_orgs %}<option value="{{ o.pk }}" {% if o.pk == m.organization_id %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+<div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-primary">Save</button></div></form>{% empty %}<div class="text-muted">Sync once to list the enterprises to map.</div>{% endfor %}</div>{% endif %}
+</div></div>{% endwith %}
+{% empty %}<p class="text-center text-muted py-4">No connections. Clientst0r reads inventory from Microsoft Intune, Jamf Pro, Kandji, Apple Business Manager and Android Enterprise.</p>{% endfor %}
+{% endblock %}

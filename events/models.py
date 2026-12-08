@@ -17,6 +17,7 @@ SOURCE_REM0TE = 'rem0te'
 SOURCE_BACKUP = 'backup'
 SOURCE_MONITOR = 'monitor'
 SOURCE_CONNECT = 'connect'
+SOURCE_MDM = 'mdm'
 SOURCES = (
     (SOURCE_SECURITY, 'Security alerts (vendors and SIEM)'),
     (SOURCE_RMM, 'RMM alerts'),
@@ -24,6 +25,7 @@ SOURCES = (
     (SOURCE_BACKUP, 'Backup alerts'),
     (SOURCE_MONITOR, 'Website monitors'),
     (SOURCE_CONNECT, 'Connected applications'),
+    (SOURCE_MDM, 'Device management (MDM)'),
 )
 
 SEVERITIES = (('critical', 'Critical'), ('high', 'High'), ('medium', 'Medium'), ('low', 'Low'), ('info', 'Info'))

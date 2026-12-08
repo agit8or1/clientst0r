@@ -13,6 +13,7 @@ _SENDERS = (
     ('backup_monitoring', 'BackupAlert', M.SOURCE_BACKUP),
     ('monitoring', 'WebsiteMonitor', M.SOURCE_MONITOR),
     ('connect', 'ConnectIncident', M.SOURCE_CONNECT),
+    ('mdm', 'MdmAlert', M.SOURCE_MDM),
 )
 
 

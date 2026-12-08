@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Device Management{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="dashboard" %}
+<form method="get" class="row g-2 mb-3 small">
+  <div class="col-auto"><select name="customer" class="form-select form-select-sm" aria-label="Customer">
+    <option value="all">All customers</option>{% for c in customers %}<option value="{{ c.pk }}" {% if wanted == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Show</button></div>
+</form>
+{% if unmapped %}<div class="alert alert-warning small">{{ unmapped }} device(s) from MSP-wide connections are not mapped to a customer yet. Map their enterprise on <a href="{% url 'mdm:connection_list' %}">Connections</a>.</div>{% endif %}
+<div class="card mb-3"><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 small align-middle">
+<thead class="table-light"><tr><th>Customer</th><th>Devices</th><th>Not compliant</th><th>Not encrypted</th><th>Stale</th><th>Unmatched</th><th>Open alerts</th><th>Data</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr>
+<td><strong>{{ r.org.name }}</strong></td><td><a href="{% url 'mdm:device_list' %}?customer={{ r.org_id }}">{{ r.total }}</a></td>
+<td>{% if r.noncompliant %}<a class="text-danger fw-bold" href="{% url 'mdm:device_list' %}?customer={{ r.org_id }}&compliance=noncompliant">{{ r.noncompliant }}</a>{% else %}0{% endif %}</td>
+<td>{% if r.unencrypted %}<a class="text-danger fw-bold" href="{% url 'mdm:device_list' %}?customer={{ r.org_id }}&encryption=off">{{ r.unencrypted }}</a>{% else %}0{% endif %}</td>
+<td>{{ r.stale }}</td><td><a href="{% url 'mdm:device_list' %}?customer={{ r.org_id }}&match=unmatched">{{ r.unmatched }}</a>{% if r.review %} <span class="badge bg-warning text-dark">{{ r.review }} to review</span>{% endif %}</td>
+<td>{% if r.open_alerts %}<a href="{% url 'mdm:compliance' %}?customer={{ r.org_id }}">{{ r.open_alerts }}</a>{% else %}0{% endif %}</td>
+<td>{% if r.data_current %}<span class="badge bg-success">Current</span>{% else %}<span class="badge bg-warning text-dark">Not current</span>{% endif %}</td>
+<td>{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'mdm:policy_edit' r.org_id %}">Policy</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No managed devices yet.{% if can_manage %} <a href="{% url 'mdm:connection_create' %}">Connect an MDM provider</a>.{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<h5>Connections</h5>
+<ul class="list-unstyled small">{% for r in conn_rows %}<li><strong>{{ r.c.name }}</strong> · {{ r.c.get_provider_display }} · {{ r.c.organization.name|default:"MSP-wide" }} · last sync {{ r.age }}
+{% if r.freshness == 'fresh' %}<span class="badge bg-success">Current</span>{% elif r.freshness == 'never' %}<span class="badge bg-secondary">Not synced yet</span>{% elif r.freshness == 'inactive' %}<span class="badge bg-secondary">Off</span>{% else %}<span class="badge bg-warning text-dark">Stale</span>{% endif %}</li>
+{% empty %}<li class="text-muted">No connections.</li>{% endfor %}</ul>
+<p class="text-muted small">Clientst0r reads inventory and compliance from the customer's MDM provider and never sends device commands.</p>
+{% endblock %}

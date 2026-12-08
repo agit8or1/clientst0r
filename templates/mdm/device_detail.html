@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ d }} · Managed Device{% endblock %}
+{% block content %}
+<h2 class="mb-1"><i class="fas fa-mobile-screen me-2"></i>{{ d }}</h2>
+<p class="text-muted small mb-3">{{ d.organization.name|default:"Not mapped to a customer" }} · {{ row.source }} ({{ row.connection }}) · last sync {{ row.synced }}
+{% if row.current %}<span class="badge bg-success">Current</span>{% elif d.removed_at %}<span class="badge bg-secondary">No longer reported since {{ d.removed_at|date:"Y-m-d" }}</span>{% else %}<span class="badge bg-warning text-dark">Data not current</span>{% endif %}</p>
+{% include "mdm/_nav.html" with mdm_tab="devices" %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><div class="card-body">
+<h5 class="card-title">Reported by {{ row.source }}</h5>
+<dl class="row small mb-0">
+<dt class="col-sm-4">Platform</dt><dd class="col-sm-8">{{ d.get_platform_display }} {{ d.os_name }} {{ d.os_version }}</dd>
+<dt class="col-sm-4">Model</dt><dd class="col-sm-8">{{ d.manufacturer }} {{ d.model|default:"—" }}</dd>
+<dt class="col-sm-4">Serial</dt><dd class="col-sm-8">{{ d.serial_number|default:"Not reported" }}</dd>
+<dt class="col-sm-4">Ownership</dt><dd class="col-sm-8">{{ d.get_ownership_display }}</dd>
+<dt class="col-sm-4">Assigned user</dt><dd class="col-sm-8">{{ d.assigned_user_name|default:"" }} {% if d.assigned_user_email %}&lt;{{ d.assigned_user_email }}&gt;{% endif %}{% if not d.assigned_user_name and not d.assigned_user_email %}Not reported{% endif %}</dd>
+<dt class="col-sm-4">Enrollment</dt><dd class="col-sm-8">{{ d.enrollment|default:"Not reported" }}{% if d.enrolled_at %} · {{ d.enrolled_at|date:"Y-m-d" }}{% endif %}</dd>
+<dt class="col-sm-4">Last check-in</dt><dd class="col-sm-8">{{ row.checkin }}{% if d.last_checkin_at %} ({{ d.last_checkin_at|date:"Y-m-d H:i" }} UTC){% endif %}</dd>
+<dt class="col-sm-4">Compliance</dt><dd class="col-sm-8">{% include "mdm/_compliance_badge.html" %} {{ d.compliance_detail }}</dd>
+<dt class="col-sm-4">Encryption</dt><dd class="col-sm-8">{% if d.encrypted %}On{% elif d.encrypted is False %}<span class="text-danger fw-bold">Off</span>{% else %}Not reported by this provider{% endif %}</dd>
+<dt class="col-sm-4">Policy state</dt><dd class="col-sm-8">{{ d.policy_state|default:"Not reported" }}</dd>
+{% for k, v in d.extra.items %}{% if v != '' and v is not None %}<dt class="col-sm-4 text-muted">{{ k|capfirst }}</dt><dd class="col-sm-8">{{ v }}</dd>{% endif %}{% endfor %}
+<dt class="col-sm-4">First seen</dt><dd class="col-sm-8">{{ d.first_seen_at|date:"Y-m-d" }}</dd>
+</dl>
+</div></div>
+<div class="card mt-3"><div class="card-body"><h5 class="card-title">Apps</h5>
+{% if d.ownership == 'personal' %}<p class="text-muted small mb-0">Personal device: app lists are never recorded.</p>
+{% elif not d.apps_supported %}<p class="text-muted small mb-0">{{ row.source }} does not report installed apps to Clientst0r.</p>
+{% elif d.apps %}<ul class="small mb-0 columns-2">{% for a in d.apps %}<li>{{ a.name }} {{ a.version }}</li>{% endfor %}</ul>
+{% else %}<p class="text-muted small mb-0">No app list recorded (the customer's policy or the provider's report left it out).</p>{% endif %}
+</div></div></div>
+<div class="col-lg-5">
+<div class="card"><div class="card-body"><h5 class="card-title">One device record</h5>
+<p class="small mb-2"><strong>Asset:</strong> {% if d.asset %}<a href="{% url 'assets:asset_detail' d.asset.pk %}">{{ d.asset.name }}</a> · <a href="{% url 'assets:device_workspace' d.asset.pk %}">Device workspace</a>{% else %}None{% endif %}
+<span class="badge bg-light text-dark border">{{ d.get_link_status_display }}</span></p>
+{% if d.link_note %}<p class="small text-muted">{{ d.link_note }}</p>{% endif %}
+<p class="small mb-2"><strong>RMM:</strong> {% if rmm %}{{ rmm.device.device_name }} via {{ rmm.provider }} ({{ rmm.connection }}) · {{ rmm.status.label|default:rmm.status.state }}{% else %}<span class="text-muted">No RMM device with the same hardware.</span>{% endif %}</p>
+{% for s in same %}<p class="small mb-1"><strong>Also in:</strong> {{ s.source }} ({{ s.connection }}) · sync {{ s.synced }} · {% with d=s.device %}{% include "mdm/_compliance_badge.html" %}{% endwith %}</p>{% endfor %}
+{% if can_manage_here %}
+<hr>
+{% if candidates %}<p class="small mb-1">Candidates:</p>{% for a in candidates %}
+<form method="post" action="{% url 'mdm:device_match' d.pk %}" class="mb-1">{% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="asset" value="{{ a.pk }}"><button class="btn btn-sm btn-outline-primary">Match to {{ a.name }} ({{ a.serial_number }})</button></form>{% endfor %}{% endif %}
+<form method="post" action="{% url 'mdm:device_match' d.pk %}" class="row g-1 mb-1">{% csrf_token %}<input type="hidden" name="action" value="confirm">
+<div class="col"><input name="asset" class="form-control form-control-sm" inputmode="numeric" placeholder="Asset ID" aria-label="Asset ID"></div><div class="col-auto"><button class="btn btn-sm btn-outline-primary">Match</button></div></form>
+<form method="post" action="{% url 'mdm:device_match' d.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="rematch"><button class="btn btn-sm btn-outline-secondary">Match automatically</button></form>
+<form method="post" action="{% url 'mdm:device_match' d.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="unmatch"><button class="btn btn-sm btn-outline-secondary">Leave unmatched</button></form>
+<p class="small text-muted mt-2 mb-0">Matching never creates an asset. Decisions are kept across syncs.</p>
+{% endif %}
+</div></div>
+{% if alerts %}<div class="card mt-3"><div class="card-body"><h5 class="card-title">Open alerts</h5><ul class="small mb-0">{% for a in alerts %}<li>{{ a.title }}{% if a.ticket %} · <a href="{% url 'psa:ticket_detail' a.ticket.ticket_number %}">{{ a.ticket.ticket_number }}</a>{% endif %}</li>{% endfor %}</ul></div></div>{% endif %}
+<p class="small text-muted mt-3">Device actions (lock, retire, wipe) are not sent from Clientst0r; use the provider's console.</p>
+</div></div>
+{% endblock %}

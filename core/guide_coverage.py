@@ -42,6 +42,7 @@ SECTION_GUIDES = {
     'clients_all': 'organizations',
     'assets_hardware': 'hardware-inventory',
     'assets_backups': 'backup-monitoring',
+    'assets_mdm': 'integrations',
     'mod_contracts': 'billing',
     'psa_invoices': 'billing',
     'psa_billing': 'billing',

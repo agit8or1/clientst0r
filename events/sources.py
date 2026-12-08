@@ -205,6 +205,45 @@ class BackupAlertAdapter(Adapter):
         return ({b.ticket_id} if b.ticket_id else set()), set()
 
 
+class MdmAlertAdapter(Adapter):
+    """Device-management compliance alerts (roadmap 106.3)."""
+    source = M.SOURCE_MDM
+    select = ('connection', 'device')
+    STATUS = {'open': M.STATUS_OPEN, 'acknowledged': M.STATUS_ACK, 'resolved': M.STATUS_RESOLVED}
+
+    @property
+    def model(self):
+        from mdm.models import MdmAlert
+        return MdmAlert
+
+    def envelope(self, a):
+        device = a.device
+        hint = (device.name or device.serial_number) if device else ''
+        return {
+            'organization_id': a.organization_id,
+            'connection_label': a.connection.name[:160],
+            'vendor_event_id': a.dedup_key[:200],
+            'event_type': f'device {a.kind}'[:120],
+            'title': a.title[:300] or f'Device {a.kind}',
+            'severity': 'high' if a.severity == 'critical' else 'medium',
+            'source_severity': a.severity,
+            'status': self.STATUS.get(a.status, M.STATUS_OPEN),
+            'source_status': a.status,
+            'first_seen_at': a.first_seen_at,
+            'last_seen_at': a.last_seen_at,
+            'resolved_at': a.resolved_at,
+            'occurrences': a.occurrences or 1,
+            'asset_id': getattr(device, 'asset_id', None) if device else None,
+            'asset_hint': str(hint)[:200],
+            'account': (getattr(device, 'assigned_user_email', '') or '')[:200] if device else '',
+            'dedup_key': f'mdm:{a.pk}',
+            'correlation_group': _group(a.organization_id, hint),
+        }
+
+    def links(self, a):
+        return ({a.ticket_id} if a.ticket_id else set()), set()
+
+
 class MonitorAdapter(Adapter):
     """Website monitors have no outage rows: each down period (alert_state
     'down' until 'up') becomes one event. ``source_id`` is the monitor."""
@@ -271,7 +310,7 @@ class ConnectAdapter(Adapter):
 
 
 ADAPTERS = {a.source: a for a in (SecurityAlertAdapter(), RMMAlertAdapter(), Rem0teAdapter(),
-                                  BackupAlertAdapter(), MonitorAdapter(), ConnectAdapter())}
+                                  BackupAlertAdapter(), MonitorAdapter(), ConnectAdapter(), MdmAlertAdapter())}
 
 
 def _list(value):

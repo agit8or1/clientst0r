@@ -80,6 +80,8 @@ def source_url(event):
             return reverse('monitoring:website_monitor_detail', args=[event.source_id])
         if event.source == M.SOURCE_BACKUP:
             return reverse('backup_monitoring:alert_list')
+        if event.source == M.SOURCE_MDM:
+            return reverse('mdm:compliance')
         if event.source == M.SOURCE_RMM:
             return reverse('integrations:rmm_alerts')
         if event.source == M.SOURCE_CONNECT:

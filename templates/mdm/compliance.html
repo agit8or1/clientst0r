@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Device Compliance{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="compliance" %}
+<form method="get" class="row g-2 mb-3 small">
+  <div class="col-6 col-md-3"><select name="customer" class="form-select form-select-sm" aria-label="Customer"><option value="">All customers</option>{% for c in customers %}<option value="{{ c.pk }}" {% if request.GET.customer == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><select name="kind" class="form-select form-select-sm" aria-label="Kind"><option value="">Every kind</option>{% for k, v in kinds %}<option value="{{ k }}" {% if kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="show" class="form-select form-select-sm" aria-label="Status"><option value="live">Open</option><option value="all" {% if show == 'all' %}selected{% endif %}>All</option></select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+</form>
+<div class="card"><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 small align-middle">
+<thead class="table-light"><tr><th>Alert</th><th>Customer</th><th>Kind</th><th>Seen</th><th>Status</th><th>Ticket</th><th></th></tr></thead><tbody>
+{% for a in alerts %}<tr>
+<td><span class="badge bg-{% if a.severity == 'critical' %}danger{% else %}warning text-dark{% endif %}">{{ a.get_severity_display }}</span> {% if a.device %}<a href="{% url 'mdm:device_detail' a.device.pk %}">{{ a.title }}</a>{% else %}{{ a.title }}{% endif %}<div class="text-muted">{{ a.detail|truncatechars:160 }}</div></td>
+<td>{{ a.organization.name|default:"Unmapped" }}</td><td>{{ a.get_kind_display }}</td>
+<td>{{ a.first_seen_at|date:"Y-m-d H:i" }}{% if a.occurrences > 1 %} <span class="text-muted">×{{ a.occurrences }}</span>{% endif %}</td>
+<td>{{ a.get_status_display }}</td>
+<td>{% if a.ticket %}<a href="{% url 'psa:ticket_detail' a.ticket.ticket_number %}">{{ a.ticket.ticket_number }}</a>{% endif %}</td>
+<td class="text-nowrap">{% if a.can_act and a.is_live %}
+<form method="post" action="{% url 'mdm:alert_decide' a.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+{% if a.status == 'open' %}<button name="decision" value="acknowledge" class="btn btn-sm btn-outline-secondary">Acknowledge</button>{% endif %}
+<button name="decision" value="resolve" class="btn btn-sm btn-outline-success">Resolve</button>
+{% if not a.ticket and a.organization %}<button name="decision" value="ticket" class="btn btn-sm btn-outline-primary">Ticket</button>{% endif %}</form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No device-management alerts.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<p class="small text-muted mt-2">Alerts also appear in the Operations Center event list. A customer's policy decides whether each new alert opens a ticket.</p>
+{% endblock %}

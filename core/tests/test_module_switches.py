@@ -42,6 +42,7 @@ MAIN_PAGE = {
     'status_pages_enabled': 'statuspage:list',
     'netconfig_enabled': 'netconfig:device_list',
     'backup_monitoring_enabled': 'backup_monitoring:dashboard',
+    'mdm_enabled': 'mdm:dashboard',
     'workflows_enabled': 'processes:process_list',
     'scheduling_enabled': 'scheduling:task_list',
     'inventory_enabled': 'inventory:inventory_dashboard',
@@ -149,7 +150,7 @@ class EachSwitchTests(TestCase):
     def test_every_route_of_a_whole_app_module_is_gated(self):
         for field, namespace in (('crm_enabled', 'crm'), ('licensing_enabled', 'licensing'),
                                  ('client_health_enabled', 'health_score'),
-                                 ('backup_monitoring_enabled', 'backup_monitoring'),
+                                 ('backup_monitoring_enabled', 'backup_monitoring'), ('mdm_enabled', 'mdm'),
                                  ('status_pages_enabled', 'statuspage'),
                                  ('netconfig_enabled', 'netconfig'), ('contracts_enabled', 'contracts'),
                                  ('readiness_enabled', 'readiness'), ('onboarding_enabled', 'onboarding'),

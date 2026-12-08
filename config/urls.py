@@ -123,6 +123,7 @@ urlpatterns = [
     path('security/events/', include('events.urls')),  # shared event layer (Phase 82)
     path('security/', include('security_alerts.urls')),
     path('backup-monitoring/', include('backup_monitoring.urls')),
+    path('device-management/', include('mdm.urls')),
 
     # Phase 8 — Field Ops + Timeclock + privacy
     path('field-ops/', include('field_ops.urls')),

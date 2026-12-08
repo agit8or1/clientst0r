@@ -116,10 +116,10 @@
         "blocked": 0,
         "completed": 1,
         "deferred": 1,
-        "in_progress": 5,
+        "in_progress": 6,
         "operational": 0,
         "partial": 1,
-        "planned": 6
+        "planned": 5
       },
       "key": "integrations",
       "label": "Integrations",
@@ -314,12 +314,12 @@
         "testing_pct": 99.5
       },
       {
-        "development_pct": 93.8,
+        "development_pct": 99.7,
         "features": 84,
         "implementation": {
-          "complete": 78,
+          "complete": 83,
           "early": 0,
-          "not_started": 5,
+          "not_started": 0,
           "partial": 0,
           "substantial": 1
         },
@@ -328,9 +328,9 @@
         "label": "Integrations",
         "readiness_pct": 79.8,
         "ready": 67,
-        "tested": 79,
+        "tested": 84,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 94.0
+        "testing_pct": 100.0
       },
       {
         "development_pct": 100.0,
@@ -380,12 +380,12 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 98.8,
+      "development_pct": 99.4,
       "features": 920,
       "implementation": {
-        "complete": 902,
+        "complete": 907,
         "early": 2,
-        "not_started": 6,
+        "not_started": 1,
         "partial": 3,
         "substantial": 7
       },
@@ -397,9 +397,9 @@
         "future": 141,
         "withdrawn": 3
       },
-      "tested": 906,
+      "tested": 911,
       "tested_share_of_implemented_pct": 99.4,
-      "testing_pct": 98.5,
+      "testing_pct": 99.0,
       "total": 1064
     },
     "source": "docs/feature-inventory.json"
@@ -422,8 +422,8 @@
   "overall": {
     "activity": {
       "active": 5,
-      "inactive": 31,
-      "not_started": 21
+      "inactive": 32,
+      "not_started": 20
     },
     "completed": 54,
     "counts": {
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 54,
       "deferred": 1,
-      "in_progress": 28,
+      "in_progress": 29,
       "operational": 0,
       "partial": 6,
-      "planned": 22
+      "planned": 21
     },
     "percent_complete": 47.8,
     "total": 113
@@ -1566,11 +1566,11 @@
       "workstream": "E"
     },
     {
-      "activity": "not_started",
+      "activity": "inactive",
       "areas": [
         "integrations"
       ],
-      "category": "planned",
+      "category": "in_progress",
       "last_activity_version": null,
       "number": "106",
       "title": "Device management (MDM) integrations",

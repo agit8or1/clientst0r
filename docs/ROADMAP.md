@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.8%** | 902 complete, 7 substantial, 3 partial, 2 early, 6 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.5%** | 906 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Development completion** | **99.4%** | 907 complete, 7 substantial, 3 partial, 2 early, 1 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **99.0%** | 911 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **87.7%** | 807 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 99.7% | 99.4% | 85.7% |
 | Security | 183 | 99.6% | 99.5% | 95.1% |
-| Integrations | 84 | 93.8% | 94.0% | 79.8% |
+| Integrations | 84 | 99.7% | 100.0% | 79.8% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 90.9% |
 
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **47.8%** — 54 of 113 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 56 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 28 |
+| 🔵 In progress | 29 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 22 |
+| ⬜ Planned | 21 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -167,7 +167,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
 | 5 | 111 — [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 111.1 passkeys; 111.3 one-action offboarding | 57, 64, 80 |
 | 6 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
-| 7 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | ⬜ Planned | 106.1 provider connections | 64, 74.9, 82, 92 |
+| 7 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
 | 8 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.23 reference-peer and TypeScript runs; owner sign-off on the 79.24 review | Rem0te contract |
 
 <!-- /generated:next -->
@@ -289,7 +289,7 @@ unchanged. Click a feature for its details.
 | 86 | [SOAR Lite: approval-driven security automation](#phase-86) | P3\* | ⬜ Planned | 85, 51.20; Rem0te contract | 86.1 builder on the Phase 91 engine |
 | 87 | [Alert routing, on-call and escalation](#phase-87) | P3\* | ⬜ Planned | 82, 85 | 87.1 notification routing |
 | 88 | [Service dependency and impact mapping](#phase-88) | P3\* | ⬜ Planned | 16, 82 | 88.2 impact analysis |
-| 106 | [Device management (MDM) integrations](#phase-106) | P2 | ⬜ Planned | 64, 74.9, 82, 92 | 106.1 provider connections |
+| 106 | [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 64, 74.9, 82, 92 | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider |
 | 109 | [Microsoft 365 administration](#phase-109) | P3 | ⬜ Planned | 64, 82 | 109.1 structured tenant models |
 
 <details markdown="1">
@@ -433,7 +433,7 @@ Only blockers that stop current or next work are listed; ordinary prerequisites 
 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | 79.6 is Rem0te work; 79.7 would duplicate Phase 63 over a second channel | Rem0te contract | Decision on one Rem0te channel; Rem0te Stage 8 | 🔵 In progress |
 | 80 — [Agit8or Identity: single sign-on for people](#phase-80) | 80.4 Keycloak deployment requires approval | Keycloak | Owner approves a Keycloak deployment | 🔵 In progress |
 | 100 — [Optional simple PBX appliance](#phase-100) | Exploratory; not built until Phase 99 is proven | 99 | Go decision against the recorded criteria | ⏸️ Deferred |
-| 106 — [Device management (MDM) integrations](#phase-106) | Mosyle has no official API documentation found | 64, 74.9, 82, 92 | Obtain official Mosyle API documentation (other providers unaffected) | ⬜ Planned |
+| 106 — [Device management (MDM) integrations](#phase-106) | Mosyle has no official API documentation found | 64, 74.9, 82, 92 | Obtain official Mosyle API documentation (other providers unaffected) | 🔵 In progress |
 | 108 — [Discovery scope approval and suggested-device staging](#phase-108) | 108.4 SNMP/LLDP/CDP collection | 32, 33 | Owner decision (previously declined) | ⬜ Planned |
 
 <!-- /generated:blockers -->
@@ -3668,10 +3668,10 @@ quoting work fully without it.
 
 <a id="phase-106"></a>
 
-## Phase 106 — Device management (MDM) integrations **(XL · P2 · devices)** [planned]
-<!-- phase: ws=D stage=3 view=next order=9 deps="64, 74.9, 82, 92" next="106.1 provider connections" blocker="Mosyle has no official API documentation found" unblock="Obtain official Mosyle API documentation (other providers unaffected)" -->
-**Status:** ⬜ Planned · **Priority:** P2 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 64, 74.9, 82, 92  
-**Next:** 106.1 provider connections  
+## Phase 106 — Device management (MDM) integrations **(XL · P2 · devices)** [in progress]
+<!-- phase: ws=D stage=3 view=next order=9 deps="64, 74.9, 82, 92" next="106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider" blocker="Mosyle has no official API documentation found" unblock="Obtain official Mosyle API documentation (other providers unaffected)" -->
+**Status:** 🔵 In progress · **Priority:** P2 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 64, 74.9, 82, 92  
+**Next:** 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider  
 **Blocked:** Mosyle has no official API documentation found — *unblocks when:* Obtain official Mosyle API documentation (other providers unaffected)
 
 <details markdown="1">
@@ -3682,23 +3682,23 @@ Entra ID devices, Jamf Pro, Kandji, Mosyle (once its official API documentation 
 Android Enterprise through a supporting provider. No native MDM server. Specification:
 `docs/plans/mdm/README.md`.
 
-- **106.1 Provider connections** *(planned)* — several connections per provider, each mapped to customers;
+- **106.1 Provider connections** *(shipped v3.17.NEXT — `mdm` app: Intune + Entra ID, Jamf Pro, Kandji, Apple Business Manager and Android Enterprise connections per customer or MSP-wide with customer mapping; sealed credentials, rotation with audit and expiry warning, TLS verification, bounded timeouts, connection test recording provider version, granted permissions, capabilities and excess permissions; read-only enforced in code; Mosyle listed as unavailable)* — several connections per provider, each mapped to customers;
   least-privilege provider credentials (read-only first), sealed storage, rotation, TLS verification, a
   connection test and the provider's reported capabilities.
-- **106.2 Device inventory** *(planned)* — Windows, macOS, iPhone, iPad and Android, corporate and (where the
+- **106.2 Device inventory** *(shipped v3.17.NEXT — scheduled and on-demand sync, idempotent upsert by provider ID, removed devices kept, personal devices only where the customer allows and never with apps, serial matching to assets and RMM devices with review and sticky decisions, never creating assets)* — Windows, macOS, iPhone, iPad and Android, corporate and (where the
   customer allows) personal devices: identity, customer, assigned user, OS and version, enrollment, last
   check-in, compliance, encryption, policy state, apps where available, ownership. Matched to existing assets
   and RMM devices by stable identifiers; unmatched devices stay "unmatched", never duplicated.
-- **106.3 Compliance views and alerts** *(planned)* — non-compliant, unencrypted and stale devices per customer,
+- **106.3 Compliance views and alerts** *(shipped v3.17.NEXT — per-customer overview, device list with filters and CSV, compliance alert page; not-compliant, unencrypted, stale-device, stale-connection and expiring-credential alerts on the Phase 82 event layer, one ticket per alert by customer policy)* — non-compliant, unencrypted and stale devices per customer,
   through the Phase 82 event layer into tickets.
 - **106.4 Approved device actions** *(planned — after 106.1–106.3)* — enrollment and assignment workflows, policy
   and profile assignment, app deployment, lock, lost mode, retire and wipe, only where the provider supports
   them. Wipe, retire and other destructive actions need their own permission, fresh authentication, typed
   confirmation and an audit record; no AI-initiated destructive action; the provider's own authorization
   stays separate from the Clientst0r approval.
-- **106.5 Offboarding and onboarding** *(planned)* — the employee-leaver checklist gains an MDM device review,
+- **106.5 Offboarding and onboarding** *(shipped v3.17.NEXT — ticket Device steps: leaver review and authorized retirement per assigned device, license recovery and documentation update; joiner assignment, enrollment, enrollment confirmed and documentation update; every step an approval-gated ticket checklist step, no command sent; the Phase 109 account-disable request is not part of it)* — the employee-leaver checklist gains an MDM device review,
   authorized retirement and license recovery steps, each an approved task, ending in a documentation update.
-- **106.6 One device record across sources** *(planned)* — asset, RMM (including Linux and macOS devices from
+- **106.6 One device record across sources** *(shipped v3.17.NEXT — MDM facts with source, last sync and currency in the Device Workspace and on the MDM device page with the matched asset and RMM device; unified device report with CSV; verified per-customer device counts deduplicated across providers for 92.7; Rem0te devices appear through the existing RMM records)* — asset, RMM (including Linux and macOS devices from
   Rem0te, shown at the level Rem0te actually supports) and MDM facts on one device page, each with its source
   and age; unified device reporting; device counts available to 92.7.
 

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Device Management Policy{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2"></i>Device-management policy: {{ org.name }}</h2>
+{% include "mdm/_nav.html" with mdm_tab="dashboard" %}
+<div class="card"><div class="card-body"><form method="post">{% csrf_token %}
+{% include "mdm/_form_fields.html" %}
+<button class="btn btn-primary btn-sm">Save</button> <a class="btn btn-sm btn-outline-secondary" href="{% url 'mdm:dashboard' %}">Cancel</a>
+</form></div></div>
+{% endblock %}
