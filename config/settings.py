@@ -147,6 +147,7 @@ INSTALLED_APPS = [
     'crm.apps.CrmConfig',
     'security_alerts.apps.SecurityAlertsConfig',
     'backup_monitoring.apps.BackupMonitoringConfig',
+    'mdm.apps.MdmConfig',
     'compliance.apps.ComplianceConfig',
     'field_ops.apps.FieldOpsConfig',
     'statuspage.apps.StatusPageConfig',

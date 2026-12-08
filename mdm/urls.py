@@ -1,0 +1,29 @@
+from django.urls import path
+
+from . import views
+
+app_name = 'mdm'
+
+urlpatterns = [
+    path('', views.dashboard, name='dashboard'),
+    path('devices/', views.device_list, name='device_list'),
+    path('devices/<int:pk>/', views.device_detail, name='device_detail'),
+    path('devices/<int:pk>/match/', views.device_match, name='device_match'),
+    path('compliance/', views.compliance, name='compliance'),
+    path('alerts/<int:pk>/decide/', views.alert_decide, name='alert_decide'),
+    path('report/', views.report, name='report'),
+    path('connections/', views.connection_list, name='connection_list'),
+    path('connections/new/', views.connection_form, name='connection_create'),
+    path('connections/<int:pk>/edit/', views.connection_form, name='connection_edit'),
+    path('connections/<int:pk>/test/', views.connection_test, name='connection_test'),
+    path('connections/<int:pk>/sync/', views.connection_sync, name='connection_sync'),
+    path('connections/<int:pk>/delete/', views.connection_delete, name='connection_delete'),
+    path('mappings/<int:pk>/', views.mapping_edit, name='mapping_edit'),
+    path('policy/<int:org_id>/', views.policy_edit, name='policy_edit'),
+    path('tickets/<str:ticket_number>/lifecycle/', views.lifecycle, name='lifecycle'),
+]
+
+# Settings → Modules: every route 404s while the module is off.
+from core.feature_gates import gate_patterns  # noqa: E402
+
+gate_patterns(urlpatterns, 'mdm_enabled')

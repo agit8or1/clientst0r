@@ -1076,6 +1076,7 @@ class SystemSetting(models.Model):
     status_pages_enabled = models.BooleanField(default=True, help_text='Status pages (public and customer portal)')
     netconfig_enabled = models.BooleanField(default=True, help_text='Network device configuration backups')
     backup_monitoring_enabled = models.BooleanField(default=True, help_text='Customer backup monitoring, alerts and restore tests')
+    mdm_enabled = models.BooleanField(default=True, help_text='Device management (MDM) integrations: managed-device inventory and compliance')
     field_ops_enabled = models.BooleanField(default=True, help_text='Field operations: timeclock, location sharing and geo-aware dispatch')
     onboarding_enabled = models.BooleanField(default=True, help_text='Customer onboarding wizard')
     diagrams_enabled = models.BooleanField(default=True, help_text='Diagrams in documentation (drawings and floor plans)')
@@ -1401,6 +1402,7 @@ class ScheduledTask(models.Model):
         ('run_scheduled_reports', 'Scheduled Reports'),
         ('poll_security_alerts', 'Security Alert Polling'),
         ('poll_backup_monitoring', 'Backup Monitoring Poll + Alerts'),
+        ('mdm_sync', 'Device Management (MDM) Sync + Compliance Alerts'),
         ('check_incident_sla_breaches', 'Security Incident SLA Breach Check'),
         ('recompute_exposure_scores', 'Security Exposure Score Recompute'),
         ('assets_warranty_alerts', 'Asset Warranty Expiry Emails'),
@@ -1884,6 +1886,12 @@ class ScheduledTask(models.Model):
             'task_type': 'run_scheduled_reports',
             'description': 'Generate and email scheduled reports that are due',
             'interval_minutes': 15,
+            'enabled': True,
+        },
+        {
+            'task_type': 'mdm_sync',
+            'description': 'Sync device management (MDM) connections that are due and evaluate compliance alerts',
+            'interval_minutes': 60,
             'enabled': True,
         },
         {

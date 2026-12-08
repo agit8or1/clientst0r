@@ -34,3 +34,18 @@
     {% endfor %}
 </div>
 {% endif %}
+
+{% if mdm_rows %}
+<div class="small mt-3" data-ws-mdm>
+    <h6 class="text-uppercase text-muted small">Device management (MDM)</h6>
+    {% for r in mdm_rows %}{% with d=r.device %}
+    <div class="mb-2"><a href="{% url 'mdm:device_detail' d.pk %}"><strong>{{ r.source }}</strong></a> <span class="text-muted">({{ r.connection }}, sync {{ r.synced }})</span>
+        {% if not r.current %}<span class="badge bg-warning text-dark" data-mdm-current="no">Not current</span>{% endif %}
+        <div class="ms-3">{% include "mdm/_compliance_badge.html" %}
+            &middot; encryption {% if d.encrypted %}on{% elif d.encrypted is False %}<strong class="text-danger">off</strong>{% else %}not reported{% endif %}
+            &middot; check-in {{ r.checkin }} &middot; {{ d.get_ownership_display|lower }}
+            {% if d.assigned_user_email or d.assigned_user_name %}&middot; user {{ d.assigned_user_name|default:d.assigned_user_email }}{% endif %}
+            {% if d.os_version %}&middot; {{ d.get_platform_display }} {{ d.os_version }}{% endif %}</div></div>
+    {% endwith %}{% endfor %}
+</div>
+{% endif %}

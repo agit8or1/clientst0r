@@ -530,6 +530,29 @@ Rem0te details.
 
 ---
 
+## Device management (MDM) integrations
+
+Menu: **Assets & Network → Device Management**. Clientst0r reads managed-device inventory and compliance from
+Microsoft Intune (with Entra ID devices), Jamf Pro, Kandji, Apple Business Manager and Android Enterprise. It is
+read-only: no lock, retire or wipe command is ever sent.
+
+1. **Connections → New connection**: pick the provider and the customer, enter the account reference (Intune
+   tenant ID, Kandji subdomain, Android enterprise or project ID, or the Jamf Pro URL) and read-only credentials.
+   Saving tests the connection and records the provider version, the permissions the provider reports and
+   anything beyond read-only access. Paste a new secret later to rotate it (audited); record its expiry date for
+   a warning 30 days ahead.
+2. **Sync now**, or let the hourly scheduler sync each connection at its interval. Devices are matched to the
+   customer's existing assets by serial number; duplicates wait for review and unmatched devices stay unmatched.
+3. **Overview** shows per customer the devices that are not compliant, not encrypted, stale or unmatched;
+   **Policy** sets the stale threshold, which alerts to raise, whether alerts open tickets and whether personal
+   devices are recorded. **Compliance** lists the alerts (also in the Operations Center event list).
+4. **Device report** puts asset, RMM and MDM facts per device side by side, with verified device counts per
+   customer. The asset's Device Workspace shows the same MDM facts with their source and age.
+5. On an offboarding or onboarding ticket, **Device steps** (closeout checklist header) adds approval-gated
+   device review, retirement, license and documentation steps.
+
+Full details: [Device management](DEVICE_MANAGEMENT.md).
+
 ## Monitoring health (is the integration really collecting?)
 
 Security connectors, RMM connections and polled backup connections record whether each collection actually

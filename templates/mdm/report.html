@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Device Report{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="report" %}
+<form method="get" class="row g-2 mb-3 small">
+  <div class="col-auto"><select name="customer" class="form-select form-select-sm" aria-label="Customer"><option value="all">All customers</option>{% for c in customers %}<option value="{{ c.pk }}" {% if wanted == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Show</button> <a class="btn btn-sm btn-outline-secondary" href="?customer={{ wanted }}&format=csv">CSV</a></div>
+</form>
+<h5>Verified managed-device counts</h5>
+<div class="card mb-3"><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 small">
+<thead class="table-light"><tr><th>Customer</th><th>Devices</th><th>By platform</th><th>By ownership</th><th>Verified</th></tr></thead><tbody>
+{% for o, c in counts %}<tr><td>{{ o.name }}</td><td>{{ c.total }}</td><td>{% for k, v in c.by_platform.items %}{{ k }} {{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{% for k, v in c.by_ownership.items %}{{ k }} {{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+<td>{% if c.verified %}<span class="badge bg-success">Yes</span> as of {{ c.as_of|date:"Y-m-d H:i" }}{% else %}<span class="badge bg-warning text-dark">No</span> {% if c.unverified_connections %}stale: {{ c.unverified_connections|join:", " }}{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted text-center py-3">No managed devices.</td></tr>{% endfor %}</tbody></table></div></div>
+<p class="small text-muted">A device enrolled with two providers counts once. Only devices from connections with a current sync count as verified; these counts are input for billing review, never an automatic invoice change.</p>
+<h5>Devices across sources <span class="text-muted small">({{ total }})</span></h5>
+<div class="card"><div class="card-body p-0 table-responsive"><table class="table table-sm mb-0 small align-middle">
+<thead class="table-light"><tr><th>Device</th><th>Customer</th><th>Asset</th><th>RMM</th><th>MDM</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><strong>{{ r.name }}</strong>{% if r.serial %}<div class="text-muted">{{ r.serial }}</div>{% endif %}</td><td>{{ r.customer.name|default:"Unmapped" }}</td>
+<td>{% if r.asset %}<a href="{% url 'assets:device_workspace' r.asset.pk %}">{{ r.asset.name }}</a>{% else %}<span class="text-muted">Unmatched</span>{% endif %}</td>
+<td>{% for x in r.rmm %}<div>{{ x.source }} · {{ x.age }}</div>{% empty %}<span class="text-muted">—</span>{% endfor %}</td>
+<td>{% for x in r.mdm %}<div><a href="{% url 'mdm:device_detail' x.device.pk %}">{{ x.source }}</a> · {% with d=x.device %}{% include "mdm/_compliance_badge.html" %}{% endwith %} · sync {{ x.synced }}{% if not x.current %} <span class="badge bg-warning text-dark">Not current</span>{% endif %}</div>{% empty %}<span class="text-muted">—</span>{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No devices.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if total > 500 %}<p class="small text-muted mt-2">Showing 500 of {{ total }}; the CSV has every row.</p>{% endif %}
+{% endblock %}

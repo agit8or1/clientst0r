@@ -1002,42 +1002,79 @@
    "title": "AI pricing settings (OPTIONAL AI)"
   },
   "106.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "mdm/models.py",
+    "mdm/providers/__init__.py",
+    "mdm/providers/base.py",
+    "mdm/providers/intune.py",
+    "mdm/providers/jamf.py",
+    "mdm/providers/kandji.py",
+    "mdm/providers/abm.py",
+    "mdm/providers/android.py",
+    "mdm/forms.py",
+    "mdm/views.py",
+    "mdm/sync.py"
+   ],
+   "implementation_note": "Built 2026-12-08: mdm app with MdmConnection (per customer or MSP-wide with MdmCustomerMapping), sealed credentials (vault SealedTextField), rotation on the edit form with an audit entry and an expiry date that raises a credentials_expiring alert, TLS always verified, 20 s timeouts, one bounded retry on 429/503, GET-only provider HTTP (token POST excepted). Connection test records provider version, granted permissions (Graph token roles, Jamf/Kandji/ABM probes, Android scope), capabilities and excess (beyond read-only) permissions. Intune admin-consent link. Mosyle listed as unavailable.",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Provider clients are built from official API documentation and tested against mocked responses; not yet run against a sandbox tenant of each provider (Phase 106 acceptance 1). Mosyle is blocked on missing official API documentation.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "mdm/tests.py::IntuneProviderTests",
+    "mdm/tests.py::AppleAndroidProviderTests",
+    "mdm/tests.py::ViewTests"
+   ],
+   "testing": "automated",
    "title": "Provider connections"
   },
   "106.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "mdm/sync.py",
+    "mdm/matching.py",
+    "mdm/providers/base.py",
+    "mdm/management/commands/mdm_sync.py",
+    "core/management/commands/run_scheduler.py"
+   ],
+   "implementation_note": "Built 2026-12-08: MdmDevice inventory (platform, model, serial, OS, enrollment, check-in, compliance, encryption, policy state, ownership, assigned user, apps for corporate devices where returned) from all five providers; idempotent upsert by provider ID; devices no longer reported are kept with removed_at; personal devices only with the customer policy and never with apps; serial matching to assets in the same customer (directly or via the RMM device), duplicates to review, sticky technician decisions, never creating assets. Scheduler task mdm_sync (hourly, per-connection interval).",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Provider clients are built from official API documentation and tested against mocked responses; not yet run against a sandbox tenant of each provider (Phase 106 acceptance 1). Mosyle is blocked on missing official API documentation.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "mdm/tests.py::SyncAndMatchingTests",
+    "mdm/tests.py::JamfKandjiProviderTests",
+    "mdm/tests.py::IntuneProviderTests"
+   ],
+   "testing": "automated",
    "title": "Device inventory"
   },
   "106.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "mdm/alerts.py",
+    "mdm/tickets.py",
+    "mdm/views.py",
+    "events/sources.py",
+    "events/signals.py",
+    "templates/mdm/compliance.html",
+    "templates/mdm/dashboard.html"
+   ],
+   "implementation_note": "Built 2026-12-08: per-customer overview (not compliant, unencrypted, stale, unmatched, open alerts, data currency), filterable device list with CSV, compliance page with acknowledge/resolve/ticket; MdmAlert kinds noncompliant, unencrypted, stale, sync_stale, credentials_expiring with dedup and auto-resolve, per-customer MdmPolicy thresholds and auto_ticket; projected to the Phase 82 event layer as source mdm with ticket links.",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not yet verified against a live sandbox tenant of each provider.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "mdm/tests.py::ComplianceAlertTests",
+    "mdm/tests.py::ViewTests"
+   ],
+   "testing": "automated",
    "title": "Compliance views and alerts"
   },
   "106.4": {
@@ -1055,29 +1092,46 @@
    "title": "Approved device actions"
   },
   "106.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "mdm/lifecycle.py",
+    "mdm/views.py",
+    "templates/mdm/lifecycle.html",
+    "templates/psa/ticket_detail.html"
+   ],
+   "implementation_note": "Built 2026-12-08: Device steps on a ticket add approval-gated checklist steps (service_intelligence.workflows.add_step): leaver review + authorized retirement (evidence, depends on review) per device assigned to the person, license recovery and documentation update last; joiner assignment, enrollment, enrollment confirmed, documentation update. Person suggested from the offboard / new_employee request form or the ticket contact; re-running adds only uncovered devices; audited. No command is sent to the provider.",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Phase 109 account-disable request step not available yet; Not yet verified against a live sandbox tenant of each provider.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "mdm/tests.py::LifecycleTests"
+   ],
+   "testing": "automated",
    "title": "Offboarding and onboarding"
   },
   "106.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "mdm/summary.py",
+    "assets/device_workspace.py",
+    "assets/workspace_views.py",
+    "templates/assets/_ws_related.html",
+    "templates/mdm/device_detail.html",
+    "templates/mdm/report.html"
+   ],
+   "implementation_note": "Built 2026-12-08: MDM facts with provider, last sync and currency in the Device Workspace and on the MDM device page with the matched asset and RMM device and other MDM sources; unified device report (asset, RMM, MDM per device) with CSV; device_counts() gives verified per-customer counts deduplicated across providers, unverified when a connection is stale (input for 92.7).",
    "phase": "106",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Not yet verified against a live sandbox tenant of each provider.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "mdm/tests.py::SyncAndMatchingTests",
+    "mdm/tests.py::ViewTests"
+   ],
+   "testing": "automated",
    "title": "One device record across sources"
   },
   "107.1": {

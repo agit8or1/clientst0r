@@ -1,0 +1,8 @@
+{% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}
+<div class="mb-2 small" data-field="{{ field.name }}">
+{% if field.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+{% else %}<label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+{% for e in field.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+</div>{% endif %}{% endfor %}

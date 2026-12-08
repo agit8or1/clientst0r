@@ -262,6 +262,15 @@ MODULES = (
         field='backup_monitoring_enabled', group='Operations',
     ),
     Module(
+        'mdm', 'Device management (MDM)', 'fa-mobile-screen',
+        'Managed-device inventory and compliance from Microsoft Intune, Jamf Pro, Kandji, Apple Business Manager '
+        'and Android Enterprise. Read-only: no device commands are sent.',
+        shows=('Assets & Network → Device Management', 'MDM sync and compliance alerts',
+               'Device-management facts in the Device Workspace'),
+        settings_links=(('Device management', 'mdm:dashboard'),),
+        field='mdm_enabled', group='Operations',
+    ),
+    Module(
         'workflows', 'Workflows', 'fa-tasks',
         'Process definitions and tracked runs.',
         shows=('Operations → Workflows',),
