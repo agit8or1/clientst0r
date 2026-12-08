@@ -581,6 +581,11 @@ SECTIONS = (
             keywords='service intelligence reply approval supervisor held'),
         Tab(_('Customer Preferences'), 'service_intelligence:communication_preferences', 'fa-comments',
             gate=_msp_staff, keywords='service intelligence communication technical level length format'),
+        # Phase 115.17: the Service Intelligence product page; its reports (115.4, 115.12) light it.
+        Tab(si_branding.NAME, 'service_intelligence:overview', si_branding.ICON, gate=_msp_staff,
+            keywords='service intelligence overview communication quality coaching knowledge reuse template '
+                     'success rate recurring issues response review',
+            also=('service_intelligence:communication_report', 'service_intelligence:knowledge')),
         # Its home is Knowledge & Vault → Knowledge Base.
         Tab(_('Knowledge Base'), 'psa:kb_browse', 'fa-book', gate=_all(_msp_staff, _flag('global_kb_enabled')),
             link_only=True),

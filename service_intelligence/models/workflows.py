@@ -56,6 +56,17 @@ class ChecklistTemplate(models.Model):
     is_active = models.BooleanField(
         default=False, help_text='Offered when applying a template to a ticket (approved versions only).')
     is_example = models.BooleanField(default=False, help_text='A built-in example; review before use.')
+    # 115.7: recommended for tickets of this classification (any match counts; none = never recommended
+    # by classification, only by its use on similar resolved tickets).
+    recommend_ticket_types = models.ManyToManyField('psa.TicketType', blank=True, related_name='+',
+                                                    help_text='Recommend for tickets of these types.')
+    recommend_queues = models.ManyToManyField('psa.Queue', blank=True, related_name='+',
+                                              help_text='Recommend for tickets in these queues.')
+    recommend_priorities = models.ManyToManyField('psa.TicketPriority', blank=True, related_name='+',
+                                                  help_text='Recommend for tickets of these priorities.')
+    recommend_keywords = models.CharField(
+        max_length=500, blank=True,
+        help_text='Comma-separated words; a ticket whose subject contains one is recommended this template.')
     created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                    null=True, blank=True, related_name='+')
     approved_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -115,6 +126,8 @@ class ChecklistTemplateStep(models.Model):
     # 115.9: when an onsite visit step is done (the visit sheet groups by it).
     phase = models.CharField(max_length=8, blank=True, default='', choices=[
         ('', 'Any time'), ('pre', 'Before the visit'), ('onsite', 'On site'), ('post', 'After the visit')])
+    # 115.7: sub-items copied to the ticket step as ChecklistSubtask rows (list of titles).
+    subtasks = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = 'si_checklist_template_steps'

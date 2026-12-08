@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% comment %}115.17 Service Intelligence product page (insights_views.overview).{% endcomment %}
+{% block title %}{{ si_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h4 mb-0"><i class="fas {{ si_icon }} me-2" aria-hidden="true"></i>{{ si_name }}</h1>
+    {% if is_admin %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:settings' %}">Settings</a>{% endif %}
+</div>
+<p class="lead mb-1">{{ si_tagline }}</p>
+<p class="text-muted small">Everything here works without AI. Parts marked <strong>OPTIONAL AI</strong> run only when the AI switch in Settings and their own switch are on, never for excluded customers, and never send, run or publish anything without a person.{% if not ai_on %} AI features are switched off on this installation.{% endif %}</p>
+<div class="row g-3" id="si-capabilities">
+    {% for c in capabilities %}
+    <div class="col-md-6 col-xl-4">
+        <section class="card h-100" aria-labelledby="cap-{{ c.key }}" data-capability="{{ c.key }}">
+            <div class="card-body">
+                <h2 class="h6" id="cap-{{ c.key }}">{{ c.title }} {% include "service_intelligence/_help.html" with help_key=c.help_key %}</h2>
+                <p class="small mb-2">{{ c.text }}</p>
+                {% if c.links %}<ul class="small mb-2 ps-3">{% for l in c.links %}<li><a href="{{ l.url }}">{{ l.label }}</a></li>{% endfor %}</ul>{% endif %}
+                {% if c.switches %}
+                <p class="small mb-1 text-muted">OPTIONAL AI</p>
+                <ul class="list-unstyled small mb-0">
+                    {% for s in c.switches %}<li><span class="badge {% if s.on %}text-bg-success{% else %}text-bg-light border{% endif %} me-1">{% if s.on %}on{% elif not s.available %}planned{% else %}off{% endif %}</span>{{ s.label }}</li>{% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+    {% endfor %}
+</div>
+<p class="small mt-3 mb-0">On a ticket, open the {{ si_name }} panel for reply rules, the checklist, visit preparation, closure readiness and, when switched on, the AI suggestions. Full guide: <a href="{% url 'core:guide' 'service-intelligence' %}">Service Intelligence in Clientst0r Docs</a>.</p>
+{% endblock %}

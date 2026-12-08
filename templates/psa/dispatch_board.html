@@ -7,7 +7,7 @@
 {% block content %}
 <div class="dispatch-console density-{{ prefs.density }}" id="dispatchConsole">
 <header class="dispatch-toolbar">
-    <h1 class="dispatch-title"><i class="fas fa-table-list" aria-hidden="true"></i> Dispatch</h1>
+    <h1 class="dispatch-title"><i class="fas fa-table-list" aria-hidden="true"></i> Dispatch{% include "service_intelligence/_help.html" with help_key="dispatch" %}</h1>
     <nav class="dt-group" aria-label="Date">
         <a class="btn btn-sm btn-outline-secondary" href="{{ dnav.prev }}" aria-label="Previous" title="Previous (Alt+←)" data-nav-prev><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
         <a class="btn btn-sm btn-outline-secondary" href="{{ dnav.today }}" data-nav-today>Today</a>

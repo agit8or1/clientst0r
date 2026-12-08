@@ -78,6 +78,9 @@ def composer_context(request, ticket):
         'last_check': last,
         'can_override': comm.can_override(request.user),
         'check_url': reverse('service_intelligence:communication_check', args=[ticket.ticket_number]),
+        'review_url': reverse('service_intelligence:response_review', args=[ticket.ticket_number]),
+        'rewrite_url': reverse('service_intelligence:response_rewrite', args=[ticket.ticket_number]),
+        'feedback_url': reverse('service_intelligence:response_review_feedback', args=[ticket.ticket_number]),
         'min_reason': comm.MIN_EXCEPTION_REASON,
     }
 
@@ -112,6 +115,57 @@ def check(request, ticket_number):
         'can_override': comm.can_override(request.user),
         'word_count': comm.word_count(text),
     })
+
+
+# ---------------------------------------------------------------------------
+# 115.2 Response review (built-in checks; OPTIONAL AI analysis and rewrites)
+# ---------------------------------------------------------------------------
+
+@login_required
+@require_psa_enabled
+@require_POST
+def response_review(request, ticket_number):
+    """Analyze the draft reply: concerns with reasons and suggestions, and
+    a score. Never sends anything."""
+    from . import response_review as rr
+    _staff_only(request)
+    ticket = _ticket_for(request, ticket_number)
+    return JsonResponse(rr.review(ticket, request.user, request.POST.get('body') or ''))
+
+
+@login_required
+@require_psa_enabled
+@require_POST
+def response_rewrite(request, ticket_number):
+    """OPTIONAL AI: one rewrite of the draft for the technician to accept or reject."""
+    from . import ai_path, response_review as rr
+    _staff_only(request)
+    ticket = _ticket_for(request, ticket_number)
+    try:
+        out = rr.rewrite(ticket, request.user, request.POST.get('body') or '', request.POST.get('action') or '')
+    except ai_path.Refused as e:
+        return JsonResponse({'ok': False, 'message': e.message}, status=e.status)
+    return JsonResponse(dict(out, ok=True))
+
+
+@login_required
+@require_psa_enabled
+@require_POST
+def response_review_feedback(request, ticket_number):
+    """How many suggestions / rewrites of one review the technician
+    accepted and rejected (for communication quality reporting)."""
+    from . import response_review as rr
+    from .models import ResponseReview
+    _staff_only(request)
+    ticket = _ticket_for(request, ticket_number)
+    rid = request.POST.get('review_id') or ''
+    rec = get_object_or_404(ResponseReview, pk=int(rid) if rid.isdigit() else 0, ticket=ticket,
+                            user=request.user)
+    try:
+        rr.record_feedback(rec, int(request.POST.get('accepted') or 0), int(request.POST.get('rejected') or 0))
+    except ValueError:
+        return JsonResponse({'ok': False}, status=400)
+    return JsonResponse({'ok': True})
 
 
 # ---------------------------------------------------------------------------

@@ -16,5 +16,6 @@ service_intelligence.quality_panel.panel_context(request, ticket).{% endcomment 
     {% endif %}
     <a href="{{ si_quality.readiness_url }}">Closure readiness</a>{% if si_quality.can_override %} · <a href="{{ si_quality.readiness_url }}#override">Override with a reason</a>{% endif %}
     {% endif %}
+    <p class="mb-0 mt-1"><a href="{{ si_quality.readiness_url }}#closure-review" data-si-closure-review>Closure review</a> — missing documentation, unanswered questions, KB opportunities.</p>
 </div>
 {% endif %}

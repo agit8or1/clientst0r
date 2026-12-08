@@ -5,6 +5,7 @@ from . import resolution_views, views
 from .quality_urls import urlpatterns as _quality_urlpatterns  # 115.11
 
 from . import communication_views as comm_views
+from . import insights_views
 
 app_name = 'service_intelligence'
 
@@ -23,6 +24,10 @@ urlpatterns = [
          name='communication_preference_edit'),
     path('communication/preview/', comm_views.preview, name='communication_preview'),
     path('communication/check/<str:ticket_number>/', comm_views.check, name='communication_check'),
+    path('communication/review/<str:ticket_number>/', comm_views.response_review, name='response_review'),
+    path('communication/rewrite/<str:ticket_number>/', comm_views.response_rewrite, name='response_rewrite'),
+    path('communication/review/<str:ticket_number>/feedback/', comm_views.response_review_feedback,
+         name='response_review_feedback'),
     path('communication/held/', comm_views.held_list, name='communication_held'),
     path('communication/held/<int:pk>/', comm_views.held_detail, name='communication_held_detail'),
     path('communication/held/<int:pk>/approve/', comm_views.held_approve, name='communication_held_approve'),
@@ -35,5 +40,16 @@ urlpatterns = [
     path('resolution/output/<int:pk>/dismiss/', resolution_views.dismiss, name='resolution_dismiss'),
     path('resolution/settings/', resolution_views.settings_view, name='resolution_settings'),
     path('', include('service_intelligence.field_urls')),  # 115.9 Field Service Intelligence
+    # 115.17 product page; 115.4 / 115.12 insights; 115.7 subtasks; 115.10 workflow generation; 115.11 AI review
+    path('', insights_views.overview, name='overview'),
+    path('insights/communication/', insights_views.communication_report, name='communication_report'),
+    path('insights/knowledge/', insights_views.knowledge, name='knowledge'),
+    path('insights/output/<int:pk>/dismiss/', insights_views.knowledge_dismiss, name='insight_dismiss'),
+    path('t/<str:ticket_number>/checklist/<int:item_pk>/subtasks/', insights_views.subtask,
+         name='ticket_checklist_subtask'),
+    path('t/<str:ticket_number>/workflow/propose/', insights_views.workflow_propose, name='workflow_propose'),
+    path('t/<str:ticket_number>/workflow/<int:pk>/', insights_views.workflow_action, name='workflow_action'),
+    path('quality/ticket/<str:ticket_number>/ai-review/', insights_views.closure_ai_review,
+         name='closure_ai_review'),
 ]
 urlpatterns += _quality_urlpatterns  # 115.11

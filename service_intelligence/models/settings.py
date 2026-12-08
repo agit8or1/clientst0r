@@ -63,7 +63,10 @@ class ServiceIntelligenceSettings(models.Model):
     # Switches whose feature exists. The others belong to planned parts (115.2, 115.4, 115.10 ...):
     # the settings page shows them as planned and never changes them, so no switch appears to do
     # something it cannot. Add a name here in the release that ships its feature.
-    AVAILABLE_AI_SWITCHES = ('troubleshooting_suggestions', 'automatic_internal_notes')
+    AVAILABLE_AI_SWITCHES = ('troubleshooting_suggestions', 'automatic_internal_notes', 'response_analysis',
+                             'quality_scoring', 'response_rewriting', 'checklist_generation',
+                             'process_flow_generation', 'closure_review_ai', 'kb_recommendations_ai',
+                             'management_reporting_ai')
     LIMITS = ('max_ai_requests_per_user_per_hour', 'max_ai_requests_per_day', 'monthly_token_limit',
               'retention_days')
     LIMIT_RANGES = {

@@ -69,7 +69,7 @@ def _bool(request, name):
 def _ticket_items(ticket):
     return list(ticket.checklist_items.select_related(
         'depends_on', 'assigned_to', 'completed_by', 'approved_by', 'evidence_attachment', 'kb_article',
-        'asset', 'source_template'))
+        'asset', 'source_template').prefetch_related('si_subtasks'))
 
 
 def _assignable(ticket):
@@ -110,6 +110,22 @@ def ticket_checklist(request, ticket_number):
             'branch_choices': ChecklistTemplateStep.BRANCH_CHOICES,
             'phase_choices': ChecklistTemplateStep._meta.get_field('phase').choices,
         })
+        # 115.7 recommendations; 115.10 OPTIONAL AI proposed workflow.
+        from . import workflow_generation as wg
+        from .models import IntelligenceOutput
+        ctx['recommended'] = wf.recommended_templates(ticket)
+        ctx['gen'] = wg.switches(request.user, ticket)
+        ctx['proposal'] = IntelligenceOutput.objects.filter(
+            ticket=ticket, kind=IntelligenceOutput.KIND_WORKFLOW,
+            status__in=(IntelligenceOutput.STATUS_PENDING, IntelligenceOutput.STATUS_ACCEPTED)).first()
+        if ctx['proposal'] is not None:
+            p = ctx['proposal']
+            ctx['proposal_needs_answers'] = wg.needs_answers(p.result or {})
+            applied = set((p.result or {}).get('applied_items') or [])
+            repl = (p.result or {}).get('replacements') or {}
+            ctx['proposal_items'] = [
+                {'item': i, 'replacement': repl.get(str(i.pk))} for i in items
+                if i.pk in applied and i.status == 'pending']
     return render(request, 'service_intelligence/workflows/ticket_checklist.html', ctx)
 
 
@@ -347,6 +363,7 @@ def template_create(request):
         template = form.save(commit=False)
         template.created_by = request.user
         template.save()
+        form.save_m2m()
         wf._audit_template(request.user, template, f'Created template draft "{template.name}"',
                            request=request, action='create')
         messages.success(request, 'Draft created. Add its steps.')

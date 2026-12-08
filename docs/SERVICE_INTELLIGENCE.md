@@ -12,12 +12,12 @@ It has six capabilities:
 
 | Capability | What it does today | Needs AI? |
 |---|---|---|
-| **Communication Intelligence** | Reply rules on technicians' public replies, held replies, customer and contact communication preferences | No |
-| **Workflow Intelligence** | Ticket checklists with dependencies, approvals, evidence and IF/THEN branches; versioned checklist templates; process-flow view | No |
+| **Communication Intelligence** | Reply rules on technicians' public replies, held replies, customer and contact communication preferences, response review with built-in checks; AI review and rewrites | No (AI review and rewrites: **OPTIONAL AI**) |
+| **Workflow Intelligence** | Ticket checklists with dependencies, approvals, evidence, subtasks and IF/THEN branches; versioned checklist templates recommended by ticket classification; process-flow view; checklist endpoints in the mobile API; proposed workflows | No (proposed workflows: **OPTIONAL AI**) |
 | **Field Service Intelligence** | Onsite visit preparation from a dispatch appointment, and a phone-first visit sheet that works offline | No |
-| **Quality Intelligence** | Closure requirements checked on every close, with an audited override | No |
-| **Resolution Intelligence** | Suggested solutions and internal notes on a ticket | **OPTIONAL AI** |
-| **Service Insights** | Reporting on communication and quality trends | *Planned* |
+| **Quality Intelligence** | Closure requirements checked on every close, with an audited override; closure review | No (AI closure review: **OPTIONAL AI**) |
+| **Resolution Intelligence** | Suggested solutions and internal notes on a ticket; knowledge reuse (template success rates, improvement, duplicate and recurring-issue suggestions) | Suggestions and notes: **OPTIONAL AI**; knowledge reuse: no (AI KB suggestions: **OPTIONAL AI**) |
+| **Service Insights** | Communication quality reporting: recurring concerns, scores, triggered rules, customer trends, coaching opportunities | No (AI coaching summary: **OPTIONAL AI**) |
 
 Everything that is not AI works with AI switched off for the whole installation. Every AI part is **OPTIONAL AI**:
 it runs only while AI is on for the installation (`psa_ai_enabled`, **Administration → General → Service Desk**)
@@ -27,11 +27,17 @@ ever sends a message to a customer on its own or runs a command on a device.
 With nothing configured, nothing changes: no reply rule, no closure requirement and no approved template exists on a
 new installation, so replying, checklists and closing behave as before until an administrator sets them up.
 
-**Planned, not available yet** (roadmap [Phase 115](ROADMAP.md#phase-115)): response review and rewrites in the reply
-editor (115.2, OPTIONAL AI), communication quality reporting (115.4, OPTIONAL AI), AI-proposed checklists and process
-flows (115.10, OPTIONAL AI), an AI closure review (part of 115.11), template suggestions and success rates (part of
-115.12), template recommendation by ticket classification, subtasks, and checklist and Service Intelligence
-endpoints in the REST API and the mobile app (parts of 115.7).
+**The Service Intelligence page** (**Service desk → Service Management → Service Intelligence**,
+`/service-intelligence/`) describes each capability, shows which OPTIONAL AI switches are on and links to its pages.
+Every capability screen (the reply box, the checklist, closure readiness, the dispatch board, the knowledge base and
+the reports) carries a small **?** that explains it and opens the matching section of this guide.
+
+Every OPTIONAL AI part takes the same path to the model provider (roadmap 115.14): the master and feature switches,
+customer exclusions, the technician's AI access on that ticket, the customer's AI policy and sharing rules, the
+usage limits on this page plus the customer's AI budget, credentials redacted and ticket content fenced as untrusted
+data before anything is sent, one customer per request, and an audit entry. Model answers are checked before they
+are shown (a finding must quote the text it is about, a rewrite may not add times or commitments, a proposed step is
+text only) and nothing an answer says is sent, run or published without a person accepting it.
 
 ## The settings page
 
@@ -51,14 +57,18 @@ the way into every Service Intelligence configuration page.
 - **Configure** links to the configuration pages described below: Reply rules, Customer communication preferences,
   Replies waiting for approval, Checklist templates, Closure requirements and Blocked automatic closes.
 - **AI assistance** lists eleven switches, all off by default. While AI is off for the installation they are shown
-  greyed out and cannot be changed; what was set is kept. Today only two of them have an effect:
+  greyed out and cannot be changed; what was set is kept. Ten of them have an effect:
   - **Troubleshooting suggestions** — the *Suggested solutions* section and on-demand AI notes (115.5).
   - **Automatic internal notes** — AI internal notes written without a technician asking (115.6). *When automatic
     internal notes are written* opens the page that sets when.
+  - **Response analysis**, **Quality scoring**, **Response rewriting** — the AI parts of the response review (115.2).
+  - **Checklist generation**, **Process flow generation** — proposed workflows, with branches for the second (115.10).
+  - **Closure review** — Review with AI on closure readiness (115.11).
+  - **Knowledge base recommendations** — KB article ideas for recurring issues (115.12).
+  - **Management reporting** — the AI coaching summary on the communication quality report (115.4).
 
-  The other nine (response analysis, quality scoring, response rewriting, checklist generation, process flow
-  generation, onsite preparation, closure review, knowledge base recommendations, management reporting) belong to
-  the planned parts listed above. Switching one on does nothing until that part ships.
+  **Onsite preparation** belongs to a planned part (AI suggestions for visit preparation) and stays greyed out; it
+  does nothing until that part ships.
 - **Limits and retention** — AI requests per user per hour (default 30), per day for the installation (default
   500), tokens per calendar month (0 = no limit beyond the budgets set for Ticket AI models), and how long AI outputs
   are kept (default 90 days). A request over a limit is refused with a message; nothing is queued for later.
@@ -162,6 +172,36 @@ convenience: nothing in the browser can let a reply past a rule. A reply that ne
 as your draft. A reply with an encrypted secure message cannot wait for approval; remove the secure message, have
 the reply approved, then send the secure message separately.
 
+### Response review
+
+**Analyze response** under the reply box lists possible concerns about the wording of your draft — never judgments
+of your intent: sensitive data (a password, key or token; never quoted back), commitments and promised times, wording
+that may read as impatient, capitals and repeated punctuation, empathy when the customer's last message sounds
+frustrated, a question the reply may leave unanswered, missing next steps, very long sentences, jargon for a customer
+who prefers simple language and common misspellings. Each concern says why it may matter and what to do; where there
+is a direct fix (an explanation for an acronym, a spelling correction) **Apply** puts it into your draft and
+**Ignore** dismisses it. A score from 0 to 100 summarizes the review. These built-in checks need no AI.
+
+With the **Response analysis** switch on (OPTIONAL AI), the model may add concerns; one is kept only when the words it
+quotes really are in your reply. **Quality scoring** uses the model's score instead of the built-in one. **Response
+rewriting** adds rewrite buttons (more professional, simpler, more empathetic, more concise, more technical, explain
+simply, spelling and grammar): you see the rewrite and choose **Use this text** or **Keep mine**. A rewrite that
+would add a time, a number, a link or a commitment your reply does not contain is not offered. Nothing is ever sent
+from the review; the reply rules still run when you post. Each review is recorded (scores and concern categories,
+never the reply text) for communication quality reporting.
+
+### Communication quality reporting
+
+**Service Intelligence → Communication quality** (`/service-intelligence/insights/communication/`), for superusers and
+managers who may manage workflow rules, limited to the customers in their scope. For a period (and optionally one
+customer or technician): recurring concerns and their share of analyzed replies, the average score, triggered reply
+rules and their outcomes (acknowledged, held, approved, rejected, sent by exception), technician and customer rows,
+customer trends by month, and **coaching opportunities** — a concern in at least 40 % of a technician's analyzed
+replies (five or more), or repeated authorized exceptions. The page says it plainly: these figures are coaching
+input, not a basis for discipline on their own. With **Management reporting** on (OPTIONAL AI) and one customer
+chosen, **Write an AI coaching summary** sends only that customer's aggregated figures (no reply text, no other
+customer) and shows the summary labelled as unverified.
+
 ### Customer communication preferences
 
 **Service desk → Service Management → Customer Preferences** (also a tab on Reply rules;
@@ -258,6 +298,46 @@ checklist page) shows the steps as a read-only tree of dependencies and branches
 - Template steps can be placed *before the visit*, *on site* or *after the visit* for onsite visit sheets.
 - The **Process flow** tab on a template shows its steps as the same read-only tree of dependencies and *If
   passed* / *If failed* branches as a ticket's process flow, without step status.
+
+### Template recommendations and subtasks
+
+A template can name the **ticket types, queues and priorities** it suits and **subject keywords** (comma-separated).
+The ticket's checklist page then shows **Recommended templates** with the reason for each (its type, queue, priority,
+a keyword in the subject, or its use on resolved tickets of the same type for this customer) and an **Apply**
+button. A template already on the ticket is not recommended again. A new version keeps the recommendation settings.
+
+A step can have **subtasks** — on a template (*Subtasks*, one per line on the step form) or added on the ticket. They
+are copied with the template, saved back by *Save as template*, ticked off one by one, and a step cannot be marked
+done while a required subtask is open. Subtasks change only while their step is pending.
+
+### Workflow generation (OPTIONAL AI)
+
+With **Checklist generation** on, **Propose a workflow** on the checklist page asks the model for a checklist built
+from the ticket, its recent messages and notes, its asset, resolved tickets of the same customer and your approved
+templates. The proposal is shown labelled **inactive until you approve it**; nothing reaches the ticket before
+**Approve and add steps**. Steps marked disruptive (reboots, outages, data or configuration changes) need an approval
+on the ticket before they can be completed, and when the proposal lists questions (missing information), every
+question needs an answer before it can be approved — the answers are saved as an internal note. **Regenerate this
+step** replaces one proposed step and leaves the others as they are. After approval, a step that is still pending
+can get a regenerated text that you accept or keep; settled steps are never changed. IF/THEN branches are kept only
+with **Process flow generation** on. Without AI, use the recommended templates, a copy from another ticket or steps
+from a KB article.
+
+### Checklist API
+
+The mobile API (`/api/mobile/v1/`, token authentication as for the rest of the mobile app) exposes a ticket's
+checklist to MSP staff, under the same ticket scope and rules as the web page:
+
+| Method and path | Does |
+|---|---|
+| `GET tickets/<id>/checklist/` | Steps with status, outcome, requirements, branch state, subtasks; progress; recommended templates |
+| `POST tickets/<id>/checklist/steps/<step id>/` | JSON `{"action": "done" \| "fail" \| "skip" \| "na" \| "reopen" \| "approve" \| "evidence" \| "assign", "outcome", "reason", "evidence_note", "actual_minutes", "customer_acknowledged", "assigned_to"}` |
+| `POST tickets/<id>/checklist/subtasks/<subtask id>/` | JSON `{"done": true \| false}` |
+| `POST tickets/<id>/checklist/apply/` | JSON `{"template_id": n}` — an approved, offered template |
+
+A rule the change breaks (dependency, branch, evidence, approval, open subtask) answers 400 with `detail`; a ticket
+outside the caller's scope, a customer user or another ticket's step answers 404; missing *edit tickets* answers 403.
+Every change is audited like the web page's.
 
 ## Field Service Intelligence: onsite visits
 
@@ -362,6 +442,35 @@ ticket with a reason of at least 10 characters. The override is audited and note
 note, and stops counting when the ticket is reopened (a reopened ticket starts a new closure cycle). *Required
 checklist steps done* cannot be overridden.
 
+### Closure review
+
+**Closure readiness** also shows a **Closure review**: missing documentation (no or a very short resolution summary,
+no technician note or reply, no time recorded, a failed checklist step), customer questions that may be unanswered
+(a question in a customer message newer than the last technician reply) and knowledge base opportunities (similar
+resolved tickets of the same customer without a linked article, or a detailed resolution). It is advice only: the
+closure requirements remain the only check on closing. With **Closure review** on (OPTIONAL AI), **Review with AI**
+adds the model's view of the same three lists, labelled as unverified; an "unanswered question" is kept only when it
+quotes a customer message of the ticket.
+
+## Knowledge reuse and template success rates
+
+**Service Intelligence → Knowledge reuse** (`/service-intelligence/insights/knowledge/`, also from the knowledge base
+page), for technicians who may create templates and for managers:
+
+- **Template success rates** — per approved or retired version: tickets that used it, how many were resolved and
+  reopened, and the success rate (resolved and never reopened).
+- **Improvement suggestions** — a step skipped or not applicable in at least half of its uses, a step that often
+  fails, a step technicians keep adding by hand next to the template, a low success rate (each after three uses).
+- **Possible duplicate templates** — approved templates sharing at least 80 % of their steps.
+- **Recurring issues without a KB article** — three or more tickets of one customer with the same type and a similar
+  subject in 90 days, customers in your scope only. Draft a KB article from a resolved one (ticket page → *Draft KB
+  article*) or open a problem record. With **Knowledge base recommendations** on (OPTIONAL AI), **Suggest KB
+  articles** sends that one customer's ticket subjects and resolutions and shows article ideas labelled as
+  unverified.
+
+Suggestions change nothing: a template changes through a new version that needs approval, and a KB article is
+published only through the KB approval queue.
+
 ## Resolution Intelligence (OPTIONAL AI)
 
 Both parts are off by default. They need AI on for the installation, the matching switch on the Service
@@ -403,6 +512,10 @@ acceptance and dismissal is audited.
 | Approve, offer, retire templates | Superusers, Django staff, or *Manage PSA workflow rules* for every customer |
 | Closure requirements, override, supervisor approval | *Manage PSA workflow rules* (for the customer, or customers, concerned) |
 | Resolution Intelligence | Technicians with Ticket AI access on the ticket, while the switches are on |
+| Response review | MSP staff on tickets in their scope; AI review and rewrites need Ticket AI access and the switches |
+| Communication quality reporting | Superusers and *Manage PSA workflow rules*, customers in their scope |
+| Knowledge reuse | Technicians with *edit tickets*, and managers |
+| Proposed workflow, AI closure review | Technicians with *edit tickets* (proposals) and Ticket AI access on the ticket, while the switches are on |
 
 ## Related guides
 

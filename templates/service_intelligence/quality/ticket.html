@@ -3,7 +3,7 @@
 {% block title %}Closure readiness {{ ticket.ticket_number }}{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0"><i class="fas fa-clipboard-check me-1" aria-hidden="true"></i>Closure readiness — {{ ticket.ticket_number }}</h1>
+    <h1 class="h4 mb-0"><i class="fas fa-clipboard-check me-1" aria-hidden="true"></i>Closure readiness — {{ ticket.ticket_number }}{% include "service_intelligence/_help.html" with help_key="closure" %}</h1>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:ticket_detail' ticket.ticket_number %}">Back to ticket</a>
 </div>
 <p class="text-muted small">{{ ticket.subject }} · {{ ticket.organization.name }}. Service Intelligence · Quality: what this ticket needs before it can be resolved or closed.</p>
@@ -112,4 +112,28 @@
     </div>
 </div>
 {% endif %}
+<div class="card mb-3" id="closure-review">
+    <div class="card-header"><strong>Closure review</strong> <span class="small text-muted">advice only — the requirements above decide</span>{% include "service_intelligence/_help.html" with help_key="closure_review" %}</div>
+    <div class="card-body small">
+        {% if not review.count %}<p class="mb-2" data-review="clean">The built-in review found nothing missing.</p>{% endif %}
+        {% if review.missing_documentation %}<p class="mb-1"><strong>Missing documentation</strong></p><ul data-review="missing">{% for m in review.missing_documentation %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+        {% if review.unanswered_questions %}<p class="mb-1"><strong>Possibly unanswered customer questions</strong></p><ul data-review="questions">{% for q in review.unanswered_questions %}<li>“{{ q }}”</li>{% endfor %}</ul>{% endif %}
+        {% if review.kb_opportunities %}<p class="mb-1"><strong>Knowledge base opportunities</strong></p><ul data-review="kb">{% for k in review.kb_opportunities %}<li>{{ k }}</li>{% endfor %}</ul>{% endif %}
+        {% if ai_review %}
+        <div class="border rounded p-2 mb-2" data-review="ai">
+            <p class="mb-1"><span class="badge bg-info text-dark">AI-generated — unverified</span> <span class="text-muted">{{ ai_review.model_label }}, {{ ai_review.created_at|date:"Y-m-d H:i" }}</span></p>
+            {% if ai_review.result.missing_documentation %}<p class="mb-0"><strong>Missing documentation</strong></p><ul>{% for m in ai_review.result.missing_documentation %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+            {% if ai_review.result.unanswered_questions %}<p class="mb-0"><strong>Unanswered questions</strong></p><ul>{% for q in ai_review.result.unanswered_questions %}<li>“{{ q.quote }}”{% if q.note %} — {{ q.note }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+            {% if ai_review.result.kb_opportunities %}<p class="mb-0"><strong>Knowledge base opportunities</strong></p><ul>{% for k in ai_review.result.kb_opportunities %}<li>{{ k }}</li>{% endfor %}</ul>{% endif %}
+            {% if ai_review.result.dropped %}<p class="text-muted mb-1">{{ ai_review.result.dropped }} question(s) dropped: not found in a customer message.</p>{% endif %}
+            {% if ai_review_ok %}<form method="post" action="{% url 'service_intelligence:closure_ai_review' ticket.ticket_number %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" name="action" value="dismiss">Dismiss</button></form>{% endif %}
+        </div>
+        {% endif %}
+        {% if ai_review_ok %}
+        <form method="post" action="{% url 'service_intelligence:closure_ai_review' ticket.ticket_number %}">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-primary" name="action" value="review"><i class="fas fa-wand-magic-sparkles me-1" aria-hidden="true"></i>Review with AI</button> <span class="badge text-bg-light border">OPTIONAL AI</span>
+        </form>
+        {% endif %}
+    </div>
+</div>
 {% endblock %}

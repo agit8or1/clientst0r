@@ -25,6 +25,8 @@ from . import (
     views_workflows,
 )
 
+from service_intelligence import api_mobile_views as si_api  # noqa: E402
+
 app_name = 'api_mobile'
 
 
@@ -75,6 +77,12 @@ urlpatterns = [
     path('tickets/<int:pk>/comments/', views_tickets.ticket_comment_view, name='ticket_comment'),
     path('tickets/<int:pk>/time/', views_tickets.ticket_time_view, name='ticket_time'),
     path('tickets/<int:pk>/policy-ack/', views_tickets.ticket_policy_ack_view, name='ticket_policy_ack'),
+    # Service Intelligence ticket checklists (115.7)
+    path('tickets/<int:pk>/checklist/', si_api.checklist_view, name='ticket_checklist'),
+    path('tickets/<int:pk>/checklist/apply/', si_api.apply_view, name='ticket_checklist_apply'),
+    path('tickets/<int:pk>/checklist/steps/<int:item_id>/', si_api.step_view, name='ticket_checklist_step'),
+    path('tickets/<int:pk>/checklist/subtasks/<int:sub_id>/', si_api.subtask_view,
+         name='ticket_checklist_subtask'),
 
     # Users — assignable picker for ticket re-assignment (v3.17.477)
     path('users/assignable/', views_users.assignable_users_view, name='users_assignable'),
