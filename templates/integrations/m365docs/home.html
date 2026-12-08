@@ -14,7 +14,7 @@
 {% for row in rows %}
 <div class="card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <strong>{{ row.connection.name }}</strong>
+    <strong>{{ row.connection.name }}{% if row.platform %} <span class="badge bg-light text-dark border">MSP tenant — {{ organization.name }}'s locations</span>{% endif %}</strong>
     {% if row.can_configure %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'integrations:m365docs_settings' row.connection.pk %}">Settings</a>{% endif %}
   </div>
   <div class="card-body">

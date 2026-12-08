@@ -262,6 +262,19 @@ def announcement_dismiss(request, pk):
     return JsonResponse({'ok': True})
 
 
+def _office_actions(user, attachments):
+    # Open in the Office editor (portal/office_views.py); never breaks the page.
+    try:
+        from .office_views import editor_actions
+        actions = editor_actions(user, attachments)
+    except Exception:
+        logger.exception('portal: Office editor actions unavailable')
+        actions = {}
+    for a in attachments:
+        a.office_action = actions.get(a.pk, '')
+    return actions
+
+
 @portal_psa_required
 def ticket_detail(request, ticket_number):
     from psa.models import TicketVote
@@ -331,6 +344,7 @@ def ticket_detail(request, ticket_number):
         'ticket': ticket,
         'threads': threads,
         'attachments': attachments,
+        'office_actions': _office_actions(request.user, attachments),
         'organization': m.organization,
         'vote_count': vote_count,
         'user_voted': user_voted,

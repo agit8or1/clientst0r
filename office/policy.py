@@ -54,6 +54,27 @@ def office_enabled_for(org) -> bool:
     return policy is None or policy.office_enabled
 
 
+def portal_access(org) -> str:
+    """The organization's customer-portal Office setting: off, view or edit_own."""
+    p = org_policy(org)
+    return p.portal_access if p is not None else 'off'
+
+
+def portal_may_open(user, target, mode='view') -> bool:
+    """May customer user `user` open `target` from the customer portal?
+
+    Only ticket attachments the portal already shows them (the target's own
+    view rule), only when the organization's portal setting allows it, and
+    editing only through the target's edit rule (their own file on an open
+    ticket with ``edit_own``)."""
+    if getattr(target, 'kind', '') != 'ticket_attachment' or not target.can_view(user):
+        return False
+    access = portal_access(target.organization_id)
+    if access == 'off':
+        return False
+    return mode != 'edit' or (access == 'edit_own' and target.can_edit(user))
+
+
 def instance_for(org, provider=None):
     from .models import OfficeSettings
     if not office_enabled_for(org):

@@ -31,6 +31,19 @@ instead of re-pinning. For rem0te, the tenant must also agree with the
 business its inventory API key answers for, and rem0te's inventory pin
 fills the tenant pin when the capabilities response predates `tenant`.
 
+Multi-customer pairing (platform connections). A platform-owned,
+multi-customer connection of any provider except rem0te can be paired too.
+One key then serves several remote tenants: each Clientst0r customer's tenant
+is the RMM customer ID that customer is mapped to on the connection (the
+same "RMM customer → organization" mapping the device sync uses; name-only
+mappings never count), and the RMM must list that tenant in its signed
+capabilities response (`tenants`). A customer is served only when both
+agree; a tenant the RMM stops listing, or a mapping that is removed, stops
+the pairing for that customer alone. Requests always carry the customer's
+own tenant, and an inbound event is accepted only for the tenant of the
+request's customer. `tenant_for(connection, organization)` is the one place
+that answers "which tenant is this customer on this pairing".
+
 Turning the pairing on, or marking it on-premises, is a protected change a
 second administrator approves (tech_access.services.propose_pairing).
 Changing a secret, the key ID, the address or the provider of a live
@@ -98,6 +111,74 @@ def single_customer(connection) -> bool:
     return connection.provider_type == 'rem0te' or connection.is_single_customer
 
 
+def multi_customer(connection) -> bool:
+    """A platform-owned, multi-customer connection (never rem0te): one
+    pairing serves the customers mapped on the connection."""
+    return (getattr(connection, 'provider_type', '') != 'rem0te'
+            and connection.organization_id is None and not connection.is_single_customer)
+
+
+def pairable(connection) -> bool:
+    return single_customer(connection) or multi_customer(connection)
+
+
+def confirmed_tenants(connection) -> Dict[str, str]:
+    """{tenant id: name} the RMM listed in its last successful signed check."""
+    out = {}
+    for t in (check(connection).get('tenants') or []):
+        if isinstance(t, dict) and t.get('id'):
+            out[str(t['id'])] = str(t.get('name') or '')
+    return out
+
+
+def mapped_tenant(connection, organization) -> str:
+    """The RMM customer ID `organization` is mapped to on this connection
+    ('' when none, or only a name-only mapping exists)."""
+    from integrations.org_import import _eom_filter
+    org_id = getattr(organization, 'pk', organization)
+    if org_id is None or not connection.pk:
+        return ''
+    ids = list(_eom_filter(connection, external_type='rmm_client', local_type='organization',
+                           local_id=org_id).order_by('pk').values_list('external_id', flat=True))
+    ids = [i for i in ids if TENANT_RE.match(str(i or ''))]
+    # Two RMM customers mapped to one Clientst0r customer is ambiguous: the
+    # pairing does not guess which tenant to send.
+    return ids[0] if len(ids) == 1 else ''
+
+
+def tenant_for(connection, organization) -> str:
+    """The tenant this pairing answers for at `organization`, or '' when it
+    does not serve that customer."""
+    org_id = getattr(organization, 'pk', organization)
+    if multi_customer(connection):
+        tenant = mapped_tenant(connection, org_id)
+        return tenant if tenant and tenant in confirmed_tenants(connection) else ''
+    if connection.organization_id is None or connection.organization_id != org_id:
+        return ''
+    return settings(connection)['tenant_id']
+
+
+def org_for_tenant(connection, tenant_id):
+    """The customer a multi-customer pairing serves under `tenant_id` (None
+    unless exactly one customer is mapped to it and the RMM confirmed it)."""
+    from core.models import Organization
+    from integrations.org_import import _eom_filter
+    tenant_id = str(tenant_id or '')
+    if not multi_customer(connection) or tenant_id not in confirmed_tenants(connection):
+        return None
+    org_ids = set(_eom_filter(connection, external_type='rmm_client', external_id=tenant_id,
+                              local_type='organization').values_list('local_id', flat=True))
+    if len(org_ids) != 1:
+        return None
+    org = Organization.objects.filter(pk=org_ids.pop()).first()
+    return org if org is not None and tenant_for(connection, org) == tenant_id else None
+
+
+def serves(connection, organization) -> bool:
+    """A live processor for this customer."""
+    return bool(is_processor(connection) and tenant_for(connection, organization))
+
+
 def secrets(connection) -> Dict[str, str]:
     creds = connection.get_credentials() or {}
     return {'outbound': creds.get(OUTBOUND) or '', 'inbound': creds.get(INBOUND) or ''}
@@ -125,7 +206,8 @@ def settings(connection) -> Dict[str, Any]:
     key_id = str(mappings.get(KEY_ID) or '')
     return {
         'enabled': (bool(mappings.get(ENABLED)) and has_secrets and bool(key_id) and connection.is_active
-                    and single_customer(connection)),
+                    and pairable(connection)),
+        'multi_customer': multi_customer(connection),
         'requested': bool(mappings.get(ENABLED)),
         'has_secrets': has_secrets,
         'key_id': key_id,
@@ -147,6 +229,8 @@ def is_processor(connection) -> bool:
         from integrations.rem0te import pairing
         return pairing.is_processor(connection)
     s = settings(connection)
+    if s['multi_customer']:
+        return bool(s['enabled'] and confirmed_tenants(connection))
     return bool(s['enabled'] and s['tenant_id'] and not check(connection).get('tenant_mismatch'))
 
 
@@ -170,9 +254,15 @@ def diagnostics(connection) -> List[Dict[str, Any]]:
 
 
 def paired_connections(organization):
+    """Live pairings serving this customer: its own single-customer
+    pairings first, then platform multi-customer pairings that map it."""
     from integrations.models import RMMConnection
-    return [c for c in RMMConnection.objects.filter(organization=organization, is_active=True).order_by('pk')
-            if is_processor(c)]
+    own = [c for c in RMMConnection.objects.filter(organization=organization, is_active=True).order_by('pk')
+           if is_processor(c)]
+    platform = [c for c in RMMConnection.objects.filter(organization__isnull=True, is_active=True)
+                .exclude(provider_type='rem0te').order_by('pk')
+                if multi_customer(c) and serves(c, organization)]
+    return own + platform
 
 
 def processor_for(organization):
@@ -229,6 +319,25 @@ def _clean_diagnostics(raw) -> List[Dict[str, Any]]:
     return out
 
 
+MAX_TENANTS = 5000
+
+
+def _clean_tenants(raw):
+    """([{id, name}], refused?) from a capabilities `tenants` list."""
+    out, seen = [], set()
+    for t in (raw or [])[:MAX_TENANTS] if isinstance(raw, list) else []:
+        if not isinstance(t, dict):
+            continue
+        tid = str(t.get('id') or '')
+        if not TENANT_RE.match(tid):
+            return [], True
+        if tid in seen:
+            continue
+        seen.add(tid)
+        out.append({'id': tid, 'name': str(t.get('name') or '')[:200]})
+    return out, False
+
+
 def _save(connection, mappings):
     from integrations.models import RMMConnection
     connection.field_mappings = mappings
@@ -267,6 +376,22 @@ def record_capabilities(connection, document: Dict[str, Any]) -> Dict[str, Any]:
            'contract': str(document.get('contract') or '')[:40], 'capabilities': caps,
            'diagnostics': _clean_diagnostics(document.get('diagnostics')) if 'diagnostics_readonly' in caps else [],
            'tenant_id': tenant_id, 'tenant_name': tenant_name, 'tenant_mismatch': False}
+    if multi_customer(connection):
+        # No single pin: the key serves the tenants it lists; each customer
+        # is matched through the connection's customer mapping (tenant_for).
+        tenants, bad = _clean_tenants(document.get('tenants'))
+        doc.update(tenant_id='', tenant_name='', tenants=tenants)
+        if bad:
+            doc.update(ok=False, tenants=[], capabilities=[], diagnostics=[],
+                       error='The RMM named a tenant with characters the contract does not allow.')
+        elif not tenants:
+            doc.update(ok=False, capabilities=[], diagnostics=[],
+                       error='A multi-customer pairing needs the RMM to list the tenants its key serves '
+                             '(capabilities "tenants"); it listed none.')
+        mappings.pop(TENANT_PIN, None)
+        mappings[CAPS] = doc
+        _save(connection, mappings)
+        return doc
     if tenant_id and not TENANT_RE.match(tenant_id):
         doc.update(ok=False, error='The RMM named its tenant with characters the contract does not allow.',
                    capabilities=[], diagnostics=[])
@@ -309,8 +434,22 @@ def status(connection) -> Dict[str, Any]:
         state, label = 'pending', 'Waiting for approval' if pending else 'Incomplete'
         detail = ('A second administrator has to approve this pairing (Settings → Security → Technician '
                   'Access).' if pending else
-                  'The pairing is missing its key ID or secrets, the connection is inactive, or it is not '
-                  'a single-customer connection.')
+                  'The pairing is missing its key ID or secrets, the connection is inactive, or it is '
+                  'neither a single-customer connection nor a platform multi-customer connection.')
+    elif s['multi_customer']:
+        served = served_customers(connection)
+        if not confirmed_tenants(connection):
+            state, label = 'error' if doc.get('error') else 'checking', 'Not paired yet'
+            detail = (f'The capabilities check failed: {doc["error"]}' if doc.get('error') else
+                      'Approved. Waiting for the first successful capabilities check (Check pairing below).')
+        elif doc.get('error'):
+            state, label = 'warning', 'Paired — last check failed'
+            detail = (f'The last capabilities check failed: {doc["error"]} The tenants and capabilities below '
+                      'are from the last successful check.')
+        else:
+            state, label = ('ok', 'Paired') if served else ('warning', 'Paired — no customer matched')
+            detail = (f'This RMM processes ticket-rmm-v1 requests for {len(served)} mapped customer(s). '
+                      'A customer is served when its RMM customer mapping names a tenant the RMM listed.')
     elif doc.get('tenant_mismatch'):
         state, label, detail = 'error', 'Stopped — tenant changed', doc.get('error', '')
     elif not s['tenant_id']:
@@ -325,4 +464,29 @@ def status(connection) -> Dict[str, Any]:
         state, label, detail = 'ok', 'Paired', 'This RMM processes ticket-rmm-v1 requests for this customer.'
     return {'state': state, 'label': label, 'detail': detail, 'pending_approval': pending, 'settings': s,
             'capabilities': sorted(advertised(connection)), 'diagnostics': diagnostics(connection),
-            'checked_at': doc.get('checked_at', ''), 'tenant_name': doc.get('tenant_name', '')}
+            'checked_at': doc.get('checked_at', ''), 'tenant_name': doc.get('tenant_name', ''),
+            'served_customers': served_customers(connection) if s.get('multi_customer') else [],
+            'unmatched_tenants': unmatched_tenants(connection) if s.get('multi_customer') else []}
+
+
+def served_customers(connection):
+    """[(organization, tenant id)] a multi-customer pairing serves now."""
+    from core.models import Organization
+    from integrations.org_import import _eom_filter
+    if not multi_customer(connection):
+        return []
+    tenants = confirmed_tenants(connection)
+    org_ids = set(_eom_filter(connection, external_type='rmm_client', local_type='organization',
+                              external_id__in=list(tenants)).values_list('local_id', flat=True))
+    out = []
+    for org in Organization.objects.filter(pk__in=org_ids).order_by('name'):
+        tenant = tenant_for(connection, org)
+        if tenant:
+            out.append((org, tenant))
+    return out
+
+
+def unmatched_tenants(connection):
+    """Tenants the RMM listed that no customer is mapped to (shown, never served)."""
+    served = {t for _o, t in served_customers(connection)}
+    return [{'id': k, 'name': v} for k, v in sorted(confirmed_tenants(connection).items()) if k not in served]

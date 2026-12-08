@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 885 complete, 13 substantial, 7 partial, 5 early, 10 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.4%** | 896 of 920 features with test evidence; 5 implemented features awaiting tests |
+| **Development completion** | **97.9%** | 888 complete, 10 substantial, 7 partial, 5 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.5%** | 897 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **86.6%** | 797 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -32,8 +32,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 105 | 95.0% | 95.2% | 83.8% |
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 98.1% | 97.7% | 84.6% |
-| Security | 183 | 98.8% | 98.4% | 95.1% |
+| Documentation | 175 | 98.3% | 97.7% | 84.6% |
+| Security | 183 | 99.0% | 98.9% | 95.1% |
 | Integrations | 84 | 93.5% | 94.0% | 78.6% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 92.2% |
@@ -144,7 +144,7 @@ Work being implemented now or approved as the next P0 task.
 
 | # | Phase | Priority | Status | Next step | Depends on |
 |---|---|---|---|---|---|
-| 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing | — |
+| 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
 | 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.2 response review; 115.16 API documentation and phone acceptance | 52, 56, 63, 114 |
 | 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 116.23 profile templates and custom sections; 116.13 mobile app site-sheet screen | 53, 74, 78, 93, 115 |
@@ -247,7 +247,7 @@ unchanged. Click a feature for its details.
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
 | 33 | [Network Discovery & Auto Documentation](#phase-33) | — | 🟡 Partial | 32, 16 | Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile |
-| 62 | [Pluggable document editors](#phase-62) | — | 🔵 In progress | documents | 62.5 Google Docs connector; 62.6 portal editing permissions |
+| 62 | [Pluggable document editors](#phase-62) | — | 🔵 In progress | documents | 62.5 Google Docs connector |
 | 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.2–73.5 ordering, receiving, warranty |
 | 95 | [PSA migration importers](#phase-95) | — | ⬜ Planned | 61, 94.3 | 95.1 importer guarantees |
 | 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
@@ -324,7 +324,7 @@ unchanged. Click a feature for its details.
 
 | ID | Feature / deliverable | Priority | Status | Dependencies | Next action |
 |---|---|---|---|---|---|
-| 51 | [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | — | Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing |
+| 51 | [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | — | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM |
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
 | 64 | [Roles, permission groups and access settings](#phase-64) | P0\* | 🔵 In progress | 57, 63 | 64.8 remaining enforcement call sites |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
@@ -1163,9 +1163,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 5
 <a id="phase-51"></a>
 
 ## Phase 51 — Reliability and customer-boundary hardening **(M · quality)** [in progress]
-<!-- phase: ws=F stage=1 view=now order=2 deps="—" next="Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing" -->
+<!-- phase: ws=F stage=1 view=now order=2 deps="—" next="Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM" -->
 **Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** —  
-**Next:** Per-customer Microsoft 365 document locations on a platform connection; multi-customer RMM ticket pairing
+**Next:** Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -1369,7 +1369,7 @@ are built on top of them.
   upgrade, needs two eligible administrators, switching it off is a protected
   change) makes a superuser grant wait for a different administrator; grants
   made on the host are recorded and announced.
-- **Integrations belong to the platform** *(partial — platform ownership, global-view management and mapping-only data shipped v3.17.667, including per-customer network devices from platform UniFi, Omada and Grandstream controllers by site mapping; per-customer Microsoft 365 document locations and multi-customer RMM ticket pairing planned)*: connections are <!-- f:51.59 -->
+- **Integrations belong to the platform** *(shipped — platform ownership, global-view management and mapping-only data v3.17.667, including per-customer network devices from platform UniFi, Omada and Grandstream controllers by site mapping; per-customer Microsoft 365 document locations on the platform connection and multi-customer ticket-rmm-v1 pairing of platform RMM connections v3.17.NEXT)*: connections are <!-- f:51.59 -->
   platform-owned by default and added from global view, with an optional
   owner of one customer (its own Microsoft 365 tenant or on-site controller).
   Data from a platform connection reaches a customer only through the
@@ -1381,9 +1381,15 @@ are built on top of them.
   Existing connections keep their customer until a platform administrator
   uses the audited "Make platform-owned" action (or
   `manage.py integrations_ownership`). Extends integrations from global view
-  (shipped v3.17.662). Planned: per-customer document locations on a platform
-  Microsoft 365 connection (the MSP's own tenant), and ticket pairing for
-  multi-customer platform RMM connections.
+  (shipped v3.17.662). Per-customer document locations on the platform
+  Microsoft 365 connection (the MSP's own tenant): a platform administrator
+  assigns a site, library or folder to one customer; MSP staff in that
+  customer use only its locations, links are stored on the customer, and
+  customer users never use the platform connection. Multi-customer ticket
+  pairing: a platform RMM connection's key serves the tenants the RMM lists in
+  its signed capabilities, each customer through its RMM customer mapping;
+  requests carry that customer's tenant and devices only, and events are
+  accepted only for it (v3.17.NEXT).
 - **Pre-upgrade backups that look after themselves** *(shipped v3.17.667)*: <!-- f:51.60 -->
   every update trims old backups before and after it runs, keeping the
   newest verified one and anything a recovery needs; Settings → Updates
@@ -1835,9 +1841,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 6
 <a id="phase-62"></a>
 
 ## Phase 62 — Pluggable document editors **(L · documents)** [in progress]
-<!-- phase: ws=C view=later deps=documents next="62.5 Google Docs connector; 62.6 portal editing permissions" -->
+<!-- phase: ws=C view=later deps=documents next="62.5 Google Docs connector" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** documents  
-**Next:** 62.5 Google Docs connector; 62.6 portal editing permissions
+**Next:** 62.5 Google Docs connector
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
@@ -1898,9 +1904,12 @@ Collabora or Microsoft 365 service**.
 - **62.5 Google Docs** *(planned)* — optional connector. Open a copy in
   Google Drive, then import the edited file back as a new version; files are
   never left shared in Drive.
-- **62.6 Permissions and customer boundaries** *(partial — staff side shipped v3.17.668; customer portal editing planned)* — opening a file follows the same view and edit permissions as
+- **62.6 Permissions and customer boundaries** *(shipped — staff side v3.17.668; customer portal editing v3.17.NEXT — not yet verified against a real editor)* — opening a file follows the same view and edit permissions as
   its document, ticket or asset, rechecked on every save; tokens are limited
-  to one file, one user and one session. Customer portal editing is planned.
+  to one file, one user and one session. Customer portal: per-organization
+  setting (off by default) to open Office ticket attachments read-only, or
+  also edit files the customer attached to an open ticket, in a portal-surface
+  editor; never internal files, no save-as-copy, every save rechecked.
 - **62.7 Installation and operations** *(shipped v3.17.668 — not yet verified against a real service)* — editor installer
   for the same server or a separate VM (preflight, verified signing keys,
   pinned and held versions, secrets never on the command line), drain before
@@ -2696,8 +2705,10 @@ Single sign-on across Agit8or applications through a shared, self-hosted Keycloa
 Connect. Each application keeps making its own authorization decisions; signing in to one application never
 grants access to another. Kept separate from Agit8or Connect (separate keys, audiences, revocation and audit).
 
-- **80.1 Architecture and migration plan** *(in progress)* — design documents; nothing is deployed without
-  approval.
+- **80.1 Architecture and migration plan** *(shipped v3.17.NEXT — documents in `docs/agit8or-identity/` finished
+  and reconciled with the code: CS-ID-01–07, 09–12 implemented (80.2, 80.3), CS-ID-08 partial, CS-ID-13/14 not
+  started; conformance tests mapped to test classes; owner decisions listed in ARCHITECTURE.md §13)* — design
+  documents; nothing is deployed without approval.
 - **80.2 Web "sign out everywhere"** *(shipped v3.17.689)* — per-user session cut-off; sign out other
   sessions or everywhere; automatic on password and 2FA changes and on deactivation; administrator sign-out.
 - **80.3 OpenID Connect sign-in client** *(shipped v3.17.690 — not yet verified against a live Keycloak)* — works with any certified

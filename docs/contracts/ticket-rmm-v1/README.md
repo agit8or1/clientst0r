@@ -100,6 +100,21 @@ integration pairing (ticket-rmm-v1)* section has:
 **One pairing = one RMM tenant = one Clientst0r customer.** The connection must be single-customer (rem0te
 connections always are). The tenant is pinned from the RMM's own signed capabilities response (below).
 
+**Multi-customer pairing (optional, platform connections).** A platform-owned, multi-customer connection (any
+provider except rem0te) may be paired with one key that serves several RMM tenants. There is no single pin:
+
+- the RMM lists the tenants its key serves in the signed capabilities response (`tenants`, below);
+- each Clientst0r customer's tenant is the RMM customer ID it is mapped to on that connection (the same RMM
+  customer → customer mapping the device sync uses; name-only mappings and a customer mapped to two RMM
+  customers never count);
+- a customer is served only while both agree. A tenant the RMM stops listing, or a mapping that is removed,
+  stops the pairing for that customer alone; the others keep working.
+- Every request carries the customer's own tenant in `tenant_id` / `business_id` and only that customer's
+  devices (each device must be reported under that tenant). An event for a request is accepted only while the
+  request's tenant is still that customer's tenant on the pairing (`403 tenant_mismatch` otherwise). The RMM
+  must still refuse a device or `tenant_id` its key does not serve.
+- The connection page lists the customers served and the listed tenants no customer is mapped to (never served).
+
 Protected changes, identical for every provider:
 
 - Turning the pairing on, or marking it on-premises, is a protected change: the proposer re-authenticates and a
@@ -169,6 +184,9 @@ must refuse a device that isn't in the pinned tenant** (`404 {"error": "device_n
   business ID, and must equal the business the connection's inventory API key answers for. *Compatibility:* a
   rem0te response without `tenant` is accepted when the connection already has rem0te's inventory pin
   (`rem0te_business_id`), which then becomes the tenant pin.
+- `tenants` — only for a multi-customer pairing, **required** there: `[{"id": "…", "name": "…"}, …]`, each id
+  matching the `tenant.id` pattern (one malformed id refuses the whole response; at most 5000 are read). A
+  single-customer pairing ignores it. A failed check (outage) keeps the last listed tenants.
 - `capabilities` — unknown names are ignored. Known names:
 
   | Capability | What Clientst0r then offers | Technician-access capability that stops being *Unavailable* |

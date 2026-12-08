@@ -17,8 +17,12 @@ import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-PY = os.path.join(REPO, 'venv', 'bin', 'python')
-GUNICORN = os.path.join(REPO, 'venv', 'bin', 'gunicorn')
+# The repository's venv when there is one (deployment checkout); in a git worktree
+# without its own venv, the interpreter running the harness (INTEROP_PYTHON overrides).
+PY = os.environ.get('INTEROP_PYTHON') or (os.path.join(REPO, 'venv', 'bin', 'python')
+                                          if os.path.exists(os.path.join(REPO, 'venv', 'bin', 'python'))
+                                          else sys.executable)
+GUNICORN = os.path.join(os.path.dirname(PY), 'gunicorn')
 
 
 def free_port() -> int:
@@ -51,7 +55,7 @@ class Installation:
         self.base = f'https://{self.host}'   # port 443, forwarded to self.port (netshim / browser)
         self.workers = workers
         self.proc = None
-        self.cert = pki[label]
+        self.cert = pki.get(label)   # None for the migration-only template installation
         self.secret = secrets.token_urlsafe(48)
         self.master = base64.b64encode(secrets.token_bytes(32)).decode()
         self.connect_enabled = False
@@ -70,7 +74,8 @@ class Installation:
             'INTEROP_DIR': self.dir, 'INTEROP_PUBLIC_URL': self.base, 'INTEROP_NET_FILE': self.net.path,
             'INTEROP_SOURCE': self.source_alias, 'INTEROP_SECRET_KEY': self.secret, 'INTEROP_MASTER_KEY': self.master,
             'INTEROP_CONNECT_ENABLED': 'true' if self.connect_enabled else 'false',
-            'DJANGO_SETTINGS_MODULE': 'interop_settings', 'PYTHONPATH': HERE + os.pathsep + REPO,
+            'DJANGO_SETTINGS_MODULE': 'interop_settings',
+            'PYTHONPATH': os.pathsep.join(p for p in (HERE, REPO, os.environ.get('PYTHONPATH', '')) if p),
             'DB_ENGINE': 'sqlite3', 'PYTHONDONTWRITEBYTECODE': '1',
         })
         return env

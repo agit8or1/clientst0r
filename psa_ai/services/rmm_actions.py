@@ -123,8 +123,8 @@ class Target:
 
     @property
     def tenant_id(self):
-        from integrations.ticket_rmm import settings
-        return settings(self.connection)['tenant_id']
+        from integrations.ticket_rmm import tenant_for
+        return tenant_for(self.connection, self.device.organization_id)
 
 
 # --- targets -----------------------------------------------------------------
@@ -137,7 +137,7 @@ def targets(ticket) -> List[Target]:
     technician added), each through its own verified RMM link."""
     from integrations.models import RMMDevice
     from integrations.rmm_association import exposed_device_list
-    from integrations.ticket_rmm import is_processor, settings
+    from integrations.ticket_rmm import is_processor, multi_customer, settings, tenant_for
     from psa.affected import ticket_assets
     out = []
     for asset in ticket_assets(ticket):
@@ -145,8 +145,17 @@ def targets(ticket) -> List[Target]:
             continue
         for d in sorted(exposed_device_list(asset), key=lambda d: d.pk):
             conn = d.connection
-            if (d.organization_id != ticket.organization_id or conn.organization_id != ticket.organization_id
+            if (d.organization_id != ticket.organization_id
                     or d.linked_asset_id != asset.pk or not conn.is_active or not is_processor(conn)):
+                continue
+            if multi_customer(conn):
+                # A platform multi-customer pairing serves this customer only
+                # through its mapped, RMM-confirmed tenant, and the device must
+                # be reported under that tenant, never another customer's.
+                tenant = tenant_for(conn, ticket.organization_id)
+                if not tenant or d.client_id != tenant:
+                    continue
+            elif conn.organization_id != ticket.organization_id:
                 continue
             if d.link_status in (RMMDevice.LINK_REVIEW, RMMDevice.LINK_UNLINKED) or not d.external_id:
                 continue

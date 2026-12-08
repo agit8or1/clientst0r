@@ -19,6 +19,11 @@
           {% if not allow_override %}<div class="form-text">The platform administrator has not allowed organizations to choose an editor.</div>{% endif %}
           {% if form.preferred_instance.errors %}<div class="text-danger small">{{ form.preferred_instance.errors }}</div>{% endif %}
         </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.portal_access.id_for_label }}">Customer portal</label>
+          {{ form.portal_access }}
+          <div class="form-text">Customer users only reach Office attachments the portal already shows them (never internal ones). Editing is limited to files they attached themselves to a ticket that is still open, and every save is checked again.</div>
+        </div>
         <button type="submit" class="btn btn-primary">Save</button>
       </form>
       <hr>

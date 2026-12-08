@@ -489,7 +489,22 @@ For holders of `org_manage_settings`:
 - switch Office on or off for the organization (switching it off revokes live
   sessions);
 - choose the preferred instance (only instance names are shown);
+- choose what customer users may do in the **customer portal** (off by default):
+  *View* opens Office ticket attachments read-only in the editor; *View and edit their own* also lets them edit
+  files they attached themselves to a ticket that is still open. Narrowing it ends customer sessions it no longer
+  allows;
 - manage the organization's templates.
+
+### Customer portal (`portal/office_views.py`)
+
+Customer users open Office attachments from the portal ticket page (*Open* / *Edit* beside each file) and edit in
+a portal-surface editor page (`/portal/files/edit/<session>/`); its Back and Close return to the portal ticket. They
+reach only attachments the portal already shows them (never internal ones), only while the organization's portal
+setting allows it, and editing uses the same sessions, scoped tokens, stale-save refusal and quarantine as staff
+editing; every save rechecks the rule (`TicketAttachmentTarget.can_edit`). Customers cannot save a copy as a new
+file. The editor's status and token-renewal helpers are shared paths (`core/portal_surface.py` `SHARED_VIEWS`) that
+answer only for the caller's own session. Other customers' files, sessions and staff Office pages are 404 or send
+the customer back to the portal.
 
 ### CLI
 

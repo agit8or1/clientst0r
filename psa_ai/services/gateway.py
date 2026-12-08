@@ -105,7 +105,7 @@ def _capability(job):
 
 def dispatch(connection, job_id, profile_id, delegation, evidence_digest):
     """Validate an inference request and claim its run. Returns the run."""
-    from integrations.ticket_rmm import TENANT_PIN, settings as integration_settings
+    from integrations.ticket_rmm import settings as integration_settings
     from psa_ai.models import AnalysisJob, AnalysisRun
     from psa_ai.permissions import has_capability
     from core.ai_gate import ai_features_enabled
@@ -132,9 +132,13 @@ def dispatch(connection, job_id, profile_id, delegation, evidence_digest):
     if not ai_features_enabled():
         raise GatewayRefusal('ai_disabled', 'AI features are turned off.')
     ticket = job.ticket
-    if not (job.organization_id == ticket.organization_id == connection.organization_id):
+    from integrations.ticket_rmm import tenant_for
+    # The pairing serves the job's customer: its own pairing, or a platform
+    # multi-customer pairing whose customer mapping names the job's tenant.
+    tenant = tenant_for(connection, job.organization_id)
+    if not (job.organization_id == ticket.organization_id and tenant):
         raise GatewayRefusal('tenant_mismatch', 'Job, ticket and pairing are not one customer.')
-    if str((connection.field_mappings or {}).get(TENANT_PIN) or '') != job.business_id:
+    if tenant != job.business_id:
         raise GatewayRefusal('business_mismatch', 'The pairing now answers for a different business.')
     if not has_capability(job.actor, job.organization, _capability(job), ticket=ticket):
         raise GatewayRefusal('actor_not_permitted', "The technician's access no longer allows this.")

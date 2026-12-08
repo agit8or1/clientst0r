@@ -142,11 +142,14 @@ class OfficeSettingsForm(forms.ModelForm):
 class OrganizationPolicyForm(forms.ModelForm):
     class Meta:
         model = OrganizationOfficePolicy
-        fields = ['office_enabled', 'preferred_instance']
+        fields = ['office_enabled', 'preferred_instance', 'portal_access']
 
     def __init__(self, *args, allowed_instances=None, allow_override=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['office_enabled'].widget.attrs['class'] = 'form-check-input'
+        self.fields['portal_access'].widget.attrs['class'] = 'form-select'
+        # Older forms and scripts that do not send it keep the current value.
+        self.fields['portal_access'].required = False
         field = self.fields['preferred_instance']
         field.queryset = allowed_instances if allowed_instances is not None else \
             EditorInstance.objects.none()
@@ -155,6 +158,11 @@ class OrganizationPolicyForm(forms.ModelForm):
         field.empty_label = 'Platform default'
         if not allow_override:
             field.disabled = True
+
+
+    def clean_portal_access(self):
+        value = self.cleaned_data.get('portal_access')
+        return value or getattr(self.instance, 'portal_access', None) or OrganizationOfficePolicy.PORTAL_OFF
 
 
 class TemplateUploadForm(forms.Form):

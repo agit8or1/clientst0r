@@ -17,8 +17,13 @@ from pulse import portal_views as _pulse_views  # noqa: E402
 # Billing: invoices, online payment, receipts, autopay (billing contacts only).
 from payments import portal_views as _billing_views  # noqa: E402
 from pricing.portal_views import services as _services_view  # noqa: E402
+# Office editor for ticket attachments (62.6); off unless the customer's Office policy allows it.
+from . import office_views as _office_views  # noqa: E402
 
 urlpatterns = [
+    path('files/<int:pk>/open/', _office_views.office_open, name='office_open'),
+    path('files/edit/<uuid:session_id>/', _office_views.office_editor, name='office_editor'),
+    path('files/edit/<uuid:session_id>/close/', _office_views.office_close, name='office_close'),
     path('', views.ticket_list, name='ticket_list'),
     path('status/', views.portal_required(_status_view), name='status'),
     # Roadmap 78.6: the customer's own health summary (404 unless switched on).

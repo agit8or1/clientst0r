@@ -263,10 +263,21 @@ class TicketAttachmentTarget(Target):
         return bool(_ticket_attachment(user, self.obj))
 
     def can_edit(self, user):
-        # Ticket files are changed by technicians only; customers read them.
+        # Ticket files are changed by technicians; a customer user only when
+        # the organization's portal setting is "edit their own", the file is
+        # one they attached themselves (never an internal one), and the ticket
+        # is still open. Rechecked on every save (sessions.still_allowed).
         from psa.visibility import is_msp_staff
-        return (self.can_view(user) and is_msp_staff(user)
-                and _has_perm_for_org(user, self.organization_id, 'files_upload'))
+        if not self.can_view(user):
+            return False
+        if is_msp_staff(user):
+            return _has_perm_for_org(user, self.organization_id, 'files_upload')
+        from .policy import portal_access
+        att = self.obj
+        status = getattr(att.ticket, 'status', None)
+        return bool(portal_access(self.organization_id) == 'edit_own'
+                    and att.uploaded_by_id == user.pk and not att.is_internal
+                    and status is not None and not status.is_terminal)
 
     def point_at(self, name, size, mime, user):
         from psa.models import TicketAttachment

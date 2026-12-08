@@ -108,6 +108,12 @@ def from_template(template_target, org, title, user, *, request=None):
 def can_copy(target, user) -> bool:
     if not target.can_view(user):
         return False
+    if target.kind == 'ticket_attachment':
+        # Customers may edit their own portal attachment in place, but never
+        # add new files to a ticket from the editor.
+        from psa.visibility import is_msp_staff
+        if not is_msp_staff(user):
+            return False
     if target.kind == 'document':
         return can_create_document(user, target.organization_id)
     return target.can_edit(user)

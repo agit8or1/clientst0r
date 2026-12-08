@@ -206,7 +206,11 @@ class Harness:
             check(ids == 0, 'template database must not hold an installation identity', n=ids)
             infra.copy_db(tmp.db, path + '.tmp')
             os.replace(path + '.tmp', path)
+            # Drop every trace of the template from the simulated network (its NAT entry would
+            # otherwise translate the driver's own 127.0.0.1 requests).
             self.net.data['hosts'].pop(tmp.host, None)
+            self.net.data['nat'].pop(tmp.source_alias, None)
+            self.net.data['ports'].pop(tmp.sim_ip, None)
             self.net.save()
         return path
 

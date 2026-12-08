@@ -205,8 +205,8 @@ def _request_event(conn, data):
         pk=str(data.get('request_id') or ''), connection=conn).first() if _is_uuid(data.get('request_id')) else None
     if req is None:
         return _error('request_unknown', 'No such request for this pairing.', 404)
-    from integrations.ticket_rmm import settings as pairing
-    if req.tenant_id != pairing(conn)['tenant_id']:
+    from integrations.ticket_rmm import tenant_for
+    if not req.tenant_id or req.tenant_id != tenant_for(conn, req.organization_id):
         return _error('tenant_mismatch', 'The pairing now answers for a different tenant.', 403)
     if not event_type.startswith({'handoff': 'handoff.', 'diagnostic': 'diagnostic.',
                                   'fix_referral': 'fix.'}[req.kind]):

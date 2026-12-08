@@ -1,7 +1,17 @@
 # Agit8or Identity — Migration plan
 
-> **Status: plan only. Nothing here is implemented or deployed.**
-> Phase A (deploying the IdP) requires explicit approval from the owner.
+> **Status (audited from the code 2026-12-08, v3.17.883):**
+>
+> | Phase | State |
+> |---|---|
+> | A — Keycloak deployment | **Awaiting owner approval**; no IdP deployed anywhere (roadmap 80.4) |
+> | B — Clientst0r OIDC client | **Largely done on the Clientst0r side** (v3.17.688–690: `oidc_sso/`, `accounts/session_epoch.py`, Azure fix); not yet verified against a live Keycloak (needs Phase A); admin pre-link second-admin approval not built |
+> | C — Rem0te hardening | Not started (proposal in REM0TE_HANDOFF.md) |
+> | D — SSO Clientst0r ⇄ Rem0te | Not started (roadmap 80.5; needs A and C) |
+> | E — Enforcement + break-glass | Not started (CS-ID-13/14) |
+> | F — Customer portal users | Not started; owner decision (roadmap 80.6) |
+> | G — SCIM | Not started; only if it earns its keep |
+>
 > No production change happens in any phase without approval; Clientst0r
 > releases follow the normal release pattern and the owner clicks Apply.
 
@@ -18,6 +28,9 @@ Principles for every phase:
 ---
 
 ## Phase A — Keycloak deployment (requires explicit approval)
+
+**Status: awaiting owner approval (roadmap 80.4).** Nothing deployed; no
+local test instance yet.
 
 **First step: find out where the shared Keycloak runs** (URL, version, realm;
 ARCHITECTURE.md §13 Q1). Rem0te plans to use Keycloak, but no configuration
@@ -119,7 +132,17 @@ with Rem0te). No app depends on it yet.
 
 ## Phase B — Clientst0r generic OIDC client (opt-in, alongside existing logins)
 
-### B.1 Library choice: **Authlib**
+**Status: largely done on the Clientst0r side (v3.17.690).** Everything in
+B.2–B.6 below exists in code except where marked; the live check against a
+Keycloak (B.4) waits for Phase A. Details per task: CLIENTST0R_TASKS.md.
+
+### B.1 Library choice (as built: PyJWT + `cryptography`, not Authlib)
+
+> **As built:** the planned Authlib dependency was not added. `oidc_sso`
+> uses PyJWT 2.x (already installed) for JWS/JWKS validation,
+> `cryptography` for the `private_key_jwt` key pair and the standard library
+> for PKCE/state/nonce — library primitives only, no custom crypto, no new
+> production dependency. The comparison below is the original evaluation.
 
 | | Authlib | mozilla-django-oidc |
 |---|---|---|
@@ -135,33 +158,44 @@ logout tokens. Authlib covers all three with one dependency; we write a thin
 Django auth backend around it. `msal` stays only for the existing Azure path
 until that path is migrated (B.5).
 
-### B.2 What ships (see CLIENTST0R_TASKS.md for the task list)
+### B.2 What ships (as built; see CLIENTST0R_TASKS.md)
 
-- `OIDCProvider` config (issuer = Keycloak realm URL, client id, secret/private key, scopes,
-  `jit_enabled`, **pinned MSP Keycloak Organization id + alias** (exactly one — set in the setup
-  wizard, changed only via a second-admin protected change),
-  `min_acr_for_2fa`, enabled flag). Tokens without that org are refused.
-- Customer mapping UI: each `core.Organization` (customer) can be given its
-  identity customer key so client roles `<alias>:customer:<key>:<role>` map
-  to `Membership` rows.
-- `ExternalIdentity(issuer, subject)` and `OIDCRoleMapping`.
-- Login button "Sign in with Agit8or Identity" on `/account/login/` only
+- `oidc_sso.OIDCProvider` (Administration → Security → Single sign-on
+  (OIDC)): issuer = Keycloak realm URL, client id, `private_key_jwt` key pair
+  generated in Clientst0r or `client_secret_basic` secret (encrypted),
+  scopes, `jit_provisioning`, **pinned MSP Organization alias (+ optional
+  id)**, roles claim path, `accept_idp_mfa` + `acr`/`amr` lists, enabled flag
+  (created disabled). Tokens without that org are refused. Changing the pin
+  once accounts are linked needs a superuser (not the two-administrator
+  protected change originally planned; no setup-wizard step).
+- Customer mapping: `OIDCCustomerMapping(customer_key → core.Organization)`
+  on the provider page, so client roles `<alias>:customer:<key>:<role>` map
+  to `Membership` rows (tagged `OIDCManagedMembership`).
+- `OIDCIdentity(issuer, sub)` (the planned `ExternalIdentity`) and
+  `OIDCRoleMapping`.
+- Login button "Sign in with <provider name>" on `/account/login/` only
   when a provider is enabled. Local, Azure and LDAP forms unchanged.
-- Back-channel logout endpoint, session index, web "sign out everywhere".
-- `Enforce2FAMiddleware` accepts SSO sessions with `acr` mfa/phr.
+- Back-channel logout endpoint, `OIDCSession` sid index, web "sign out
+  everywhere" (`accounts/session_epoch.py`, v3.17.689).
+- `Enforce2FAMiddleware` accepts SSO sessions whose `acr`/`amr` meet the
+  configured values, only when *Accept the IdP's MFA* is on
+  (`accounts/sso_mfa.py`).
 
 ### B.3 Linking existing accounts
 
 Existing users are **not** matched by email. Two supported paths:
 
-1. **User-initiated link (default):** a signed-in user (local or Azure or
-   LDAP, already 2FA-verified) opens Profile → "Link Agit8or Identity",
+1. **User-initiated link (default; built):** a signed-in user (local or Azure or
+   LDAP, already 2FA-verified) opens Profile → Single sign-on
+   (`/accounts/sso/oidc/account/`) → "Link SSO account",
    completes an OIDC login with `prompt=login`, and the returned `(iss, sub)`
    is attached to *their* account. Requires a fresh local re-auth
    (`reauthenticate()`) right before. Audited.
-2. **Admin pre-link:** an admin enters the user's OP `sub` (copied from the
-   OP console) on the user's edit page; takes effect on first SSO login.
-   Second-admin approval required for staff with elevated roles. Audited.
+2. **Admin pre-link (built, partly):** an admin enters the user's OP `sub`
+   (copied from the OP console) on the provider page; takes effect on first
+   SSO login. Audited. As built, only pre-linking a superuser needs a
+   superuser; the planned second-admin approval for other elevated staff
+   is not built.
 
 An SSO login whose `(iss, sub)` is unknown and whose email matches an
 existing account shows: "An account with this email already exists. Sign in
@@ -171,25 +205,32 @@ JIT.
 ### B.4 Testing before release
 
 Unit tests for validation, mapping, linking, logout token handling, 2FA
-acceptance, step-up (CLIENTST0R_TASKS.md CS-ID-12). Live check against the
-Phase A local test Keycloak on this server.
+acceptance, step-up — **done**: `oidc_sso/tests.py` (fake OP; classes listed
+in IMPLEMENTING.md §9). **Outstanding:** the live check against the Phase A
+local test Keycloak on this server; what it must confirm is listed in
+`docs/OIDC_SSO.md` "What still needs a live OP".
 
 ### B.5 Azure AD
 
-Fix the email-based matching first (CS-ID-01), independent of Identity. Later
+The email-based matching was fixed in v3.17.688 (CS-ID-01: link by
+`(tid, oid)`, tenant allowlist, no auto-create by default). Later
 options: keep Azure as a direct login, or broker Azure through Keycloak as an
 identity provider (Entra ID as upstream OIDC IdP) and retire the direct path (open question in ARCHITECTURE.md).
 
 ### B.6 Rollback
 
-Disable the provider (setting). SSO button disappears; linked users sign in
-the old way; `ExternalIdentity` rows are inert. Mapped memberships created by
-SSO stay as-is (they are normal memberships tagged `source=oidc`); an admin
-can bulk-deactivate them by source if needed.
+Disable the provider (one checkbox). SSO button disappears and every
+provider endpoint returns 404; linked users sign in the old way;
+`OIDCIdentity` rows are inert. Mapped memberships created by SSO stay as-is
+(normal memberships tagged by `OIDCManagedMembership`); there is no bulk
+"deactivate by source" action yet — an admin deactivates them by hand if
+needed.
 
 ---
 
 ## Phase C — Rem0te: harden its existing OIDC client
+
+**Status: not started (proposal; Rem0te-side work).**
 
 Rem0te already has an `openid-client` 6.8.9 SSO module with PKCE S256,
 state, nonce, `ExternalIdentity(issuer, subject)` and `OidcGroupMapping`
@@ -211,6 +252,11 @@ other providers are unaffected.
 
 ## Phase D — SSO between Clientst0r and Rem0te
 
+**Status: not started (roadmap 80.5; needs Phase A and C).** Clientst0r's
+client already supports the pieces it needs (back-channel and RP-initiated
+logout); the `sso=1` deep-link hint and silent `prompt=none` sign-in are not
+built.
+
 - Both apps registered at the same OP; a user assigned to both apps signs in
   once and reaches the other via `prompt=none` (ARCHITECTURE.md §6.2).
 - Existing deep links from Clientst0r to Rem0te (and back) gain an
@@ -229,6 +275,10 @@ Rollback: remove the `sso=1` hint; each app still supports its own SSO login.
 ---
 
 ## Phase E — Enforcement, per org (optional)
+
+**Status: not started** (CLIENTST0R_TASKS.md CS-ID-13 break-glass, CS-ID-14
+enforcement mode). Until then local, Azure and LDAP sign-in always stay
+available and a local superuser is the break-glass path.
 
 Per OP org (MSP) and per app install, three modes:
 
@@ -253,6 +303,9 @@ Rollback: set the mode back to `optional`; local logins return immediately.
 
 ## Phase F — Customer portal users
 
+**Status: not started (roadmap 80.6; owner decision).** The staff SSO
+refuses customer portal accounts today.
+
 Decide (owner) whether portal/customer users move to the OP. If yes: portal
 users are members of the **MSP's own Keycloak Organization** (no separate
 customer orgs), authorised via client roles on a dedicated portal client
@@ -266,6 +319,8 @@ Rollback: disable the portal client; portal users sign in locally.
 ---
 
 ## Phase G — SCIM / provisioning
+
+**Status: not started.**
 
 Only where it earns its keep. Keycloak does not ship a SCIM client that
 pushes to downstream apps; options:
@@ -288,7 +343,7 @@ Rollback: disable the SCIM endpoint; JIT continues.
 | Phase | Rollback switch | Data left behind |
 |---|---|---|
 | A | stop OP | none in apps |
-| B | disable Clientst0r provider | inert `ExternalIdentity`, tagged memberships |
+| B | disable Clientst0r provider | inert `OIDCIdentity`, tagged memberships |
 | C | disable Rem0te provider row | inert rows |
 | D | drop `sso=1` hint | none |
 | E | mode → `optional` | none |

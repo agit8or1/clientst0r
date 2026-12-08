@@ -149,7 +149,12 @@
                     <tr><th width="40%">Contract address</th><td><code>{{ pairing.settings.site|default:"—" }}</code></td></tr>
                     <tr><th>Key ID</th><td><code>{{ pairing.settings.key_id|default:"—" }}</code></td></tr>
                     <tr><th>Runs</th><td>{% if pairing.settings.location == 'local' %}On-premises{% else %}Hosted / off-premises{% endif %}</td></tr>
+                    {% if pairing.settings.multi_customer %}
+                    <tr><th>Customers served</th><td>{% for org, tenant in pairing.served_customers %}{{ org.name }} (<code>{{ tenant }}</code>){% if not forloop.last %}, {% endif %}{% empty %}none yet — map RMM customers to customers, then Check pairing{% endfor %}</td></tr>
+                    {% if pairing.unmatched_tenants %}<tr><th>Tenants without a customer</th><td>{% for t in pairing.unmatched_tenants %}<code>{{ t.id }}</code>{% if t.name %} ({{ t.name }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}<div class="text-muted">Not served until an RMM customer mapping names them.</div></td></tr>{% endif %}
+                    {% else %}
                     <tr><th>Pinned tenant</th><td>{% if pairing.settings.tenant_id %}<code>{{ pairing.settings.tenant_id }}</code>{% if pairing.tenant_name %} ({{ pairing.tenant_name }}){% endif %}{% else %}not pinned yet{% endif %}</td></tr>
+                    {% endif %}
                     <tr><th>Advertised</th><td>{% for c in pairing.capabilities %}<span class="badge bg-light text-dark border me-1">{{ c }}</span>{% empty %}nothing yet{% endfor %}</td></tr>
                     {% if pairing.diagnostics %}<tr><th>Read-only diagnostics</th><td>{% for d in pairing.diagnostics %}{{ d.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endif %}
                     <tr><th>Last check</th><td>{{ pairing.checked_at|default:"never" }}</td></tr>
