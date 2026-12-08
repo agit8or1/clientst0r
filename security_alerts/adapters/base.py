@@ -283,6 +283,9 @@ def _note_cap_reached(alert):
 
 def _maybe_auto_ticket(alert):
     """Evaluate active SecurityAlertRule rows; create a ticket if any matches."""
+    from events.switches import AUTOMATION, enabled
+    if not enabled(AUTOMATION):
+        return None  # automation switched off (82.6): no automatic tickets
     from security_alerts.models import SecurityAlertRule
     from django.utils import timezone
 

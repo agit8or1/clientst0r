@@ -112,6 +112,12 @@ class APIKey(BaseModel):
     client_cert_sha256 = models.CharField(
         max_length=64, blank=True, default='',
         help_text="SHA-256 fingerprint of the client certificate this key requires")
+    # Concurrency limit (v3.17.NEXT, roadmap 81.4): at most this many requests
+    # with this key in flight at once, counted across every worker through
+    # APIKeyLease rows (api/concurrency.py). Empty means no own limit.
+    max_concurrent_requests = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Requests with this key allowed in flight at once; empty means no limit")
 
     class Meta:
         db_table = 'api_keys'
@@ -176,3 +182,22 @@ class APIKey(BaseModel):
             # Constant-time pad to prevent timing side-channel on hash lookup
             _hmac.compare_digest(key_hash, 'x' * len(key_hash))
             return None
+
+
+class APIKeyLease(models.Model):
+    """One in-flight request with an API key that has a concurrency limit.
+
+    Shared across application workers through the database because the
+    default cache is per process. A row is deleted when the request ends;
+    a worker that dies mid-request leaves a row that stops counting at
+    ``expires_at`` (see api/concurrency.py for the trade-off)."""
+    api_key = models.ForeignKey(APIKey, on_delete=models.CASCADE, related_name='leases')
+    acquired_at = models.DateTimeField()
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        db_table = 'api_key_leases'
+        indexes = [models.Index(fields=['api_key', 'expires_at'])]
+
+    def __str__(self):
+        return f'lease {self.pk} for key {self.api_key_id}'

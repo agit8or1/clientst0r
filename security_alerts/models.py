@@ -931,6 +931,10 @@ def _correlate_alert_to_incident(alert, *, window_minutes=60):
     """
     from django.utils import timezone
     from datetime import timedelta
+    from events.switches import CORRELATION, enabled
+    if not enabled(CORRELATION):
+        # Correlation switched off (82.6): the alert stays on its own.
+        return None
 
     cutoff = timezone.now() - timedelta(minutes=window_minutes)
     incident = None
@@ -964,8 +968,11 @@ def _correlate_alert_to_incident(alert, *, window_minutes=60):
         # it is suggested and waits for a technician to approve the run.
         try:
             pb = find_matching_playbook(incident)
+            from events.switches import AUTOMATION, enabled as _switch_on
             if pb is not None:
-                if pb.auto_run:
+                # With automation switched off (82.6) an auto-run playbook is
+                # only suggested and waits for approval like any other.
+                if pb.auto_run and _switch_on(AUTOMATION):
                     execute_playbook(pb, incident)
                 else:
                     incident.add_event(

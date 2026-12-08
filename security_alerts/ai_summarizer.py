@@ -39,6 +39,15 @@ def summarize_incident(incident, *, requested_by=None) -> dict:
     Side effects: appends a `note` event to the incident timeline
     when an AI summary is successfully produced.
     """
+    from events.switches import AI_ANALYSIS, enabled
+    if not enabled(AI_ANALYSIS):
+        return {
+            'ok': False,
+            'enabled': False,
+            'summary': '',
+            'next_steps': [],
+            'reason': 'AI analysis is switched off in Event ingestion settings.',
+        }
     if not is_ai_enabled():
         return {
             'ok': False,

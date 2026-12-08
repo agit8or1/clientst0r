@@ -55,6 +55,24 @@
     </div>
   </div>
 </div>
+<div class="card mt-3"><div class="card-header py-2"><h6 class="mb-0">Module switches and webhook limits</h6></div>
+  <form method="post" class="card-body" id="module-settings">{% csrf_token %}<input type="hidden" name="action" value="modules">
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="correlation_enabled" name="correlation_enabled" value="1" {% if settings.correlation_enabled %}checked{% endif %} {% if not can_admin %}disabled{% endif %}><label class="form-check-label" for="correlation_enabled">Correlation: group new security alerts into incidents and related events</label></div>
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="automation_enabled" name="automation_enabled" value="1" {% if settings.automation_enabled %}checked{% endif %} {% if not can_admin %}disabled{% endif %}><label class="form-check-label" for="automation_enabled">Automation: alert ticket rules and playbooks set to run automatically (off = playbooks are only suggested)</label></div>
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="ai_analysis_enabled" name="ai_analysis_enabled" value="1" {% if settings.ai_analysis_enabled %}checked{% endif %} {% if not can_admin %}disabled{% endif %}><label class="form-check-label" for="ai_analysis_enabled">AI analysis of incidents (optional AI; also needs AI features switched on in System Settings)</label></div>
+    <div class="row g-2">
+      <div class="col-sm-6"><label class="form-label small" for="push_rate_limit_per_minute">Webhook deliveries per minute per connection (0 = no limit)</label><input class="form-control form-control-sm" type="number" min="0" max="100000" id="push_rate_limit_per_minute" name="push_rate_limit_per_minute" value="{{ settings.push_rate_limit_per_minute }}" {% if not can_admin %}disabled{% endif %}></div>
+    </div>
+    <small class="text-muted d-block mt-2">Deliveries over the limit are answered with 429 and a retry time and are not stored; senders that retry deliver them later. Switching a module off makes that work manual; it never skips an approval.</small>
+    {% if can_admin %}<button class="btn btn-sm btn-primary mt-2">Save</button>{% endif %}
+  </form>
+  {% if ingest_rates %}
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>Webhook connection</th><th>Accepted</th><th>Rate limited</th><th>Last limited</th></tr></thead>
+    <tbody>{% for r in ingest_rates %}<tr><td>{{ r }}</td><td>{{ r.accepted_total }}</td><td>{% if r.throttled_total %}<span class="badge bg-warning text-dark">{{ r.throttled_total }}</span>{% else %}0{% endif %}</td><td class="small">{{ r.last_throttled_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div>
 <div class="card mt-3"><div class="card-header py-2"><h6 class="mb-0">Monitoring coverage: backfill and gap notifications</h6></div>
   <form method="post" class="card-body" id="coverage-settings">{% csrf_token %}<input type="hidden" name="action" value="coverage">
     <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="backfill_enabled" name="backfill_enabled" value="1" {% if settings.backfill_enabled %}checked{% endif %} {% if not can_admin %}disabled{% endif %}><label class="form-check-label" for="backfill_enabled">Retrieve missed events after a source recovers, where the source supports it</label></div>

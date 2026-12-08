@@ -175,3 +175,17 @@ def check_api_key(request, api_key):
     if not decision.allowed:
         record_refusal(django_request, route, ctx, decision, api_key=api_key)
     return decision
+
+
+def record_concurrency_refusal(request, api_key, limit):
+    """Log a request refused by the key's concurrency limit (roadmap 81.4)
+    on the same refusal list as the other API access decisions."""
+    django_request = getattr(request, '_request', request)
+    route = getattr(django_request, 'api_access_route', None) or classify(django_request.path_info)
+    if route is None:
+        from .groups import Route
+        route = Route('rest_api', '')
+    ctx = context_for(django_request, route, api_key)
+    record_refusal(django_request, route, ctx,
+                   P.Decision(False, P.CONCURRENCY_LIMITED, detail=f'over {limit} in flight'),
+                   api_key=api_key)

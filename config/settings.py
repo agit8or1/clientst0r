@@ -187,6 +187,7 @@ MIDDLEWARE = [
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'api_access.enforce.ApiAccessMiddleware',  # API / webhook network rules; web pages untouched
+    'api.concurrency.ApiKeyConcurrencyMiddleware',  # frees per-key concurrency leases (81.4)
     'core.portal_surface.PortalHostMiddleware',  # optional dedicated portal host name
     'core.csrf_middleware.MultiDomainCsrfViewMiddleware',  # Custom CSRF for multi-domain support
     'core.middleware.SignedOutJsonMiddleware',  # polled JSON status APIs: 401, never a login redirect
