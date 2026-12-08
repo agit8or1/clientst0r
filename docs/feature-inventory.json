@@ -1914,19 +1914,38 @@
    "title": "Optional application switcher"
   },
   "113.11": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
+    "core/component_showcase.py",
+    "core/dashboard_widgets.py",
+    "onboarding/engine.py",
     "core/setup_assistant_steps.py",
-    "core/tests/test_component_showcase.py"
+    "imports/rehearsal_views.py",
+    "security_alerts/overview.py",
+    "core/search_ranking.py",
+    "core/workspace.py",
+    "core/bulk_preview.py",
+    "core/training_paths.py",
+    "core/training_views.py"
    ],
-   "implementation_note": "Setup assistant and components page shipped; role dashboards, saved searches, training paths etc. missing.",
+   "implementation_note": "All listed items exist: component showcase, role dashboard presets, onboarding + setup assistant, import dry runs/rehearsals, security overview; v3.17.NEXT adds search ranking, saved searches, bulk-action previews (alerts, timesheets, Make global; not KB bulk audience) and training paths.",
    "phase": "113",
    "readiness": "not_ready",
-   "readiness_gap": "Most listed items unbuilt.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "The KB bulk-audience action has no preview yet; the other bulk actions listed do.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "core/tests/test_component_showcase.py::ComponentShowcaseTests"
+    "core/tests/test_component_showcase.py::ComponentShowcaseTests",
+    "core/tests/test_dashboard_roles.py::RolePresetTests",
+    "onboarding/tests.py::EngineTests",
+    "imports/tests_rehearsal.py::RehearsalViewTests",
+    "security_alerts/tests_overview.py::ScopingTests",
+    "core/tests/test_ux_later.py::SearchRankingTests",
+    "core/tests/test_ux_later.py::SavedSearchTests",
+    "core/tests/test_ux_later.py::TrainingPathViewTests",
+    "security_alerts/tests_bulk_preview.py::AlertBulkPreviewTests",
+    "psa/tests/test_timesheet_bulk_preview.py::TimesheetBulkPreviewTests",
+    "docs/tests_kb_audience.py::BulkMakeGlobalPreviewTests"
    ],
    "testing": "automated",
    "title": "Later"
@@ -2051,17 +2070,24 @@
    "implementation": "substantial",
    "implementation_evidence": [
     "config/wsgi.py",
+    "core/palette.py",
+    "core/context_processors.py",
+    "accounts/authz_cache.py",
+    "psa/views.py",
     "core/tests/test_page_budgets.py"
    ],
-   "implementation_note": "Query budgets and optimizations shipped; worker warm-up (URL tables, templates) v3.17.828; Ctrl+K and ticket detail targets not met; sidebar/page frame ~100 ms per page.",
+   "implementation_note": "Ctrl+K 9/10 queries and ticket detail 92/94 (budget fixture) after v3.17.NEXT; page frame lighter; worker warm-up v3.17.828. Ticket detail 400 ms time target not met (0.6-0.9 s on a loaded host).",
    "phase": "113",
    "readiness": "not_ready",
-   "readiness_gap": "Ctrl+K 25 queries vs 10; ticket detail time target unmet.",
-   "reviewed": "2026-12-01 v3.17.828",
+   "readiness_gap": "Ticket detail time target (400 ms) unmet; no concurrent-load or MariaDB timing yet.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::PageQueryBudgetTests",
     "core/tests/test_page_budgets.py::QueriesDoNotGrowWithRowsTests",
+    "core/tests/test_page_budgets.py::PageFrameReadsTests",
+    "core/tests/test_page_budgets.py::KeptGroupGrantsTests",
+    "core/tests/test_page_budgets.py::MembershipRowsTests",
     "core/tests/test_worker_warmup.py::WorkerWarmupTests"
    ],
    "testing": "automated",
@@ -2412,58 +2438,70 @@
    }
   },
   "115.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "service_intelligence/insights_views.py",
+    "service_intelligence/workflow_generation.py",
+    "templates/service_intelligence/workflows/_proposal.html"
+   ],
+   "implementation_note": "v3.17.NEXT — OPTIONAL AI proposed workflow stored as IntelligenceOutput, inactive until approved; disruptive steps require approval and questions need answers; branches only with process_flow_generation; per-step regeneration and accepted replacements for pending steps only.",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "service_intelligence/tests/test_insights_ai.py::WorkflowGenerationTests"
+   ],
+   "testing": "automated",
    "title": "Workflow generation"
   },
   "115.11": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "psa/closeout.py",
+    "service_intelligence/closure_review.py",
+    "service_intelligence/models/quality.py",
     "service_intelligence/quality.py",
     "service_intelligence/quality_views.py",
-    "service_intelligence/models/quality.py",
-    "psa/closeout.py"
+    "templates/service_intelligence/quality/ticket.html"
    ],
-   "implementation_note": "v3.17.847 — ten closure requirements (checklist, root cause, resolution, evidence, customer notified / confirmed, supervisor approval, documentation, post-resolution test, time entries) by installation, customer, queue, category and priority, checked on every manual close path through psa.closeout; authorized override with reason (audited, internal note); reopen starts a new closure cycle. Not built: OPTIONAL AI closure review; automatic closes are checked by 115.18 (v3.17.850)",
+   "implementation_note": "v3.17.847 — ten closure requirements (checklist, root cause, resolution, evidence, customer notified / confirmed, supervisor approval, documentation, post-resolution test, time entries) by installation, customer, queue, category and priority, checked on every manual close path through psa.closeout; authorized override with reason (audited, internal note); reopen starts a new closure cycle. Not built: OPTIONAL AI closure review; automatic closes are checked by 115.18 (v3.17.850) v3.17.NEXT — built-in closure review on closure readiness (missing documentation, unanswered questions, KB opportunities) and OPTIONAL AI closure review keeping only questions quoted from customer messages.",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "OPTIONAL AI closure review not built.",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "service_intelligence/tests/test_quality.py::DefaultInstallTests",
-    "service_intelligence/tests/test_quality.py::RequirementChecksTests",
-    "service_intelligence/tests/test_quality.py::PrecedenceTests",
-    "service_intelligence/tests/test_quality.py::OverrideTests",
+    "service_intelligence/tests/test_insights.py::ClosureReviewTests",
+    "service_intelligence/tests/test_insights_ai.py::ClosureReviewAITests",
     "service_intelligence/tests/test_quality.py::ClosePathTests",
+    "service_intelligence/tests/test_quality.py::DefaultInstallTests",
     "service_intelligence/tests/test_quality.py::MobileClosePathTests",
+    "service_intelligence/tests/test_quality.py::OverrideTests",
+    "service_intelligence/tests/test_quality.py::PolicyAdminViewTests",
+    "service_intelligence/tests/test_quality.py::PrecedenceTests",
     "service_intelligence/tests/test_quality.py::ReadinessViewTests",
-    "service_intelligence/tests/test_quality.py::PolicyAdminViewTests"
+    "service_intelligence/tests/test_quality.py::RequirementChecksTests"
    ],
    "testing": "automated",
    "title": "Closure requirements and closure review"
   },
   "115.12": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "psa_ai/models.py",
+    "service_intelligence/insights_views.py",
+    "service_intelligence/knowledge.py",
     "service_intelligence/workflows.py",
-    "psa_ai/models.py"
+    "templates/service_intelligence/insights/knowledge.html"
    ],
-   "implementation_note": "v3.17.847 — completed checklists saved as templates, template versions with approval, history and retirement, tickets keep their version; draft KB article from a resolution exists (52.29). Not built: improvement, duplicate and recurring-issue suggestions, success rates",
+   "implementation_note": "v3.17.847 — completed checklists saved as templates, template versions with approval, history and retirement, tickets keep their version; draft KB article from a resolution exists (52.29). Not built: improvement, duplicate and recurring-issue suggestions, success rates v3.17.NEXT — template success rates (resolved, reopened), improvement suggestions (skipped, failing, hand-added steps, low success), duplicate templates, recurring issues without a KB article (scoped); OPTIONAL AI KB article ideas per customer.",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Suggestions and success rates not built.",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "service_intelligence/tests/test_insights.py::KnowledgeTests",
+    "service_intelligence/tests/test_insights_ai.py::CoachingAndKnowledgeAITests",
     "service_intelligence/tests/test_workflows.py::TemplateVersionTests"
    ],
    "testing": "automated",
@@ -2491,23 +2529,24 @@
    "title": "Service Intelligence administration"
   },
   "115.14": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "service_intelligence/ai_path.py",
     "service_intelligence/ai_safety.py",
-    "service_intelligence/resolution.py",
-    "service_intelligence/limits.py"
+    "service_intelligence/limits.py",
+    "service_intelligence/resolution.py"
    ],
-   "implementation_note": "v3.17.847 — credentials redacted and ticket content fenced as untrusted before any provider call (prompt-injection tests), AI context limited to what the requesting technician may see, no cross-customer analysis, commands never run, no automatic customer messages, request and token limits, audit and retention",
+   "implementation_note": "v3.17.847 — credentials redacted and ticket content fenced as untrusted before any provider call (prompt-injection tests), AI context limited to what the requesting technician may see, no cross-customer analysis, commands never run, no automatic customer messages, request and token limits, audit and retention v3.17.NEXT — service_intelligence/ai_path.py: the one provider path for 115.2, 115.4, 115.10, 115.11 and 115.12 (switch, exclusions, staff + per-ticket analyze capability, one customer, policy and sharing rules, redaction, fencing, hub limits, audit, bounded provider call without retry).",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Applies to the AI parts shipped so far (115.5, 115.6); later AI parts (115.2, 115.4, 115.10) must use the same path.",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_hub.py::RedactTests",
     "service_intelligence/tests/test_hub.py::WrapUntrustedTests",
-    "service_intelligence/tests/test_resolution.py::IsolationTests",
-    "service_intelligence/tests/test_resolution.py::FailureTests"
+    "service_intelligence/tests/test_insights_ai.py::AIPathTests",
+    "service_intelligence/tests/test_resolution.py::FailureTests",
+    "service_intelligence/tests/test_resolution.py::IsolationTests"
    ],
    "testing": "automated",
    "title": "Security, privacy and tenancy"
@@ -2539,38 +2578,49 @@
    }
   },
   "115.16": {
-   "implementation": "partial",
+   "implementation": "substantial",
    "implementation_evidence": [
+    "docs/SERVICE_INTELLIGENCE.md",
     "service_intelligence/tests/",
-    "docs/SERVICE_INTELLIGENCE.md"
+    "service_intelligence/tests/test_insights.py",
+    "service_intelligence/tests/test_insights_ai.py"
    ],
-   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. v3.17.849 — the Service Intelligence guide (docs/SERVICE_INTELLIGENCE.md, listed in Clientst0r Docs) with seven annotated figures. Not done: API documentation, phone-layout acceptance",
+   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. v3.17.849 — the Service Intelligence guide (docs/SERVICE_INTELLIGENCE.md, listed in Clientst0r Docs) with seven annotated figures. Not done: API documentation, phone-layout acceptance v3.17.NEXT — checklist API documented in the guide (Checklist API), guide sections for every new part, tests for AI off, provider failure, limits, isolation and injection on the new AI parts.",
    "phase": "115",
    "readiness": "not_ready",
-   "readiness_gap": "API documentation and phone acceptance by field technicians not done.",
-   "reviewed": "2026-12-04 v3.17.849",
+   "readiness_gap": "Phone-layout acceptance by field technicians has not been done; it needs real technicians on phones.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "service_intelligence/tests/test_insights.py::MobileChecklistAPITests",
+    "service_intelligence/tests/test_insights.py::ProductPageAndHelpTests",
+    "service_intelligence/tests/test_insights_ai.py::AIPathTests"
+   ],
+   "testing": "automated",
    "title": "Documentation, tests and acceptance"
   },
   "115.17": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "service_intelligence/branding.py",
+    "FEATURES.md",
+    "README.md",
     "core/navigation.py",
     "docs/SERVICE_INTELLIGENCE.md",
-    "FEATURES.md",
-    "README.md"
+    "service_intelligence/branding.py",
+    "service_intelligence/help.py",
+    "service_intelligence/insights_views.py",
+    "templates/service_intelligence/_help.html",
+    "templates/service_intelligence/overview.html"
    ],
-   "implementation_note": "v3.17.847 — one name, icon and tagline (branding.py) on the settings page, the navigation entry and the ticket panel; no separate top-level menus. v3.17.849 — README, feature list, guide and screenshots describe the shipped parts; planned parts are marked planned. Not done: contextual help on each capability in the ticket, dispatch, reporting and KB screens, product pages",
+   "implementation_note": "v3.17.847 — one name, icon and tagline (branding.py) on the settings page, the navigation entry and the ticket panel; no separate top-level menus. v3.17.849 — README, feature list, guide and screenshots describe the shipped parts; planned parts are marked planned. Not done: contextual help on each capability in the ticket, dispatch, reporting and KB screens, product pages v3.17.NEXT — the Service Intelligence product page (capabilities, switch state, links) and contextual help (service_intelligence/help.py) on the ticket panel, reply box, checklist, closure readiness, dispatch board, reports and knowledge base, each linked to its guide section.",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Contextual help per capability and product pages not done.",
-   "reviewed": "2026-12-04 v3.17.849",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "service_intelligence/tests/test_insights.py::ProductPageAndHelpTests"
+   ],
+   "testing": "automated",
    "title": "Service Intelligence branding and product pages"
   },
   "115.18": {
@@ -2600,16 +2650,25 @@
    "title": "Automatic closes checked against closure requirements"
   },
   "115.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "service_intelligence/communication_views.py",
+    "service_intelligence/models/insights.py",
+    "service_intelligence/response_review.py",
+    "static/js/service_intelligence/response_review.js",
+    "templates/service_intelligence/communication/_composer.html"
+   ],
+   "implementation_note": "v3.17.NEXT — Analyze response in the reply box: built-in checks with reasons, suggestions, apply/ignore and a score; OPTIONAL AI review (quoted findings only), AI score and seven rewrites checked for invented times, numbers, links and commitments; ResponseReview rows without reply text.",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "service_intelligence/tests/test_insights.py::ResponseReviewCheckTests",
+    "service_intelligence/tests/test_insights.py::ResponseReviewViewTests",
+    "service_intelligence/tests/test_insights_ai.py::ResponseReviewAITests"
+   ],
+   "testing": "automated",
    "title": "Response review in the reply editor"
   },
   "115.3": {
@@ -2636,16 +2695,22 @@
    }
   },
   "115.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-03; no code yet.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "service_intelligence/communication_reporting.py",
+    "service_intelligence/insights_views.py",
+    "templates/service_intelligence/insights/communication_report.html"
+   ],
+   "implementation_note": "v3.17.NEXT — communication quality report (recurring concerns, scores, triggered rules and outcomes, technician/customer rows, monthly trends, coaching opportunities), manager-only and scoped; OPTIONAL AI coaching summary per customer from aggregated figures.",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-03 roadmap addition",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "service_intelligence/tests/test_insights.py::CommunicationReportTests",
+    "service_intelligence/tests/test_insights_ai.py::CoachingAndKnowledgeAITests"
+   ],
+   "testing": "automated",
    "title": "Communication quality reporting"
   },
   "115.5": {
@@ -2695,26 +2760,34 @@
    "title": "Internal AI notes"
   },
   "115.7": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "api_mobile/urls.py",
+    "psa/migrations/0107_checklist_steps.py",
+    "psa/models.py",
+    "service_intelligence/api_mobile_views.py",
+    "service_intelligence/insights_views.py",
+    "service_intelligence/migrations/0008_insights.py",
+    "service_intelligence/models/insights.py",
+    "service_intelligence/models/workflows.py",
     "service_intelligence/workflows.py",
     "service_intelligence/workflows_views.py",
-    "service_intelligence/models/workflows.py",
-    "psa/models.py",
-    "psa/migrations/0107_checklist_steps.py"
+    "templates/service_intelligence/workflows/ticket_checklist.html"
    ],
-   "implementation_note": "v3.17.847 — steps (psa.TicketChecklistItem extended) with status, outcome, assignee, required, dependencies, approval, evidence, acknowledgment, skip / failure reasons and linked assets; versioned ChecklistTemplate families (draft → approved → retired; tickets keep their version), copy from another ticket of the same customer, save as template, steps from a KB article; three example templates seeded inactive. Not built: template recommendation by classification, subtasks, API / mobile endpoints",
+   "implementation_note": "v3.17.847 — steps (psa.TicketChecklistItem extended) with status, outcome, assignee, required, dependencies, approval, evidence, acknowledgment, skip / failure reasons and linked assets; versioned ChecklistTemplate families (draft → approved → retired; tickets keep their version), copy from another ticket of the same customer, save as template, steps from a KB article; three example templates seeded inactive. Not built: template recommendation by classification, subtasks, API / mobile endpoints v3.17.NEXT — template recommendation by ticket type, queue, priority, subject keywords and history; ChecklistSubtask on steps (template subtasks copied, saved back, required subtasks block done); mobile API checklist read, step action, subtask and apply endpoints under the same rules.",
    "phase": "115",
-   "readiness": "not_ready",
-   "readiness_gap": "Template recommendation by classification, subtasks and API / mobile endpoints not built.",
-   "reviewed": "2026-12-03 v3.17.847",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "service_intelligence/tests/test_insights.py::MobileChecklistAPITests",
+    "service_intelligence/tests/test_insights.py::RecommendationTests",
+    "service_intelligence/tests/test_insights.py::SubtaskTests",
+    "service_intelligence/tests/test_workflows.py::KBStepsTests",
+    "service_intelligence/tests/test_workflows.py::PanelTests",
     "service_intelligence/tests/test_workflows.py::StepRuleTests",
     "service_intelligence/tests/test_workflows.py::TemplateVersionTests",
-    "service_intelligence/tests/test_workflows.py::KBStepsTests",
-    "service_intelligence/tests/test_workflows.py::ViewTests",
-    "service_intelligence/tests/test_workflows.py::PanelTests"
+    "service_intelligence/tests/test_workflows.py::ViewTests"
    ],
    "testing": "automated",
    "title": "Ticket checklists and workflows"
@@ -4256,20 +4329,23 @@
    "title": "Procurement forecasting from historical PR/PO data"
   },
   "14.1": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "psa/workflow_graph.py",
+    "static/js/workflow_canvas.js",
+    "static/css/workflow_canvas.css",
     "templates/psa/workflow_rule_form.html"
    ],
-   "implementation_note": "Visual builder, both branches, chaining, flow view and validation exist; no drag-and-drop canvas; raw JSON remains.",
+   "implementation_note": "Form builder plus graphical canvas (nodes for trigger, conditions, both branches, chained rules; add/edit/delete/drag/move with keyboard buttons) writing the same JSON; server validation unchanged; raw JSON remains.",
    "phase": "14",
    "readiness": "not_ready",
-   "readiness_gap": "Phase partial; builder still form-based, no full graphical editor.",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Canvas interaction (drag, keyboard moves, phone layout) not yet verified in a browser; tests cover the page wiring and server round trip only.",
+   "reviewed": "2026-12-08 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_builder.py::WorkflowGraphTests",
-    "psa/tests/test_workflow_builder.py::WorkflowBuilderViewTests"
+    "psa/tests/test_workflow_builder.py::WorkflowBuilderViewTests",
+    "psa/tests/test_workflow_builder.py::WorkflowCanvasTests"
    ],
    "testing": "automated",
    "title": "Visual workflow builder"

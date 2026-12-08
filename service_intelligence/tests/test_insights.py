@@ -341,7 +341,7 @@ class SubtaskTests(_Base):
         self.assertNotContains(r, 'Propose a workflow', msg_prefix='AI is off')
 
 
-@override_settings(SECURE_SSL_REDIRECT=False)
+@override_settings(REQUIRE_2FA=False, MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class MobileChecklistAPITests(_Base):
 
     def setUp(self):
@@ -393,6 +393,10 @@ class MobileChecklistAPITests(_Base):
         scoped = self.scoped_tech('scoped_api_sii')
         scoped.set_password('pw2')
         scoped.save()
+        # The mobile API scopes by membership, like the mobile ticket detail.
+        Membership.objects.get_or_create(user=scoped, organization=self.other_org,
+                                         defaults={'role': Role.EDITOR, 'is_active': True})
+        Membership.objects.filter(user=scoped).exclude(organization=self.other_org).delete()
         token = self.login('scoped_api_sii', 'pw2')
         self.assertEqual(self.call('get', f'{self.ticket.pk}/checklist/', token=token).status_code, 404)
         self.assertEqual(self.call('post', f'{self.ticket.pk}/checklist/steps/{self.item.pk}/', {'action': 'done'},
