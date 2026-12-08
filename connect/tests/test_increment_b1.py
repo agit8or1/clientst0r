@@ -540,7 +540,10 @@ class PairingSources(ConnectTestCase):
                               .values_list('network', 'purpose')), [(PEER_IP + '/32', 'all')])
         self.assertFalse(SourceRule.objects.filter(connection=conn, status='temporary').exists())
         lifecycle.revoke(conn, self.admin)
-        self.assertFalse(SourceRule.objects.filter(connection=conn, status__in=('active', 'temporary')).exists())
+        self.assertFalse(SourceRule.objects.filter(connection=conn, status='active').exists())
+        # 79.27: only a time-limited, token-endpoint-only revocation notice is left.
+        self.assertEqual(list(SourceRule.objects.filter(connection=conn, status='temporary')
+                              .values_list('network', 'purpose')), [(PEER_IP + '/32', 'revoked')])
 
     def test_outbound_pairing_rule_scoped_to_pairing_until_approved(self):
         from connect.models import SourceRule

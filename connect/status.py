@@ -18,6 +18,7 @@ DEGRADED = 'degraded'
 OFFLINE = 'offline'
 SECURITY_BLOCKED = 'security_blocked'
 SUSPENDED = 'suspended'
+PEER_SUSPENDED = 'peer_suspended'      # roadmap 79.26: suspended on the other side
 REVOKED = 'revoked'
 SETUP_FAILED = 'setup_failed'
 
@@ -31,6 +32,7 @@ LABELS = {
     OFFLINE: 'Offline',
     SECURITY_BLOCKED: 'Security Blocked',
     SUSPENDED: 'Suspended',
+    PEER_SUSPENDED: 'Suspended by the other application',
     REVOKED: 'Revoked',
     SETUP_FAILED: 'Setup failed',
 }
@@ -38,10 +40,10 @@ LABELS = {
 SEVERITY = {
     PENDING_SETUP: 'info', AWAITING_APPROVAL: 'info', AWAITING_NETWORK: 'warning', TESTING: 'info',
     CONNECTED: 'success', DEGRADED: 'warning', OFFLINE: 'danger', SECURITY_BLOCKED: 'danger',
-    SUSPENDED: 'secondary', REVOKED: 'secondary', SETUP_FAILED: 'secondary',
+    SUSPENDED: 'secondary', PEER_SUSPENDED: 'warning', REVOKED: 'secondary', SETUP_FAILED: 'secondary',
 }
 # Statuses that are a problem with a connection that was working.
-PROBLEM = frozenset({DEGRADED, OFFLINE, SECURITY_BLOCKED})
+PROBLEM = frozenset({DEGRADED, OFFLINE, SECURITY_BLOCKED, PEER_SUSPENDED})
 
 
 class Display(NamedTuple):
@@ -61,7 +63,8 @@ def key_for(state: str, health: str) -> str:
     if state == C.TESTING:
         return TESTING
     if state == C.ACTIVE:
-        return {C.HEALTH_DEGRADED: DEGRADED, C.HEALTH_OFFLINE: OFFLINE}.get(health or '', CONNECTED)
+        return {C.HEALTH_DEGRADED: DEGRADED, C.HEALTH_OFFLINE: OFFLINE,
+                C.HEALTH_PEER_SUSPENDED: PEER_SUSPENDED}.get(health or '', CONNECTED)
     if state == C.SECURITY_BLOCKED:
         return SECURITY_BLOCKED
     if state == C.SUSPENDED:

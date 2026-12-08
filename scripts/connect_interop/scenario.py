@@ -614,11 +614,16 @@ def lifecycle_controls(h):
         check(st.detail['a_calls_b'].get('refused_locally') == 'connection_inactive', 'A sends nothing')
         st.detail['b_calls_a'] = _call(h, 'b')
         check(st.detail['b_calls_a'].get('status') == 401, 'B refused by A while suspended', out=st.detail['b_calls_a'])
-        # B's scheduled health check meets A's refusal.
+        # B's scheduled health check meets A's refusal: connection_suspended
+        # (79.26) -> "Suspended by the other application", never blocked.
         h.monitor('b')
-        st.detail['b_after_its_check'] = brief(conn_row(B, pk=h.ctx['conn_b']))
+        rb = conn_row(B, pk=h.ctx['conn_b'])
+        st.detail['b_after_its_check'] = brief(rb)
+        check(rb['state'] == 'active' and rb['health'] == 'peer_susp',
+              'B shows "Suspended by the other application", not Security Blocked', row=brief(rb))
         a1.post(UI + f'{h.ctx["conn_a"]}/', {'op': 'resume'})
         st.detail['a_after_resume'] = brief(_a_row(h))
+        h.monitor('b')
         # The administrators retest what is blocked, B first then A.
         for side in ('b', 'a'):
             row = conn_row(h.insts[side], pk=h.ctx[f'conn_{side}'])
@@ -724,6 +729,8 @@ def code_flow_after_revoke(h):
         check(ra['state'] == 'security_blocked' and ra['security_block_code'] in ('peer_revoked',
                                                                                  'source_not_authorised'),
               'A Security Blocked', row=brief(ra))
+        # 79.27: B answers connection_revoked on its token endpoint, so A names it.
+        check(ra['security_block_code'] == 'peer_revoked', 'A shows "revoked by the peer"', row=brief(ra))
         if ra['security_block_code'] == 'source_not_authorised':
             st.detail['observation'] = (
                 'Revoking removes the connection\'s source rules on B, so A\'s next request is refused by B\'s '

@@ -53,6 +53,11 @@ metadata addresses always refused. Network changes show a preview, need your pas
 administrator when they widen access. Recovery from the server:
 `manage.py connect_source_rules list|add|remove|enforce`.
 
+Quick Connect, when this installation is the answering side, accepts the other application's address on port
+443. Under Network → Quick Connect → **Initiator ports** an administrator can ask for another port (for example
+8443 behind a reverse proxy); it is accepted only after a second administrator approves it, and ports below 1024
+and well-known database, cache and cluster ports are refused. Removing a port takes effect at once.
+
 ## Health, reconnection and alerts
 
 Active connections show **Connected**, **Degraded**, **Offline** or **Security Blocked** next to their setup
@@ -62,7 +67,14 @@ signature, changed destination) never retry: the connection is **Security Blocke
 retests it. Events wait while a peer is offline and are delivered oldest first on recovery; after 7 days they
 move to the failed list.
 
-Alerts (email, system warning, bell notification) fire for Degraded, Offline and Security Blocked, at most one
+When the other application suspends the connection (or stops everything with its kill switch), this side shows
+**Suspended by the other application**: nothing is blocked or revoked, it is checked every 15 minutes, events
+wait, and it reconnects by itself once the other administrator resumes it; nobody pairs again. When the other
+application revokes the connection, this side is Security Blocked with the reason **Revoked by the peer**
+(the revoking side keeps answering that, on its token endpoint only, for 7 days).
+
+Alerts (email, system warning, bell notification) fire for Degraded, Offline, Suspended by the other
+application and Security Blocked, at most one
 per connection and status every 30 minutes. Each connection has an Alerts card: **Mute** for 1 hour to 7 days
 (Security Blocked always notifies) and an optional ticket per incident under a chosen customer record.
 Incidents also appear in the Events list under the source *Connected applications*, and the webhook

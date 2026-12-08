@@ -46,7 +46,8 @@ TICKET_ON = frozenset({st.OFFLINE, st.SECURITY_BLOCKED})
 # Statuses that end an incident (any other non-alerting status, e.g.
 # testing during a retest, keeps it open).
 ENDS = frozenset({st.CONNECTED, st.SUSPENDED, st.REVOKED, st.SETUP_FAILED})
-RANK = {st.SECURITY_BLOCKED: 0, st.OFFLINE: 1, st.SUSPENDED: 2, st.DEGRADED: 3, st.REVOKED: 4}
+RANK = {st.SECURITY_BLOCKED: 0, st.OFFLINE: 1, st.SUSPENDED: 2, st.PEER_SUSPENDED: 2, st.DEGRADED: 3,
+        st.REVOKED: 4}
 MAX_TRANSITIONS = 50
 REOPEN_WINDOW = timedelta(minutes=30)
 TICKET_SEVERITY = {st.SECURITY_BLOCKED: 'critical', st.OFFLINE: 'error'}

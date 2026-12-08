@@ -379,10 +379,10 @@ Scheduled rotation runs every hour (default interval 90 days per connection, con
 
 | Action | Effect |
 |---|---|
-| Suspend | No tokens issued, existing tokens refused (`tokens_not_before`), nothing delivered. Resume restores it. |
+| Suspend | No tokens issued, existing tokens refused (`tokens_not_before`), nothing delivered. Resume restores it. The token endpoint answers `401 connection_suspended` to the connection's own key holder (client assertion and DPoP proof verified with the keys already held, source admitted); the receiver keeps the connection, checks it rarely and resumes by itself — suspension is never treated as revocation. |
 | Revoke grant | That customer is unreachable at once, in both API calls and events. |
 | Disconnect | A best-effort signed `connect.connection.revoked` event to the peer, then revoke. |
-| Revoke | Immediately: state `revoked`, keys wiped, grants inactive, queued events cancelled. **Customer records, events and audit history are kept.** |
+| Revoke | Immediately: state `revoked`, keys wiped, grants inactive, queued events cancelled. **Customer records, events and audit history are kept.** For up to 7 days the token endpoint, and only it, still admits the revoked connection's previous source addresses and answers its key holder `401 connection_revoked` (never a token), so the other side can show "revoked by the peer". Not kept when the peer itself ended the connection. |
 | Kill switch | Every API call is answered `503 kill_switch` (discovery and health still answer). All active connections are suspended. Releasing it does not resume them. Available in the UI and as `manage.py connect_kill_switch`. |
 
 ## 13. Errors
@@ -392,12 +392,15 @@ Scheduled rotation runs every hour (default interval 90 days per connection, con
 ```
 
 The token endpoint answers in OAuth form instead: `{"error": "<code>", "error_description": "…"}` with codes
-`invalid_client`, `invalid_grant`, `invalid_scope`, `invalid_request`, `replayed`, `rate_limited`. 401 responses on resources carry `WWW-Authenticate: DPoP error="…", algs="EdDSA"`.
+`invalid_client`, `invalid_grant`, `invalid_scope`, `invalid_request`, `replayed`, `rate_limited`,
+`connection_suspended`, `connection_revoked`. 401 responses on resources carry `WWW-Authenticate: DPoP error="…", algs="EdDSA"`.
 
 | Code | HTTP | Meaning |
 |---|---|---|
 | `invalid_request` | 400 | malformed |
 | `invalid_client` | 401 | assertion bad, connection unknown/inactive |
+| `connection_suspended` | 401 | token endpoint, to the connection's verified key holder only: suspended (or kill switch released but not resumed); retry slowly, do not re-pair (additive; a v1 receiver treats it as an opaque refusal) |
+| `connection_revoked` | 401 | token endpoint, to the connection's verified key holder only: revoked by this side; final (additive) |
 | `invalid_token` / `invalid_dpop_proof` / `expired` / `replayed` | 401 | |
 | `invalid_signature` | 401 | JWS or webhook signature |
 | `insufficient_scope` | 403 | |

@@ -917,7 +917,9 @@ class Diagnostics(DTestCase):
         self.peer.revoke(pconn.id)
         from connect import client
         client.clear_cache()
-        self._expect(conn, 'token', 'invalid_client', skipped_from=('permissions', 'tenants', 'operation', 'event'))
+        # 79.27: the revoking side names it (it was invalid_client before).
+        self._expect(conn, 'token', 'connection_revoked',
+                     skipped_from=('permissions', 'tenants', 'operation', 'event'))
         conn.refresh_from_db()
         self.assertEqual(conn.state, 'active')
 

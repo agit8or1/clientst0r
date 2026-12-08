@@ -50,6 +50,11 @@ CERT_NAME_MISMATCH = 'certificate_name_mismatch'
 # (403). v1 receivers treat it as an opaque refusal.
 SOURCE_NOT_AUTHORISED = 'source_not_authorised'
 ACTION_APPROVAL_REQUIRED = 'action_approval_required'
+# Token endpoint, answered only to a caller whose client assertion verifies
+# with the connection's own key (PROTOCOL.md §12, §13). Additive: a v1
+# receiver treats an unknown code as an opaque refusal.
+CONNECTION_SUSPENDED = 'connection_suspended'   # 401; resumes without pairing again
+CONNECTION_REVOKED = 'connection_revoked'       # 401; final, pair again
 
 # Protocol revision 1.1 (PROTOCOL-1.1.md §9). Each Quick Connect refusal has
 # its own code so the administrator sees which check failed.

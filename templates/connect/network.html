@@ -28,6 +28,17 @@
 {% if identity.qc_enabled %}<button class="btn btn-sm btn-outline-secondary" name="op" value="qc_off">Turn Quick Connect off</button>
 {% else %}<input type="password" class="form-control form-control-sm w-auto" name="password" placeholder="Your password" autocomplete="current-password" aria-label="Your password"><button class="btn btn-sm btn-primary" name="op" value="qc_on">Turn Quick Connect on</button>{% endif %}</form>
 {% endif %}
+<h2 class="h6 mt-3">Initiator ports</h2>
+<p class="mb-1" data-qc-ports>As the answering side, Quick Connect accepts an application whose address is on port <strong>443</strong>{% if qc_ports %} and on {% for p in qc_ports %}<strong>{{ p }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+<div class="form-text mb-2">Another port is accepted only after a second administrator approves it. Ports below 1024 (other than 443) and well-known database, cache and cluster ports are never accepted. Outbound requests still go only to each connection's approved address and port.</div>
+{% if can_manage %}
+<form method="post" class="d-flex flex-wrap gap-2 align-items-end mb-2">{% csrf_token %}
+<div><label class="form-label" for="qc-port">Port</label><input class="form-control form-control-sm" id="qc-port" name="port" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" placeholder="8443"></div>
+<input type="password" class="form-control form-control-sm w-auto" name="password" placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+<button class="btn btn-sm btn-outline-primary" name="op" value="qc_port_add">Request approval</button>
+{% if qc_ports %}<button class="btn btn-sm btn-outline-secondary" name="op" value="qc_port_remove" data-confirm="Stop accepting initiators on this port?">Remove</button>{% endif %}
+</form>
+{% endif %}
 </div></div>
 <p class="small text-muted">Server-side recovery if you locked yourself out: <code>manage.py connect_source_rules list|add|remove|enforce</code>.</p>
 {% endblock %}

@@ -385,7 +385,11 @@ def _credentialed(run: _Run, disc: dict):
                                  'approval is not finished). Check with its administrator.',
                'key_revoked': 'The other application refused this installation\'s key; check with its '
                               'administrator.',
-               'scope_withdrawn': 'The other application withdrew permissions; review with its administrator.'}
+               'scope_withdrawn': 'The other application withdrew permissions; review with its administrator.',
+               'connection_revoked': 'The other application revoked this connection. Pair again if it should '
+                                     'continue.',
+               'connection_suspended': 'The other application suspended this connection. It reconnects by itself '
+                                       'once its administrator resumes it; nothing has to be paired again.'}
         run.fail('token', code, f'Token refused ({code}): {e.message}', nxt.get(code, 'Check the connection on '
                  'the other application.'), {'skew_s': skew} if skew is not None else None, started=t)
         _local_source(run, 'The token step failed, so the probe did not run.', {})

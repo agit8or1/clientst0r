@@ -71,7 +71,7 @@ from agit8or_connect.canonical import sha256_hex
 from agit8or_connect.errors import ConnectError
 from agit8or_connect.jws import unverified_header, unverified_payload
 
-from . import audit_log, catalog, identity, store, transport
+from . import audit_log, catalog, identity, qc_ports, store, transport
 
 logger = logging.getLogger('connect')
 
@@ -633,7 +633,8 @@ def review_invitation(request, invitation: str, state: str) -> Review:
     try:
         qc._check_state(state)
         claims, jwk = qc.verify_invitation(invitation, responder_origin=_responder_origin(), replay=_PeekReplay(),
-                                           responder_installation=identity.installation_id())
+                                           responder_installation=identity.installation_id(),
+                                           allowed_ports=qc_ports.allowed_initiator_ports())
     except ConnectError as e:
         audit_log.record('qc.invitation_refused', e.code, user=request.user)
         raise _from(e) from e
@@ -671,7 +672,8 @@ def decide(request, invitation: str, state: str, *, approve: bool, private_ok=Fa
         with transaction.atomic():
             claims, jwk = qc.verify_invitation(invitation, responder_origin=_responder_origin(),
                                                replay=store.replay_store,
-                                               responder_installation=identity.installation_id())
+                                               responder_installation=identity.installation_id(),
+                                               allowed_ports=qc_ports.allowed_initiator_ports())
             if not approve:
                 url = qc.authorization_response_url(claims['redirect_uri'], state=state, error='access_denied')
             else:
