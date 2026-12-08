@@ -687,6 +687,21 @@ def _network_post(request, connection=None):
                     raise _Refused('Re-enter your password to turn Quick Connect on.')
             quick_connect.set_enabled(op == 'qc_on', request.user)
             messages.success(request, 'Quick Connect is ' + ('on.' if op == 'qc_on' else 'off.'))
+        elif op in ('qc_port_add', 'qc_port_remove') and connection is None:
+            # 79.28: another initiator port needs a second administrator;
+            # removing one narrows and applies at once. Both need a fresh password.
+            from . import qc_ports
+            _reauth(request)
+            try:
+                if op == 'qc_port_add':
+                    pc = qc_ports.propose_add(request.POST.get('port', ''), request)
+                    messages.info(request, f'Waiting for a second administrator to approve it (protected change '
+                                           f'#{pc.pk}). Until then the port is not accepted.')
+                else:
+                    port = qc_ports.remove(request.POST.get('port', ''), request)
+                    messages.success(request, f'Quick Connect no longer accepts initiators on port {port}.')
+            except qc_ports.PortRefused as e:
+                raise _Refused(e.message)
         elif op == 'enforce' and connection is None:
             _reauth(request)
             from tech_access.protected import has_fresh_auth
@@ -741,7 +756,13 @@ def _network_ctx(connection=None):
             'staged_changes': changes.filter(status__in=(ConnectChange.STAGED, ConnectChange.AWAITING_SECOND)),
             'applied_changes': changes.filter(status__in=(ConnectChange.APPLIED, ConnectChange.ROLLED_BACK))[:10],
             'refusals': source_policy.recent_refusals(connection),
-            'observe': source_policy.observe_status()}
+            'observe': source_policy.observe_status(),
+            'qc_ports': _qc_ports() if connection is None else []}
+
+
+def _qc_ports():
+    from . import qc_ports
+    return qc_ports.approved_ports()
 
 
 @page()

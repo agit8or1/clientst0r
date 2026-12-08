@@ -454,7 +454,8 @@ def _after_failure(conn, report, user):
             return code if (code in IDENTITY_CODES or health.classify(code) == 'security') else ''
         sec = next((security_code(c) for c in failed if security_code(c)), '')
         if sec:
-            destinations.security_block(conn, sec, {}, user=user)
+            peer = next((c.get('code') for c in failed if c.get('id') == 'token'), '') if sec == 'peer_revoked' else ''
+            destinations.security_block(conn, sec, {'peer_code': peer} if peer else {}, user=user)
             return
         from .models import Connection
         Connection.objects.filter(pk=conn.pk).update(last_error=text[:500], last_failure_at=timezone.now())

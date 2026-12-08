@@ -116,6 +116,10 @@ What is **not** done or not proven yet. Keep this list current. Don't describe a
 
 - Rotation needs the peer to reach this installation's JWKS endpoint. If it cannot, the rotation fails safely:
   the old key stays active, the error is shown, and it is retried in 6 hours.
+- After a revoke, the connection's previous source addresses can still reach the token endpoint for 7 days
+  (purpose "Revocation notice only"). Only the holder of the revoked connection's key learns `connection_revoked`
+  there; no token is issued and no other endpoint is reachable. A suspended connection likewise answers its key
+  holder `connection_suspended`. A peer that does not know these codes treats them as an opaque refusal.
 - The kill switch stops Connect only. It does not touch ticket-rmm-v1 pairings, which have their own controls.
 - `rotate_encryption_key` re-encrypts Connect private keys with their row-bound AAD.
   A database restore into another installation with a different master key cannot decrypt them. Pair again.

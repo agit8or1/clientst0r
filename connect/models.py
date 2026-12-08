@@ -48,6 +48,11 @@ class InstallationIdentity(models.Model):
     # offered at all (off by default, on top of AGIT8OR_CONNECT_ENABLED).
     egress_addresses = models.JSONField(default=list, blank=True)
     qc_enabled = models.BooleanField(default=False)
+    # Roadmap 79.28: ports other than 443 on which this installation, as a
+    # Quick Connect responder, accepts an initiator's base address. Each one
+    # was approved by a second administrator (connect/qc_ports.py); 443 is
+    # always accepted and never listed here.
+    qc_initiator_ports = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = 'connect_installation'
@@ -152,9 +157,14 @@ class Connection(models.Model):
     # increment D; DESIGN.md §2.1, §4.2, §8). One displayed status comes from
     # connect.status.display(); these fields only feed it.
     HEALTH_CONNECTED, HEALTH_DEGRADED, HEALTH_OFFLINE = 'connected', 'degraded', 'offline'
+    # Roadmap 79.26: the other application answered connection_suspended.
+    # Not a security failure and not a revocation: checked rarely, resumes by
+    # itself once the other side resumes it.
+    HEALTH_PEER_SUSPENDED = 'peer_susp'
     CIRCUIT_CLOSED, CIRCUIT_OPEN, CIRCUIT_HALF_OPEN = 'closed', 'open', 'half_open'
     health = models.CharField(max_length=10, blank=True, choices=[
-        (HEALTH_CONNECTED, 'Connected'), (HEALTH_DEGRADED, 'Degraded'), (HEALTH_OFFLINE, 'Offline')])
+        (HEALTH_CONNECTED, 'Connected'), (HEALTH_DEGRADED, 'Degraded'), (HEALTH_OFFLINE, 'Offline'),
+        (HEALTH_PEER_SUSPENDED, 'Suspended by the other application')])
     health_dims = models.JSONField(default=dict, blank=True,
                                    help_text='{transport, tls, authenticated, authorised, operational} -> '
                                              '{ok, since, last_ok, last_fail, code}')
@@ -501,8 +511,9 @@ class ConnectChange(models.Model):
     tech_access when it widens access), then applied in one transaction that
     bumps InstallationIdentity.connect_policy_version."""
     SOURCE_RULES, DESTINATION, PERMISSIONS = 'source_rules', 'destination', 'permissions'
+    QC_PORTS = 'qc_ports'
     KINDS = [(SOURCE_RULES, 'Source rules'), (DESTINATION, 'Approved destination'),
-             (PERMISSIONS, 'Permissions and customers')]
+             (PERMISSIONS, 'Permissions and customers'), (QC_PORTS, 'Quick Connect initiator port')]
     STAGED, AWAITING_SECOND, APPLIED, REJECTED, EXPIRED, ROLLED_BACK = (
         'staged', 'awaiting_second', 'applied', 'rejected', 'expired', 'rolled_back')
     # Approved, applied only by commit_connection() after a passing test (a
@@ -559,8 +570,12 @@ class SourceRule(models.Model):
     # After a Quick Connect exchange: only the v1 pairing-status poll, until
     # the attempt's deadline (the other side learns the outcome; C3).
     POLL = 'poll'
+    # After a revoke (roadmap 79.27): only the token endpoint, which answers
+    # the revoked connection's own key holder "connection_revoked" and never
+    # issues a token, until the notice window ends.
+    REVOKED_NOTICE = 'revoked'
     PURPOSES = [(PAIRING, 'Pairing only'), (POLL, 'Pairing status only'), (DISCOVERY, 'Discovery only'),
-                (ALL, 'Every Connect endpoint')]
+                (ALL, 'Every Connect endpoint'), (REVOKED_NOTICE, 'Revocation notice only')]
 
     layer = models.CharField(max_length=15, choices=LAYERS)
     connection = models.ForeignKey(Connection, on_delete=models.CASCADE, null=True, blank=True,

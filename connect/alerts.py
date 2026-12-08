@@ -52,8 +52,8 @@ MUTE_MAX = timedelta(days=7)
 WEBHOOK_EVENT = 'connected_app.status_changed'
 # Transitions that notify (DESIGN §10 rule 1). Suspended only when the kill
 # switch did it; Revoked only when the other side did it.
-ALERT_ON = frozenset({st.DEGRADED, st.OFFLINE, st.SECURITY_BLOCKED})
-SEVERITY = {st.SECURITY_BLOCKED: 'critical', st.OFFLINE: 'high', st.DEGRADED: 'medium',
+ALERT_ON = frozenset({st.DEGRADED, st.OFFLINE, st.SECURITY_BLOCKED, st.PEER_SUSPENDED})
+SEVERITY = {st.SECURITY_BLOCKED: 'critical', st.OFFLINE: 'high', st.DEGRADED: 'medium', st.PEER_SUSPENDED: 'medium',
             st.SUSPENDED: 'high', st.REVOKED: 'medium', st.CONNECTED: 'info'}
 
 
@@ -238,6 +238,10 @@ def _body(conn, key, code, recovered_from):
         lines += [f'Some checks fail ({code or "see the connection page"}); the connection is still in use.']
     elif key == st.SUSPENDED:
         lines += ['The emergency kill switch suspended it. Resume it after releasing the kill switch.']
+    elif key == st.PEER_SUSPENDED:
+        lines += ['The other application suspended this connection (or stopped every connection with its kill '
+                  'switch). Nothing is exchanged meanwhile; queued events wait. It reconnects by itself, without '
+                  'pairing again, once that application\'s administrator resumes it.']
     elif key == st.REVOKED:
         lines += ['The other application ended the connection.']
     elif key == st.CONNECTED:
@@ -276,7 +280,7 @@ def attention_queryset(include_muted=False):
     not), Degraded and Offline (unless their alerts are muted)."""
     from django.db.models import Q
     from .models import Connection as C
-    problem = Q(state=C.ACTIVE, health__in=(C.HEALTH_DEGRADED, C.HEALTH_OFFLINE))
+    problem = Q(state=C.ACTIVE, health__in=(C.HEALTH_DEGRADED, C.HEALTH_OFFLINE, C.HEALTH_PEER_SUSPENDED))
     if not include_muted:
         problem &= Q(alert_mute_until__isnull=True) | Q(alert_mute_until__lte=timezone.now())
     return C.objects.filter(Q(state=C.SECURITY_BLOCKED) | problem)

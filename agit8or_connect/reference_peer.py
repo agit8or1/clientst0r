@@ -35,7 +35,7 @@ from urllib.parse import urlsplit
 from . import PROTOCOL_ID, discovery, keys, pairing, rotation, tokens, webhooks
 from . import quick_connect as qc
 from .canonical import sha256_hex
-from .errors import (ConnectError, CONNECTION_INACTIVE, EXTENSION_NOT_NEGOTIATED, IDENTITY_MISMATCH, INVALID_CLIENT,
+from .errors import (ConnectError, CONNECTION_INACTIVE, CONNECTION_REVOKED, CONNECTION_SUSPENDED, EXTENSION_NOT_NEGOTIATED, IDENTITY_MISMATCH, INVALID_CLIENT,
                      INVALID_PAIRING_CODE, INVALID_REQUEST, INVALID_SCOPE, PAIRING_LOCKED,
                      SOURCE_NOT_AUTHORISED)
 from .http import Response
@@ -327,9 +327,23 @@ class ReferencePeer:
             conn = self.connections.get(form.get('client_id', ''))
             if conn is None:
                 raise ConnectError(INVALID_CLIENT, 'unknown client', 401)
+            endpoint = self.url(f'{API}/token')
+            if conn.state in ('suspended', 'revoked'):
+                # PROTOCOL.md §12: told only to the holder of the connection's
+                # key (assertion + DPoP verified with the keys already held).
+                try:
+                    _, kid = tokens.verify_client_assertion(form.get('client_assertion', ''), conn.remote_keys.get,
+                                                            client_id=conn.id, token_endpoint=endpoint,
+                                                            replay=self.replay, now=self.now())
+                    tokens.verify_dpop_proof(headers.get('DPoP', ''), method='POST', url=endpoint,
+                                             replay=self.replay, now=self.now(), allowed_jkts=[kid])
+                except ConnectError:
+                    raise ConnectError(INVALID_CLIENT, 'connection is not active', 401)
+                if conn.state == 'suspended':
+                    raise ConnectError(CONNECTION_SUSPENDED, 'connection is suspended', 401)
+                raise ConnectError(CONNECTION_REVOKED, 'connection was revoked', 401)
             if conn.state != 'active':
                 raise ConnectError(INVALID_CLIENT, 'connection is not active', 401)
-            endpoint = self.url(f'{API}/token')
 
             def key_for(kid):
                 if kid not in conn.remote_keys:
@@ -533,6 +547,17 @@ class ReferencePeer:
         conn.keys[old_kid]['state'] = rotation.transition(rotation.ACTIVE, 'superseded')
         conn.keys[old_kid]['retire_after'] = self.now() + overlap
         return True
+
+    def suspend(self, conn_id: str):
+        """Suspend: no tokens, existing ones refused; resume restores it."""
+        conn = self.connections[conn_id]
+        conn.state = 'suspended'
+        conn.tokens_not_before = self.now()
+
+    def resume(self, conn_id: str):
+        conn = self.connections[conn_id]
+        if conn.state == 'suspended':
+            conn.state = 'active'
 
     def revoke(self, conn_id: str):
         conn = self.connections[conn_id]

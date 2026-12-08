@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from agit8or_connect import keys as sdk_keys
 from agit8or_connect import tokens as sdk_tokens
-from agit8or_connect.errors import ConnectError
+from agit8or_connect.errors import CONNECTION_REVOKED, CONNECTION_SUSPENDED, ConnectError
 from agit8or_connect.scopes import parse_scope_string, require_subset
 from agit8or_connect.tenants import authorize
 
@@ -72,6 +72,32 @@ def _note_auth_failure(conn, code):
                                                  last_failure_at=timezone.now())
 
 
+def _refuse_ended(request, conn, form, endpoint):
+    """A suspended or revoked connection (roadmap 79.26, 79.27). Its state is
+    told only to the holder of the connection's own key: the client
+    assertion and the DPoP proof must verify against the keys we already
+    hold for it (never refreshed from the other side) and the source must
+    be one this connection's rules admit. Anyone else gets the same
+    ``invalid_client`` as before, so the state of a connection id is never
+    revealed to an unauthenticated caller. No token is ever issued here."""
+    from .models import Connection
+    from . import source_policy
+    ring = store.remote_keyring(conn)
+    try:
+        _, kid = sdk_tokens.verify_client_assertion(form.get('client_assertion', ''), ring.get,
+                                                    client_id=str(conn.pk), token_endpoint=endpoint,
+                                                    replay=store.replay_store)
+        sdk_tokens.verify_dpop_proof(request.headers.get('DPoP', ''), method='POST', url=endpoint,
+                                     replay=store.replay_store, allowed_jkts=[kid])
+    except ConnectError:
+        raise ConnectError('invalid_client', 'this connection is not active', 401)
+    source_policy.bind(request, conn)
+    if conn.state == Connection.SUSPENDED:
+        raise ConnectError(CONNECTION_SUSPENDED, 'this connection is suspended by the other application; it '
+                                                 'resumes when that administrator resumes it', 401)
+    raise ConnectError(CONNECTION_REVOKED, 'this connection was revoked by the other application', 401)
+
+
 def token_request(request):
     """OAuth 2.1 client_credentials + private_key_jwt + DPoP. Returns
     (status, body dict, headers)."""
@@ -88,11 +114,13 @@ def token_request(request):
         conn = _connection(form.get('client_id', ''))
         if conn is None:
             raise ConnectError('invalid_client', 'unknown client', 401)
+        endpoint = identity.token_endpoint(request)
+        if conn.state in (Connection.SUSPENDED, Connection.REVOKED):
+            _refuse_ended(request, conn, form, endpoint)      # always raises
         # testing (C3): the other side's commit-gate test needs a token; what
         # a testing connection may call is limited in authenticate().
         if conn.state not in (Connection.ACTIVE, Connection.TESTING):
             raise ConnectError('invalid_client', 'this connection is not active', 401)
-        endpoint = identity.token_endpoint(request)
 
         def key_for(kid):
             ring = store.remote_keyring(conn)
@@ -171,5 +199,10 @@ def authenticate(request, *, require_scope=None, testing_ok=False) -> Authentica
     if require_scope and require_scope not in scopes:
         raise ConnectError('insufficient_scope', f'requires {require_scope}', 403)
     from .models import Connection as C
-    C.objects.filter(pk=conn.pk).update(last_success_at=timezone.now())
+    now = timezone.now()
+    C.objects.filter(pk=conn.pk).update(last_success_at=now)
+    if conn.health == C.HEALTH_PEER_SUSPENDED:
+        # The other application calls us again, so it resumed: check now
+        # instead of waiting for the slow peer-suspended interval (79.26).
+        C.objects.filter(pk=conn.pk, state=C.ACTIVE, health=C.HEALTH_PEER_SUSPENDED).update(next_check_at=now)
     return Authenticated(conn, scopes, claims)

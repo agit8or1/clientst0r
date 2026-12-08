@@ -68,6 +68,9 @@ MESSAGES = {
     'invalid_signature': 'A response from the other application had a signature that did not verify.',
     'peer_revoked': 'The other application no longer accepts this connection (it was revoked or removed there). '
                     'Check with its administrator; pair again if it was ended on purpose.',
+    # 79.27: the other side answered connection_revoked to this connection's own key.
+    'revoked_by_peer': 'Revoked by the peer: the other application\'s administrator revoked this connection. '
+                       'Nothing is exchanged and it does not reconnect; pair again if it should continue.',
     'key_revoked': 'The other application refused this installation\'s key. Check with its administrator.',
     'source_not_authorised': 'The other application refused this server\'s source address: this installation\'s '
                              'egress may have changed. Update it under Network and ask the other administrator to '
@@ -248,6 +251,8 @@ def activate(conn):
 def message(code, conn=None, evidence=None) -> str:
     d = get(conn) if conn is not None else None
     ev = evidence or {}
+    if code == 'peer_revoked' and ev.get('peer_code') == 'connection_revoked':
+        code = 'revoked_by_peer'
     return MESSAGES.get(code, code).format(host=getattr(d, 'host', '') or ev.get('host', ''),
                                            seen=', '.join(ev.get('addresses', [])) or '?',
                                            approved=', '.join(e['net'] for e in (d.addresses if d else [])) or '—',
@@ -255,7 +260,7 @@ def message(code, conn=None, evidence=None) -> str:
 
 
 EVIDENCE_KEYS = ('addresses', 'spki', 'host', 'cert_names', 'observed_installation', 'missing_scopes',
-                 'observed_source', 'route')
+                 'observed_source', 'route', 'peer_code')
 
 
 def committed(conn) -> bool:

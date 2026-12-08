@@ -77,6 +77,17 @@ NETWORK_CODES = frozenset({'dns_nxdomain', 'dns_timeout', 'tcp_refused', 'tcp_ti
 # A refusal of our client at the other side's token endpoint for a
 # connection it should know: it revoked it (or never had it).
 PEER_REVOKED_CODES = frozenset({'invalid_client', 'connection_revoked', 'unknown_client'})
+# Roadmap 79.26: the other application suspended this connection (or its
+# kill switch did). Neither a security failure nor a revocation: the
+# connection is shown "Suspended by the other application", events wait,
+# it is checked at the slowest backoff step, and it reconnects by itself
+# once the other side resumes it.
+PEER_SUSPENDED_CODES = frozenset({'connection_suspended'})
+# Refusals that a cached token can cause on its own (the other side
+# re-keyed, suspended or revoked since it was issued). Before acting on
+# one, the check asks for a fresh token once so the reason is the other
+# side's own (79.26, 79.27).
+STALE_TOKEN_CODES = frozenset({'invalid_token', 'source_not_authorised', 'token_refused'})
 
 _rng = secrets.SystemRandom()
 
@@ -98,6 +109,8 @@ def interval_delay(conn, rng=None) -> float:
 def classify(code: str, status: Optional[int] = None) -> str:
     """'security', 'transport' or 'other' for a failure code."""
     code = str(code or '')
+    if code in PEER_SUSPENDED_CODES:
+        return 'peer_suspended'
     if code in SECURITY_CODES:
         return 'security'
     if code in TRANSPORT_CODES or code.startswith('http_5') or (status is not None and (status >= 500 or
@@ -171,15 +184,20 @@ def _network(conn, dims) -> Optional[CheckResult]:
 
 def _call_failure(dim, e: ConnectError, dims) -> CheckResult:
     code = e.code
+    evidence = None
     if dim == 'authenticated':
         code = token_failure_code(e)
+        if code == 'peer_revoked':
+            # Which refusal it was: connection_revoked is the other side
+            # saying so (79.27); invalid_client may also be a removed one.
+            evidence = {'peer_code': str(e.code)[:40]}
     if code in ('http_403',) and dim == 'authenticated':
         code = 'token_refused'
     if code in NETWORK_CODES:
         # The call never reached the other application (it went down
         # after the probe): a transport failure, not a refusal.
         dim = 'transport'
-    return CheckResult.fail(dim, code, e.message or code, dims, status=e.status)
+    return CheckResult.fail(dim, code, e.message or code, dims, evidence=evidence, status=e.status)
 
 
 def _probe(conn, dims):
@@ -286,6 +304,19 @@ def light_check(conn, now=None) -> CheckResult:
                                 {'missing_scopes': sorted(committed - granted)})
     dims['authenticated'] = (True, '')
     res = _operation(conn, dims)
+    if res is not None and tok.get('cached') and res.code in STALE_TOKEN_CODES:
+        # Refused with a cached token: ask for a fresh one once, so a
+        # suspension or revocation on the other side is reported as such and
+        # not as an egress change (79.26, 79.27). A real source refusal is
+        # refused at the token endpoint too and blocks as before.
+        client.clear_cache(conn)
+        dims = {k: v for k, v in dims.items() if k in ('transport', 'tls')}
+        try:
+            client.get_token(conn)
+        except ConnectError as e:
+            return _call_failure('authenticated', e, dims)
+        dims['authenticated'] = (True, '')
+        res = _operation(conn, dims)
     if res is not None:
         return res
     res = _operational(conn, dims, now)
@@ -327,12 +358,24 @@ def apply(conn, res: CheckResult, now=None, rng=None):
         return
     prev = conn.health
     conn.health_dims = _update_dims(conn, res, now)
-    if res.ok:
+    if res.kind == 'peer_suspended':
+        # 79.26: not blocked, not revoked, no hammering: the slowest step of
+        # the ladder, circuit open so events wait instead of failing.
+        conn.consecutive_ok = 0
+        conn.consecutive_fail = min(conn.consecutive_fail + 1, 1000)
+        conn.health = C.HEALTH_PEER_SUSPENDED
+        conn.circuit = C.CIRCUIT_OPEN
+        conn.retry_step = len(LADDER) - 1
+        delay = backoff_delay(conn.retry_step, rng)
+        conn.last_failure_at = now
+        conn.last_error = ('The other application has suspended this connection. It reconnects by itself when '
+                           'that application\'s administrator resumes it; nothing has to be paired again.')
+    elif res.ok:
         conn.consecutive_ok = min(conn.consecutive_ok + 1, 1000)
         conn.consecutive_fail = 0
         conn.retry_step = 0
         conn.circuit = C.CIRCUIT_CLOSED
-        if conn.health in ('', C.HEALTH_CONNECTED) or conn.consecutive_ok >= RECOVER_AFTER:
+        if conn.health in ('', C.HEALTH_CONNECTED, C.HEALTH_PEER_SUSPENDED) or conn.consecutive_ok >= RECOVER_AFTER:
             conn.health = C.HEALTH_CONNECTED
         delay = interval_delay(conn, rng) if conn.health == C.HEALTH_CONNECTED else backoff_delay(0, rng)
         conn.last_outbound_ok_at = now

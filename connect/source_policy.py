@@ -154,6 +154,10 @@ def _purposes(route: str) -> frozenset:
         return frozenset({SR.PAIRING, SR.ALL})
     if route == QC_EXCHANGE_ROUTE:
         return frozenset({SR.PAIRING})
+    if route == 'token':
+        # A revoked connection's notice rule admits only the token endpoint,
+        # which answers its key holder connection_revoked (roadmap 79.27).
+        return frozenset({SR.ALL, SR.REVOKED_NOTICE})
     return frozenset({SR.ALL})
 
 
@@ -191,7 +195,10 @@ def _build(version, observe_until, observe_connections, rows) -> Compiled:
     from .models import Connection, SourceRule as SR
     installation, keyed = [], {}
     for row in rows:
-        if row['connection_id'] and row['connection__state'] == Connection.REVOKED:
+        if row['connection_id'] and row['connection__state'] == Connection.REVOKED and not (
+                row['status'] == SR.TEMPORARY and row['purpose'] == SR.REVOKED_NOTICE):
+            # A revoked connection keeps only its revocation-notice rules
+            # (token endpoint only, time limited; roadmap 79.27).
             continue
         if row['connection_id'] and row['connection__state'] == Connection.FAILED and not (
                 row['status'] == SR.TEMPORARY and row['purpose'] == SR.PAIRING):
@@ -665,21 +672,46 @@ def narrow_to_poll(conn, expires_at, user=None):
 RESULT_POLL_WINDOW = 3600
 
 
-def remove_connection_rules(conn, reason='', *, keep_result_poll=False):
+REVOCATION_NOTICE_WINDOW = timedelta(days=7)
+
+
+def remove_connection_rules(conn, reason='', *, keep_result_poll=False, keep_revocation_notice=False):
     """A revoked or failed connection keeps no reachable source rule. With
     ``keep_result_poll`` (a rejected or expired pairing) its temporary
-    pairing rule stays for at most an hour, for the status poll only."""
+    pairing rule stays for at most an hour, for the status poll only.
+
+    With ``keep_revocation_notice`` (roadmap 79.27) the connection's
+    committed allow rules, and its deny rules, are narrowed in place to
+    purpose ``revoked``, temporary, for at most REVOCATION_NOTICE_WINDOW:
+    from the same addresses as before, only the token endpoint is reachable,
+    and it answers the revoked connection's own key holder
+    ``connection_revoked`` (never a token). Nothing is widened: no new
+    address, no other endpoint, and it ends by itself."""
     from .models import SourceRule as SR
     now = timezone.now()
     qs = SR.objects.filter(connection=conn, status__in=(SR.STAGED, SR.TEMPORARY, SR.ACTIVE))
+    kept = 0
+    if keep_revocation_notice:
+        until = now + REVOCATION_NOTICE_WINDOW
+        keep = qs.filter(layer=SR.CONNECTION, status__in=(SR.ACTIVE, SR.TEMPORARY)).filter(
+            Q(action=SR.DENY) | Q(action=SR.ALLOW, purpose=SR.ALL))
+        ids = list(keep.values_list('pk', flat=True))
+        SR.objects.filter(pk__in=ids).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=until)).update(
+            expires_at=until)
+        kept = SR.objects.filter(pk__in=ids).update(status=SR.TEMPORARY, purpose=SR.REVOKED_NOTICE)
+        qs = qs.exclude(pk__in=ids)
+        if kept:
+            _audit('source_rules.revocation_notice', connection=conn,
+                   detail={'count': kept, 'until': until.isoformat(), 'reason': reason})
     if keep_result_poll:
         until = now + timedelta(seconds=RESULT_POLL_WINDOW)
         keep = qs.filter(status=SR.TEMPORARY, purpose=SR.PAIRING, action=SR.ALLOW)
         keep.filter(Q(expires_at__isnull=True) | Q(expires_at__gt=until)).update(expires_at=until)
         qs = qs.exclude(pk__in=list(keep.values_list('pk', flat=True)))
     n = qs.update(status=SR.REMOVED, removed_at=now)
-    if n:
+    if n or kept:
         _bump()
+    if n:
         _audit('source_rules.removed', connection=conn, detail={'count': n, 'reason': reason})
     return n
 
@@ -927,6 +959,9 @@ def apply_protected(protected_change, reviewer):
         if change.kind == ConnectChange.DESTINATION:
             from . import destinations
             destinations.apply_change(change, reviewer, protected=True)
+        elif change.kind == ConnectChange.QC_PORTS:
+            from . import qc_ports
+            qc_ports.apply_change(change, reviewer, protected=True)
         elif change.kind == ConnectChange.PERMISSIONS:
             from . import permissions
             permissions.apply_change(change, reviewer, protected=True)

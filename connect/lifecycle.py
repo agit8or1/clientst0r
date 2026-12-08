@@ -88,7 +88,10 @@ def revoke(conn, user=None, reason='revoked'):
         conn.outbound_events.filter(status=OutboundEvent.QUEUED).update(status=OutboundEvent.CANCELLED)
         retire_keys(conn)
         from . import source_policy
-        source_policy.remove_connection_rules(conn, reason)
+        # The other side learns "revoked" at our token endpoint, from the
+        # addresses it used, for a week (79.27); not when it told us itself.
+        source_policy.remove_connection_rules(conn, reason,
+                                              keep_revocation_notice=reason in ('revoked', 'disconnected'))
         Connection.objects.filter(pk=conn.pk).update(next_check_at=None, retest_until=None)
     client.clear_cache(conn)
     audit_log.record('connection.revoked', 'ok', connection=conn, user=user, app=conn.remote_installation_id,

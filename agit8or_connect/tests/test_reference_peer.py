@@ -146,6 +146,27 @@ class TokensAndScopes(unittest.TestCase):
         with self.assertRaises(ConnectError):
             a.get_token(conn.id)
 
+    def test_suspended_and_revoked_codes_only_for_the_key_holder(self):
+        # PROTOCOL.md §12/§13 (roadmap 79.26, 79.27).
+        from agit8or_connect import keys
+        a, b, conn, bconn, *_ = paired()
+        b.suspend(bconn.id)
+        with self.assertRaises(ConnectError) as e:
+            a.get_token(conn.id)
+        self.assertEqual((e.exception.code, e.exception.status), ('connection_suspended', 401))
+        with self.assertRaises(ConnectError) as e:
+            a.get_token(conn.id, key=keys.generate_private_key())
+        self.assertEqual(e.exception.code, 'invalid_client')
+        b.resume(bconn.id)
+        self.assertTrue(a.get_token(conn.id)['access_token'])
+        b.revoke(bconn.id)
+        with self.assertRaises(ConnectError) as e:
+            a.get_token(conn.id)
+        self.assertEqual((e.exception.code, e.exception.status), ('connection_revoked', 401))
+        with self.assertRaises(ConnectError) as e:
+            a.get_token(conn.id, key=keys.generate_private_key())
+        self.assertEqual(e.exception.code, 'invalid_client')
+
     def test_high_risk_never_default(self):
         cat = Catalog([Scope('a:read', 'x', 'read'), Scope('a:run', 'x', 'high_risk'), Scope('a:cfg', 'x', 'admin'),
                        Scope('a:write', 'x', 'write')])
