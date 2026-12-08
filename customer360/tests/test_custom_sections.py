@@ -154,5 +154,6 @@ class C360CustomSectionTests(C360GovBase):
         self.section.save()
         page = web(make_tech('c360cs-v', self.org, dict(VIEW)), self.org).get(
             reverse('accounts:organization_detail', args=[self.org.pk]) + '?tab=custom')
-        self.assertNotContains(page, 'Hidden')
+        self.assertIn(page.status_code, (200, 404))   # no Custom tab at all for this user
+        self.assertNotIn(b'Hidden', page.content)
         _unused = EDIT

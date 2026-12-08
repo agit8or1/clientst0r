@@ -18,11 +18,11 @@ from vault.models import Password
 from .test_governance import EDIT, C360GovBase, make_tech, web
 
 DOMAINS_CSV = (b'Name,Registrar,Expires on,Auto renew,Notes\n'
-               b'alpha.example.test,Registrar One,2027-05-01,yes,first\n'
-               b'beta.example.test,,,no,\n'
+               b'acmealpha.com,Registrar One,2027-05-01,yes,first\n'
+               b'acmebeta.com,,,no,\n'
                b'not a domain!!,,,,\n'
-               b'existing.example.test,,,,\n'
-               b'alpha.example.test,,,,\n')
+               b'acmeexisting.com,,,,\n'
+               b'acmealpha.com,,,,\n')
 
 
 def key_client(user, org, role=Role.OWNER, scope=APIKeyScope.ALL):
@@ -40,7 +40,7 @@ class C360ImportTests(C360GovBase):
             'file': SimpleUploadedFile('data.csv', content, content_type='text/csv')})
 
     def test_stage_preview_commit_and_rollback(self):
-        CustomerDomain.objects.create(organization=self.org, name='existing.example.test')
+        CustomerDomain.objects.create(organization=self.org, name='acmeexisting.com')
         r = self.upload(self.tech, 'domains', DOMAINS_CSV)
         batch = ImportBatch.objects.get(organization=self.org)
         self.assertRedirects(r, reverse('customer360:import_preview', args=[self.org.pk, batch.pk]),
@@ -49,13 +49,13 @@ class C360ImportTests(C360GovBase):
         self.assertEqual(batch.mapping['Expires on'], 'expires_on')
         self.assertEqual([e['status'] for e in batch.results],
                          ['valid', 'valid', 'error', 'duplicate', 'duplicate'])
-        self.assertFalse(CustomerDomain.objects.filter(name='alpha.example.test').exists())   # preview only
+        self.assertFalse(CustomerDomain.objects.filter(name='acmealpha.com').exists())   # preview only
         page = web(self.tech, self.org).get(reverse('customer360:import_preview', args=[self.org.pk, batch.pk]))
         self.assertContains(page, '2 ready')
         web(self.tech, self.org).post(reverse('customer360:import_commit', args=[self.org.pk, batch.pk]))
         batch.refresh_from_db()
         self.assertEqual(batch.status, ImportBatch.STATUS_COMMITTED)
-        alpha = CustomerDomain.objects.get(organization=self.org, name='alpha.example.test')
+        alpha = CustomerDomain.objects.get(organization=self.org, name='acmealpha.com')
         self.assertTrue(alpha.auto_renew)
         self.assertEqual(str(alpha.expires_on), '2027-05-01')
         self.assertEqual(len(batch.created_ids), 2)
@@ -64,8 +64,8 @@ class C360ImportTests(C360GovBase):
         web(self.tech, self.org).post(reverse('customer360:import_rollback', args=[self.org.pk, batch.pk]))
         batch.refresh_from_db()
         self.assertEqual(batch.status, ImportBatch.STATUS_ROLLED_BACK)
-        self.assertFalse(CustomerDomain.objects.filter(name='alpha.example.test').exists())
-        self.assertTrue(CustomerDomain.objects.filter(name='existing.example.test').exists())
+        self.assertFalse(CustomerDomain.objects.filter(name='acmealpha.com').exists())
+        self.assertTrue(CustomerDomain.objects.filter(name='acmeexisting.com').exists())
         self.assertEqual(DeletedRecord.objects.filter(record_key='customer360.customerdomain').count(), 2)
         self.assertTrue(AuditLog.objects.filter(object_type='import', organization=self.org).exists())
 
@@ -113,11 +113,11 @@ class C360ImportTests(C360GovBase):
 class C360BulkEditTests(C360GovBase):
 
     def test_set_field_archive_and_delete(self):
-        a = CustomerDomain.objects.create(organization=self.org, name='a.example.test')
-        b = CustomerDomain.objects.create(organization=self.org, name='b.example.test')
-        foreign = CustomerDomain.objects.create(organization=self.other, name='f.example.test')
+        a = CustomerDomain.objects.create(organization=self.org, name='acmea.com')
+        b = CustomerDomain.objects.create(organization=self.org, name='acmeb.com')
+        foreign = CustomerDomain.objects.create(organization=self.other, name='globexf.com')
         url = reverse('customer360:bulk_edit', args=[self.org.pk, 'domains'])
-        self.assertContains(web(self.tech, self.org).get(url), 'a.example.test')
+        self.assertContains(web(self.tech, self.org).get(url), 'acmea.com')
         web(self.tech, self.org).post(url, {'ids': [a.pk, b.pk, foreign.pk], 'op': 'set', 'field': 'auto_renew',
                                             'value': 'yes'})
         a.refresh_from_db()
@@ -135,7 +135,7 @@ class C360BulkEditTests(C360GovBase):
 
     def test_only_simple_fields_and_permissions(self):
         url = reverse('customer360:bulk_edit', args=[self.org.pk, 'domains'])
-        d = CustomerDomain.objects.create(organization=self.org, name='c.example.test')
+        d = CustomerDomain.objects.create(organization=self.org, name='acmec.com')
         web(self.tech, self.org).post(url, {'ids': [d.pk], 'op': 'set', 'field': 'credential', 'value': '1'})
         self.assertIsNone(CustomerDomain.objects.get(pk=d.pk).credential_id)
         self.assertEqual(web(self.viewer, self.org).post(url, {'ids': [d.pk], 'op': 'delete'}).status_code, 403)
@@ -160,7 +160,7 @@ class C360APIWriteTests(C360GovBase):
 
     def test_create_update_archive_delete(self):
         api = key_client(self.tech, self.org)
-        r = self.post(api, 'domains', {'organization': self.org.pk, 'name': 'api.example.test',
+        r = self.post(api, 'domains', {'organization': self.org.pk, 'name': 'acmeapi.com',
                                        'registrar': 'Reg', 'auto_renew': True})
         self.assertEqual(r.status_code, 201, r.content)
         pk = r.json()['id']
@@ -195,19 +195,19 @@ class C360APIWriteTests(C360GovBase):
                                                'account_number': 'A-1'})
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(CustomerVendorAccount.objects.get(pk=r.json()['id']).vendor, self.vendor)
-        r = self.post(api, 'domains', {'organization': self.org.pk, 'name': 'x.example.test', 'bogus': 1})
+        r = self.post(api, 'domains', {'organization': self.org.pk, 'name': 'acmex.com', 'bogus': 1})
         self.assertEqual(r.status_code, 400)
 
     def test_vault_references_cannot_be_written(self):
         pw = Password.objects.create(organization=self.org, title='Registrar login', username='u')
         api = key_client(self.tech, self.org)
-        r = self.post(api, 'domains', {'organization': self.org.pk, 'name': 'v.example.test', 'credential': pw.pk})
+        r = self.post(api, 'domains', {'organization': self.org.pk, 'name': 'acmev.com', 'credential': pw.pk})
         self.assertEqual(r.status_code, 400)
         self.assertIn('credential', r.json())
-        self.assertFalse(CustomerDomain.objects.filter(name='v.example.test').exists())
+        self.assertFalse(CustomerDomain.objects.filter(name='acmev.com').exists())
 
     def test_stricter_than_reads(self):
-        body = {'organization': self.org.pk, 'name': 'strict.example.test'}
+        body = {'organization': self.org.pk, 'name': 'acmestrict.com'}
         # Read-only key level, even for an owner who may edit.
         self.assertEqual(self.post(key_client(self.tech, self.org, role=Role.READONLY), 'domains', body).status_code,
                          403)
@@ -222,9 +222,9 @@ class C360APIWriteTests(C360GovBase):
         self.assertIn(r.status_code, (403, 404))
         # A customer user's key.
         self.assertEqual(self.post(key_client(self.customer, self.org), 'domains', body).status_code, 403)
-        self.assertFalse(CustomerDomain.objects.filter(name='strict.example.test').exists())
+        self.assertFalse(CustomerDomain.objects.filter(name='acmestrict.com').exists())
         # Another customer's record is not addressable.
-        foreign = CustomerDomain.objects.create(organization=self.other, name='foreign.example.test')
+        foreign = CustomerDomain.objects.create(organization=self.other, name='globexforeign.com')
         r = self.post(key_client(self.tech, self.org), 'domains', {'registrar': 'x'}, pk=foreign.pk, method='patch')
         self.assertIn(r.status_code, (403, 404))
         self.assertEqual(key_client(self.tech, self.org).delete(self.url('domains', foreign.pk)).status_code, 404)

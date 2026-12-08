@@ -21,7 +21,7 @@
             <strong>#{{ r.p.pk }} {{ r.p.record_label }}</strong>
             <span class="badge text-bg-{% if r.p.status == 'pending' %}warning{% elif r.p.status == 'applied' %}success{% else %}secondary{% endif %}">{{ r.p.get_status_display }}</span>
         </div>
-        <p class="small text-muted mb-1">Requested by {{ r.p.requested_by.get_full_name|default:r.p.requested_by.username|default:"—" }} on {{ r.p.created_at|date:"Y-m-d H:i" }}{% if r.p.decided_by %} · decided by {{ r.p.decided_by.get_full_name|default:r.p.decided_by.username }}{% endif %}</p>
+        <p class="small text-muted mb-1">Requested by {% if r.p.requested_by %}{{ r.p.requested_by.get_full_name|default:r.p.requested_by.username }}{% else %}—{% endif %} on {{ r.p.created_at|date:"Y-m-d H:i" }}{% if r.p.decided_by %} · decided by {{ r.p.decided_by.get_full_name|default:r.p.decided_by.username }}{% endif %}</p>
         {% if r.p.reason %}<p class="small mb-1">{{ r.p.reason }}</p>{% endif %}
         <div class="table-responsive"><table class="table table-sm small mb-1">
             <caption class="visually-hidden">Requested values</caption>

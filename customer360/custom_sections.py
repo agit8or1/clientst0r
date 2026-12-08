@@ -107,24 +107,52 @@ def fields_to_text(fields):
 
 # -- which sections apply ---------------------------------------------------------------
 
-def customer_template(org):
+def _memo(request):
+    if request is None:
+        return None
+    memo = getattr(request, '_c360_custom_memo', None)
+    if memo is None:
+        memo = {}
+        try:
+            request._c360_custom_memo = memo
+        except AttributeError:
+            return None
+    return memo
+
+
+def customer_template(org, request=None):
+    """The customer's active profile template or None (memoized per request)."""
     from .models import CustomerTemplate
+    memo = _memo(request)
+    key = ('template', org.pk)
+    if memo is not None and key in memo:
+        return memo[key]
     ct = CustomerTemplate.objects.select_related('template').filter(organization=org).first()
-    return ct.template if ct and ct.template.is_active else None
+    template = ct.template if ct and ct.template.is_active else None
+    if memo is not None:
+        memo[key] = template
+    return template
 
 
-def applicable_sections(org):
+def applicable_sections(org, request=None):
     from django.db.models import Q
     from .models import CustomSection
-    template = customer_template(org)
+    memo = _memo(request)
+    key = ('sections', org.pk)
+    if memo is not None and key in memo:
+        return memo[key]
+    template = customer_template(org, request)
     q = Q(applies_to_all=True)
     if template is not None:
         q |= Q(templates=template)
-    return list(CustomSection.objects.filter(q, is_active=True).distinct().order_by('order', 'title'))
+    out = list(CustomSection.objects.filter(q, is_active=True).distinct().order_by('order', 'title'))
+    if memo is not None:
+        memo[key] = out
+    return out
 
 
 def readable_sections(request, org):
-    return [s for s in applicable_sections(org) if access.can_edit(request, org, s.view_perm)]
+    return [s for s in applicable_sections(org, request) if access.can_edit(request, org, s.view_perm)]
 
 
 def can_edit_section(request, org, section):
@@ -134,18 +162,8 @@ def can_edit_section(request, org, section):
 def template_tucked(request, org, section_keys):
     """Customer 360 section keys kept under More because the customer's
     profile template does not list them (memoized per request)."""
-    memo = getattr(request, '_c360_template_tucked', None)
-    if memo is None:
-        memo = {}
-        try:
-            request._c360_template_tucked = memo
-        except AttributeError:
-            pass
-    if org.pk not in memo:
-        template = customer_template(org)
-        wanted = set(template.sections or []) if template is not None else set()
-        memo[org.pk] = wanted
-    wanted = memo[org.pk]
+    template = customer_template(org, request)
+    wanted = set(template.sections or []) if template is not None else set()
     if not wanted:
         return set()
     return {k for k in section_keys if k not in wanted and k != 'custom'}

@@ -211,6 +211,12 @@ def instance_data(form):
     return data
 
 
+def defaults_data(rt, org, user):
+    """POST-like data holding a new record's default values (choices with a
+    model default, booleans that default to on...), the base of a create."""
+    return instance_data(form_for(rt, org, user, instance=rt.model()))
+
+
 TRUE_WORDS = {'1', 'true', 'yes', 'y', 'on', 'x'}
 
 

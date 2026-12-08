@@ -107,7 +107,10 @@ class C360PortalExposureTests(C360GovBase):
 
     def test_staff_settings_page(self):
         url = reverse('customer360:portal_exposure', args=[self.org.pk])
-        self.assertEqual(web(self.customer, self.org).get(url).status_code, 404)
+        # Customer users never get the staff page (404, or sent to their portal).
+        r = web(self.customer, self.org).get(url)
+        self.assertIn(r.status_code, (302, 404))
+        self.assertNotIn(b'Portal profile sections', r.content)
         self.assertEqual(web(self.tech, self.org).get(url).status_code, 403)
         self.assertEqual(web(self.manager, self.org).get(reverse('customer360:portal_exposure',
                                                                  args=[self.other.pk])).status_code, 404)

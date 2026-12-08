@@ -39,7 +39,7 @@
 <div class="table-responsive"><table class="table table-sm">
     <caption class="visually-hidden">Recent imports</caption>
     <thead><tr><th scope="col">Import</th><th scope="col">File</th><th scope="col">Status</th><th scope="col">By</th></tr></thead>
-    <tbody>{% for b in batches %}<tr><td><a href="{% url 'customer360:import_preview' organization.pk b.pk %}">#{{ b.pk }} {{ b.record_type }}</a></td><td class="text-break">{{ b.filename }}</td><td>{{ b.get_status_display }}</td><td>{{ b.created_by.username|default:"—" }} · {{ b.created_at|date:"Y-m-d H:i" }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for b in batches %}<tr><td><a href="{% url 'customer360:import_preview' organization.pk b.pk %}">#{{ b.pk }} {{ b.record_type }}</a></td><td class="text-break">{{ b.filename }}</td><td>{{ b.get_status_display }}</td><td>{% if b.created_by %}{{ b.created_by.username }}{% else %}—{% endif %} · {{ b.created_at|date:"Y-m-d H:i" }}</td></tr>{% endfor %}</tbody>
 </table></div>
 {% else %}<p class="text-muted">No imports yet.</p>{% endif %}
 {% endblock %}

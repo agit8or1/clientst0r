@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <div>
         <h1 class="h3 mb-0"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Change history</h1>
-        <p class="text-muted mb-0"><a href="{{ back }}">{{ organization.name }}</a>{% if record %} · {{ rows.0.change.record_label|default:record }}{% endif %}</p>
+        <p class="text-muted mb-0"><a href="{{ back }}">{{ organization.name }}</a>{% if record %} · {{ record }}{% endif %}</p>
     </div>
     {% if can_request %}<a class="btn btn-outline-primary btn-sm" href="{% url 'customer360:change_request_new' organization.pk record_key record.pk %}"><i class="fas fa-code-pull-request" aria-hidden="true"></i> Request a change</a>{% endif %}
 </div>
@@ -16,8 +16,8 @@
 <article class="card mb-2" id="change-{{ r.change.pk }}">
     <div class="card-body py-2">
         <div class="d-flex flex-wrap justify-content-between gap-2 small">
-            <span><strong>{{ r.change.get_action_display }}</strong> · <a href="?record={{ r.change.record_key }}&amp;id={{ r.change.record_id }}">{{ r.change.record_label|default:r.change.record_key }}</a></span>
-            <span class="text-muted">{{ r.change.created_at|date:"Y-m-d H:i" }} · {{ r.change.user.get_full_name|default:r.change.user.username|default:"System" }} · {{ r.change.get_source_display }}</span>
+            <span><strong>{{ r.change.get_action_display }}</strong> · <a href="?record={{ r.change.record_key }}&amp;id={{ r.change.record_id }}">{% if r.change.record_label %}{{ r.change.record_label }}{% else %}{{ r.change.record_key }}{% endif %}</a></span>
+            <span class="text-muted">{{ r.change.created_at|date:"Y-m-d H:i" }} · {% if r.change.user %}{{ r.change.user.get_full_name|default:r.change.user.username }}{% else %}System{% endif %} · {{ r.change.get_source_display }}</span>
         </div>
         {% if r.rows %}
         <div class="table-responsive">

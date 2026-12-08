@@ -15,9 +15,9 @@
     <tbody>
     {% for r in rows %}
     <tr>
-        <td><a href="{% url 'customer360:history' organization.pk %}?record={{ r.d.record_key }}&amp;id={{ r.d.record_id }}">{{ r.d.record_label|default:r.d.record_key }}</a></td>
+        <td><a href="{% url 'customer360:history' organization.pk %}?record={{ r.d.record_key }}&amp;id={{ r.d.record_id }}">{% if r.d.record_label %}{{ r.d.record_label }}{% else %}{{ r.d.record_key }}{% endif %}</a></td>
         <td>{{ r.d.deleted_at|date:"Y-m-d H:i" }}<br><span class="small text-muted">{{ r.d.get_source_display }}</span></td>
-        <td>{{ r.d.deleted_by.get_full_name|default:r.d.deleted_by.username|default:"System" }}</td>
+        <td>{% if r.d.deleted_by %}{{ r.d.deleted_by.get_full_name|default:r.d.deleted_by.username }}{% else %}System{% endif %}</td>
         <td class="text-end">
             {% if r.d.is_restored %}<span class="badge text-bg-secondary">Restored {{ r.d.restored_at|date:"Y-m-d" }}</span>
             {% elif r.can_restore %}

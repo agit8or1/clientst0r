@@ -74,8 +74,8 @@ def default_mapping(form, columns):
     return {c: by_norm.get(_norm(c), '') for c in columns if c}
 
 
-def _row_data(form, mapping, row):
-    data = {}
+def _row_data(form, mapping, row, base=None):
+    data = dict(base or {})
     for column, field in mapping.items():
         if field and field in form.fields:
             value = row.get(column, '')
@@ -99,29 +99,33 @@ def find_duplicate(rt, org, data):
             filters[f'{name}_id'] = value
         else:
             filters[f'{name}__iexact'] = value
-    qs = rt.queryset(org).filter(**filters)
-    if rt.archive_field:
-        qs = qs.filter(**{rt.archive_field: False})
-    return qs.first()
+    try:
+        qs = rt.queryset(org).filter(**filters)
+        if rt.archive_field:
+            qs = qs.filter(**{rt.archive_field: False})
+        return qs.first()
+    except (ValueError, TypeError):   # an unresolved related record: the form reports it
+        return None
 
 
 def _validate_rows(batch, rt, org, user):
     results = []
     blank = record_types.form_for(rt, org, user)
+    base = record_types.defaults_data(rt, org, user)
     seen = set()
     for index, row in enumerate(batch.rows, start=1):
-        data = _row_data(blank, batch.mapping, row)
+        data = _row_data(blank, batch.mapping, row, base)
         dup = find_duplicate(rt, org, data)
         key = tuple(str(data.get(n, '')).lower() for n in rt.dup_fields)
         form = record_types.form_for(rt, org, user, data=data)
         entry = {'row': index, 'errors': [], 'existing_id': None}
-        if not form.is_valid():
+        if dup is not None:   # checked first: the form's own uniqueness check would call it an error
+            entry['status'] = 'duplicate'
+            entry['existing_id'] = dup.pk
+        elif not form.is_valid():
             entry['status'] = 'error'
             entry['errors'] = [f'{form.fields[k].label if k in form.fields else k}: {" ".join(v)}'
                                for k, v in form.errors.items()]
-        elif dup is not None:
-            entry['status'] = 'duplicate'
-            entry['existing_id'] = dup.pk
         elif all(key) and key in seen:
             entry['status'] = 'duplicate'
             entry['errors'] = ['The same record appears earlier in the file.']
@@ -169,6 +173,7 @@ def commit(batch, rt, user, request=None):
     results = _validate_rows(batch, rt, org, user)
     created = []
     blank = record_types.form_for(rt, org, user)
+    base = record_types.defaults_data(rt, org, user)
     with history.acting(user, 'import', request), transaction.atomic():
         for entry, row in zip(results, batch.rows):
             if entry['status'] == 'duplicate' and batch.skip_duplicates:
@@ -176,7 +181,7 @@ def commit(batch, rt, user, request=None):
                 continue
             if entry['status'] != 'valid':
                 continue
-            form = record_types.form_for(rt, org, user, data=_row_data(blank, batch.mapping, row))
+            form = record_types.form_for(rt, org, user, data=_row_data(blank, batch.mapping, row, base))
             if not form.is_valid():
                 entry['status'] = 'error'
                 continue

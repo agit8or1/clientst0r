@@ -110,7 +110,8 @@ class WritableMixin:
         rt = self.record_type
         user = self.request.user
         blank = record_types.form_for(rt, org, user, instance=instance)
-        base = record_types.instance_data(blank) if instance is not None else {}
+        base = (record_types.instance_data(blank) if instance is not None
+                else record_types.defaults_data(rt, org, user))
         data = self._data(blank, base)
         form = record_types.form_for(rt, org, user, instance=instance, data=data)
         if not form.is_valid():

@@ -53,7 +53,9 @@ BUDGETS = {
     'vault:password_list': (19, 24),
     'core:settings_home': (19, 22),
     'psa:my_work': (64, 65),
-    'accounts:organization_detail': (67, 68),
+    # 116.23: +2 fixed lookups (memoized per request) — the customer's profile
+    # template (which tabs stay under More) and the custom sections that apply.
+    'accounts:organization_detail': (69, 70),
     # Phase 114 (v3.17.830): +3 fixed lookups — priority and status lists for the
     # filters, and the customers' sites for the scheduling dialog. Still
     # independent of technicians and appointments (NewBudgetPagesScaleTests,

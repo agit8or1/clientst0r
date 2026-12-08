@@ -15,7 +15,7 @@ def _context(request, org):
     from . import custom_sections as cs
     from .models import CustomSectionRecord
     out = []
-    template = cs.customer_template(org)
+    template = cs.customer_template(org, request)
     sections = cs.readable_sections(request, org)
     records = {}
     for r in CustomSectionRecord.objects.filter(organization=org, section__in=sections).order_by('pk'):

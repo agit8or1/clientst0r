@@ -36,6 +36,9 @@ logger = logging.getLogger(__name__)
 
 _actor = contextvars.ContextVar('c360_actor', default=None)
 _bypass = contextvars.ContextVar('c360_rules_bypass', default=False)
+# True between request_started and request_finished: a request's person is
+# only the actor while that request is being served.
+_in_request = contextvars.ContextVar('c360_in_request', default=False)
 
 # Machine-generated or bookkeeping rows: no history, snapshots or webhooks.
 EXCLUDED = {
@@ -84,6 +87,8 @@ class Actor:
 def set_actor_from_request(request, source=None):
     """Called by customer360.access: the signed-in person is the actor of
     changes made while serving this request."""
+    if not _in_request.get():
+        return
     user = getattr(request, 'user', None)
     if user is None or not getattr(user, 'is_authenticated', False):
         return
@@ -120,8 +125,14 @@ def rules_bypassed():
         _bypass.reset(token)
 
 
+def request_started(**_kwargs):
+    _actor.set(None)
+    _in_request.set(True)
+
+
 def clear_actor(**_kwargs):
     _actor.set(None)
+    _in_request.set(False)
 
 
 # -- model registry -----------------------------------------------------------------
@@ -414,14 +425,14 @@ def on_m2m_changed(sender, instance, action, reverse, model, pk_set, **kwargs):
 
 
 def connect():
-    from django.core.signals import request_finished, request_started
+    from django.core.signals import request_finished, request_started as started_signal
     from django.db.models import signals
     signals.pre_save.connect(on_pre_save, dispatch_uid='c360_history_pre_save')
     signals.post_save.connect(on_post_save, dispatch_uid='c360_history_post_save')
     signals.pre_delete.connect(on_pre_delete, dispatch_uid='c360_history_pre_delete')
     signals.post_delete.connect(on_post_delete, dispatch_uid='c360_history_post_delete')
     signals.m2m_changed.connect(on_m2m_changed, dispatch_uid='c360_history_m2m')
-    request_started.connect(clear_actor, dispatch_uid='c360_actor_start')
+    started_signal.connect(request_started, dispatch_uid='c360_actor_start')
     request_finished.connect(clear_actor, dispatch_uid='c360_actor_end')
 
 

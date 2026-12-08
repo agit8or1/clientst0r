@@ -23,7 +23,7 @@
     <tbody>{% for s in submissions %}<tr>
         <td>{{ s.created_at|date:"Y-m-d H:i" }}</td>
         <td>{{ s.get_kind_display }}: {{ s.summary }}</td>
-        <td>{{ s.submitted_by.get_full_name|default:s.submitted_by.username|default:"—" }}</td>
+        <td>{% if s.submitted_by %}{{ s.submitted_by.get_full_name|default:s.submitted_by.username }}{% else %}—{% endif %}</td>
         <td>{% if s.proposal %}<a href="{% url 'customer360:doc_proposal_detail' s.proposal.pk %}">Documentation update #{{ s.proposal.pk }}</a> ({{ s.proposal.get_status_display }}){% else %}—{% endif %}</td>
     </tr>{% endfor %}</tbody>
 </table></div>

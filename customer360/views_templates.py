@@ -211,7 +211,7 @@ def customer_template(request, org_id):
 
 
 def _section_or_404(request, org, key):
-    section = next((s for s in cs.applicable_sections(org) if s.key == key), None)
+    section = next((s for s in cs.applicable_sections(org, request) if s.key == key), None)
     if section is None or not access.can_edit(request, org, section.view_perm):
         raise Http404
     return section
