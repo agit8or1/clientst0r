@@ -276,20 +276,20 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 95.0,
+        "development_pct": 95.3,
         "features": 175,
         "implementation": {
-          "complete": 160,
+          "complete": 161,
           "early": 5,
           "not_started": 2,
-          "partial": 4,
+          "partial": 3,
           "substantial": 4
         },
         "implemented_untested": 1,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 81.1,
-        "ready": 142,
+        "readiness_pct": 81.7,
+        "ready": 143,
         "tested": 167,
         "tested_share_of_implemented_pct": 99.4,
         "testing_pct": 95.4
@@ -380,18 +380,18 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 93.6,
+      "development_pct": 93.7,
       "features": 920,
       "implementation": {
-        "complete": 822,
+        "complete": 823,
         "early": 20,
         "not_started": 25,
-        "partial": 21,
+        "partial": 20,
         "substantial": 32
       },
       "implemented_untested": 4,
-      "readiness_pct": 82.2,
-      "ready": 756,
+      "readiness_pct": 82.3,
+      "ready": 757,
       "scope": {
         "current": 920,
         "future": 138,
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.882",
+      "last_activity_version": "3.17.883",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.882",
+  "reference_version": "3.17.883",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

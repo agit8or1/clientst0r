@@ -11,6 +11,7 @@ app_name = 'customer360'
 urlpatterns = [
     path('verify/<str:model_key>/<int:pk>/', views.verify_record, name='verify'),
     path('<int:org_id>/profile/edit/', views.profile_edit, name='profile_edit'),
+    path('<int:org_id>/profile/field/', views.profile_field, name='profile_field'),
     path('<int:org_id>/tabs/', views.workspace_tabs, name='workspace_tabs'),  # 116.27
     path('<int:org_id>/export/', views.export_records, name='export'),  # 116.28
     path('<int:org_id>/terms/add/', views.term_add, name='term_add'),

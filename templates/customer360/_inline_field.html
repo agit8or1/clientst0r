@@ -1,0 +1,16 @@
+{% comment %}
+In-place edit of one Customer 360 profile field (116.27). `i` comes from
+customer360.overview.inline_profile_fields; posts to customer360:profile_field.
+Works without JavaScript: the pencil opens the form, clicking it again cancels.
+{% endcomment %}
+<details class="c360-inline">
+    <summary class="c360-inline__toggle" title="Edit {{ i.label|lower }}"><i class="fas fa-pen" aria-hidden="true"></i><span class="visually-hidden">Edit {{ i.label|lower }}</span></summary>
+    <form method="post" action="{{ i.url }}" class="c360-inline__form">
+        {% csrf_token %}
+        <input type="hidden" name="field" value="{{ i.name }}">
+        <input type="hidden" name="expected" value="{{ i.expected }}">
+        <label class="visually-hidden" for="{{ i.field.id_for_label }}">{{ i.label }}</label>
+        {{ i.field }}
+        <button class="btn btn-sm btn-primary" type="submit">Save</button>
+    </form>
+</details>

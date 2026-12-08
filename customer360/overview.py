@@ -124,6 +124,22 @@ def roles_summary(org):
     return [(k, label, by_role.get(k, [])) for k, label in ContactRole.ROLE_CHOICES]
 
 
+def inline_profile_fields(org, profile):
+    """One small form per simple profile field for in-place editing (116.27);
+    the caller shows them only to users who may edit this customer."""
+    from .forms import CustomerProfileForm
+    from .views import INLINE_PROFILE_FIELDS, _field_value
+    form = CustomerProfileForm(instance=profile, auto_id='c360i_%s')
+    url = reverse('customer360:profile_field', args=[org.pk])
+    out = {}
+    for name in INLINE_PROFILE_FIELDS:
+        bf = form[name]
+        bf.field.widget.attrs['class'] = bf.field.widget.attrs.get('class', '').replace('form-control', 'form-control form-control-sm').replace('form-select', 'form-select form-select-sm')
+        out[name] = {'name': name, 'label': bf.label, 'field': bf, 'url': url,
+                     'expected': _field_value(profile, name)}
+    return out
+
+
 def profile_context(request, org):
     from .models import CustomerProfile, CustomerTerm
     from .verification import verification_for
@@ -139,6 +155,7 @@ def profile_context(request, org):
         'hours': business_hours(org),
         'roles': [r for r in roles_summary(org) if r[2]],
         'can_edit': can_edit,
+        'inline': inline_profile_fields(org, profile) if can_edit and profile is not None else {},
         'edit_url': reverse('customer360:profile_edit', args=[org.pk]) if can_edit else '',
         'term_add_url': reverse('customer360:term_add', args=[org.pk]) if can_edit else '',
         'return_to': reverse('accounts:organization_detail', args=[org.pk]) + '?tab=profile',

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.883] - 2026-12-08
+
+### Added
+- **Edit profile fields in place (Customer 360, 116.27).** On a customer's Profile tab, users who may edit the
+  customer get a pencil next to Doing business as, Industry, Business type, Account manager, Employees and Special
+  support instructions. It opens a small form that saves only that field (no JavaScript needed), validated like the
+  full profile form, audited, and refused when someone else changed the same field after the page loaded.
+  Read-only staff and customer users see no pencil, and the endpoint answers 403 or 404 for them.
+
+### Changed
+- **Phone layout checked.** The customer page and every Customer 360 tab were checked in the browser at 390 px and
+  1280 px in two themes (225 page checks: no overflow, off-screen controls, contrast failures or console errors);
+  recorded as a verification on 116.27, which is now complete.
+- Customer 360 guide: editing a field in place, and phone use.
+
 ## [3.17.882] - 2026-12-08
 
 ### Added

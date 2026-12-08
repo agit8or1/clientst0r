@@ -35,3 +35,14 @@
 .c360-search__item:last-child { border-bottom: 0; }
 .c360-search__snippet { overflow-wrap: anywhere; }
 .c360-search__field { font-weight: 600; }
+
+/* In-place editing of simple profile fields (116.27) */
+.c360-inline { display: inline-block; margin-left: .35rem; vertical-align: baseline; }
+.c360-inline[open] { display: block; margin: .35rem 0 .25rem; }
+.c360-inline__toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75rem;
+    min-height: 1.75rem; list-style: none; cursor: pointer; border-radius: var(--bs-border-radius-sm, .25rem);
+    color: var(--bs-secondary-color); font-size: .8rem; }
+.c360-inline__toggle::-webkit-details-marker { display: none; }
+.c360-inline__toggle:hover, .c360-inline__toggle:focus-visible { color: var(--bs-link-color); background: var(--bs-tertiary-bg); }
+.c360-inline__form { display: flex; flex-wrap: wrap; gap: .35rem; align-items: flex-start; margin-top: .25rem; }
+.c360-inline__form .form-control, .c360-inline__form .form-select { flex: 1 1 12rem; min-width: 0; }

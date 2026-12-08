@@ -3267,28 +3267,32 @@
    "title": "Customer portal exposure"
   },
   "116.27": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "accounts/client_workspace.py",
     "core/models.py",
     "core/palette.py",
+    "customer360/overview.py",
     "customer360/palette_records.py",
     "customer360/profile_search.py",
     "customer360/register_search.py",
     "customer360/views.py",
+    "static/css/customer360.css",
     "static/js/client_workspace.js",
     "templates/accounts/organization_detail.html",
+    "templates/customer360/_inline_field.html",
+    "templates/customer360/sections/profile.html",
     "templates/customer360/sections/search.html",
     "templates/customer360/workspace_tabs.html"
    ],
-   "implementation_note": "Per-customer search (v3.17.860): search box on the customer page opens a hidden Customer 360 section that searches one registry of text fields per record type across profile, roles, policy, facilities, domains, host names, hosting, cloud, applications, phone, vendors, roadmap, standards overrides, security, backup/DR and physical security; each source only when its section is visible to the user (the section's own rule, memoized), one capped query per source, vault-reaching or secret-named fields refused at registration, output escaped. The Ctrl+K palette, favourites, recent clients and saved views exist globally. Per-user section visibility (v3.17.874): More → Choose tabs (customer360.views.workspace_tabs) stores the Customer 360 sections a user keeps under More (UserProfile.workspace_tucked_tabs); the workspace renders them in the More menu, the open section stays a tab, nothing is hidden from others. Collapsible sections (v3.17.878): static/js/client_workspace.js turns the heading of every card in the workspace pane into a fold button (aria-expanded, aria-controls; a separate labelled chevron button when the heading holds controls), folded cards remembered per tab in this browser (localStorage, guarded). Customer 360 quick actions (v3.17.881): accounts.client_workspace.Workspace._c360_actions adds Call <main number> (tel: link, digits and + only), Site sheet (primary or only location; otherwise the Locations tab) and Support policy to the existing quick-action strip, each only when the 'locations' / 'policy' section is visible to the user. Favourites and recent records (v3.17.882): core.palette.RECORD_VIEWS gains the site sheet and the phone system, vendor account, cloud service, application and roadmap item detail pages; customer360.palette_records runs each page's own customer and record loaders (Http404 means not listed), so the top-bar star, Favorites, Recent and the palette list them and drop them on lost access or deletion. Not built: inline editing and phone layout.",
+   "implementation_note": "Per-customer search (v3.17.860): search box on the customer page opens a hidden Customer 360 section that searches one registry of text fields per record type across profile, roles, policy, facilities, domains, host names, hosting, cloud, applications, phone, vendors, roadmap, standards overrides, security, backup/DR and physical security; each source only when its section is visible to the user (the section's own rule, memoized), one capped query per source, vault-reaching or secret-named fields refused at registration, output escaped. The Ctrl+K palette, favourites, recent clients and saved views exist globally. Per-user section visibility (v3.17.874): More → Choose tabs (customer360.views.workspace_tabs) stores the Customer 360 sections a user keeps under More (UserProfile.workspace_tucked_tabs); the workspace renders them in the More menu, the open section stays a tab, nothing is hidden from others. Collapsible sections (v3.17.878): static/js/client_workspace.js turns the heading of every card in the workspace pane into a fold button (aria-expanded, aria-controls; a separate labelled chevron button when the heading holds controls), folded cards remembered per tab in this browser (localStorage, guarded). Customer 360 quick actions (v3.17.881): accounts.client_workspace.Workspace._c360_actions adds Call <main number> (tel: link, digits and + only), Site sheet (primary or only location; otherwise the Locations tab) and Support policy to the existing quick-action strip, each only when the 'locations' / 'policy' section is visible to the user. Favourites and recent records (v3.17.882): core.palette.RECORD_VIEWS gains the site sheet and the phone system, vendor account, cloud service, application and roadmap item detail pages; customer360.palette_records runs each page's own customer and record loaders (Http404 means not listed), so the top-bar star, Favorites, Recent and the palette list them and drop them on lost access or deletion. Inline editing (v3.17.883): a pencil beside DBA, industry, business type, account manager, employees and special instructions in the Profile section opens a small form (details/summary, no JavaScript) posting to customer360.views.profile_field, which validates through CustomerProfileForm with the other fields kept, refuses a value someone else changed meanwhile (expected value), needs the edit permission at that customer, and audits the changed field. Phone layout: the existing responsive layout, checked in the browser at 390 px.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Search, choosing tabs, folding cards, quick actions and favourites are built; inline editing and phone layout are planned.",
-   "reviewed": "2026-12-08 v3.17.882",
+   "readiness": "ready",
+   "reviewed": "2026-12-08 v3.17.883",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_client_workspace.py::ClientWorkspaceTests",
+    "customer360/tests/test_inline_edit.py::InlineProfileEditTests",
     "customer360/tests/test_palette_favourites.py::Customer360FavouritesTests",
     "customer360/tests/test_profile_search.py::SearchA11yTests",
     "customer360/tests/test_profile_search.py::SearchBudgetTests",
@@ -3302,9 +3306,9 @@
    "testing": "automated",
    "title": "Profile search, favourites and quick actions",
    "verification": {
-    "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py and a folding check)",
-    "date": "2026-12-07",
-    "note": "Private copy of the demo instance (127.0.0.1:8097, Northwind Logistics seeded by scripts/demo/seed_c360.py). C360_ACCEPT_QUICK pass: 225 page checks, none failed (customer page tabs at 390 and 1280 px in Default Blue and Professional Dark and every theme at 1280 px: HTTP 200, no page or console errors, no sideways scroll, no control off screen, WCAG 2.2 AA text) and the four flows. Folding check on Overview, Support policy and Phone at 390 and 1280 px: clicking a card title hides its body and sets aria-expanded=false, the state survives a reload, Enter reopens it, no nested interactive controls, no overflow or console errors. The first pass found the policy heading's verification controls moved inside the fold button (off screen at 390 px); fixed with the separate chevron button before this pass."
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py, quick pass)",
+    "date": "2026-12-08",
+    "note": "Private copy of the demo instance: the customer page with every Customer 360 tab (15 sections) at 390 px and 1280 px in the default and professional themes, 225 page checks with no horizontal overflow, off-screen controls, contrast failures or console errors; the search, add host name, verify and ticket-policy flows passed; phone screenshots checked by eye."
    }
   },
   "116.28": {

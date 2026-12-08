@@ -116,6 +116,61 @@ def profile_edit(request, org_id):
     })
 
 
+# Inline editing of one simple profile field from the Profile section (116.27).
+INLINE_PROFILE_FIELDS = ('dba', 'industry', 'business_type', 'account_manager', 'employee_count',
+                         'special_instructions')
+
+
+def _field_value(profile, name):
+    v = getattr(profile, f'{name}_id' if name == 'account_manager' else name, None)
+    return '' if v is None else str(v)
+
+
+def _norm(v):
+    # Browsers send line breaks as CRLF; compare the text, not the line endings.
+    return v.replace('\r\n', '\n').strip()
+
+
+@login_required
+@require_POST
+def profile_field(request, org_id):
+    """Save one profile field in place. The full profile form validates the
+    change (the other fields keep their stored values), and `expected` – the
+    value the page showed – refuses the save when someone else changed the
+    field in the meantime."""
+    org = access.get_org_or_404(request, org_id)
+    access.require_edit(request, org)
+    name = request.POST.get('field', '')
+    if name not in INLINE_PROFILE_FIELDS:
+        raise Http404
+    back = _section_url(org, 'profile') + '#c360-profile'
+    with transaction.atomic():
+        profile = (CustomerProfile.objects.select_for_update().filter(organization=org).first()
+                   or CustomerProfile(organization=org))
+        created = profile.pk is None
+        if _norm(_field_value(profile, name)) != _norm(request.POST.get('expected', '')):
+            messages.error(request, 'Not saved: this field was changed by someone else. Check the new value and try again.')
+            return redirect(back)
+        data = {f: _field_value(profile, f) for f in INLINE_PROFILE_FIELDS}
+        data[name] = request.POST.get(name, '')
+        form = CustomerProfileForm(data, instance=profile)
+        if not form.is_valid():
+            errs = form.errors.get(name) or [e for es in form.errors.values() for e in es]
+            messages.error(request, f'{form.fields[name].label}: {" ".join(errs)}')
+            return redirect(back)
+        if not form.changed_data:
+            return redirect(back)
+        obj = form.save(commit=False)
+        obj.organization = org
+        obj.updated_by = request.user
+        obj.save()
+    _audit(request, 'create' if created else 'update', org, 'customer_profile', obj,
+           f'Customer profile of {org.name} {"created" if created else "updated"} ({form.fields[name].label}).',
+           fields=sorted(form.changed_data), inline=True)
+    messages.success(request, f'{form.fields[name].label} saved.')
+    return redirect(back)
+
+
 @login_required
 @require_POST
 def term_add(request, org_id):

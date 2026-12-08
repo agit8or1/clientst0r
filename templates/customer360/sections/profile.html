@@ -19,10 +19,11 @@ Counts are computed from assets and locations at render time.
             {% if ws.profile %}
             <dl class="cw-dl">
                 {% if organization.legal_name %}<dt>Legal name</dt><dd>{{ organization.legal_name }}</dd>{% endif %}
-                <dt>Doing business as</dt><dd>{{ ws.profile.dba|default:"—" }}</dd>
-                <dt>Industry</dt><dd>{{ ws.profile.industry|default:"—" }}</dd>
-                <dt>Business type</dt><dd>{{ ws.profile.get_business_type_display|default:"—" }}</dd>
-                <dt>Account manager</dt><dd>{% if ws.profile.account_manager %}{{ ws.profile.account_manager.get_full_name|default:ws.profile.account_manager.username }}{% else %}—{% endif %}</dd>
+                <dt>Doing business as</dt><dd>{{ ws.profile.dba|default:"—" }}{% if ws.inline %}{% include "customer360/_inline_field.html" with i=ws.inline.dba %}{% endif %}</dd>
+                <dt>Industry</dt><dd>{{ ws.profile.industry|default:"—" }}{% if ws.inline %}{% include "customer360/_inline_field.html" with i=ws.inline.industry %}{% endif %}</dd>
+                <dt>Business type</dt><dd>{{ ws.profile.get_business_type_display|default:"—" }}{% if ws.inline %}{% include "customer360/_inline_field.html" with i=ws.inline.business_type %}{% endif %}</dd>
+                <dt>Account manager</dt><dd>{% if ws.profile.account_manager %}{{ ws.profile.account_manager.get_full_name|default:ws.profile.account_manager.username }}{% else %}—{% endif %}{% if ws.inline %}{% include "customer360/_inline_field.html" with i=ws.inline.account_manager %}{% endif %}</dd>
+                <dt>Employees</dt><dd>{% if ws.profile.employee_count is not None %}{{ ws.profile.employee_count }}{% else %}—{% endif %}{% if ws.inline %}{% include "customer360/_inline_field.html" with i=ws.inline.employee_count %}{% endif %}</dd>
             </dl>
             <div class="mt-2">{% include "customer360/_verification_badge.html" with v=ws.verification can_verify=ws.can_edit next=ws.return_to %}</div>
             {% else %}
@@ -36,6 +37,7 @@ Counts are computed from assets and locations at render time.
         <div class="card-body">
             {% if ws.profile.special_instructions %}<p class="c360-pre mb-0">{{ ws.profile.special_instructions }}</p>
             {% else %}<p class="text-body-secondary small mb-0">None recorded.</p>{% endif %}
+            {% if ws.inline %}{% include "customer360/_inline_field.html" with i=ws.inline.special_instructions %}{% endif %}
         </div>
     </section>
 

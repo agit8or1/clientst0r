@@ -107,7 +107,16 @@ The **Quick actions** row under the customer's name adds three Customer 360 acti
 
 Site sheets and the phone system, vendor account, cloud service, application and roadmap item pages can be starred with the star in the top bar, and appear under **Favorites** and **Recent** (and in the Ctrl+K palette) like tickets and documents. Each entry is checked again every time the menu opens, with the same rules as the page, so a deleted record or a lost permission drops it from the list.
 
-Planned: inline editing and a phone layout.
+### Editing a field in place
+
+On the **Profile** tab, users who can edit the customer see a pencil next to Doing business as, Industry, Business
+type, Account manager, Employees and Special support instructions. Click it, change the value and press **Save**;
+click the pencil again to cancel. Only that field changes, the change is audited, and if someone else changed the
+same field since the page was loaded the save is refused so their value is not overwritten. **Edit** on the card
+still opens the full form.
+
+The customer page and every Customer 360 tab work at phone width (checked at 390 px): cards stack, tabs that do not fit move to **More**, the
+quick actions scroll sideways, and nothing runs off the screen.
 
 ## Record verification
 
