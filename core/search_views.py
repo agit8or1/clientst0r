@@ -9,6 +9,7 @@ from django.db.models import Q
 from django_ratelimit.decorators import ratelimit
 from accounts.permission_utils import filter_by_org_perm, orgs_with_perm
 from core.middleware import get_request_organization
+from core.search_ranking import ranked
 from assets.models import Asset, Contact
 from vault.models import Password
 from docs.models import Document
@@ -22,6 +23,20 @@ RESULT_LIMIT = 10
 MAX_QUERY = 200
 # Per user, like the command palette's search (core.palette_views).
 SEARCH_RATE = '120/m'
+
+# Search ranking (113.11): per result group, the field whose match decides the
+# order, then the tie-break. Tickets rank themselves (exact number first).
+RANK_FIELDS = {
+    'assets': ('name', ('name',)),
+    'contacts': ('last_name', ('last_name', 'first_name')),
+    'documents': ('title', ('title',)),
+    'global_kb': ('title', ('title',)),
+    'passwords': ('title', ('title',)),
+    'psa_companies': ('name', ('name',)),
+    'psa_contacts': ('last_name', ('last_name', 'first_name')),
+    'rmm_devices': ('device_name', ('device_name',)),
+    'clients': ('name', ('name',)),
+}
 
 
 def _search_rate(group, request):
@@ -261,9 +276,13 @@ def global_search(request):
     user = request.user
 
     def take(key, qs):
-        """Record the real count, then keep the first RESULT_LIMIT rows."""
+        """Record the real count, then keep the first RESULT_LIMIT rows,
+        best matches first (core.search_ranking, 113.11)."""
         if qs is None:
             return
+        if key in RANK_FIELDS:
+            field, then = RANK_FIELDS[key]
+            qs = ranked(qs, query, field, then=then)
         results['counts'][key] = qs.count()
         results[key] = list(qs[:RESULT_LIMIT])
 

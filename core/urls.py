@@ -4,6 +4,7 @@ Core URL configuration
 from django.urls import path
 from . import views
 from . import guides_views
+from . import training_views
 from . import search_views
 from . import favorites_views
 from . import securenotes_views
@@ -70,6 +71,12 @@ urlpatterns = [
 
     # Help & Documentation
     path('help/', help_views.help_index, name='help_index'),
+    # Training paths (113.11): per-role checklists of guide sections.
+    path('help/training/', training_views.training_index, name='training_index'),
+    path('help/training/<slug:key>/', training_views.training_path, name='training_path'),
+    path('help/training/<slug:key>/reset/', training_views.training_reset, name='training_reset'),
+    path('help/training/<slug:key>/<slug:step>/', training_views.training_step_toggle,
+         name='training_step_toggle'),
     path('help/getting-started/', help_views.help_getting_started, name='help_getting_started'),
     path('help/features/', help_views.help_features, name='help_features'),
     path('help/assets/', help_views.help_assets, name='help_assets'),

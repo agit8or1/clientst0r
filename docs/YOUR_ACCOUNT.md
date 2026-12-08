@@ -155,6 +155,15 @@ Two more pages reachable from your profile settings, both per user: **Quick Acti
 (`/accounts/profile/quick-actions/`) chooses and orders the tiles on the dashboard, with a reset to the
 defaults; **Shortcuts** (`/accounts/profile/shortcuts/`) pins up to three pages in the top bar (MSP staff).
 
+**Search** ranks results by how well they match: an exact name first, then names that start with what you
+typed, then a word inside the name, then anything else that matched (the Ctrl+K palette does the same). On the
+search page, **Save search** keeps the query under a name of your own; saved searches appear above the results,
+are visible only to you and never open by themselves. Re-running one shows only what you may open at that time.
+
+**Bulk actions** on the security alert list, Timesheet Approvals and the documentation list first show the rows
+the action would change (and how many selected rows it would skip), and only act when you press the confirm
+button on that page.
+
 ## My AI keys (OPTIONAL AI)
 
 **My AI keys** (`/psa/ai/my-keys/`) is for MSP technicians and superusers, and only while AI features are

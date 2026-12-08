@@ -58,6 +58,7 @@
 {% if can_acknowledge %}
 <form method="post" action="{% url 'security_alerts:alert_bulk_decide' %}">
     {% csrf_token %}
+    <input type="hidden" name="bulk_step" value="preview">
     <div class="d-flex gap-2 mb-2 align-items-center">
         <span class="text-muted small">Bulk:</span>
         <button type="submit" name="decision" value="acknowledge" class="btn btn-sm btn-outline-success">Acknowledge selected</button>

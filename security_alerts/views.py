@@ -233,6 +233,14 @@ def alert_decide(request, pk):
     return redirect(safe_post_next(request, 'security_alerts:alert_list'))
 
 
+# The statuses each bulk decision changes (alert_bulk_decide).
+_BULK_FROM = {
+    'acknowledge': ('new',),
+    'dismiss': ('new', 'acknowledged'),
+    'resolve': ('new', 'acknowledged'),
+}
+
+
 @login_required
 @require_perm('security_alerts_acknowledge')
 @require_POST
@@ -243,6 +251,21 @@ def alert_bulk_decide(request):
     qs = SecurityAlert.objects.filter(pk__in=ids, organization__in=orgs)
     now = timezone.now()
     n = 0
+    from core.bulk_preview import render_preview, wants_preview
+    if wants_preview(request) and decision in _BULK_FROM:
+        # 113.11: the alerts this decision would change, before it runs.
+        from django.urls import reverse
+        affected = list(qs.filter(status__in=_BULK_FROM[decision]).select_related('organization')
+                        .order_by('-seen_at'))
+        verb = {'acknowledge': 'Acknowledge', 'dismiss': 'Dismiss', 'resolve': 'Resolve'}[decision]
+        return render_preview(
+            request, title=f'{verb} security alerts', action_label=verb,
+            rows=[{'label': a.title, 'href': reverse('security_alerts:alert_detail', args=[a.pk]),
+                   'detail': f'{a.get_severity_display()} · {a.get_status_display()} · '
+                             f'{a.organization.name if a.organization_id else ""}'} for a in affected],
+            skipped=len([i for i in ids if str(i).isdigit()]) - len(affected),
+            columns=('Alert', 'Severity · status · customer'),
+            cancel_url=reverse('security_alerts:alert_list'))
     if decision == 'acknowledge':
         n = qs.filter(status='new').update(
             status='acknowledged', acknowledged_at=now, acknowledged_by=request.user,

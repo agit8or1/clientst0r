@@ -33,6 +33,8 @@ from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from core.search_ranking import ranked
+
 logger = logging.getLogger('core')
 
 PER_GROUP = 5
@@ -391,7 +393,7 @@ def search(pal, query):
     def clients():
         if not pal.allows(_rev('core:customer_ops_current')):
             return []
-        qs = scope.clients(query)
+        qs = ranked(scope.clients(query), query, 'name')
         return [] if qs is None else [_client_item(o) for o in qs[:PER_GROUP]]
 
     def tickets():
@@ -404,36 +406,37 @@ def search(pal, query):
         out = []
         if pal.allows(_rev('assets:asset_list')):
             qs = scope.assets(query, fields=('name', 'asset_tag', 'serial_number', 'hostname'))
-            out += [_asset_item(a) for a in qs.order_by('name')[:PER_GROUP]]
+            out += [_asset_item(a) for a in ranked(qs, query, 'name')[:PER_GROUP]]
         if pal.allows(_rev('integrations:rmm_devices')):
             qs = scope.rmm_devices(query)
             if qs is not None:
-                out += [_rmm_item(d) for d in qs.order_by('device_name')[:PER_GROUP]]
+                out += [_rmm_item(d) for d in ranked(qs, query, 'device_name')[:PER_GROUP]]
         return out
 
     def projects():
         qs = projects_qs(pal)
         if qs is None:
             return []
-        return [_project_item(p) for p in qs.filter(name__icontains=query).order_by('-created_at')[:PER_GROUP]]
+        qs = ranked(qs.filter(name__icontains=query), query, 'name', then=('-created_at',))
+        return [_project_item(p) for p in qs[:PER_GROUP]]
 
     def documents():
         if not pal.allows(_rev('docs:document_list')):
             return []
         qs = scope.documents(query, fields=('title',))
-        return [_doc_item(d) for d in qs.order_by('title')[:PER_GROUP]]
+        return [_doc_item(d) for d in ranked(qs, query, 'title')[:PER_GROUP]]
 
     def kb():
         if not pal.flag('global_kb_enabled', True) or not pal.allows(_rev('docs:global_kb_list')):
             return []
         qs = scope.global_kb(query, fields=('title',))
-        return [] if qs is None else [_kb_item(d) for d in qs.order_by('title')[:PER_GROUP]]
+        return [] if qs is None else [_kb_item(d) for d in ranked(qs, query, 'title')[:PER_GROUP]]
 
     def reports():
         qs = report_templates_qs(pal)
         if qs is None:
             return []
-        return [_report_item(r) for r in qs.filter(name__icontains=query).order_by('name')[:PER_GROUP]]
+        return [_report_item(r) for r in ranked(qs.filter(name__icontains=query), query, 'name')[:PER_GROUP]]
 
     run('clients', _('Customers'), 'fas fa-building', clients)
     run('tickets', _('Tickets'), 'fas fa-ticket', tickets)

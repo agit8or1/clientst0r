@@ -42,6 +42,7 @@
 {% if pending %}
 <form method="post" action="{% url 'psa:timesheet_bulk_decide' %}">
     {% csrf_token %}
+    <input type="hidden" name="bulk_step" value="preview">
     <div class="card mb-2 bg-light">
         <div class="card-body py-2 d-flex gap-2 align-items-center flex-wrap">
             <button type="button" class="btn btn-sm btn-outline-secondary" id="bulk-select-all">Select all</button>

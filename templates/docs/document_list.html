@@ -201,6 +201,7 @@
                       data-confirm="Move the selected documents into the global KB, shared with every customer?">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <input type="hidden" name="bulk_step" value="preview">
                     <button type="submit" class="btn btn-sm btn-outline-success" id="docBulkGlobal" disabled>
                         <i class="fas fa-globe"></i> Make global (every customer)
                     </button>

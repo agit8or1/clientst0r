@@ -3557,3 +3557,26 @@ class OffhostBackupRun(models.Model):
 
     def __str__(self):
         return f'{self.get_kind_display()} {self.status} @ {self.started_at:%Y-%m-%d %H:%M}'
+
+
+class TrainingStepProgress(models.Model):
+    """
+    One step of a training path (core.training_paths, roadmap 113.11) that a
+    user has ticked as done. Paths and steps are defined in code; a row whose
+    step no longer exists is ignored. A user's own progress only: it grants
+    nothing and nobody else reads it.
+    """
+    from django.contrib.auth.models import User
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='training_progress')
+    path_key = models.CharField(max_length=40)
+    step_key = models.CharField(max_length=40)
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'core_training_step_progress'
+        unique_together = [['user', 'path_key', 'step_key']]
+        indexes = [models.Index(fields=['user', 'path_key'])]
+
+    def __str__(self):
+        return f"{self.user_id} {self.path_key}/{self.step_key}"
