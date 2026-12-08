@@ -8,9 +8,9 @@
         "blocked": 0,
         "completed": 8,
         "deferred": 0,
-        "in_progress": 1,
+        "in_progress": 2,
         "operational": 0,
-        "partial": 3,
+        "partial": 2,
         "planned": 1
       },
       "key": "psa",
@@ -200,22 +200,22 @@
   "features": {
     "areas": [
       {
-        "development_pct": 94.6,
+        "development_pct": 94.8,
         "features": 148,
         "implementation": {
-          "complete": 134,
+          "complete": 135,
           "early": 6,
           "not_started": 1,
           "partial": 3,
-          "substantial": 4
+          "substantial": 3
         },
-        "implemented_untested": 2,
+        "implemented_untested": 3,
         "key": "psa",
         "label": "PSA",
         "readiness_pct": 85.1,
         "ready": 126,
         "tested": 139,
-        "tested_share_of_implemented_pct": 98.5,
+        "tested_share_of_implemented_pct": 97.8,
         "testing_pct": 93.9
       },
       {
@@ -383,13 +383,13 @@
       "development_pct": 93.7,
       "features": 920,
       "implementation": {
-        "complete": 823,
+        "complete": 824,
         "early": 20,
         "not_started": 25,
         "partial": 20,
-        "substantial": 32
+        "substantial": 31
       },
-      "implemented_untested": 4,
+      "implemented_untested": 5,
       "readiness_pct": 82.3,
       "ready": 757,
       "scope": {
@@ -398,7 +398,7 @@
         "withdrawn": 3
       },
       "tested": 873,
-      "tested_share_of_implemented_pct": 99.5,
+      "tested_share_of_implemented_pct": 99.4,
       "testing_pct": 94.9,
       "total": 1061
     },
@@ -431,9 +431,9 @@
       "blocked": 0,
       "completed": 51,
       "deferred": 1,
-      "in_progress": 28,
+      "in_progress": 29,
       "operational": 0,
-      "partial": 9,
+      "partial": 8,
       "planned": 22
     },
     "percent_complete": 45.1,
@@ -522,7 +522,7 @@
       "areas": [
         "psa"
       ],
-      "category": "partial",
+      "category": "in_progress",
       "last_activity_version": null,
       "number": "8",
       "title": "Native mobile apps (iOS + Android) with GPS auto-time + Timeclock",

@@ -93,6 +93,9 @@ All under `/api/mobile/v1/`. All require `Authorization: Token <key>` except the
 | POST | `/tickets/` | create |
 | PATCH | `/tickets/<id>/` | partial update (status / priority / assignee; closing needs `resolution_summary` + `closure_category` and the closeout checks — v3.17.626) |
 | POST | `/tickets/<id>/comments/` | add a comment |
+| GET/POST | `/tickets/<id>/time/` | list / log time (`duration_minutes` or `started_at`+`ended_at`, optional `classification`); entries carry `editable` |
+| PATCH | `/tickets/<id>/time/<entry_id>/` | correct `duration_minutes` / `notes` / `classification` / `work_type` — staff with `tickets_edit`; refused for time on an invoice or an approved timesheet (8.17) |
+| POST | `/tickets/<id>/policy-ack/` | acknowledge the customer's critical instructions (staff) |
 
 ### KB (v3.17.350)
 
@@ -185,6 +188,23 @@ Versions skipped over by the mobile-app train (v3.17.355, v3.17.358) were taken 
 ### Screens delivered
 
 `/login`, `/dashboard`, `/organizations`, `/organizations/[id]`, `/assets`, `/assets/[id]`, `/tickets`, `/tickets/[id]`, `/tickets/new`, `/kb`, `/kb/[id]`, `/vault`, `/vault/[id]`, `/monitoring`, `/security`, `/settings`.
+
+### Write flows in the app (8.17)
+
+Besides creating tickets, comments, assets, vault entries, receipts, fuel and damage logs, stock adjustments,
+workflow stages, project tasks and scheduled tasks, the app now:
+
+- closes a ticket with a resolution summary and closure category (the server runs the web closeout rules) and
+  shows the install's own statuses (staff ticket detail carries `status_options`, `closure_categories`,
+  `time_classifications`, `work_types`);
+- sets, changes or clears a ticket's due date;
+- acknowledges a customer's critical instructions;
+- shows why a public reply was held or refused by the communication rules and re-sends it acknowledged when allowed;
+- logs time with a start/stop timer (only the ticket id and start time are kept on the device) and a classification,
+  and corrects time entries that are not invoiced or approved;
+- comments on dispatch tasks, and switches sharing a position with dispatch on or off in Settings.
+
+Builds are local (`npx expo export`, local Gradle); nothing is uploaded to a store.
 
 ### What still needs manual setup
 

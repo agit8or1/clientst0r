@@ -37,6 +37,7 @@ def _serialize_ticket(t, *, detail=False, viewer=None):
         'subject': t.subject,
         'status': t.status.name if t.status_id else None,
         'status_id': t.status_id,
+        'status_slug': t.status.slug if t.status_id else None,
         'priority': t.priority.code if t.priority_id else None,
         'priority_id': t.priority_id,
         'organization_id': t.organization_id,
@@ -96,6 +97,8 @@ def _serialize_ticket(t, *, detail=False, viewer=None):
             'requester_name': t.requester_name,
             'requester_email': t.requester_email,
             'is_terminal': t.status.is_terminal if t.status_id else False,
+            'resolution_summary': t.resolution_summary or '',
+            'closure_category': t.closure_category or '',
             'resolution_due_at': t.resolution_due_at.isoformat()
                 if getattr(t, 'resolution_due_at', None) else None,
             'total_minutes': total_minutes,
@@ -119,12 +122,30 @@ def _serialize_ticket(t, *, detail=False, viewer=None):
     return out
 
 
+def _staff_form_options():
+    """Choices the app's write forms need (8.17): the install's ticket
+    statuses (closing one runs the closeout rules, so the app asks for a
+    resolution), closure categories, time classifications and work types."""
+    from psa.billing import ticket_charges as tc
+    from psa.models import Ticket, TicketStatus
+    return {
+        'status_options': [
+            {'id': s.pk, 'slug': s.slug, 'name': s.name, 'is_terminal': s.is_terminal}
+            for s in TicketStatus.objects.order_by('sort_order', 'name')],
+        'closure_categories': [{'code': c, 'label': str(lbl)} for c, lbl in Ticket.CLOSURE_CATEGORIES],
+        'time_classifications': [{'code': c, 'label': str(lbl)}
+                                 for c, lbl in tc.CLASSIFICATION_FORM_CHOICES],
+        'work_types': [{'code': c, 'label': str(lbl)} for c, lbl in tc.WORK_TYPES],
+    }
+
+
 def _detail_payload(ticket, user):
     """Ticket detail; for MSP staff also `support_policy` (116.11): the
     customer's critical instructions and the requester-not-authorized notice,
     or null. Customer users never get the key."""
     out = _serialize_ticket(ticket, detail=True, viewer=user)
     if is_msp_staff(user):
+        out.update(_staff_form_options())
         try:
             from customer360.policies import notice_as_dict, ticket_notice
             out['support_policy'] = notice_as_dict(ticket_notice(ticket, user))
@@ -572,10 +593,10 @@ def ticket_time_view(request, pk: int):
         entries = (TicketTimeEntry.objects
                    .filter(ticket=ticket)
                    .order_by('-started_at')[:50])
+        entries = list(entries)
         return Response({
-            'count': entries.count() if hasattr(entries, 'count')
-                     else len(list(entries)),
-            'results': [_serialize_time_entry(t) for t in entries],
+            'count': len(entries),
+            'results': _serialize_time_entries(entries),
         })
 
     # POST
@@ -644,8 +665,29 @@ def ticket_time_view(request, pk: int):
     return Response(_serialize_time_entry(entry), status=201)
 
 
-def _serialize_time_entry(t):
+def _serialize_time_entries(entries):
+    """Serialize entries with `editable` worked out in two queries: time on
+    a live invoice or an approved timesheet is not changed from the app
+    (the web routes those through a credit memo / the correction page)."""
+    from psa.billing import ticket_charges as tc
+    from psa.models import TimesheetSubmission
+    invoiced = tc._live_invoice_by_source('time', [e.pk for e in entries])
+    sub_ids = {e.submission_id for e in entries if e.submission_id}
+    approved = set(TimesheetSubmission.objects.filter(
+        pk__in=sub_ids, status='approved').values_list('pk', flat=True)) if sub_ids else set()
+    return [_serialize_time_entry(
+        e, editable=(e.pk not in invoiced and e.submission_id not in approved
+                     and e.ended_at is not None)) for e in entries]
+
+
+def _serialize_time_entry(t, *, editable=None):
+    if editable is None:
+        from psa.billing import ticket_charges as tc
+        editable = (t.ended_at is not None and not tc.entry_on_invoice(t)
+                    and not tc.entry_locked(t))
     return {
+        'editable': bool(editable),
+        'work_type': t.rate_type or 'standard',
         'id': t.id,
         'ticket_id': t.ticket_id,
         'user_id': t.user_id,
@@ -658,6 +700,65 @@ def _serialize_time_entry(t):
         'role_code': t.role_code,
         'notes': t.notes,
     }
+
+
+@api_view(['PATCH'])
+@authentication_classes([MobileTokenAuthentication])
+@permission_classes([IsAuthenticated])
+def ticket_time_entry_view(request, pk: int, entry_id: int):
+    """PATCH /api/mobile/v1/tickets/<id>/time/<entry_id>/ — correct a time
+    entry (8.17). Body: any of `duration_minutes`, `notes`, `classification`,
+    `work_type`. The same rules as the web Time & Charges edit
+    (psa.billing.ticket_charges.update_entry): MSP staff with `tickets_edit`
+    at the ticket's customer; time on an invoice or an approved timesheet is
+    refused (400) and stays as it is. Audit-logged."""
+    from psa.billing import ticket_charges as tc
+    from psa.models import Ticket
+
+    if not is_msp_staff(request.user):
+        return Response({'detail': 'Time entries are available to MSP staff only.'}, status=403)
+    org_ids = accessible_org_ids(request.user)
+    try:
+        ticket = Ticket.objects.select_related('organization').filter(
+            organization_id__in=org_ids).get(pk=pk)
+    except Ticket.DoesNotExist:
+        return Response({'detail': 'Not found'}, status=404)
+    entry = ticket.time_entries.filter(pk=entry_id).first()
+    if entry is None:
+        return Response({'detail': 'Not found'}, status=404)
+    if not user_has_org_perm(request.user, ticket.organization_id, 'tickets_edit'):
+        return Response({'detail': "You don't have permission to change time on this ticket."},
+                        status=403)
+
+    data = request.data or {}
+    minutes = None
+    if data.get('duration_minutes') not in (None, ''):
+        try:
+            minutes = int(data.get('duration_minutes'))
+        except (TypeError, ValueError):
+            return Response({'detail': 'Minutes must be a whole number.'}, status=400)
+    notes = data.get('notes') if 'notes' in data else None
+    if notes is not None:
+        notes = str(notes).strip()
+    classification = str(data.get('classification') or '').strip() or None
+    work_type = str(data.get('work_type') or '').strip() or None
+    try:
+        changed = tc.update_entry(entry, actor=request.user, classification=classification,
+                                  work_type=work_type, notes=notes, minutes=minutes)
+    except tc.ChargeError as exc:
+        return Response({'detail': str(exc)}, status=400)
+    if changed:
+        from audit.models import AuditLog
+        AuditLog.log(user=request.user, action='update', organization=ticket.organization,
+                     object_type='psa.TicketTimeEntry', object_id=entry.pk,
+                     object_repr=f'time entry {entry.pk} on {ticket.ticket_number}',
+                     description=f'Changed {", ".join(changed)} of time entry {entry.pk}'
+                                 f' (mobile app)',
+                     extra_data={'changed': changed, 'channel': 'mobile'})
+    entry.refresh_from_db()
+    out = _serialize_time_entry(entry)
+    out['changed'] = changed
+    return Response(out)
 
 
 @api_view(['POST'])
