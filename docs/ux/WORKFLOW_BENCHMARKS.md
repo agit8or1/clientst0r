@@ -532,3 +532,51 @@ allow/deny decision as it was. The superuser's board in the MSP organization sho
 My Work (66) and client workspace (66) have budgets but were not restructured; the ticket page
 is at 99 of its 100-query target on the demo with the remaining reads spread over many different queries (time
 entries 7, comments 5, AI history, routing, knowledge suggestions).
+
+## 113.7 results — page performance, part B (Ctrl+K palette, ticket page, page frame)
+
+Measured 2026-12-08 on the budget fixture of `core/tests/test_page_budgets.py` (in-process test client, the lower of
+two warm counts, as the budget test does), old code (`0aef10893`) against new, superuser / technician. Query counts
+are exact. Times were taken with 25 requests per page, old and new code one after the other, but the host's load
+average was about 33 during the runs, so they are indicative only.
+
+| Page | Queries before | Queries after | Median ms before → after (superuser / technician) |
+|---|---|---|---|
+| Ctrl+K palette fully opened (`core:palette_home`) | 18 / 23 | **9 / 10** | 153 → 123 / 164 → 109 |
+| Ticket detail | 104 / 109 | **92 / 94** | 833 → 920 / 921 → 752 (noise; minimum 642 → 580 / 628 → 608) |
+| Password list (page frame only) | 14 / 20 | **10 / 13** | 146 → 157 / 189 → 145 |
+| Dashboard | 23 / 31 | 20 / 26 | 334 → 299 / 414 → 335 |
+| Ticket list | 26 / 33 | 22 / 26 | 293 → 280 / 261 → 191 |
+
+Every page with a sidebar runs 3–4 fewer queries for a superuser and 5–7 fewer for a technician (the page frame).
+
+### What changed
+
+1. **Page frame.** The settings row is read once per request: `core.portal_surface` reads it first and hands it to
+   the request memo that `SystemSetting.get_settings_for_request()` uses. The client switcher, the customer list and
+   the quick-action strip are built once per request even when `{% page_header %}` renders its partial with the
+   request context (which runs the context processors a second time). Membership rows learn whether any
+   membership has additional roles in the same query and read those roles only when some do. The generation read
+   (`accounts.AuthzGeneration`) no longer opens a savepoint once the table is known to exist (inside a transaction
+   this was three statements).
+2. **Access-group grants kept between requests** (`accounts.access_groups`), per worker, keyed by the user and both
+   authorization generations (this process's counter and the shared database row, which every group, member,
+   customer, role and organization change bumps), with a 30-second lifetime and a bounded store. A change made in
+   any worker is seen by the next request; outside a request nothing is kept.
+3. **Palette.** The navigation context is `navigation.request_context()` (what the navigation reads) instead of every
+   template context processor; the user's favorites, starred pages, recent pages, recent devices and recent clients
+   come from one `UNION ALL` query (`core.palette.stored_rows`); record pages in Favorites and Recent are read with
+   one query per kind (`Palette.prefetch_records`, same scoping as the single readers), so ten recent tickets cost one
+   query, not ten; recent clients take the customer's name from that query when the switcher's reach is known
+   without one.
+4. **Ticket page.** The billing estimate, its forecast and the agreement picker take the customer's agreements from
+   one read (`coverage.preload_agreements`, as billing review does); "similar tickets" scores candidate subjects
+   without loading 200 whole tickets and reads the matches shown with their status (it ran a query per match); the
+   job-kit and stock pickers share one inventory read.
+
+### Still open
+
+The ticket page's 400 ms target is not met: about 0.6–0.9 s on this host under load, roughly a third SQL
+compilation for its ~90 queries and a third template rendering. The remaining reads are spread over many small
+queries (time entries read by the page, the billing lines, the estimate and the hand-off summary; comments by the
+conversation, the activity strip, the secure thread and the hand-off summary).

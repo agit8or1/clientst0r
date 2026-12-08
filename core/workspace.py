@@ -245,10 +245,24 @@ def record_recent_device(user, kind, pk, organization_id):
         RecentDevice.objects.filter(id__in=stale).delete()
 
 
-def recent_devices(request, limit=RECENT_DEVICE_LIMIT, next_url=''):
-    """The user's recently opened devices they can still open, newest first."""
+class _DeviceRow:
+    __slots__ = ('kind', 'object_id', 'opened_at')
+
+    def __init__(self, kind, object_id, opened_at):
+        self.kind, self.object_id, self.opened_at = kind, object_id, opened_at
+
+
+def recent_devices(request, limit=RECENT_DEVICE_LIMIT, next_url='', rows=None):
+    """The user's recently opened devices they can still open, newest first.
+    `rows`: the user's RecentDevice rows already read, as (kind, object id,
+    opened at) newest first (core.palette.stored_rows); read here otherwise."""
     from core.models import RecentDevice
-    rows = list(RecentDevice.objects.filter(user=request.user).order_by('-opened_at')[:RECENT_DEVICE_KEEP])
+    if rows is None:
+        rows = list(RecentDevice.objects.filter(user=request.user).order_by('-opened_at')
+                    .values_list('kind', 'object_id', 'opened_at')[:RECENT_DEVICE_KEEP])
+    rows = [_DeviceRow(*r) for r in rows]
+    if not rows:
+        return []
     staff = _is_staff(request.user)
     by_kind = {}
     for r in rows:
