@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static field_mode %}
+{% comment %}21.1: the reduced field copy of a ticket page that the service worker keeps for offline
+reading (psa/offline_sync.py ticket_offline_copy). Only what field work needs: no vault, assets,
+attachments, time entries, billing or AI panels, and only this technician's own internal notes.{% endcomment %}
+{% block title %}{{ ticket.ticket_number }} (field copy){% endblock %}
+{% block content %}
+<div data-offline-copy="{{ ticket.ticket_number }}">
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+    <div>
+        <h1 class="h4 mb-1">{{ ticket.ticket_number }} — {{ ticket.subject }}</h1>
+        <div class="small text-muted">
+            {{ ticket.organization.name }} · {{ ticket.status.name|default:"—" }} · {{ ticket.priority.name|default:"—" }}{% if ticket.assigned_to %} · assigned to {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}{% endif %}
+        </div>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ ticket_path }}">Open the full ticket</a>
+</div>
+<p class="small text-muted">Field copy: the conversation, your own internal notes and the site details. Open the full ticket when you are online for everything else.</p>
+
+<div class="row g-3">
+<div class="col-lg-8">
+    <div class="card mb-3">
+        <div class="card-header py-2"><h2 class="h6 mb-0">Description</h2></div>
+        <div class="card-body small" style="white-space: pre-wrap">{{ ticket.description|default:"No description." }}</div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header py-2"><h2 class="h6 mb-0">Conversation</h2></div>
+        <ul class="list-group list-group-flush">
+            {% for c in entries %}
+            <li class="list-group-item small" data-offline-entry="{{ c.pk }}">
+                <div class="d-flex justify-content-between flex-wrap gap-1">
+                    <strong>{{ c.author.get_full_name|default:c.author.username|default:c.author_name|default:"Requester" }}</strong>
+                    <span class="text-muted">{% if c.is_internal %}<span class="badge bg-warning text-dark me-1">Your internal note</span>{% endif %}{{ c.created_at|date:"M j, H:i" }}</span>
+                </div>
+                <div style="white-space: pre-wrap">{{ c.body }}</div>
+            </li>
+            {% empty %}
+            <li class="list-group-item small text-muted">No replies yet.</li>
+            {% endfor %}
+        </ul>
+        {% if not is_closed %}
+        <div class="card-body border-top">
+            <form method="post" action="{% url 'psa:ticket_post_comment' ticket.ticket_number %}" id="composerForm"
+                  data-offline-url="{% url 'psa:ticket_offline_comment' ticket.ticket_number %}" data-offline-ticket="{{ ticket.ticket_number }}">
+                {% csrf_token %}
+                <input type="hidden" name="last_seen_comment_id" value="{{ last_comment_id }}">
+                <div class="mb-2">
+                    <label class="form-label small mb-1" for="composerIsInternal">Post as</label>
+                    <select name="is_internal" id="composerIsInternal" class="form-select form-select-sm w-auto">
+                        <option value="0">Public reply (visible to the client)</option>
+                        {% if can_note %}<option value="1">Internal note (staff only)</option>{% endif %}
+                    </select>
+                </div>
+                <label class="visually-hidden" for="composerBody">Reply</label>
+                <textarea name="body" id="composerBody" class="form-control mb-2" rows="4" placeholder="Write a reply…" required></textarea>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <small class="text-muted" id="draftStatus" aria-live="polite"></small>
+                    <button type="submit" class="btn btn-sm btn-primary" id="composerSubmit">Post</button>
+                </div>
+                <div class="small mt-2 border-top pt-2" data-offline-queue-panel hidden>
+                    <p class="mb-1 fw-semibold" data-field-queue-summary="{{ ticket.ticket_number }}"></p>
+                    <ul class="list-unstyled mb-0" data-field-queue-list="{{ ticket.ticket_number }}"></ul>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<div class="col-lg-4">
+    <div class="card mb-3">
+        <div class="card-header py-2"><h2 class="h6 mb-0">Site and contact</h2></div>
+        <div class="card-body small">
+            {% if ticket.site %}
+            <p class="mb-2"><strong>{{ ticket.site.name }}</strong><br>
+                {{ ticket.site.street_address }}{% if ticket.site.street_address_2 %}, {{ ticket.site.street_address_2 }}{% endif %}<br>
+                {{ ticket.site.city }}{% if ticket.site.state %}, {{ ticket.site.state }}{% endif %} {{ ticket.site.postal_code }}</p>
+            {% endif %}
+            {% if ticket.contact %}
+            <p class="mb-2">{{ ticket.contact.first_name }} {{ ticket.contact.last_name }}{% if ticket.contact.phone %}<br><a href="tel:{{ ticket.contact.phone }}">{{ ticket.contact.phone }}</a>{% endif %}{% if ticket.contact.email %}<br>{{ ticket.contact.email }}{% endif %}</p>
+            {% endif %}
+            {% if ticket.requester_name or ticket.requester_email %}
+            <p class="mb-0">Requester: {{ ticket.requester_name|default:"" }} {% if ticket.requester_email %}&lt;{{ ticket.requester_email }}&gt;{% endif %}</p>
+            {% endif %}
+            {% if not ticket.site and not ticket.contact and not ticket.requester_name and not ticket.requester_email %}<p class="mb-0 text-muted">No site or contact on this ticket.</p>{% endif %}
+        </div>
+    </div>
+    {% if not is_closed %}{% field_visit_panel ticket %}{% endif %}
+</div>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if is_closed %}<script src="{% static 'js/field_mode.js' %}" defer></script>{% else %}<script src="{% static 'js/ticket_offline_reply.js' %}" defer></script>{% endif %}
+{% endblock %}

@@ -4,14 +4,14 @@
 // read-only copies of the technician pages the user already opened
 // (roadmap 21.1 — Field Mode, My Work, ticket pages).
 
-const CACHE_NAME = 'clientst0r-v5';
+const CACHE_NAME = 'clientst0r-v6';
 const PAGE_CACHE_PREFIX = 'clientst0r-pages-';
 const OFFLINE_URL = '/offline/';
 const MAX_STATIC = 300;
 
 // Written in by core/offline_pages.py when served at /sw.js. The static copy
 // (/static/sw.js) keeps the empty policy below and therefore keeps no pages.
-const OFFLINE_POLICY = /*@@OFFLINE_POLICY@@*/{"allow": [], "deny": [], "max_pages": 0, "key_header": "X-Offline-Key", "cache_header": "X-Offline-Cache"};
+const OFFLINE_POLICY = /*@@OFFLINE_POLICY@@*/{"allow": [], "deny": [], "max_pages": 0, "key_header": "X-Offline-Key", "user_header": "X-Offline-User", "retention_header": "X-Offline-Retention", "cache_header": "X-Offline-Cache", "copy_header": "X-Offline-Copy", "copy_for_header": "X-Offline-Copy-For", "retention_max_hours": 0};
 const ALLOW_RE = OFFLINE_POLICY.allow.map((p) => new RegExp(p));
 const DENY_RE = OFFLINE_POLICY.deny.map((p) => new RegExp(p));
 
@@ -49,16 +49,23 @@ self.addEventListener('activate', (event) => {
                 return caches.delete(name);
             }
             return null;
-        }))).then(() => self.clients.claim())
+        }))).then(() => dropExpiredPages()).then(() => self.clients.claim())
     );
 });
 
 /* ---------------- saved pages (21.1) ----------------
- * One cache per user key (X-Offline-Key, an opaque per-user value the server
- * sends on every HTML response; "anon" when signed out). Whenever a response
- * carries a different key than the saved pages, every saved page is deleted
- * first: signing out (the sign-in page says "anon") or another user signing
- * in clears them, and one user's copy is never shown to another. */
+ * One cache per page key (X-Offline-Key: an opaque value the server sends on
+ * every HTML response, derived from the signed-in session and the current
+ * organization; "anon" when signed out or when offline access is not on for
+ * this browser). Whenever a response carries a different key than the saved
+ * pages, every saved page is deleted first: signing out, signing in again,
+ * another user signing in, switching organization or offline access being
+ * turned off clears them, and one user's copy is never shown to another.
+ * Every copy expires after the retention period (X-Offline-Retention,
+ * seconds) and is then deleted instead of shown. A ticket page is never kept
+ * as rendered: its response names a reduced field copy (X-Offline-Copy),
+ * which is fetched and kept in its place. A page the server no longer
+ * serves (403/404/410) loses its copy. */
 async function currentPageCache() {
     const names = await caches.keys();
     return names.find((n) => n.startsWith(PAGE_CACHE_PREFIX)) || null;
@@ -70,6 +77,27 @@ async function clearPages(exceptName) {
         .map((n) => caches.delete(n)));
 }
 
+function cacheable(response) {
+    const cacheControl = (response.headers.get('Cache-Control') || '').toLowerCase();
+    return response.status === 200 && response.type === 'basic' && !response.redirected
+        && response.headers.get(OFFLINE_POLICY.cache_header) === '1'
+        && cacheControl.indexOf('no-store') === -1;
+}
+
+async function keepPage(cache, path, response, retentionSeconds) {
+    const body = await response.arrayBuffer();
+    const headers = new Headers(response.headers);
+    const now = Date.now();
+    headers.set('X-Offline-Saved-At', new Date(now).toISOString());
+    headers.set('X-Offline-Expires-At', String(now + retentionSeconds * 1000));
+    await cache.put(path, new Response(body, { status: 200, headers }));
+    const keys = await cache.keys();
+    if (keys.length > OFFLINE_POLICY.max_pages) {
+        // Cache keys come back in insertion order: drop the oldest copies.
+        await Promise.all(keys.slice(0, keys.length - OFFLINE_POLICY.max_pages).map((k) => cache.delete(k)));
+    }
+}
+
 async function notePageResponse(request, response) {
     const key = response.headers.get(OFFLINE_POLICY.key_header);
     if (!key) return;
@@ -77,23 +105,47 @@ async function notePageResponse(request, response) {
     await clearPages(name);
     if (key === 'anon') return;
     const url = new URL(request.url);
-    const cacheControl = (response.headers.get('Cache-Control') || '').toLowerCase();
-    if (response.status !== 200 || response.type !== 'basic' || response.redirected
-            || response.headers.get(OFFLINE_POLICY.cache_header) !== '1'
-            || cacheControl.indexOf('no-store') !== -1
-            || url.search || !pathAllowed(url.pathname)
-            || OFFLINE_POLICY.max_pages <= 0) {
+    if (url.search || !pathAllowed(url.pathname) || OFFLINE_POLICY.max_pages <= 0) return;
+    const cache = await caches.open(name);
+    if ([401, 403, 404, 410].indexOf(response.status) !== -1) {
+        await cache.delete(url.pathname);
         return;
     }
-    const body = await response.arrayBuffer();
-    const headers = new Headers(response.headers);
-    headers.set('X-Offline-Saved-At', new Date().toISOString());
+    const retention = Math.min(parseInt(response.headers.get(OFFLINE_POLICY.retention_header) || '0', 10) || 0,
+                               OFFLINE_POLICY.retention_max_hours * 3600);
+    if (retention <= 0 || response.status !== 200 || response.type !== 'basic' || response.redirected) return;
+    const copyUrl = response.headers.get(OFFLINE_POLICY.copy_header);
+    if (copyUrl) {
+        if (copyUrl[0] !== '/' || copyUrl[1] === '/') return;
+        const copy = await fetch(copyUrl, { credentials: 'same-origin', cache: 'no-store' });
+        if (cacheable(copy) && copy.headers.get(OFFLINE_POLICY.copy_for_header) === url.pathname
+                && copy.headers.get(OFFLINE_POLICY.key_header) === key) {
+            await keepPage(cache, url.pathname, copy, retention);
+        } else {
+            await cache.delete(url.pathname);
+        }
+        return;
+    }
+    if (cacheable(response)) {
+        await keepPage(cache, url.pathname, response, retention);
+    } else {
+        await cache.delete(url.pathname);
+    }
+}
+
+function expired(hit) {
+    const at = parseInt(hit.headers.get('X-Offline-Expires-At') || '0', 10);
+    return !at || Date.now() > at;
+}
+
+async function dropExpiredPages() {
+    const name = await currentPageCache();
+    if (!name) return;
     const cache = await caches.open(name);
-    await cache.put(url.pathname, new Response(body, { status: 200, headers }));
     const keys = await cache.keys();
-    if (keys.length > OFFLINE_POLICY.max_pages) {
-        // Cache keys come back in insertion order: drop the oldest copies.
-        await Promise.all(keys.slice(0, keys.length - OFFLINE_POLICY.max_pages).map((k) => cache.delete(k)));
+    for (const k of keys) {
+        const hit = await cache.match(k);
+        if (!hit || expired(hit)) await cache.delete(k);
     }
 }
 
@@ -109,6 +161,10 @@ async function savedPage(request) {
     const cache = await caches.open(name);
     const hit = await cache.match(url.pathname);
     if (!hit) return null;
+    if (expired(hit)) {
+        await cache.delete(url.pathname);
+        return null;
+    }
     const savedAt = hit.headers.get('X-Offline-Saved-At') || '';
     let when = savedAt;
     try { when = new Date(savedAt).toLocaleString(); } catch (e) { /* keep ISO */ }
@@ -267,6 +323,10 @@ self.addEventListener('message', (event) => {
 
     if (event.data.type === 'CLEAR_OFFLINE_PAGES') {
         event.waitUntil(clearPages(null));
+    }
+
+    if (event.data.type === 'DROP_EXPIRED_PAGES') {
+        event.waitUntil(dropExpiredPages());
     }
 
     if (event.data.type === 'CACHE_URLS') {

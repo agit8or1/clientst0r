@@ -18,6 +18,14 @@ The answer is JSON for the queue:
 * 201 ``posted`` / 202 ``held`` — done; a receipt makes a second delivery of
   the same ``client_id`` (a retry after a lost answer, another tab) answer
   ``already_synced`` without posting twice.
+* 403 / 409 ``offline_disabled`` / ``unverified`` / ``wrong_user`` /
+  ``expired`` / ``earlier_session`` — the item's binding (core.offline_pages:
+  a signed, timestamped user + session token issued with the page) does not
+  verify, offline access is off for this browser, or the item is older than
+  the retention period. ``earlier_session`` items are accepted only with
+  ``offline_confirm=1`` (the technician pressed Send). Checked after the
+  receipt, so a retry of an item already posted still answers
+  ``already_synced``.
 * 409 / 403 / 404 ``conflict: true`` — not posted. The device keeps the item
   and shows the reason until the technician dismisses it; where the posting
   view keeps the text as the technician's draft on the ticket, it says so.
@@ -29,8 +37,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.http import Http404, JsonResponse
-from django.urls import path
-from django.views.decorators.http import require_http_methods
+from django.shortcuts import get_object_or_404, render
+from django.urls import path, reverse
+from django.views.decorators.http import require_GET, require_http_methods
+
+from core import offline_pages
 
 from audit.models import AuditLog
 
@@ -66,6 +77,17 @@ def _claim(request, cid):
         return None
 
 
+def _binding_refusal(request):
+    """The replay is always an offline replay here: the binding must verify
+    (core.offline_pages.verify_binding)."""
+    check = offline_pages.verify_binding(request, request.POST.get('offline_binding'),
+                                         confirmed=request.POST.get('offline_confirm') == '1')
+    if check.ok:
+        return None
+    status = 403 if check.code in ('offline_disabled', 'wrong_user', 'unverified') else 409
+    return _conflict(status, check.code, check.message)
+
+
 @login_required
 @require_psa_enabled
 @require_http_methods(['POST'])
@@ -84,6 +106,10 @@ def ticket_offline_comment(request, ticket_number):
         return JsonResponse({'ok': True, 'already_synced': True, 'replayed': True,
                              'outcome': receipt.action.replace('comment_', ''),
                              'message': 'Already synced.'})
+
+    refusal = _binding_refusal(request)
+    if refusal is not None:
+        return refusal
 
     try:
         ticket = _scoped_ticket_for_write(request, ticket_number)
@@ -172,6 +198,61 @@ def ticket_offline_comment(request, ticket_number):
     return _conflict(409, 'not_posted', reason, ticket=ticket.ticket_number)
 
 
+# ---------------------------------------------------------------------------
+# The reduced ticket copy kept for offline reading
+# ---------------------------------------------------------------------------
+
+COPY_COMMENT_LIMIT = 40
+
+
+@login_required
+@require_psa_enabled
+@require_GET
+def ticket_offline_copy(request, ticket_number):
+    """The field copy of a ticket page the service worker keeps instead of the
+    full page (X-Offline-Copy, core/offline_pages.py). It holds only what
+    field work needs:
+
+    * ticket number, subject, status, priority, customer, site address,
+      contact name / phone / email, requester, assignee, description;
+    * the public conversation and the internal notes this technician wrote
+      (other technicians' internal notes, system entries and secure-message
+      entries are left out), the newest COPY_COMMENT_LIMIT;
+    * the site-visit panel and a reply / internal-note composer that queues
+      offline.
+
+    Never: vault entries or their titles, assets and their credentials,
+    attachments, time entries, billing, AI panels, other tickets.
+    404 unless offline access is on for this browser and the user may open
+    the ticket now.
+    """
+    from .views import _scoped_ticket_qs
+    from .visibility import can_see_internal, is_msp_staff, visible_comments
+    st = offline_pages.state(request)
+    if not st.enabled or not is_msp_staff(request.user):
+        raise Http404('Offline copies are not enabled for this browser.')
+    ticket = get_object_or_404(_scoped_ticket_qs(request).select_related('site', 'contact'),
+                               ticket_number=ticket_number)
+    visible = visible_comments(ticket, request.user)
+    last_comment_id = visible.order_by('-pk').values_list('pk', flat=True).first() or 0
+    entries = list(visible.filter(is_system=False, secure_note__isnull=True)
+                   .select_related('author').order_by('-pk')[:COPY_COMMENT_LIMIT * 2])
+    entries = [c for c in entries if not c.is_internal or c.author_id == request.user.pk][:COPY_COMMENT_LIMIT]
+    entries.reverse()
+    ticket_path = reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number})
+    is_closed = bool(ticket.closed_at or (ticket.status_id and ticket.status.is_terminal))
+    response = render(request, 'psa/ticket_offline_copy.html', {
+        'ticket': ticket, 'entries': entries, 'last_comment_id': last_comment_id,
+        'is_closed': is_closed, 'can_note': can_see_internal(request.user, ticket),
+        'ticket_path': ticket_path,
+    })
+    response[offline_pages.CACHE_HEADER] = '1'
+    response[offline_pages.COPY_FOR_HEADER] = ticket_path
+    response['Cache-Control'] = 'private, no-cache'
+    return response
+
+
 urlpatterns = [
     path('t/<str:ticket_number>/comment/offline/', ticket_offline_comment, name='ticket_offline_comment'),
+    path('t/<str:ticket_number>/offline-copy/', ticket_offline_copy, name='ticket_offline_copy'),
 ]

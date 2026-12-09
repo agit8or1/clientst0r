@@ -8,7 +8,7 @@
         <a href="{% url 'psa:mileage_report' %}" class="btn btn-outline-secondary"><i class="fas fa-road" aria-hidden="true"></i> Mileage report</a>
 {% endpage_header %}
 
-<div id="fieldHome" data-field-panel data-offline-key="{% offline_key %}" data-field-geo-consent="{% if pref.location_consent %}1{% else %}0{% endif %}"
+<div id="fieldHome" data-field-panel data-field-geo-consent="{% if pref.location_consent %}1{% else %}0{% endif %}"
      data-push-key-url="{% url 'psa:push_key_api' %}" data-push-subscribe-url="{% url 'psa:push_subscribe' %}"
      data-push-unsubscribe-url="{% url 'psa:push_unsubscribe' %}">
 <p class="small mb-3" role="status" aria-live="polite" data-field-status></p>
@@ -46,7 +46,30 @@
     <div class="card mb-3" id="field-offline">
         <div class="card-header py-2"><h2 class="h6 mb-0"><i class="fas fa-cloud-arrow-up me-1" aria-hidden="true"></i>Offline queue</h2></div>
         <div class="card-body">
-            <p class="small text-muted">Check-ins, check-outs, timer start/stop, trips, ticket replies and internal notes made without a connection are kept on this device and sent when it reconnects (field actions with the time they really happened, up to 72 hours back). Anything the server refuses on sync — the ticket was closed, you lost access, new activity or a communication rule — stays listed here with the reason until you dismiss it. This page, My Work and ticket pages you opened can be read offline as saved copies.</p>
+            <div class="small mb-2" data-offline-status="{{ offline.reason }}">
+                {% if offline.enabled %}
+                <span class="badge bg-success">Offline access on</span> for this browser{% if offline.device %} ("{{ offline.device.label }}"){% endif %}. Saved pages and queued items are kept for {{ offline.retention_hours }} hour{{ offline.retention_hours|pluralize }} at most.
+                {% elif offline.reason == 'off' %}
+                <span class="badge bg-secondary">Offline access off</span> An administrator turns it on in Settings → Offline access. Nothing is kept on this device.
+                {% elif offline.reason == 'device_pending' %}
+                <span class="badge bg-warning text-dark">Waiting for approval</span> This browser asked for offline access ("{{ offline.device.label }}"). Nothing is kept on it until an administrator approves the request.
+                {% elif offline.reason == 'device_revoked' %}
+                <span class="badge bg-secondary">Revoked</span> Offline access was revoked for this browser. Nothing is kept on it.
+                {% elif offline.reason == 'device_missing' %}
+                <span class="badge bg-secondary">Not enrolled</span> Offline access is limited to browsers an administrator approved.
+                {% endif %}
+            </div>
+            {% if offline.reason == 'device_missing' or offline.reason == 'device_revoked' %}
+            <form method="post" action="{% url 'core:offline_device_request' %}" class="d-flex flex-wrap gap-2 align-items-end mb-3" data-offline-enrol>
+                {% csrf_token %}
+                <div>
+                    <label class="form-label small mb-1" for="offlineDeviceLabel">Name for this browser</label>
+                    <input type="text" class="form-control form-control-sm" id="offlineDeviceLabel" name="label" maxlength="80" placeholder="e.g. Van tablet" required>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Request offline access for this browser</button>
+            </form>
+            {% endif %}
+            <p class="small text-muted">With offline access on, check-ins, check-outs, timer start/stop, trips, ticket replies and internal notes made without a connection are kept on this device and sent when it reconnects (field actions with the time they really happened). Anything the server refuses on sync — the ticket was closed, you lost access, new activity, a communication rule or the item is past the retention period — stays listed here with the reason until you dismiss it. Items from an earlier sign-in wait for you to send them. This page, My Work and a field copy of the ticket pages you opened can be read offline. Signing out deletes everything kept here.</p>
             <p class="mb-2" data-field-queue-summary>Nothing waiting on this device.</p>
             <ul class="small mb-2" data-field-queue-list></ul>
             <button type="button" class="btn btn-sm btn-outline-primary" data-field-sync-now><i class="fas fa-rotate me-1" aria-hidden="true"></i>Sync now</button>

@@ -111,6 +111,20 @@ def occurred_at(request, *, floor=None):
     return when
 
 
+def offline_state(request):
+    """core.offline_pages.state for the Field Mode offline card."""
+    from core.offline_pages import state
+    return state(request)
+
+
+def replay_refusal(request):
+    """A queued offline item (``offline_replay=1``) whose user / session
+    binding does not verify, or that is past the retention period, is
+    refused (core.offline_pages.replay_refusal); None otherwise."""
+    from core.offline_pages import replay_refusal as _refusal
+    return _refusal(request)
+
+
 def client_id(request):
     cid = (request.POST.get('client_id') or '').strip()
     return cid if CLIENT_ID_RE.match(cid) else ''
@@ -240,6 +254,9 @@ def site_check_in(request, ticket_number):
     if receipt is not None:
         visit = SiteVisit.objects.filter(pk=receipt.object_id, technician=request.user).first()
         return _respond(request, ticket, _visit_payload(visit, 'Check-in already recorded.', replayed=True))
+    refusal = replay_refusal(request)
+    if refusal is not None:
+        return refusal
     open_visit = (SiteVisit.objects.filter(technician=request.user, checked_out_at__isnull=True)
                   .select_related('ticket').first())
     if open_visit is not None:
@@ -286,6 +303,9 @@ def site_check_out(request, ticket_number):
     if receipt is not None:
         visit = SiteVisit.objects.filter(pk=receipt.object_id, technician=request.user).first()
         return _respond(request, ticket, _visit_payload(visit, 'Check-out already recorded.', replayed=True))
+    refusal = replay_refusal(request)
+    if refusal is not None:
+        return refusal
     visit = SiteVisit.objects.filter(technician=request.user, ticket=ticket,
                                      checked_out_at__isnull=True).first()
     if visit is None:
@@ -363,6 +383,7 @@ def field_home(request):
         'my_tickets': my_tickets, 'orgs': orgs.order_by('name')[:500],
         'push_subscriptions': WebPushSubscription.objects.filter(user=user, is_active=True).order_by('-created_at'),
         'may_review_team': _may_review_team(user), 'today': timezone.localdate(),
+        'offline': offline_state(request),
     })
 
 
@@ -477,6 +498,9 @@ def mileage_add(request):
     receipt = already_synced(request)
     if receipt is not None:
         return _mileage_done(request, 'Trip already recorded.')
+    refusal = replay_refusal(request)
+    if refusal is not None:
+        return refusal
     miles = _parse_miles(request.POST.get('miles'))
     trip_date = _parse_date(request.POST.get('trip_date'), timezone.localdate())
     if miles is None:

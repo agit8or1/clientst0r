@@ -1079,6 +1079,21 @@ class SystemSetting(models.Model):
     mdm_enabled = models.BooleanField(default=True, help_text='Device management (MDM) integrations: managed-device inventory and compliance')
     field_ops_enabled = models.BooleanField(default=True, help_text='Field operations: timeclock, location sharing and geo-aware dispatch')
     onboarding_enabled = models.BooleanField(default=True, help_text='Customer onboarding wizard')
+    # 21.1 offline pages and offline queues (core/offline_pages.py,
+    # Settings -> Offline access). Off on new installs and on upgrade: saved
+    # ticket copies and queued drafts on a device are an explicit choice.
+    OFFLINE_MODES = [
+        ('off', 'Off - nothing is kept on devices'),
+        ('all', "On for technicians' browsers"),
+        ('managed', 'On only for browsers an administrator approved (managed devices)'),
+    ]
+    offline_mode = models.CharField(
+        max_length=10, choices=OFFLINE_MODES, default='off',
+        help_text='Saved pages and the offline queue for MSP technicians.')
+    offline_retention_hours = models.PositiveSmallIntegerField(
+        default=24,
+        help_text='Hours a saved page or queued draft is kept on a device before it is deleted '
+                  '(and refused by the server). 1 to 72.')
     diagrams_enabled = models.BooleanField(default=True, help_text='Diagrams in documentation (drawings and floor plans)')
     readiness_enabled = models.BooleanField(default=True, help_text='Documentation readiness checks')
     psa_csat_enabled = models.BooleanField(
@@ -3624,3 +3639,36 @@ class TrainingStepProgress(models.Model):
 
     def __str__(self):
         return f"{self.user_id} {self.path_key}/{self.step_key}"
+
+
+class OfflineDevice(models.Model):
+    """A browser enrolled for offline access (roadmap 21.1).
+
+    "Managed device" for offline pages and the offline queue: a browser that
+    holds the random enrolment token (an HttpOnly cookie, only its SHA-256
+    is stored here) of a row an administrator approved for that technician.
+    The technician requests enrolment from Field Mode on that browser;
+    a superuser approves or revokes it in Settings -> Offline access. With
+    the offline mode set to "managed" only approved browsers keep pages and
+    queue drafts. One enrolment per browser: a new request replaces the
+    browser's token.
+    """
+    PENDING, APPROVED, REVOKED = 'pending', 'approved', 'revoked'
+    STATUS_CHOICES = [(PENDING, 'Pending approval'), (APPROVED, 'Approved'), (REVOKED, 'Revoked')]
+
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='offline_devices')
+    label = models.CharField(max_length=80)
+    token_hash = models.CharField(max_length=64, unique=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=PENDING, db_index=True)
+    user_agent = models.CharField(max_length=255, blank=True, default='')
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+')
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return f'{self.label} ({self.user}, {self.status})'
