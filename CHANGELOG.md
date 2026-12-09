@@ -5,6 +5,75 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.888] - 2026-12-09
+
+Read **Changed — behaviour you will notice** before applying. Applying this release soon is recommended: it moves
+every installation to Django 6.0.11.
+
+### Changed — behaviour you will notice
+- **Django 6.0.11 and other dependency floors (51.50).** Installations on Django 6.0.9 or 6.0.10 kept them, because
+  the minimum allowed was 6.0.8. This update installs 6.0.11, which fixes the issues listed in Django's 6.0.10 and
+  6.0.11 security notes (among them memory exhaustion from base64-encoded uploads, which applies before sign-in).
+  filelock (4.3.0), dnspython (2.9.2) and the optional python-ldap (3.4.5) floors were raised for the same reason.
+  The update now checks the installed packages against the requirements after installing them and rolls back if
+  they do not match.
+- **Customer portal permissions are explicit grants (51.79).** New portal users see only their own tickets and can
+  file and reply (Ticket Contributor). Seeing the customer's other tickets, approving requests and seeing coworkers'
+  agreement evidence need a customer role or an add-on (Organization Ticket Viewer, Request Approver, Named Approver,
+  Agreement Evidence Viewer). On the simple roles, Owner and Admin keep everything, Editor keeps the organization's
+  tickets plus filing and replying, and Read-Only holds none. The upgrade keeps existing access where it is
+  legitimate: existing portal users keep filing and replying, portal administrators keep organization-wide access and
+  named approvers keep approving; each grant is recorded and can be reversed. Before applying, run
+  `manage.py portal_access_impact` (read-only, `--json`) to see who is affected, and give the Request Approver role
+  to someone at each customer it flags as having no approver; restore access with `--restore --customer N`.
+- **Offline access is an administrator setting (21.1).** Settings → Security → Security Settings → **Offline access**: off, on for
+  technicians' browsers, or only on browsers an administrator approved. It is **off on new installs and after this
+  update**; every change is audited. Saved pages and queued items are deleted after a retention period (1–72 hours,
+  default 24), and the server refuses queued items older than that.
+- Ticket pages are kept offline as a reduced field copy: no vault titles, assets, attachments, time, billing or other
+  technicians' internal notes.
+- Queued offline items are bound to the technician's sign-in. Items from an earlier sign-in wait for Send; items saved
+  before this release are never sent automatically (Copy/Dismiss only). Signing out, another user signing in,
+  switching organization, revoked access and turning offline access off delete what the device kept; sign-out asks
+  first when items are unsent.
+- New Ticket and Request a service appear only for portal users who may file tickets; the request picker and lookups
+  check this on the server.
+- **An explicit deny or deny override set at a parent customer now also applies to its subsidiaries** (51.90), in
+  lists and in technician access decisions. Allow overrides still apply only to the customer they name.
+- Technicians without RMM access (`integrations_view` or an assignment) at a customer no longer see that customer's
+  RMM data in the Device Workspace.
+
+### Fixed
+- **RMM data follows the technician's customer access everywhere (51.90).** Devices, alerts, software, device maps
+  and their counts go through one rule before rows, summaries or counts are built: lists, detail pages, maps,
+  dashboards, search, My Work, the client workspace, reports, exports, events and the health score. Denies and
+  containment apply, devices whose customer is unresolved are never listed or counted, and revoked access applies on
+  the next request. The global RMM device map no longer returns every customer's device locations to any staff
+  member; customer users no longer see RMM alert text in customer operations; generated asset profile documents
+  include RMM data only when the author may see it.
+- The software compliance report and compliance evidence packs, checklists and report PDFs follow the staff member's
+  client scope; changing the id in the address no longer opens another customer's pack. Remaining scoping gaps
+  (platform connections in Global View, security alert scoping and others) are planned as 51.91
+  (`docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`).
+- Mobile API ticket lists, ticket detail and dashboard counts no longer include coworkers' tickets for customer users
+  whose role shows only their own; customer replies and new tickets through the mobile API follow the portal
+  permissions.
+- A queued offline item could be dropped without being posted when the session had ended, and an outdated form token
+  failed the sync.
+
+### Changed
+- **Release dependency reports.** CI audits every requirement at its lowest permitted version as well as the versions
+  it resolves, and checks, audits and inventories (CycloneDX SBOM) what the release image actually contains, named
+  after the commit with the image digest and attached to the tag's GitHub release (`docs/security/DEPENDENCY_AUDIT.md`).
+- **Security findings register** (`docs/security/FINDINGS_REGISTER.md`): every finding from the earlier security
+  reviews with its current status, evidence, remaining work and fixing release, and why the deployed version can
+  differ from the one CI audits. Open findings are planned as 51.85–51.89.
+- **Owner decisions:** the ticket page time target (400 ms) is met warm on the page-budget fixture (113.7; opt-in
+  timing test `core/tests/test_page_timing.py`); the Quick Connect security review is signed off (79.24); customer
+  corrections from the portal stay in Approvals (116.26).
+- Documentation checks: every image and relative link in the README, FEATURES, SECURITY and the guides must resolve
+  (51.43, 55.8).
+
 ## [Unreleased]
 
 ## [3.17.887] - 2026-12-09

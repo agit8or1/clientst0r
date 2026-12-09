@@ -1,6 +1,6 @@
 # Tenant-scoping audit — RMM data and related surfaces (December 2026)
 
-Roadmap: Phase 51, item 51.90 (shipped v3.17.NEXT) and 51.91 (planned follow-ups).
+Roadmap: Phase 51, item 51.90 (shipped v3.17.888) and 51.91 (planned follow-ups).
 
 ## Source of the findings
 

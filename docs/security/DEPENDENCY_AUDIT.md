@@ -49,7 +49,7 @@ advisory data did not list them for 6.0.9 on the day of the audit, so the floor 
 not from the scanner. Clientst0r does not use `RasterField`, `truncatechars_html`/`Truncator(html=True)` or `range`
 lookups; the MultiPartParser issue applies to every installation (request bodies are parsed before sign-in).
 
-Floors raised (v3.17.NEXT): Django `>=6.0.11,<6.1` (was 6.0.8), filelock `>=4.3.0` (was 4.2.1), dnspython
+Floors raised (v3.17.888): Django `>=6.0.11,<6.1` (was 6.0.8), filelock `>=4.3.0` (was 4.2.1), dnspython
 `>=2.9.2` (was 2.9), python-ldap `>=3.4.5,<3.5` (was `==3.4.*`), and django-filter `>=25.1,<26` (same range as
 `==25.*`, with a floor that exists on PyPI so it can be audited).
 
@@ -63,7 +63,7 @@ Throwaway virtual environments (not the production one), the update's own depend
 | Django 6.0.10 | 1 unsatisfied (Django) | ok | Django 6.0.11 | 46 checked, 0 unsatisfied |
 | filelock 4.2.4 | 1 unsatisfied (filelock) | ok | filelock 4.4.1 | 0 unsatisfied; pip-audit of the result: clean |
 
-The full test suite ran on Django 6.0.11 (see the release notes for the run).
+The full test suite (12,013 tests) passed on Django 6.0.11 on 2026-12-09 before the v3.17.888 release.
 
 ### Not verified here
 

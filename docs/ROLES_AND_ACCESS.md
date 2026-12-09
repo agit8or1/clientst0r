@@ -237,7 +237,7 @@ silently grants a powerful role.
   quotes where the role could edit anything, and internal ticket notes, which every staff member could see before.
   Portal behaviour everyone had (organization-wide shared tickets, filing and replying, deciding client approvals,
   coworkers' agreement signatures) stays on for custom role templates; for simple-role memberships it became an
-  explicit grant in v3.17.NEXT (see "Customer portal permissions"). Invoice approval, credit memos and charges follow
+  explicit grant in v3.17.888 (see "Customer portal permissions"). Invoice approval, credit memos and charges follow
   `billing_send_invoices`, commissions follow `crm_view_forecast`, timesheet approval follows
   `resourcing_approve_leave`, the wallboard and workflow rules follow `org_manage_settings`, fleet management follows
   any write permission, password reveal approval and stored device configurations follow `vault_view_password`,
@@ -275,7 +275,7 @@ Commands:
 
 ## Customer portal permissions
 
-Every portal capability beyond reading one's own tickets is an explicit grant (since v3.17.NEXT):
+Every portal capability beyond reading one's own tickets is an explicit grant (since v3.17.888):
 
 | Capability | Permission | Granted by |
 |---|---|---|

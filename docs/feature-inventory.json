@@ -2234,7 +2234,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Time target met single-request on SQLite only; not yet timed under concurrent load or on MariaDB.",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::PageQueryBudgetTests",
@@ -3532,7 +3532,7 @@
    "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features. v3.17.885: PortalExposure per customer (nine switches, all off by default, org_manage_settings, audited) and /portal/profile/ (\"Our IT profile\", 404 unless a switch is on) built from explicit safe fields: inventory (name, type, make/model, warranty), contacts with confirm (verifies their ContactRoles) and corrections, purchasing preferences, roadmap without costs, security counts by verification result, backup plan names with offsite/encrypted/immutable and DR plan names, active agreements and warranties, approvals link, documentation corrections. Submissions (PortalSubmission) create DocumentationProposals with a PSAApproval (kind change) for staff review; never applied automatically. Vault, notes, special instructions, infrastructure and financial records never exposed; staff page lists submissions. 2026-12-09 owner decision (\"accept recs\"): customer corrections stay in the 116.24 documentation-proposal queue (staff approval); the 116.25 reconciliation queue is for source conflicts. No code change.",
    "phase": "116",
    "readiness": "ready",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_portal_exposure.py::C360PortalExposureTests"
@@ -5949,11 +5949,11 @@
     "core/migrations/0139_offline_access_settings_devices.py",
     "core/navigation.py"
    ],
-   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.885: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). v3.17.887: read-only offline pages — the service worker is served at /sw.js with scope / (core/offline_pages.py) and keeps the Field Mode, My Work and ticket pages a technician already received (strict allow-list shared by server and worker, deny-list first: vault, secrets, secure notes, password reveal, settings, admin never kept; server marks only 200 HTML, no query string, MSP staff, no Cache-Control no-store; one cache per opaque per-user key, cleared when the key changes — sign-out, another user — and on the logout POST); a saved copy opens under an 'Offline — last updated' banner. Ticket replies and internal notes typed offline join the device queue (static/js/ticket_offline_reply.js; items tagged with the user key and replayed only for that user) and replay to psa/offline_sync.py, which re-runs the normal posting view (scope, customer boundary, write role, tickets_edit, stale activity, AI-draft capability, Service Intelligence rules — supervisor-held replies stay held) plus a closed-ticket check, with a claim-first FieldSyncReceipt so replays never post twice; refusals stay in the queue as 'Not synced' with the reason (Open ticket / Copy text / Dismiss), never dropped. Headless Chromium 2026-12-09 against an isolated demo instance (390 px, offline emulation): 17/17 checks passed — worker scope /, pages kept per user, vault/secure notes/settings not kept, offline ticket and My Work copies with banner, vault offline not served, note and reply queued, note posted on reconnect, closed-ticket reply kept as conflict with reason, second sync no duplicate, dismiss, sign-out deletes saved pages. v3.17.NEXT hardening: offline access is an administrator setting (SystemSetting.offline_mode off/all/managed, Settings -> Security -> Offline access, superusers, audited; off on new installs and on upgrade) with a retention period (offline_retention_hours 1-72, default 24); managed devices = browsers enrolled with core.OfflineDevice (requested from Field Mode, random token in an HttpOnly cookie, SHA-256 stored, approved/revoked by a superuser, audited). Ticket pages are kept only as a reduced field copy (psa.offline_sync.ticket_offline_copy: ticket header, site address, contact, description, public conversation and the technician's own internal notes, visit panel, composer; no vault titles, assets, attachments, time, billing, AI). Keys: per-user, per-session (HMAC of session key, sign-in stamp and password hash; rotates at sign-in) and per-page (session + organization); every queued item carries a signed, time-stamped user:session binding token that the replay endpoints verify (offline_sync and, for offline_replay=1, check-in/out, mileage, timer start/stop); expired, forged, other-user and disabled-browser items are refused; an earlier sign-in's item needs offline_confirm (Send by hand); legacy items without binding are never auto-replayed (Needs review: copy/dismiss). static/js/offline_guard.js deletes other users' queue items and pages on account switch, expired items/pages, all pages when offline access is off, and pages the reconnect check (/core/offline/check/) no longer permits; sign-out deletes pages and the user's queue after a confirmation when items are unsent. Receipt claim-first idempotency and the stale-reply check are unchanged; flush runs under a Web Lock; non-JSON answers (expired CSRF, sign-in page) keep the item instead of dropping it. 2026-12-09: the owner accepted keeping vault entry titles in saved ticket pages (v3.17.887 decision); superseded the same day by the reduced field copy, which keeps no vault titles at all.",
+   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.885: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). v3.17.887: read-only offline pages — the service worker is served at /sw.js with scope / (core/offline_pages.py) and keeps the Field Mode, My Work and ticket pages a technician already received (strict allow-list shared by server and worker, deny-list first: vault, secrets, secure notes, password reveal, settings, admin never kept; server marks only 200 HTML, no query string, MSP staff, no Cache-Control no-store; one cache per opaque per-user key, cleared when the key changes — sign-out, another user — and on the logout POST); a saved copy opens under an 'Offline — last updated' banner. Ticket replies and internal notes typed offline join the device queue (static/js/ticket_offline_reply.js; items tagged with the user key and replayed only for that user) and replay to psa/offline_sync.py, which re-runs the normal posting view (scope, customer boundary, write role, tickets_edit, stale activity, AI-draft capability, Service Intelligence rules — supervisor-held replies stay held) plus a closed-ticket check, with a claim-first FieldSyncReceipt so replays never post twice; refusals stay in the queue as 'Not synced' with the reason (Open ticket / Copy text / Dismiss), never dropped. Headless Chromium 2026-12-09 against an isolated demo instance (390 px, offline emulation): 17/17 checks passed — worker scope /, pages kept per user, vault/secure notes/settings not kept, offline ticket and My Work copies with banner, vault offline not served, note and reply queued, note posted on reconnect, closed-ticket reply kept as conflict with reason, second sync no duplicate, dismiss, sign-out deletes saved pages. v3.17.888 hardening: offline access is an administrator setting (SystemSetting.offline_mode off/all/managed, Settings -> Security -> Offline access, superusers, audited; off on new installs and on upgrade) with a retention period (offline_retention_hours 1-72, default 24); managed devices = browsers enrolled with core.OfflineDevice (requested from Field Mode, random token in an HttpOnly cookie, SHA-256 stored, approved/revoked by a superuser, audited). Ticket pages are kept only as a reduced field copy (psa.offline_sync.ticket_offline_copy: ticket header, site address, contact, description, public conversation and the technician's own internal notes, visit panel, composer; no vault titles, assets, attachments, time, billing, AI). Keys: per-user, per-session (HMAC of session key, sign-in stamp and password hash; rotates at sign-in) and per-page (session + organization); every queued item carries a signed, time-stamped user:session binding token that the replay endpoints verify (offline_sync and, for offline_replay=1, check-in/out, mileage, timer start/stop); expired, forged, other-user and disabled-browser items are refused; an earlier sign-in's item needs offline_confirm (Send by hand); legacy items without binding are never auto-replayed (Needs review: copy/dismiss). static/js/offline_guard.js deletes other users' queue items and pages on account switch, expired items/pages, all pages when offline access is off, and pages the reconnect check (/core/offline/check/) no longer permits; sign-out deletes pages and the user's queue after a confirmation when items are unsent. Receipt claim-first idempotency and the stale-reply check are unchanged; flush runs under a Web Lock; non-JSON answers (expired CSRF, sign-in page) keep the item instead of dropping it. 2026-12-09: the owner accepted keeping vault entry titles in saved ticket pages (v3.17.887 decision); superseded the same day by the reduced field copy, which keeps no vault titles at all.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Offline pages, queue, binding, purge and enrolment verified in headless Chromium only; not yet verified on a phone (iOS/Android service worker and IndexedDB lifetime, real network loss, installed PWA).",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::OfflineReplayTests",
@@ -5976,7 +5976,7 @@
    "verification": {
     "by": "Claude Code (headless Chromium, playwright)",
     "date": "2026-12-09",
-    "note": "v3.17.NEXT hardening run: headless Chromium at 390 px against an isolated demo copy (SQLite under /var/tmp, runserver), offline via context.set_offline, two non-superuser technicians: 29/29 checks passed - with offline access on, Field Mode, My Work and two ticket pages kept (vault not); the offline ticket opens as the reduced field copy with the banner; a queued note carries owner, session and binding; two tabs syncing the same note at once posted it exactly once (one 201, one 'already being synced'); a queued item past the retention period deleted with a notice; a legacy item without binding never sent, shown Needs review with Copy/Dismiss and no Send; after signing in again the earlier sign-in's item was not sent automatically, its saved pages were deleted, and Send posted it once; after the technician lost access to one customer the reconnect check dropped that ticket's copy and it was not readable offline; a saved page past its expiry was not shown and was deleted; another technician signing in on the shared browser deleted the first one's queued item and pages, and nothing was posted as anyone; sign-out with an unsent item asked first, then deleted every saved page and queued item; in managed mode an unenrolled browser kept nothing, Field Mode offered the enrolment request, the request stayed pending, an approved browser kept pages and a revoked one lost them at the next page; no page errors. Fixes found by the run: queued items now read the CSRF cookie before the page's form token, and an answer that is not JSON (expired CSRF, the sign-in page) keeps the item instead of marking or dropping it; an earlier sign-in's refusal leaves the item for Send. Earlier (v3.17.887): 17/17 checks of the first offline pages release. Not checked on a phone."
+    "note": "v3.17.888 hardening run: headless Chromium at 390 px against an isolated demo copy (SQLite under /var/tmp, runserver), offline via context.set_offline, two non-superuser technicians: 29/29 checks passed - with offline access on, Field Mode, My Work and two ticket pages kept (vault not); the offline ticket opens as the reduced field copy with the banner; a queued note carries owner, session and binding; two tabs syncing the same note at once posted it exactly once (one 201, one 'already being synced'); a queued item past the retention period deleted with a notice; a legacy item without binding never sent, shown Needs review with Copy/Dismiss and no Send; after signing in again the earlier sign-in's item was not sent automatically, its saved pages were deleted, and Send posted it once; after the technician lost access to one customer the reconnect check dropped that ticket's copy and it was not readable offline; a saved page past its expiry was not shown and was deleted; another technician signing in on the shared browser deleted the first one's queued item and pages, and nothing was posted as anyone; sign-out with an unsent item asked first, then deleted every saved page and queued item; in managed mode an unenrolled browser kept nothing, Field Mode offered the enrolment request, the request stayed pending, an approved browser kept pages and a revoked one lost them at the next page; no page errors. Fixes found by the run: queued items now read the CSRF cookie before the page's form token, and an answer that is not JSON (expired CSRF, the sign-in page) keeps the item instead of marking or dropping it; an earlier sign-in's refusal leaves the item for Send. Earlier (v3.17.887): 17/17 checks of the first offline pages release. Not checked on a phone."
    }
   },
   "21.10": {
@@ -6045,11 +6045,11 @@
     "templates/psa/field/onsite.html",
     "psa/urls.py"
    ],
-   "implementation_note": "SiteVisit model with check-in/out methods only; no views, URLs or UI buttons. v3.17.885: check-in/check-out views and Site visit card on the ticket page and Field Mode page; one open visit per technician; onsite total per ticket; Onsite now list scoped to visible tickets; audit-logged. v3.17.NEXT: a check-in/out replayed from the offline queue (offline_replay=1) is accepted only with a verified user/session binding while offline access is on.",
+   "implementation_note": "SiteVisit model with check-in/out methods only; no views, URLs or UI buttons. v3.17.885: check-in/check-out views and Site visit card on the ticket page and Field Mode page; one open visit per technician; onsite total per ticket; Onsite now list scoped to visible tickets; audit-logged. v3.17.888: a check-in/out replayed from the offline queue (offline_replay=1) is accepted only with a verified user/session binding while offline access is on.",
    "phase": "21",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::SiteVisitViewTests",
@@ -11184,10 +11184,10 @@
     "README.md",
     "FEATURES.md"
    ],
-   "implementation_note": "Documentation corrections; no test. v3.17.NEXT: core/tests/test_doc_integrity.py checks that every image (401) and relative link (648) in README, FEATURES, SECURITY and docs/*.md resolves.",
+   "implementation_note": "Documentation corrections; no test. v3.17.888: core/tests/test_doc_integrity.py checks that every image (401) and relative link (648) in README, FEATURES, SECURITY and docs/*.md resolves.",
    "phase": "51",
    "readiness": "ready",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_doc_integrity.py::DocumentReferenceTests"
@@ -11312,11 +11312,11 @@
     "scripts/verify_requirements.py",
     "update.sh"
    ],
-   "implementation_note": "Dependency floors in requirements (v3.17.640). v3.17.NEXT: Django>=6.0.11 (6.0.10/6.0.11 security releases), filelock>=4.3.0, dnspython>=2.9.2, python-ldap>=3.4.5, django-filter>=25.1,<26; scripts/verify_requirements.py runs after pip install in deploy/update_instructions.sh (rollback on failure) and update.sh; security.yml audits the lowest permitted versions (scripts/ci/requirement_floors.py) besides the resolved ranges; docker-image.yml checks the image (requirements, Django>=6.0.11), audits its pip freeze and writes a CycloneDX SBOM named after the commit with the image digest, attached to the tag release; BuildKit SBOM/provenance attestations.",
+   "implementation_note": "Dependency floors in requirements (v3.17.640). v3.17.888: Django>=6.0.11 (6.0.10/6.0.11 security releases), filelock>=4.3.0, dnspython>=2.9.2, python-ldap>=3.4.5, django-filter>=25.1,<26; scripts/verify_requirements.py runs after pip install in deploy/update_instructions.sh (rollback on failure) and update.sh; security.yml audits the lowest permitted versions (scripts/ci/requirement_floors.py) besides the resolved ranges; docker-image.yml checks the image (requirements, Django>=6.0.11), audits its pip freeze and writes a CycloneDX SBOM named after the commit with the image digest, attached to the tag release; BuildKit SBOM/provenance attestations.",
    "phase": "51",
    "readiness": "not_ready",
    "readiness_gap": "The release-image checks in docker-image.yml have not run yet (they need the next push); installations are fixed only once they apply the release.",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dependency_floor.py::RequirementFloorsTests",
@@ -11846,7 +11846,7 @@
    "implementation_note": "Simple roles no longer imply every portal permission (Owner/Admin all five, Editor org tickets + create/reply, Read-Only none: LEGACY_ROLE_PORTAL_FLAGS); new customer add-ons Ticket Contributor, Organization Ticket Viewer, Agreement Evidence Viewer and Named Approver; portal invite adds Ticket Contributor; portal views, request picker/lookups, mobile API and customer_visible_tickets enforce the flags; portal_access_impact report with apply/restore/revert; reversible upgrade migration recording PortalAccessGrant rows.",
    "phase": "51",
    "readiness": "ready",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "portal/tests_portal_access.py::PortalRoleMatrixTests",
@@ -12727,10 +12727,10 @@
     "hardware/models.py",
     "hardware/views.py"
    ],
-   "implementation_note": "Models, services and UI/API for the described feature exist in the code. v3.17.NEXT: core/tests/test_doc_integrity.py checks that every image (401) and relative link (648) in README, FEATURES, SECURITY and docs/*.md resolves and that the hardware guide is listed with light and dark screenshots.",
+   "implementation_note": "Models, services and UI/API for the described feature exist in the code. v3.17.888: core/tests/test_doc_integrity.py checks that every image (401) and relative link (648) in README, FEATURES, SECURITY and docs/*.md resolves and that the hardware guide is listed with light and dark screenshots.",
    "phase": "55",
    "readiness": "ready",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_doc_integrity.py::DocumentReferenceTests",
@@ -17021,7 +17021,7 @@
    "implementation_note": "Limitations document exists. 2026-12-08 v3.17.885: independent review (0 critical, 0 high, 2 medium, 5 low, 6 info) copied into the repo with a Resolution section; M1 step-up re-authentication limited per user with a generic answer and audit, M2 overall outbound deadline, L1 exact egress at pairing, L2 review re-render not counted, L3 fresh auth for resume and kill-switch release, L4 generic unreachable preview + per-user limit, L5 confirm by the starting administrator or fresh auth, I1 LIMITATIONS.md updated, I2 port 443 up front, I5 rotation days form error; I3/I4/I6 and L4/L2 residuals accepted with reasons. Owner sign-off pending. 2026-12-09: owner sign-off (\"accept recs\") accepting the review recommendations and residuals (L2, L4, L5 cancel, I3, I4, I6); recorded in the review document.",
    "phase": "79",
    "readiness": "ready",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.888",
    "scope": "current",
    "test_evidence": [
     "tech_access/tests_reauth_lockout.py::ReauthLockoutTests",

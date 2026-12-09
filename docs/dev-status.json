@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.888",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1272,7 +1272,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.887",
+      "last_activity_version": "3.17.888",
       "number": "79",
       "title": "Agit8or Connect: secure application-to-application integration",
       "workstream": "D"
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.888",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.887",
+      "last_activity_version": "3.17.888",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.887",
+  "reference_version": "3.17.888",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

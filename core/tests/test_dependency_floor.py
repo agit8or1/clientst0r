@@ -1,4 +1,4 @@
-"""Dependency floors are enforced on existing installations (v3.17.NEXT).
+"""Dependency floors are enforced on existing installations (v3.17.888).
 
 * the floors themselves: core.tests.test_dependency_floors;
 * scripts/verify_requirements.py reports a package below its floor, a missing
@@ -120,7 +120,7 @@ class RequirementFloorsTests(SimpleTestCase):
                            ('requirements.txt', 'requirements-graphql.txt', 'requirements-optional.txt')])
         self.assertEqual(err.getvalue(), '', 'every requirement needs a lower bound')
         pins = dict(line.split('==') for line in out.getvalue().split())
-        # Floors raised in v3.17.NEXT: older versions carry published advisories.
+        # Floors raised in v3.17.888: older versions carry published advisories.
         for name, low in (('Django', '6.0.11'), ('filelock', '4.3.0'), ('dnspython', '2.9.2'),
                           ('python-ldap', '3.4.5')):
             self.assertGreaterEqual(Version(pins[name]), Version(low), name)
