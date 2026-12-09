@@ -21,7 +21,7 @@ from core.a11y_lint import check_html
 from core.models import Organization, SystemSetting
 from core.tests._r681_fixture import TEST_MIDDLEWARE
 from psa.models import ClientPSASettings, TicketComment
-from psa.tests._base import _enable_psa_for, _setup_seed
+from psa.tests._base import _enable_psa_for, _setup_seed, grant_portal
 from psa_ai.models import AIBusinessPolicy, AIModelProfile
 from psa_ai.services import gateway_keys
 from service_intelligence import limits, resolution, resolution_result
@@ -407,7 +407,7 @@ class NoteTests(ResolutionBase):
         ClientPSASettings.objects.filter(organization=self.a).update(portal_enabled=True)
         from django.contrib.auth.models import User
         customer = User.objects.create_user('si_portal', 'portal@alpha.test', 'pw')
-        Membership.objects.create(user=customer, organization=self.a, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=customer, organization=self.a, role=Role.READONLY, is_active=True), 'customer_org_ticket_viewer')
         TicketComment.objects.create(ticket=self.ticket, body='Public reply for the customer')
         self.post_generate(NOTE)
         mail.outbox = []

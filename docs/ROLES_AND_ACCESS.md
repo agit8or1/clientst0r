@@ -236,7 +236,8 @@ silently grants a powerful role.
   permission was: role management and privileged member management where the role managed settings (and members),
   quotes where the role could edit anything, and internal ticket notes, which every staff member could see before.
   Portal behaviour everyone had (organization-wide shared tickets, filing and replying, deciding client approvals,
-  coworkers' agreement signatures) stays on. Invoice approval, credit memos and charges follow
+  coworkers' agreement signatures) stays on for custom role templates; for simple-role memberships it became an
+  explicit grant in v3.17.NEXT (see "Customer portal permissions"). Invoice approval, credit memos and charges follow
   `billing_send_invoices`, commissions follow `crm_view_forecast`, timesheet approval follows
   `resourcing_approve_leave`, the wallboard and workflow rules follow `org_manage_settings`, fleet management follows
   any write permission, password reveal approval and stored device configurations follow `vault_view_password`,
@@ -270,6 +271,79 @@ Commands:
     manage.py seed_roles                  create / adopt / upgrade the built-in roles (idempotent)
     manage.py roles_migration_report      list the review items (--refresh, --json, --all)
     manage.py roles_matrix                regenerate the tables below (--check in CI)
+    manage.py portal_access_impact        customer portal permissions: impact report (--json, --apply, --restore, --revert)
+
+## Customer portal permissions
+
+Every portal capability beyond reading one's own tickets is an explicit grant (since v3.17.NEXT):
+
+| Capability | Permission | Granted by |
+|---|---|---|
+| See the customer's tickets, not only one's own | `portal_tickets_view_org` | Customer Administrator, Customer Manager, **Organization Ticket Viewer** add-on, simple Owner / Admin / Editor |
+| File tickets and service requests | `portal_tickets_create` | Customer Administrator, Customer Manager, Customer Standard User, **Ticket Contributor** add-on, simple Owner / Admin / Editor |
+| Reply, secure reply, escalate, vote | `portal_tickets_reply` | the same as filing |
+| Decide client approvals | `portal_approve_requests` | Customer Administrator, Customer Manager, **Request Approver** add-on (also a default approver), **Named Approver** add-on (only request types naming the person), simple Owner / Admin |
+| Coworkers' agreement signatures and evidence | `portal_agreements_view_org` | Customer Administrator, Customer Manager, Contract Reviewer, Authorized Contract Signer, **Agreement Evidence Viewer** add-on |
+
+- **Own tickets** are the ones the person filed, or that name them as requester or contact (by e-mail address).
+  Lists, ticket pages, search, dashboard tiles, the mobile API and every count use the same rule
+  (`psa.visibility.customer_ticket_q`), so a count never includes a coworker's ticket the person cannot open.
+- **New portal users** (the Invite button on the customer page, without a role choice) get the simple Read-Only role
+  plus the Ticket Contributor add-on: their own tickets, filing and replying, nothing organization-wide. Ticking
+  "portal admin" does not grant organization-wide access; add the add-ons (or a customer role) for that.
+- **Simple roles** (memberships without a role template) no longer imply portal permissions: Owner and Admin are the
+  customer's administrators and keep all five; Editor sees the organization's tickets and may file and reply, but
+  does not approve or see coworkers' agreement evidence; Read-Only holds none.
+  Role templates are unchanged.
+- **Customer administrator**: the Customer Administrator and Customer Manager roles and the simple Owner / Admin
+  roles. They keep organization-wide tickets, approvals and agreement evidence.
+- **Revoked access**: a suspended membership or a deactivated account has no portal access at all (direct URLs
+  are 404, nothing is listed or counted, the mobile API refuses them). E-mail to the support mailbox is a separate
+  channel that threads by address and never signs anyone in: a revoked member's message is not linked to their
+  account and gives no portal access.
+- Server-side checks: every portal view that lists, shows or changes tickets, requests, approvals or agreement
+  evidence checks the permission, not only the menu; another customer's records are 404.
+
+### Upgrading: impact report, migration and restoring access
+
+Before this release every simple-role membership held all five portal permissions. The upgrade migration
+(`portal 0003_portal_access_explicit_grants`) keeps legitimate access by adding add-on roles to active, template-less
+memberships of active customer users, and records each one (`PortalAccessGrant`):
+
+- simple Read-Only members (everyone invited through the portal so far) keep filing and replying: **Ticket
+  Contributor**;
+- portal administrators (`is_org_admin`) keep organization-wide tickets, approvals and agreement evidence:
+  **Organization Ticket Viewer**, **Request Approver**, **Agreement Evidence Viewer**;
+- people named as approvers of a request type at the customer keep approving the types that name them: **Named
+  Approver** (unlike Request Approver, it does not make them a default approver for request types without names).
+
+Everyone else gets the new defaults: their own tickets, no approvals, only their own agreement signatures. Custom
+role templates and the built-in customer roles keep exactly what they grant.
+
+1. **Before upgrading** (CLI installs: after `git pull`, before `manage.py migrate`; or on a staging copy), run the
+   read-only impact report:
+
+       manage.py portal_access_impact             # per customer: who loses what, with counts
+       manage.py portal_access_impact --json      # the same as JSON (for a spreadsheet or ticket)
+       manage.py portal_access_impact --customer 12
+
+   It lists, per customer, the memberships whose access changes (organization's tickets, filing, replying,
+   approvals, agreement evidence), the explicit grants that keep access (planned or applied), revoked / inactive
+   memberships (which have no access either way), and customers left with nobody who can approve requests. After
+   the upgrade the same command shows the grants as applied.
+2. **Upgrade** as usual (Settings → Updates). The migration applies the grants. `manage.py portal_access_impact
+   --apply` does the same again (idempotent), e.g. after `manage.py seed_roles` created a missing add-on role.
+3. **Restore access** where the report shows a legitimate loss:
+   - one person or a whole customer gets back all five permissions:
+     `manage.py portal_access_impact --restore --membership 345` or `--restore --customer 12`;
+   - or, in the UI, add the add-on role (or a customer role) on the member's page
+     (`/accounts/members/<user_id>/assign-role/`).
+4. **Undo the recorded grants**: `manage.py portal_access_impact --revert [--customer 12] [--membership 345]`
+   removes only add-ons the migration or the command added, never one given by hand. Reversing the migration
+   (`manage.py migrate portal 0002`) removes the migration's grants; the simple-role rule itself changes with the
+   code, so to put everyone back as before use `--restore` per customer.
+
+Every `--apply`, `--restore` and `--revert` writes an audit log entry.
 
 ## Technician access, RMM tiers and OPTIONAL AI
 
@@ -473,42 +547,42 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 
 ### Customer roles and add-ons
 
-| Permission | Customer Administrator | Customer Manager | Customer Standard User | Customer Read-Only | Billing Contact | Contract Reviewer | Authorized Contract Signer | Request Approver |
-|---|---|---|---|---|---|---|---|---|
-| **Organization & users** | | | | | | | | |
-| `org_view_members` | ✔ | ✔ |  |  |  |  |  |  |
-| `org_invite_members` | ✔ |  |  |  |  |  |  |  |
-| `org_manage_members` | ✔ |  |  |  |  |  |  |  |
-| **Tickets & queues** | | | | | | | | |
-| `tickets_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
-| `tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  |
-| `tickets_edit` | ✔ | ✔ | ✔ |  |  |  |  |  |
-| `tickets_close` | ✔ | ✔ |  |  |  |  |  |  |
-| **Service management** | | | | | | | | |
-| `change_view` | ✔ | ✔ |  |  |  |  |  |  |
-| `release_view` | ✔ | ✔ |  |  |  |  |  |  |
-| **Assets & inventory** | | | | | | | | |
-| `assets_view` | ✔ | ✔ |  |  |  |  |  |  |
-| **Documentation** | | | | | | | | |
-| `docs_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
-| **Knowledge base** | | | | | | | | |
-| `kb_view_articles` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
-| **Files & attachments** | | | | | | | | |
-| `files_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
-| `files_upload` | ✔ |  |  |  |  |  |  |  |
-| **Procurement** | | | | | | | | |
-| `procurement_view` | ✔ |  |  |  |  |  |  |  |
-| **Reports & dashboards** | | | | | | | | |
-| `reports_view_dashboards` | ✔ | ✔ |  |  |  |  |  |  |
-| **Customer portal** | | | | | | | | |
-| `portal_tickets_view_org` | ✔ | ✔ |  |  |  |  |  |  |
-| `portal_tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  |
-| `portal_tickets_reply` | ✔ | ✔ | ✔ |  |  |  |  |  |
-| `portal_approve_requests` | ✔ | ✔ |  |  |  |  |  | ✔ |
-| `portal_agreements_view_org` | ✔ | ✔ |  |  |  | ✔ | ✔ |  |
-| `portal_billing_contact` |  |  |  |  | ✔ |  |  |  |
-| `portal_contract_review` |  |  |  |  |  | ✔ | ✔ |  |
-| `portal_contract_sign` |  |  |  |  |  |  | ✔ |  |
+| Permission | Customer Administrator | Customer Manager | Customer Standard User | Customer Read-Only | Billing Contact | Contract Reviewer | Authorized Contract Signer | Request Approver | Ticket Contributor | Organization Ticket Viewer | Named Approver | Agreement Evidence Viewer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Organization & users** | | | | | | | | | | | | |
+| `org_view_members` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| `org_invite_members` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| `org_manage_members` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Tickets & queues** | | | | | | | | | | | | |
+| `tickets_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
+| `tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
+| `tickets_edit` | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |  |
+| `tickets_close` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| **Service management** | | | | | | | | | | | | |
+| `change_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| `release_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| **Assets & inventory** | | | | | | | | | | | | |
+| `assets_view` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| **Documentation** | | | | | | | | | | | | |
+| `docs_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
+| **Knowledge base** | | | | | | | | | | | | |
+| `kb_view_articles` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
+| **Files & attachments** | | | | | | | | | | | | |
+| `files_view` | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |  |  |
+| `files_upload` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Procurement** | | | | | | | | | | | | |
+| `procurement_view` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Reports & dashboards** | | | | | | | | | | | | |
+| `reports_view_dashboards` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| **Customer portal** | | | | | | | | | | | | |
+| `portal_tickets_view_org` | ✔ | ✔ |  |  |  |  |  |  |  | ✔ |  |  |
+| `portal_tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |
+| `portal_tickets_reply` | ✔ | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |
+| `portal_approve_requests` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  | ✔ |  |
+| `portal_agreements_view_org` | ✔ | ✔ |  |  |  | ✔ | ✔ |  |  |  |  | ✔ |
+| `portal_billing_contact` |  |  |  |  | ✔ |  |  |  |  |  |  |  |
+| `portal_contract_review` |  |  |  |  |  | ✔ | ✔ |  |  |  |  |  |
+| `portal_contract_sign` |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 
 ## Built-in role mapping
 
@@ -534,6 +608,10 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | Contract Reviewer | Contract Reviewer | `customer_contract_reviewer` | new template |
 | Authorized Contract Signer | Authorized Contract Signer | `customer_contract_signer` | new template |
 | Request Approver | Request Approver | `customer_request_approver` | new template |
+| Ticket Contributor | Ticket Contributor | `customer_ticket_contributor` | new template |
+| Organization Ticket Viewer | Organization Ticket Viewer | `customer_org_ticket_viewer` | new template |
+| Named Approver | Named Approver | `customer_named_approver` | new template |
+| Agreement Evidence Viewer | Agreement Evidence Viewer | `customer_agreement_evidence_viewer` | new template |
 
 ## Permission catalog
 

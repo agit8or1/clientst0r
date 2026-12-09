@@ -39,12 +39,11 @@ logger = logging.getLogger(__name__)
 PORTAL_ORG_SESSION_KEY = 'portal_org_id'
 
 
-# Customer-role permissions the portal enforces. No RoleTemplate flag
-# expresses these yet, so each is read with a default of True through
-# psa.visibility.membership_flag: every existing membership (including the
-# Read-Only memberships the portal invite creates) keeps exactly what it has
-# today, and a customer role that sets the flag to False is refused. Proposed
-# to roles-core in NEEDED_PERMISSIONS.md.
+# Customer-role permissions the portal enforces, server-side, on every view
+# that uses them. Each is an explicit grant (accounts.portal_access): a role
+# template that ticks it, a customer add-on role, or the simple Owner / Admin
+# role (Editor: organization's tickets, create and reply; Read-Only: none). Read with a default
+# of False: a role that does not define a flag does not grant it.
 PORTAL_TICKETS_CREATE = 'portal_tickets_create'      # file tickets / service requests
 PORTAL_TICKETS_REPLY = 'portal_tickets_reply'        # reply, secure reply, escalate, vote
 PORTAL_APPROVE_REQUESTS = 'portal_approve_requests'  # decide generic client approvals
@@ -54,7 +53,7 @@ PORTAL_AGREEMENTS_VIEW_ORG = 'portal_agreements_view_org'  # coworkers' signatur
 def portal_perm(request, flag):
     """Whether the active portal membership's role allows `flag`."""
     from psa.visibility import membership_flag
-    return membership_flag(getattr(request, 'portal_membership', None), flag, True)
+    return membership_flag(getattr(request, 'portal_membership', None), flag, False)
 
 
 def require_portal_perm(request, flag):
@@ -1238,16 +1237,14 @@ def can_decide_client_approval(approval, membership, user):
     customer approver who is not the person who asked: one of the request
     type's named approvers for this customer when it has any, otherwise an
     org admin of the customer (psa/service_requests.py:approvers_for).
-    Other client approvals keep the original rule (any portal user of the
-    customer) unless the person's customer role withholds
-    `portal_approve_requests` (read with a default of True, see
-    PORTAL_APPROVE_REQUESTS).
+    Other client approvals: a portal user of the customer whose role grants
+    `portal_approve_requests` (an explicit grant, see PORTAL_APPROVE_REQUESTS).
     """
     if membership is None or membership.organization_id != approval.organization_id:
         return False
     if approval.object_type != SERVICE_REQUEST_APPROVAL_TYPE:
         from psa.visibility import membership_flag
-        return membership_flag(membership, PORTAL_APPROVE_REQUESTS, True)
+        return membership_flag(membership, PORTAL_APPROVE_REQUESTS, False)
     from psa.service_requests import can_approve_service_request
     return can_approve_service_request(approval, user)
 

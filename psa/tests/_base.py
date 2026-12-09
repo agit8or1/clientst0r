@@ -98,3 +98,22 @@ def _use_prepaid_hours(contract, minutes, *, user=None, days_ago=0):
     TicketTimeEntry.objects.filter(pk=te.pk).update(submission=sub)
     sub.approve(user=user)
     return te
+
+
+def grant_portal(membership, *keys):
+    """Give a customer membership portal permissions explicitly, through the
+    built-in customer add-on roles (accounts.portal_access seed keys:
+    customer_ticket_contributor, customer_org_ticket_viewer,
+    customer_request_approver, customer_agreement_evidence_viewer,
+    customer_named_approver); all of
+    them when no key is given (what a portal administrator kept on upgrade).
+
+    Memberships on the simple Read-Only role hold no portal permission, and
+    Editor only files / replies to their own tickets: tests whose customer
+    user files, replies, sees the organization's tickets, approves or reads
+    coworkers' agreement evidence grant it here."""
+    from accounts.models import RoleTemplate
+    from accounts.portal_access import ADDON_FLAGS
+    for key in keys or tuple(ADDON_FLAGS):
+        membership.additional_roles.add(RoleTemplate.objects.get(seed_key=key, organization__isnull=True))
+    return membership

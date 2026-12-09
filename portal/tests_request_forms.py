@@ -9,6 +9,7 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
+from psa.tests._base import grant_portal
 
 TEST_MIDDLEWARE = [
     m for m in django_settings.MIDDLEWARE
@@ -57,15 +58,15 @@ class _Base(TestCase):
         for o in (cls.org, cls.other):
             ClientPSASettings.objects.create(organization=o, portal_enabled=True)
         cls.user = User.objects.create_user('rf-user', 'user@acme.example', 'pw', first_name='Uma')
-        cls.member = Membership.objects.create(user=cls.user, organization=cls.org,
-                                               role=Role.READONLY, is_active=True)
+        cls.member = grant_portal(Membership.objects.create(user=cls.user, organization=cls.org,
+                                               role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
         cls.admin_user = User.objects.create_user('rf-admin', 'admin@acme.example', 'pw')
-        cls.admin_member = Membership.objects.create(user=cls.admin_user, organization=cls.org,
+        cls.admin_member = grant_portal(Membership.objects.create(user=cls.admin_user, organization=cls.org,
                                                      role=Role.READONLY, is_active=True,
-                                                     is_org_admin=True)
+                                                     is_org_admin=True))
         cls.other_user = User.objects.create_user('rf-other', 'o@other.example', 'pw')
-        Membership.objects.create(user=cls.other_user, organization=cls.other,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.other_user, organization=cls.other,
+                                  role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
         cls.staff = User.objects.create_superuser('rf-staff', 'st@msp.example', 'pw')
         cls.p3 = TicketPriority.objects.order_by('sort_order').last()
         cls.item = ServiceCatalogItem.objects.create(
@@ -261,9 +262,10 @@ class SubmissionTests(_Base):
         _login(self.user).post('/portal/requests/new-employee/', self.post_data())
         t = Ticket.objects.get(organization=self.org)
         peer = User.objects.create_user('rf-peer', 'peer@acme.example', 'pw')
-        Membership.objects.create(user=peer, organization=self.org, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=peer, organization=self.org, role=Role.READONLY, is_active=True),
+                     'customer_ticket_contributor', 'customer_org_ticket_viewer')
         r = _login(peer).get(f'/portal/t/{t.ticket_number}/')
-        self.assertEqual(r.status_code, 200)  # org tickets are visible to the customer's users
+        self.assertEqual(r.status_code, 200)  # org tickets are visible with the org-wide grant
         self.assertNotContains(r, '1 Main St')
         self.assertContains(r, 'Request details')
 
@@ -415,6 +417,7 @@ class ApprovalTests(_Base):
         from psa.models import PSAApproval
         from accounts.models import Membership
         Membership.objects.filter(pk=self.member.pk).update(is_org_admin=True)
+        grant_portal(self.member, 'customer_request_approver')
         t = self._submit()
         a = PSAApproval.objects.get(related_ticket=t)
         _login(self.user).post(f'/portal/approvals/{a.pk}/decide/', {'decision': 'approve'})

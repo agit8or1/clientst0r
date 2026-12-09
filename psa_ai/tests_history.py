@@ -29,6 +29,7 @@ from .models import (
 from .services import history, prompt_versions, rmm_actions
 from .tests_assist import sign_in
 from .tests_rem0te import EVENTS, Rem0teBase
+from psa.tests._base import grant_portal
 
 PANEL = 'ai-automation-history'
 PANEL_END = '<!-- /ai-automation-history -->'
@@ -324,7 +325,7 @@ class VisibilityTests(HistoryBase):
 
     def test_customer_user_and_portal_get_nothing(self):
         cust = User.objects.create_user('pat', 'pat@alpha.test', 'pw')
-        Membership.objects.create(user=cust, organization=self.a, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cust, organization=self.a, role=Role.READONLY, is_active=True), 'customer_org_ticket_viewer')
         ClientPSASettings.objects.filter(organization=self.a).update(portal_enabled=True)
         self.ticket.client_can_view = True
         self.ticket.save()

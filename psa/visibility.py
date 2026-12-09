@@ -33,10 +33,33 @@ def msp_technicians():
 
 
 def customer_visible_tickets(qs, user):
-    """Narrow a Ticket queryset to what this user may see."""
+    """Narrow a Ticket queryset to what this user may see. Customer users get
+    the portal rule (customer_ticket_q): shared tickets of customers where
+    they hold an active membership with `tickets_view`, and only their own
+    unless the role grants `portal_tickets_view_org`. Used by the mobile API,
+    dispatch and dashboard counts, so no count shows a coworker's ticket."""
     if is_msp_staff(user):
         return qs
-    return qs.filter(client_can_view=True)
+    if user is None or not getattr(user, 'is_authenticated', False) or not hasattr(user, 'memberships'):
+        return qs.none()
+    memberships = [m for m in customer_memberships(user) if membership_flag(m, 'tickets_view', True)]
+    return qs.filter(customer_ticket_q(user, memberships))
+
+
+def customer_memberships(user):
+    """Active memberships of an active customer user (none for an inactive
+    account): the only ones portal permissions are read from."""
+    if user is None or not getattr(user, 'is_active', False) or not hasattr(user, 'memberships'):
+        return []
+    return list(user.memberships.filter(is_active=True)
+                .select_related('role_template').prefetch_related('additional_roles'))
+
+
+def customer_holds(user, organization_id, flag):
+    """Whether a customer user's active membership at `organization_id`
+    grants the portal permission `flag` (explicit grant; default False)."""
+    return any(m.organization_id == organization_id and membership_flag(m, flag, False)
+               for m in customer_memberships(user))
 
 
 INTERNAL_NOTES_FLAG = 'tickets_view_internal'
@@ -77,9 +100,10 @@ def visible_attachments(ticket, user):
 # The spec's Customer Standard User sees only their own tickets; a customer
 # role that allows it (`portal_tickets_view_org`, with record scope
 # "organization": accounts.scope.portal_sees_org_tickets) sees every shared
-# ticket of the organization. accounts 0046 switched it on for every role
-# and simple role that existed before, so nobody lost the org-wide view; new
-# roles start without it (Customer Standard User sees only their own).
+# ticket of the organization. It is an explicit grant: a customer role, the
+# Organization Ticket Viewer add-on, or the simple Owner / Admin / Editor
+# role; the simple Read-Only role and new portal invitees see only their own
+# (accounts.portal_access).
 # ---------------------------------------------------------------------------
 
 CUSTOMER_ORG_TICKETS_FLAG = 'portal_tickets_view_org'

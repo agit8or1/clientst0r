@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.4%** | 919 complete, 1 substantial, 0 partial, 0 early, 5 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.1%** | 917 of 925 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **88.1%** | 815 of 925 features implemented, tested and without a known gap |
+| **Development completion** | **99.4%** | 920 complete, 1 substantial, 0 partial, 0 early, 5 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **99.1%** | 918 of 926 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **88.0%** | 815 of 926 features implemented, tested and without a known gap |
 
-925 current features counted; 142 future and 3 withdrawn features are excluded (1070 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+926 current features counted; 142 future and 3 withdrawn features are excluded (1071 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 188 | 97.3% | 97.3% | 93.6% |
+| Security | 189 | 97.4% | 97.4% | 93.1% |
 | Integrations | 84 | 100.0% | 100.0% | 82.1% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 100.0% | 100.0% | 90.9% |
@@ -1529,6 +1529,17 @@ are built on top of them.
   where a conflicting writer fails at once instead of waiting; the test's skip check read the setting before the test
   database existed. A file-backed database queues writers (BEGIN IMMEDIATE, busy timeout), so production routing is
   unaffected. The test now decides at run time and allows enough lock retries on the shared-cache database.
+- **51.79 Customer portal permissions as explicit grants** *(shipped v3.17.NEXT — new portal users see only their own
+  tickets and file / reply through the Ticket Contributor add-on; organization-wide tickets, approvals and agreement
+  evidence need a customer role or the Organization Ticket Viewer, Request Approver or Agreement Evidence Viewer
+  add-on; simple Owner / Admin keep all five, Editor keeps the organization's tickets, filing and replying, Read-Only holds
+  none; enforced in every
+  portal view, the request picker and lookups, the mobile API and every ticket count; `manage.py
+  portal_access_impact` impact report (text / JSON) with `--apply`, `--restore` and `--revert`; the upgrade migration
+  keeps existing portal users' filing and replying, portal administrators' organization-wide access and named
+  approvers' approvals (Named Approver add-on) as recorded, reversible grants; not yet run against a production database copy)* — portal
+  defaults to own tickets, explicit grants for everything else, an impact report for existing memberships and a
+  documented, reversible migration (docs/ROLES_AND_ACCESS.md, "Customer portal permissions").
 
 **Added 2026-12-09 (security findings register, `docs/security/FINDINGS_REGISTER.md`; findings still open after
 reconciling every historical review against the code):**

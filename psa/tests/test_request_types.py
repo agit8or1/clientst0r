@@ -16,7 +16,7 @@ from psa.models import (
 )
 from psa.service_requests import SchemaError, normalize_schema, validate_submission
 
-from ._base import TEST_MIDDLEWARE, _enable_psa_global, _setup_seed
+from ._base import TEST_MIDDLEWARE, _enable_psa_global, _setup_seed, grant_portal
 
 SCHEMA = [
     {'key': 'who', 'label': 'Their name', 'type': 'text', 'required': True},
@@ -60,8 +60,8 @@ class _Base(TestCase):
             ClientPSASettings.objects.create(organization=o, portal_enabled=True)
         cls.admin = User.objects.create_superuser('rt-admin', 'admin@msp.example', 'pw')
         cls.customer = User.objects.create_user('rt-cust', 'cust@acme.example', 'pw')
-        Membership.objects.create(user=cls.customer, organization=cls.org, role=Role.READONLY,
-                                  is_active=True)
+        grant_portal(Membership.objects.create(user=cls.customer, organization=cls.org, role=Role.READONLY,
+                                  is_active=True), 'customer_ticket_contributor')
         cls.queue = Queue.objects.filter(is_active=True).first()
         cls.escalations = Queue.objects.get(name='Escalations')
         cls.item = ServiceCatalogItem.objects.create(

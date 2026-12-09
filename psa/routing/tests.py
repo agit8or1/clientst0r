@@ -23,7 +23,7 @@ from psa.models import (
     ClientPSASettings, EmailIngestionConfig, Queue, Ticket, TicketComment, TicketPriority,
     TicketStatus, TicketType, WorkflowRule,
 )
-from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _make_msp_tech, _setup_seed
+from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _make_msp_tech, _setup_seed, grant_portal
 from psa.tests.test_phase10_email import _build_raw_email, _FakeIMAP
 
 from . import engine, service
@@ -94,9 +94,9 @@ class RoutingFixture:
         for org in (cls.cust_a, cls.cust_b):
             ClientPSASettings.objects.create(organization=org, portal_enabled=True)
         cls.portal_a = User.objects.create_user('portal-a', 'jane@cust-a.example', 'pw')
-        Membership.objects.create(user=cls.portal_a, organization=cls.cust_a, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.portal_a, organization=cls.cust_a, role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
         cls.portal_b = User.objects.create_user('portal-b', 'bob@cust-b.example', 'pw')
-        Membership.objects.create(user=cls.portal_b, organization=cls.cust_b, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.portal_b, organization=cls.cust_b, role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
 
         cls.escalations = Queue.objects.get(name='Escalations')
         cls.p1 = TicketPriority.objects.get(code='P1')
@@ -165,7 +165,7 @@ class DefaultsTests(TestCase):
         cls.org = Organization.objects.create(name='Plain Co', slug='plain-co')
         ClientPSASettings.objects.create(organization=cls.org, portal_enabled=True)
         cls.portal = User.objects.create_user('plain-portal', 'p@plain.example', 'pw')
-        Membership.objects.create(user=cls.portal, organization=cls.org, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.portal, organization=cls.org, role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
         cls.tech = _tech('plain-tech')
 
     def test_no_settings_row_means_off(self):

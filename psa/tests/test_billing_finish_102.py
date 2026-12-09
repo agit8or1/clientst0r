@@ -35,7 +35,7 @@ from psa.models import (
     Contract, ExtraWorkRequest, Invoice, InvoiceLineItem, PrepaidBlock, PrepaidPosting, Project, ProjectTask,
     PSAApproval, RecurringBillingIssue, RecurringBillingRun, TicketExpense, TicketTimeEntry,
 )
-from psa.tests._base import TEST_MIDDLEWARE
+from psa.tests._base import TEST_MIDDLEWARE, grant_portal
 from psa.tests.test_billing_102_consolidated import _ConsBase
 from psa.tests.test_ticket_time_charges_101_5 import _login
 
@@ -216,8 +216,8 @@ class ExtraWorkPortalTests(_Base):
         s.save()
         ClientPSASettings.objects.update_or_create(organization=self.cust, defaults={'portal_enabled': True})
         self.cust_user = User.objects.create_user('xw_portal', 'p@x.test', 'pw')
-        Membership.objects.create(user=self.cust_user, organization=self.cust, role=Role.READONLY,
-                                  is_active=True, is_org_admin=True)
+        grant_portal(Membership.objects.create(user=self.cust_user, organization=self.cust, role=Role.READONLY,
+                                  is_active=True, is_org_admin=True))
 
     def test_customer_approves_in_the_portal(self):
         e = self._out_of_scope_entry(60)

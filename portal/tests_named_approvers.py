@@ -4,6 +4,7 @@ from django.core import mail
 from django.test import override_settings
 
 from portal.tests_guided_requests import TEST_MIDDLEWARE, _Base
+from psa.tests._base import grant_portal
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False,
@@ -18,14 +19,14 @@ class NamedApproverTests(_Base):
         # self.approver (org admin, from _Base) is NOT named below.
         cls.dana = User.objects.create_user('gr-dana', 'dana@x.com', 'pw',
                                             first_name='Dana', last_name='Whitfield')
-        Membership.objects.create(user=cls.dana, organization=cls.org,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.dana, organization=cls.org,
+                                  role=Role.READONLY, is_active=True), 'customer_ticket_contributor', 'customer_named_approver')
         cls.sam = User.objects.create_user('gr-sam', 'sam@x.com', 'pw', first_name='Sam')
-        Membership.objects.create(user=cls.sam, organization=cls.org,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.sam, organization=cls.org,
+                                  role=Role.READONLY, is_active=True), 'customer_ticket_contributor', 'customer_named_approver')
         cls.outsider = User.objects.create_user('gr-out', 'out@x.com', 'pw', first_name='Priya')
-        Membership.objects.create(user=cls.outsider, organization=cls.other,
-                                  role=Role.READONLY, is_active=True, is_org_admin=True)
+        grant_portal(Membership.objects.create(user=cls.outsider, organization=cls.other,
+                                  role=Role.READONLY, is_active=True, is_org_admin=True))
 
     def name(self, *users, org=None):
         from psa.models import ServiceRequestApprover
@@ -97,6 +98,7 @@ class NamedApproverTests(_Base):
 
     def test_requester_only_named_approver_falls_back_to_admins(self):
         from psa.service_requests import SOURCE_REQUESTER_ONLY, approvers_for_approval
+        grant_portal(self.member, 'customer_named_approver')   # the requester may be named
         self.name(self.user)
         a = self.submit(self.user)
         self.assertEqual(approvers_for_approval(a)['source'], SOURCE_REQUESTER_ONLY)
@@ -162,8 +164,8 @@ class NamedApproverTests(_Base):
         from accounts.models import Membership, Role
         from psa.service_requests import approvers_for
         priya = User.objects.create_user('gr-priya', 'priya@x.com', 'pw')
-        Membership.objects.create(user=priya, organization=self.other,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=priya, organization=self.other,
+                                  role=Role.READONLY, is_active=True), 'customer_ticket_contributor', 'customer_named_approver')
         self.name(self.dana)
         self.name(priya, org=self.other)
         self.assertEqual([u.pk for u in approvers_for(self.item, self.org)['users']], [self.dana.pk])
@@ -177,11 +179,11 @@ class NamedApproverConfigTests(_Base):
         super().setUpTestData()
         from accounts.models import Membership, Role
         cls.dana = User.objects.create_user('gr-dana', 'dana@x.com', 'pw', first_name='Dana')
-        Membership.objects.create(user=cls.dana, organization=cls.org,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.dana, organization=cls.org,
+                                  role=Role.READONLY, is_active=True), 'customer_ticket_contributor', 'customer_named_approver')
         cls.outsider = User.objects.create_user('gr-out', 'out@x.com', 'pw')
-        Membership.objects.create(user=cls.outsider, organization=cls.other,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.outsider, organization=cls.other,
+                                  role=Role.READONLY, is_active=True), 'customer_ticket_contributor', 'customer_named_approver')
         from psa.tests._base import _make_msp_tech
         cls.tech = User.objects.create_user('gr-tech', 'tech@x.com', 'pw')
         _make_msp_tech(cls.tech)

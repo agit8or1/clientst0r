@@ -7937,8 +7937,22 @@ def portal_invite(request, org_id):
         # directly; nobody re-invites themselves.
         from accounts.delegation import can_assign_role, can_manage_member
         existing_m = Membership.objects.filter(user=user, organization=org).first()
+        # A new portal user sees only their own tickets and may file and
+        # reply to them: Read-Only plus the Ticket Contributor add-on
+        # (accounts.portal_access). Organization-wide tickets, approvals and
+        # agreement evidence are separate, explicit grants.
+        from accounts.portal_access import CONTRIBUTOR, addon_templates
+        from accounts.models import RoleTemplate
+        contributor = addon_templates(RoleTemplate).get(CONTRIBUTOR)
+        contributor_denied = ''
         if existing_m is None:
             verdict = can_assign_role(request.user, org, None, simple_role=Role.READONLY, target_user=user)
+            if verdict and contributor is not None:
+                with_addon = can_assign_role(request.user, org, None, simple_role=Role.READONLY,
+                                             target_user=user, additional_roles=[contributor])
+                if not with_addon:
+                    contributor_denied = with_addon.reason
+                    contributor = None
         else:
             verdict = can_manage_member(request.user, org, existing_m)
         if verdict and is_org_admin and not request.user.is_superuser:
@@ -7959,6 +7973,13 @@ def portal_invite(request, org_id):
                       'is_org_admin': is_org_admin,
                       'invited_by': request.user},
         )
+        if m_created:
+            if contributor is not None:
+                membership.additional_roles.add(contributor)
+            else:
+                messages.warning(request, f'{email} can sign in but cannot file or reply to tickets until '
+                                          'someone adds the Ticket Contributor role'
+                                          + (f' ({contributor_denied})' if contributor_denied else '') + '.')
         if not m_created:
             # Re-inviting someone reactivates them; it never changes the
             # role they already hold (it used to reset it to Read-Only).

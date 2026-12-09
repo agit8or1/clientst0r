@@ -1,11 +1,11 @@
 """Customer-portal authorization (roles & permissions program, authz-ops).
 
-The portal reads four customer-role permissions with a default of True
-(portal/views.py: PORTAL_* and psa.visibility.CUSTOMER_ORG_TICKETS_FLAG), so
-every existing membership keeps what it has today and a role that sets one
-to False is refused. RoleTemplate doesn't carry these flags yet (roles-core
-adds them), so the "role says no" cases patch Membership.get_permissions for
-one user.
+The portal reads five customer-role permissions (portal/views.py: PORTAL_*
+and psa.visibility.CUSTOMER_ORG_TICKETS_FLAG), each an explicit grant
+(accounts.portal_access). These tests give the customer users every grant
+through the add-on roles (what the upgrade keeps for a portal administrator),
+then withhold one at a time by patching Membership.get_permissions for one
+user. Defaults and the upgrade are covered in portal/tests_portal_access.py.
 """
 from datetime import date, timedelta
 from unittest import mock
@@ -15,7 +15,7 @@ from django.test import Client, TestCase, override_settings
 
 from accounts.models import Membership, Role
 from core.models import Organization, SystemSetting
-from psa.tests._base import TEST_MIDDLEWARE, _setup_seed
+from psa.tests._base import TEST_MIDDLEWARE, _setup_seed, grant_portal  # noqa: F401 (re-exported)
 
 
 def _login(user):
@@ -67,7 +67,7 @@ class PortalTicketAudienceTests(TestCase):
         cls.sam = User.objects.create_user('pz-sam', 'sam@acme.test', 'pw')
         cls.olga = User.objects.create_user('pz-olga', 'olga@other.test', 'pw')
         for u, o in ((cls.pat, cls.org), (cls.sam, cls.org), (cls.olga, cls.other)):
-            Membership.objects.create(user=u, organization=o, role=Role.READONLY, is_active=True)
+            grant_portal(Membership.objects.create(user=u, organization=o, role=Role.READONLY, is_active=True))
         base = dict(queue=Queue.objects.filter(is_active=True).first(),
                     priority=TicketPriority.objects.first(),
                     ticket_type=TicketType.objects.filter(is_active=True).first(),
@@ -92,9 +92,9 @@ class PortalTicketAudienceTests(TestCase):
     def _detail(self, t):
         return self.c.get(f'/portal/t/{t.ticket_number}/')
 
-    # --- defaults: today's behaviour is preserved -------------------------
+    # --- full explicit grants ----------------------------------------------
 
-    def test_default_role_sees_whole_organization(self):
+    def test_org_wide_grant_sees_whole_organization(self):
         r = self.c.get('/portal/')
         self.assertContains(r, 'Pat printer')
         self.assertContains(r, 'Sam payroll laptop')
@@ -147,7 +147,7 @@ class PortalTicketAudienceTests(TestCase):
             self.assertEqual(self.c.get('/portal/new/').status_code, 403)
             self.assertEqual(self.c.post('/portal/new/', {'subject': 'x'}).status_code, 403)
         self.assertEqual(Ticket.objects.count(), before)
-        # Default role still files tickets.
+        # With the grant they still file tickets.
         self.assertEqual(self.c.post('/portal/new/', {'subject': 'Allowed'}).status_code, 302)
 
     def test_role_without_reply_cannot_reply_escalate_or_vote(self):
@@ -273,7 +273,8 @@ class PortalAgreementEvidenceTests(TestCase):
         self.pat = User.objects.create_user('ag-pat', 'pat@acme.test', 'pw')
         self.sam = User.objects.create_user('ag-sam', 'sam@acme.test', 'pw')
         for u in (self.pat, self.sam):
-            Membership.objects.create(user=u, organization=self.org, role=Role.READONLY, is_active=True)
+            grant_portal(Membership.objects.create(user=u, organization=self.org, role=Role.READONLY,
+                                                   is_active=True))
         doc = Document.objects.create(organization=self.org, title='MSA', slug='ag-msa', body='<p>x</p>',
                                       content_type='html', is_published=True, created_by=staff,
                                       last_modified_by=staff)

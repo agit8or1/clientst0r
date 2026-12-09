@@ -26,9 +26,11 @@ their role limits what they see. A person who belongs to several customers gets 
 portal menu and works in one customer at a time.
 
 You invite people from the customer's page in Clients (Invite portal user): they get an e-mail with a link to
-set a first password, valid for three days. An invited person starts with the simple Read-Only role, which in the
-portal can file tickets, reply and see the customer's shared tickets; give them one of the customer roles in
-[ROLES_AND_ACCESS.md](ROLES_AND_ACCESS.md) to change that. Inviting someone who already has an account at
+set a first password, valid for three days. An invited person starts with the simple Read-Only role plus the
+Ticket Contributor add-on: they see only their own tickets and can file and reply to them. Seeing the customer's
+other tickets, deciding approvals and seeing coworkers' agreement evidence are explicit grants: a customer role
+or an add-on role (see "Customer portal permissions" in [ROLES_AND_ACCESS.md](ROLES_AND_ACCESS.md), which also
+describes the upgrade, its impact report and how to restore access). Inviting someone who already has an account at
 another customer adds them without a password link, and an MSP staff account can never be invited.
 
 ## Signing in
@@ -150,9 +152,11 @@ Other things that decide which pages a customer sees:
 - Lists up to 200 tickets, newest first, with number, subject, priority, **status** and created time. The
   All / Open / Closed buttons filter by whether the status is a closing one.
 - **Which tickets.** Only tickets that are *shared with the customer* and belong to the customer the person is
-  working in. A role with `portal_tickets_view_org` (Customer Administrator, Customer Manager, and every simple
-  role that existed before the roles update) sees all of the customer's shared tickets; a role without it, such
-  as Customer Standard User, sees only the tickets they filed or that name them as the requester.
+  working in. A role with `portal_tickets_view_org` (Customer Administrator, Customer Manager, the
+  Organization Ticket Viewer add-on, and the simple Owner / Admin / Editor roles) sees all of the customer's shared
+  tickets; a role without it, such as Customer Standard User or a new invitee, sees only the tickets they filed or
+  that name them as the requester or contact. The New Ticket and Request a service buttons appear only for a
+  role that may file tickets.
 - **Status wording.** Customers see one of five plain phrases instead of your status names: Received, In
   progress, Waiting for you, Waiting for approval, Resolved. Which phrase each of your statuses shows can be
   changed per status; a ticket with an open customer approval always reads *Waiting for approval*.
@@ -412,7 +416,8 @@ A **portal administrator** is a membership marked *Org admin* (the invite form h
 - manage who sees credentials delegated to them (**Manage access for my team**);
 - see and sign agreements set to "customer org admins only";
 - see request types limited to administrators, and see guided-request answers;
-- approve guided requests that have no named approvers.
+- approve guided requests that have no named approvers, when their role also grants approvals (Request Approver
+  add-on or a customer role that approves).
 
 Everything else comes from the customer role, not from the administrator mark.
 

@@ -282,10 +282,11 @@ class CustomerPortalTests(TestCase):
         s = SystemSetting.get_settings(); s.psa_enabled = True; s.save()
         self.org = Organization.objects.create(name='Portal Co', slug='portal-co')
         self.user = User.objects.create_user('portal-user', password='pw', email='pu@x.com')
-        Membership.objects.update_or_create(
+        from psa.tests._base import grant_portal
+        grant_portal(Membership.objects.update_or_create(
             user=self.user, organization=self.org,
             defaults={'role': Role.READONLY, 'is_active': True},
-        )
+        )[0])
         ClientPSASettings.objects.update_or_create(
             organization=self.org, defaults={'enabled': True, 'portal_enabled': True},
         )

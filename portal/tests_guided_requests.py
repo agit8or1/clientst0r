@@ -3,6 +3,7 @@ from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
+from psa.tests._base import grant_portal
 
 TEST_MIDDLEWARE = [
     m for m in django_settings.MIDDLEWARE
@@ -39,11 +40,11 @@ class _Base(TestCase):
         for o in (cls.org, cls.other):
             ClientPSASettings.objects.create(organization=o, portal_enabled=True)
         cls.user = User.objects.create_user('gr-user', 'gr@x.com', 'pw', first_name='Gina')
-        cls.member = Membership.objects.create(user=cls.user, organization=cls.org,
-                                               role=Role.READONLY, is_active=True)
+        cls.member = grant_portal(Membership.objects.create(user=cls.user, organization=cls.org,
+                                               role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
         cls.approver = User.objects.create_user('gr-approver', 'ap@x.com', 'pw')
-        Membership.objects.create(user=cls.approver, organization=cls.org,
-                                  role=Role.READONLY, is_active=True, is_org_admin=True)
+        grant_portal(Membership.objects.create(user=cls.approver, organization=cls.org,
+                                  role=Role.READONLY, is_active=True, is_org_admin=True))
         cls.staff = User.objects.create_user('gr-staff', 'st@x.com', 'pw',
                                              is_staff=True, is_superuser=True)
         cls.queue = Queue.objects.get(name='Procurement')
@@ -405,7 +406,7 @@ class ProgressPhraseTests(_Base):
 
     def test_portal_pages_show_phrase_and_waiting_question(self):
         from psa.models import TicketComment
-        t = self._ticket('waiting-on-client')
+        t = self._ticket('waiting-on-client', created_by=self.user)
         TicketComment.objects.create(ticket=t, author=self.staff, body='Which office are they in?',
                                      is_internal=False)
         c = self.login()

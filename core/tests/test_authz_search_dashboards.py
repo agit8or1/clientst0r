@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from accounts.models import Membership, Role, RoleTemplate, UserProfile, UserType
 from core.models import Organization, SystemSetting
+from psa.tests._base import grant_portal
 
 TEST_MIDDLEWARE = [
     m for m in django_settings.MIDDLEWARE
@@ -59,7 +60,7 @@ def _tickets_fixture(cls):
     cls.alice = User.objects.create_user('authz_alice', 'alice@acme.test', 'pw-authz-123')
     cls.bob = User.objects.create_user('authz_bob', 'bob@acme.test', 'pw-authz-123')
     for u in (cls.alice, cls.bob):
-        Membership.objects.create(user=u, organization=cls.acme, role=Role.READONLY)
+        grant_portal(Membership.objects.create(user=u, organization=cls.acme, role=Role.READONLY), 'customer_org_ticket_viewer')
     due = timezone.now() + timedelta(days=1)
 
     def t(org, subject, shared=True, **kw):
@@ -96,7 +97,7 @@ class GlobalSearchTicketScopeTests(TestCase):
         found = self._subjects(self.alice)
         self.assertNotIn('Zebra internal only', found)
         self.assertNotIn('Zebra umbrella outage', found)
-        # Today's org-wide audience is kept: coworker's shared ticket visible.
+        # With the Organization Ticket Viewer grant a coworker's shared ticket is visible.
         self.assertEqual(found, {'Zebra alice printer', 'Zebra bob laptop'})
 
     def test_own_only_customer_role_finds_only_their_tickets(self):

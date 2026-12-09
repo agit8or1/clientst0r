@@ -20,6 +20,7 @@ from django.test import TestCase, override_settings
 from accounts.models import Membership, RoleTemplate
 from core.media_views import MEDIA_REGISTRY
 from core.models import Organization, SystemSetting
+from psa.tests._base import grant_portal
 
 
 TEST_MIDDLEWARE = [
@@ -60,8 +61,8 @@ class MediaServingTests(TestCase):
         cls.staff.profile.save()
 
         cls.alice = User.objects.create_user('media_alice', 'a@x.com', 'pw')
-        Membership.objects.create(user=cls.alice, organization=cls.org_a,
-                                  role='readonly', is_active=True)
+        grant_portal(Membership.objects.create(user=cls.alice, organization=cls.org_a,
+                                  role='readonly', is_active=True), 'customer_org_ticket_viewer')
         cls.bob = User.objects.create_user('media_bob', 'b@x.com', 'pw')
         Membership.objects.create(user=cls.bob, organization=cls.org_b,
                                   role='readonly', is_active=True)
