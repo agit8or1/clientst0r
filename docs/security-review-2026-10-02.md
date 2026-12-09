@@ -1,5 +1,9 @@
 # Security review — 2026-10-02
 
+> **Register (2026-12-09):** these changes are tracked as OCT-1 … OCT-4 in the
+> [security findings register](security/FINDINGS_REGISTER.md). Note: most of the offline tests below no longer
+> run against the current code (REG-01); the Django tests named in the register cover the same behaviour.
+
 ## Changes
 
 - Secret reveal, OTP and QR endpoints enforce vault_view_password on the target organization, including staff global role templates. Permissions in an unrelated organization do not grant create/edit access. Personal secrets require their owner.

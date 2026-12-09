@@ -264,6 +264,9 @@ Feature flag: `AGIT8OR_CONNECT_ENABLED` default False (`config/settings.py:757`)
 
 ## 4. Security findings in the current code
 
+> **Register (2026-12-09):** current status of QC-01 … QC-16, with evidence and fixing release, is in the
+> [security findings register](../../security/FINDINGS_REGISTER.md). The table below is the original audit text.
+
 No **Critical** finding: every protocol operation is authenticated by Ed25519 signatures or DPoP-bound tokens, and
 those checks are correct as far as this audit could verify (sections 2.6–2.7). The findings below are gaps
 in network control, availability, and robustness. None are fixed here.

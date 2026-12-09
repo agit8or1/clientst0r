@@ -292,6 +292,9 @@ matches what is actually served.
 
 ## 7. Resolution (2026-12-08, v3.17.885)
 
+> **Register (2026-12-09):** these findings are tracked as CR-M1 … CR-I6 in the
+> [security findings register](../security/FINDINGS_REGISTER.md), re-checked against the code.
+
 Each finding was re-checked against the code before it was changed. Tests:
 `tech_access/tests_reauth_lockout.py::ReauthLockoutTests` (M1) and
 `connect/tests/test_security_review_2026_12_08.py` (`OutboundDeadlineTests`, `QuickConnectReviewFixes`,
