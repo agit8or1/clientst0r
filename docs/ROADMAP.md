@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.8%** | 914 complete, 6 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
+| **Development completion** | **99.9%** | 915 complete, 5 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **99.5%** | 915 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **87.9%** | 809 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **88.0%** | 810 of 920 features implemented, tested and without a known gap |
 
-920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+920 current features counted; 142 future and 3 withdrawn features are excluded (1065 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 99.7% | 99.4% | 85.7% |
 | Security | 183 | 100.0% | 99.5% | 96.2% |
-| Integrations | 84 | 99.7% | 100.0% | 79.8% |
+| Integrations | 84 | 100.0% | 100.0% | 81.0% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 90.9% |
 
@@ -167,7 +167,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
 | 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
-| 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.23 reference-peer and TypeScript runs; owner sign-off on the 79.24 review | Rem0te contract |
+| 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | owner sign-off on the 79.24 review; 79.29 needs an owner-approved public harness release | Rem0te contract |
 
 <!-- /generated:next -->
 
@@ -281,7 +281,7 @@ unchanged. Click a feature for its details.
 | 56 | [Ticket AI Assist and RMM handoff](#phase-56) | — | 🔵 In progress | 57; Rem0te ticket-rmm-v1 | Remaining Rem0te-side items move with 63.11–63.16 |
 | 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.11–63.16 and 63.19 as Rem0te ships each item |
 | 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.11 permissioned backup actions; 74.7 when the St0r API lands |
-| 79 | [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | Rem0te contract | 79.23 reference-peer and TypeScript runs; owner sign-off on the 79.24 review |
+| 79 | [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | Rem0te contract | owner sign-off on the 79.24 review; 79.29 needs an owner-approved public harness release |
 | 82 | [Shared operational event and alert foundation](#phase-82) | — | 🔵 In progress | 81 | 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors |
 | 84 | [Security connector framework and vendor integrations](#phase-84) | P3\* | ⬜ Planned | 81, 82 | 84.1 connector SDK; vendor batches |
 | 85 | [Operations Center, alert triage and correlation](#phase-85) | P3\* | ⬜ Planned | 82, 84 | 85.1 Operations Center |
@@ -2573,9 +2573,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 7
 <a id="phase-79"></a>
 
 ## Phase 79 — Agit8or Connect: secure application-to-application integration **(XL · integrations)** [in progress]
-<!-- phase: ws=D view=next order=10 deps="Rem0te contract" next="79.23 reference-peer and TypeScript runs; owner sign-off on the 79.24 review" blocker="79.6 is Rem0te work; 79.7 would duplicate Phase 63 over a second channel" unblock="Decision on one Rem0te channel; Rem0te Stage 8" -->
+<!-- phase: ws=D view=next order=10 deps="Rem0te contract" next="owner sign-off on the 79.24 review; 79.29 needs an owner-approved public harness release" blocker="79.6 is Rem0te work; 79.7 would duplicate Phase 63 over a second channel" unblock="Decision on one Rem0te channel; Rem0te Stage 8" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** Rem0te contract  
-**Next:** 79.23 reference-peer and TypeScript runs; owner sign-off on the 79.24 review  
+**Next:** owner sign-off on the 79.24 review; 79.29 needs an owner-approved public harness release  
 **Blocked:** 79.6 is Rem0te work; 79.7 would duplicate Phase 63 over a second channel — *unblocks when:* Decision on one Rem0te channel; Rem0te Stage 8
 
 <details markdown="1">
@@ -2616,7 +2616,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
 - **79.20 Connection diagnostics** *(shipped — fifteen checks v3.17.752; history tab, redacted export, diagnostics in the activation gate and a full run every 15 minutes v3.17.754)* — fifteen independent checks from DNS to reverse connectivity, each with a result, explanation, next step, error code and time, a run history, and a redacted export.
 - **79.21 Public Agit8or Connect standard** *(shipped v3.17.885 — first tagged release v1.2.0 of the public repository (github.com/agit8or1/agit8or-connect, 2026-12-08: SDKs 1.2.0, protocol agit8or-connect/1 revision 1.1 plus negotiated extensions); Clientst0r pinned to it in docs/agit8or-connect/PIN.json, every vendored test vector byte-identical and checked by a test; public repository published 2026-11-21 with its hardening work merged)* — a public repository with the specification, OpenAPI, message schemas, test vectors, conformance tests, a reference peer, examples and an integration guide; this repository keeps a pinned copy.
 - **79.22 SDK updates for protocol revision 1.1** *(shipped — audit 2026-11-30: complete; first — specification, OpenAPI, test vectors and Python/TypeScript SDK support shipped v3.17.747; publishing in the public repository is 79.21)* — Python and TypeScript support for the optional bootstrap, source-binding and diagnostics extensions with new test vectors; version 1 messages and vectors unchanged, so version 1 peers keep working.
-- **79.23 Independent interoperability testing** *(partial — Clientst0r↔Clientst0r on one host over real HTTPS with a per-run test CA shipped v3.17.763, 31 of 32 steps passing, re-run 2026-12-08 with the same result (C02 fails: 79.26); the public repository's own suites pass (Python SDK, TypeScript SDK, conformance, reference-peer harness); a reference-peer + TypeScript run driver against an installation added v3.17.885 (`scripts/connect_interop/reference_peer_run.py`, 30 steps) but not yet run to completion; Quick Connect with the reference peer needs a persistence change in the public worker)* — Clientst0r and the reference peer connect over real HTTPS on one host, covering both pairing flows, address and certificate changes, outages and recovery, without changes to host firewalls, DNS or proxies.
+- **79.23 Independent interoperability testing** *(shipped v3.17.NEXT — 2026-12-09 runs, both on one host over real HTTPS with a per-run test CA: Clientst0r↔Clientst0r 32/32 steps (C02 passes since 79.26; `docs/plans/quick-connect/evidence/interop-20261209T084624Z.md`), Clientst0r↔public reference peer (agit8or-connect v1.2.0, unmodified, HTTPS worker) 28/28 steps including the TypeScript SDK client (`refpeer-20261209T085440Z.md`): default deny on both layers, both pairing flows, permissions, address and certificate changes, outages and recovery, revocation and suspension; driver fixes only (union-route source rule, POST test call, the peer's requested scopes); Quick Connect with the reference peer is 79.29)* — Clientst0r and the reference peer connect over real HTTPS on one host, covering both pairing flows, address and certificate changes, outages and recovery, without changes to host firewalls, DNS or proxies.
 - **79.24 Security review of Quick Connect** *(shipped v3.17.885 — independent review 2026-12-08 (docs/agit8or-connect/SECURITY_REVIEW_2026-12-08.md), findings fixed; owner sign-off pending; audit 2026-11-30: limitations document existed, review outstanding)* — an independent review, an updated threat model and limitations, and owner sign-off before Quick Connect is offered on production installations.
 - **79.25 Quick Connect wizard** *(shipped — wizard v3.17.748, connection test before Connected v3.17.750; automatic retests follow with 79.16–79.18)* — enter a host name or address (HTTPS on 443 by default), check the network and certificate, authorise in the other application, compare the code, choose permissions and customers, allow the other side's address, watch the tests, and only then see Connected.
 - **79.26 Suspended is not revoked** *(shipped v3.17.885 — a suspended connection answers connection_suspended only to its own key holder from an admitted address; the other side shows "Suspended by the other application", is not blocked, checks every 15 minutes and reconnects after a resume or kill-switch release without pairing again)* — a suspended connection answers with its own protocol error, so
@@ -2626,6 +2626,7 @@ events with each other, starting with Clientst0r and Rem0te. It runs alongside t
   "source not authorised" once a connection is revoked.
 - **79.28 Administrator-approved initiator port** *(shipped v3.17.885 — a responder accepts initiator ports besides 443 after a fresh password and a second administrator's approval through a protected change; ports below 1024, 443, well-known database/cache/cluster ports and more than 4 ports are refused; removals take effect at once; audited; Initiator ports card on the Network page)* — let a Quick Connect responder accept an initiator on
   an approved port other than 443.
+- **79.29 Quick Connect with the reference peer** *(planned — conditional on an owner-approved public agit8or-connect release whose HTTPS harness worker (`python/agit8or_connect/harness/state.py`) persists Quick Connect attempt state across its worker processes; today an attempt can be lost between requests, so the 2026-12-09 reference-peer run (79.23) covers the code flows only)* — run Quick Connect (protocol revision 1.1) between Clientst0r and the reference peer over HTTPS, both directions.
 
 **Sizing:** **XL** — protocol and Clientst0r side first, then the Rem0te side, then integration features.
 

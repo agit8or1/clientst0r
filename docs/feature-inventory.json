@@ -16781,24 +16781,34 @@
    "title": "SDK updates for protocol revision 1.1"
   },
   "79.23": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "connect/tests/test_interop_harness.py",
     "connect/tests/test_interop_reference_peer.py",
+    "docs/plans/quick-connect/evidence/interop-20261209T084624Z.md",
+    "docs/plans/quick-connect/evidence/refpeer-20261209T085440Z.md",
     "scripts/connect_interop/reference_peer_run.py",
+    "scripts/connect_interop/refpeer_worker.py",
+    "scripts/connect_interop/ts_peer_client.ts",
     "scripts/e2e/cross_peer/run.py"
    ],
-   "implementation_note": "Clientst0r-to-Clientst0r real-TLS harness exists; reference-peer and TypeScript runs against an install missing. 2026-12-08: C<->C re-run 31/32 (C02 = 79.26); public repo suites pass locally (Python SDK 179 OK, TS 34/34, conformance 64 OK, public harness OK); reference-peer/TypeScript driver against an installation added (scripts/connect_interop/reference_peer_run.py, refpeer_worker.py, ts_peer_client.ts, connect/tests/test_interop_reference_peer.py) but not yet run to completion.",
+   "implementation_note": "Clientst0r-to-Clientst0r real-TLS harness exists; reference-peer and TypeScript runs against an install missing. 2026-12-08: C<->C re-run 31/32 (C02 = 79.26); public repo suites pass locally (Python SDK 179 OK, TS 34/34, conformance 64 OK, public harness OK); reference-peer/TypeScript driver against an installation added (scripts/connect_interop/reference_peer_run.py, refpeer_worker.py, ts_peer_client.ts, connect/tests/test_interop_reference_peer.py) but not yet run to completion. v3.17.NEXT: both runs completed (C<->C 32/32, reference peer + TypeScript 28/28); Quick Connect with the reference peer split out as 79.29 (future, conditional).",
    "phase": "79",
-   "readiness": "not_ready",
-   "readiness_gap": "31 of 32 C<->C steps (C02 blocked by 79.26); reference-peer and TypeScript runs against an installation not yet completed; Quick Connect with the reference peer needs a public-worker persistence change (owner decision).",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "connect/tests/test_interop_harness.py::TwoInstallationInterop"
+    "connect/tests/test_interop_harness.py::TwoInstallationInterop",
+    "connect/tests/test_interop_reference_peer.py::ReferencePeerInterop",
+    "connect/tests/test_interop_reference_peer.py::WorkerSourceBindingTests"
    ],
    "testing": "automated",
-   "title": "Independent interoperability testing"
+   "title": "Independent interoperability testing",
+   "verification": {
+    "by": "Claude Code",
+    "date": "2026-12-09",
+    "note": "2026-12-09, by Claude Code (scripts/connect_interop/run.py and reference_peer_run.py, throwaway local installs, never production): Clientst0r<->Clientst0r 32/32 steps passed (C02 fixed by 79.26); Clientst0r<->public reference peer (agit8or-connect v1.2.0 unmodified, Node v22.21.1) 28/28 steps passed incl. T01 TypeScript SDK (DPoP token, customers/current 200, replayed proof refused 401, event accepted), both pairing flows, address/certificate changes, outages and recovery, revoke -> Security Blocked. Evidence: docs/plans/quick-connect/evidence/interop-20261209T084624Z.md, refpeer-20261209T085440Z.md. Driver-only fixes: N02 expects discovery 403 until a connection/invitation rule exists (union routes in connect/source_policy.py); T01 calls /connect/v1/test with POST; V02 peer approves with requested_scopes (refpeer_worker op approve_requesting)."
+   }
   },
   "79.24": {
    "implementation": "complete",
@@ -16911,6 +16921,20 @@
    ],
    "testing": "automated",
    "title": "Administrator-approved initiator port"
+  },
+  "79.29": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Needs a public agit8or-connect harness release that persists Quick Connect attempts across worker processes.",
+   "phase": "79",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started; blocked on the owner decision.",
+   "reviewed": "2026-12-09 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Conditional on an owner-approved public agit8or-connect release (harness worker persistence of Quick Connect attempts).",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Quick Connect with the reference peer"
   },
   "79.3": {
    "implementation": "complete",

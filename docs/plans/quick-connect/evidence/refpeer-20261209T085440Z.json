@@ -1,0 +1,1072 @@
+{
+ "label": "local real-network (127.0.0.1, test CA) \u2014 Clientst0r <-> public reference peer",
+ "not": [
+  "production",
+  "an independent review",
+  "two different hosts",
+  "real DNS",
+  "Quick Connect (the public HTTPS worker does not persist Quick Connect attempts)"
+ ],
+ "started": "2026-12-09T08:51:42.536+00:00",
+ "ended": "2026-12-09T08:54:40.121+00:00",
+ "summary": {
+  "steps": 28,
+  "pass": 28,
+  "fail": 0,
+  "skipped": 0
+ },
+ "environment": {
+  "clientst0r_code": "5e2da84304db0c68b031efd16f40ca827f624456 (+ uncommitted changes)",
+  "public_repo": "/home/administrator/agit8or-connect-public",
+  "public_commit": "b04bf3c30219196a3ed251232c43f9a574c66e33"
+ },
+ "steps": [
+  {
+   "id": "S01",
+   "title": "Per-run test CA and certificates for Clientst0r and the reference peer",
+   "started": "2026-12-09T08:51:42.536+00:00",
+   "result": "pass",
+   "detail": {
+    "ca_sha256": "6a5a3b50d5057e28801bfc4e3e8308768785b0f9b64898d8e9b4f99d593de3f7",
+    "system_trust_store_modified": false
+   },
+   "ended": "2026-12-09T08:51:42.549+00:00",
+   "seconds": 0.01
+  },
+  {
+   "id": "S02",
+   "title": "Throwaway Clientst0r installation and reference peer (public repository, unchanged HTTPS worker, separate stores)",
+   "started": "2026-12-09T08:51:42.549+00:00",
+   "result": "pass",
+   "detail": {
+    "public_repo": {
+     "path": "/home/administrator/agit8or-connect-public",
+     "commit": "b04bf3c30219196a3ed251232c43f9a574c66e33"
+    },
+    "reference_peer": {
+     "public_url": "https://r.interop.test",
+     "simulated_address": "10.231.0.3",
+     "loopback_source": "127.0.0.14",
+     "workers": 2,
+     "listen": "127.0.0.1:40699"
+    }
+   },
+   "ended": "2026-12-09T08:51:42.823+00:00",
+   "seconds": 0.27
+  },
+  {
+   "id": "S03",
+   "title": "Seed Clientst0r administrators (password + TOTP) and customers",
+   "started": "2026-12-09T08:51:42.823+00:00",
+   "result": "pass",
+   "detail": {
+    "customers": [
+     {
+      "pk": 1,
+      "name": "Acme (A)"
+     },
+     {
+      "pk": 2,
+      "name": "Globex (A)"
+     }
+    ]
+   },
+   "ended": "2026-12-09T08:51:45.830+00:00",
+   "seconds": 3.01
+  },
+  {
+   "id": "F01",
+   "title": "Connect off by default: Clientst0r discovery answers 404 to the reference peer's address",
+   "started": "2026-12-09T08:51:45.830+00:00",
+   "result": "pass",
+   "detail": {
+    "discovery": 404
+   },
+   "ended": "2026-12-09T08:51:53.608+00:00",
+   "seconds": 7.78
+  },
+  {
+   "id": "F02",
+   "title": "Clientst0r on; reference peer workers up; two administrators signed in (password + TOTP)",
+   "started": "2026-12-09T08:51:53.608+00:00",
+   "result": "pass",
+   "detail": {
+    "reference_installation": "4981c6cd-a1a0-4181-9df7-98d2cd75fd21"
+   },
+   "ended": "2026-12-09T08:52:07.246+00:00",
+   "seconds": 13.64
+  },
+  {
+   "id": "F03",
+   "title": "Default deny: Clientst0r refuses the reference peer's address before authentication",
+   "started": "2026-12-09T08:52:07.246+00:00",
+   "result": "pass",
+   "detail": {
+    "status": 403,
+    "body": "{\"error\": {\"code\": \"source_not_authorised\", \"message\": \"This source address is not authorised for Agit8or Connect.\"}}"
+   },
+   "ended": "2026-12-09T08:52:07.324+00:00",
+   "seconds": 0.08
+  },
+  {
+   "id": "N02",
+   "title": "Clientst0r allows the reference peer's address at the installation layer (staged change, private flagged, second administrator for widening)",
+   "started": "2026-12-09T08:52:07.324+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "approve_status": 302,
+     "protected_change": 1,
+     "self_approval_refused": true,
+     "protected_status": "applied",
+     "change_status": "applied"
+    },
+    "installation_rules": [
+     {
+      "network": "10.231.0.3/32",
+      "private": 1,
+      "status": "active",
+      "layer": "installation"
+     }
+    ],
+    "discovery_from_ref_installation_only": 403
+   },
+   "ended": "2026-12-09T08:52:30.943+00:00",
+   "seconds": 23.62
+  },
+  {
+   "id": "P01",
+   "title": "Code flow (reference peer initiates): Clientst0r issues a single-use code bound to the peer's address; the peer pairs over HTTPS; SAS equal on both sides",
+   "started": "2026-12-09T08:52:30.944+00:00",
+   "result": "pass",
+   "detail": {
+    "discovery_from_ref": 200,
+    "ref": {
+     "connection_id": "4ae650a0-f2a8-45fa-91a8-24ad4472019a",
+     "request_id": "a0161d28-9fa9-4a9a-92aa-496d4eca6390",
+     "sas": "6273-0867"
+    },
+    "a": {
+     "state": "awaiting_local_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "sas": {
+     "clientst0r": "6273-0867",
+     "reference_peer": "6273-0867"
+    },
+    "code_reuse": {
+     "ok": false,
+     "error": "source_not_authorised",
+     "message": "This source address is not authorised for Agit8or Connect."
+    }
+   },
+   "ended": "2026-12-09T08:52:32.636+00:00",
+   "seconds": 1.69
+  },
+  {
+   "id": "P02",
+   "title": "Clientst0r looks the peer up (its discovery over HTTPS, test CA) and approves scopes and the customer mapping",
+   "started": "2026-12-09T08:52:32.636+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "state": "testing",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:52:43.847455",
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    }
+   },
+   "ended": "2026-12-09T08:52:33.770+00:00",
+   "seconds": 1.13
+  },
+  {
+   "id": "P03",
+   "title": "Reference peer polls the signed result and accepts (what Clientst0r may do, customer mapping)",
+   "started": "2026-12-09T08:52:33.771+00:00",
+   "result": "pass",
+   "detail": {
+    "poll": {
+     "status": "approved"
+    },
+    "accept": {
+     "state": "active"
+    },
+    "ref": {
+     "state": "active",
+     "role": "initiator",
+     "remote_connection_id": "6adeaa2f-d71c-4069-8ceb-bf15e635c662",
+     "negotiated": {},
+     "keys": {
+      "7ZbhSgXmR5L3yME4eiOi12h6xtNhxobCPoq-z-BYw9w": "active"
+     },
+     "received_events": []
+    }
+   },
+   "ended": "2026-12-09T08:52:33.892+00:00",
+   "seconds": 0.12
+  },
+  {
+   "id": "P04",
+   "title": "Clientst0r commit test (connection test + diagnostics) until Connected",
+   "started": "2026-12-09T08:52:33.892+00:00",
+   "result": "pass",
+   "detail": {
+    "commit_tests": [
+     {
+      "attempt": 0,
+      "state": "active",
+      "last_error": "",
+      "failed_checks": [],
+      "messages": [
+       "Every check passed. The connection is active."
+      ]
+     }
+    ],
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:53:33.477369",
+     "last_check_at": "2026-12-09 08:52:34.710565",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    }
+   },
+   "ended": "2026-12-09T08:52:35.265+00:00",
+   "seconds": 1.37
+  },
+  {
+   "id": "L01",
+   "title": "Authenticated API calls both ways (private_key_jwt + DPoP, tenant-scoped resource)",
+   "started": "2026-12-09T08:52:35.265+00:00",
+   "result": "pass",
+   "detail": {
+    "clientst0r_to_ref": {
+     "customers_current": {
+      "status": 200,
+      "body": {
+       "tenant": "org-1",
+       "name": "Customer One"
+      }
+     },
+     "customers": {
+      "status": 200,
+      "body": {
+       "tenants": [
+        {
+         "tenant": "org-1",
+         "name": "Customer One",
+         "scopes": [
+          "customers:read",
+          "events:publish"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "ref_to_clientst0r": {
+     "current": {
+      "status": 200,
+      "body": {
+       "tenant": "cust-1",
+       "name": "Acme (A)"
+      }
+     },
+     "list": {
+      "status": 200,
+      "body": {
+       "tenants": [
+        {
+         "tenant": "cust-1",
+         "name": "Acme (A)",
+         "scopes": [
+          "customers:read",
+          "events:publish"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   },
+   "ended": "2026-12-09T08:52:38.633+00:00",
+   "seconds": 3.37
+  },
+  {
+   "id": "L02",
+   "title": "Signed events both ways: peer -> Clientst0r stored against the mapped customer; Clientst0r -> peer through the delivery queue",
+   "started": "2026-12-09T08:52:38.633+00:00",
+   "result": "pass",
+   "detail": {
+    "ref_to_clientst0r": {
+     "sent": [
+      {
+       "status": 200,
+       "body": {
+        "status": "accepted",
+        "id": "41e3aee8-f4a1-4310-a24e-e8e9e593662f",
+        "outcome": "stored"
+       }
+      },
+      {
+       "status": 200,
+       "body": {
+        "status": "accepted",
+        "id": "7133cd24-a0dd-4507-9707-633163d2b962",
+        "outcome": "stored"
+       }
+      }
+     ],
+     "stored": [
+      {
+       "event_type": "alert.raised",
+       "customer": "Acme (A)"
+      },
+      {
+       "event_type": "alert.raised",
+       "customer": "Acme (A)"
+      }
+     ]
+    },
+    "clientst0r_to_ref": {
+     "delivery": "delivered 2, retry later 0, dead letter 0",
+     "received": [
+      {
+       "id": "1de813aa-22b8-4a91-8e56-5aa29a0c01e2",
+       "type": "connect.test",
+       "tenant": "",
+       "data": {
+        "requested_by": "connection test"
+       }
+      },
+      {
+       "id": "c0cb4c56-6f67-459a-9399-0d3f15a9d557",
+       "type": "connect.test",
+       "tenant": "",
+       "data": {
+        "requested_by": "diagnostics"
+       }
+      },
+      {
+       "id": "1cbcf765-b2cd-47f5-8972-135883ebbc04",
+       "type": "alert.raised",
+       "tenant": "org-1",
+       "data": {
+        "alert_id": "L02-a-0"
+       }
+      },
+      {
+       "id": "0b7ab1b6-23fb-4f3d-ab4b-2cf147fea50c",
+       "type": "alert.raised",
+       "tenant": "org-1",
+       "data": {
+        "alert_id": "L02-a-1"
+       }
+      }
+     ]
+    }
+   },
+   "ended": "2026-12-09T08:52:47.713+00:00",
+   "seconds": 9.08
+  },
+  {
+   "id": "L03",
+   "title": "Clientst0r health check (monitor command) against the peer: Connected",
+   "started": "2026-12-09T08:52:47.713+00:00",
+   "result": "pass",
+   "detail": {
+    "monitor": {
+     "before": [
+      {
+       "id": "6adeaa2f-d71c-4069-8ceb-bf15e635c662",
+       "scheduled_delay_s": 58.766804,
+       "next_check_at": "2026-12-09T08:53:33.477369+00:00"
+      }
+     ],
+     "after": [
+      {
+       "id": "6adeaa2f-d71c-4069-8ceb-bf15e635c662",
+       "state": "active",
+       "health": "connected",
+       "circuit": "closed",
+       "retry_step": 0,
+       "consecutive_fail": 0,
+       "consecutive_ok": 1,
+       "security_block_code": "",
+       "last_error": "",
+       "next_check_at": "2026-12-09T08:53:55.108758+00:00",
+       "scheduled_delay_s": 65.023455
+      }
+     ],
+     "output": "checked 1 connection(s) in 1 pass(es), delivered 0 event(s), errors 0\n"
+    },
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:53:55.108758",
+     "last_check_at": "2026-12-09 08:52:50.085303",
+     "consecutive_fail": 0,
+     "consecutive_ok": 1,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    }
+   },
+   "ended": "2026-12-09T08:52:50.710+00:00",
+   "seconds": 3.0
+  },
+  {
+   "id": "L04",
+   "title": "Replay both ways: the same DPoP proof sent twice \u2014 the second is refused",
+   "started": "2026-12-09T08:52:50.711+00:00",
+   "result": "pass",
+   "detail": {
+    "ref_to_clientst0r": {
+     "first": {
+      "status": 200,
+      "body": {
+       "tenant": "cust-1",
+       "name": "Acme (A)"
+      }
+     },
+     "replayed": {
+      "status": 401,
+      "body": {
+       "error": {
+        "code": "replayed",
+        "message": "DPoP proof already used",
+        "correlation_id": "ffcea99d-d0e5-4f98-828f-a201c4f3651e"
+       }
+      }
+     }
+    },
+    "clientst0r_to_ref": {
+     "first": {
+      "status": 200,
+      "body": {
+       "tenant": "org-1",
+       "name": "Customer One"
+      }
+     },
+     "replayed": {
+      "status": 401,
+      "body": {
+       "error": {
+        "code": "replayed",
+        "message": "DPoP proof already used"
+       }
+      }
+     }
+    }
+   },
+   "ended": "2026-12-09T08:52:54.219+00:00",
+   "seconds": 3.51
+  },
+  {
+   "id": "L05",
+   "title": "Cross-tenant both ways: tenants never granted are refused without data",
+   "started": "2026-12-09T08:52:54.219+00:00",
+   "result": "pass",
+   "detail": {
+    "ref_to_clientst0r": {
+     "ungranted_peer_tenant": {
+      "status": 403,
+      "body": {
+       "error": {
+        "code": "tenant_not_granted",
+        "message": "tenant not granted to this connection",
+        "correlation_id": "1eec08c7-bc56-4ef9-9916-64ca7112681d"
+       }
+      }
+     },
+     "unknown": {
+      "status": 403,
+      "body": {
+       "error": {
+        "code": "tenant_not_granted",
+        "message": "tenant not granted to this connection",
+        "correlation_id": "6ea6b7e0-e383-46cd-9dca-5c96eb94c536"
+       }
+      }
+     }
+    },
+    "clientst0r_to_ref": {
+     "ungranted_customer_of_ours": {
+      "status": 403,
+      "body": {
+       "error": {
+        "code": "tenant_not_granted",
+        "message": "tenant not granted to this connection"
+       }
+      }
+     },
+     "peer_side_tenant_id": {
+      "status": 403,
+      "body": {
+       "error": {
+        "code": "tenant_not_granted",
+        "message": "tenant not granted to this connection"
+       }
+      }
+     }
+    }
+   },
+   "ended": "2026-12-09T08:52:54.219+00:00",
+   "seconds": 0.0
+  },
+  {
+   "id": "L06",
+   "title": "Source policy at Clientst0r: an unknown address is refused before authentication; the peer's address is admitted",
+   "started": "2026-12-09T08:52:54.219+00:00",
+   "result": "pass",
+   "detail": {
+    "rogue": 403,
+    "peer": 200
+   },
+   "ended": "2026-12-09T08:52:54.330+00:00",
+   "seconds": 0.11
+  },
+  {
+   "id": "T01",
+   "title": "Second implementation: the public TypeScript SDK as the peer's calling side against Clientst0r (token, API call, tenant read, replay refused, signed event, duplicate)",
+   "started": "2026-12-09T08:52:54.330+00:00",
+   "result": "pass",
+   "detail": {
+    "node": "v22.21.1",
+    "result": {
+     "token": "ok",
+     "token_scope": "connection:read customers:read events:publish",
+     "test_status": 200,
+     "test_body": {
+      "ok": true,
+      "connection_id": "6adeaa2f-d71c-4069-8ceb-bf15e635c662",
+      "scopes": [
+       "connection:read",
+       "customers:read",
+       "events:publish"
+      ],
+      "protocol": "agit8or-connect/1",
+      "time": 1796806374
+     },
+     "customer_status": 200,
+     "customer_name": "Acme (A)",
+     "replay_status": 401,
+     "replay_error": {
+      "code": "replayed",
+      "message": "DPoP proof already used",
+      "correlation_id": "d1f72249-02a0-425a-bdcc-425b3cb16959"
+     },
+     "event_status": 200,
+     "event": {
+      "status": "accepted",
+      "id": "46db2f09-bc7a-4948-88e0-1585742d55af",
+      "outcome": "stored"
+     },
+     "event_again_status": 200,
+     "event_again": {
+      "status": "duplicate",
+      "id": "46db2f09-bc7a-4948-88e0-1585742d55af"
+     },
+     "event_id": "46db2f09-bc7a-4948-88e0-1585742d55af",
+     "peer_address": "10.231.0.1"
+    },
+    "stored": 1
+   },
+   "ended": "2026-12-09T08:52:55.071+00:00",
+   "seconds": 0.74
+  },
+  {
+   "id": "O01",
+   "title": "Availability failure: reference peer stopped -> Clientst0r Degraded, then Offline with the backoff ladder; events queued meanwhile wait",
+   "started": "2026-12-09T08:52:55.072+00:00",
+   "result": "pass",
+   "detail": {
+    "passes": [
+     [
+      {
+       "id": "6adeaa2f-d71c-4069-8ceb-bf15e635c662",
+       "state": "active",
+       "health": "connected",
+       "circuit": "closed",
+       "retry_step": 1,
+       "consecutive_fail": 1,
+       "consecutive_ok": 0,
+       "security_block_code": "",
+       "last_error": "The connection to port 443 was refused.",
+       "next_check_at": "2026-12-09T08:53:05.675157+00:00",
+       "scheduled_delay_s": 8.215407
+      }
+     ],
+     [
+      {
+       "id": "6adeaa2f-d71c-4069-8ceb-bf15e635c662",
+       "state": "active",
+       "health": "degraded",
+       "circuit": "closed",
+       "retry_step": 2,
+       "consecutive_fail": 2,
+       "consecutive_ok": 0,
+       "security_block_code": "",
+       "last_error": "The connection to port 443 was refused.",
+       "next_check_at": "2026-12-09T08:53:30.059054+00:00",
+       "scheduled_delay_s": 29.702693
+      }
+     ],
+     [
+      {
+       "id": "6adeaa2f-d71c-4069-8ceb-bf15e635c662",
+       "state": "active",
+       "health": "offline",
+       "circuit": "open",
+       "retry_step": 3,
+       "consecutive_fail": 3,
+       "consecutive_ok": 0,
+       "security_block_code": "",
+       "last_error": "The connection to port 443 was refused.",
+       "next_check_at": "2026-12-09T08:54:14.022130+00:00",
+       "scheduled_delay_s": 70.475132
+      }
+     ]
+    ],
+    "a": {
+     "state": "active",
+     "health": "offline",
+     "circuit": "open",
+     "retry_step": 3,
+     "security_block_code": "",
+     "last_error": "The connection to port 443 was refused.",
+     "next_check_at": "2026-12-09 08:54:14.022130",
+     "last_check_at": "2026-12-09 08:53:03.546998",
+     "consecutive_fail": 3,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "scheduled_delays_s": [
+     8.215407,
+     29.702693,
+     70.475132
+    ],
+    "queued": [
+     {
+      "status": "queued"
+     },
+     {
+      "status": "queued"
+     },
+     {
+      "status": "queued"
+     }
+    ]
+   },
+   "ended": "2026-12-09T08:53:13.534+00:00",
+   "seconds": 18.46
+  },
+  {
+   "id": "O02",
+   "title": "Recovery: peer restarted -> Connected without an administrator; the queue drains in order",
+   "started": "2026-12-09T08:53:13.534+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:54:22.311747",
+     "last_check_at": "2026-12-09 08:53:19.597385",
+     "consecutive_fail": 0,
+     "consecutive_ok": 2,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "order": [
+     "O01-0",
+     "O01-1",
+     "O01-2"
+    ]
+   },
+   "ended": "2026-12-09T08:53:31.085+00:00",
+   "seconds": 17.55
+  },
+  {
+   "id": "X01",
+   "title": "Security failure: the peer presents a certificate from another CA -> Clientst0r Security Blocked with evidence, no automatic reconnect",
+   "started": "2026-12-09T08:53:31.086+00:00",
+   "result": "pass",
+   "detail": {
+    "after_check": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "certificate_invalid",
+     "last_error": "The other application's certificate is no longer valid (expired, not trusted, or issued for another name). Nothing was sent. Check it with its administrator, then retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:53:19.597385",
+     "consecutive_fail": 0,
+     "consecutive_ok": 2,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "after_restore": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "certificate_invalid",
+     "last_error": "The other application's certificate is no longer valid (expired, not trusted, or issued for another name). Nothing was sent. Check it with its administrator, then retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:53:19.597385",
+     "consecutive_fail": 0,
+     "consecutive_ok": 2,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    }
+   },
+   "ended": "2026-12-09T08:53:48.012+00:00",
+   "seconds": 16.93
+  },
+  {
+   "id": "X02",
+   "title": "Administrator retest (password + TOTP) after the certificate is right again -> active",
+   "started": "2026-12-09T08:53:48.013+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "certificate_invalid",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:54:43.047611",
+     "last_check_at": "2026-12-09 08:53:48.971623",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "messages": [
+     "Retest passed; the connection is active again."
+    ]
+   },
+   "ended": "2026-12-09T08:53:49.985+00:00",
+   "seconds": 1.97
+  },
+  {
+   "id": "X03",
+   "title": "Address change: the peer's name resolves elsewhere -> destination_changed; restored -> blocked until re-approval and retest",
+   "started": "2026-12-09T08:53:49.985+00:00",
+   "result": "pass",
+   "detail": {
+    "after_move": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "The other application's address changed: r.interop.test now resolves to 10.231.0.23 (approved: 10.231.0.3/32). Nothing was sent. Check with its administrator, then approve the new address under Network and retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:53:48.971623",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "retest_without_approval": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "The other application's address changed: r.interop.test now resolves to 10.231.0.23 (approved: 10.231.0.3/32). Nothing was sent. Check with its administrator, then approve the new address under Network and retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:53:48.971623",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "destination_change": {
+     "approve_status": 302,
+     "change_status": "applied"
+    },
+    "final": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:55:01.977348",
+     "last_check_at": "2026-12-09 08:54:02.520702",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    }
+   },
+   "ended": "2026-12-09T08:54:02.736+00:00",
+   "seconds": 12.75
+  },
+  {
+   "id": "C01",
+   "title": "Kill switch on the peer: Clientst0r's calls answer 503 kill_switch (availability, never a security block); released and resumed -> calls work again",
+   "started": "2026-12-09T08:54:02.737+00:00",
+   "result": "pass",
+   "detail": {
+    "call": {
+     "refused_locally": "kill_switch",
+     "status": 503,
+     "state": "active",
+     "security_block_code": "destination_changed"
+    },
+    "a_after_check": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 1,
+     "security_block_code": "destination_changed",
+     "last_error": "token request refused",
+     "next_check_at": "2026-12-09 08:54:18.635263",
+     "last_check_at": "2026-12-09 08:54:10.279476",
+     "consecutive_fail": 1,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "after": {
+     "status": 200,
+     "body": {
+      "tenant": "org-1",
+      "name": "Customer One"
+     },
+     "state": "active",
+     "security_block_code": "destination_changed"
+    }
+   },
+   "ended": "2026-12-09T08:54:21.435+00:00",
+   "seconds": 18.7
+  },
+  {
+   "id": "C02",
+   "title": "Kill switch on Clientst0r: the peer's calls answer 503 kill_switch; released and resumed -> the peer's calls work again",
+   "started": "2026-12-09T08:54:21.435+00:00",
+   "result": "pass",
+   "detail": {
+    "during": {
+     "ok": false,
+     "error": "kill_switch",
+     "message": "connected applications are stopped"
+    },
+    "a_after_resume": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:55:20.804855",
+     "last_check_at": "2026-12-09 08:54:22.910945",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "6273-0867",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "after": {
+     "ok": true,
+     "result": {
+      "status": 200,
+      "body": {
+       "tenant": "cust-1",
+       "name": "Acme (A)"
+      }
+     }
+    }
+   },
+   "ended": "2026-12-09T08:54:23.480+00:00",
+   "seconds": 2.05
+  },
+  {
+   "id": "V01",
+   "title": "Code flow, other direction: first pair revoked on both sides; the peer issues a code; Clientst0r pairs with it over HTTPS; SAS equal; the code is single-use",
+   "started": "2026-12-09T08:54:23.480+00:00",
+   "result": "pass",
+   "detail": {
+    "first_pair": {
+     "a": {
+      "state": "revoked",
+      "health": "connected",
+      "circuit": "closed",
+      "retry_step": 0,
+      "security_block_code": "destination_changed",
+      "last_error": "",
+      "next_check_at": null,
+      "last_check_at": "2026-12-09 08:54:22.910945",
+      "consecutive_fail": 0,
+      "consecutive_ok": 0,
+      "sas": "6273-0867",
+      "direction": "inbound",
+      "qc_revision": ""
+     },
+     "ref": "revoked"
+    },
+    "a": {
+     "state": "awaiting_remote_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "0882-7844",
+     "direction": "outbound",
+     "qc_revision": ""
+    },
+    "ref_connection": "7f3713b6-a716-48ee-973f-0adf6c49bbb5",
+    "sas_a": "0882-7844",
+    "code_reuse": {
+     "status": 200,
+     "messages": [
+      "This Clientst0r already has a connection to that installation. Disconnect it first to pair again."
+     ]
+    }
+   },
+   "ended": "2026-12-09T08:54:25.341+00:00",
+   "seconds": 1.86
+  },
+  {
+   "id": "V02",
+   "title": "Peer approves (scopes, customer); Clientst0r polls, approves its side, commit test -> active; API calls both ways",
+   "started": "2026-12-09T08:54:25.342+00:00",
+   "result": "pass",
+   "detail": {
+    "after_poll": {
+     "state": "awaiting_local_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "0882-7844",
+     "direction": "outbound",
+     "qc_revision": ""
+    },
+    "commit_tests": [],
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:55:21.939679",
+     "last_check_at": "2026-12-09 08:54:26.260412",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "0882-7844",
+     "direction": "outbound",
+     "qc_revision": ""
+    },
+    "clientst0r_to_ref": {
+     "status": 200,
+     "body": {
+      "tenant": "org-1",
+      "name": "Customer One"
+     }
+    },
+    "ref_to_clientst0r": {
+     "status": 200,
+     "body": {
+      "tenant": "cust-1",
+      "name": "Acme (A)"
+     }
+    }
+   },
+   "ended": "2026-12-09T08:54:29.591+00:00",
+   "seconds": 4.25
+  },
+  {
+   "id": "V03",
+   "title": "Revoke on the peer: Clientst0r's next check -> Security Blocked, no automatic reconnect, Clientst0r sends nothing",
+   "started": "2026-12-09T08:54:29.591+00:00",
+   "result": "pass",
+   "detail": {
+    "a_after_check": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "peer_revoked",
+     "last_error": "The other application no longer accepts this connection (it was revoked or removed there). Check with its administrator; pair again if it was ended on purpose.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:54:26.260412",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "0882-7844",
+     "direction": "outbound",
+     "qc_revision": ""
+    },
+    "a_calls": {
+     "refused_locally": "connection_inactive",
+     "status": 409,
+     "state": "security_blocked",
+     "security_block_code": "peer_revoked"
+    }
+   },
+   "ended": "2026-12-09T08:54:38.425+00:00",
+   "seconds": 8.83
+  }
+ ]
+}

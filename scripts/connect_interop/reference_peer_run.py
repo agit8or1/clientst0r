@@ -287,15 +287,26 @@ def scenario(h):
         ch = q(A, 'SELECT id FROM connect_changes ORDER BY id DESC LIMIT 1')
         check(ch, 'change staged', page=messages(a1.get(UI + 'network/').text))
         sc.approve_connect_change(h, 'a', ch[0]['id'], st, 'a')
-        status, _ = h.raw_get('a', DISCOVERY, source=ALIAS_R)
-        st.detail['discovery_from_ref'] = status
-        check(status == 200, 'reference peer reaches discovery', status=status)
+        rules = q(A, "SELECT network, private, status, layer FROM connect_source_rules WHERE layer = 'installation'")
+        st.detail['installation_rules'] = rules
+        check(any(x['network'].startswith(SIM_R) and x['status'] == 'active' for x in rules),
+              'installation rule active', rules=rules)
+        # Both layers must allow (connect/source_policy.py, evaluate_address): the installation rule alone opens
+        # nothing. Discovery stays refused until a connection-layer rule (the pairing invitation's peer
+        # sources, P01) names the peer's address.
+        status, body = h.raw_get('a', DISCOVERY, source=ALIAS_R)
+        st.detail['discovery_from_ref_installation_only'] = status
+        check(status == 403 and b'source_not_authorised' in body,
+              'installation layer alone does not open discovery', status=status)
 
     # --- flow 1: protocol 1 code flow, the reference peer initiates -------------------------------
     with r.step('P01', 'Code flow (reference peer initiates): Clientst0r issues a single-use code bound to the '
                        'peer\'s address; the peer pairs over HTTPS; SAS equal on both sides', critical=True) as st:
         resp = a1.post(UI + 'invite/', {'label': 'interop reference peer', 'peer_sources': SIM_R,
                                         'private_sources': 'on'})
+        status, _ = h.raw_get('a', DISCOVERY, source=ALIAS_R)
+        st.detail['discovery_from_ref'] = status
+        check(status == 200, 'the invitation\'s pairing rule opens discovery to the peer', status=status)
         code = sc._scrape(r'data-connect-code[^>]*>([^<]+)<', resp.text, 'pairing code') \
             if 'data-connect-code' in resp.text else sc._scrape(r'<code[^>]*>([A-Z0-9-]{8,})</code>', resp.text,
                                                                   'pairing code')
@@ -627,7 +638,9 @@ def _code_flow_clientst0r_initiates(h, acme, t_acme):
         check(again.status_code == 200, 'a used code cannot pair again')
     with r.step('V02', 'Peer approves (scopes, customer); Clientst0r polls, approves its side, commit test -> '
                        'active; API calls both ways') as st:
-        R.ok('approve', request_id=h.ctx['v_req'], scopes=SCOPES, tenant_grants=[
+        # The peer asks Clientst0r for SCOPES in return: Clientst0r grants only what was asked
+        # (connect.pairing._check_grantable), so without this it refuses "connection:read".
+        R.ok('approve_requesting', request_id=h.ctx['v_req'], scopes=SCOPES, requested_scopes=SCOPES, tenant_grants=[
             {'remote_tenant': t_acme, 'local_tenant': 'cust-1', 'scopes': ['customers:read', 'events:publish']}])
         path = UI + f'{h.ctx["v_a"]}/'
         a1.post(path, {'op': 'poll'})

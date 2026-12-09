@@ -1,0 +1,1548 @@
+{
+ "label": "local real-network (127.0.0.1, test CA)",
+ "not": [
+  "production",
+  "an independent review",
+  "two different hosts",
+  "real DNS"
+ ],
+ "started": "2026-12-09T08:09:38.420+00:00",
+ "ended": "2026-12-09T08:46:24.428+00:00",
+ "summary": {
+  "steps": 32,
+  "passed": 32,
+  "failed": 0,
+  "skipped": 0
+ },
+ "environment": {
+  "code": "5e2da84304db0c68b031efd16f40ca827f624456",
+  "installations": {
+   "a": {
+    "public_url": "https://a.interop.test",
+    "simulated_address": "10.231.0.1",
+    "loopback_source": "127.0.0.11",
+    "workers": 3
+   },
+   "b": {
+    "public_url": "https://b.interop.test",
+    "simulated_address": "10.231.0.2",
+    "loopback_source": "127.0.0.12",
+    "workers": 2
+   }
+  },
+  "address_simulation": "netshim: *.interop.test -> simulated 10.231.0.0/16 addresses dialled on 127.0.0.1; inbound loopback source aliases translated to the sender's simulated address (TLS, HTTP, workers and every Connect check are real)",
+  "tls": "per-run test-only CA, trusted only via each connection's private CA and the driver's verify= path; verification never disabled"
+ },
+ "steps": [
+  {
+   "id": "S01",
+   "title": "Per-run test CA and certificates (127.0.0.1 listeners; trusted only explicitly)",
+   "started": "2026-12-09T08:09:38.420+00:00",
+   "result": "pass",
+   "detail": {
+    "ca_sha256": "44b6940b2603fb3ddbaecf050cc1e4a5be5eac8d3dce600816a6a5c609f212ae",
+    "system_trust_store_modified": false
+   },
+   "ended": "2026-12-09T08:09:38.431+00:00",
+   "seconds": 0.01
+  },
+  {
+   "id": "S02",
+   "title": "Two throwaway installations: separate SQLite databases, media, logs, runtime and secrets",
+   "started": "2026-12-09T08:09:38.431+00:00",
+   "result": "pass",
+   "detail": {
+    "installations": {
+     "a": {
+      "dir": "/tmp/clientst0r-interop-tad57_e5/a",
+      "public_url": "https://a.interop.test",
+      "simulated_address": "10.231.0.1",
+      "loopback_source": "127.0.0.11",
+      "workers": 3,
+      "listen": "127.0.0.1:55235"
+     },
+     "b": {
+      "dir": "/tmp/clientst0r-interop-tad57_e5/b",
+      "public_url": "https://b.interop.test",
+      "simulated_address": "10.231.0.2",
+      "loopback_source": "127.0.0.12",
+      "workers": 2,
+      "listen": "127.0.0.1:32945"
+     }
+    }
+   },
+   "ended": "2026-12-09T08:40:40.533+00:00",
+   "seconds": 1862.1
+  },
+  {
+   "id": "S03",
+   "title": "Seed administrators (password + confirmed TOTP device) and customers",
+   "started": "2026-12-09T08:40:40.533+00:00",
+   "result": "pass",
+   "detail": {
+    "identities": {
+     "a": "c0142d0a-7d42-46cf-9e6d-b82fd7dffc52",
+     "b": "0e400e4b-a5df-43f6-b105-8214e44ffd61"
+    },
+    "customers": {
+     "a": [
+      {
+       "pk": 1,
+       "name": "Acme (A)"
+      },
+      {
+       "pk": 2,
+       "name": "Globex (A)"
+      }
+     ],
+     "b": [
+      {
+       "pk": 1,
+       "name": "Acme (B)"
+      },
+      {
+       "pk": 2,
+       "name": "Globex (B)"
+      }
+     ]
+    }
+   },
+   "ended": "2026-12-09T08:40:47.419+00:00",
+   "seconds": 6.89
+  },
+  {
+   "id": "F01",
+   "title": "Connect off by default: discovery and the admin pages answer 404 on both installations",
+   "started": "2026-12-09T08:40:47.419+00:00",
+   "result": "pass",
+   "detail": {
+    "a_discovery": 404,
+    "b_discovery": 404
+   },
+   "ended": "2026-12-09T08:41:00.393+00:00",
+   "seconds": 12.97
+  },
+  {
+   "id": "F02",
+   "title": "Sign in four administrators (password + TOTP second factor) over HTTPS",
+   "started": "2026-12-09T08:41:00.393+00:00",
+   "result": "pass",
+   "detail": {
+    "sessions": [
+     "a/admin1",
+     "a/admin2",
+     "b/admin1",
+     "b/admin2"
+    ]
+   },
+   "ended": "2026-12-09T08:41:25.825+00:00",
+   "seconds": 25.43
+  },
+  {
+   "id": "F03",
+   "title": "Default deny: with Connect on and no rule, discovery refuses the other installation's address (403 before any authentication)",
+   "started": "2026-12-09T08:41:25.825+00:00",
+   "result": "pass",
+   "detail": {
+    "a_from_b": {
+     "status": 403,
+     "body": "{\"error\": {\"code\": \"source_not_authorised\", \"message\": \"This source address is not authorised for Agit8or Connect.\"}}"
+    },
+    "b_from_a": {
+     "status": 403,
+     "body": "{\"error\": {\"code\": \"source_not_authorised\", \"message\": \"This source address is not authorised for Agit8or Connect.\"}}"
+    }
+   },
+   "ended": "2026-12-09T08:41:26.017+00:00",
+   "seconds": 0.19
+  },
+  {
+   "id": "N01",
+   "title": "Each side declares its egress address and turns Quick Connect on (fresh re-authentication required)",
+   "started": "2026-12-09T08:41:26.017+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "qc_enabled": true,
+     "egress": [
+      {
+       "net": "10.231.0.1/32",
+       "note": ""
+      }
+     ]
+    },
+    "b": {
+     "qc_enabled": true,
+     "egress": [
+      {
+       "net": "10.231.0.2/32",
+       "note": ""
+      }
+     ]
+    }
+   },
+   "ended": "2026-12-09T08:41:28.342+00:00",
+   "seconds": 2.32
+  },
+  {
+   "id": "N02",
+   "title": "Each side allows the other installation's address at the installation layer (staged change, private address flagged; widening -> second administrator)",
+   "started": "2026-12-09T08:41:28.342+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "approve_status": 302,
+     "protected_change": 1,
+     "self_approval_refused": true,
+     "protected_status": "applied",
+     "change_status": "applied"
+    },
+    "a_installation_rules": [
+     {
+      "network": "10.231.0.2/32",
+      "private": 1,
+      "status": "active",
+      "layer": "installation"
+     }
+    ],
+    "b": {
+     "approve_status": 302,
+     "protected_change": 1,
+     "self_approval_refused": true,
+     "protected_status": "applied",
+     "change_status": "applied"
+    },
+    "b_installation_rules": [
+     {
+      "network": "10.231.0.1/32",
+      "private": 1,
+      "status": "active",
+      "layer": "installation"
+     }
+    ]
+   },
+   "ended": "2026-12-09T08:42:30.969+00:00",
+   "seconds": 62.63
+  },
+  {
+   "id": "Q01",
+   "title": "A: Quick Connect wizard \u2014 address, DNS + TLS preview with the per-connection test CA, single-use signed invitation",
+   "started": "2026-12-09T08:42:30.969+00:00",
+   "result": "pass",
+   "detail": {
+    "attempt": "/settings/integrations/connected-apps/quick-connect/0894bad8-1f9a-49bf-9a5d-aef84379840b/",
+    "authorize_link": "https://b.interop.test/agit8or-connect/qc-authorize?invitation=eyJhbGciOiJFZERTQSIsImp3ayI6eyJhbGciOiJFZERTQSIsImNydiI6I\u2026"
+   },
+   "ended": "2026-12-09T08:42:31.884+00:00",
+   "seconds": 0.91
+  },
+  {
+   "id": "Q02",
+   "title": "B: the administrator reviews the invitation in B's own admin UI; approve needs a fresh re-authentication; then approves temporary access for A's declared egress",
+   "started": "2026-12-09T08:42:31.884+00:00",
+   "result": "pass",
+   "detail": {
+    "approve_without_reauth": 200,
+    "temporary_rules_on_b": [
+     {
+      "network": "10.231.0.1/32",
+      "purpose": "pairing",
+      "status": "temporary",
+      "expires_at": "2026-12-09 08:58:01.067771"
+     }
+    ],
+    "invitation_reuse": {
+     "status": 400,
+     "error": [
+      "invitation_used"
+     ]
+    }
+   },
+   "ended": "2026-12-09T08:43:01.382+00:00",
+   "seconds": 29.5
+  },
+  {
+   "id": "Q03",
+   "title": "A: callback in the initiator's browser session; A approves B's declared egress; the exchange (PKCE + DPoP) goes A -> B over HTTPS",
+   "started": "2026-12-09T08:43:01.382+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "state": "awaiting_remote_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "b": {
+     "state": "awaiting_local_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    },
+    "sas_a": "9639-3117"
+   },
+   "ended": "2026-12-09T08:43:02.682+00:00",
+   "seconds": 1.3
+  },
+  {
+   "id": "Q04",
+   "title": "SAS: both administrators see the same comparison code",
+   "started": "2026-12-09T08:43:02.682+00:00",
+   "result": "pass",
+   "detail": {
+    "sas_a": "9639-3117",
+    "sas_b": "9639-3117"
+   },
+   "ended": "2026-12-09T08:43:03.075+00:00",
+   "seconds": 0.39
+  },
+  {
+   "id": "Q05",
+   "title": "B: looks up A, approves the permissions A may use and which customer maps to A's customer (scope grants)",
+   "started": "2026-12-09T08:43:03.075+00:00",
+   "result": "pass",
+   "detail": {
+    "approve": {
+     "status": 302,
+     "location": "/settings/integrations/connected-apps/a30f1e53-d3d3-4e5e-b1d3-b41572e42a20/"
+    },
+    "b": {
+     "state": "awaiting_network",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    }
+   },
+   "ended": "2026-12-09T08:43:04.071+00:00",
+   "seconds": 1.0
+  },
+  {
+   "id": "Q06",
+   "title": "A: learns the approval (poll), approves what B may do and the customer mapping",
+   "started": "2026-12-09T08:43:04.071+00:00",
+   "result": "pass",
+   "detail": {
+    "after_poll": {
+     "state": "awaiting_local_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "a": {
+     "state": "awaiting_network",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    }
+   },
+   "ended": "2026-12-09T08:43:05.202+00:00",
+   "seconds": 1.13
+  },
+  {
+   "id": "Q07",
+   "title": "Both: approve the other side's source address for this connection only (default deny; password + TOTP), private address flagged explicitly",
+   "started": "2026-12-09T08:43:05.202+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "state": "testing",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "Connection test failed at \"Connectivity and identity\": the other application refused this source",
+     "next_check_at": "2026-12-09 08:43:17.029711",
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "a_rules": [
+     {
+      "network": "10.231.0.2/32",
+      "private": 1,
+      "purpose": "pairing",
+      "status": "temporary",
+      "layer": "connection"
+     },
+     {
+      "network": "10.231.0.2/32",
+      "private": 1,
+      "purpose": "all",
+      "status": "temporary",
+      "layer": "connection"
+     }
+    ],
+    "b": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:44:27.161504",
+     "last_check_at": "2026-12-09 08:43:32.077472",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    },
+    "b_rules": [
+     {
+      "network": "10.231.0.1/32",
+      "private": 1,
+      "purpose": "poll",
+      "status": "removed",
+      "layer": "connection"
+     },
+     {
+      "network": "10.231.0.1/32",
+      "private": 1,
+      "purpose": "all",
+      "status": "active",
+      "layer": "connection"
+     }
+    ]
+   },
+   "ended": "2026-12-09T08:43:32.605+00:00",
+   "seconds": 27.4
+  },
+  {
+   "id": "Q08",
+   "title": "Test before live: each side's commit test (connection test + diagnostics incl. reverse connectivity) until both are Connected",
+   "started": "2026-12-09T08:43:32.605+00:00",
+   "result": "pass",
+   "detail": {
+    "runs": [
+     {
+      "side": "a",
+      "attempt": 0,
+      "state": "active",
+      "last_error": "",
+      "messages": [
+       "Every check passed. The connection is active."
+      ]
+     }
+    ],
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:44:34.487576",
+     "last_check_at": "2026-12-09 08:43:33.589699",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "a_last_test": {
+     "ok": true,
+     "failed": []
+    },
+    "b": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:44:27.161504",
+     "last_check_at": "2026-12-09 08:43:32.077472",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    },
+    "b_last_test": {
+     "ok": true,
+     "failed": []
+    }
+   },
+   "ended": "2026-12-09T08:43:34.469+00:00",
+   "seconds": 1.86
+  },
+  {
+   "id": "L01",
+   "title": "Authenticated API calls in both directions (private_key_jwt + DPoP token, tenant-scoped resource)",
+   "started": "2026-12-09T08:43:34.470+00:00",
+   "result": "pass",
+   "detail": {
+    "a_to_b": {
+     "customers_current": {
+      "status": 200,
+      "body": {
+       "tenant": "org-1",
+       "name": "Acme (B)"
+      }
+     },
+     "customers": {
+      "status": 200,
+      "body": {
+       "tenants": [
+        {
+         "tenant": "org-1",
+         "name": "Acme (B)",
+         "scopes": [
+          "customers:read",
+          "events:publish"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "b_to_a": {
+     "customers_current": {
+      "status": 200,
+      "body": {
+       "tenant": "org-1",
+       "name": "Acme (A)"
+      }
+     },
+     "customers": {
+      "status": 200,
+      "body": {
+       "tenants": [
+        {
+         "tenant": "org-1",
+         "name": "Acme (A)",
+         "scopes": [
+          "customers:read",
+          "events:publish"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   },
+   "ended": "2026-12-09T08:43:40.526+00:00",
+   "seconds": 6.06
+  },
+  {
+   "id": "L02",
+   "title": "Signed events delivered A -> B and B -> A through the queue (delivery command), stored against the mapped customer",
+   "started": "2026-12-09T08:43:40.526+00:00",
+   "result": "pass",
+   "detail": {
+    "a_to_b": {
+     "queued": {
+      "event_ids": [
+       "7342cefb-03a8-4014-99ea-c6576af72a64",
+       "16ca7500-f95a-430a-8c4b-b35badb89b5b"
+      ]
+     },
+     "delivery": "delivered 2, retry later 0, dead letter 0\nsummarised 1 refused request(s) into the audit chain",
+     "received": [
+      {
+       "event_id": "bfdc2bbd-6dac-4f1a-95a5-a0996d9f097a",
+       "event_type": "connect.test",
+       "status": "accepted",
+       "customer": null
+      },
+      {
+       "event_id": "11285b9d-d638-47e7-8561-ed3d2ba8c484",
+       "event_type": "connect.test",
+       "status": "accepted",
+       "customer": null
+      },
+      {
+       "event_id": "7342cefb-03a8-4014-99ea-c6576af72a64",
+       "event_type": "alert.raised",
+       "status": "accepted",
+       "customer": "Acme (B)"
+      },
+      {
+       "event_id": "16ca7500-f95a-430a-8c4b-b35badb89b5b",
+       "event_type": "alert.raised",
+       "status": "accepted",
+       "customer": "Acme (B)"
+      }
+     ]
+    },
+    "b_to_a": {
+     "queued": {
+      "event_ids": [
+       "7785e2d0-5eae-43a9-a9a5-56f926663567",
+       "8dce5018-280a-4458-bc4e-3be6e6ee297f"
+      ]
+     },
+     "delivery": "delivered 2, retry later 0, dead letter 0\nsummarised 5 refused request(s) into the audit chain",
+     "received": [
+      {
+       "event_id": "5fd840b0-e99b-4b68-9040-2e0327aaa08c",
+       "event_type": "connect.test",
+       "status": "accepted",
+       "customer": null
+      },
+      {
+       "event_id": "fb474aaf-ebfa-4dd2-9c2b-1b96eede7228",
+       "event_type": "connect.test",
+       "status": "accepted",
+       "customer": null
+      },
+      {
+       "event_id": "7785e2d0-5eae-43a9-a9a5-56f926663567",
+       "event_type": "alert.raised",
+       "status": "accepted",
+       "customer": "Acme (A)"
+      },
+      {
+       "event_id": "8dce5018-280a-4458-bc4e-3be6e6ee297f",
+       "event_type": "alert.raised",
+       "status": "accepted",
+       "customer": "Acme (A)"
+      }
+     ]
+    }
+   },
+   "ended": "2026-12-09T08:43:58.291+00:00",
+   "seconds": 17.77
+  },
+  {
+   "id": "L03",
+   "title": "Health check (monitor command): every dimension passes, health Connected",
+   "started": "2026-12-09T08:43:58.292+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "before": [
+      {
+       "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+       "scheduled_delay_s": 60.897877,
+       "next_check_at": "2026-12-09T08:44:34.487576+00:00"
+      }
+     ],
+     "after": [
+      {
+       "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+       "state": "active",
+       "health": "connected",
+       "circuit": "closed",
+       "retry_step": 0,
+       "consecutive_fail": 0,
+       "consecutive_ok": 1,
+       "security_block_code": "",
+       "last_error": "",
+       "next_check_at": "2026-12-09T08:45:06.038237+00:00",
+       "scheduled_delay_s": 65.461912
+      }
+     ],
+     "output": "checked 1 connection(s) in 1 pass(es), delivered 0 event(s), errors 0\n"
+    },
+    "a_dims": {
+     "transport": {
+      "since": "2026-12-09T08:44:00.576325+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:00.576325+00:00"
+     },
+     "tls": {
+      "since": "2026-12-09T08:44:00.576325+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:00.576325+00:00"
+     },
+     "authenticated": {
+      "since": "2026-12-09T08:44:00.576325+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:00.576325+00:00"
+     },
+     "authorised": {
+      "since": "2026-12-09T08:44:00.576325+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:00.576325+00:00"
+     },
+     "operational": {
+      "since": "2026-12-09T08:44:00.576325+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:00.576325+00:00"
+     }
+    },
+    "b": {
+     "before": [
+      {
+       "id": "a30f1e53-d3d3-4e5e-b1d3-b41572e42a20",
+       "scheduled_delay_s": 55.084032,
+       "next_check_at": "2026-12-09T08:44:27.161504+00:00"
+      }
+     ],
+     "after": [
+      {
+       "id": "a30f1e53-d3d3-4e5e-b1d3-b41572e42a20",
+       "state": "active",
+       "health": "connected",
+       "circuit": "closed",
+       "retry_step": 0,
+       "consecutive_fail": 0,
+       "consecutive_ok": 1,
+       "security_block_code": "",
+       "last_error": "",
+       "next_check_at": "2026-12-09T08:45:02.773498+00:00",
+       "scheduled_delay_s": 59.053202
+      }
+     ],
+     "output": "checked 1 connection(s) in 1 pass(es), delivered 0 event(s), errors 0\n"
+    },
+    "b_dims": {
+     "transport": {
+      "since": "2026-12-09T08:44:03.720296+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:03.720296+00:00"
+     },
+     "tls": {
+      "since": "2026-12-09T08:44:03.720296+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:03.720296+00:00"
+     },
+     "authenticated": {
+      "since": "2026-12-09T08:44:03.720296+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:03.720296+00:00"
+     },
+     "authorised": {
+      "since": "2026-12-09T08:44:03.720296+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:03.720296+00:00"
+     },
+     "operational": {
+      "since": "2026-12-09T08:44:03.720296+00:00",
+      "ok": true,
+      "code": "",
+      "last_ok": "2026-12-09T08:44:03.720296+00:00"
+     }
+    }
+   },
+   "ended": "2026-12-09T08:44:04.466+00:00",
+   "seconds": 6.17
+  },
+  {
+   "id": "L04",
+   "title": "Replay: the same signed request (same DPoP proof) sent twice \u2014 the second is refused",
+   "started": "2026-12-09T08:44:04.466+00:00",
+   "result": "pass",
+   "detail": {
+    "first": {
+     "status": 200,
+     "body": {
+      "tenant": "org-1",
+      "name": "Acme (B)"
+     }
+    },
+    "replayed": {
+     "status": 401,
+     "body": {
+      "error": {
+       "code": "replayed",
+       "message": "DPoP proof already used",
+       "correlation_id": "bd1554b2-e5f2-4b78-8d54-5468da66a991"
+      }
+     }
+    }
+   },
+   "ended": "2026-12-09T08:44:07.519+00:00",
+   "seconds": 3.05
+  },
+  {
+   "id": "L05",
+   "title": "Cross-tenant: a customer of A's that this connection was never granted, and a tenant id that exists nowhere, are refused without data",
+   "started": "2026-12-09T08:44:07.519+00:00",
+   "result": "pass",
+   "detail": {
+    "ungranted": {
+     "status": 403,
+     "body": {
+      "error": {
+       "code": "tenant_not_granted",
+       "message": "tenant not granted to this connection",
+       "correlation_id": "1d5feafb-9d05-4213-a253-38bb7f39361a"
+      }
+     }
+    },
+    "peer_side_id": {
+     "status": 403,
+     "body": {
+      "error": {
+       "code": "tenant_not_granted",
+       "message": "tenant not granted to this connection",
+       "correlation_id": "dd462a0d-e008-49c6-bf39-256ec2703363"
+      }
+     }
+    }
+   },
+   "ended": "2026-12-09T08:44:07.519+00:00",
+   "seconds": 0.0
+  },
+  {
+   "id": "L06",
+   "title": "Source policy: an address not in any rule is refused before authentication; the connection's own address is admitted",
+   "started": "2026-12-09T08:44:07.519+00:00",
+   "result": "pass",
+   "detail": {
+    "rogue": {
+     "source": "10.231.0.13",
+     "status": 403,
+     "body": "{\"error\": {\"code\": \"source_not_authorised\", \"message\": \"This source address is not authorised for Agit8or Connect.\"}}"
+    },
+    "peer": {
+     "source": "10.231.0.1",
+     "status": 200
+    },
+    "rogue_rule_rows": []
+   },
+   "ended": "2026-12-09T08:44:07.658+00:00",
+   "seconds": 0.14
+  },
+  {
+   "id": "O01",
+   "title": "Availability failure: B stopped -> A Degraded, then Offline with the backoff ladder (10 s, 30 s, 60 s \u2026 \u00b120 %); events queued meanwhile wait instead of being used up",
+   "started": "2026-12-09T08:44:07.659+00:00",
+   "result": "pass",
+   "detail": {
+    "passes": [
+     {
+      "pass": 0,
+      "before": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "scheduled_delay_s": 65.461912,
+        "next_check_at": "2026-12-09T08:45:06.038237+00:00"
+       }
+      ],
+      "after": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "state": "active",
+        "health": "connected",
+        "circuit": "closed",
+        "retry_step": 1,
+        "consecutive_fail": 1,
+        "consecutive_ok": 0,
+        "security_block_code": "",
+        "last_error": "The connection to port 443 was refused.",
+        "next_check_at": "2026-12-09T08:44:20.886427+00:00",
+        "scheduled_delay_s": 9.392859
+       }
+      ]
+     },
+     {
+      "pass": 1,
+      "before": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "scheduled_delay_s": 9.392859,
+        "next_check_at": "2026-12-09T08:44:20.886427+00:00"
+       }
+      ],
+      "after": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "state": "active",
+        "health": "degraded",
+        "circuit": "closed",
+        "retry_step": 2,
+        "consecutive_fail": 2,
+        "consecutive_ok": 0,
+        "security_block_code": "",
+        "last_error": "The connection to port 443 was refused.",
+        "next_check_at": "2026-12-09T08:44:48.959218+00:00",
+        "scheduled_delay_s": 34.575697
+       }
+      ]
+     },
+     {
+      "pass": 2,
+      "before": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "scheduled_delay_s": 34.575697,
+        "next_check_at": "2026-12-09T08:44:48.959218+00:00"
+       }
+      ],
+      "after": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "state": "active",
+        "health": "offline",
+        "circuit": "open",
+        "retry_step": 3,
+        "consecutive_fail": 3,
+        "consecutive_ok": 0,
+        "security_block_code": "",
+        "last_error": "The connection to port 443 was refused.",
+        "next_check_at": "2026-12-09T08:45:13.425603+00:00",
+        "scheduled_delay_s": 56.211316
+       }
+      ]
+     }
+    ],
+    "a": {
+     "state": "active",
+     "health": "offline",
+     "circuit": "open",
+     "retry_step": 3,
+     "security_block_code": "",
+     "last_error": "The connection to port 443 was refused.",
+     "next_check_at": "2026-12-09 08:45:13.425603",
+     "last_check_at": "2026-12-09 08:44:17.214287",
+     "consecutive_fail": 3,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "scheduled_delays_s": [
+     9.392859,
+     34.575697,
+     56.211316
+    ],
+    "queued_while_offline": [
+     {
+      "status": "queued",
+      "attempts": 0,
+      "last_error": ""
+     },
+     {
+      "status": "queued",
+      "attempts": 0,
+      "last_error": ""
+     },
+     {
+      "status": "queued",
+      "attempts": 0,
+      "last_error": ""
+     }
+    ]
+   },
+   "ended": "2026-12-09T08:44:26.584+00:00",
+   "seconds": 18.93
+  },
+  {
+   "id": "O02",
+   "title": "Recovery: B restarted -> A's half-open probe and a second pass -> Connected without an administrator; the queue drains in order",
+   "started": "2026-12-09T08:44:26.584+00:00",
+   "result": "pass",
+   "detail": {
+    "passes": [
+     {
+      "pass": 0,
+      "after": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "state": "active",
+        "health": "offline",
+        "circuit": "closed",
+        "retry_step": 0,
+        "consecutive_fail": 0,
+        "consecutive_ok": 1,
+        "security_block_code": "",
+        "last_error": "",
+        "next_check_at": "2026-12-09T08:44:43.970457+00:00",
+        "scheduled_delay_s": 9.511185
+       }
+      ]
+     },
+     {
+      "pass": 1,
+      "after": [
+       {
+        "id": "0894bad8-1f9a-49bf-9a5d-aef84379840b",
+        "state": "active",
+        "health": "connected",
+        "circuit": "closed",
+        "retry_step": 0,
+        "consecutive_fail": 0,
+        "consecutive_ok": 2,
+        "security_block_code": "",
+        "last_error": "",
+        "next_check_at": "2026-12-09T08:45:41.215813+00:00",
+        "scheduled_delay_s": 60.446176
+       }
+      ]
+     }
+    ],
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:45:41.215813",
+     "last_check_at": "2026-12-09 08:44:40.769637",
+     "consecutive_fail": 0,
+     "consecutive_ok": 2,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "received_order": [
+     "O01-0",
+     "O01-1",
+     "O01-2"
+    ]
+   },
+   "ended": "2026-12-09T08:44:47.931+00:00",
+   "seconds": 21.35
+  },
+  {
+   "id": "X01",
+   "title": "Security failure: B now presents a certificate from another CA -> A Security Blocked at once with evidence, and NO automatic reconnect",
+   "started": "2026-12-09T08:44:47.931+00:00",
+   "result": "pass",
+   "detail": {
+    "after_check": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "certificate_invalid",
+     "last_error": "The other application's certificate is no longer valid (expired, not trusted, or issued for another name). Nothing was sent. Check it with its administrator, then retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:44:40.769637",
+     "consecutive_fail": 0,
+     "consecutive_ok": 2,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "evidence": "{\"host\": \"b.interop.test\", \"cert_names\": [], \"approved\": [\"10.231.0.2/32\"], \"destination_version\": 1}",
+    "block_code": "certificate_invalid",
+    "after_cert_restored_and_monitor": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "certificate_invalid",
+     "last_error": "The other application's certificate is no longer valid (expired, not trusted, or issued for another name). Nothing was sent. Check it with its administrator, then retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:44:40.769637",
+     "consecutive_fail": 0,
+     "consecutive_ok": 2,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    }
+   },
+   "ended": "2026-12-09T08:45:09.821+00:00",
+   "seconds": 21.89
+  },
+  {
+   "id": "X02",
+   "title": "Administrator retest (password + TOTP) after the certificate is right again -> active",
+   "started": "2026-12-09T08:45:09.821+00:00",
+   "result": "pass",
+   "detail": {
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "certificate_invalid",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:46:11.252446",
+     "last_check_at": "2026-12-09 08:45:14.300851",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "messages": [
+     "Retest passed; the connection is active again."
+    ]
+   },
+   "ended": "2026-12-09T08:45:14.830+00:00",
+   "seconds": 5.01
+  },
+  {
+   "id": "X03",
+   "title": "Address change: B's name now resolves to another address -> A Security Blocked (destination_changed), nothing sent; restored -> still blocked until the retest",
+   "started": "2026-12-09T08:45:14.831+00:00",
+   "result": "pass",
+   "detail": {
+    "after_move": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "The other application's address changed: b.interop.test now resolves to 10.231.0.22 (approved: 10.231.0.2/32). Nothing was sent. Check with its administrator, then approve the new address under Network and retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:45:14.300851",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "evidence": "{\"addresses\": [\"10.231.0.22\"], \"host\": \"b.interop.test\", \"cert_names\": [\"b.interop.test\", \"127.0.0.1\"], \"approved\": [\"10.231.0.2/32\"], \"destination_version\": 1}",
+    "retest_without_approval": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "The other application's address changed: b.interop.test now resolves to 10.231.0.22 (approved: 10.231.0.2/32). Nothing was sent. Check with its administrator, then approve the new address under Network and retest.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:45:14.300851",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "retest_messages": [
+     "Still blocked: approve the new address first (for an address or certificate change), and every check must pass.",
+     "The other application's address changed: b.interop.test now resolves to 10.231.0.22 (approved: 10.231.0.2/32). Nothing was sent. Check with its administrator, then approve the new address under Network and retest.",
+     "Security Blocked (destination_changed) since 2026-12-09 03:45. The other application's address changed: b.interop.test now resolves to 10.231.0.22 (approved: 10.231.0.2/32). Nothing was sent. Check with its administrator, then approve the new address under Network and retest. Seen: 10.231.0.22"
+    ],
+    "destination_change": {
+     "approve_status": 302,
+     "change_status": "applied"
+    },
+    "after_approval_and_retest": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:46:34.084508",
+     "last_check_at": "2026-12-09 08:45:31.531770",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    }
+   },
+   "ended": "2026-12-09T08:45:31.665+00:00",
+   "seconds": 16.83
+  },
+  {
+   "id": "C01",
+   "title": "Kill switch on B: Connect API calls to B answer 503 kill_switch (an availability failure for A, never a security block) and B's connection is suspended; released and resumed -> active on both sides",
+   "started": "2026-12-09T08:45:31.665+00:00",
+   "result": "pass",
+   "detail": {
+    "b_state": {
+     "state": "suspended",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:44:03.720296",
+     "consecutive_fail": 0,
+     "consecutive_ok": 1,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    },
+    "discovery_at_b": {
+     "status": 200,
+     "stopped": false
+    },
+    "a_calls_b": {
+     "refused_locally": "kill_switch",
+     "status": 503,
+     "state": "active",
+     "security_block_code": "destination_changed"
+    },
+    "a_check_during_kill_switch": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 1,
+     "security_block_code": "destination_changed",
+     "last_error": "connected applications are stopped",
+     "next_check_at": "2026-12-09 08:45:48.647369",
+     "last_check_at": "2026-12-09 08:45:38.281900",
+     "consecutive_fail": 1,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "b_after_resume": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:46:40.020918",
+     "last_check_at": "2026-12-09 08:45:40.307782",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    },
+    "a_after": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:46:42.870034",
+     "last_check_at": "2026-12-09 08:45:42.850978",
+     "consecutive_fail": 0,
+     "consecutive_ok": 1,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    }
+   },
+   "ended": "2026-12-09T08:45:46.958+00:00",
+   "seconds": 15.29
+  },
+  {
+   "id": "C02",
+   "title": "Suspend on A, then resume: A sends nothing while suspended; after resume both sides should be Connected again",
+   "started": "2026-12-09T08:45:46.958+00:00",
+   "result": "pass",
+   "detail": {
+    "a_after_suspend": {
+     "state": "suspended",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:45:42.850978",
+     "consecutive_fail": 0,
+     "consecutive_ok": 1,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "a_calls_b": {
+     "refused_locally": "connection_inactive",
+     "status": 409,
+     "state": "suspended",
+     "security_block_code": "destination_changed"
+    },
+    "b_calls_a": {
+     "refused_locally": "connection_suspended",
+     "status": 401,
+     "state": "active",
+     "security_block_code": ""
+    },
+    "b_after_its_check": {
+     "state": "active",
+     "health": "peer_susp",
+     "circuit": "open",
+     "retry_step": 6,
+     "security_block_code": "",
+     "last_error": "The other application has suspended this connection. It reconnects by itself when that application's administrator resumes it; nothing has to be paired again.",
+     "next_check_at": "2026-12-09 08:59:06.579619",
+     "last_check_at": "2026-12-09 08:45:54.895309",
+     "consecutive_fail": 1,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    },
+    "a_after_resume": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:46:58.931011",
+     "last_check_at": "2026-12-09 08:45:56.514960",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "a_final": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:46:58.931011",
+     "last_check_at": "2026-12-09 08:45:56.514960",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "b_final": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:47:04.213963",
+     "last_check_at": "2026-12-09 08:45:59.059583",
+     "consecutive_fail": 0,
+     "consecutive_ok": 1,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    }
+   },
+   "ended": "2026-12-09T08:46:00.105+00:00",
+   "seconds": 13.15
+  },
+  {
+   "id": "V01",
+   "title": "Protocol 1 code flow, the other direction: the Quick Connect pair is revoked on both sides; A issues a single-use pairing code bound to B's address; B pairs with it",
+   "started": "2026-12-09T08:46:00.106+00:00",
+   "result": "pass",
+   "detail": {
+    "qc_a_after_revoke": {
+     "state": "revoked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "destination_changed",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:45:56.514960",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "9639-3117",
+     "direction": "outbound",
+     "qc_revision": "1.1"
+    },
+    "qc_b_after_revoke": {
+     "state": "revoked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:45:59.059583",
+     "consecutive_fail": 0,
+     "consecutive_ok": 1,
+     "sas": "9639-3117",
+     "direction": "inbound",
+     "qc_revision": "1.1"
+    },
+    "a": {
+     "state": "awaiting_local_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "1372-9079",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "b": {
+     "state": "awaiting_remote_approval",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": null,
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "1372-9079",
+     "direction": "outbound",
+     "qc_revision": ""
+    },
+    "code_reuse": {
+     "status": 200,
+     "messages": [
+      "Kill switch engaged: 1 connection(s) suspended, every Connect API call is refused.",
+      "Kill switch released. Resume each connection you want back.",
+      "Resumed: every check passed and the connection is active again.",
+      "Revoked immediately. Customer records and history are kept.",
+      "Pairing request sent. Compare the code below with the one the other application shows, then ask its administrator to approve.",
+      "This Clientst0r already has a connection to that installation. Disconnect it first to pair again."
+     ]
+    }
+   },
+   "ended": "2026-12-09T08:46:02.074+00:00",
+   "seconds": 1.97
+  },
+  {
+   "id": "V02",
+   "title": "Code flow: A approves (scopes, customer), B approves its side, both commit tests pass -> active; API call both ways",
+   "started": "2026-12-09T08:46:02.074+00:00",
+   "result": "pass",
+   "detail": {
+    "a_after_approve": {
+     "state": "testing",
+     "health": "",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:46:11.292657",
+     "last_check_at": null,
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "1372-9079",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "a": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:47:04.667205",
+     "last_check_at": "2026-12-09 08:46:04.728289",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "1372-9079",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "b": {
+     "state": "active",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "",
+     "last_error": "",
+     "next_check_at": "2026-12-09 08:47:04.235724",
+     "last_check_at": "2026-12-09 08:46:03.714964",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "1372-9079",
+     "direction": "outbound",
+     "qc_revision": ""
+    },
+    "a_api": {
+     "status": 200,
+     "body": {
+      "tenant": "org-1",
+      "name": "Acme (B)"
+     }
+    },
+    "b_api": {
+     "status": 200,
+     "body": {
+      "tenant": "org-1",
+      "name": "Acme (A)"
+     }
+    }
+   },
+   "ended": "2026-12-09T08:46:12.478+00:00",
+   "seconds": 10.4
+  },
+  {
+   "id": "V03",
+   "title": "Revoke on B: B's keys are destroyed; A's next check -> Security Blocked and no automatic reconnect; A sends nothing",
+   "started": "2026-12-09T08:46:12.478+00:00",
+   "result": "pass",
+   "detail": {
+    "b_keys": [
+     {
+      "state": "retired",
+      "private_key_wiped": true
+     }
+    ],
+    "a_after_check": {
+     "state": "security_blocked",
+     "health": "connected",
+     "circuit": "closed",
+     "retry_step": 0,
+     "security_block_code": "peer_revoked",
+     "last_error": "Revoked by the peer: the other application's administrator revoked this connection. Nothing is exchanged and it does not reconnect; pair again if it should continue.",
+     "next_check_at": null,
+     "last_check_at": "2026-12-09 08:46:04.728289",
+     "consecutive_fail": 0,
+     "consecutive_ok": 0,
+     "sas": "1372-9079",
+     "direction": "inbound",
+     "qc_revision": ""
+    },
+    "a_calls_b": {
+     "refused_locally": "connection_inactive",
+     "status": 409,
+     "state": "security_blocked",
+     "security_block_code": "peer_revoked"
+    }
+   },
+   "ended": "2026-12-09T08:46:20.972+00:00",
+   "seconds": 8.49
+  }
+ ]
+}

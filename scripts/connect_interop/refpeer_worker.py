@@ -53,6 +53,13 @@ def _extra_ops(hp):
     base_control = hp.control
 
     def control(peer, op, a):
+        if op == 'approve_requesting':
+            # The responder's approval with what it asks of the initiator in return
+            # (ReferencePeer.approve(requested_scopes=...)); the public harness's own
+            # 'approve' op does not pass requested_scopes, so the peer would ask for nothing.
+            c = peer.approve(a['request_id'], scopes=a['scopes'], tenant_grants=a.get('tenant_grants', []),
+                             requested_scopes=a.get('requested_scopes', []))
+            return {'state': c.state}
         if op == 'accept_grants':
             c = peer.accept(a['connection_id'], scopes=a.get('scopes', []), tenant_grants=a.get('tenant_grants', []))
             return {'state': c.state}

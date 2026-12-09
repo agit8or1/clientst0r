@@ -38,7 +38,8 @@ async function api(method: string, url: string, tenant?: string, proof?: string)
   if (tenant) h['Agit8or-Tenant'] = tenant;
   return { r: await tr.request(method, url, h), proof: h.DPoP };
 }
-const test = await api('GET', cfg.endpoints.test);
+// /connect/v1/test is POST (openapi.yaml operationId test); GET answers 405.
+const test = await api('POST', cfg.endpoints.test);
 out.test_status = test.r.status;
 out.test_body = json(test.r);
 const curUrl = cfg.endpoints.api_base.replace(/\/$/, '') + '/customers/current';
