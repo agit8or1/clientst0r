@@ -11845,9 +11845,8 @@
    ],
    "implementation_note": "Simple roles no longer imply every portal permission (Owner/Admin all five, Editor org tickets + create/reply, Read-Only none: LEGACY_ROLE_PORTAL_FLAGS); new customer add-ons Ticket Contributor, Organization Ticket Viewer, Agreement Evidence Viewer and Named Approver; portal invite adds Ticket Contributor; portal views, request picker/lookups, mobile API and customer_visible_tickets enforce the flags; portal_access_impact report with apply/restore/revert; reversible upgrade migration recording PortalAccessGrant rows.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Upgrade migration and impact report not yet run against a production database copy.",
-   "reviewed": "2026-12-09 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "portal/tests_portal_access.py::PortalRoleMatrixTests",
@@ -11858,7 +11857,12 @@
     "accounts/tests_roles_access.py::DefaultRoleMatrixTests"
    ],
    "testing": "automated",
-   "title": "Customer portal permissions as explicit grants"
+   "title": "Customer portal permissions as explicit grants",
+   "verification": {
+    "by": "Claude Code",
+    "date": "2026-12-09",
+    "note": "On a copy of the production database (SQLite backup API, read-only on the source; run in a private folder with demo settings, then deleted): portal_access_impact before upgrading listed 5 customers, 11 portal memberships, 8 access changes, 3 kept through explicit grants, 1 revoked, and warned that 3 customers would have no portal approver; migrate applied accounts 0076, core 0139 and portal 0003; 4 grants recorded (Ticket Contributor for a Read-Only user, Request Approver + Agreement Evidence Viewer for a portal admin, Named Approver for a named approver) and their effective permissions checked; reversing portal 0003 removed all 4 recorded grants; re-applying gave the same result."
+   }
   },
   "51.85": {
    "implementation": "not_started",
