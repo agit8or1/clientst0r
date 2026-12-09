@@ -181,7 +181,7 @@ Owner sign-off on the CR review and its accepted residuals is recorded in §7 of
 |---|---|---|---|---|---|---|
 | CRIT-688 | Microsoft sign-in matched on e-mail allowed account takeover | Critical | **fixed** | `accounts/azure_auth.py` identity match · `accounts/tests_azure_sso.py::AccountMatchingTests`, `::SignInFlowTests`, `::IdTokenVerificationTests`, `::AdminConfirmedLinkTests` | — | v3.17.688 |
 | REG-01 | Offline suite `security_tests/test_vault_and_proxy.py` is stale: all 11 `VaultPermissions` tests error (17 errors with sub-tests) because the test doubles lack attributes the permission code now reads (for example `is_staff`); CI does not run it | Low (assurance) | **open** | Run 2026-12-09: `Ran 16 tests … FAILED (errors=17)`; `ProxyResolution` passes. Equivalent Django coverage exists (`vault/tests_authz_tech.py`, `core/tests/test_client_ip.py`) except mobile fail-closed (OCT-2) | Rewrite as Django tests (including mobile reveal fail-closed) or retire, and run in CI → roadmap **51.89** | — |
-| DEP-01 | Deployed venv has filelock 4.2.4 (30 advisories, fixed in 4.3.0) while CI resolves a clean version | Low (filelock is a pip-audit/cachecontrol dependency; the advisories need a local account) | **open** (this host) | `pip-audit` against `/home/administrator/venv`, 2026-12-09; `requirements.txt` has `filelock>=4.2.1`; the updater installs without `--upgrade` | Raise the floor to `filelock>=4.3.0` with the Batch 1 dependency-floor (Django floor) work, or upgrade once on the host | — |
+| DEP-01 | Deployed venv has filelock 4.2.4 (30 advisories, fixed in 4.3.0) while CI resolves a clean version | Low (filelock is a pip-audit/cachecontrol dependency; the advisories need a local account) | **fixed in the code; installations fixed on update** (v3.17.NEXT) | `requirements.txt` `filelock>=4.3.0` (was 4.2.1); `scripts/verify_requirements.py` after the update install; floors audited in CI (`scripts/ci/requirement_floors.py`); `core/tests/test_dependency_floors.py::DependencyFloorTests`; see `docs/security/DEPENDENCY_AUDIT.md` | Each installation is fixed when it applies v3.17.NEXT; the release-image audit runs in CI on the next push | v3.17.NEXT |
 
 ## Open items and where they are tracked
 
@@ -192,7 +192,7 @@ Owner sign-off on the CR review and its accepted residuals is recorded in §7 of
 | SR-12 residual: network discovery collector throttles | Roadmap 51.87 (planned) |
 | SR-08 residual: legacy unsigned security webhooks | Roadmap 51.88 (planned) |
 | REG-01 stale offline security tests | Roadmap 51.89 (planned) |
-| DEP-01 filelock floor | Batch 1 dependency-floor (Django floor) item; not changed here |
+| DEP-01 filelock floor | Batch 1 item 1 (dependency floors): fixed, `filelock>=4.3.0` |
 | SR-21; SR-24 (receiving the kinds) | Roadmap 63.16 (conditional on Rem0te) |
 | SR-27, SR-28, SR-29, SR-30, SR-31, SR-33 | Roadmap 63.19 (conditional on Rem0te; coordination file) |
 | SR-22, QC-13, QC-15, QC-16, CR-L2, CR-L4, CR-L5 (cancel), CR-I3, CR-I4, CR-I6 | Accepted risk; residual stated above |
