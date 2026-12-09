@@ -13,7 +13,7 @@
         <div class="border-bottom py-2">
             <dl class="cw-dl mb-1">{% for row in r.rows %}<dt>{{ row.label }}</dt><dd class="text-break">{% if row.type == 'url' %}<a href="{{ row.value }}" rel="noopener noreferrer" target="_blank">{{ row.value }}</a>{% else %}{{ row.value|linebreaksbr }}{% endif %}</dd>{% endfor %}</dl>
             {% if c.can_edit %}
-            <div class="d-flex gap-2">
+            <div class="d-flex gap-2 ui-actions">
                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer360:custom_record_edit' organization.pk c.section.key r.record.pk %}">Edit</a>
                 <form method="post" action="{% url 'customer360:custom_record_delete' organization.pk c.section.key r.record.pk %}">{% csrf_token %}
                     <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Delete this {{ c.section.title }} record?">Delete</button></form>

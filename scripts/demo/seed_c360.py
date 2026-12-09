@@ -639,4 +639,20 @@ if not BusinessApplication.objects.filter(service=wms_service).exists():
     wms.credentials.set([vault_ref('RouteLedger WMS administrator', 'wmsadmin', 'Application administrator.')])
     V.verify(wms, lead, confidence='high', note='Version and servers checked with RouteLedger support')
 say('business application')
+
+# Custom section (116.23): one section for every customer with one record, so
+# the Custom tab is shown (and checked by scripts/ux/c360_acceptance.py).
+from customer360 import custom_sections as _cs  # noqa: E402
+from customer360.models import CustomSection, CustomSectionRecord  # noqa: E402
+insurance, _ = CustomSection.objects.get_or_create(key='cyber-insurance', defaults=dict(
+    title='Cyber insurance', icon='fa-shield-halved', applies_to_all=True, repeatable=True, created_by=lead,
+    description='Policies the customer holds and what they require of the MSP.',
+    fields=_cs.parse_fields('provider | Insurance provider | text | required\n'
+                            'policy_type | Policy type | choice | required | choices: Cyber; General\n'
+                            'covers_ransom | Covers ransomware | boolean\n'
+                            'renewal | Renewal date | date')))
+if not CustomSectionRecord.objects.filter(organization=org, section=insurance).exists():
+    CustomSectionRecord.objects.create(organization=org, section=insurance, data={
+        'provider': 'Lakeshore Mutual', 'policy_type': 'Cyber', 'covers_ransom': True, 'renewal': '2027-03-01'})
+say('custom section')
 print('Customer 360 demo data ready for', org.name)

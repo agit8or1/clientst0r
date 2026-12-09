@@ -215,13 +215,6 @@ def customer_standard_edit(request, org_id, slug):
     return _standard_page(request, org, category)
 
 
-_COPY_FIELDS = ('minimum_specifications', 'min_cpu_cores', 'min_ram_gb', 'min_storage_gb',
-                'standard_configuration_id', 'budget_amount', 'budget_currency', 'budget_unit',
-                'warranty_years', 'warranty_type', 'replacement_months', 'approval_requirement', 'notes')
-_ENTRY_COPY = ('kind', 'manufacturer_id', 'hardware_model_id', 'equipment_model_id', 'price_book_item_id',
-               'manufacturer_name', 'product_name', 'reason', 'expires_on', 'sort_order')
-
-
 @login_required
 @require_POST
 def customer_standard_customize(request, org_id, slug):
@@ -229,22 +222,11 @@ def customer_standard_customize(request, org_id, slug):
     org = customer_or_404(request, org_id)
     _require_edit(request, org)
     category = get_object_or_404(TechnologyCategory, slug=slug, is_active=True)
+    from .record_forms import start_customer_standard
     with transaction.atomic():
-        existing = TechnologyStandard.objects.filter(category=category, organization=org).first()
-        if existing is None:
+        std, created = start_customer_standard(org, category, request.user)
+        if created:
             default = TechnologyStandard.objects.filter(category=category, organization__isnull=True).first()
-            std = TechnologyStandard(category=category, organization=org, created_by=request.user,
-                                     updated_by=request.user)
-            if default is not None:
-                for f in _COPY_FIELDS:
-                    setattr(std, f, getattr(default, f))
-            std.save()
-            if default is not None:
-                std.approved_distributors.set(default.approved_distributors.all())
-                StandardEntry.objects.bulk_create([
-                    StandardEntry(standard=std, created_by=request.user,
-                                  **{f: getattr(e, f) for f in _ENTRY_COPY})
-                    for e in default.entries.all()])
             _audit(request, 'create', org, std,
                    f'Customized the {category.name} technology standard for {org.name}'
                    + (' (copied from the install default)' if default else ''))

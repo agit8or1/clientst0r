@@ -52,6 +52,34 @@ class RecordType:
         return self.model._default_manager.filter(**{f'{self.org_field}_id': org.pk})
 
 
+def _entry_dup(org, data):
+    """A product already on the customer's standard for that category — or,
+    when the customer still follows the install default, on the default (it is
+    copied when the customer's own standard is started)."""
+    from .models import StandardEntry, TechnologyStandard
+    cat = data.get('category')
+    if cat in (None, '') or not str(cat).isdigit():
+        return None
+    std = (TechnologyStandard.objects.filter(organization=org, category_id=int(cat)).first()
+           or TechnologyStandard.objects.filter(organization__isnull=True, category_id=int(cat)).first())
+    if std is None:
+        return None
+    qs = StandardEntry.objects.filter(standard=std, kind=data.get('kind') or '',
+                                      manufacturer_name__iexact=(data.get('manufacturer_name') or '').strip(),
+                                      product_name__iexact=(data.get('product_name') or '').strip())
+    hit = qs.first()
+    if hit is not None and std.organization_id is None:
+        return _InheritedEntry(hit)
+    return hit
+
+
+class _InheritedEntry:
+    """An install-default entry reported as the duplicate (no customer id)."""
+    def __init__(self, entry):
+        self.entry = entry
+        self.pk = None
+
+
 def _app_dup(rt, org, data):
     from .models import BusinessApplication
     name = (data.get('name') or '').strip()
@@ -96,6 +124,45 @@ _TYPES = (
     RecordType('locations', 'Location facilities', 'customer360.models:LocationFacility',
                'customer360.record_types:LocationFacilityRecordForm', 'assets_edit', ('assets_view',),
                ('location',)),
+    # Profile (116.3): one per customer, so any existing profile is the duplicate.
+    RecordType('profiles', 'Customer profile', 'customer360.models:CustomerProfile',
+               'customer360.record_forms:ProfileRecordForm', 'assets_edit', ('assets_view',), ()),
+    # Security (116.17): policy and documented state, one control per area.
+    # Verified compliance keeps its own evidence form on the web page.
+    RecordType('security-controls', 'Security controls', 'customer360.models:SecurityControl',
+               'customer360.record_forms:SecurityControlRecordForm', 'assets_edit',
+               ('assets_view', 'security_alerts_view'), ('area',)),
+    # Backup & DR (116.18): the backup module's own flags.
+    RecordType('backup-plans', 'Backup plans', 'customer360.models:BackupPlan',
+               'customer360.secbak_forms:BackupPlanForm', 'manage_backup_integrations',
+               ('view_backup_status',), ('name',), form_takes_user=False, title_field='name'),
+    RecordType('dr-plans', 'Disaster recovery plans', 'customer360.models:DisasterRecoveryPlan',
+               'customer360.secbak_forms:DisasterRecoveryPlanForm', 'manage_backup_integrations',
+               ('view_backup_status',), ('name',), form_takes_user=False, title_field='name'),
+    # Physical security (116.39).
+    RecordType('access-control-systems', 'Access control systems', 'customer360.models:AccessControlSystem',
+               'customer360.forms_physical_security:AccessControlSystemForm', 'assets_edit', ('assets_view',),
+               ('name',), title_field='name'),
+    RecordType('access-doors', 'Doors', 'customer360.models:AccessDoor',
+               'customer360.forms_physical_security:AccessDoorForm', 'assets_edit', ('assets_view',),
+               ('system', 'name'), title_field='name'),
+    RecordType('video-systems', 'Video surveillance systems', 'customer360.models:VideoSurveillanceSystem',
+               'customer360.forms_physical_security:VideoSurveillanceSystemForm', 'assets_edit', ('assets_view',),
+               ('name',), title_field='name'),
+    RecordType('cameras', 'Cameras', 'customer360.models:Camera', 'customer360.forms_physical_security:CameraForm',
+               'assets_edit', ('assets_view',), ('system', 'name'), title_field='name'),
+    RecordType('alarm-systems', 'Intrusion alarm systems', 'customer360.models:IntrusionAlarmSystem',
+               'customer360.forms_physical_security:IntrusionAlarmSystemForm', 'assets_edit', ('assets_view',),
+               ('name',), title_field='name'),
+    # Technology standards (116.6): the customer's own standard per category and
+    # its product list. Install defaults are not customer records and stay on
+    # their own administration page.
+    RecordType('standards', 'Technology standards', 'customer360.models:TechnologyStandard',
+               'customer360.record_forms:StandardRecordForm', 'assets_edit', ('assets_view',), ('category',)),
+    RecordType('standard-entries', 'Standard products', 'customer360.models:StandardEntry',
+               'customer360.record_forms:StandardEntryRecordForm', 'assets_edit', ('assets_view',),
+               ('category', 'kind', 'manufacturer_name', 'product_name'), org_field='standard__organization',
+               dup_lookup=lambda rt, org, data: _entry_dup(org, data)),
 )
 _BY_SEGMENT = {rt.segment: rt for rt in _TYPES}
 
@@ -247,7 +314,7 @@ def coerce(form, name, value):
     return value
 
 
-NAME_FIELDS = ('name', 'title', 'fqdn', 'number', 'account_number', 'email')
+NAME_FIELDS = ('name', 'title', 'fqdn', 'number', 'account_number', 'email', 'slug')
 
 
 def resolve_choice(f, value):

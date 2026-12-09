@@ -3580,7 +3580,7 @@
    }
   },
   "116.28": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "customer360/api.py",
     "api/urls.py",
@@ -3593,13 +3593,14 @@
     "customer360/data_ops.py",
     "customer360/views_governance.py",
     "customer360/history.py",
-    "core/webhook_events.py"
+    "core/webhook_events.py",
+    "customer360/record_forms.py",
+    "customer360/change_requests.py"
    ],
-   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, bulk edit, write endpoints and webhook events for the new records not built. 2026-12-07: the owner confirmed the API permission model (key level checked against View assets; section permissions against the key's user; key level must allow View assets on every endpoint). v3.17.875: per-customer JSON export (customer360.export.build, view customer360:export, More menu on the customer page) reusing the API viewsets (Customer360ReadOnlyViewSet.queryset_for) for one customer: same permission filters and serializers, record types the user may not read listed under omitted, audited (action export), no-store. v3.17.885: record_types registry (12 types, each written through its own web form); write endpoints on /api/customer360/ (api_write: POST/PUT/PATCH/DELETE soft delete/archive) requiring a key level allowing assets_edit and the record edit permission, the user's edit permission at the customer and the key scope, refusing vault fields; CSV import (ImportBatch: mapping, per-row form validation, natural-key duplicates, preview, commit, rollback as soft delete, templates) and bulk edit (set simple field, archive/unarchive, delete) as the acting user; webhook events customer360.record.created/updated/deleted/restored for every Customer 360 record (identifiers and changed field names only). Not yet: standards import; writes for security/backup/physical security/profile records.",
+   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, bulk edit, write endpoints and webhook events for the new records not built. 2026-12-07: the owner confirmed the API permission model (key level checked against View assets; section permissions against the key's user; key level must allow View assets on every endpoint). v3.17.875: per-customer JSON export (customer360.export.build, view customer360:export, More menu on the customer page) reusing the API viewsets (Customer360ReadOnlyViewSet.queryset_for) for one customer: same permission filters and serializers, record types the user may not read listed under omitted, audited (action export), no-store. v3.17.885: record_types registry (12 types, each written through its own web form); write endpoints on /api/customer360/ (api_write: POST/PUT/PATCH/DELETE soft delete/archive) requiring a key level allowing assets_edit and the record edit permission, the user's edit permission at the customer and the key scope, refusing vault fields; CSV import (ImportBatch: mapping, per-row form validation, natural-key duplicates, preview, commit, rollback as soft delete, templates) and bulk edit (set simple field, archive/unarchive, delete) as the acting user; webhook events customer360.record.created/updated/deleted/restored for every Customer 360 record (identifiers and changed field names only). Not yet: standards import; writes for security/backup/physical security/profile records. v3.17.NEXT: the registry (customer360.record_types) gained the profile (one per customer), security controls (one per area; policy and documented state, configured_at/by as on the page; verified compliance stays on its evidence form), backup and DR plans (manage_backup_integrations / view_backup_status), access control systems, doors, video systems, cameras and alarm systems, and technology standards: customer standards per category and their product lists (customer360.record_forms; a new customer standard starts as a copy of the install default, the same helper the Customize button now uses; a product inherited from the default counts as a duplicate). So every /api/customer360/ record route except facilities, site sheets, directories, VPN, DHCP, HA groups and field provenance now writes (POST/PUT/PATCH/DELETE soft delete, archive where the record has an archive flag), and all of them import and bulk-edit on the same framework (form validation, natural-key duplicates, preview, commit, rollback as soft delete, templates, history, webhooks). A change to a verified critical record that the customer's rules send for approval is filed as a change request (PendingChange + PSAApproval, as Request a change) and answered 202, never applied around the approval; deletes of such records are refused (403). A refused delete of a verified critical record runs in its own savepoint, so the 403 leaves the request transaction usable.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Standards import and write endpoints for the security, backup, physical security and profile records are planned.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_api.py::C360APIListDetailTests",
@@ -3611,7 +3612,9 @@
     "customer360/tests/test_data_ops.py::C360ImportTests",
     "customer360/tests/test_data_ops.py::C360BulkEditTests",
     "customer360/tests/test_data_ops.py::C360APIWriteTests",
-    "customer360/tests/test_governance.py::C360WebhookTests"
+    "customer360/tests/test_governance.py::C360WebhookTests",
+    "customer360/tests/test_data_ops_sections.py::C360SectionWriteTests",
+    "customer360/tests/test_data_ops_sections.py::C360StandardsImportTests"
    ],
    "testing": "automated",
    "title": "Import, export, bulk edit, API and webhooks"
@@ -3692,19 +3695,20 @@
    }
   },
   "116.31": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "docs/CUSTOMER_360.md",
     "scripts/guide_screenshots.json",
     "scripts/ux/c360_acceptance.py",
     "user-guide/api.md",
-    "customer360/tests/test_isolation_matrix.py"
+    "customer360/tests/test_isolation_matrix.py",
+    "scripts/ux/acceptance_lib.py",
+    "scripts/demo/seed_c360.py"
    ],
-   "implementation_note": "User guide with screenshots (docs/CUSTOMER_360.md, guide figures) and per-area automated tests shipped with the increments; scripted browser acceptance pass scripts/ux/c360_acceptance.py (2026-12-06): customer page tabs and the record pages at phone and desktop width, light and dark theme, every theme for the customer page, plus search, create/archive, Verify, ticket policy and Customer context flows. Not done: API documentation for /api/customer360/, a tenant-isolation test matrix over every section, sync and reconciliation tests (116.25 not built), prompt-injection tests (116.30 not built), a standalone acceptance pass with no integration configured, standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser. v3.17.885: API documentation for every /api/customer360/ route (user-guide/api.md, enforced by C360APIDocTests incl. site sheets and field provenance); tenant-isolation matrix over every Customer 360 URL with a customer id (GET and POST, read from the URL configuration) for an out-of-reach technician and a customer user, and over every API endpoint; sync and reconciliation tests (116.14/116.25); AI prompt-injection, leakage and output-filter tests (116.30); automated standalone pass with no RMM, controller, Microsoft 365 or peer configured and AI off; browser pass 2026-12-08 including Sync review and Customer intelligence (573 checks, none failed). Not done: standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser pass.",
+   "implementation_note": "User guide with screenshots (docs/CUSTOMER_360.md, guide figures) and per-area automated tests shipped with the increments; scripted browser acceptance pass scripts/ux/c360_acceptance.py (2026-12-06): customer page tabs and the record pages at phone and desktop width, light and dark theme, every theme for the customer page, plus search, create/archive, Verify, ticket policy and Customer context flows. Not done: API documentation for /api/customer360/, a tenant-isolation test matrix over every section, sync and reconciliation tests (116.25 not built), prompt-injection tests (116.30 not built), a standalone acceptance pass with no integration configured, standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser. v3.17.885: API documentation for every /api/customer360/ route (user-guide/api.md, enforced by C360APIDocTests incl. site sheets and field provenance); tenant-isolation matrix over every Customer 360 URL with a customer id (GET and POST, read from the URL configuration) for an out-of-reach technician and a customer user, and over every API endpoint; sync and reconciliation tests (116.14/116.25); AI prompt-injection, leakage and output-filter tests (116.30); automated standalone pass with no RMM, controller, Microsoft 365 or peer configured and AI off; browser pass 2026-12-08 including Sync review and Customer intelligence (573 checks, none failed). Not done: standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser pass. v3.17.NEXT: the browser pass also checks the standards conflict warning on the quote and the requisition (116.7; detail and edit pages in Global View, the warning naming the prohibited product) and the customer switcher opened as a technician whose client scope is two customers (116.33; exactly those customers, no Global View), at 390 and 1280 px in a light and a dark theme (shared flows in scripts/ux/acceptance_lib.py, demo data from seed_si.py); seed_c360.py seeds a custom section so the Custom tab is checked too; the Custom tab record buttons use the shared action styles (Delete was below AA contrast in three dark themes).",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Standards conflict warnings in quotes (116.7) and the customer switcher (116.33) are not yet in the browser acceptance pass.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_isolation_matrix.py::IsolationMatrixTests",
@@ -3717,8 +3721,8 @@
    "title": "Documentation, tests and acceptance",
    "verification": {
     "by": "Claude Code (headless Chromium, scripts/ux/c360_acceptance.py)",
-    "date": "2026-12-08",
-    "note": "Private copy of the demo instance (/var/tmp/clientst0r-demo-c360b, 127.0.0.1:8137, Northwind Logistics with seeded Sync review rows), 573 page checks, none failed, all four flows passed: at 390 and 1280 px in a light and a dark theme, HTTP 200, no page or console errors, no sideways scroll, no control outside the screen, every visible text at WCAG 2.2 AA. Includes the new Sync review (conflicts and all synced fields) and Customer intelligence (summary and onsite) pages and the Infrastructure page with its new controls."
+    "date": "2026-12-09",
+    "note": "Private copy of the demo instance (/var/tmp/clientst0r-demo-c360f, 127.0.0.1:8138, Northwind Logistics, seed_c360.py + seed_si.py), 616 page checks and 16 flows, none failed: at 390 and 1280 px in a light and a dark theme, HTTP 200, no page or console errors, no sideways scroll, no control outside the screen, every visible text at WCAG 2.2 AA. New: the standards conflict warning on the quote and the requisition (prohibited Acer laptop; detail and edit pages) and the customer switcher as the scoped technician demo.cmorgan (lists exactly the two customers in scope, no Global View; open menu checked), plus the Custom tab (its Delete button was below 4.5:1 in three dark themes on the first run; fixed with the shared action-button styles and checked again)."
    }
   },
   "116.32": {

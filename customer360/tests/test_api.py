@@ -171,11 +171,14 @@ class C360APIListDetailTests(C360APIBase):
 
     def test_read_only(self):
         # Record types without write endpoints (116.28 writes: customer360.record_types).
-        r = self.api.post(self.url('security-controls'), data=json.dumps({'area': 'x'}),
+        r = self.api.post(self.url('field-provenance'), data=json.dumps({'status': 'x'}),
                           content_type='application/json')
         self.assertEqual(r.status_code, 405)
-        r = self.api.delete(self.url('cameras', self.ids['cameras']))
+        r = self.api.post(self.url('site-sheets'), data=json.dumps({}), content_type='application/json')
         self.assertEqual(r.status_code, 405)
+        # Writable types still refuse a key user without the edit permission.
+        r = self.api.delete(self.url('cameras', self.ids['cameras']))
+        self.assertEqual(r.status_code, 403)
         self.assertTrue(Camera.objects.filter(pk=self.ids['cameras']).exists())
         # The full-flag role here has no edit permission: writes are refused.
         r = self.api.delete(self.url('domains', self.ids['domains']))

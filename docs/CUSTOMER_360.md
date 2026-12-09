@@ -22,8 +22,7 @@ backup monitoring, security connections or Microsoft 365 is shown only as an opt
 **Planned, not available yet** (roadmap [Phase 116](ROADMAP.md#phase-116)): profile templates and custom sections
 (116.23), per-field sync provenance and a reconciliation queue
 (116.25), profile sections in the customer portal (116.26), favourites and quick actions
-(116.27; search within one customer and choosing your tabs are available), spreadsheet import, bulk edit, write endpoints and webhooks
-for the new records (116.28; read-only REST endpoints and a per-customer JSON export are available),
+(116.27; search within one customer and choosing your tabs are available),
 field-level change history, soft delete and approvals for verified records (116.29), OPTIONAL AI customer
 intelligence (116.30), and the remaining documentation, tests and acceptance work (116.31). Parts of shipped items
 are also still planned; they are named in each section below.
@@ -812,11 +811,18 @@ the strict side.
 records, built exactly as the endpoints above return them, so the same permissions and secret rules apply. A record
 type you may not read is left out and named under `omitted`; archived rows are included with
 `?include_archived=1`. Each export is recorded in the audit log.
-**Writes**: domains, host names, hosting services, vendor accounts, cloud services, applications, phone systems,
-numbers and trunks, roadmap items and contact roles can be created, changed, archived and (soft) deleted over the API.
+**Writes**: every record type above except facility details, site sheets, directories, VPN connections, DHCP
+scopes, HA groups and field provenance can be created, changed and (soft) deleted over the API — profiles (one per
+customer), contact roles, domains, host names, hosting services, vendor accounts, cloud services, applications,
+phone systems, numbers and trunks, access control systems and doors, video systems and cameras, alarm systems,
+backup and DR plans, security controls and roadmap items; record types with an archive flag can also be archived.
 Writes are stricter than reads: the key's level must allow *Edit assets* and the record's own edit permission, its
-user needs that permission at the customer, input goes through the record's own form and vault references can't be
-set. **Webhooks** `customer360.record.created`, `.updated`, `.deleted` and `.restored` fire for every Customer 360
+user needs that permission at the customer (backup and DR plans: *Manage backup connections*, checked on the user), input goes through the
+record's own form and vault references can't be set. A security control is written per area (`"area": "mfa"`) with
+its policy and documented state; verified compliance needs evidence and stays on the control's Verify page. The
+customer's change rules apply: protected fields need their permission (403), and a change to a verified critical
+record by someone who is not an approver is **not applied** but filed as a change request for approval (`202` with
+`change_request`; an optional `change_reason` goes with it), exactly like *Request a change* on the history page. **Webhooks** `customer360.record.created`, `.updated`, `.deleted` and `.restored` fire for every Customer 360
 record, whatever made the change; they carry identifiers and the names of the changed fields, never values. Details:
 `user-guide/api.md`.
 
@@ -849,7 +855,16 @@ contact and role, location…) are marked duplicates and skipped. **Import** cre
 deletes what the import created (restorable). Related records can be named instead of numbered (vendor, contact
 e-mail or name, location, phone system). Vault entries are never imported. Types: domains, host names, hosting
 services, vendor accounts, cloud services, applications, phone systems, numbers and trunks, roadmap items, contact
-roles and location facilities.
+roles, location facilities, the customer profile, security controls (one per area), backup and DR plans, access
+control systems and doors, video systems and cameras, alarm systems, and **technology standards**:
+
+- *Technology standards* — one row per category (named by name or slug) with the customer's minimums, budget,
+  warranty, lifecycle and approval rule; a customer that already has its own standard for the category is a
+  duplicate. A new customer standard starts with the install default's product list, as **Customize** does.
+- *Standard products* — one row per product: category, kind (Preferred, Approved alternative, Prohibited, Approved
+  exception), manufacturer, product, reason (required for an exception), expiry. When the customer still follows the
+  install default for that category, its own standard is started first (a copy of the default), and a product
+  already on that list is a duplicate. Install defaults themselves are changed only on their own page.
 
 **Bulk edit**: choose records of one type, then set one simple field (yes/no, a choice, a date, a number or short
 text), archive, restore from archive or delete them. Each record is checked by its form; failures are listed.

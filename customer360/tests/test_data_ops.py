@@ -231,6 +231,6 @@ class C360APIWriteTests(C360GovBase):
         self.assertTrue(CustomerDomain.objects.filter(pk=foreign.pk).exists())
 
     def test_read_only_types_stay_read_only(self):
-        r = self.post(key_client(self.tech, self.org), 'security-controls', {'organization': self.org.pk})
+        r = self.post(key_client(self.tech, self.org), 'field-provenance', {'organization': self.org.pk})
         self.assertEqual(r.status_code, 405)
 
