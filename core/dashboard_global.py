@@ -91,7 +91,12 @@ def gate_g_rmm(request):
     return (gate_global(request)
             and dw.path_ok(request, dw.url('integrations:rmm_alerts') or '/integrations/rmm/alerts/')
             and dw.rmm_configured(request)
-            and org_ids_for(request, 'integrations_view') != set())
+            and not _rmm_scope_empty(request))
+
+
+def _rmm_scope_empty(request):
+    from integrations.rmm_visibility import rmm_scope
+    return rmm_scope(request.user).empty
 
 
 def gate_g_clients(request):
@@ -178,10 +183,14 @@ def build_g_kpi_breached(request, org):
 
 
 def _rmm_alerts(request):
-    from integrations.models import RMMAlert, RMMDevice
-    return scoped(RMMAlert.objects.filter(device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-                                          status='active'),
-                  request, 'integrations_view', field='device__organization')
+    # The one RMM rule (integrations.rmm_visibility: integrations_view or a
+    # technician-access assignment, minus denies and containment, settled
+    # customers only), applied before anything is counted.
+    from integrations.models import RMMAlert
+    from integrations.rmm_visibility import ACTION_VIEW_ALERTS, scope_device_rows
+    within = reach(request)
+    return scope_device_rows(RMMAlert.objects.filter(status='active', device__organization__is_active=True),
+                             request.user, within=within, action=ACTION_VIEW_ALERTS)
 
 
 def build_g_kpi_rmm(request, org):

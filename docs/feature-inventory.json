@@ -10839,38 +10839,42 @@
   "51.25": {
    "implementation": "complete",
    "implementation_evidence": [
-    "psa/views.py"
+    "integrations/rmm_visibility.py",
+    "integrations/views.py",
+    "core/dashboard_global.py",
+    "core/dashboard_widgets.py",
+    "core/search_views.py",
+    "core/workspace.py",
+    "compliance/views.py",
+    "tech_access/resolver.py",
+    "rmm_permissions/decision.py"
    ],
-   "implementation_note": "Customer users blocked from staff PSA forms.",
+   "implementation_note": "One RMM scope rule applied before rows and counts on every RMM surface; denies cascade to subsidiaries; compliance packs follow client scope. Audit table in docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md.",
    "phase": "51",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "reviewed": "2026-12-09 code audit",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_customer_boundary.py::CustomerBoundaryTests"
+    "integrations/tests_tenant_scope_matrix.py::RMMScopeHelperMatrixTests",
+    "integrations/tests_tenant_scope_matrix.py::RMMScopeSurfaceMatrixTests",
+    "compliance/tests.py::EvidencePackTests"
    ],
    "testing": "automated",
-   "title": "Customer boundaries on PSA forms"
+   "title": "RMM data follows one customer and device rule everywhere"
   },
   "51.26": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "docs/views.py",
-    "accounts/views.py"
-   ],
-   "implementation_note": "Template edit and role assignment limited.",
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned follow-ups from the December 2026 tenant-scoping audit (platform connections in Global View, security alert customer field, pickers).",
    "phase": "51",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 code audit",
    "scope": "current",
-   "test_evidence": [
-    "docs/tests.py::TemplateEditBoundaryTests",
-    "accounts/tests.py::MemberRoleAssignBoundaryTests"
-   ],
-   "testing": "automated",
-   "title": "Shared templates and roles"
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining tenant-scoping gaps from the December 2026 audit"
   },
   "51.27": {
    "implementation": "complete",

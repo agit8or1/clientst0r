@@ -19,7 +19,7 @@ def restrict(dimensions, config, hidden_requires):
     for key, d in (dimensions or {}).items():
         if d.get('disabled'):
             continue                # every signal belongs to a switched-off module
-        signals =[s for s in d.get('signals', []) if s.get('requires', '') not in hidden_requires]
+        signals = [s for s in d.get('signals', []) if registry.requirement_of(s) not in hidden_requires]
         if d.get('signals') and not signals:
             continue
         d = dict(d, signals=signals)

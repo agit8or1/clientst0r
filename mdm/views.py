@@ -264,7 +264,7 @@ def alert_decide(request, pk):
 def report(request):
     orgs, wanted = _scoped_orgs(request)
     org_ids = list(orgs.values_list('pk', flat=True))
-    rows = unified_rows(org_ids)
+    rows = unified_rows(org_ids, user=request.user)
     if request.GET.get('format') == 'csv':
         resp = HttpResponse(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="device-report.csv"'

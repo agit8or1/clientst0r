@@ -722,11 +722,17 @@ def rmm_detail(request, pk):
     org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'read')
 
-    devices = RMMDevice.objects.filter(connection=connection).order_by('-last_seen')[:20]
-    total_devices = RMMDevice.objects.filter(connection=connection).count()
-    online_devices = RMMDevice.objects.filter(connection=connection, is_online=True).count()
+    # A connection (above all a platform one) syncs devices of many
+    # customers: list and count only those this technician may see
+    # (integrations.rmm_visibility), filtered before counting.
+    from django.db.models import Count, Q
+    from .rmm_visibility import scope_devices
+    visible = scope_devices(RMMDevice.objects.filter(connection=connection), request.user)
+    devices = visible.order_by('-last_seen')[:20]
+    counts = visible.aggregate(total=Count('id'), online=Count('id', filter=Q(is_online=True)))
+    total_devices, online_devices = counts['total'], counts['online']
 
-    review = _review_queryset(connection)
+    review = _review_queryset(connection, request)
     from integrations.ticket_rmm import status as pairing_status
     return render(request, 'integrations/rmm_detail.html', {
         'connection': connection,
@@ -961,7 +967,12 @@ def rmm_devices(request):
     """List all RMM devices."""
     from django.db.models import Q
     org = get_request_organization(request)
-    devices = RMMDevice.objects.for_organization(org).select_related('connection', 'linked_asset')
+    from core.utils import descendant_org_ids
+    from .rmm_visibility import scope_devices
+    # The selected customer and its subsidiaries, narrowed to the customers
+    # this technician may see (integrations.rmm_visibility) before counting.
+    devices = scope_devices(RMMDevice.objects.all(), request.user, within=descendant_org_ids(org)
+                            ).select_related('connection', 'linked_asset')
     total = devices.count()
 
     # Filters (saved views in core/workspace.py SAVED_VIEW_LISTS['rmm_devices']
@@ -1017,10 +1028,10 @@ def rmm_alerts(request):
     # Scoped by the device's customer: older alerts were stored under the
     # connection owner, and an unowned device's alerts belong to no one.
     from core.utils import descendant_org_ids
-    alerts = RMMAlert.objects.filter(
-        device__organization_id__in=descendant_org_ids(org),
-        device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-    ).select_related('connection', 'device', 'device__linked_asset')
+    from .rmm_visibility import ACTION_VIEW_ALERTS, scope_device_rows
+    alerts = scope_device_rows(RMMAlert.objects.all(), request.user, within=descendant_org_ids(org),
+                               action=ACTION_VIEW_ALERTS
+                               ).select_related('connection', 'device', 'device__linked_asset')
     
     if status_filter == 'active':
         alerts = alerts.filter(status='active')
@@ -1082,10 +1093,9 @@ def rmm_software(request):
     search_query = request.GET.get('q', '').strip()
     
     from core.utils import descendant_org_ids
-    software = RMMSoftware.objects.filter(
-        device__organization_id__in=descendant_org_ids(org),
-        device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-    ).select_related('device', 'device__connection')
+    from .rmm_visibility import scope_device_rows
+    software = scope_device_rows(RMMSoftware.objects.all(), request.user, within=descendant_org_ids(org)
+                                 ).select_related('device', 'device__connection')
     
     if search_query:
         from django.db.models import Q
@@ -1130,8 +1140,10 @@ def _refuse_blocked_device(request, device):
 def rmm_device_detail(request, pk):
     """Show details of a single RMM device."""
     org = get_request_organization(request)
+    from core.utils import descendant_org_ids
+    from .rmm_visibility import scope_devices
     device = get_object_or_404(
-        RMMDevice.objects.for_organization(org).filter(ownership_status=RMMDevice.OWNERSHIP_RESOLVED)
+        scope_devices(RMMDevice.objects.all(), request.user, within=descendant_org_ids(org))
         .select_related('connection', 'linked_asset'), pk=pk)
     _refuse_blocked_device(request, device)
 
@@ -1191,10 +1203,21 @@ def _customer_assets(device):
                 .order_by('name')[:500])
 
 
-def _review_queryset(connection):
+def _review_queryset(connection, request):
+    """Devices of `connection` that need a decision, as this request may see
+    them: asset-match reviews of devices whose customer the technician may
+    see (integrations.rmm_visibility), and unresolved / moved devices — which
+    belong to no customer yet — only for technicians who reach every customer
+    with nothing blocked, or who may decide for this connection (_can_decide:
+    its owner's administrators; platform staff in global view)."""
     from django.db.models import Q
+    from .rmm_visibility import rmm_scope
+    scope = rmm_scope(request.user)
+    need = scope.q() & Q(link_status=RMMDevice.LINK_REVIEW)
+    if scope.is_global or (not scope.nothing and _can_decide(request)):
+        need |= ~Q(ownership_status=RMMDevice.OWNERSHIP_RESOLVED)
     return (RMMDevice.objects.filter(connection=connection)
-            .filter(~Q(ownership_status=RMMDevice.OWNERSHIP_RESOLVED) | Q(link_status=RMMDevice.LINK_REVIEW))
+            .filter(need)
             .select_related('organization', 'pending_organization', 'linked_asset')
             .order_by('ownership_status', 'client_name', 'device_name'))
 
@@ -1213,7 +1236,7 @@ def rmm_review(request, pk):
     from assets.models import Asset
     from core.models import Organization
     items = []
-    for device in _review_queryset(connection):
+    for device in _review_queryset(connection, request):
         candidates = []
         if device.is_exposed and device.link_status == RMMDevice.LINK_REVIEW:
             candidates = list(Asset.objects.filter(organization_id=device.organization_id,
@@ -1240,6 +1263,11 @@ def rmm_device_decide(request, pk):
         raise PermissionDenied
     org = get_request_organization(request)
     device = get_object_or_404(RMMDevice.objects.select_related('connection', 'organization'), pk=pk)
+    # A device already placed with a customer is decided only by technicians
+    # who may see that customer's devices (integrations.rmm_visibility).
+    from .rmm_visibility import can_see_device, rmm_scope
+    if rmm_scope(request.user).nothing or (device.is_exposed and not can_see_device(request.user, device)):
+        raise PermissionDenied
     # The connection's owner decides: the device is reached through its
     # connection, never through the (possibly unset) device customer. A
     # platform connection's devices are decided in global view only.
@@ -1297,8 +1325,10 @@ def rmm_device_open(request, pk):
     if not is_msp_staff(request.user):
         raise PermissionDenied
     org = get_request_organization(request)
+    from core.utils import descendant_org_ids
+    from .rmm_visibility import scope_devices
     device = get_object_or_404(
-        RMMDevice.objects.for_organization(org).filter(ownership_status=RMMDevice.OWNERSHIP_RESOLVED)
+        scope_devices(RMMDevice.objects.all(), request.user, within=descendant_org_ids(org))
         .select_related('connection'), pk=pk)
     _refuse_blocked_device(request, device)
     provider = get_rmm_provider(device.connection)
@@ -1384,9 +1414,8 @@ def rmm_device_map_data(request):
         return JsonResponse({'error': 'No organization selected'}, status=400)
 
     # Get all devices for this organization with coordinates
-    devices = RMMDevice.objects.filter(
-        organization=organization,
-        ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
+    from .rmm_visibility import scope_devices
+    devices = scope_devices(RMMDevice.objects.all(), request.user, within=[organization.pk]).filter(
         latitude__isnull=False,
         longitude__isnull=False
     ).select_related('connection').values(
@@ -1442,9 +1471,10 @@ def global_rmm_device_map_data(request):
     from core.models import Organization
 
     # Get all devices with coordinates across all organizations
-    devices = RMMDevice.objects.filter(
-        ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-        organization__isnull=False,
+    # Every customer this technician may see, and only those: until this
+    # release any MSP staff member got every customer's device locations.
+    from .rmm_visibility import scope_devices
+    devices = scope_devices(RMMDevice.objects.all(), request.user).filter(
         latitude__isnull=False,
         longitude__isnull=False
     ).select_related('connection', 'organization').values(

@@ -23,6 +23,38 @@ def ancestor_org_ids(organization):
     return seen
 
 
+def ancestor_ids_of(organization):
+    """The organization's own id and its ancestors' ids (a set), from an
+    Organization or a bare primary key. Inside a request the parent map is
+    the same request memo descendant_org_ids reads (no extra query once it
+    is loaded); outside one, each level is read from the database. Used where
+    a rule set at a parent customer must reach its subsidiaries (an explicit
+    deny or deny override covers the customers below it)."""
+    if organization is None:
+        return set()
+    pk = organization.pk if hasattr(organization, 'pk') else organization
+    if pk is None:
+        return set()
+    children_of = _request_org_children()
+    if children_of is not None:
+        parent_of = {c: p for p, kids in children_of.items() for c in kids}
+    else:
+        parent_of = None
+    seen = {pk}
+    node = pk
+    for _ in range(5):
+        if parent_of is not None:
+            parent = parent_of.get(node)
+        else:
+            from .models import Organization
+            parent = Organization.objects.filter(pk=node).values_list('parent_id', flat=True).first()
+        if parent is None or parent in seen:
+            break
+        seen.add(parent)
+        node = parent
+    return seen
+
+
 def _org_children_map():
     from .models import Organization
     children = {}

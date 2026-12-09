@@ -95,6 +95,20 @@ class EvidencePackTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'OrgA')
 
+    def test_scoped_technician_reaches_only_their_customers(self):
+        from accounts.models import UserType
+        tech = User.objects.create_user('cep-scoped', 't@x.com', 'pw')
+        p = tech.profile
+        p.user_type = UserType.STAFF
+        p.client_scope = 'selected'
+        p.save()
+        p.scope_organizations.set([self.org_a])
+        c = Client()
+        self._login(c, tech, self.org_a)
+        self.assertEqual(c.get(f'/compliance/organizations/{self.org_a.id}/evidence-pack/').status_code, 200)
+        self.assertEqual(c.get(f'/compliance/organizations/{self.org_b.id}/evidence-pack/').status_code, 404)
+        self.assertEqual(c.get(f'/compliance/organizations/{self.org_b.id}/').status_code, 404)
+
     def test_missing_org_returns_404(self):
         c = Client()
         self._login(c, self.staff)

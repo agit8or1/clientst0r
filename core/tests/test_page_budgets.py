@@ -62,7 +62,9 @@ BUDGETS = {
     # once for the kit and stock pickers, plus the page-frame pass above.
     # 3.17.885: +4 for extra work requests, stock items, site visits and billing queue decisions
     # (the prepaid plan now reads its contract once per page).
-    'psa:ticket_detail': (98, 100),
+    # 51.25 (v3.17.NEXT): +1 — the RMM summary checks containment, explicit
+    # denies and deny overrides (integrations.rmm_visibility), one query.
+    'psa:ticket_detail': (99, 101),
     'psa:billing_review': (21, 33),               # 23/38 -> 19/31
     'connect:index': (20, None),                  # 21 -> 18
     'vault:password_list': (12, 15),              # 14/20 -> 10/13

@@ -115,9 +115,10 @@ def asset_mdm_panel(asset, user, now=None):
     return [device_row(d, now) for d in devices]
 
 
-def unified_rows(org_ids, limit=2000):
+def unified_rows(org_ids, limit=2000, user=None):
     """One row per device across sources: assets with whatever RMM and MDM
-    report about them, then MDM devices matched to no asset."""
+    report about them, then MDM devices matched to no asset. With `user`,
+    RMM devices follow the RMM data rule (integrations.rmm_visibility)."""
     from assets.models import Asset
     from integrations.models import RMMDevice
     now = timezone.now()
@@ -128,7 +129,11 @@ def unified_rows(org_ids, limit=2000):
         if d.asset_id:
             by_asset.setdefault(d.asset_id, []).append(d)
     rmm_by_asset = {}
-    for r in RMMDevice.objects.filter(organization_id__in=org_ids, linked_asset__isnull=False).select_related('connection'):
+    rmm_qs = RMMDevice.objects.filter(organization_id__in=org_ids, linked_asset__isnull=False)
+    if user is not None:
+        from integrations.rmm_visibility import scope_devices
+        rmm_qs = scope_devices(rmm_qs, user)
+    for r in rmm_qs.select_related('connection'):
         if r.is_exposed:
             rmm_by_asset.setdefault(r.linked_asset_id, []).append(r)
     asset_ids = set(by_asset) | set(rmm_by_asset)

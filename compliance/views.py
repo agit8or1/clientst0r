@@ -35,10 +35,18 @@ def _user_can_access_pack(user, org):
     profile = getattr(user, 'profile', None)
     if profile and getattr(profile, 'is_staff_user', None):
         try:
-            if profile.is_staff_user():
-                return True
+            is_staff = profile.is_staff_user()
         except Exception:
-            pass
+            is_staff = False
+        if is_staff:
+            # MSP staff reach the customers of their client scope (all,
+            # selected customers and their subsidiaries, or customers with a
+            # live technician-access assignment). Until this release any
+            # staff member opened, edited and exported every customer's pack
+            # by changing the id in the URL.
+            from accounts.permission_utils import staff_client_org_ids
+            scope = staff_client_org_ids(user)
+            return scope is None or org.pk in scope
     return Membership.objects.filter(
         user=user, organization=org, is_active=True,
         role__in=['owner', 'admin'],

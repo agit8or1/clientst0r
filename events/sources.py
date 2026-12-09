@@ -105,8 +105,12 @@ class RMMAlertAdapter(Adapter):
 
     def envelope(self, a):
         device = a.device
+        # The device's customer decides (the alert row's own organization
+        # could lag behind a move); an unowned device's alert belongs to no
+        # customer.
+        org_id = device.organization_id if device is not None and device.is_exposed else None
         return {
-            'organization_id': a.organization_id,
+            'organization_id': org_id,
             'connection_label': a.connection.name[:160],
             'vendor_event_id': a.external_id[:200],
             'event_type': a.alert_type[:120],
@@ -122,7 +126,7 @@ class RMMAlertAdapter(Adapter):
             'asset_hint': (device.device_name if device else '')[:200],
             'raw': _cap_raw(a.raw_data),
             'dedup_key': f'rmm:{a.pk}',
-            'correlation_group': _group(a.organization_id, device.device_name if device else ''),
+            'correlation_group': _group(org_id, device.device_name if device else ''),
         }
 
 

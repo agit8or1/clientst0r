@@ -222,9 +222,21 @@ def _overrides(user, organization, action, now):
         # Active overrides here or everywhere; the action and expiry tests
         # (RMMPermissionOverrideQuerySet.live) are applied per call below, so
         # the rows can be memoised for the request (tech_access.request_cache).
+        # Deny and require-approval overrides set at a parent customer reach
+        # its subsidiaries (a grant there does too); an allow override never
+        # widens beyond the customer it names.
         qs = RMMPermissionOverride.objects.filter(status=RMMPermissionOverride.ACTIVE)
         if organization is not None:
-            qs = qs.filter(Q(organization=organization) | Q(organization__isnull=True))
+            # Parents up to five levels, as subqueries of this same query.
+            from core.models import Organization
+            parents = Q(pk__in=[])
+            path = 'children'
+            for _ in range(5):
+                parents |= Q(organization_id__in=Organization.objects.filter(**{f'{path}__id': org_pk})
+                             .values('pk'))
+                path += '__children'
+            qs = qs.filter(Q(organization=organization) | Q(organization__isnull=True)
+                           | (parents & ~Q(effect=RMMPermissionOverride.ALLOW)))
         else:
             qs = qs.filter(organization__isnull=True)
         return list(qs.select_related('organization', 'role_template', 'user').order_by('pk'))

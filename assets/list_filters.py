@@ -42,13 +42,20 @@ RMM_STATES = (
 )
 
 
-def _linked_devices():
+def _linked_devices(user=None):
+    """Settled devices linked to the outer asset; with `user`, only those the
+    user may see (integrations.rmm_visibility), so a technician without RMM
+    access at a customer can't filter that customer's assets by RMM state."""
     from integrations.models import RMMDevice
-    return RMMDevice.objects.filter(
+    qs = RMMDevice.objects.filter(
         linked_asset_id=OuterRef('pk'),
         organization_id=OuterRef('organization_id'),
         ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
     )
+    if user is not None:
+        from integrations.rmm_visibility import rmm_scope
+        qs = qs.filter(rmm_scope(user).q())
+    return qs
 
 
 def _fresh_q(now=None):
@@ -63,8 +70,8 @@ def _fresh_q(now=None):
     return q
 
 
-def rmm_filter(qs, state):
-    devices = _linked_devices()
+def rmm_filter(qs, state, user=None):
+    devices = _linked_devices(user)
     if state == 'linked':
         return qs.filter(Exists(devices))
     if state == 'unlinked':
@@ -79,16 +86,20 @@ def rmm_filter(qs, state):
     return qs
 
 
-def alerts_filter(qs):
+def alerts_filter(qs, user=None):
     from integrations.models import RMMAlert, RMMDevice
     # The same device rule as _linked_devices(), spelled through the alert so
     # OuterRef points at the asset (a nested subquery would point at the alert).
-    return qs.filter(Exists(RMMAlert.objects.filter(
+    alerts = RMMAlert.objects.filter(
         status='active',
         device__linked_asset_id=OuterRef('pk'),
         device__organization_id=OuterRef('organization_id'),
         device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-    )))
+    )
+    if user is not None:
+        from integrations.rmm_visibility import rmm_scope
+        alerts = alerts.filter(rmm_scope(user).q('device__'))
+    return qs.filter(Exists(alerts))
 
 
 def text_filter(qs, text):
@@ -108,8 +119,9 @@ def page_size(raw):
     return n if n in PAGE_SIZES else DEFAULT_PAGE_SIZE
 
 
-def rmm_rows(assets):
-    """{asset pk: {'status': device_status dict, 'alerts': n}} for one page."""
+def rmm_rows(assets, user=None):
+    """{asset pk: {'status': device_status dict, 'alerts': n}} for one page;
+    with `user`, only devices the user may see (integrations.rmm_visibility)."""
     from django.db.models import Count
     from integrations.models import RMMDevice
     from integrations.rmm_association import device_status
@@ -118,7 +130,11 @@ def rmm_rows(assets):
         return {}
     devices = (RMMDevice.objects.filter(linked_asset_id__in=list(by_pk),
                                         ownership_status=RMMDevice.OWNERSHIP_RESOLVED)
-               .select_related('connection')
+               .select_related('connection'))
+    if user is not None:
+        from integrations.rmm_visibility import scope_devices
+        devices = scope_devices(devices, user)
+    devices = (devices
                .annotate(active_alerts=Count('alerts', filter=Q(alerts__status='active'))))
     now = timezone.now()
     out = {}

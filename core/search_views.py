@@ -205,9 +205,12 @@ class SearchScope:
         # (SectionPermissionMiddleware) decides them as well as assets_view:
         # a technician role without it (tech_l1/l2/l3) is refused the RMM
         # list and must not read device names and hostnames here either.
-        qs = filter_by_org_perm(self.permitted(RMMDevice, 'assets_view'), self.user,
-                                'integrations_view').filter(
-            ownership_status=RMMDevice.OWNERSHIP_RESOLVED)
+        # Then the RMM rule itself (integrations.rmm_visibility): explicit
+        # denies, deny overrides, containment and single-customer connections
+        # hide devices here exactly as on the device list.
+        from integrations.rmm_visibility import scope_devices
+        qs = scope_devices(filter_by_org_perm(self.permitted(RMMDevice, 'assets_view'), self.user,
+                                              'integrations_view'), self.user)
         return self._text(qs, query, ('device_name', 'hostname', 'serial_number', 'ip_address')
                           ).select_related('organization')
 

@@ -264,7 +264,16 @@ def gate_rmm(request):
     # is connected).
     return (gate_org(request) and is_staff(request)
             and path_ok(request, url('integrations:rmm_alerts') or '/integrations/rmm/alerts/')
-            and rmm_configured(request))
+            and rmm_configured(request)
+            and _rmm_reaches(request))
+
+
+def _rmm_reaches(request):
+    # integrations.rmm_visibility: a technician denied (or contained) at
+    # this customer gets no RMM widget, not an empty one.
+    from core.utils import descendant_org_ids
+    from integrations.rmm_visibility import rmm_scope
+    return rmm_scope(request.user).reaches_any(descendant_org_ids(current_org(request)))
 
 
 def gate_psa_integration(request):
@@ -368,13 +377,12 @@ def build_kpi_monitors(request, org):
 def _rmm_alerts_qs(request, org):
     # integrations.views.rmm_alerts: the device's customer (and the
     # customers below it), resolved ownership only.
+    # narrowed by integrations.rmm_visibility (the same rule as the page).
     from core.utils import descendant_org_ids
-    from integrations.models import RMMAlert, RMMDevice
-    return RMMAlert.objects.filter(
-        device__organization_id__in=descendant_org_ids(org),
-        device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-        status='active',
-    )
+    from integrations.models import RMMAlert
+    from integrations.rmm_visibility import ACTION_VIEW_ALERTS, scope_device_rows
+    return scope_device_rows(RMMAlert.objects.filter(status='active'), request.user,
+                             within=descendant_org_ids(org), action=ACTION_VIEW_ALERTS)
 
 
 def build_kpi_rmm_alerts(request, org):
@@ -459,7 +467,7 @@ def build_map(request, org):
     from core.models import SystemSetting
     s = SystemSetting.get_settings_for_request()
     devices = is_staff(request) and rmm_configured(request) and path_ok(
-        request, url('integrations:rmm_device_map_data') or '/integrations/rmm/')
+        request, url('integrations:rmm_device_map_data') or '/integrations/rmm/') and _rmm_reaches(request)
     return {
         'map_default_zoom': s.map_default_zoom,
         'map_dragging_enabled': s.map_dragging_enabled,

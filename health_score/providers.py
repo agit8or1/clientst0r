@@ -51,7 +51,7 @@ def _device_ref(d, note=''):
     return ref(d, label, _url('integrations:rmm_device_detail', d.pk))
 
 
-@signal('technical', 'rmm_online', 'Devices online', weight=2,
+@signal('technical', 'rmm_online', 'Devices online', weight=2, requires='rmm',
         description='Share of RMM devices reporting online, counting only devices with a fresh check-in.')
 def rmm_online(ctx: Context):
     devices, states = _device_states(ctx)
@@ -76,7 +76,7 @@ def rmm_online(ctx: Context):
     return result(value, ctx.grade(value), as_of, src, [_device_ref(d, 'offline') for d in offline[:MAX_LIST]], text)
 
 
-@signal('technical', 'rmm_checkin', 'Fresh check-ins', weight=1,
+@signal('technical', 'rmm_checkin', 'Fresh check-ins', weight=1, requires='rmm',
         description='Share of RMM devices that checked in within their connection stale threshold.')
 def rmm_checkin(ctx: Context):
     devices, states = _device_states(ctx)
@@ -95,7 +95,7 @@ def rmm_checkin(ctx: Context):
                   f'{len(fresh)} of {len(devices)} devices checked in recently.')
 
 
-@signal('technical', 'rmm_alerts', 'Disk / patch / health warnings', weight=1,
+@signal('technical', 'rmm_alerts', 'Disk / patch / health warnings', weight=1, requires='rmm',
         description='Open RMM alerts (disk space, patching, health) weighted by severity.')
 def rmm_alerts(ctx: Context):
     from integrations.models import RMMAlert
@@ -105,7 +105,11 @@ def rmm_alerts(ctx: Context):
         return unknown('No RMM devices are synced for this client.', src)
     if not any(s in ('online', 'offline') for _d, s in states):
         return unknown('Every RMM device is stale, so open alerts cannot be trusted.', src, status='stale')
-    alerts = list(RMMAlert.objects.filter(organization=ctx.client, status__in=('active', 'acknowledged'))
+    # By the device's customer (settled devices only), never the alert's
+    # stored organization: an alert row left behind by a device that moved
+    # or lost its customer is not counted into this client.
+    alerts = list(RMMAlert.objects.filter(device__organization=ctx.client, device__ownership_status='resolved',
+                                          status__in=('active', 'acknowledged'))
                   .select_related('device').order_by('-triggered_at'))
     penalty = {'critical': 30, 'error': 15, 'warning': 5}
     total = sum(penalty.get(a.severity, 0) for a in alerts)

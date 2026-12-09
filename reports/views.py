@@ -3685,21 +3685,14 @@ def software_compliance_report(request):
     from django.db.models import Q
     from collections import defaultdict
 
-    is_staff = (request.user.is_superuser
-                or getattr(request, 'is_staff_user', False))
-    org_qs_filter = Q()
-    if not is_staff:
-        ids = []
-        if hasattr(request.user, 'memberships'):
-            ids = list(request.user.memberships.filter(is_active=True)
-                                  .values_list('organization_id', flat=True))
-        org_qs_filter = Q(organization_id__in=ids)
-    # Only devices whose customer is settled; software is scoped by its
-    # device's customer.
-    sw_filter = Q(device__organization__isnull=False, device__ownership_status='resolved')
-    if not is_staff:
-        sw_filter &= Q(device__organization_id__in=ids)
-    device_filter = org_qs_filter & Q(organization__isnull=False, ownership_status='resolved')
+    # The RMM data rule (integrations.rmm_visibility): settled devices of
+    # the customers this technician may see, minus denies and containment;
+    # software is scoped by its device's customer. Until this release every
+    # MSP staff member saw every customer here, whatever their client scope.
+    from integrations.rmm_visibility import rmm_scope
+    scope = rmm_scope(request.user)
+    sw_filter = scope.q('device__')
+    device_filter = scope.q()
 
     # MSP-wide (org=None) policies + org-scoped ones
     policies = list(SoftwarePolicy.objects.filter(is_active=True))

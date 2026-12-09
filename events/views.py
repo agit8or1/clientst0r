@@ -26,6 +26,13 @@ def scoped_events(user):
     customer) only for users who see every customer."""
     allowed = orgs_with_perm(user, VIEW_PERM)
     qs = M.OperationalEvent.objects.all()
+    # Events projected from RMM alerts carry the device name and alert text:
+    # they follow the RMM data rule as well (integrations.rmm_visibility),
+    # so the event list never shows what the RMM alert list would hide.
+    from integrations.rmm_visibility import ACTION_VIEW_ALERTS, rmm_scope
+    scope = rmm_scope(user, ACTION_VIEW_ALERTS)
+    if not scope.is_global:
+        qs = qs.filter(~Q(source=M.SOURCE_RMM) | scope.org_q('organization'))
     if allowed is None:
         return qs
     return qs.filter(organization_id__in=allowed)

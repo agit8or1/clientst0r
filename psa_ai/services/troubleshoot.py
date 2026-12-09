@@ -93,6 +93,9 @@ def device_visible(user, device) -> bool:
     from psa_ai.permissions import has_capability
     if device is None or not device.organization_id or not device.is_exposed:
         return False
+    from integrations.rmm_visibility import can_see_device
+    if not can_see_device(user, device):
+        return False
     asset = device.linked_asset if device.linked_asset_id else None
     if asset is not None and asset.organization_id != device.organization_id:
         asset = None

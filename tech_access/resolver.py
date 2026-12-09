@@ -134,12 +134,25 @@ def _deny_rows(user):
 
 def _deny(user, organization, capability, now):
     """The first (lowest pk, as `.first()` on the unordered query) deny of
-    this capability or '*', here or everywhere, not expired at `now`."""
+    this capability or '*', here, at a parent customer of this one, or
+    everywhere, not expired at `now`. A deny at a parent customer covers its
+    subsidiaries, as a grant there does (a deny always beats an allow)."""
     org_id = getattr(organization, 'pk', None)
-    for d in _deny_rows(user):
-        if (d.capability in (capability, '*')
-                and (d.organization_id is None or (org_id is not None and d.organization_id == org_id))
-                and (d.expires_at is None or d.expires_at > now)):
+    rows = _deny_rows(user)
+    if not rows:
+        return None
+    here = None
+    for d in rows:
+        if not (d.capability in (capability, '*') and (d.expires_at is None or d.expires_at > now)):
+            continue
+        if d.organization_id is None:
+            return d
+        if org_id is None:
+            continue
+        if here is None:
+            from core.utils import ancestor_ids_of
+            here = ancestor_ids_of(org_id)
+        if d.organization_id in here:
             return d
     return None
 

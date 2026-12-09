@@ -38,6 +38,9 @@ def _staff(username, scope='all', scope_orgs=(), **flags):
         profile = UserProfile.objects.create(user=user)
     profile.user_type = UserType.STAFF
     profile.client_scope = scope
+    # RMM signals follow the RMM data rule (integrations_view): on unless a
+    # test switches it off.
+    flags.setdefault('integrations_view', True)
     role = RoleTemplate.objects.create(name=f'role-{username}', **flags)
     profile.global_role_template = role
     profile.save()
@@ -742,6 +745,9 @@ class ViewTests(_Base):
         self.assertEqual(req(self.profit), {'billing'})
         self.assertEqual(req(self.superuser), set())
         self.assertEqual(req(self.customer), {'billing', 'profitability'})
+        # Without RMM access at the client the RMM-derived signals are hidden.
+        no_rmm = _staff('normm-hs', integrations_view=False)
+        self.assertEqual(req(no_rmm), {'billing', 'profitability', 'rmm'})
 
     def test_detail_without_snapshot(self):
         org = Organization.objects.create(name='Fresh Co', slug='hs-fresh')

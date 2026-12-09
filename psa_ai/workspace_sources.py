@@ -74,8 +74,9 @@ def remote_sessions(request, customer_ids):
     rows = _narrow(AuditLog.objects.filter(user=request.user, object_type='psa_ai.RemoteLaunch', success=True,
                                            timestamp__gte=since), allowed).order_by('-timestamp')[:50]
     rows = [r for r in rows if isinstance((r.extra_data or {}).get('device'), int)]
-    devices = {d.pk: d for d in RMMDevice.objects.filter(
-        pk__in={r.extra_data['device'] for r in rows}, ownership_status=RMMDevice.OWNERSHIP_RESOLVED)
+    from integrations.rmm_visibility import scope_devices
+    devices = {d.pk: d for d in scope_devices(RMMDevice.objects.filter(
+        pk__in={r.extra_data['device'] for r in rows}), request.user)
         .select_related('organization')}
     items = []
     for r in rows:

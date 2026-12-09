@@ -323,7 +323,11 @@ def uptime_section(request, org, now=None):
         ))
 
     _wan_items(section, user, org, staff, since)
-    if staff or _has(user, org, 'integrations_view'):
+    # RMM alerts are MSP technician data (integrations.rmm_visibility):
+    # until this release any MSP staff member, and a customer user holding
+    # integrations_view, got this customer's alert device names and messages.
+    from integrations.rmm_visibility import can_see_rmm_data
+    if can_see_rmm_data(user, org):
         _rmm_alert_items(section, user, org, staff)
     _expiry_items(section, org, staff, now)
 
@@ -395,11 +399,11 @@ def _rmm_alert_items(section, user, org, staff):
     """Active RMM alerts on this customer's devices. Scoped the way the RMM
     alerts page scopes them: by the device's customer, resolved devices
     only (an unowned device's alerts belong to no one)."""
-    from integrations.models import RMMAlert, RMMDevice
+    from integrations.models import RMMAlert
+    from integrations.rmm_visibility import ACTION_VIEW_ALERTS, scope_device_rows
 
-    alerts = (RMMAlert.objects
-              .filter(device__organization=org, device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-                      status='active')
+    alerts = (scope_device_rows(RMMAlert.objects.filter(status='active'), user, within=[org.pk],
+                                action=ACTION_VIEW_ALERTS)
               .select_related('device')
               .order_by('-triggered_at')[:SCAN_LIMIT])
     for a in alerts:
