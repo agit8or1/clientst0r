@@ -12,6 +12,7 @@ from . import dashboard_views
 from . import settings_views
 from . import tag_views
 from . import firewall_views
+from . import offline_views
 from . import fail2ban_views
 from . import webhook_views
 from . import security_views
@@ -190,6 +191,9 @@ urlpatterns = [
     path('settings/general/', settings_views.settings_general, name='settings_general'),
     path('settings/portal/', portal_settings_views.settings_portal, name='settings_portal'),
     path('settings/security/', settings_views.settings_security, name='settings_security'),
+    path('settings/offline/', offline_views.settings_offline, name='settings_offline'),
+    path('offline/check/', offline_views.offline_check, name='offline_check'),
+    path('offline/device/request/', offline_views.device_request, name='offline_device_request'),
     path('settings/features/', settings_views.settings_features, name='settings_features'),
     path('settings/modules/', modules_views.settings_modules, name='settings_modules'),
     # PSA settings — view lives in psa.views; aliased here so it appears

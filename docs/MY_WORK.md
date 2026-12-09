@@ -252,14 +252,30 @@ customer selected, the lists are empty.
   the road distance in **My trips** (the computed figure is kept), or log a trip by hand against a ticket or customer.
   **Mileage report** totals miles per technician and per customer for a date range, with CSV export; people who
   approve timesheets can switch it to all technicians at those customers.
+- **Offline access (administrator setting).** Everything below works only when an administrator turns it on in
+  **Settings → Security → Offline access**; it is **off** on new installs and after upgrading (from v3.17.NEXT —
+  v3.17.887's offline pages were on for every technician, and a device that kept anything deletes it at its next page
+  load). The modes are *Off*, *On for technicians' browsers*, and *On only for browsers an administrator approved*
+  (managed devices: on that browser, Field mode's **Request offline access for this browser** gives it a random
+  enrolment token in an HttpOnly cookie — only its hash is stored — and a superuser approves or revokes it on the same
+  settings page; one enrolment per browser, and another user signing in on the browser is not covered by it). The
+  **retention period** (1–72 hours, default 24) bounds how long anything is kept: older saved pages and queued items
+  are deleted on the device and refused by the server. Customer users never get offline copies or queues. Changes,
+  requests, approvals and revocations are audited.
 - **Offline.** Check-in, check-out, timer start/stop and manual trips made without a connection are kept on the device
-  and sent when it reconnects (or with **Sync now**), with the time they really happened (up to 72 hours back). A
-  retried action is never recorded twice.
-- **Offline pages.** Field mode, My Work and the ticket pages you opened are kept on the device for reading while it
-  has no connection; a saved copy opens under an **Offline — last updated …** banner. Only those pages are kept, only
-  as you last received them, and only for you: vault, passwords, secure notes, secrets, settings and administration
-  pages never are, a page the server marks `no-store` is not, and signing out (or another user signing in on the
-  device) deletes every saved copy.
+  and sent when it reconnects (or with **Sync now**), with the time they really happened (within the retention
+  period). A retried action is never recorded twice.
+- **Offline pages.** Field mode, My Work and a *field copy* of the ticket pages you opened are kept on the device for
+  reading while it has no connection; a saved copy opens under an **Offline — last updated …** banner. The field copy
+  of a ticket holds only what field work needs: number, subject, status, priority, customer, site address, contact
+  name/phone/email, requester, assignee, description, the public conversation and the internal notes *you* wrote (not
+  other technicians' internal notes, system entries or secure messages), the site-visit panel and a reply/note box. It
+  never holds vault entries or their titles, assets, attachments, time entries, billing or AI panels. Vault,
+  passwords, secure notes, secrets, settings and administration pages are never kept, and a page the server marks
+  `no-store` is not. Saved pages are tied to your sign-in and organization: signing out, signing in again, switching
+  organization, another user signing in on the device, offline access being turned off or revoked for the browser,
+  and the retention period passing each delete them. When the device reconnects it asks the server which saved
+  pages you may still open and deletes the rest (for example a ticket of a customer you no longer have access to).
 - **Replies and notes offline.** With no connection, **Post reply** / **Add internal note** keeps the text on the
   device, shows it as *Queued* under the composer and in Field mode's offline queue, and posts it when the device
   reconnects. The server checks it again then like any reply: your access to the customer and ticket, write
@@ -267,7 +283,14 @@ customer selected, the lists are empty.
   reply that needs supervisor approval is held for approval, never sent. A secure message cannot be queued. Anything
   refused stays in the queue marked **Not synced** with the reason (and, where it applies, the text is kept as your
   draft on the ticket), with **Open ticket**, **Copy text** and **Dismiss**; nothing is dropped silently, and a
-  retried delivery never posts twice. Queued items wait for the technician who wrote them to be signed in.
+  retried delivery never posts twice — also when two tabs sync at the same time.
+- **Who a queued item belongs to.** Every queued item carries a token the server issued for your user and this
+  sign-in (signed and time-stamped, so it cannot be made up on the device). Only your own items from your current
+  sign-in are sent automatically. Items from an earlier sign-in (for example after your session expired) are listed as
+  **Needs review** with **Send**, **Copy text** and **Dismiss**. Items saved before v3.17.NEXT have no such token: they
+  are never sent, only listed as **Needs review** with **Copy text** and **Dismiss**. Another user's items are deleted
+  when you sign in on the device. **Sign out** deletes your saved pages and queued items, and asks first when items
+  have not been sent.
 - **Browser notifications.** **Turn on notifications on this device** subscribes the browser (on iPhone, add the app to
   the home screen first). You then get a notification when a ticket is assigned or scheduled for you; **Send a test**
   checks it. The install creates its own notification keys on first use; to use fixed keys set

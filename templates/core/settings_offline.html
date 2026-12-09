@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Offline Access - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-xl-10">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h1 class="h5 mb-0"><i class="fas fa-cloud-arrow-down" aria-hidden="true"></i> Offline access</h1>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    With offline access on, an MSP technician's browser keeps a copy of Field Mode, My Work and a
+                    reduced field copy of the ticket pages they opened, and keeps field actions, replies and internal notes
+                    made without a connection until the device reconnects. Customer users never get offline copies.
+                    Everything kept on a device is tied to the technician's sign-in: it is deleted when they sign out,
+                    when another user signs in on the browser, when the organization is switched (saved pages), when the
+                    retention period passes, and when offline access is turned off for the browser.
+                    Every queued item is checked again on the server when it is sent.
+                </p>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save">
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">Mode</legend>
+                        {% for value, label in modes %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="offline_mode" id="offline_mode_{{ value }}" value="{{ value }}" {% if settings.offline_mode == value %}checked{% endif %}>
+                            <label class="form-check-label" for="offline_mode_{{ value }}">{{ label }}</label>
+                        </div>
+                        {% endfor %}
+                        <div class="form-text">
+                            <strong>Managed devices</strong>: a technician requests offline access from Field Mode on the browser
+                            they use; it gets a random enrolment token (an HttpOnly cookie). Only browsers you approve below
+                            keep pages or queue drafts. Revoking a browser turns offline access off for it at its next request,
+                            and the device then deletes what it kept.
+                        </div>
+                    </fieldset>
+                    <div class="mb-3">
+                        <label for="offline_retention_hours" class="form-label">Retention period (hours)</label>
+                        <input type="number" class="form-control w-auto" id="offline_retention_hours" name="offline_retention_hours"
+                               value="{{ settings.offline_retention_hours }}" min="1" max="{{ retention_max }}" required>
+                        <div class="form-text">
+                            Saved pages and queued drafts older than this are deleted on the device, and the server refuses a
+                            queued item older than this. 1 to {{ retention_max }} hours (default 24).
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-3" id="offline-devices">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0"><i class="fas fa-laptop" aria-hidden="true"></i> Enrolled browsers</h2>
+                {% if pending_count %}<span class="badge bg-warning text-dark">{{ pending_count }} waiting for approval</span>{% endif %}
+            </div>
+            <div class="card-body">
+                {% if settings.offline_mode != 'managed' %}
+                <p class="small text-muted">Enrolments are used only in the "approved browsers only" mode.</p>
+                {% endif %}
+                {% if devices %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <caption class="visually-hidden">Browsers enrolled for offline access</caption>
+                        <thead><tr><th scope="col">Browser</th><th scope="col">Technician</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col">Last check</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                        <tbody>
+                        {% for d in devices %}
+                        <tr data-offline-device="{{ d.pk }}">
+                            <td>{{ d.label }}<div class="small text-muted text-break">{{ d.user_agent|truncatechars:80 }}</div></td>
+                            <td>{{ d.user.get_full_name|default:d.user.username }}</td>
+                            <td>
+                                <span class="badge {% if d.status == 'approved' %}bg-success{% elif d.status == 'pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ d.get_status_display }}</span>
+                                {% if d.decided_by %}<div class="small text-muted">by {{ d.decided_by.username }}, {{ d.decided_at|date:"M j, H:i" }}</div>{% endif %}
+                            </td>
+                            <td class="small">{{ d.requested_at|date:"M j, Y H:i" }}</td>
+                            <td class="small">{{ d.last_seen_at|date:"M j, H:i"|default:"—" }}</td>
+                            <td class="text-end">
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="device" value="{{ d.pk }}">
+                                    {% if d.status != 'approved' %}<button type="submit" name="action" value="approve" class="btn btn-sm btn-outline-success">Approve</button>{% endif %}
+                                    {% if d.status != 'revoked' %}<button type="submit" name="action" value="revoke" class="btn btn-sm btn-outline-warning">Revoke</button>{% endif %}
+                                    <button type="submit" name="action" value="delete" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="small text-muted mb-0">No browser has asked for offline access yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

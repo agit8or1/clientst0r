@@ -3042,6 +3042,9 @@ def timer_start(request, ticket_number):
     from . import field_mode
     if field_mode.already_synced(request) is not None:
         return _timer_done(request, ticket, None, 'Timer start already synced.')
+    refusal = field_mode.replay_refusal(request)
+    if refusal is not None:
+        return refusal
     entry = TicketTimeEntry.objects.create(
         ticket=ticket, user=request.user,
         started_at=field_mode.occurred_at(request) or timezone.now(), is_billable=is_billable,
@@ -3080,6 +3083,9 @@ def timer_stop(request, ticket_number):
         messages.info(request, 'No running timer to stop.')
         return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
     from . import field_mode
+    refusal = field_mode.replay_refusal(request)
+    if refusal is not None:
+        return refusal
     entry.ended_at = field_mode.occurred_at(request, floor=entry.started_at) or timezone.now()
     entry.notes = (request.POST.get('notes') or entry.notes or '').strip()[:2000]
     entry.save()  # save() computes duration_minutes

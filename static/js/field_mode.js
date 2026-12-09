@@ -9,9 +9,17 @@
  *                device reconnects (online event, page load, service worker
  *                sync). The server de-duplicates by client_id. Ticket
  *                replies / internal notes typed offline join the same
- *                queue (static/js/ticket_offline_reply.js). Each item is
- *                tagged with the signed-in user's offline key and only
- *                replayed while that user is signed in. Anything the
+ *                queue (static/js/ticket_offline_reply.js). Only when
+ *                offline access is on for this browser
+ *                (<meta name="clientst0r-offline">, core/offline_pages.py).
+ *                Each item carries its owner (user key), the sign-in it
+ *                was queued in (session key) and a server-issued binding
+ *                token; only items of the signed-in user and session are
+ *                replayed automatically (one tab at a time, Web Locks).
+ *                Items from an earlier sign-in wait for the technician to
+ *                press Send; items with no binding (queued before this
+ *                check existed) are never sent — only copied or
+ *                dismissed. Anything the
  *                server refuses (closed ticket, lost access, new activity,
  *                a communication rule) stays in the queue marked as a
  *                conflict, with the reason, until the technician dismisses
@@ -30,17 +38,37 @@
   function say(msg) {
     statusEls().forEach(function (el) { el.textContent = msg; });
   }
+  // The cookie first: a page kept open (or a saved copy) across a new
+  // sign-in holds an outdated form token.
   function csrfFrom(form) {
-    var i = (form || document).querySelector('input[name=csrfmiddlewaretoken]');
-    if (i) return i.value;
     var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : '';
+    if (m) return decodeURIComponent(m[1]);
+    var i = (form || document).querySelector('input[name=csrfmiddlewaretoken]');
+    return i ? i.value : '';
   }
-  function currentKey() {
-    var el = document.querySelector('[data-offline-key]');
-    return el ? (el.getAttribute('data-offline-key') || '') : '';
+  function offlineAttr(name) {
+    var m = document.querySelector('meta[name="clientst0r-offline"]');
+    return m ? (m.getAttribute('data-' + name) || '') : '';
   }
-  function mine(item) { return !item.user || item.user === currentKey(); }
+  function offlineOn() { return offlineAttr('enabled') === '1'; }
+  function currentKey() { return offlineAttr('user-key'); }
+  function ownerOf(item) { return item.owner || item.user || ''; }
+  // Items of another user are never shown (offline_guard.js deletes them).
+  function mine(item) { var o = ownerOf(item); return !o || o === currentKey(); }
+  // ready: this user and sign-in, binding present; earlier: same user, an
+  // earlier sign-in (Send by hand); legacy: no binding (copy / dismiss only).
+  function kindOf(item) {
+    if (!item.binding) return 'legacy';
+    if (!offlineAttr('session-key') || item.session !== offlineAttr('session-key')) return 'earlier';
+    return 'ready';
+  }
+  function retentionMs() {
+    var r = parseInt(offlineAttr('retention'), 10);
+    return (r > 0 ? Math.min(r, 72 * 3600) : 72 * 3600) * 1000;
+  }
+  function expiredItem(item) { return Date.parse(item.queued_at || '') < Date.now() - retentionMs(); }
+  var OFF_MESSAGE = 'You are offline and offline saving is not turned on for this browser, so nothing was kept. ' +
+                    'Try again when you are back online.';
   function newId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '');
     var a = new Uint8Array(16);
@@ -103,7 +131,8 @@
       params.set('client_id', params.get('client_id') || newId());
       if (!params.get('occurred_at')) params.set('occurred_at', new Date().toISOString());
       var item = { id: params.get('client_id'), url: url, body: params.toString(), csrf: csrfFrom(form),
-                   label: label || 'Field action', queued_at: new Date().toISOString(), user: currentKey() };
+                   label: label || 'Field action', queued_at: new Date().toISOString(), owner: currentKey(),
+                   session: offlineAttr('session-key'), binding: offlineAttr('binding') };
       if (extra) Object.keys(extra).forEach(function (k) { item[k] = extra[k]; });
       if (navigator.onLine === false || (extra && extra.queueOnly)) return FieldQueue._keep(item);
       return FieldQueue._send(item).then(function (r) {
@@ -111,8 +140,12 @@
         return r;
       });
     },
+    enabled: offlineOn,
     _keep: function (item) {
       delete item.queueOnly;
+      if (!offlineOn() || !item.binding || !item.owner) {
+        return Promise.resolve({ ok: false, queued: false, data: { message: OFF_MESSAGE } });
+      }
       return FieldQueue.add(item).then(function () {
         if (navigator.serviceWorker && navigator.serviceWorker.ready) {
           navigator.serviceWorker.ready.then(function (reg) {
@@ -126,33 +159,76 @@
         return { ok: false, queued: false, data: { message: 'You are offline and this browser cannot store the action.' } };
       });
     },
-    _send: function (item) {
+    _send: function (item, replay) {
+      var body = item.body;
+      if (replay) {
+        body += '&offline_replay=1&offline_binding=' + encodeURIComponent(item.binding || '');
+        if (replay === 'confirm') body += '&offline_confirm=1';
+      }
       return fetch(item.url, {
-        method: 'POST', credentials: 'same-origin', body: item.body,
+        method: 'POST', credentials: 'same-origin', body: body,
         headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch',
                    'Content-Type': 'application/x-www-form-urlencoded',
                    'X-CSRFToken': csrfFrom() || item.csrf }
       }).then(function (resp) {
         if (resp.status >= 500) return { network: true };
+        // An answer that is not the endpoint's JSON (an expired CSRF token,
+        // the sign-in page after the session ended) says nothing about the
+        // item: keep it and try again later.
+        var ctype = (resp.headers.get('Content-Type') || '').toLowerCase();
+        if (resp.redirected || ctype.indexOf('application/json') === -1) return { network: true };
         return resp.json().catch(function () { return {}; }).then(function (data) {
           return { ok: resp.ok, status: resp.status, data: data || {} };
         });
       }, function () { return { network: true }; });
     },
+    /* Replay this user's items of this sign-in. Two tabs: the Web Lock lets
+       one tab sync at a time, and the server's receipts (client_id) answer
+       "already synced" to a second delivery either way. */
     flush: function () {
-      if (flushing || navigator.onLine === false) return Promise.resolve(0);
+      if (flushing || navigator.onLine === false || !offlineOn()) return Promise.resolve(0);
+      if (navigator.locks && navigator.locks.request) {
+        return navigator.locks.request('clientst0r-field-sync', function () { return FieldQueue._flush(); })
+          .catch(function () { return 0; });
+      }
+      return FieldQueue._flush();
+    },
+    /* Send one item from an earlier sign-in after the technician pressed Send. */
+    sendReviewed: function (id) {
+      return FieldQueue.list().then(function (items) {
+        var item = items.filter(function (x) { return x.id === id; })[0];
+        if (!item || kindOf(item) === 'legacy' || !mine(item)) return null;
+        return FieldQueue._send(item, 'confirm').then(function (r) {
+          if (r.network) { say('Still offline; try again when connected.'); return null; }
+          if (!r.ok) {
+            item.conflict = { message: (r.data && r.data.message) || ('The server answered ' + r.status + '.'),
+                              status: r.status, at: new Date().toISOString() };
+            return FieldQueue.add(item);
+          }
+          say((r.data && r.data.message) || 'Sent.');
+          return FieldQueue.remove(item.id);
+        });
+      }).then(renderQueue);
+    },
+    _flush: function () {
+      if (flushing) return Promise.resolve(0);
       flushing = true;
       var sent = 0;
       return FieldQueue.list().then(function (items) {
-        items = items.filter(function (it) { return !it.conflict && mine(it); });
+        items = items.filter(function (it) {
+          return !it.conflict && mine(it) && ownerOf(it) && kindOf(it) === 'ready' && !expiredItem(it);
+        });
         items.sort(function (a, b) { return a.queued_at < b.queued_at ? -1 : 1; });
         var chain = Promise.resolve();
         items.forEach(function (item) {
           chain = chain.then(function () {
-            return FieldQueue._send(item).then(function (r) {
+            return FieldQueue._send(item, true).then(function (r) {
               if (r.network) throw new Error('offline');
-              sent += 1;
               var msg = (r.data && r.data.message) || '';
+              // Signed in again since this page loaded: the item waits for
+              // Send by hand (it shows as from an earlier sign-in).
+              if (!r.ok && r.data && r.data.code === 'earlier_session') return null;
+              sent += 1;
               if (!r.ok) {
                 // Refused: keep it, with the reason, until dismissed.
                 item.conflict = { message: msg || ('The server answered ' + r.status + '.'), status: r.status,
@@ -182,9 +258,12 @@
     var head = document.createElement('span');
     head.textContent = it.label + ' — ' + new Date(it.queued_at).toLocaleString();
     li.appendChild(head);
+    var kind = kindOf(it);
+    var review = !it.conflict && kind !== 'ready';
+    li.setAttribute('data-field-queue-kind', it.conflict ? 'conflict' : kind);
     var badge = document.createElement('span');
-    badge.className = 'badge ms-1 ' + (it.conflict ? 'bg-danger' : 'bg-secondary');
-    badge.textContent = it.conflict ? 'Not synced' : 'Queued';
+    badge.className = 'badge ms-1 ' + (it.conflict ? 'bg-danger' : (review ? 'bg-warning text-dark' : 'bg-secondary'));
+    badge.textContent = it.conflict ? 'Not synced' : (review ? 'Needs review' : 'Queued');
     li.appendChild(badge);
     if (it.preview) {
       var q = document.createElement('div');
@@ -192,10 +271,12 @@
       q.textContent = it.preview;
       li.appendChild(q);
     }
-    if (it.conflict) {
+    if (it.conflict || review) {
       var why = document.createElement('div');
-      why.className = 'text-danger';
-      why.textContent = it.conflict.message;
+      why.className = it.conflict ? 'text-danger' : 'text-body';
+      why.textContent = it.conflict ? it.conflict.message : (kind === 'legacy'
+        ? 'Saved before this device checked who queued it, so it is never sent automatically. Copy the text and post it from the ticket, then dismiss it.'
+        : 'Queued in an earlier sign-in. Check it is still right, then send it, or copy and dismiss it.');
       li.appendChild(why);
       var actions = document.createElement('div');
       actions.className = 'd-flex flex-wrap gap-2 mt-1';
@@ -205,6 +286,14 @@
         a.className = 'btn btn-sm btn-outline-secondary py-0';
         a.textContent = 'Open ticket';
         actions.appendChild(a);
+      }
+      if (review && kind === 'earlier' && offlineOn()) {
+        var send = document.createElement('button');
+        send.type = 'button';
+        send.className = 'btn btn-sm btn-outline-primary py-0';
+        send.setAttribute('data-field-queue-send', it.id);
+        send.textContent = 'Send';
+        actions.appendChild(send);
       }
       if (it.text && navigator.clipboard) {
         var copy = document.createElement('button');
@@ -238,9 +327,11 @@
         var only = summary.getAttribute('data-field-queue-summary');
         var shown = only ? items.filter(function (it) { return it.ticket === only; }) : items;
         var bad = shown.filter(function (it) { return it.conflict; }).length;
-        var waiting = shown.length - bad;
+        var check = shown.filter(function (it) { return !it.conflict && kindOf(it) !== 'ready'; }).length;
+        var waiting = shown.length - bad - check;
         var parts = [];
         if (waiting) parts.push(waiting + ' item' + (waiting === 1 ? '' : 's') + ' waiting to sync on this device');
+        if (check) parts.push(check + ' need' + (check === 1 ? 's' : '') + ' your review');
         if (bad) parts.push(bad + ' not synced — see the reason below');
         summary.textContent = parts.length ? parts.join('; ') + '.' : 'Nothing waiting on this device.';
       });
@@ -256,6 +347,12 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
+    var snd = t.closest('[data-field-queue-send]');
+    if (snd) {
+      snd.disabled = true;
+      FieldQueue.sendReviewed(snd.getAttribute('data-field-queue-send'));
+      return;
+    }
     var d = t.closest('[data-field-queue-dismiss]');
     if (d) {
       FieldQueue.remove(d.getAttribute('data-field-queue-dismiss')).then(renderQueue);
@@ -347,6 +444,10 @@
   var sync = document.querySelector('[data-field-sync-now]');
   if (sync) sync.addEventListener('click', function () { FieldQueue.flush(); });
   window.addEventListener('online', function () { FieldQueue.flush(); });
+  // offline_guard.js refreshes the binding / state on reconnect and deletes
+  // other users' or expired items: show the result, then sync.
+  document.addEventListener('offline:checked', function () { renderQueue(); FieldQueue.flush(); });
+  document.addEventListener('fieldqueue:purged', function () { renderQueue(); });
   if (navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'FIELD_SYNC') FieldQueue.flush();
