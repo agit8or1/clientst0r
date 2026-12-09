@@ -2219,20 +2219,22 @@
    "title": "Standalone hardening"
   },
   "113.7": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "config/wsgi.py",
-    "core/palette.py",
-    "core/context_processors.py",
+    "accounts/access_groups.py",
     "accounts/authz_cache.py",
-    "psa/views.py",
-    "core/tests/test_page_budgets.py"
+    "config/wsgi.py",
+    "core/context_processors.py",
+    "core/palette.py",
+    "core/tests/test_page_budgets.py",
+    "core/tests/test_page_timing.py",
+    "psa/views.py"
    ],
-   "implementation_note": "Ctrl+K 9/10 queries and ticket detail 92/94 (budget fixture) after v3.17.885; page frame lighter; worker warm-up v3.17.828. Ticket detail 400 ms time target not met (0.6-0.9 s on a loaded host).",
+   "implementation_note": "Ctrl+K 9/10 queries and ticket detail 92/94 (budget fixture) after v3.17.885; page frame lighter; worker warm-up v3.17.828. Ticket detail 400 ms time target not met (0.6-0.9 s on a loaded host). 2026-12-09: owner accepted the 400 ms target and the 30 s kept grants (accounts.access_groups.GRANTS_TTL, refreshed early on any authorization change). Ticket page warm on the budget fixture: median 298/303 ms then 357/338 ms (superuser/technician, 15 requests, SQLite) — target met; opt-in core/tests/test_page_timing.py (CLIENTST0R_PAGE_TIMING=1).",
    "phase": "113",
    "readiness": "not_ready",
-   "readiness_gap": "Ticket detail time target (400 ms) unmet; no concurrent-load or MariaDB timing yet.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness_gap": "Time target met single-request on SQLite only; not yet timed under concurrent load or on MariaDB.",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::PageQueryBudgetTests",
@@ -2243,7 +2245,12 @@
     "core/tests/test_worker_warmup.py::WorkerWarmupTests"
    ],
    "testing": "automated",
-   "title": "Page performance"
+   "title": "Page performance",
+   "verification": {
+    "by": "Claude Code",
+    "date": "2026-12-09",
+    "note": "core/tests/test_page_timing.py with CLIENTST0R_PAGE_TIMING=1 on the page-budget fixture (warm, 15 requests): ticket page median 357 ms superuser, 338 ms technician; an earlier probe 298/303 ms. Target 400 ms."
+   }
   },
   "113.8": {
    "implementation": "complete",
@@ -3522,11 +3529,10 @@
     "templates/customer360/portal/profile.html",
     "templates/customer360/portal/settings.html"
    ],
-   "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features. v3.17.885: PortalExposure per customer (nine switches, all off by default, org_manage_settings, audited) and /portal/profile/ (\"Our IT profile\", 404 unless a switch is on) built from explicit safe fields: inventory (name, type, make/model, warranty), contacts with confirm (verifies their ContactRoles) and corrections, purchasing preferences, roadmap without costs, security counts by verification result, backup plan names with offsite/encrypted/immutable and DR plan names, active agreements and warranties, approvals link, documentation corrections. Submissions (PortalSubmission) create DocumentationProposals with a PSAApproval (kind change) for staff review; never applied automatically. Vault, notes, special instructions, infrastructure and financial records never exposed; staff page lists submissions.",
+   "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features. v3.17.885: PortalExposure per customer (nine switches, all off by default, org_manage_settings, audited) and /portal/profile/ (\"Our IT profile\", 404 unless a switch is on) built from explicit safe fields: inventory (name, type, make/model, warranty), contacts with confirm (verifies their ContactRoles) and corrections, purchasing preferences, roadmap without costs, security counts by verification result, backup plan names with offsite/encrypted/immutable and DR plan names, active agreements and warranties, approvals link, documentation corrections. Submissions (PortalSubmission) create DocumentationProposals with a PSAApproval (kind change) for staff review; never applied automatically. Vault, notes, special instructions, infrastructure and financial records never exposed; staff page lists submissions. 2026-12-09 owner decision (\"accept recs\"): customer corrections stay in the 116.24 documentation-proposal queue (staff approval); the 116.25 reconciliation queue is for source conflicts. No code change.",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Customer corrections go to the 116.24 documentation-proposal queue (Approvals); routing them into the 116.25 reconciliation queue is open until that queue exists.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_portal_exposure.py::C360PortalExposureTests"
@@ -5935,11 +5941,11 @@
     "psa/field_mode.py",
     "psa/models.py"
    ],
-   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.885: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). v3.17.887: read-only offline pages — the service worker is served at /sw.js with scope / (core/offline_pages.py) and keeps the Field Mode, My Work and ticket pages a technician already received (strict allow-list shared by server and worker, deny-list first: vault, secrets, secure notes, password reveal, settings, admin never kept; server marks only 200 HTML, no query string, MSP staff, no Cache-Control no-store; one cache per opaque per-user key, cleared when the key changes — sign-out, another user — and on the logout POST); a saved copy opens under an 'Offline — last updated' banner. Ticket replies and internal notes typed offline join the device queue (static/js/ticket_offline_reply.js; items tagged with the user key and replayed only for that user) and replay to psa/offline_sync.py, which re-runs the normal posting view (scope, customer boundary, write role, tickets_edit, stale activity, AI-draft capability, Service Intelligence rules — supervisor-held replies stay held) plus a closed-ticket check, with a claim-first FieldSyncReceipt so replays never post twice; refusals stay in the queue as 'Not synced' with the reason (Open ticket / Copy text / Dismiss), never dropped. Headless Chromium 2026-12-09 against an isolated demo instance (390 px, offline emulation): 17/17 checks passed — worker scope /, pages kept per user, vault/secure notes/settings not kept, offline ticket and My Work copies with banner, vault offline not served, note and reply queued, note posted on reconnect, closed-ticket reply kept as conflict with reason, second sync no duplicate, dismiss, sign-out deletes saved pages.",
+   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.885: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). v3.17.887: read-only offline pages — the service worker is served at /sw.js with scope / (core/offline_pages.py) and keeps the Field Mode, My Work and ticket pages a technician already received (strict allow-list shared by server and worker, deny-list first: vault, secrets, secure notes, password reveal, settings, admin never kept; server marks only 200 HTML, no query string, MSP staff, no Cache-Control no-store; one cache per opaque per-user key, cleared when the key changes — sign-out, another user — and on the logout POST); a saved copy opens under an 'Offline — last updated' banner. Ticket replies and internal notes typed offline join the device queue (static/js/ticket_offline_reply.js; items tagged with the user key and replayed only for that user) and replay to psa/offline_sync.py, which re-runs the normal posting view (scope, customer boundary, write role, tickets_edit, stale activity, AI-draft capability, Service Intelligence rules — supervisor-held replies stay held) plus a closed-ticket check, with a claim-first FieldSyncReceipt so replays never post twice; refusals stay in the queue as 'Not synced' with the reason (Open ticket / Copy text / Dismiss), never dropped. Headless Chromium 2026-12-09 against an isolated demo instance (390 px, offline emulation): 17/17 checks passed — worker scope /, pages kept per user, vault/secure notes/settings not kept, offline ticket and My Work copies with banner, vault offline not served, note and reply queued, note posted on reconnect, closed-ticket reply kept as conflict with reason, second sync no duplicate, dismiss, sign-out deletes saved pages. 2026-12-09 owner decision (\"accept recs\"): saved ticket pages keep vault entry titles (never secrets), as the live page shows them.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Browser-side queue and offline pages verified in headless Chromium only; not yet verified on a phone (iOS/Android service worker, real network loss).",
-   "reviewed": "2026-12-09 v3.17.887",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::OfflineReplayTests",
@@ -11161,14 +11167,15 @@
     "README.md",
     "FEATURES.md"
    ],
-   "implementation_note": "Documentation corrections; no test.",
+   "implementation_note": "Documentation corrections; no test. v3.17.NEXT: core/tests/test_doc_integrity.py checks that every image (401) and relative link (648) in README, FEATURES, SECURITY and docs/*.md resolves.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_doc_integrity.py::DocumentReferenceTests"
+   ],
+   "testing": "automated",
    "title": "Accurate documentation and capability labels"
   },
   "51.44": {
@@ -12552,14 +12559,16 @@
     "hardware/models.py",
     "hardware/views.py"
    ],
-   "implementation_note": "Models, services and UI/API for the described feature exist in the code.",
+   "implementation_note": "Models, services and UI/API for the described feature exist in the code. v3.17.NEXT: core/tests/test_doc_integrity.py checks that every image (401) and relative link (648) in README, FEATURES, SECURITY and docs/*.md resolves and that the hardware guide is listed with light and dark screenshots.",
    "phase": "55",
-   "readiness": "not_ready",
-   "readiness_gap": "No automated test found for this feature.",
-   "reviewed": "2026-11-30 code review",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_doc_integrity.py::DocumentReferenceTests",
+    "core/tests/test_doc_integrity.py::HardwareGuideMediaTests"
+   ],
+   "testing": "automated",
    "title": "Documentation and demo media"
   },
   "55.9": {
@@ -16841,11 +16850,10 @@
     "connect/views_qc.py",
     "connect/pairing.py"
    ],
-   "implementation_note": "Limitations document exists. 2026-12-08 v3.17.885: independent review (0 critical, 0 high, 2 medium, 5 low, 6 info) copied into the repo with a Resolution section; M1 step-up re-authentication limited per user with a generic answer and audit, M2 overall outbound deadline, L1 exact egress at pairing, L2 review re-render not counted, L3 fresh auth for resume and kill-switch release, L4 generic unreachable preview + per-user limit, L5 confirm by the starting administrator or fresh auth, I1 LIMITATIONS.md updated, I2 port 443 up front, I5 rotation days form error; I3/I4/I6 and L4/L2 residuals accepted with reasons. Owner sign-off pending.",
+   "implementation_note": "Limitations document exists. 2026-12-08 v3.17.885: independent review (0 critical, 0 high, 2 medium, 5 low, 6 info) copied into the repo with a Resolution section; M1 step-up re-authentication limited per user with a generic answer and audit, M2 overall outbound deadline, L1 exact egress at pairing, L2 review re-render not counted, L3 fresh auth for resume and kill-switch release, L4 generic unreachable preview + per-user limit, L5 confirm by the starting administrator or fresh auth, I1 LIMITATIONS.md updated, I2 port 443 up front, I5 rotation days form error; I3/I4/I6 and L4/L2 residuals accepted with reasons. Owner sign-off pending. 2026-12-09: owner sign-off (\"accept recs\") accepting the review recommendations and residuals (L2, L4, L5 cancel, I3, I4, I6); recorded in the review document.",
    "phase": "79",
-   "readiness": "not_ready",
-   "readiness_gap": "Owner sign-off pending",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "tech_access/tests_reauth_lockout.py::ReauthLockoutTests",

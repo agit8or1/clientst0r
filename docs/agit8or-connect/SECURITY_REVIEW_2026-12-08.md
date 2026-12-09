@@ -403,4 +403,5 @@ a message) instead of a server error. Test: `ConnectPageReviewFixes.test_i5_rota
 **I6 — accepted.** The public SDK repository is maintained separately; Clientst0r runs and tests the vendored copy,
 and conformance claims are made for that copy only (as this review notes).
 
-**Owner sign-off:** pending.
+**Owner sign-off:** given 2026-12-09 ("accept recs"): the owner accepted this review's recommendations,
+including the accepted residual risks for L2, L4, L5 (cancel), I3, I4 and I6 as described above.
