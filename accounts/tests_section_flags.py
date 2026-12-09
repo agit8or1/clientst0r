@@ -183,7 +183,7 @@ class NavAndPageTests(_Base):
         on = self._customer('sf_dash_on', self.all_on_a)
         off = self._customer('sf_dash_off', self.no_flag_a['monitoring_view'])
         # The dashboard (Phase 67) leaves the monitor widgets out entirely
-        # without monitoring_view (the Classic count card retired v3.17.NEXT).
+        # without monitoring_view (the Classic count card retired v3.17.885).
         keys = {p.key for p in self._dashboard(off).context['kpis']}
         keys |= {p.key for p in self._dashboard(off).context['grid']}
         self.assertNotIn('kpi_monitors', keys)

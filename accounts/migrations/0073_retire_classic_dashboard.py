@@ -1,4 +1,4 @@
-"""Retire the Classic dashboard (Phase 67.16, v3.17.NEXT).
+"""Retire the Classic dashboard (Phase 67.16, v3.17.885).
 
 Every profile that saved the Classic dashboard moves to the dashboard
 everyone else uses. Their new-dashboard layout (dashboard_layout,

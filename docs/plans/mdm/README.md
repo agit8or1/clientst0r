@@ -1,6 +1,6 @@
 # Device management (MDM) integrations — specification
 
-Roadmap Phase 106 (P2) and 92.7; directive of 2026-11-20. **Read-only part built (v3.17.NEXT, 2026-12-08): 106.1–106.3,
+Roadmap Phase 106 (P2) and 92.7; directive of 2026-11-20. **Read-only part built (v3.17.885, 2026-12-08): 106.1–106.3,
 106.5 and 106.6 in the `mdm` app — see [docs/DEVICE_MANAGEMENT.md](../../DEVICE_MANAGEMENT.md). 106.4 (device actions)
 and Mosyle are not built.** Clientst0r
 integrates established MDM/UEM providers and does not run an MDM server. Provider facts and their sources:

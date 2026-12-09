@@ -43,11 +43,11 @@
     "psa/management/commands/psa_auto_renew_contracts.py",
     "psa/models.py"
    ],
-   "implementation_note": "Rollover percent/expiry plus Phase 101 prepaid ledger and blocks exist; per-cycle reset unconfirmed. v3.17.NEXT: per-cycle rollover (ledger.rollover_cycles: rollover_percent of a closed cycle moves into a rollover block via rollover postings, once per cycle, daily lifecycle job); cycle reset and multiple blocks verified by tests; renewal rollover in exact Decimal.",
+   "implementation_note": "Rollover percent/expiry plus Phase 101 prepaid ledger and blocks exist; per-cycle reset unconfirmed. v3.17.885: per-cycle rollover (ledger.rollover_cycles: rollover_percent of a closed cycle moves into a rollover block via rollover postings, once per cycle, daily lifecycle job); cycle reset and multiple blocks verified by tests; renewal rollover in exact Decimal.",
    "phase": "1",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_finish_102.py::CycleRolloverTests",
@@ -671,11 +671,11 @@
     "psa/billing_queue_views.py",
     "templates/psa/billing_review.html"
    ],
-   "implementation_note": "Queue with approve/hold/exclude/adjust works; recurring charges and customer-approved work missing. v3.17.NEXT: agreement recurring fees due listed as queue lines (customers with only a fee due included); customer-approved extra work flagged on its lines. Recurring psa.Charge templates need the 92.1 generator (tracked there).",
+   "implementation_note": "Queue with approve/hold/exclude/adjust works; recurring charges and customer-approved work missing. v3.17.885: agreement recurring fees due listed as queue lines (customers with only a fee due included); customer-approved extra work flagged on its lines. Recurring psa.Charge templates need the 92.1 generator (tracked there).",
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_finish_102.py::QueueRecurringTests",
@@ -692,11 +692,11 @@
     "psa/billing/consolidated.py",
     "psa/models.py"
    ],
-   "implementation_note": "Tickets, charges and agreement fee on one draft; milestones stay on project page. v3.17.NEXT: completed project milestones on the consolidated draft, claimed with a conditional update under the customer lock; project page invoicing now under the same lock with a milestone double-billing check.",
+   "implementation_note": "Tickets, charges and agreement fee on one draft; milestones stay on project page. v3.17.885: completed project milestones on the consolidated draft, claimed with a conditional update under the customer lock; project page invoicing now under the same lock with a milestone double-billing check.",
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_finish_102.py::ConsolidatedMilestoneTests",
@@ -732,11 +732,11 @@
     "psa/management/commands/psa_generate_recurring_invoices.py",
     "templates/psa/recurring_billing.html"
    ],
-   "implementation_note": "No arrears billing, failed-billing alerts or in-app auto-billing dry run found. v3.17.NEXT: Contract.bill_in_arrears (billing_due_on/billing_periods_due used by the generator and consolidated fee); RecurringBillingIssue alerts (system warnings + digest, resolved when billed, per-agreement failures no longer stop the run); RecurringBillingRun dry run page; automatic billing switch requires a dry run from the last 24 h.",
+   "implementation_note": "No arrears billing, failed-billing alerts or in-app auto-billing dry run found. v3.17.885: Contract.bill_in_arrears (billing_due_on/billing_periods_due used by the generator and consolidated fee); RecurringBillingIssue alerts (system warnings + digest, resolved when billed, per-agreement failures no longer stop the run); RecurringBillingRun dry run page; automatic billing switch requires a dry run from the last 24 h.",
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_finish_102.py::ArrearsTests",
@@ -794,11 +794,11 @@
     "psa/billing/ticket_charges.py",
     "psa/ticket_charges_views.py"
    ],
-   "implementation_note": "Follow-ups (out-of-scope billing, customer approval, stock picker, mobile API) not implemented. v3.17.NEXT: out_of_scope classification (chargeable under flat-fee/prepaid, no prepaid use); ExtraWorkRequest with client approval (portal decide hook, staff-recorded decision with note), linked time/items withheld until approved; Add Item stock from customer + MSP org with location filter; mobile GET/POST tickets/<id>/billing/.",
+   "implementation_note": "Follow-ups (out-of-scope billing, customer approval, stock picker, mobile API) not implemented. v3.17.885: out_of_scope classification (chargeable under flat-fee/prepaid, no prepaid use); ExtraWorkRequest with client approval (portal decide hook, staff-recorded decision with note), linked time/items withheld until approved; Add Item stock from customer + MSP org with location filter; mobile GET/POST tickets/<id>/billing/.",
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_finish_102.py::OutOfScopeTests",
@@ -1053,7 +1053,7 @@
    "phase": "106",
    "readiness": "not_ready",
    "readiness_gap": "Provider clients are built from official API documentation and tested against mocked responses; not yet run against a sandbox tenant of each provider (Phase 106 acceptance 1). Mosyle is blocked on missing official API documentation.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "mdm/tests.py::IntuneProviderTests",
@@ -1076,7 +1076,7 @@
    "phase": "106",
    "readiness": "not_ready",
    "readiness_gap": "Provider clients are built from official API documentation and tested against mocked responses; not yet run against a sandbox tenant of each provider (Phase 106 acceptance 1). Mosyle is blocked on missing official API documentation.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "mdm/tests.py::SyncAndMatchingTests",
@@ -1101,7 +1101,7 @@
    "phase": "106",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified against a live sandbox tenant of each provider.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "mdm/tests.py::ComplianceAlertTests",
@@ -1136,7 +1136,7 @@
    "phase": "106",
    "readiness": "not_ready",
    "readiness_gap": "Phase 109 account-disable request step not available yet; Not yet verified against a live sandbox tenant of each provider.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "mdm/tests.py::LifecycleTests"
@@ -1158,7 +1158,7 @@
    "phase": "106",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified against a live sandbox tenant of each provider.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "mdm/tests.py::SyncAndMatchingTests",
@@ -1669,11 +1669,11 @@
     "tech_access/protected.py",
     "templates/accounts/passkeys.html"
    ],
-   "implementation_note": "111.1 v3.17.NEXT: passkeys built on cryptography with a strict CBOR decoder (ES256/RS256, none/packed attestation, no trust claimed); PasskeyCredential is a django-otp device used as the sign-in second factor (recovery-code fallback, five failures sign out) and for password + passkey step-up; merged with the M1 lockout (step-up failures counted, same answer whatever factor failed); audit-logged.",
+   "implementation_note": "111.1 v3.17.885: passkeys built on cryptography with a strict CBOR decoder (ES256/RS256, none/packed attestation, no trust claimed); PasskeyCredential is a django-otp device used as the sign-in second factor (recovery-code fallback, five failures sign out) and for password + passkey step-up; merged with the M1 lockout (step-up failures counted, same answer whatever factor failed); audit-logged.",
    "phase": "111",
    "readiness": "not_ready",
-   "readiness_gap": "Not verified with a real browser and authenticator (software authenticator in tests); custom verifier under independent review; needs a domain origin, not an IP address.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "readiness_gap": "Not verified with a real browser and authenticator (software authenticator in tests); needs a domain origin, not an IP address. When 2FA is required, a user cannot enrol a passkey as their first second factor (TOTP first). Independent review 2026-12-08: no critical/high/medium findings; lows fixed (replay vs clone, sessions ended on a clone flag, no Host-header origin outside development).",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_passkeys.py::AssertionVerifierTests",
@@ -1695,10 +1695,10 @@
     "accounts/identity_views.py",
     "accounts/management/commands/identity_tick.py"
    ],
-   "implementation_note": "No code found for this feature. 111.2 v3.17.NEXT: Access review schedules per customer, keep/revoke applied at once, typed attestation, overdue reminder once, identity_tick every 15 minutes.",
+   "implementation_note": "No code found for this feature. 111.2 v3.17.885: Access review schedules per customer, keep/revoke applied at once, typed attestation, overdue reminder once, identity_tick every 15 minutes.",
    "phase": "111",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_identity_lifecycle.py::AccessReviewTests",
@@ -1714,10 +1714,10 @@
     "accounts/offboarding.py",
     "templates/accounts/identity/offboard.html"
    ],
-   "implementation_note": "No code found for this feature. 111.3 v3.17.NEXT: Offboarding deactivates, signs out, revokes keys and tokens, ends memberships, groups and technician access, reassigns open work, queues shared vault entries for rotation, stores a record.",
+   "implementation_note": "No code found for this feature. 111.3 v3.17.885: Offboarding deactivates, signs out, revokes keys and tokens, ends memberships, groups and technician access, reassigns open work, queues shared vault entries for rotation, stores a record.",
    "phase": "111",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_identity_lifecycle.py::OffboardingTests",
@@ -1736,10 +1736,10 @@
     "docs/OIDC_SSO.md",
     "vault/views.py"
    ],
-   "implementation_note": "Local superuser fallback documented for SSO; no dedicated break-glass account or use alerting. 111.4 v3.17.NEXT: Break-glass flag; every sign-in, token and API key use audited and alerted (e-mail with retry, critical system warning, bell until acknowledged).",
+   "implementation_note": "Local superuser fallback documented for SSO; no dedicated break-glass account or use alerting. 111.4 v3.17.885: Break-glass flag; every sign-in, token and API key use audited and alerted (e-mail with retry, critical system warning, bell until acknowledged).",
    "phase": "111",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_identity_lifecycle.py::BreakGlassTests"
@@ -1756,11 +1756,11 @@
     "scripts/oidc/live_settings.py",
     "docs/OIDC_SSO.md"
    ],
-   "implementation_note": "v3.17.NEXT: root helper action test-idp start|stop|status runs a pinned Keycloak 26.8.1 image (digest-verified, dev mode, 127.0.0.1:18080, no capabilities, no Keycloak admin, removed after 4 h by a systemd timer) with the test realm read from the signed release tag and a fresh client secret and test-user password per start (0600 file for the app user); scripts/oidc/live_check.py runs the full authorization code + PKCE sign-in through oidc_sso on a private demo copy (fresh SQLite) and reports pass/fail per step (discovery/JWKS, authorize, Keycloak sign-in, callback/JIT/role mapping, claim filtering, 2FA gate, state replay, code reuse, wrong verifier, org pin, RP logout). The live run itself has not happened yet.",
+   "implementation_note": "v3.17.885: root helper action test-idp start|stop|status runs a pinned Keycloak 26.8.1 image (digest-verified, dev mode, 127.0.0.1:18080, no capabilities, no Keycloak admin, removed after 4 h by a systemd timer) with the test realm read from the signed release tag and a fresh client secret and test-user password per start (0600 file for the app user); scripts/oidc/live_check.py runs the full authorization code + PKCE sign-in through oidc_sso on a private demo copy (fresh SQLite) and reports pass/fail per step (discovery/JWKS, authorize, Keycloak sign-in, callback/JIT/role mapping, claim filtering, 2FA gate, state replay, code reuse, wrong verifier, org pin, RP logout). The live run itself has not happened yet.",
    "phase": "111",
    "readiness": "not_ready",
    "readiness_gap": "live run pending the helper release (self-update, test-idp start, live_check.py); not covered: private_key_jwt, back-channel logout delivery, step-up acr",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_root_helper.py::TestIdpTests",
@@ -2059,11 +2059,11 @@
     "onboarding/engine.py",
     "security_alerts/overview.py"
    ],
-   "implementation_note": "Component showcase (core/component_showcase.py, v3.17.787); role dashboards with per-role presets, admin role defaults and personal layouts (core/dashboard_widgets.py); onboarding app and setup assistant; import dry runs and migration rehearsals; /security/overview/. v3.17.NEXT: core/search_ranking.py orders already-scoped results in the palette and search page; saved searches through core/workspace.py saved views (only q stored); core/bulk_preview.py preview page lists rows the action would change within the user's reach plus a skipped count, confirm re-posts through the same checks (KB bulk audience has no preview); six training paths (core/training_paths.py) with per-user TrainingStepProgress and a test that every step points at an existing guide heading.",
+   "implementation_note": "Component showcase (core/component_showcase.py, v3.17.787); role dashboards with per-role presets, admin role defaults and personal layouts (core/dashboard_widgets.py); onboarding app and setup assistant; import dry runs and migration rehearsals; /security/overview/. v3.17.885: core/search_ranking.py orders already-scoped results in the palette and search page; saved searches through core/workspace.py saved views (only q stored); core/bulk_preview.py preview page lists rows the action would change within the user's reach plus a skipped count, confirm re-posts through the same checks (KB bulk audience has no preview); six training paths (core/training_paths.py) with per-user TrainingStepProgress and a test that every step points at an existing guide heading.",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "The KB bulk-audience action has no preview yet; the other bulk actions listed do.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_component_showcase.py::ComponentShowcaseTests",
@@ -2224,11 +2224,11 @@
     "psa/views.py",
     "core/tests/test_page_budgets.py"
    ],
-   "implementation_note": "Ctrl+K 9/10 queries and ticket detail 92/94 (budget fixture) after v3.17.NEXT; page frame lighter; worker warm-up v3.17.828. Ticket detail 400 ms time target not met (0.6-0.9 s on a loaded host).",
+   "implementation_note": "Ctrl+K 9/10 queries and ticket detail 92/94 (budget fixture) after v3.17.885; page frame lighter; worker warm-up v3.17.828. Ticket detail 400 ms time target not met (0.6-0.9 s on a loaded host).",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Ticket detail time target (400 ms) unmet; no concurrent-load or MariaDB timing yet.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_page_budgets.py::PageQueryBudgetTests",
@@ -2592,10 +2592,10 @@
     "service_intelligence/workflow_generation.py",
     "templates/service_intelligence/workflows/_proposal.html"
    ],
-   "implementation_note": "v3.17.NEXT — OPTIONAL AI proposed workflow stored as IntelligenceOutput, inactive until approved; disruptive steps require approval and questions need answers; branches only with process_flow_generation; per-step regeneration and accepted replacements for pending steps only.",
+   "implementation_note": "v3.17.885 — OPTIONAL AI proposed workflow stored as IntelligenceOutput, inactive until approved; disruptive steps require approval and questions need answers; branches only with process_flow_generation; per-step regeneration and accepted replacements for pending steps only.",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights_ai.py::WorkflowGenerationTests"
@@ -2613,10 +2613,10 @@
     "service_intelligence/quality_views.py",
     "templates/service_intelligence/quality/ticket.html"
    ],
-   "implementation_note": "v3.17.847 — ten closure requirements (checklist, root cause, resolution, evidence, customer notified / confirmed, supervisor approval, documentation, post-resolution test, time entries) by installation, customer, queue, category and priority, checked on every manual close path through psa.closeout; authorized override with reason (audited, internal note); reopen starts a new closure cycle. Not built: OPTIONAL AI closure review; automatic closes are checked by 115.18 (v3.17.850) v3.17.NEXT — built-in closure review on closure readiness (missing documentation, unanswered questions, KB opportunities) and OPTIONAL AI closure review keeping only questions quoted from customer messages.",
+   "implementation_note": "v3.17.847 — ten closure requirements (checklist, root cause, resolution, evidence, customer notified / confirmed, supervisor approval, documentation, post-resolution test, time entries) by installation, customer, queue, category and priority, checked on every manual close path through psa.closeout; authorized override with reason (audited, internal note); reopen starts a new closure cycle. Not built: OPTIONAL AI closure review; automatic closes are checked by 115.18 (v3.17.850) v3.17.885 — built-in closure review on closure readiness (missing documentation, unanswered questions, KB opportunities) and OPTIONAL AI closure review keeping only questions quoted from customer messages.",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::ClosureReviewTests",
@@ -2642,10 +2642,10 @@
     "service_intelligence/workflows.py",
     "templates/service_intelligence/insights/knowledge.html"
    ],
-   "implementation_note": "v3.17.847 — completed checklists saved as templates, template versions with approval, history and retirement, tickets keep their version; draft KB article from a resolution exists (52.29). Not built: improvement, duplicate and recurring-issue suggestions, success rates v3.17.NEXT — template success rates (resolved, reopened), improvement suggestions (skipped, failing, hand-added steps, low success), duplicate templates, recurring issues without a KB article (scoped); OPTIONAL AI KB article ideas per customer.",
+   "implementation_note": "v3.17.847 — completed checklists saved as templates, template versions with approval, history and retirement, tickets keep their version; draft KB article from a resolution exists (52.29). Not built: improvement, duplicate and recurring-issue suggestions, success rates v3.17.885 — template success rates (resolved, reopened), improvement suggestions (skipped, failing, hand-added steps, low success), duplicate templates, recurring issues without a KB article (scoped); OPTIONAL AI KB article ideas per customer.",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::KnowledgeTests",
@@ -2684,10 +2684,10 @@
     "service_intelligence/limits.py",
     "service_intelligence/resolution.py"
    ],
-   "implementation_note": "v3.17.847 — credentials redacted and ticket content fenced as untrusted before any provider call (prompt-injection tests), AI context limited to what the requesting technician may see, no cross-customer analysis, commands never run, no automatic customer messages, request and token limits, audit and retention v3.17.NEXT — service_intelligence/ai_path.py: the one provider path for 115.2, 115.4, 115.10, 115.11 and 115.12 (switch, exclusions, staff + per-ticket analyze capability, one customer, policy and sharing rules, redaction, fencing, hub limits, audit, bounded provider call without retry).",
+   "implementation_note": "v3.17.847 — credentials redacted and ticket content fenced as untrusted before any provider call (prompt-injection tests), AI context limited to what the requesting technician may see, no cross-customer analysis, commands never run, no automatic customer messages, request and token limits, audit and retention v3.17.885 — service_intelligence/ai_path.py: the one provider path for 115.2, 115.4, 115.10, 115.11 and 115.12 (switch, exclusions, staff + per-ticket analyze capability, one customer, policy and sharing rules, redaction, fencing, hub limits, audit, bounded provider call without retry).",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_hub.py::RedactTests",
@@ -2733,11 +2733,11 @@
     "service_intelligence/tests/test_insights.py",
     "service_intelligence/tests/test_insights_ai.py"
    ],
-   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. v3.17.849 — the Service Intelligence guide (docs/SERVICE_INTELLIGENCE.md, listed in Clientst0r Docs) with seven annotated figures. Not done: API documentation, phone-layout acceptance v3.17.NEXT — checklist API documented in the guide (Checklist API), guide sections for every new part, tests for AI off, provider failure, limits, isolation and injection on the new AI parts.",
+   "implementation_note": "v3.17.847 — automated tests for AI off, provider failures and limits, fail-closed mandatory rules, rule inheritance, isolation and RBAC, prompt injection and leakage, branching and closure requirements. v3.17.849 — the Service Intelligence guide (docs/SERVICE_INTELLIGENCE.md, listed in Clientst0r Docs) with seven annotated figures. Not done: API documentation, phone-layout acceptance v3.17.885 — checklist API documented in the guide (Checklist API), guide sections for every new part, tests for AI off, provider failure, limits, isolation and injection on the new AI parts.",
    "phase": "115",
    "readiness": "not_ready",
    "readiness_gap": "Phone-layout acceptance by field technicians has not been done; it needs real technicians on phones.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::MobileChecklistAPITests",
@@ -2760,10 +2760,10 @@
     "templates/service_intelligence/_help.html",
     "templates/service_intelligence/overview.html"
    ],
-   "implementation_note": "v3.17.847 — one name, icon and tagline (branding.py) on the settings page, the navigation entry and the ticket panel; no separate top-level menus. v3.17.849 — README, feature list, guide and screenshots describe the shipped parts; planned parts are marked planned. Not done: contextual help on each capability in the ticket, dispatch, reporting and KB screens, product pages v3.17.NEXT — the Service Intelligence product page (capabilities, switch state, links) and contextual help (service_intelligence/help.py) on the ticket panel, reply box, checklist, closure readiness, dispatch board, reports and knowledge base, each linked to its guide section.",
+   "implementation_note": "v3.17.847 — one name, icon and tagline (branding.py) on the settings page, the navigation entry and the ticket panel; no separate top-level menus. v3.17.849 — README, feature list, guide and screenshots describe the shipped parts; planned parts are marked planned. Not done: contextual help on each capability in the ticket, dispatch, reporting and KB screens, product pages v3.17.885 — the Service Intelligence product page (capabilities, switch state, links) and contextual help (service_intelligence/help.py) on the ticket panel, reply box, checklist, closure readiness, dispatch board, reports and knowledge base, each linked to its guide section.",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::ProductPageAndHelpTests"
@@ -2806,10 +2806,10 @@
     "static/js/service_intelligence/response_review.js",
     "templates/service_intelligence/communication/_composer.html"
    ],
-   "implementation_note": "v3.17.NEXT — Analyze response in the reply box: built-in checks with reasons, suggestions, apply/ignore and a score; OPTIONAL AI review (quoted findings only), AI score and seven rewrites checked for invented times, numbers, links and commitments; ResponseReview rows without reply text.",
+   "implementation_note": "v3.17.885 — Analyze response in the reply box: built-in checks with reasons, suggestions, apply/ignore and a score; OPTIONAL AI review (quoted findings only), AI score and seven rewrites checked for invented times, numbers, links and commitments; ResponseReview rows without reply text.",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::ResponseReviewCheckTests",
@@ -2849,10 +2849,10 @@
     "service_intelligence/insights_views.py",
     "templates/service_intelligence/insights/communication_report.html"
    ],
-   "implementation_note": "v3.17.NEXT — communication quality report (recurring concerns, scores, triggered rules and outcomes, technician/customer rows, monthly trends, coaching opportunities), manager-only and scoped; OPTIONAL AI coaching summary per customer from aggregated figures.",
+   "implementation_note": "v3.17.885 — communication quality report (recurring concerns, scores, triggered rules and outcomes, technician/customer rows, monthly trends, coaching opportunities), manager-only and scoped; OPTIONAL AI coaching summary per customer from aggregated figures.",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::CommunicationReportTests",
@@ -2922,10 +2922,10 @@
     "service_intelligence/workflows_views.py",
     "templates/service_intelligence/workflows/ticket_checklist.html"
    ],
-   "implementation_note": "v3.17.847 — steps (psa.TicketChecklistItem extended) with status, outcome, assignee, required, dependencies, approval, evidence, acknowledgment, skip / failure reasons and linked assets; versioned ChecklistTemplate families (draft → approved → retired; tickets keep their version), copy from another ticket of the same customer, save as template, steps from a KB article; three example templates seeded inactive. Not built: template recommendation by classification, subtasks, API / mobile endpoints v3.17.NEXT — template recommendation by ticket type, queue, priority, subject keywords and history; ChecklistSubtask on steps (template subtasks copied, saved back, required subtasks block done); mobile API checklist read, step action, subtask and apply endpoints under the same rules.",
+   "implementation_note": "v3.17.847 — steps (psa.TicketChecklistItem extended) with status, outcome, assignee, required, dependencies, approval, evidence, acknowledgment, skip / failure reasons and linked assets; versioned ChecklistTemplate families (draft → approved → retired; tickets keep their version), copy from another ticket of the same customer, save as template, steps from a KB article; three example templates seeded inactive. Not built: template recommendation by classification, subtasks, API / mobile endpoints v3.17.885 — template recommendation by ticket type, queue, priority, subject keywords and history; ChecklistSubtask on steps (template subtasks copied, saved back, required subtasks block done); mobile API checklist read, step action, subtask and apply endpoints under the same rules.",
    "phase": "115",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_insights.py::MobileChecklistAPITests",
@@ -3101,11 +3101,11 @@
     "external: mobile/src/api/sites.ts",
     "service_intelligence/field_views.py"
    ],
-   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). v3.17.876: equipment and site photo uploads from the site sheet (customer360.site_photos: files.Attachment entity_type 'location' per customer, re-encoded by core.image_safety.sanitize_image, served by core.media_views with the site sheet's rule, audited). Not done: the mobile app does not read the site sheet yet. v3.17.NEXT: the site sheet as data for the mobile app (GET /api/mobile/v1/organizations/<id>/sites/ and .../sites/<location>/, mobile token, MSP staff with a membership and Customer 360 reach, assets_view; racks monitoring_view, diagrams docs_view; access codes as vault references title-only) and for API keys (/api/customer360/site-sheets/, /api/customer360/facilities/). The mobile app (separate, unversioned source) shows it on a read-only Site sheet screen opened from the customer screen (mobile/app/sites/[orgId]/[locationId].tsx): address, phone, facility details, access codes by vault title only, contacts, circuits, equipment, racks and plans; typechecked and bundled, not yet run on a device.",
+   "implementation_note": "shipped v3.17.848 — LocationFacility per customer and location (shipping address, access, parking, hours, onsite contacts, server room, closets, demarc, wireless, emergency procedures; access codes as vault references); phone-first site sheet with directions, call buttons, WAN, racks, equipment, floor plans and existing photos. v3.17.873: the 115.9 visit sheet reads the site sheet (customer360.sites.visit_summary: access, parking, hours, rooms, emergency procedures, onsite contacts, access codes as visible vault links, link to the full sheet; same permission as the site sheet). v3.17.876: equipment and site photo uploads from the site sheet (customer360.site_photos: files.Attachment entity_type 'location' per customer, re-encoded by core.image_safety.sanitize_image, served by core.media_views with the site sheet's rule, audited). Not done: the mobile app does not read the site sheet yet. v3.17.885: the site sheet as data for the mobile app (GET /api/mobile/v1/organizations/<id>/sites/ and .../sites/<location>/, mobile token, MSP staff with a membership and Customer 360 reach, assets_view; racks monitoring_view, diagrams docs_view; access codes as vault references title-only) and for API keys (/api/customer360/site-sheets/, /api/customer360/facilities/). The mobile app (separate, unversioned source) shows it on a read-only Site sheet screen opened from the customer screen (mobile/app/sites/[orgId]/[locationId].tsx): address, phone, facility details, access codes by vault title only, contacts, circuits, equipment, racks and plans; typechecked and bundled, not yet run on a device.",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "The mobile Site sheet screen has not been run on a device.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_sites.py::FacilityCrudTests",
@@ -3138,10 +3138,10 @@
     "integrations/network_assets.py",
     "integrations/views.py"
    ],
-   "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. v3.17.877: configuration backups in the site and customer views (customer360.sites.config_backups: latest ConfigBackup per network device or backed-up asset, capture and last-confirmed times, stale after 7 days, drift, baseline, devices without a backup; metadata only, never the body; hidden when netconfig or monitoring is off). v3.17.NEXT: integrations fill the records from the data their sync already stores (customer360.infra_sync): RMM site name → asset placement at the exactly-matching customer location, joined Windows domains → Active Directory DirectoryEnvironment with member sites; UniFi controller networks → DHCPScope (location by site name, IPAM subnet when it matches) and site-to-site / remote-user / client VPN → VPNConnection; a customer's own Microsoft 365 connection → Entra DirectoryEnvironment (tenant ID, primary domain). Runs after each RMM sync (RMMSync), UniFi sync (scheduled and manual) and Microsoft 365 sync, never raising, and on demand with Fill from integrations (assets_edit, audited, shown only when an integration is configured). Platform-owned connections fill only through their customer mapping; every value goes through 116.25 provenance; records deleted by a person are not re-created. No integration reports HA groups; they stay manual.",
+   "implementation_note": "shipped v3.17.848 — per-location and customer-wide infrastructure views over existing assets, hardware, racks, subnets, IPs, VLANs, WAN, diagrams and discovery; Subnet.site link with preview-first exact-name backfill (admin action and customer page); DirectoryEnvironment, VPNConnection, DHCPScope and HAGroup records. v3.17.877: configuration backups in the site and customer views (customer360.sites.config_backups: latest ConfigBackup per network device or backed-up asset, capture and last-confirmed times, stale after 7 days, drift, baseline, devices without a backup; metadata only, never the body; hidden when netconfig or monitoring is off). v3.17.885: integrations fill the records from the data their sync already stores (customer360.infra_sync): RMM site name → asset placement at the exactly-matching customer location, joined Windows domains → Active Directory DirectoryEnvironment with member sites; UniFi controller networks → DHCPScope (location by site name, IPAM subnet when it matches) and site-to-site / remote-user / client VPN → VPNConnection; a customer's own Microsoft 365 connection → Entra DirectoryEnvironment (tenant ID, primary domain). Runs after each RMM sync (RMMSync), UniFi sync (scheduled and manual) and Microsoft 365 sync, never raising, and on demand with Fill from integrations (assets_edit, audited, shown only when an integration is configured). Platform-owned connections fill only through their customer mapping; every value goes through 116.25 provenance; records deleted by a person are not re-created. No integration reports HA groups; they stay manual.",
    "phase": "116",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_sites.py::InfrastructureTests",
@@ -3436,11 +3436,11 @@
     "readiness/scoring.py",
     "customer360/migrations/0018_c360a_governance_templates_portal.py"
    ],
-   "implementation_note": "Flexible asset types with typed, validated fields and asset custom fields exist; no profile templates or custom profile sections. v3.17.NEXT: ProfileTemplate (ten kinds, tab sections, industry, readiness standards M2M, custom sections), CustomerTemplate assignment (sets an empty profile industry; sections outside the template tucked under More via client_workspace.tucked_tabs), readiness.scoring.standard_applies honours template standards; CustomSection with a line-based field spec (text, textarea, number, date, boolean, choice, url, email, credential vault reference), show-if conditional fields enforced server side (static JS for display), repeatable or single records, view/edit permission per section; CustomSectionRecord on a Custom tab with add/edit/delete, credentials shown as title only to vault-permitted users; settings pages need org_manage_settings (standards defaults rule); audited. The field engine is Customer 360's own, not the asset flexible-type engine.",
+   "implementation_note": "Flexible asset types with typed, validated fields and asset custom fields exist; no profile templates or custom profile sections. v3.17.885: ProfileTemplate (ten kinds, tab sections, industry, readiness standards M2M, custom sections), CustomerTemplate assignment (sets an empty profile industry; sections outside the template tucked under More via client_workspace.tucked_tabs), readiness.scoring.standard_applies honours template standards; CustomSection with a line-based field spec (text, textarea, number, date, boolean, choice, url, email, credential vault reference), show-if conditional fields enforced server side (static JS for display), repeatable or single records, view/edit permission per section; CustomSectionRecord on a Custom tab with add/edit/delete, credentials shown as title only to vault-permitted users; settings pages need org_manage_settings (standards defaults rule); audited. The field engine is Customer 360's own, not the asset flexible-type engine.",
    "phase": "116",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_custom_sections.py::C360FieldSpecTests",
@@ -3488,10 +3488,10 @@
     "customer360/api_sites.py",
     "customer360/migrations/0019_c360b_provenance_intelligence.py"
    ],
-   "implementation_note": "v3.17.NEXT: FieldProvenance per (record, field, source): source kind/label/ref, discovered, applied and documented value, status (synced, conflict, rejected, override), first/last seen (last sync), changed, verified and decided by/at. Rules (customer360.provenance.sync_field): fill empty, follow the source while the field holds what it wrote and nobody verified it, otherwise queue a conflict; never overwrite a person's or a verified value. RMM asset hardware fields go through RMMFieldGuard inside integrations.rmm_association.apply_hardware; asset placement and the 116.14 records (AD and Entra directories, DHCP, VPN) through sync_field. Sync review page per customer (/customers/360/<id>/reconciliation/) with Accept (writes the value; placement moves the asset), Keep documented, Always keep and Resume; assets_edit to decide, audited, decisions mark the field verified. Provenance shown on the infrastructure records; read-only /api/customer360/field-provenance/. Domain discovery (116.9) keeps its own observed-vs-documented Accept flow.",
+   "implementation_note": "v3.17.885: FieldProvenance per (record, field, source): source kind/label/ref, discovered, applied and documented value, status (synced, conflict, rejected, override), first/last seen (last sync), changed, verified and decided by/at. Rules (customer360.provenance.sync_field): fill empty, follow the source while the field holds what it wrote and nobody verified it, otherwise queue a conflict; never overwrite a person's or a verified value. RMM asset hardware fields go through RMMFieldGuard inside integrations.rmm_association.apply_hardware; asset placement and the 116.14 records (AD and Entra directories, DHCP, VPN) through sync_field. Sync review page per customer (/customers/360/<id>/reconciliation/) with Accept (writes the value; placement moves the asset), Keep documented, Always keep and Resume; assets_edit to decide, audited, decisions mark the field verified. Provenance shown on the infrastructure records; read-only /api/customer360/field-provenance/. Domain discovery (116.9) keeps its own observed-vs-documented Accept flow.",
    "phase": "116",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_provenance_sync.py::EngineTests",
@@ -3518,11 +3518,11 @@
     "templates/customer360/portal/profile.html",
     "templates/customer360/portal/settings.html"
    ],
-   "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features. v3.17.NEXT: PortalExposure per customer (nine switches, all off by default, org_manage_settings, audited) and /portal/profile/ (\"Our IT profile\", 404 unless a switch is on) built from explicit safe fields: inventory (name, type, make/model, warranty), contacts with confirm (verifies their ContactRoles) and corrections, purchasing preferences, roadmap without costs, security counts by verification result, backup plan names with offsite/encrypted/immutable and DR plan names, active agreements and warranties, approvals link, documentation corrections. Submissions (PortalSubmission) create DocumentationProposals with a PSAApproval (kind change) for staff review; never applied automatically. Vault, notes, special instructions, infrastructure and financial records never exposed; staff page lists submissions.",
+   "implementation_note": "The portal has tickets, KB, vault, approvals, agreements, billing and an optional health summary; none of the profile review or correction features. v3.17.885: PortalExposure per customer (nine switches, all off by default, org_manage_settings, audited) and /portal/profile/ (\"Our IT profile\", 404 unless a switch is on) built from explicit safe fields: inventory (name, type, make/model, warranty), contacts with confirm (verifies their ContactRoles) and corrections, purchasing preferences, roadmap without costs, security counts by verification result, backup plan names with offsite/encrypted/immutable and DR plan names, active agreements and warranties, approvals link, documentation corrections. Submissions (PortalSubmission) create DocumentationProposals with a PSAApproval (kind change) for staff review; never applied automatically. Vault, notes, special instructions, infrastructure and financial records never exposed; staff page lists submissions.",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Customer corrections go to the 116.24 documentation-proposal queue (Approvals); routing them into the 116.25 reconciliation queue is open until that queue exists.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_portal_exposure.py::C360PortalExposureTests"
@@ -3591,11 +3591,11 @@
     "customer360/history.py",
     "core/webhook_events.py"
    ],
-   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, bulk edit, write endpoints and webhook events for the new records not built. 2026-12-07: the owner confirmed the API permission model (key level checked against View assets; section permissions against the key's user; key level must allow View assets on every endpoint). v3.17.875: per-customer JSON export (customer360.export.build, view customer360:export, More menu on the customer page) reusing the API viewsets (Customer360ReadOnlyViewSet.queryset_for) for one customer: same permission filters and serializers, record types the user may not read listed under omitted, audited (action export), no-store. v3.17.NEXT: record_types registry (12 types, each written through its own web form); write endpoints on /api/customer360/ (api_write: POST/PUT/PATCH/DELETE soft delete/archive) requiring a key level allowing assets_edit and the record edit permission, the user's edit permission at the customer and the key scope, refusing vault fields; CSV import (ImportBatch: mapping, per-row form validation, natural-key duplicates, preview, commit, rollback as soft delete, templates) and bulk edit (set simple field, archive/unarchive, delete) as the acting user; webhook events customer360.record.created/updated/deleted/restored for every Customer 360 record (identifiers and changed field names only). Not yet: standards import; writes for security/backup/physical security/profile records.",
+   "implementation_note": "Read-only REST endpoints (list + detail) for 20 Customer 360 record types under /api/customer360/ (v3.17.860): existing API keys, pagination, throttles and ?organization= scoping, plus updated_since and include_archived; MSP staff only, per-customer section read flags, explicit serializer fields, vault references as title/restricted only. Importers (IT Glue, Hudu, CSV/XLSX) and webhooks exist for older records; import, bulk edit, write endpoints and webhook events for the new records not built. 2026-12-07: the owner confirmed the API permission model (key level checked against View assets; section permissions against the key's user; key level must allow View assets on every endpoint). v3.17.875: per-customer JSON export (customer360.export.build, view customer360:export, More menu on the customer page) reusing the API viewsets (Customer360ReadOnlyViewSet.queryset_for) for one customer: same permission filters and serializers, record types the user may not read listed under omitted, audited (action export), no-store. v3.17.885: record_types registry (12 types, each written through its own web form); write endpoints on /api/customer360/ (api_write: POST/PUT/PATCH/DELETE soft delete/archive) requiring a key level allowing assets_edit and the record edit permission, the user's edit permission at the customer and the key scope, refusing vault fields; CSV import (ImportBatch: mapping, per-row form validation, natural-key duplicates, preview, commit, rollback as soft delete, templates) and bulk edit (set simple field, archive/unarchive, delete) as the acting user; webhook events customer360.record.created/updated/deleted/restored for every Customer 360 record (identifiers and changed field names only). Not yet: standards import; writes for security/backup/physical security/profile records.",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Standards import and write endpoints for the security, backup, physical security and profile records are planned.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_api.py::C360APIListDetailTests",
@@ -3624,11 +3624,11 @@
     "psa/views.py",
     "customer360/migrations/0018_c360a_governance_templates_portal.py"
    ],
-   "implementation_note": "The hash-chained audit log, document versions with approval and PSAApproval exist; soft delete and field history for profile records are not built. v3.17.NEXT: model signals on every Customer 360 record write RecordChange (create/update/delete/restore, before/after per field incl. many-to-many, user and source web/api/import/bulk/portal/approval/restore; bookkeeping-only saves skipped) and keep a DeletedRecord snapshot before every delete; restore view (record edit permission) re-creates it with surviving links. CustomerGovernance (off by default, org_manage_settings): approval for changes to verified critical records (people without the approver permission get 403 and use Request a change: PendingChange + PSAApproval kind change, decided on the customer page or in the Approvals queue via psa.views hook, no self-approval, applied only when values are unchanged) and field protection for financial and security sections with a chosen permission. Rules apply to people, not scheduled jobs. History pages honour each section's read flags.",
+   "implementation_note": "The hash-chained audit log, document versions with approval and PSAApproval exist; soft delete and field history for profile records are not built. v3.17.885: model signals on every Customer 360 record write RecordChange (create/update/delete/restore, before/after per field incl. many-to-many, user and source web/api/import/bulk/portal/approval/restore; bookkeeping-only saves skipped) and keep a DeletedRecord snapshot before every delete; restore view (record edit permission) re-creates it with surviving links. CustomerGovernance (off by default, org_manage_settings): approval for changes to verified critical records (people without the approver permission get 403 and use Request a change: PendingChange + PSAApproval kind change, decided on the customer page or in the Approvals queue via psa.views hook, no self-approval, applied only when values are unchanged) and field protection for financial and security sections with a chosen permission. Rules apply to people, not scheduled jobs. History pages honour each section's read flags.",
    "phase": "116",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_governance.py::C360HistoryTests",
@@ -3669,11 +3669,11 @@
     "customer360/models/provenance.py",
     "templates/customer360/intelligence.html"
    ],
-   "implementation_note": "v3.17.NEXT: OPTIONAL AI. Non-AI facts page per kind (environment summary, onsite preparation per location, missing or conflicting documentation incl. Sync review conflicts, lifecycle findings, QBR preparation, recently resolved tickets) with each section under its own read permission. AI suggestions and free questions only when psa_ai_enabled, the install-wide Customer intelligence switch (IntelligenceSetting, superusers) and the psa_ai 'analyze' capability allow, through psa_ai.services.policy_call (customer AI policy, exclusion, profile, budget, fixed hosts), on explicit POST only. No vault content (not even titles), guardrails.sanitize_input + untrusted-content envelope, ticket text only when the policy shares it, guardrails.output_passes_filter (blocked answers not shown), stored as IntelligenceRun suggestions for review (Useful / Dismiss), audited; no code path from an answer to a change.",
+   "implementation_note": "v3.17.885: OPTIONAL AI. Non-AI facts page per kind (environment summary, onsite preparation per location, missing or conflicting documentation incl. Sync review conflicts, lifecycle findings, QBR preparation, recently resolved tickets) with each section under its own read permission. AI suggestions and free questions only when psa_ai_enabled, the install-wide Customer intelligence switch (IntelligenceSetting, superusers) and the psa_ai 'analyze' capability allow, through psa_ai.services.policy_call (customer AI policy, exclusion, profile, budget, fixed hosts), on explicit POST only. No vault content (not even titles), guardrails.sanitize_input + untrusted-content envelope, ticket text only when the policy shares it, guardrails.output_passes_filter (blocked answers not shown), stored as IntelligenceRun suggestions for review (Useful / Dismiss), audited; no code path from an answer to a change.",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Tested with a mocked provider only; not yet tried against a live model on a real customer.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_intelligence.py::GatingTests",
@@ -3696,11 +3696,11 @@
     "user-guide/api.md",
     "customer360/tests/test_isolation_matrix.py"
    ],
-   "implementation_note": "User guide with screenshots (docs/CUSTOMER_360.md, guide figures) and per-area automated tests shipped with the increments; scripted browser acceptance pass scripts/ux/c360_acceptance.py (2026-12-06): customer page tabs and the record pages at phone and desktop width, light and dark theme, every theme for the customer page, plus search, create/archive, Verify, ticket policy and Customer context flows. Not done: API documentation for /api/customer360/, a tenant-isolation test matrix over every section, sync and reconciliation tests (116.25 not built), prompt-injection tests (116.30 not built), a standalone acceptance pass with no integration configured, standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser. v3.17.NEXT: API documentation for every /api/customer360/ route (user-guide/api.md, enforced by C360APIDocTests incl. site sheets and field provenance); tenant-isolation matrix over every Customer 360 URL with a customer id (GET and POST, read from the URL configuration) for an out-of-reach technician and a customer user, and over every API endpoint; sync and reconciliation tests (116.14/116.25); AI prompt-injection, leakage and output-filter tests (116.30); automated standalone pass with no RMM, controller, Microsoft 365 or peer configured and AI off; browser pass 2026-12-08 including Sync review and Customer intelligence (573 checks, none failed). Not done: standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser pass.",
+   "implementation_note": "User guide with screenshots (docs/CUSTOMER_360.md, guide figures) and per-area automated tests shipped with the increments; scripted browser acceptance pass scripts/ux/c360_acceptance.py (2026-12-06): customer page tabs and the record pages at phone and desktop width, light and dark theme, every theme for the customer page, plus search, create/archive, Verify, ticket policy and Customer context flows. Not done: API documentation for /api/customer360/, a tenant-isolation test matrix over every section, sync and reconciliation tests (116.25 not built), prompt-injection tests (116.30 not built), a standalone acceptance pass with no integration configured, standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser. v3.17.885: API documentation for every /api/customer360/ route (user-guide/api.md, enforced by C360APIDocTests incl. site sheets and field provenance); tenant-isolation matrix over every Customer 360 URL with a customer id (GET and POST, read from the URL configuration) for an out-of-reach technician and a customer user, and over every API endpoint; sync and reconciliation tests (116.14/116.25); AI prompt-injection, leakage and output-filter tests (116.30); automated standalone pass with no RMM, controller, Microsoft 365 or peer configured and AI off; browser pass 2026-12-08 including Sync review and Customer intelligence (573 checks, none failed). Not done: standards conflict warnings in quotes (116.7) and the customer switcher (116.33) in the browser pass.",
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Standards conflict warnings in quotes (116.7) and the customer switcher (116.33) are not yet in the browser acceptance pass.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_isolation_matrix.py::IsolationMatrixTests",
@@ -4570,7 +4570,7 @@
    "phase": "14",
    "readiness": "not_ready",
    "readiness_gap": "Canvas interaction (drag, keyboard moves, phone layout) not yet verified in a browser; tests cover the page wiring and server round trip only.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_builder.py::WorkflowGraphTests",
@@ -5922,11 +5922,11 @@
     "psa/views.py",
     "psa/models.py"
    ],
-   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.NEXT: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). Pages and ticket replies are not available offline.",
+   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.885: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). Pages and ticket replies are not available offline.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Pages and ticket replies/notes need a connection (only field actions are queued); browser-side queue not yet verified on a device.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::OfflineReplayTests"
@@ -5944,11 +5944,11 @@
     "templates/psa/ticket_detail.html",
     "templates/psa/ticket_create.html"
    ],
-   "implementation_note": "TicketComment voice_meta field only; no Web Speech UI or code writing source=voice. v3.17.NEXT: Dictate buttons (Web Speech API) on the reply composer and New Ticket subject/description; dictated replies saved with source='voice' and validated voice_meta; dictated new tickets recorded in the audit entry; typed fallback.",
+   "implementation_note": "TicketComment voice_meta field only; no Web Speech UI or code writing source=voice. v3.17.885: Dictate buttons (Web Speech API) on the reply composer and New Ticket subject/description; dictated replies saved with source='voice' and validated voice_meta; dictated new tickets recorded in the audit entry; typed fallback.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Speech recognition not yet tried on a physical phone (browser-dependent); voice metadata storage is tested.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_signature_voice.py::VoiceDictationTests"
@@ -6000,11 +6000,11 @@
     "templates/psa/field/onsite.html",
     "psa/urls.py"
    ],
-   "implementation_note": "SiteVisit model with check-in/out methods only; no views, URLs or UI buttons. v3.17.NEXT: check-in/check-out views and Site visit card on the ticket page and Field Mode page; one open visit per technician; onsite total per ticket; Onsite now list scoped to visible tickets; audit-logged.",
+   "implementation_note": "SiteVisit model with check-in/out methods only; no views, URLs or UI buttons. v3.17.885: check-in/check-out views and Site visit card on the ticket page and Field Mode page; one open visit per technician; onsite total per ticket; Onsite now list scoped to visible tickets; audit-logged.",
    "phase": "21",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::SiteVisitViewTests",
@@ -6021,11 +6021,11 @@
     "templates/psa/field/mileage_report.html",
     "psa/models.py"
    ],
-   "implementation_note": "MileageLog model and haversine helper only; no views, reports or UI. v3.17.NEXT: automatic trip on located check-in from the previous located check-out (haversine, 14 h window, accuracy <= 1 km), correction keeps computed_miles, manual trips, mileage report per technician / per customer with CSV and team view (timesheets_approve).",
+   "implementation_note": "MileageLog model and haversine helper only; no views, reports or UI. v3.17.885: automatic trip on located check-in from the previous located check-out (haversine, 14 h window, accuracy <= 1 km), correction keeps computed_miles, manual trips, mileage report per technician / per customer with CSV and team view (timesheets_approve).",
    "phase": "21",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::MileageTests",
@@ -6081,11 +6081,11 @@
     "core/security_headers_middleware.py",
     "core/navigation.py"
    ],
-   "implementation_note": "API asset search matches MAC/IP; scanner only in vehicle inventory page; no PWA BarcodeDetector flow for assets. v3.17.NEXT: Scan Asset page (/assets/scan/) reads barcodes with BarcodeDetector, html5-qrcode fallback, or typed/hand-held entry; server-side scoped resolve (assets_view orgs) by link, tag, serial, MAC, IP, hostname, name; camera allowed by per-view Permissions-Policy opt-in.",
+   "implementation_note": "API asset search matches MAC/IP; scanner only in vehicle inventory page; no PWA BarcodeDetector flow for assets. v3.17.885: Scan Asset page (/assets/scan/) reads barcodes with BarcodeDetector, html5-qrcode fallback, or typed/hand-held entry; server-side scoped resolve (assets_view orgs) by link, tag, serial, MAC, IP, hostname, name; camera allowed by per-view Permissions-Policy opt-in.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Not yet tried on a physical phone: camera barcode decoding depends on the mobile browser (server lookup and scope are tested).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "assets/tests_scan.py::AssetScanResolveTests",
@@ -6105,11 +6105,11 @@
     "core/security_headers_middleware.py",
     "core/navigation.py"
    ],
-   "implementation_note": "QR scanning exists for vehicle inventory only; asset scan-to-search UI absent, API search fields exist. v3.17.NEXT: QR labels decoded on the same Scan Asset page; an asset-link QR resolves to the asset within the technician's scope.",
+   "implementation_note": "QR scanning exists for vehicle inventory only; asset scan-to-search UI absent, API search fields exist. v3.17.885: QR labels decoded on the same Scan Asset page; an asset-link QR resolves to the asset within the technician's scope.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Not yet tried on a physical phone: camera QR decoding depends on the mobile browser (server lookup and scope are tested).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "assets/tests_scan.py::AssetScanResolveTests",
@@ -6129,11 +6129,11 @@
     "core/security_headers_middleware.py",
     "core/navigation.py"
    ],
-   "implementation_note": "No Web NFC (NDEFReader) code anywhere in repo. v3.17.NEXT: Web NFC (NDEFReader) on the Scan Asset page reads text/URL records plus the tag serial and resolves through the scoped lookup; hidden with typed fallback where unsupported.",
+   "implementation_note": "No Web NFC (NDEFReader) code anywhere in repo. v3.17.885: Web NFC (NDEFReader) on the Scan Asset page reads text/URL records plus the tag serial and resolves through the scoped lookup; hidden with typed fallback where unsupported.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Not yet tried with a physical NFC tag on Android Chrome (Web NFC); server lookup and scope are tested.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "assets/tests_scan.py::AssetScanResolveTests",
@@ -6152,11 +6152,11 @@
     "static/js/ticket_timer_inline.js",
     "templates/psa/field/home.html"
    ],
-   "implementation_note": "TicketTimeEntry lat/lng fields exist; nothing captures or writes them (no geolocation code). v3.17.NEXT: opt-in location consent (FieldModePreference); timer start/stop store lat/lng + accuracy only with consent and a plausible fix; technician sees their located entries on /psa/field/ and can remove stored locations.",
+   "implementation_note": "TicketTimeEntry lat/lng fields exist; nothing captures or writes them (no geolocation code). v3.17.885: opt-in location consent (FieldModePreference); timer start/stop store lat/lng + accuracy only with consent and a plausible fix; technician sees their located entries on /psa/field/ and can remove stored locations.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Browser geolocation capture not yet verified on a device.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::OfflineReplayTests",
@@ -6175,11 +6175,11 @@
     "static/js/ticket_signature_pad.js",
     "contracts/signing.py"
    ],
-   "implementation_note": "TicketSignature model only; no views, templates or signature pad. v3.17.NEXT: completion signature card on the ticket page (canvas pad, signer name/title, optional geolocation); POST endpoints capture/remove with PNG validation (clean_signature_image), internal note and AuditLog; staff only, ticket scope + tickets_edit.",
+   "implementation_note": "TicketSignature model only; no views, templates or signature pad. v3.17.885: completion signature card on the ticket page (canvas pad, signer name/title, optional geolocation); POST endpoints capture/remove with PNG validation (clean_signature_image), internal note and AuditLog; staff only, ticket scope + tickets_edit.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Signature drawing not yet tried on a physical touch device; capture endpoint, validation and audit are tested.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_signature_voice.py::CompletionSignatureTests",
@@ -6217,11 +6217,11 @@
     "static/js/field_mode.js",
     "config/settings.py"
    ],
-   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler. v3.17.NEXT: Web Push implemented with cryptography (VAPID ES256 JWT, RFC 8291 aes128gcm verified against the RFC test vector); per-install VAPID key (WebPushVapidKey) or WEBPUSH_VAPID_* settings; subscribe/unsubscribe/test endpoints; ticket assigned/scheduled notifications delivered on a background thread after commit with (3.05, 6) s timeouts; push-service host allow-list; 404/410 deactivate.",
+   "implementation_note": "WebPushSubscription model and send helper; pywebpush not in requirements, no subscribe endpoint or service worker push handler. v3.17.885: Web Push implemented with cryptography (VAPID ES256 JWT, RFC 8291 aes128gcm verified against the RFC test vector); per-install VAPID key (WebPushVapidKey) or WEBPUSH_VAPID_* settings; subscribe/unsubscribe/test endpoints; ticket assigned/scheduled notifications delivered on a background thread after commit with (3.05, 6) s timeouts; push-service host allow-list; 404/410 deactivate.",
    "phase": "21",
    "readiness": "not_ready",
    "readiness_gap": "Not yet verified end to end against a live browser push service.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_field_mode.py::WebPushCryptoTests",
@@ -8418,11 +8418,11 @@
     "reports/views.py",
     "templates/reports/agreement_reconciliation.html"
    ],
-   "implementation_note": "Status badges and counts exist (threshold 110% not 130%); multi-month recurring pattern detection and account-manager alert missing. 36.3 v3.17.NEXT: pattern over the last 3 complete months (thresholds overridable in settings); included hours from the retainer cycle or the allowance over the term, unlimited/open-ended skipped; used hours from the prepaid ledger; AgreementUsageAlert unique per contract, pattern and month, AgreementUsageNotice per recipient; bell + e-mail; reconciliation pages now limited to the viewer's client scope.",
+   "implementation_note": "Status badges and counts exist (threshold 110% not 130%); multi-month recurring pattern detection and account-manager alert missing. 36.3 v3.17.885: pattern over the last 3 complete months (thresholds overridable in settings); included hours from the retainer cycle or the allowance over the term, unlimited/open-ended skipped; used hours from the prepaid ledger; AgreementUsageAlert unique per contract, pattern and month, AgreementUsageNotice per recipient; bell + e-mail; reconciliation pages now limited to the viewer's client scope.",
    "phase": "36",
    "readiness": "not_ready",
    "readiness_gap": "Alerts are per agreement, not per customer; thresholds have no admin screen (settings only).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "reports/tests.py::AgreementReconciliationTests",
@@ -8441,10 +8441,10 @@
     "templates/reports/agreement_profitability.html",
     "templates/reports/agreement_profitability_detail.html"
    ],
-   "implementation_note": "Per-contract profitability (labor cost vs billed revenue) report exists; no agreement-specific P&L view. 36.4 v3.17.NEXT: figures from reports.financials (102.7) in Decimal; view_profitability permission, scoped to the viewer's customers (404 outside); CSV export; default last 6 months.",
+   "implementation_note": "Per-contract profitability (labor cost vs billed revenue) report exists; no agreement-specific P&L view. 36.4 v3.17.885: figures from reports.financials (102.7) in Decimal; view_profitability permission, scoped to the viewer's customers (404 outside); CSV export; default last 6 months.",
    "phase": "36",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "reports/tests.py::ProfitabilityByContractTests",
@@ -8479,11 +8479,11 @@
     "reports/views.py",
     "templates/reports/psa_revenue_leakage.html"
    ],
-   "implementation_note": "Base revenue_leakage query exists; aging buckets, per-tech attribution and per-client trend not found. 36.6 v3.17.NEXT: revenue_leakage returns aging, aging_total, by_technician and a per-client 6-month trend (Decimal) over all unbilled billable time; three cards on the leakage page and CSV columns; unbilled_hours widget unchanged.",
+   "implementation_note": "Base revenue_leakage query exists; aging buckets, per-tech attribution and per-client trend not found. 36.6 v3.17.885: revenue_leakage returns aging, aging_total, by_technician and a per-client 6-month trend (Decimal) over all unbilled billable time; three cards on the leakage page and CSV columns; unbilled_hours widget unchanged.",
    "phase": "36",
    "readiness": "not_ready",
    "readiness_gap": "Billable time already covered by prepaid hours still counts as unbilled (existing definition).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "reports/tests.py::RevenueLeakageTests",
@@ -11424,11 +11424,11 @@
     "psa_ai/services/gateway.py",
     "psa_ai/services/rmm_actions.py"
    ],
-   "implementation_note": "Platform ownership and mapping shipped; v3.17.NEXT: platform M365 connection locations assignable to one customer (access.bind/scope_org_id; staff-only, customer-scoped links and audit); multi-customer ticket-rmm-v1 pairing of platform RMM connections (signed capabilities tenants list x RMM customer mapping, tenant_for/served_customers, per-customer tenant on requests and inbound events).",
+   "implementation_note": "Platform ownership and mapping shipped; v3.17.885: platform M365 connection locations assignable to one customer (access.bind/scope_org_id; staff-only, customer-scoped links and audit); multi-customer ticket-rmm-v1 pairing of platform RMM connections (signed capabilities tenants list x RMM customer mapping, tenant_for/served_customers, per-customer tenant on requests and inbound events).",
    "phase": "51",
    "readiness": "not_ready",
    "readiness_gap": "Per-customer Microsoft 365 locations and multi-customer ticket-rmm-v1 pairing are tested against a fake Graph and the test processor only; not yet verified against a real tenant or a multi-tenant RMM.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_m365docs_customer_locations.py::PlatformCustomerLocationTests",
@@ -13664,11 +13664,11 @@
     "office/views.py",
     "portal/office_views.py"
    ],
-   "implementation_note": "Staff-side permission checks exist. v3.17.NEXT: customer portal editing - OrganizationOfficePolicy.portal_access (off/view/edit_own), portal open/editor/close views on the portal surface, editor helpers as shared session-owned paths, customers edit only their own attachment on an open ticket, no save-as-copy, every save rechecked.",
+   "implementation_note": "Staff-side permission checks exist. v3.17.885: customer portal editing - OrganizationOfficePolicy.portal_access (off/view/edit_own), portal open/editor/close views on the portal surface, editor helpers as shared session-owned paths, customers edit only their own attachment on an open ticket, no save-as-copy, every save rechecked.",
    "phase": "62",
    "readiness": "not_ready",
    "readiness_gap": "Portal editing tested against the fake editor provider only; not yet verified against a real ONLYOFFICE or Collabora service (as 62.1-62.3).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "office/tests.py::PolicyTests",
@@ -13856,11 +13856,11 @@
     "integrations/rem0te/client.py",
     "integrations/management/commands/rem0te_client_cert.py"
    ],
-   "implementation_note": "v3.17.NEXT: SR-23 optional TLS client certificate per Rem0te connection (encrypted, validated, rotated, audited, presented per request from private temp files). SR-33 and SR-27 need Rem0te-side work and moved to 63.19 (owner decision 2026-12-08).",
+   "implementation_note": "v3.17.885: SR-23 optional TLS client certificate per Rem0te connection (encrypted, validated, rotated, audited, presented per request from private temp files). SR-33 and SR-27 need Rem0te-side work and moved to 63.19 (owner decision 2026-12-08).",
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Not run against a Rem0te peer that pins a client certificate.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_rem0te_client_cert.py::ClientCertificateTests"
@@ -14175,11 +14175,11 @@
     "accounts/permission_utils.py",
     "psa/visibility.py"
    ],
-   "implementation_note": "Most flags enforced; 17 registry flags still marked pending and 2 unimplemented, as roadmap states. 64.8 v3.17.NEXT: 19 pending flags now enforced (internal notes and docs, netconfig configs, vault reveal approval, synced PSA, commissions, quotes, invoices/credits/charges, report export in middleware, vehicles view/manage, wallboard, timesheets, payroll); staff_holds_everywhere / staff_holds_at helpers.",
+   "implementation_note": "Most flags enforced; 17 registry flags still marked pending and 2 unimplemented, as roadmap states. 64.8 v3.17.885: 19 pending flags now enforced (internal notes and docs, netconfig configs, vault reveal approval, synced PSA, commissions, quotes, invoices/credits/charges, report export in middleware, vehicles view/manage, wallboard, timesheets, payroll); staff_holds_everywhere / staff_holds_at helpers.",
    "phase": "64",
    "readiness": "not_ready",
    "readiness_gap": "portal_contract_review and vault_export have no feature to guard; report pages still show export buttons to users without reports_export (server refuses).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_enforcement_648.py::ApproverHelperTests",
@@ -14686,11 +14686,11 @@
     "templates/processes/process_list.html",
     "docs/plans/classic-dashboard-retirement.md"
    ],
-   "implementation_note": "Shipped follow-ups present (v3.17.683). v3.17.NEXT: Classic dashboard retired on the owner's decision (2026-12-08): classic_dashboard, classic_global_dashboard, core/dashboard_classic.html, core/global_dashboard.html and the Classic button removed; accounts 0073 moves saved classic choices to modern (layouts untouched); ?layout= redirects without the parameter, /core/dashboard/variant/ saves nothing and returns to the dashboard, /core/global-dashboard/ is the Global View widget dashboard (customer selected: its dashboard); Global Workflows button on Processes replaces the old page's link.",
+   "implementation_note": "Shipped follow-ups present (v3.17.683). v3.17.885: Classic dashboard retired on the owner's decision (2026-12-08): classic_dashboard, classic_global_dashboard, core/dashboard_classic.html, core/global_dashboard.html and the Classic button removed; accounts 0073 moves saved classic choices to modern (layouts untouched); ?layout= redirects without the parameter, /core/dashboard/variant/ saves nothing and returns to the dashboard, /core/global-dashboard/ is the Global View widget dashboard (customer selected: its dashboard); Global Workflows button on Processes replaces the old page's link.",
    "phase": "67",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_ticket_list_workspace.py::TabNavigationTests",
@@ -15057,11 +15057,11 @@
     "core/tests/test_dashboard_roles.py",
     "core/tests/test_dashboard_widgets.py"
    ],
-   "implementation_note": "Role navigation and dashboard tests exist; customer-role screenshots and review period still planned. v3.17.NEXT: customer-role screenshots taken on a private demo copy; review period ended by the owner on 2026-12-08 and the Classic dashboard retired (67.16).",
+   "implementation_note": "Role navigation and dashboard tests exist; customer-role screenshots and review period still planned. v3.17.885: customer-role screenshots taken on a private demo copy; review period ended by the owner on 2026-12-08 and the Classic dashboard retired (67.16).",
    "phase": "67",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_nav_roles.py::RoleSidebarTests",
@@ -15108,10 +15108,10 @@
     "templates/pricing/book_detail.html",
     "core/navigation.py"
    ],
-   "implementation_note": "Models, admin and resolve_price exist; no staff screens, no quote/invoice caller beyond ticket charges. v3.17.NEXT: staff screens (Billing → Price Book & Plans: books, items, price history) and the customer price lookup (pricing:item_lookup) called by the quote, invoice and contract editors.",
+   "implementation_note": "Models, admin and resolve_price exist; no staff screens, no quote/invoice caller beyond ticket charges. v3.17.885: staff screens (Billing → Price Book & Plans: books, items, price history) and the customer price lookup (pricing:item_lookup) called by the quote, invoice and contract editors.",
    "phase": "68",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "pricing/tests.py::PriceBookTests",
@@ -15132,10 +15132,10 @@
     "psa/migrations/0111_commerce_contract_terms.py",
     "templates/pricing/plan_detail.html"
    ],
-   "implementation_note": "ServicePlan models exist; billing contracts cannot reference a plan. v3.17.NEXT: plan screens; psa.Contract.service_plan and Quote.service_plan; apply_plan copies hours, SLA, inclusions and plan prices (bundled services, once).",
+   "implementation_note": "ServicePlan models exist; billing contracts cannot reference a plan. v3.17.885: plan screens; psa.Contract.service_plan and Quote.service_plan; apply_plan copies hours, SLA, inclusions and plan prices (bundled services, once).",
    "phase": "68",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "pricing/tests.py::ServicePlanTests",
@@ -15155,10 +15155,10 @@
     "templates/psa/invoice_form.html",
     "templates/psa/contract_form.html"
    ],
-   "implementation_note": "Price book FK and snapshot fields on lines exist; no item picker in quote and invoice editors. v3.17.NEXT: item picker in quote, invoice and contract bundle editors; li_item / price_book_item linked with snapshot, never re-priced; cross-customer items refused.",
+   "implementation_note": "Price book FK and snapshot fields on lines exist; no item picker in quote and invoice editors. v3.17.885: item picker in quote, invoice and contract bundle editors; li_item / price_book_item linked with snapshot, never re-priced; cross-customer items refused.",
    "phase": "68",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "pricing/tests.py::LineSnapshotTests",
@@ -15174,10 +15174,10 @@
     "pricing/views.py",
     "static/js/catalog_picker.js"
    ],
-   "implementation_note": "On-request cost refresh with history exists; quote-time lookup not built. v3.17.NEXT: quote-time \"Distributor price\" from the editors' picker (pricing:item_distributor_price, JSON) updates the cost with history and audit and re-prices the pick.",
+   "implementation_note": "On-request cost refresh with history exists; quote-time lookup not built. v3.17.885: quote-time \"Distributor price\" from the editors' picker (pricing:item_distributor_price, JSON) updates the cost with history and audit and re-prices the pick.",
    "phase": "68",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "pricing/tests.py::DistributorPriceTests",
@@ -15300,10 +15300,10 @@
     "templates/psa/_quote_contract_terms.html",
     "templates/psa/quote_contract.html"
    ],
-   "implementation_note": "Accepted quote recurring lines create linked draft billing contract once; inclusions, hours, overage, SLA not carried. v3.17.NEXT: Quote.contract_terms + service_plan (in the signed content when set) carried to the contract: hours, rates, payment terms, SLA, inclusions, exclusions; recurring lines become catalog-linked billed bundle items.",
+   "implementation_note": "Accepted quote recurring lines create linked draft billing contract once; inclusions, hours, overage, SLA not carried. v3.17.885: Quote.contract_terms + service_plan (in the signed content when set) carried to the contract: hours, rates, payment terms, SLA, inclusions, exclusions; recurring lines become catalog-linked billed bundle items.",
    "phase": "70",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_quote_to_contract.py::QuoteToContractTests",
@@ -15338,10 +15338,10 @@
     "contracts/forms.py",
     "contracts/migrations/0005_commerce_hours_rates.py"
    ],
-   "implementation_note": "Signed document creates draft billing contract with header fields only; line items and rates not carried. v3.17.NEXT: signed hours and rates in documents; billing contract gets lines (bundle), hours, rates, payment terms days, next billing date; line billing only when untaxed and exact.",
+   "implementation_note": "Signed document creates draft billing contract with header fields only; line items and rates not carried. v3.17.885: signed hours and rates in documents; billing contract gets lines (bundle), hours, rates, payment terms days, next billing date; line billing only when untaxed and exact.",
    "phase": "70",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "contracts/tests/test_terms_samples.py::SignedBillingContractTests",
@@ -15359,10 +15359,10 @@
     "psa/management/commands/psa_auto_renew_contracts.py",
     "psa/views.py"
    ],
-   "implementation_note": "ContractBundleItem model exists but recurring invoice generation does not bill bundle items. v3.17.NEXT: Contract.bill_bundle_items; recurring_period_lines adds bundle lines (frequency conversion, proration, one-time once via live invoice lines); base fallback suppressed; esign legacy/renewal checks include bundle; renewal carries it.",
+   "implementation_note": "ContractBundleItem model exists but recurring invoice generation does not bill bundle items. v3.17.885: Contract.bill_bundle_items; recurring_period_lines adds bundle lines (frequency conversion, proration, one-time once via live invoice lines); base fallback suppressed; esign legacy/renewal checks include bundle; renewal carries it.",
    "phase": "70",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_commerce_billing.py::BundleBillingTests"
@@ -15436,7 +15436,7 @@
    "phase": "71",
    "readiness": "not_ready",
    "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_accounting_completion.py::IntegrityReportTests",
@@ -15507,7 +15507,7 @@
    "phase": "71",
    "readiness": "not_ready",
    "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_billing_credit_memos.py::CreditMemoBalanceTests",
@@ -15533,7 +15533,7 @@
    "phase": "71",
    "readiness": "not_ready",
    "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_accounting_completion.py::TaxMappingPushTests",
@@ -15554,7 +15554,7 @@
    "phase": "71",
    "readiness": "not_ready",
    "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_accounting_completion.py::QBOPaymentPostingTests",
@@ -15576,7 +15576,7 @@
    "phase": "71",
    "readiness": "not_ready",
    "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_accounting_completion.py::WebhookTests",
@@ -15597,7 +15597,7 @@
    "phase": "71",
    "readiness": "not_ready",
    "readiness_gap": "Verified only against mocked provider HTTP; real QuickBooks Online / Xero sandbox verification is 71.11.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_accounting_completion.py::QBOUpdateVoidTests",
@@ -15740,11 +15740,11 @@
     "licensing/sync.py",
     "licensing/views.py"
    ],
-   "implementation_note": "Subscriptions, seats, renewals, alerts, M365 and Pax8 sync exist; Google Workspace not implemented. 73.1 v3.17.NEXT: GoogleWorkspaceConnection (sealed service-account JSON); RS256 JWT for the delegated admin exchanged at oauth2.googleapis.com (the key's token_uri is ignored); listForProduct paged with 20 s timeouts; one subscription per SKU and one assignment per user, idempotent; vanished SKUs expired; purchased count stays the admin's (Google does not report seats); included in sync_all and the scheduled Software License Sync; customer page connect/edit/remove, audited.",
+   "implementation_note": "Subscriptions, seats, renewals, alerts, M365 and Pax8 sync exist; Google Workspace not implemented. 73.1 v3.17.885: GoogleWorkspaceConnection (sealed service-account JSON); RS256 JWT for the delegated admin exchanged at oauth2.googleapis.com (the key's token_uri is ignored); listForProduct paged with 20 s timeouts; one subscription per SKU and one assignment per user, idempotent; vanished SKUs expired; purchased count stays the admin's (Google does not report seats); included in sync_all and the scheduled Software License Sync; customer page connect/edit/remove, audited.",
    "phase": "73",
    "readiness": "not_ready",
    "readiness_gap": "Not verified against a real Google Workspace tenant (mocked API); purchased seat counts are manual (License Manager reports assignments only, Reseller API not used).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "licensing/tests.py::GoogleWorkspaceSyncTests",
@@ -15765,11 +15765,11 @@
     "psa/views.py",
     "templates/psa/po_detail.html"
    ],
-   "implementation_note": "Provider place_order methods exist but nothing calls them; no PO submission UI. 73.2 v3.17.NEXT: DistributorOrder records each submission (lines sent, distributor order number/status, tracking, error); po_distributor_submit/refresh/cancel views (procurement_send_po, MSP staff, order scoped to the current client, only platform or the order's own distributor accounts); lines need SKUs and whole quantities; Pax8 uses the license customer mapping; get_order_status added to all three adapters; live orders refreshed by sync_distributors.",
+   "implementation_note": "Provider place_order methods exist but nothing calls them; no PO submission UI. 73.2 v3.17.885: DistributorOrder records each submission (lines sent, distributor order number/status, tracking, error); po_distributor_submit/refresh/cancel views (procurement_send_po, MSP staff, order scoped to the current client, only platform or the order's own distributor accounts); lines need SKUs and whole quantities; Pax8 uses the license customer mapping; get_order_status added to all three adapters; live orders refreshed by sync_distributors.",
    "phase": "73",
    "readiness": "not_ready",
    "readiness_gap": "Not verified against real distributor accounts; the Ingram adapter still calls sandbox paths (production endpoints are 73.3); distributor status words are mapped to closed/cancelled by keyword.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_procurement_73.py::DistributorOrderingTests",
@@ -15803,10 +15803,10 @@
     "psa/views.py",
     "templates/psa/po_receive_form.html"
    ],
-   "implementation_note": "po_receive creates receipts, back-orders and assets from serials; no stock movements and one broad except. 73.4 v3.17.NEXT: parse_receipt validates first (bad quantity, too many or duplicate serials, fractional stock, assets without serials); record_receipt in one transaction writes InventoryTransaction(stock_in) linked from POReceiptLine.stock_transaction, assets linked via POReceiptLine.assets, back-orders; broad except blocks and the silent asset skip removed; audit records stock units and assets.",
+   "implementation_note": "po_receive creates receipts, back-orders and assets from serials; no stock movements and one broad except. 73.4 v3.17.885: parse_receipt validates first (bad quantity, too many or duplicate serials, fractional stock, assets without serials); record_receipt in one transaction writes InventoryTransaction(stock_in) linked from POReceiptLine.stock_transaction, assets linked via POReceiptLine.assets, back-orders; broad except blocks and the silent asset skip removed; audit records stock units and assets.",
    "phase": "73",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_procurement_73.py::ReceivingToInventoryTests",
@@ -15825,11 +15825,11 @@
     "integrations/warranty_lookup.py",
     "templates/integrations/warranty_list.html"
    ],
-   "implementation_note": "Warranty providers exist but no consolidation of lookup path or credential store. 73.5 v3.17.NEXT: the urllib lookups in assets/health.py were replaced by the adapter classes (requests, 15 s timeouts, safe error text); a customer connection takes precedence over the platform one; HPE is never sent to the HP Inc. API; warranty connection list/edit/delete/test pages (Django staff, audited); per-asset check needs assets_edit for the customer.",
+   "implementation_note": "Warranty providers exist but no consolidation of lookup path or credential store. 73.5 v3.17.885: the urllib lookups in assets/health.py were replaced by the adapter classes (requests, 15 s timeouts, safe error text); a customer connection takes precedence over the platform one; HPE is never sent to the HP Inc. API; warranty connection list/edit/delete/test pages (Django staff, audited); per-asset check needs assets_edit for the customer.",
    "phase": "73",
    "readiness": "not_ready",
    "readiness_gap": "Vendor APIs not verified with real credentials (mocked); no HPE lookup (HPE offers no partner API); the old SystemSetting credential columns remain in the schema, unused and cleared on migration.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "integrations/tests.py::WarrantyConnectionScaffoldTests",
@@ -15900,11 +15900,11 @@
     "events/sources.py",
     "backup_monitoring/models.py"
    ],
-   "implementation_note": "Backup alerts flow to event layer with dedup and tickets; RPO, replication and restore-failure kinds missing. v3.17.NEXT: RPO, replication_failed, replication_lag, unprotected (confirmed only) and restore_failed alert kinds; customer-level alerts without a connection with their own dedup constraint; event-layer envelope for them; ticket resolves only after a later successful backup (automatic-close checks) or a recorded technician decision.",
+   "implementation_note": "Backup alerts flow to event layer with dedup and tickets; RPO, replication and restore-failure kinds missing. v3.17.885: RPO, replication_failed, replication_lag, unprotected (confirmed only) and restore_failed alert kinds; customer-level alerts without a connection with their own dedup constraint; event-layer envelope for them; ticket resolves only after a later successful backup (automatic-close checks) or a recorded technician decision.",
    "phase": "74",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "backup_monitoring/tests_coverage.py::CoverageAlertTests",
@@ -15935,11 +15935,11 @@
     "templates/backup_monitoring/report.html",
     "compliance/views.py"
    ],
-   "implementation_note": "Only compliance evidence section exists; no per-customer backup report export. v3.17.NEXT: per-customer protection and restore-verification report (screen, PDF via reportlab, CSV with formula neutralising); coverage in the compliance evidence pack and its ZIP; protection_report() for service reviews (89.2, planned).",
+   "implementation_note": "Only compliance evidence section exists; no per-customer backup report export. v3.17.885: per-customer protection and restore-verification report (screen, PDF via reportlab, CSV with formula neutralising); coverage in the compliance evidence pack and its ZIP; protection_report() for service reviews (89.2, planned).",
    "phase": "74",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "backup_monitoring/tests_coverage.py::CoverageViewTests"
@@ -15956,11 +15956,11 @@
     "backup_monitoring/providers/pbs.py",
     "backup_monitoring/providers/push.py"
    ],
-   "implementation_note": "PBS polling and signed push for restic, Borg, Kopia exist; commercial products not built. v3.17.NEXT: commercial providers Comet Backup (admin API) and Veeam Backup & Replication (REST v12, job level) registered, polled with sealed credentials, SR-02 address policy and bounded timeouts.",
+   "implementation_note": "PBS polling and signed push for restic, Borg, Kopia exist; commercial products not built. v3.17.885: commercial providers Comet Backup (admin API) and Veeam Backup & Replication (REST v12, job level) registered, polled with sealed credentials, SR-02 address policy and bounded timeouts.",
    "phase": "74",
    "readiness": "not_ready",
    "readiness_gap": "Comet and Veeam verified only against mocked API responses; no real server available for verification. Veeam reports per job (no per-machine systems).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "backup_monitoring/tests.py::PBSProviderTests",
@@ -16006,11 +16006,11 @@
     "assets/workspace_views.py",
     "templates/assets/_ws_related.html"
    ],
-   "implementation_note": "Backup panel plus software, alerts, services, patches panels; security and events panels not built. v3.17.NEXT: security panel (event-layer security alerts naming the device; vulnerabilities matching RMM-reported software, unknown when none reported) and events panel (all event-layer sources for the asset), scoped to the asset customer and events_view.",
+   "implementation_note": "Backup panel plus software, alerts, services, patches panels; security and events panels not built. v3.17.885: security panel (event-layer security alerts naming the device; vulnerabilities matching RMM-reported software, unknown when none reported) and events panel (all event-layer sources for the asset), scoped to the asset customer and events_view.",
    "phase": "74",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "assets/tests_device_workspace.py::WorkspaceContentTests",
@@ -16058,11 +16058,11 @@
     "backup_monitoring/views.py",
     "backup_monitoring/models.py"
    ],
-   "implementation_note": "Only API notes exist; no Comet provider code. v3.17.NEXT: read-only Comet provider: users, devices (systems), protected items (jobs, last success size), storage vaults (repositories with quota), job history (get-jobs-for-date-range, 5xxx/6xxx/7xxx mapping), restore job counts, meta/version and meta/stats licensing counts stored on the connection; explicit account-to-customer mapping (BackupGroupMapping); stable ids for asset matching; console deep links.",
+   "implementation_note": "Only API notes exist; no Comet provider code. v3.17.885: read-only Comet provider: users, devices (systems), protected items (jobs, last success size), storage vaults (repositories with quota), job history (get-jobs-for-date-range, 5xxx/6xxx/7xxx mapping), restore job counts, meta/version and meta/stats licensing counts stored on the connection; explicit account-to-customer mapping (BackupGroupMapping); stable ids for asset matching; console deep links.",
    "phase": "74",
    "readiness": "not_ready",
    "readiness_gap": "Not verified against a real Comet server; console deep-link routes are not in the documented API and need checking; Comet replication status and webhooks are not read yet.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "backup_monitoring/tests_coverage.py::CometProviderTests",
@@ -16080,11 +16080,11 @@
     "templates/backup_monitoring/coverage_review.html",
     "backup_monitoring/models.py"
    ],
-   "implementation_note": "Per-customer dashboard exists; no cross-provider coverage comparison or unknown/review queue. v3.17.NEXT: overview page across all providers with customer/provider/coverage/name filters; coverage vs asset inventory (verified, failed, overdue, not protected, not required, unknown); unmatched never shown unprotected; suggested matches (serial, host name, name) in a review queue; asset decisions audited; separate backup, replication, integrity-check and restore-verification columns; RPO from Customer 360 objectives or policy.",
+   "implementation_note": "Per-customer dashboard exists; no cross-provider coverage comparison or unknown/review queue. v3.17.885: overview page across all providers with customer/provider/coverage/name filters; coverage vs asset inventory (verified, failed, overdue, not protected, not required, unknown); unmatched never shown unprotected; suggested matches (serial, host name, name) in a review queue; asset decisions audited; separate backup, replication, integrity-check and restore-verification columns; RPO from Customer 360 objectives or policy.",
    "phase": "74",
    "readiness": "not_ready",
    "readiness_gap": "Site column not shown: assets carry no site; provider grouping (account) is shown instead.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "backup_monitoring/tests_coverage.py::CoverageTests",
@@ -16120,10 +16120,10 @@
     "portal/urls.py",
     "payments/portal_views.py"
    ],
-   "implementation_note": "Portal invoices and payment exist; plans and backup status not shown. v3.17.NEXT: portal Billing → Plans, agreements & backups (billing contacts): plans, agreements, backup job status with data time; device health is the portal Health page (78.6).",
+   "implementation_note": "Portal invoices and payment exist; plans and backup status not shown. v3.17.885: portal Billing → Plans, agreements & backups (billing contacts): plans, agreements, backup job status with data time; device health is the portal Health page (78.6).",
    "phase": "75",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "payments/tests.py::PortalBillingTests",
@@ -16178,10 +16178,10 @@
     "psa/views.py",
     "payments/permissions.py"
    ],
-   "implementation_note": "Pricing, profitability, payments and tax permissions exist; remaining commercial roles not done. v3.17.NEXT: pricing permissions enforced on the new screens and JSON (cost/margin only with the cost permission); customer users cannot change contract hours, rates, payment terms or bundle.",
+   "implementation_note": "Pricing, profitability, payments and tax permissions exist; remaining commercial roles not done. v3.17.885: pricing permissions enforced on the new screens and JSON (cost/margin only with the cost permission); customer users cannot change contract hours, rates, payment terms or bundle.",
    "phase": "75",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "pricing/tests.py::PermissionTests",
@@ -16739,10 +16739,10 @@
     "docs/agit8or-connect/PROTOCOL.md",
     "external: github.com/agit8or1/agit8or-connect tag v1.2.0 (b04bf3c)"
    ],
-   "implementation_note": "Spec, OpenAPI, vectors, reference peer and package exist here; pinning to a released public version not done. v3.17.NEXT: public release v1.2.0 tagged and published (PR #14, CI green incl. dependency audit after the filelock bump #13); PIN.json records tag, commit, the 12 vendored vector hashes and the 4 vectors not vendored with reasons. The in-repository agit8or_connect package is not a copy of SDK 1.2.0 (noted in the pin).",
+   "implementation_note": "Spec, OpenAPI, vectors, reference peer and package exist here; pinning to a released public version not done. v3.17.885: public release v1.2.0 tagged and published (PR #14, CI green incl. dependency audit after the filelock bump #13); PIN.json records tag, commit, the 12 vendored vector hashes and the 4 vectors not vendored with reasons. The in-repository agit8or_connect package is not a copy of SDK 1.2.0 (noted in the pin).",
    "phase": "79",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "agit8or_connect/tests/test_public_pin.py::PublicStandardPinTests",
@@ -16783,7 +16783,7 @@
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "31 of 32 C<->C steps (C02 blocked by 79.26); reference-peer and TypeScript runs against an installation not yet completed; Quick Connect with the reference peer needs a public-worker persistence change (owner decision).",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_interop_harness.py::TwoInstallationInterop"
@@ -16803,11 +16803,11 @@
     "connect/views_qc.py",
     "connect/pairing.py"
    ],
-   "implementation_note": "Limitations document exists. 2026-12-08 v3.17.NEXT: independent review (0 critical, 0 high, 2 medium, 5 low, 6 info) copied into the repo with a Resolution section; M1 step-up re-authentication limited per user with a generic answer and audit, M2 overall outbound deadline, L1 exact egress at pairing, L2 review re-render not counted, L3 fresh auth for resume and kill-switch release, L4 generic unreachable preview + per-user limit, L5 confirm by the starting administrator or fresh auth, I1 LIMITATIONS.md updated, I2 port 443 up front, I5 rotation days form error; I3/I4/I6 and L4/L2 residuals accepted with reasons. Owner sign-off pending.",
+   "implementation_note": "Limitations document exists. 2026-12-08 v3.17.885: independent review (0 critical, 0 high, 2 medium, 5 low, 6 info) copied into the repo with a Resolution section; M1 step-up re-authentication limited per user with a generic answer and audit, M2 overall outbound deadline, L1 exact egress at pairing, L2 review re-render not counted, L3 fresh auth for resume and kill-switch release, L4 generic unreachable preview + per-user limit, L5 confirm by the starting administrator or fresh auth, I1 LIMITATIONS.md updated, I2 port 443 up front, I5 rotation days form error; I3/I4/I6 and L4/L2 residuals accepted with reasons. Owner sign-off pending.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "Owner sign-off pending",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "tech_access/tests_reauth_lockout.py::ReauthLockoutTests",
@@ -16848,11 +16848,11 @@
     "connect/status.py",
     "docs/agit8or-connect/PROTOCOL.md"
    ],
-   "implementation_note": "Suspension still treated as revocation by the peer; no distinct protocol error. 79.26 v3.17.NEXT: Distinct connection_suspended refusal, verified with keys already held; peer state suspended_by_peer with slow checks and automatic resume.",
+   "implementation_note": "Suspension still treated as revocation by the peer; no distinct protocol error. 79.26 v3.17.885: Distinct connection_suspended refusal, verified with keys already held; peer state suspended_by_peer with slow checks and automatic resume.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "Not run in the live two-installation harness (79.23); a Rem0te peer treats the new error code as an unknown refusal until adopted via the coordination document.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_peer_states.py::PeerSuspended",
@@ -16870,11 +16870,11 @@
     "connect/source_policy.py",
     "docs/agit8or-connect/LIMITATIONS.md"
    ],
-   "implementation_note": "No distinct revoked-by-peer reason on the other side. 79.27 v3.17.NEXT: Revoke narrows source rules to a 7-day revocation notice on the token endpoint; connection_revoked answered to the verified key holder only.",
+   "implementation_note": "No distinct revoked-by-peer reason on the other side. 79.27 v3.17.885: Revoke narrows source rules to a 7-day revocation notice on the token endpoint; connection_revoked answered to the verified key holder only.",
    "phase": "79",
    "readiness": "not_ready",
    "readiness_gap": "Not run in the live two-installation harness (79.23); a Rem0te peer treats the new error code as an unknown refusal until adopted.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_increment_b1.py::PairingSources",
@@ -16892,10 +16892,10 @@
     "connect/views_ui.py",
     "templates/connect/network.html"
    ],
-   "implementation_note": "Quick Connect initiator fixed to 443; no approved-port setting. 79.28 v3.17.NEXT: Initiator ports added through a protected change (fresh password, second administrator, kill switch respected, audited); invitation check only, outbound still to the approved destination.",
+   "implementation_note": "Quick Connect initiator fixed to 443; no approved-port setting. 79.28 v3.17.885: Initiator ports added through a protected change (fresh password, second administrator, kill switch respected, audited); invitation check only, outbound still to the approved destination.",
    "phase": "79",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "connect/tests/test_peer_states.py::InitiatorPorts"
@@ -17177,11 +17177,11 @@
     "api_mobile/views_tickets.py",
     "api_mobile/urls.py"
    ],
-   "implementation_note": "Expo app built locally, read-heavy slice; store upload deliberately not done. 2026-12-08 v3.17.NEXT: remaining write flows built in the local app (mobile/app/tickets/[id].tsx, mobile/src/components/ticket/TimeEntriesCard.tsx, mobile/src/components/ticket/CloseTicketModal.tsx, mobile/src/components/ChipPicker.tsx, mobile/app/dispatch/index.tsx, mobile/app/settings/index.tsx, mobile/src/api/tickets.ts, mobile/src/api/timeclock.ts, mobile/src/types/api.ts): close with resolution + closure category, server status list, due date set/clear, critical-instruction acknowledgement, communication-gate handling on replies, time timer + classification + edit, dispatch task comments, dispatch position sharing toggle. Server: PATCH tickets/<id>/time/<entry_id>/ (ticket_charges.update_entry rules), time entries report `editable`, staff ticket detail carries status_options / closure_categories / time_classifications / work_types. Verified with npx tsc --noEmit and npx expo export --platform android (local, offline); no device run.",
+   "implementation_note": "Expo app built locally, read-heavy slice; store upload deliberately not done. 2026-12-08 v3.17.885: remaining write flows built in the local app (mobile/app/tickets/[id].tsx, mobile/src/components/ticket/TimeEntriesCard.tsx, mobile/src/components/ticket/CloseTicketModal.tsx, mobile/src/components/ChipPicker.tsx, mobile/app/dispatch/index.tsx, mobile/app/settings/index.tsx, mobile/src/api/tickets.ts, mobile/src/api/timeclock.ts, mobile/src/types/api.ts): close with resolution + closure category, server status list, due date set/clear, critical-instruction acknowledgement, communication-gate handling on replies, time timer + classification + edit, dispatch task comments, dispatch position sharing toggle. Server: PATCH tickets/<id>/time/<entry_id>/ (ticket_charges.update_entry rules), time entries report `editable`, staff ticket detail carries status_options / closure_categories / time_classifications / work_types. Verified with npx tsc --noEmit and npx expo export --platform android (local, offline); no device run.",
    "phase": "8",
    "readiness": "not_ready",
    "readiness_gap": "App screens have no automated tests and were not exercised on a device (typecheck and local bundle export only; the API side is covered by api_mobile/tests_write_flows.py). Store release deliberately not done and not part of this item.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -17403,11 +17403,11 @@
     "docs/agit8or-identity/MIGRATION.md",
     "docs/agit8or-identity/REM0TE_HANDOFF.md"
    ],
-   "implementation_note": "Architecture, migration, implementing, task and handoff documents finished and reconciled with the code (v3.17.NEXT): CS-ID-01-07, 09-12 implemented in oidc_sso / accounts.session_epoch / accounts.azure_auth, CS-ID-08 partial, CS-ID-13/14 not started; conformance tests mapped to test classes.",
+   "implementation_note": "Architecture, migration, implementing, task and handoff documents finished and reconciled with the code (v3.17.885): CS-ID-01-07, 09-12 implemented in oidc_sso / accounts.session_epoch / accounts.azure_auth, CS-ID-08 partial, CS-ID-13/14 not started; conformance tests mapped to test classes.",
    "phase": "80",
    "readiness": "not_ready",
    "readiness_gap": "Plan documents only; deployment (80.4) awaits owner approval and the owner decisions in ARCHITECTURE.md section 13.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_session_epoch.py::SelfServiceTests",
@@ -17568,10 +17568,10 @@
     "api_access/enforce.py",
     "api_access/mtls.py"
    ],
-   "implementation_note": "Per-key sources, expiry, rotation, rate and size limits, pinning done; concurrency limits deferred. 81.4 v3.17.NEXT: max_concurrent_requests per key with APIKeyLease rows (expire after 330 s) counted across workers; 429 + Retry-After; freed by ApiKeyConcurrencyMiddleware; form, edit audit and rotation carry it.",
+   "implementation_note": "Per-key sources, expiry, rotation, rate and size limits, pinning done; concurrency limits deferred. 81.4 v3.17.885: max_concurrent_requests per key with APIKeyLease rows (expire after 330 s) counted across workers; 429 + Retry-After; freed by ApiKeyConcurrencyMiddleware; form, edit audit and rotation carry it.",
    "phase": "81",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "api/tests_key_concurrency.py::FormTests",
@@ -17927,10 +17927,10 @@
     "events/views.py",
     "security_alerts/adapters/base.py"
    ],
-   "implementation_note": "Scheduler queue, backpressure, retries, dead letters, idempotency done; per-connection rate limits missing. 82.3 v3.17.NEXT: IngestRate DB-backed per-connection limit for vendor and SIEM webhooks, after auth and before the replay claim so retries are accepted; counts on the ingestion page scoped by customer.",
+   "implementation_note": "Scheduler queue, backpressure, retries, dead letters, idempotency done; per-connection rate limits missing. 82.3 v3.17.885: IngestRate DB-backed per-connection limit for vendor and SIEM webhooks, after auth and before the replay claim so retries are accepted; counts on the ingestion page scoped by customer.",
    "phase": "82",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "events/tests.py::MonitorTests",
@@ -17988,10 +17988,10 @@
     "events/views.py",
     "security_alerts/ai_summarizer.py"
    ],
-   "implementation_note": "Permission keys and Security Analyst/Administrator roles seeded; ingestion switch only; other switches arrive later. 82.6 v3.17.NEXT: EventSettings switches gate incident correlation, event grouping, auto tickets, auto-run playbooks and AI incident analysis (OPTIONAL AI, also behind psa_ai_enabled); edited with audit.",
+   "implementation_note": "Permission keys and Security Analyst/Administrator roles seeded; ingestion switch only; other switches arrive later. 82.6 v3.17.885: EventSettings switches gate incident correlation, event grouping, auto tickets, auto-run playbooks and AI incident analysis (OPTIONAL AI, also behind psa_ai_enabled); edited with audit.",
    "phase": "82",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_roles_access.py::SeedingTests",
@@ -18726,11 +18726,11 @@
     "psa/workflow_runs.py",
     "templates/psa/workflow_rule_flow.html"
    ],
-   "implementation_note": "Chain loop guard and 50-action budget exist; cross-event per-rule and per-ticket rate limits missing. 91.1 v3.17.NEXT: Hourly limits counted from the run log (PSA_WORKFLOW_MAX_FIRES_PER_HOUR / _PER_TICKET_PER_HOUR defaults, rule override 1–500); a firing over a limit is not run; repeat cut-offs within 10 minutes coalesced.",
+   "implementation_note": "Chain loop guard and 50-action budget exist; cross-event per-rule and per-ticket rate limits missing. 91.1 v3.17.885: Hourly limits counted from the run log (PSA_WORKFLOW_MAX_FIRES_PER_HOUR / _PER_TICKET_PER_HOUR defaults, rule override 1–500); a firing over a limit is not run; repeat cut-offs within 10 minutes coalesced.",
    "phase": "91",
    "readiness": "not_ready",
    "readiness_gap": "Limits are counted from the best-effort run log; a firing whose log write fails is not counted.",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_builder.py::WorkflowEngineLoopGuardTests",
@@ -18787,10 +18787,10 @@
     "psa/workflow_engine.py",
     "templates/psa/workflow_charge_approvals.html"
    ],
-   "implementation_note": "Charge-once per rule and ticket and assignment customer checks done; approval or cap on charge amounts missing. 91.4 v3.17.NEXT: Pending WorkflowCharge with no Charge row until approved; decide is POST-only, once under a row lock, audited, 404 without billing_manage_charges at the ticket's customer.",
+   "implementation_note": "Charge-once per rule and ticket and assignment customer checks done; approval or cap on charge amounts missing. 91.4 v3.17.885: Pending WorkflowCharge with no Charge row until approved; decide is POST-only, once under a row lock, audited, 404 without billing_manage_charges at the ticket's customer.",
    "phase": "91",
    "readiness": "ready",
-   "reviewed": "2026-12-08 v3.17.NEXT",
+   "reviewed": "2026-12-08 v3.17.885",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_workflow_assignment_scope.py::WorkflowAssignmentScopeTests",

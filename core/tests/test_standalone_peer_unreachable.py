@@ -93,7 +93,7 @@ class PeerUnreachablePagesTests(RMMActionBase):
             for name in ('core:dashboard', 'core:global_dashboard', 'integrations:rmm_devices',
                          'integrations:rmm_alerts', 'connect:index'):
                 # follow: /core/global-dashboard/ with a customer selected
-                # goes to that customer's dashboard (Classic retired v3.17.NEXT).
+                # goes to that customer's dashboard (Classic retired v3.17.885).
                 r = c.get(reverse(name), follow=True)
                 self.assertEqual(r.status_code, 200, name)
         self.assertEqual(peer.attempts, [])

@@ -594,6 +594,10 @@ HASHED_SECRET_FIELDS = [
     ('reports', 'WallboardDisplay', 'previous_credential_hash', 'hex64'),  # rotation (83.6)
     ('reports', 'WallboardPairingRequest', 'code_hash', 'hex64'),
     ('reports', 'WallboardPairingRequest', 'secret_hash', 'hex64'),
+    # Passkeys (111.1): SHA-256 of the credential id (lookup key) and of the
+    # last accepted challenge (replay check).
+    ('accounts', 'PasskeyCredential', 'credential_hash', 'hex64'),
+    ('accounts', 'PasskeyCredential', 'last_challenge_hash', 'hex64'),
 ]
 
 # Columns encrypted by their model with vault.encryption_v2 and a per-row AAD

@@ -754,7 +754,7 @@ class GlobalViewTests(_Base):
         self.assertFalse(dw._dg.gate_g_map(req))
 
     def test_classic_global_view_retired(self):
-        # v3.17.NEXT: a saved Classic choice no longer brings back the old
+        # v3.17.885: a saved Classic choice no longer brings back the old
         # Global View page; its address and ?layout= bookmarks still work.
         self._global(self.root)
         p = self.root.profile

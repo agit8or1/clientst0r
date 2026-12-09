@@ -28,9 +28,15 @@ class GlobalDashboardAccessTests(TestCase):
                                   role=Role.OWNER, is_active=True)
         cls.staff = User.objects.create_superuser('dash_staff', 's@dash.test', 'pw-dash-123')
 
-    def _get(self, user):
+    def _get(self, user, global_view=True):
         c = Client()
         c.force_login(user)
+        if global_view:
+            # The client switcher's Global View (since v3.17.885 the page is
+            # the Global View widget dashboard).
+            session = c.session
+            session['global_view_mode'] = True
+            session.save()
         return c.get('/core/global-dashboard/')
 
     def test_customer_user_is_refused(self):
@@ -38,6 +44,10 @@ class GlobalDashboardAccessTests(TestCase):
 
     def test_staff_can_open(self):
         self.assertEqual(self._get(self.staff).status_code, 200)
+
+    def test_customer_selected_goes_to_its_dashboard(self):
+        r = self._get(self.staff, global_view=False)
+        self.assertEqual((r.status_code, r['Location']), (302, '/core/dashboard/'))
 
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')

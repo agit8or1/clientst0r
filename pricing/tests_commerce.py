@@ -50,7 +50,8 @@ class CommerceBase(TestCase):
         full = RoleTemplate.objects.create(name='Full commerce', organization=None,
                                            pricing_manage_price_books=True, pricing_manage_service_plans=True,
                                            pricing_view_internal_cost_rates=True, crm_manage_pipeline=True,
-                                           billing_send_invoices=True)
+                                           billing_send_invoices=True,
+                                           quotes_view=True, quotes_edit=True)  # quote writes need quotes_edit (64.8)
         no_cost = RoleTemplate.objects.create(name='Pricing no cost', organization=None,
                                               pricing_manage_price_books=True, crm_manage_pipeline=True,
                                               billing_send_invoices=True)

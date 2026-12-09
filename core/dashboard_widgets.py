@@ -26,7 +26,7 @@ preset's list; a user's own layout replaces both.
 The header's primary actions (`header_actions`) are fixed, not widgets:
 each is drawn only when its page's own check would let the user in.
 
-The Classic dashboard that predated this module was retired in v3.17.NEXT.
+The Classic dashboard that predated this module was retired in v3.17.885.
 """
 from __future__ import annotations
 

@@ -10,7 +10,7 @@ from audit.models import AuditLog
 
 
 def _drop_layout_param(request):
-    """v3.17.NEXT: the Classic dashboard is retired. Old bookmarks with
+    """v3.17.885: the Classic dashboard is retired. Old bookmarks with
     `?layout=classic` (or `?layout=modern`) are sent to the same address
     without the parameter, so they keep working instead of 404ing."""
     if 'layout' not in request.GET:
@@ -25,7 +25,7 @@ def _drop_layout_param(request):
 def dashboard(request):
     """
     Main dashboard: the compact widget dashboard (Phase 67). The Classic
-    dashboard was retired in v3.17.NEXT; `?layout=` is dropped by redirect.
+    dashboard was retired in v3.17.885; `?layout=` is dropped by redirect.
     Routes to global dashboard if superuser and no org context.
     """
     stale = _drop_layout_param(request)
@@ -75,7 +75,7 @@ def global_dashboard(request):
     """
     Global View for MSP staff (no customer selected): the widget dashboard
     with the all-clients widgets (core.dashboard_global). The previous
-    Global View page went with the Classic dashboard in v3.17.NEXT.
+    Global View page went with the Classic dashboard in v3.17.885.
     Customer users don't get it.
     """
     from django.core.exceptions import PermissionDenied
@@ -342,7 +342,7 @@ def dashboard_layout_save(request):
 
 @login_required
 def dashboard_variant_save(request):
-    """Retired with the Classic dashboard (v3.17.NEXT). The address stays so
+    """Retired with the Classic dashboard (v3.17.885). The address stays so
     an old form post or bookmark lands on the dashboard instead of a 404;
     it saves nothing."""
     return redirect('core:dashboard')

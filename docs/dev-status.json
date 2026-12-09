@@ -1,7 +1,7 @@
 {
   "areas": [
     {
-      "active": 0,
+      "active": 2,
       "completed": 8,
       "counts": {
         "awaiting_verification": 1,
@@ -37,7 +37,7 @@
       "total": 11
     },
     {
-      "active": 1,
+      "active": 4,
       "completed": 6,
       "counts": {
         "awaiting_verification": 0,
@@ -73,7 +73,7 @@
       "total": 7
     },
     {
-      "active": 1,
+      "active": 3,
       "completed": 12,
       "counts": {
         "awaiting_verification": 0,
@@ -91,7 +91,7 @@
       "total": 19
     },
     {
-      "active": 1,
+      "active": 4,
       "completed": 8,
       "counts": {
         "awaiting_verification": 0,
@@ -109,7 +109,7 @@
       "total": 19
     },
     {
-      "active": 0,
+      "active": 5,
       "completed": 1,
       "counts": {
         "awaiting_verification": 0,
@@ -127,7 +127,7 @@
       "total": 14
     },
     {
-      "active": 0,
+      "active": 1,
       "completed": 4,
       "counts": {
         "awaiting_verification": 0,
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 5,
-      "inactive": 32,
+      "active": 21,
+      "inactive": 16,
       "not_started": 20
     },
     "completed": 54,
@@ -585,12 +585,12 @@
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "partial",
-      "last_activity_version": "3.17.664",
+      "last_activity_version": "3.17.885",
       "number": "14",
       "title": "Visual Workflow Automation Engine",
       "workstream": "A"
@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.824",
+      "last_activity_version": "3.17.885",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1080,34 +1080,34 @@
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.687",
+      "last_activity_version": "3.17.885",
       "number": "62",
       "title": "Pluggable document editors",
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.664",
+      "last_activity_version": "3.17.885",
       "number": "63",
       "title": "RMM integration and technician workspace",
       "workstream": "D"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.669",
+      "last_activity_version": "3.17.885",
       "number": "64",
       "title": "Roles, permission groups and access settings",
       "workstream": "F"
@@ -1146,12 +1146,12 @@
       "workstream": "I"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.816",
+      "last_activity_version": "3.17.885",
       "number": "68",
       "title": "Commercial price book and service plans",
       "workstream": "B"
@@ -1173,18 +1173,18 @@
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.867",
+      "last_activity_version": "3.17.885",
       "number": "70",
       "title": "Contracts, recurring billing and quote conversion",
       "workstream": "B"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.690",
+      "last_activity_version": "3.17.885",
       "number": "71",
       "title": "Accounting sync completion",
       "workstream": "B"
@@ -1201,34 +1201,34 @@
       "workstream": "B"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.811",
+      "last_activity_version": "3.17.885",
       "number": "73",
       "title": "Procurement, distributors, licensing and warranty lifecycle",
       "workstream": "C"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.695",
+      "last_activity_version": "3.17.885",
       "number": "74",
       "title": "Backup monitoring, backup management and endpoint health",
       "workstream": "D"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "reporting"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.857",
+      "last_activity_version": "3.17.885",
       "number": "75",
       "title": "Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard",
       "workstream": "H"
@@ -1267,23 +1267,23 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.763",
+      "last_activity_version": "3.17.885",
       "number": "79",
       "title": "Agit8or Connect: secure application-to-application integration",
       "workstream": "D"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.690",
+      "last_activity_version": "3.17.885",
       "number": "80",
       "title": "Agit8or Identity: single sign-on for people",
       "workstream": "F"
@@ -1300,12 +1300,12 @@
       "workstream": "F"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.801",
+      "last_activity_version": "3.17.885",
       "number": "82",
       "title": "Shared operational event and alert foundation",
       "workstream": "D"
@@ -1400,12 +1400,12 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "psa"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.741",
+      "last_activity_version": "3.17.885",
       "number": "91",
       "title": "Workflow automation safety",
       "workstream": "A"
@@ -1522,12 +1522,12 @@
       "workstream": "B"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "billing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.768",
+      "last_activity_version": "3.17.885",
       "number": "102",
       "title": "Ready for Billing queue and invoice integrity",
       "workstream": "B"
@@ -1566,12 +1566,12 @@
       "workstream": "E"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.885",
       "number": "106",
       "title": "Device management (MDM) integrations",
       "workstream": "D"
@@ -1621,12 +1621,12 @@
       "workstream": "H"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.777",
+      "last_activity_version": "3.17.885",
       "number": "111",
       "title": "Identity lifecycle and access reviews",
       "workstream": "F"
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.859",
+      "last_activity_version": "3.17.885",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1670,7 +1670,7 @@
         "ticketing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.872",
+      "last_activity_version": "3.17.885",
       "number": "115",
       "title": "Clientst0r Service Intelligence",
       "workstream": "A"
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.884",
+      "last_activity_version": "3.17.885",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.884",
+  "reference_version": "3.17.885",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

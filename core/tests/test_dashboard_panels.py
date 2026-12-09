@@ -316,7 +316,7 @@ class DashboardRenderTests(TestCase):
             expires_at=timezone.now() + timedelta(days=4))
 
         # The dashboard (the Classic one that carried both panels on the page
-        # was retired in v3.17.NEXT): the administrator preset shows Upcoming tasks;
+        # was retired in v3.17.885): the administrator preset shows Upcoming tasks;
         # Schedule is in Customize (and its endpoint) for everyone.
         response = self.client.get(reverse('core:dashboard'))
         self.assertEqual(response.status_code, 200)

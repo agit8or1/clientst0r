@@ -167,7 +167,7 @@ the e-mails; both do nothing without a connection.
 ![One customer's subscriptions with numbered callouts on the export, sync and add buttons, the totals, an over-allocated badge and the renewal column](images/guides/guide-quote-lic-customer.png "Licensing → customer.")
 
 1. Export this customer's subscriptions as CSV.
-2. Sync licenses: pull subscribed SKUs and assignments (needs an active Microsoft 365 or Google Workspace connection).
+2. Sync Microsoft 365: pull subscribed SKUs and assignments (needs an active Microsoft 365 connection).
 3. Add a subscription by hand.
 4. Purchased, assigned, unused and over-allocated totals.
 5. More seats assigned than purchased.

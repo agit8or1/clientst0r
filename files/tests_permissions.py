@@ -189,7 +189,9 @@ class VehiclePhotoVisibilityTests(TestCase):
         self.assertEqual(seen, {self.photo_a.pk, self.photo_b.pk})
 
     def test_global_role_without_files_view_sees_none(self):
-        role = _role(None, 'VP no files', files_view=False, files_upload=False, files_delete=False)
+        # vehicles_view opens the fleet page (enforced since 64.8); files are what is tested.
+        role = _role(None, 'VP no files', files_view=False, files_upload=False, files_delete=False,
+                     vehicles_view=True)
         r, seen = self._photos(self._staff('vp_nofiles', role), self.a)
         self.assertEqual(seen, set())
         self.assertFalse(r.context['can_upload_files'])

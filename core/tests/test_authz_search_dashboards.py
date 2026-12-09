@@ -183,7 +183,7 @@ class DashboardScopeTests(TestCase):
         AuditLog.log(user=None, action='update', organization=self.other,
                      object_type='x', object_id=1, object_repr='secret-change',
                      description='Rotated Umbrella payroll credentials')
-        # v3.17.NEXT: the old Global View page is retired; the install-wide
+        # v3.17.885: the old Global View page is retired; the install-wide
         # audit feed is the Global View's g_audit widget, with the same rule.
         widget = reverse('core:dashboard_widget', args=['g_audit'])
         l1 = _staff('authz_d_l1', RoleTemplate.objects.create(name='AuthzDL1', audit_view=False))

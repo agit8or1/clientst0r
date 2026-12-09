@@ -389,7 +389,7 @@ class PersonalisationTests(_Base):
         self.assertFalse(keys & {'my_queue', 'kpi_overdue', 'workload'})
 
     def test_classic_bookmark_lands_on_the_role_dashboard(self):
-        # v3.17.NEXT: Classic retired; the old address follows to each role's
+        # v3.17.885: Classic retired; the old address follows to each role's
         # own dashboard.
         for user in (self.root, self.user('tech_l1'), self.customer):
             with self.subTest(user=user.username):

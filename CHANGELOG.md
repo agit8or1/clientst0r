@@ -7,6 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.885] - 2026-12-09
+
+A large combined release. Read **Changed — behaviour you will notice** before applying.
+
+### Changed — behaviour you will notice
+- **Automatic charges from workflow rules now wait for approval (91.4).** A rule action "Add a charge" with no
+  automatic charge limit (every existing rule) is held at **Tickets → Rules → Charge approvals**
+  (`/psa/rules/charge-approvals/`) instead of billing straight away. Set a limit on a rule to let small charges through.
+- **Narrower default roles (64.8).** Sales roles no longer see internal ticket notes; Level 1 technicians cannot export
+  reports; Service Manager loses the payroll export; technician roles get vehicles read-only (fleet changes are
+  refused). Report export buttons may still show for these roles, and the server answers 403.
+- **Re-authentication is stricter (79.24 review).** Protected technician actions give one generic error, check both the
+  password and the code, and lock per user after the failure limit in Settings → Security; a correct code entered with
+  a wrong password is used up. Resuming a Connect connection and releasing the kill switch now ask for password and
+  code.
+- **Quick Connect:** pairing rules accept exact addresses only, the destination must use port 443, and outbound calls
+  have a 30-second overall deadline.
+- **Classic dashboard retired (67.16).** Saved Classic choices move to the standard dashboard; layouts are kept.
+- **Menus:** the Knowledge Base shortcut left Service Management (it stays under Knowledge & Vault), and LDAP group
+  mappings moved under Users & Access → Directory Services.
+- **Accounting webhooks** (71.7) are accepted past the GeoIP / IP allowlist like the Stripe and GoCardless webhooks;
+  they are authenticated by signature.
+
+### Added
+- **Passkeys (111.1).** Register passkeys (WebAuthn) under your account and use one as the second factor at sign-in
+  and for step-up. A repeated response is refused as a replay; a passkey whose signature counter goes backwards is
+  blocked and all of the user's sessions end. In production the Site URL (Settings → General) or `WEBAUTHN_ORIGIN`
+  must be set. Not yet: a passkey as the *first* second factor when 2FA is required.
+- **Identity:** periodic access reviews (111.2), one-action technician offboarding (111.3) and a break-glass account
+  (111.4).
+- **Device management (106.1–106.3, 106.5, 106.6).** New read-only connections for Microsoft Intune, Jamf Pro,
+  Kandji, Apple Business Manager and Android Enterprise: device inventory synced hourly and matched to assets,
+  compliance views and alerts on the event layer, device steps for leaver/joiner tickets (approval per step, no command
+  sent to the provider), and MDM facts in the Device Workspace with a unified device report. Built against vendor
+  documentation and mocked responses; not yet tried on a real tenant. Off until enabled.
+- **Field tools (21.x).** Scan Asset page (`/assets/scan/`) with camera barcode/QR and Web NFC; completion signatures
+  on the ticket; voice dictation for replies and new tickets; site check-in/check-out; GPS on time entries (opt-in);
+  automatic and manual mileage with reports; Web Push for assignments; an offline queue for field actions. Camera,
+  microphone and location are allowed only on the pages that use them. Not yet tried on a physical phone.
+- **Accounting sync (71.4–71.8, 71.10):** invoice updates, credit memos, refunds and voids; tax-code mapping; payment
+  posting; signed webhooks; a retry queue with error review; billing-event integrity checks.
+- **Commercial catalog (68.1–68.4, 70.1, 70.3, 75.2, 75.5):** price book and service plans, catalog links on quote,
+  invoice and contract lines, distributor prices, quote to contract, signed document to billing contract, a customer
+  commercial portal and commercial permissions. Contracts can bill each bundled service as its own recurring line
+  (70.4, off by default per contract).
+- **Billing (1.3, 36.3, 36.4, 36.6, 102.3, 102.4, 102.6, 102.9):** prepaid block rollover per cycle, over/under-serviced
+  alerts, agreement profitability, revenue leakage checks, the Ready for Billing queue, consolidated invoices, recurring
+  billing gap detection and ticket billing follow-ups (stock items on ticket charges).
+- **Procurement (73.1, 73.2, 73.4, 73.5):** software licensing, distributor ordering, receiving into inventory and
+  assets, and one warranty store.
+- **Backups (74.2, 74.5, 74.8–74.10, 74.12):** Comet Backup and Veeam providers, a backup overview with protection
+  coverage, new alert kinds (RPO, replication, restore failures, unprotected), per-customer protection reports, and
+  security and events panels in the Device Workspace.
+- **Service Intelligence (115.x, 113.11):** response review in the reply box, communication quality reporting,
+  checklist template recommendation and subtasks, workflow generation, closure review, template success rates and
+  knowledge suggestions, product page and contextual help. AI parts are OPTIONAL AI and need `psa_ai_enabled`.
+- **Visual workflow builder (14.1):** a graphical canvas next to the form builder, writing the same rule JSON.
+- **Customer 360:** profile templates and custom sections (116.23), sync provenance and reconciliation (116.25),
+  customer portal exposure (116.26), change history, soft delete and approvals (116.29), OPTIONAL AI customer
+  intelligence (116.30), import/export/bulk edit and webhooks (116.28, partly), location infrastructure filled from
+  integrations (116.14) and a mobile site sheet (116.13).
+- **Connect:** suspended and revoked connections report distinct codes (`connection_suspended`,
+  `connection_revoked`, 79.26/79.27); an administrator-approved initiator port (79.28); Clientst0r pinned to the public
+  standard release agit8or-connect v1.2.0 (79.21).
+- **Platform:** API key network restrictions (81.4), bounded event ingestion with per-source switches (82.3, 82.6),
+  workflow loop and storm protection (91.1), the mobile app's ticket editing screens (8.17, local build).
+
+### Fixed
+- Review fixes across the Quick Connect, passkey and accounting work (see the roadmap entries for each item).
+
 ## [3.17.884] - 2026-12-08
 
 ### Added

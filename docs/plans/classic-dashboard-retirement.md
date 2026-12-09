@@ -1,6 +1,6 @@
 # Classic dashboard: audit and retirement plan
 
-Status: **retired in v3.17.NEXT.** On 2026-12-08 the owner ended the review
+Status: **retired in v3.17.885.** On 2026-12-08 the owner ended the review
 period and asked for the retirement straight away (steps 1–4 below were
 folded into one release). What shipped:
 

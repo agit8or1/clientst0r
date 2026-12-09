@@ -28,7 +28,7 @@ Inputs: [UX_AUDIT](UX_AUDIT.md), [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md),
 |---|---|
 | Sidebar children or section tab strip | Keep both definitions; show the tab strip only when the sidebar is collapsed to the rail or on phones. |
 | "PSA" or "Service Desk" in the interface | "Service Desk" wherever users see it; "Customer" for the organisation a technician works for. |
-| Classic dashboard | Retired v3.17.NEXT (owner decision 2026-12-08; docs/plans/classic-dashboard-retirement.md). |
+| Classic dashboard | Retired v3.17.885 (owner decision 2026-12-08; docs/plans/classic-dashboard-retirement.md). |
 | Fonts | Bundle Inter (OFL 1.1) with the system font stack as fallback. |
 | Icons | Keep the vendored Font Awesome Free; a semantic icon map and an `{% icon %}` tag replace direct class names over time. |
 | Legacy colour themes | Kept, rebuilt on the semantic tokens so they pass the same contrast checks. |

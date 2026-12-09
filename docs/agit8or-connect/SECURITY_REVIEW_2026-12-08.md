@@ -290,7 +290,7 @@ on outbound requests. Narrowing the Quick Connect temporary rules to exact addre
 authentication for resume and kill-switch release (L3) are cheap and recommended. Update `LIMITATIONS.md` so it
 matches what is actually served.
 
-## 7. Resolution (2026-12-08, v3.17.NEXT)
+## 7. Resolution (2026-12-08, v3.17.885)
 
 Each finding was re-checked against the code before it was changed. Tests:
 `tech_access/tests_reauth_lockout.py::ReauthLockoutTests` (M1) and

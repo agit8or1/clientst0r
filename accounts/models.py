@@ -740,7 +740,7 @@ class UserProfile(BaseModel):
         help_text='Workspace layout: how much of the ticket page and My Work starts expanded. '
                   'Layout only; it never changes what you are allowed to do.',
     )
-    # The Classic dashboard was retired in v3.17.NEXT (accounts migration
+    # The Classic dashboard was retired in v3.17.885 (accounts migration
     # 0073 moved every saved 'classic' to 'modern'). Nothing reads this any
     # more; the column stays until a later cleanup release drops it.
     DASHBOARD_VARIANT_CHOICES = [('modern', 'Dashboard')]

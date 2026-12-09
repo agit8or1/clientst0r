@@ -195,7 +195,7 @@ class DashboardViewTests(_Base):
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class ClassicRetiredTests(_Base):
-    """v3.17.NEXT: the Classic dashboard is retired. Old addresses land on
+    """v3.17.885: the Classic dashboard is retired. Old addresses land on
     the dashboard everyone uses; nothing renders the Classic templates."""
 
     def test_layout_classic_bookmark_redirects(self):

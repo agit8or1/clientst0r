@@ -112,7 +112,7 @@ class APIKey(BaseModel):
     client_cert_sha256 = models.CharField(
         max_length=64, blank=True, default='',
         help_text="SHA-256 fingerprint of the client certificate this key requires")
-    # Concurrency limit (v3.17.NEXT, roadmap 81.4): at most this many requests
+    # Concurrency limit (v3.17.885, roadmap 81.4): at most this many requests
     # with this key in flight at once, counted across every worker through
     # APIKeyLease rows (api/concurrency.py). Empty means no own limit.
     max_concurrent_requests = models.PositiveIntegerField(
