@@ -10,5 +10,5 @@
 #
 # Note: Azure AD SSO does NOT require these packages (uses msal instead)
 
-python-ldap==3.4.*
+python-ldap>=3.4.5,<3.5  # four advisories against 3.4.0-3.4.4 (floor raised v3.17.NEXT)
 django-auth-ldap==4.6.*

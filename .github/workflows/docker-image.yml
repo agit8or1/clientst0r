@@ -16,6 +16,8 @@ on:
       - 'docker-compose*.yml'
       - 'docker-entrypoint.sh'
       - 'requirements.txt'
+      - 'scripts/verify_requirements.py'
+      - 'scripts/ci/pip_audit_summary.py'
       - 'config/**'
       - 'core/**'
       - 'accounts/**'
@@ -51,8 +53,10 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write     # attach the dependency report and SBOM to the tag's GitHub release
   packages: write
+  id-token: write     # build provenance attestation
+  attestations: write
 
 env:
   REGISTRY: ghcr.io
@@ -94,11 +98,15 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
 
       - name: Build (+ push on main / tag)
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
+          # SBOM and provenance attestations travel with the image digest.
+          sbom: true
+          provenance: mode=max
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -108,3 +116,86 @@ jobs:
           # off by default. Add it back here if you start shipping
           # to ARM hosts (e.g. Raspberry Pi MSPs):
           #   platforms: linux/amd64,linux/arm64
+
+      # ---- What is really installed in this image (v3.17.NEXT) -------------
+      # A green audit of requirements.txt shows what CI *would* resolve; this
+      # checks, audits and inventories what the image actually contains, and
+      # names every report after the commit and the image digest.
+      - name: Load the pull request's image locally (never pushed)
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          tags: clientst0r-verify:ci
+          cache-from: type=gha
+          platforms: linux/amd64
+
+      - name: Image reference
+        id: img
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ref=clientst0r-verify:ci
+          else
+            # Exactly the published image: pulled by its digest.
+            ref="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}"
+            docker pull "$ref"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "digest=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+          echo "stem=clientst0r-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Installed packages satisfy requirements.txt (blocking)
+        run: |
+          docker run --rm --entrypoint python "${{ steps.img.outputs.ref }}" \
+            scripts/verify_requirements.py requirements.txt
+          docker run --rm --entrypoint python "${{ steps.img.outputs.ref }}" \
+            -c "import django; print('Django', django.get_version()); assert django.VERSION >= (6, 0, 11)"
+
+      - name: Freeze the image's environment
+        run: |
+          docker run --rm --entrypoint pip "${{ steps.img.outputs.ref }}" \
+            freeze --all --exclude-editable > "${{ steps.img.outputs.stem }}-installed.txt"
+          wc -l "${{ steps.img.outputs.stem }}-installed.txt"
+
+      - name: Audit the installed versions (blocking)
+        run: |
+          python3 -m venv /tmp/scanner
+          /tmp/scanner/bin/pip install --quiet pip-audit==2.10.1 cyclonedx-bom
+          set +e
+          /tmp/scanner/bin/pip-audit -r "${{ steps.img.outputs.stem }}-installed.txt" --no-deps --disable-pip \
+            --desc --format json --output "${{ steps.img.outputs.stem }}-pip-audit.json" --progress-spinner off
+          code=$?
+          set -e
+          python3 scripts/ci/pip_audit_summary.py \
+            --report "${{ steps.img.outputs.stem }}-pip-audit.json" --scanner-exit "$code" \
+            --exceptions .github/security-exceptions.toml --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: SBOM of the installed versions
+        run: |
+          /tmp/scanner/bin/cyclonedx-py requirements "${{ steps.img.outputs.stem }}-installed.txt" \
+            -o "${{ steps.img.outputs.stem }}-sbom.cdx.json"
+          python3 - <<'PY'
+          import json, os
+          stem = '${{ steps.img.outputs.stem }}'
+          json.dump({'commit': os.environ['GITHUB_SHA'], 'ref': os.environ['GITHUB_REF'],
+                     'image': '${{ steps.img.outputs.ref }}', 'digest': '${{ steps.img.outputs.digest }}',
+                     'installed': f'{stem}-installed.txt', 'audit': f'{stem}-pip-audit.json',
+                     'sbom': f'{stem}-sbom.cdx.json'}, open(f'{stem}-manifest.json', 'w'), indent=1)
+          PY
+
+      - name: Upload dependency report and SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependencies-${{ github.sha }}
+          path: ${{ steps.img.outputs.stem }}-*
+
+      - name: Attach them to the GitHub release (tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" ${{ steps.img.outputs.stem }}-* --clobber \
+            || echo "::warning::No GitHub release for $GITHUB_REF_NAME yet; the reports are in the workflow artifacts."

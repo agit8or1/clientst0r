@@ -22,7 +22,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---|---|
 | **Development completion** | **100.0%** | 919 complete, 1 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **99.7%** | 917 of 920 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **88.7%** | 816 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **88.6%** | 815 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 142 future and 3 withdrawn features are excluded (1065 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 183 | 100.0% | 100.0% | 96.7% |
+| Security | 183 | 100.0% | 100.0% | 96.2% |
 | Integrations | 84 | 100.0% | 100.0% | 82.1% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 100.0% | 100.0% | 90.9% |
@@ -1303,7 +1303,12 @@ are built on top of them.
   drifted to 115 advisories. Minimum versions are raised for Django, DRF,
   urllib3 and the indirect packages with advisories, so the next update brings
   any install up to date; Authlib and nltk, kept only for an unused scanner,
-  are gone.
+  are gone. *(shipped v3.17.NEXT — floors raised again for Django 6.0.11, filelock
+  4.3.0, dnspython 2.9.2 and python-ldap 3.4.5; both update paths check the installed
+  packages against the requirements after installing and the in-app update rolls back
+  when they do not match; CI audits every requirement at its lowest permitted version
+  and checks, audits and inventories (SBOM) the release image per commit and digest;
+  docs/security/DEPENDENCY_AUDIT.md)*
 - **Bootstrap served locally** *(shipped v3.17.642)* — every page loaded <!-- f:51.51 -->
   Bootstrap from a CDN, so a blocked or failing CDN left the app unstyled. The
   unmodified 5.3.0 release now ships in `static/vendor/bootstrap/`, and a test
