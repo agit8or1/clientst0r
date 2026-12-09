@@ -1,12 +1,28 @@
 // Clientst0r Service Worker
-// Provides offline support and caching for PWA
+// Served at /sw.js (core/offline_pages.py) so its scope is the whole site.
+// Provides offline support: static assets, the offline fallback page, and
+// read-only copies of the technician pages the user already opened
+// (roadmap 21.1 — Field Mode, My Work, ticket pages).
 
-const CACHE_NAME = 'clientst0r-v4';
+const CACHE_NAME = 'clientst0r-v5';
+const PAGE_CACHE_PREFIX = 'clientst0r-pages-';
 const OFFLINE_URL = '/offline/';
+const MAX_STATIC = 300;
+
+// Written in by core/offline_pages.py when served at /sw.js. The static copy
+// (/static/sw.js) keeps the empty policy below and therefore keeps no pages.
+const OFFLINE_POLICY = /*@@OFFLINE_POLICY@@*/{"allow": [], "deny": [], "max_pages": 0, "key_header": "X-Offline-Key", "cache_header": "X-Offline-Cache"};
+const ALLOW_RE = OFFLINE_POLICY.allow.map((p) => new RegExp(p));
+const DENY_RE = OFFLINE_POLICY.deny.map((p) => new RegExp(p));
+
+function pathAllowed(path) {
+    if (!path || path[0] !== '/') return false;
+    if (DENY_RE.some((r) => r.test(path))) return false;
+    return ALLOW_RE.some((r) => r.test(path));
+}
 
 // Assets to cache immediately on install.
-// Only include public, unauthenticated URLs — cache.addAll() fails atomically
-// if any URL returns non-200, so never include login-protected pages here.
+// Only include public, unauthenticated URLs — never login-protected pages.
 const PRECACHE_ASSETS = [
     '/static/css/custom.css',
     '/static/css/mobile.css',
@@ -16,102 +32,159 @@ const PRECACHE_ASSETS = [
     OFFLINE_URL
 ];
 
-// Install event - precache essential assets
 self.addEventListener('install', (event) => {
-    console.log('[Service Worker] Installing...');
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then((cache) => {
-                console.log('[Service Worker] Precaching assets');
-                // Use allSettled so one failed asset never aborts the whole install
-                return Promise.allSettled(
-                    PRECACHE_ASSETS.map(url => cache.add(url).catch(err => {
-                        console.warn('[Service Worker] Failed to cache:', url, err);
-                    }))
-                );
-            })
+            .then((cache) => Promise.allSettled(
+                PRECACHE_ASSETS.map((url) => cache.add(url).catch(() => {}))))
             .then(() => self.skipWaiting())
     );
 });
 
-// Activate event - clean up old caches
+// Activate: drop old static caches (page caches are handled by key).
 self.addEventListener('activate', (event) => {
-    console.log('[Service Worker] Activating...');
     event.waitUntil(
-        caches.keys().then((cacheNames) => {
-            return Promise.all(
-                cacheNames.map((cacheName) => {
-                    if (cacheName !== CACHE_NAME) {
-                        console.log('[Service Worker] Deleting old cache:', cacheName);
-                        return caches.delete(cacheName);
-                    }
-                })
-            );
-        }).then(() => self.clients.claim())
+        caches.keys().then((names) => Promise.all(names.map((name) => {
+            if (name !== CACHE_NAME && !name.startsWith(PAGE_CACHE_PREFIX)) {
+                return caches.delete(name);
+            }
+            return null;
+        }))).then(() => self.clients.claim())
     );
 });
 
-// Fetch event - network first, fallback to cache
+/* ---------------- saved pages (21.1) ----------------
+ * One cache per user key (X-Offline-Key, an opaque per-user value the server
+ * sends on every HTML response; "anon" when signed out). Whenever a response
+ * carries a different key than the saved pages, every saved page is deleted
+ * first: signing out (the sign-in page says "anon") or another user signing
+ * in clears them, and one user's copy is never shown to another. */
+async function currentPageCache() {
+    const names = await caches.keys();
+    return names.find((n) => n.startsWith(PAGE_CACHE_PREFIX)) || null;
+}
+
+async function clearPages(exceptName) {
+    const names = await caches.keys();
+    await Promise.all(names.filter((n) => n.startsWith(PAGE_CACHE_PREFIX) && n !== exceptName)
+        .map((n) => caches.delete(n)));
+}
+
+async function notePageResponse(request, response) {
+    const key = response.headers.get(OFFLINE_POLICY.key_header);
+    if (!key) return;
+    const name = PAGE_CACHE_PREFIX + key;
+    await clearPages(name);
+    if (key === 'anon') return;
+    const url = new URL(request.url);
+    const cacheControl = (response.headers.get('Cache-Control') || '').toLowerCase();
+    if (response.status !== 200 || response.type !== 'basic' || response.redirected
+            || response.headers.get(OFFLINE_POLICY.cache_header) !== '1'
+            || cacheControl.indexOf('no-store') !== -1
+            || url.search || !pathAllowed(url.pathname)
+            || OFFLINE_POLICY.max_pages <= 0) {
+        return;
+    }
+    const body = await response.arrayBuffer();
+    const headers = new Headers(response.headers);
+    headers.set('X-Offline-Saved-At', new Date().toISOString());
+    const cache = await caches.open(name);
+    await cache.put(url.pathname, new Response(body, { status: 200, headers }));
+    const keys = await cache.keys();
+    if (keys.length > OFFLINE_POLICY.max_pages) {
+        // Cache keys come back in insertion order: drop the oldest copies.
+        await Promise.all(keys.slice(0, keys.length - OFFLINE_POLICY.max_pages).map((k) => cache.delete(k)));
+    }
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function savedPage(request) {
+    const url = new URL(request.url);
+    if (!pathAllowed(url.pathname)) return null;
+    const name = await currentPageCache();
+    if (!name || name === PAGE_CACHE_PREFIX + 'anon') return null;
+    const cache = await caches.open(name);
+    const hit = await cache.match(url.pathname);
+    if (!hit) return null;
+    const savedAt = hit.headers.get('X-Offline-Saved-At') || '';
+    let when = savedAt;
+    try { when = new Date(savedAt).toLocaleString(); } catch (e) { /* keep ISO */ }
+    const banner = '<div class="alert alert-warning rounded-0 mb-0 text-center small" role="status" '
+        + 'data-offline-banner data-offline-saved-at="' + escapeHtml(savedAt) + '">'
+        + '<strong>Offline</strong> — this is a saved copy, last updated ' + escapeHtml(when)
+        + '. Replies, notes and field actions you make now are kept on this device and sent when you reconnect.</div>';
+    const html = await hit.text();
+    const out = html.replace(/<body([^>]*)>/i, (m) => m + banner);
+    const headers = new Headers(hit.headers);
+    headers.delete('Content-Length');
+    return new Response(out, { status: 200, headers });
+}
+
+async function navigationFallback(request) {
+    const saved = await savedPage(request);
+    if (saved) return saved;
+    const offline = await caches.match(OFFLINE_URL);
+    return offline || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+}
+
+function handleNavigation(event) {
+    // The copy is taken as soon as the response arrives, before the page
+    // reads the body; saving it is kept alive with waitUntil (called while
+    // the event is still being dispatched).
+    // cache: 'no-cache' — never answer from the browser's HTTP cache without
+    // asking the server, so an offline page always comes from the saved
+    // copy (with its banner) and never passes as current.
+    const net = (self.navigator && self.navigator.onLine === false)
+        ? Promise.reject(new Error('offline'))
+        : fetch(event.request, { cache: 'no-cache' }).then((response) => ({ response, copy: response.clone() }));
+    event.respondWith(net.then((x) => x.response).catch(() => navigationFallback(event.request)));
+    event.waitUntil(net.then((x) => notePageResponse(event.request, x.copy)).catch(() => {}));
+}
+
+async function keepStatic(request, response) {
+    if (!response || response.status !== 200 || response.type !== 'basic'
+            || request.url.includes('/static/manifest.json')) {
+        return;
+    }
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response);
+    const keys = await cache.keys();
+    if (keys.length > MAX_STATIC) {
+        await Promise.all(keys.slice(0, keys.length - MAX_STATIC).map((k) => cache.delete(k)));
+    }
+}
+
+function handleStatic(event) {
+    const net = fetch(event.request).then((response) => ({ response, copy: response.clone() }));
+    event.respondWith(net.then((x) => x.response).catch(async () => {
+        const hit = await caches.match(event.request);
+        return hit || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+    }));
+    event.waitUntil(net.then((x) => keepStatic(event.request, x.copy)).catch(() => {}));
+}
+
 self.addEventListener('fetch', (event) => {
-    // Skip non-GET requests
-    if (event.request.method !== 'GET') {
+    const request = event.request;
+    if (!request.url.startsWith(self.location.origin)) return;
+    const url = new URL(request.url);
+    if (request.method !== 'GET') {
+        // Signing out drops every saved page straight away.
+        if (/^\/(account\/|portal\/)?logout\/?$/.test(url.pathname)) {
+            event.waitUntil(clearPages(null));
+        }
         return;
     }
-
-    // Skip cross-origin requests
-    if (!event.request.url.startsWith(self.location.origin)) {
+    if (request.mode === 'navigate') {
+        handleNavigation(event);
         return;
     }
-
-    event.respondWith(
-        fetch(event.request)
-            .then((response) => {
-                // Don't cache if not a valid response
-                if (!response || response.status !== 200 || response.type !== 'basic') {
-                    return response;
-                }
-
-                // Only cache static assets - never cache server-rendered HTML pages
-                // or API endpoints, as they contain dynamic version/session data
-                const url = event.request.url;
-                const isStaticAsset = url.includes('/static/') &&
-                    !url.includes('/static/manifest.json');
-                const isHtmlNavigation = event.request.mode === 'navigate' ||
-                    event.request.headers.get('accept').includes('text/html');
-
-                if (isStaticAsset && !isHtmlNavigation) {
-                    // Clone the response and cache only static assets
-                    const responseToCache = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(event.request, responseToCache);
-                    });
-                }
-
-                return response;
-            })
-            .catch(() => {
-                // Network failed, try cache
-                return caches.match(event.request).then((response) => {
-                    if (response) {
-                        return response;
-                    }
-
-                    // If it's a navigation request, show offline page
-                    if (event.request.mode === 'navigate') {
-                        return caches.match(OFFLINE_URL);
-                    }
-
-                    // Otherwise return a generic offline response
-                    return new Response('Offline', {
-                        status: 503,
-                        statusText: 'Service Unavailable',
-                        headers: new Headers({
-                            'Content-Type': 'text/plain'
-                        })
-                    });
-                });
-            })
-    );
+    if (url.pathname.startsWith('/static/')) {
+        handleStatic(event);
+    }
+    // Everything else (APIs, JSON, media) goes straight to the network.
 });
 
 // Background sync for offline actions
@@ -186,17 +259,19 @@ async function syncData() {
 
 // Message handler for communication with the main thread
 self.addEventListener('message', (event) => {
-    console.log('[Service Worker] Message received:', event.data);
+    if (!event.data) return;
 
     if (event.data.type === 'SKIP_WAITING') {
         self.skipWaiting();
     }
 
+    if (event.data.type === 'CLEAR_OFFLINE_PAGES') {
+        event.waitUntil(clearPages(null));
+    }
+
     if (event.data.type === 'CACHE_URLS') {
-        event.waitUntil(
-            caches.open(CACHE_NAME).then((cache) => {
-                return cache.addAll(event.data.urls);
-            })
-        );
+        // Static assets only: pages are kept only from responses the user received.
+        const urls = (event.data.urls || []).filter((u) => typeof u === 'string' && u.startsWith('/static/'));
+        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(urls)));
     }
 });

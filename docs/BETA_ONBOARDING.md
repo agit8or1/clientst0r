@@ -56,7 +56,7 @@ Working today:
 
 Known limitations:
 - **Background location** is opt-in only and defaults to OFF — toggle it in Settings if your dispatcher needs auto-on-site time tracking.
-- **Offline mode** is partial. Most reads work briefly after losing network; writes (new ticket, time entry, etc.) require a live connection.
+- **Offline mode** covers technicians' field work: Field mode, My Work and ticket pages you opened can be read offline, and replies, internal notes, check-in/out, timers and trips are queued and sent on reconnect (see [My Work](MY_WORK.md)). Other writes (new ticket, edits, etc.) require a live connection.
 - **Push notifications** require your administrator to enable the Firebase config on the server side. If you don't get a push when a ticket is assigned to you, that's why.
 - **iOS** is not yet shipped. Android only for now.
 

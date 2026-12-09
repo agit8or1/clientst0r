@@ -211,6 +211,7 @@ MIDDLEWARE = [
     'tech_access.middleware.ReadTrackingMiddleware',  # theft detection + containment
     'core.workspace.WorkspaceMiddleware',  # default saved list views + recent devices
     'core.palette.RecentPageMiddleware',  # top-bar Recent menu + command palette
+    'core.offline_pages.OfflinePageMiddleware',  # 21.1: which pages the service worker may keep offline
 ]
 
 # Optional middleware - only add if dependencies are installed

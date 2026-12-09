@@ -635,17 +635,18 @@
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
                 // Unregister any old/duplicate service workers (e.g. legacy service-worker.js)
+                // Old registrations (legacy service-worker.js, and /static/sw.js
+                // whose scope was /static/ only) are replaced by /sw.js (scope /).
                 navigator.serviceWorker.getRegistrations().then(function(registrations) {
                     registrations.forEach(function(reg) {
                         var swUrl = reg.active && reg.active.scriptURL || reg.installing && reg.installing.scriptURL || '';
-                        if (swUrl.includes('service-worker.js')) {
+                        if (swUrl.includes('service-worker.js') || swUrl.includes('/static/sw.js')) {
                             reg.unregister();
-                            console.log('Unregistered legacy service worker:', swUrl);
                         }
                     });
                 });
 
-                navigator.serviceWorker.register('/static/sw.js').then(function(registration) {
+                navigator.serviceWorker.register('/sw.js', {scope: '/'}).then(function(registration) {
                     console.log('ServiceWorker registered:', registration.scope);
                 }, function(err) {
                     console.log('ServiceWorker registration failed:', err);

@@ -394,3 +394,8 @@ gate_patterns(urlpatterns, 'global_kb_enabled', only={'kb_browse', 'kb_move_arti
 from . import field_mode as _field_mode  # noqa: E402
 
 urlpatterns += _field_mode.urlpatterns
+
+# 21.1: ticket replies and internal notes queued offline (psa/offline_sync.py).
+from . import offline_sync as _offline_sync  # noqa: E402
+
+urlpatterns += _offline_sync.urlpatterns

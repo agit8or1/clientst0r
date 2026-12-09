@@ -240,7 +240,8 @@
                 {% endif %}
                 <form method="post" action="{% url 'psa:ticket_post_comment' ticket.ticket_number %}" id="composerForm"
                       data-draft-url="{% url 'psa:ticket_draft' ticket.ticket_number %}"
-                      data-requester-email="{{ ticket.requester_email|default:'' }}" data-reply-form>
+                      data-requester-email="{{ ticket.requester_email|default:'' }}" data-reply-form{% if is_msp_staff %}
+                      data-offline-url="{% url 'psa:ticket_offline_comment' ticket.ticket_number %}" data-offline-ticket="{{ ticket.ticket_number }}"{% endif %}>
                     {% csrf_token %}
                     <input type="hidden" name="last_seen_comment_id" value="{{ last_comment_id }}">
                     <input type="hidden" name="is_internal" id="composerIsInternal" value="{% if draft.is_internal %}1{% else %}0{% endif %}">
@@ -337,6 +338,13 @@
                         </div>
                         <button type="submit" class="btn btn-sm {% if draft.is_internal %}btn-warning{% else %}btn-primary{% endif %}" id="composerSubmit">{% if draft.is_internal %}Add internal note{% else %}Post reply{% endif %}</button>
                     </div>
+                    {% if is_msp_staff %}
+                    {# 21.1: replies / notes typed offline wait here (static/js/ticket_offline_reply.js). #}
+                    <div class="small mt-2 border-top pt-2" data-offline-queue-panel hidden>
+                        <p class="mb-1 fw-semibold" data-field-queue-summary="{{ ticket.ticket_number }}"></p>
+                        <ul class="list-unstyled mb-0" data-field-queue-list="{{ ticket.ticket_number }}"></ul>
+                    </div>
+                    {% endif %}
                     </div>
                     <div class="tc-dropzone-hint small text-muted mt-1" data-dropzone-hint><i class="fas fa-paperclip me-1"></i>Drop files here to attach them to this ticket. The normal file field in the Attachments card still works.</div>
                     <ul class="tc-dropzone-list list-unstyled small mb-0 mt-1" data-dropzone-list aria-live="polite"></ul>
@@ -1481,6 +1489,7 @@
 {% block extra_js %}{{ block.super }}
 {{ workspace_config|json_script:"ticketWorkspaceConfig" }}
 <script src="{% static 'js/psa_ticket_workspace.js' %}" defer></script>
+{% if is_msp_staff and not is_closed %}<script src="{% static 'js/ticket_offline_reply.js' %}" defer></script>{% endif %}
 {% if ai_enabled %}<script src="{% static 'js/ticket_ai_assist.js' %}" defer></script>{% endif %}
 <script src="{% static 'js/ticket_conversation.js' %}" defer></script>
 <script src="{% static 'js/ticket_dropzone.js' %}" defer></script>

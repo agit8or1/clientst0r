@@ -254,7 +254,20 @@ customer selected, the lists are empty.
   approve timesheets can switch it to all technicians at those customers.
 - **Offline.** Check-in, check-out, timer start/stop and manual trips made without a connection are kept on the device
   and sent when it reconnects (or with **Sync now**), with the time they really happened (up to 72 hours back). A
-  retried action is never recorded twice. Pages themselves still need a connection to open.
+  retried action is never recorded twice.
+- **Offline pages.** Field mode, My Work and the ticket pages you opened are kept on the device for reading while it
+  has no connection; a saved copy opens under an **Offline — last updated …** banner. Only those pages are kept, only
+  as you last received them, and only for you: vault, passwords, secure notes, secrets, settings and administration
+  pages never are, a page the server marks `no-store` is not, and signing out (or another user signing in on the
+  device) deletes every saved copy.
+- **Replies and notes offline.** With no connection, **Post reply** / **Add internal note** keeps the text on the
+  device, shows it as *Queued* under the composer and in Field mode's offline queue, and posts it when the device
+  reconnects. The server checks it again then like any reply: your access to the customer and ticket, write
+  permission, that the ticket is still open, new activity since you opened the page, and communication rules — a
+  reply that needs supervisor approval is held for approval, never sent. A secure message cannot be queued. Anything
+  refused stays in the queue marked **Not synced** with the reason (and, where it applies, the text is kept as your
+  draft on the ticket), with **Open ticket**, **Copy text** and **Dismiss**; nothing is dropped silently, and a
+  retried delivery never posts twice. Queued items wait for the technician who wrote them to be signed in.
 - **Browser notifications.** **Turn on notifications on this device** subscribes the browser (on iPhone, add the app to
   the home screen first). You then get a notification when a ticket is assigned or scheduled for you; **Send a test**
   checks it. The install creates its own notification keys on first use; to use fixed keys set

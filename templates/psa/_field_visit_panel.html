@@ -1,7 +1,7 @@
 {# 21.13 Field Mode: site check-in / check-out on the ticket (psa/field_mode.py, static/js/field_mode.js). Works as plain form POSTs without JS; with JS the actions are queued on the device while offline (21.1) and carry the opted-in location (21.6). #}
 {% load static %}
 {% if show %}
-<div class="card mb-3" id="fieldVisitPanel" data-field-panel data-field-geo-consent="{% if geo_consent %}1{% else %}0{% endif %}">
+<div class="card mb-3" id="fieldVisitPanel" data-field-panel data-offline-key="{{ offline_key }}" data-field-geo-consent="{% if geo_consent %}1{% else %}0{% endif %}">
     <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 class="h6 mb-0"><i class="fas fa-location-dot me-1" aria-hidden="true"></i>Site visit</h2>
         <span class="small text-muted">Onsite on this ticket: <strong>{{ onsite_total_minutes }} min</strong> · <a href="{% url 'psa:field_home' %}">Field mode</a></span>

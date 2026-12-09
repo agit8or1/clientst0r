@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static page_header %}
+{% load static page_header field_mode %}
 {% block title %}Field Mode{% endblock %}
 {% block content %}
 {% page_header title="Field Mode" icon="fas fa-truck-fast" %}
@@ -8,7 +8,7 @@
         <a href="{% url 'psa:mileage_report' %}" class="btn btn-outline-secondary"><i class="fas fa-road" aria-hidden="true"></i> Mileage report</a>
 {% endpage_header %}
 
-<div id="fieldHome" data-field-panel data-field-geo-consent="{% if pref.location_consent %}1{% else %}0{% endif %}"
+<div id="fieldHome" data-field-panel data-offline-key="{% offline_key %}" data-field-geo-consent="{% if pref.location_consent %}1{% else %}0{% endif %}"
      data-push-key-url="{% url 'psa:push_key_api' %}" data-push-subscribe-url="{% url 'psa:push_subscribe' %}"
      data-push-unsubscribe-url="{% url 'psa:push_unsubscribe' %}">
 <p class="small mb-3" role="status" aria-live="polite" data-field-status></p>
@@ -46,7 +46,7 @@
     <div class="card mb-3" id="field-offline">
         <div class="card-header py-2"><h2 class="h6 mb-0"><i class="fas fa-cloud-arrow-up me-1" aria-hidden="true"></i>Offline queue</h2></div>
         <div class="card-body">
-            <p class="small text-muted">Check-ins, check-outs, timer start/stop and trips made without a connection are kept on this device and sent when it reconnects, with the time they really happened (up to 72 hours back).</p>
+            <p class="small text-muted">Check-ins, check-outs, timer start/stop, trips, ticket replies and internal notes made without a connection are kept on this device and sent when it reconnects (field actions with the time they really happened, up to 72 hours back). Anything the server refuses on sync — the ticket was closed, you lost access, new activity or a communication rule — stays listed here with the reason until you dismiss it. This page, My Work and ticket pages you opened can be read offline as saved copies.</p>
             <p class="mb-2" data-field-queue-summary>Nothing waiting on this device.</p>
             <ul class="small mb-2" data-field-queue-list></ul>
             <button type="button" class="btn btn-sm btn-outline-primary" data-field-sync-now><i class="fas fa-rotate me-1" aria-hidden="true"></i>Sync now</button>

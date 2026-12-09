@@ -12,5 +12,16 @@ def field_visit_panel(context, ticket):
         return {'show': False}
     from psa.field_mode import ticket_panel_context
     data = ticket_panel_context(request, ticket)
-    data.update(show=True, csrf_token=context.get('csrf_token'))
+    from core.offline_pages import offline_key as _offline_key
+    data.update(show=True, csrf_token=context.get('csrf_token'), offline_key=_offline_key(request.user))
     return data
+
+
+@register.simple_tag(takes_context=True)
+def offline_key(context):
+    """The signed-in user's opaque offline key (core/offline_pages.py). The
+    device queue (static/js/field_mode.js) tags each item with it and only
+    replays items of the user who is signed in."""
+    request = context.get('request')
+    from core.offline_pages import offline_key as _offline_key
+    return _offline_key(getattr(request, 'user', None))

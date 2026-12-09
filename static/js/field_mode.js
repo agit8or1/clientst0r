@@ -7,7 +7,15 @@
  *                connection the action is kept on the device with a random
  *                client_id and the time it happened, and replayed when the
  *                device reconnects (online event, page load, service worker
- *                sync). The server de-duplicates by client_id.
+ *                sync). The server de-duplicates by client_id. Ticket
+ *                replies / internal notes typed offline join the same
+ *                queue (static/js/ticket_offline_reply.js). Each item is
+ *                tagged with the signed-in user's offline key and only
+ *                replayed while that user is signed in. Anything the
+ *                server refuses (closed ticket, lost access, new activity,
+ *                a communication rule) stays in the queue marked as a
+ *                conflict, with the reason, until the technician dismisses
+ *                it — never dropped silently.
  * Push         — subscribe this browser to Web Push (psa/webpush.py).
  */
 (function () {
@@ -28,6 +36,11 @@
     var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : '';
   }
+  function currentKey() {
+    var el = document.querySelector('[data-offline-key]');
+    return el ? (el.getAttribute('data-offline-key') || '') : '';
+  }
+  function mine(item) { return !item.user || item.user === currentKey(); }
   function newId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '');
     var a = new Uint8Array(16);
@@ -86,18 +99,20 @@
 
     /* POST now; on a network failure keep it for later. Resolves
        {ok, queued, data}. */
-    submit: function (url, params, label, form) {
+    submit: function (url, params, label, form, extra) {
       params.set('client_id', params.get('client_id') || newId());
       if (!params.get('occurred_at')) params.set('occurred_at', new Date().toISOString());
       var item = { id: params.get('client_id'), url: url, body: params.toString(), csrf: csrfFrom(form),
-                   label: label || 'Field action', queued_at: new Date().toISOString() };
-      if (navigator.onLine === false) return FieldQueue._keep(item);
+                   label: label || 'Field action', queued_at: new Date().toISOString(), user: currentKey() };
+      if (extra) Object.keys(extra).forEach(function (k) { item[k] = extra[k]; });
+      if (navigator.onLine === false || (extra && extra.queueOnly)) return FieldQueue._keep(item);
       return FieldQueue._send(item).then(function (r) {
         if (r.network) return FieldQueue._keep(item);
         return r;
       });
     },
     _keep: function (item) {
+      delete item.queueOnly;
       return FieldQueue.add(item).then(function () {
         if (navigator.serviceWorker && navigator.serviceWorker.ready) {
           navigator.serviceWorker.ready.then(function (reg) {
@@ -129,6 +144,7 @@
       flushing = true;
       var sent = 0;
       return FieldQueue.list().then(function (items) {
+        items = items.filter(function (it) { return !it.conflict && mine(it); });
         items.sort(function (a, b) { return a.queued_at < b.queued_at ? -1 : 1; });
         var chain = Promise.resolve();
         items.forEach(function (item) {
@@ -136,7 +152,15 @@
             return FieldQueue._send(item).then(function (r) {
               if (r.network) throw new Error('offline');
               sent += 1;
-              if (!r.ok) say(item.label + ' could not be synced: ' + ((r.data && r.data.message) || ('error ' + r.status)));
+              var msg = (r.data && r.data.message) || '';
+              if (!r.ok) {
+                // Refused: keep it, with the reason, until dismissed.
+                item.conflict = { message: msg || ('The server answered ' + r.status + '.'), status: r.status,
+                                  at: new Date().toISOString() };
+                say(item.label + ' was not synced: ' + item.conflict.message);
+                return FieldQueue.add(item);
+              }
+              if (r.data && r.data.outcome === 'held') say(msg);
               return FieldQueue.remove(item.id);
             });
           });
@@ -151,22 +175,101 @@
     }
   };
 
-  function renderQueue() {
-    var summary = document.querySelector('[data-field-queue-summary]');
-    var list = document.querySelector('[data-field-queue-list]');
-    FieldQueue.list().then(function (items) {
-      if (summary) summary.textContent = items.length ? items.length + ' action' + (items.length === 1 ? '' : 's') + ' waiting to sync on this device.' : 'Nothing waiting on this device.';
-      if (list) {
-        list.textContent = '';
-        items.forEach(function (it) {
-          var li = document.createElement('li');
-          li.textContent = it.label + ' — ' + new Date(it.queued_at).toLocaleString();
-          list.appendChild(li);
-        });
+  function queueEntry(it) {
+    var li = document.createElement('li');
+    li.className = 'mb-1';
+    li.setAttribute('data-field-queue-item', it.id);
+    var head = document.createElement('span');
+    head.textContent = it.label + ' — ' + new Date(it.queued_at).toLocaleString();
+    li.appendChild(head);
+    var badge = document.createElement('span');
+    badge.className = 'badge ms-1 ' + (it.conflict ? 'bg-danger' : 'bg-secondary');
+    badge.textContent = it.conflict ? 'Not synced' : 'Queued';
+    li.appendChild(badge);
+    if (it.preview) {
+      var q = document.createElement('div');
+      q.className = 'text-muted text-break';
+      q.textContent = it.preview;
+      li.appendChild(q);
+    }
+    if (it.conflict) {
+      var why = document.createElement('div');
+      why.className = 'text-danger';
+      why.textContent = it.conflict.message;
+      li.appendChild(why);
+      var actions = document.createElement('div');
+      actions.className = 'd-flex flex-wrap gap-2 mt-1';
+      if (it.ticketUrl) {
+        var a = document.createElement('a');
+        a.href = it.ticketUrl;
+        a.className = 'btn btn-sm btn-outline-secondary py-0';
+        a.textContent = 'Open ticket';
+        actions.appendChild(a);
       }
-      if (items.length && !summary) say(items.length + ' offline action' + (items.length === 1 ? '' : 's') + ' waiting to sync.');
+      if (it.text && navigator.clipboard) {
+        var copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'btn btn-sm btn-outline-secondary py-0';
+        copy.setAttribute('data-field-queue-copy', it.id);
+        copy.textContent = 'Copy text';
+        actions.appendChild(copy);
+      }
+      var dismiss = document.createElement('button');
+      dismiss.type = 'button';
+      dismiss.className = 'btn btn-sm btn-outline-danger py-0';
+      dismiss.setAttribute('data-field-queue-dismiss', it.id);
+      dismiss.textContent = 'Dismiss';
+      actions.appendChild(dismiss);
+      li.appendChild(actions);
+    }
+    return li;
+  }
+
+  function renderQueue() {
+    var summaries = document.querySelectorAll('[data-field-queue-summary]');
+    var lists = document.querySelectorAll('[data-field-queue-list]');
+    FieldQueue.list().then(function (all) {
+      var items = all.filter(mine);
+      var filter = function (list) {
+        var only = list.getAttribute('data-field-queue-list');
+        return only ? items.filter(function (it) { return it.ticket === only; }) : items;
+      };
+      summaries.forEach(function (summary) {
+        var only = summary.getAttribute('data-field-queue-summary');
+        var shown = only ? items.filter(function (it) { return it.ticket === only; }) : items;
+        var bad = shown.filter(function (it) { return it.conflict; }).length;
+        var waiting = shown.length - bad;
+        var parts = [];
+        if (waiting) parts.push(waiting + ' item' + (waiting === 1 ? '' : 's') + ' waiting to sync on this device');
+        if (bad) parts.push(bad + ' not synced — see the reason below');
+        summary.textContent = parts.length ? parts.join('; ') + '.' : 'Nothing waiting on this device.';
+      });
+      lists.forEach(function (list) {
+        list.textContent = '';
+        filter(list).forEach(function (it) { list.appendChild(queueEntry(it)); });
+      });
+      if (items.length && !summaries.length) say(items.length + ' offline item' + (items.length === 1 ? '' : 's') + ' waiting to sync.');
+      document.dispatchEvent(new CustomEvent('fieldqueue:change', { detail: { count: items.length } }));
     });
   }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var d = t.closest('[data-field-queue-dismiss]');
+    if (d) {
+      FieldQueue.remove(d.getAttribute('data-field-queue-dismiss')).then(renderQueue);
+      return;
+    }
+    var c = t.closest('[data-field-queue-copy]');
+    if (c) {
+      var id = c.getAttribute('data-field-queue-copy');
+      FieldQueue.list().then(function (items) {
+        var it = items.filter(function (x) { return x.id === id; })[0];
+        if (it && it.text) navigator.clipboard.writeText(it.text).then(function () { c.textContent = 'Copied'; });
+      });
+    }
+  });
 
   /* ---------------- forms (check-in / out, trips) ---------------- */
   var LABELS = { check_in: 'Check-in', check_out: 'Check-out', mileage_add: 'Trip' };
@@ -238,6 +341,7 @@
   }
 
   window.FieldGeo = FieldGeo;
+  FieldQueue.render = renderQueue;
   window.FieldQueue = FieldQueue;
 
   var sync = document.querySelector('[data-field-sync-now]');

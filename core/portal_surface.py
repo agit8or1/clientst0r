@@ -60,7 +60,7 @@ PUBLIC_CUSTOMER_VIEWS = frozenset({
 
 # Needed by pages on both surfaces.
 SHARED_PREFIXES = ('/static/',)
-SHARED_PATHS = frozenset({'/favicon.ico', '/csp-report/', '/offline/'})
+SHARED_PATHS = frozenset({'/favicon.ico', '/csp-report/', '/offline/', '/sw.js'})
 SHARED_VIEWS = frozenset({
     'serve_media',
     # Browser helpers of an open Office editor session. Each answers only for
