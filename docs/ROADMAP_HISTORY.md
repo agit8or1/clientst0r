@@ -1869,6 +1869,70 @@ a time.
   to documents or to assets with custom fields. All through the same plan,
   review, apply, rollback and report.
 
+<a id="phase-64"></a>
+
+### Phase 64 — Roles, permission groups and access settings
+
+Completed v3.17.NEXT (64.1–64.7 shipped v3.17.669–v3.17.885; 64.8 report export buttons and reserved flags v3.17.NEXT).
+
+<details markdown="1">
+<summary>Details, completed work and acceptance criteria</summary>
+
+One permission model for MSP staff and customer users: every permission
+named and described in one registry, built-in roles for the usual jobs,
+roles that combine without widening each other, data scope per grant, and
+protection against handing out more access than you hold. Extends Phase 57
+(technician security levels) and the RMM tiers of Phase 63.
+
+- **64.1 Permission registry** *(shipped v3.17.669)* — every role permission with
+  its module, kind of action, sensitivity, whether a customer role may hold
+  it and a description; new sensitive permissions default to off. Adds
+  quotes, internal ticket notes, privileged member and role management,
+  ownership, contract (draft, approve, send, signing links, countersign,
+  void, signed copies, audit, settings), portal (organization-wide tickets,
+  filing and replying, request approval, coworkers' agreements, billing
+  contact, contract reviewer, authorized signer) and operations permissions.
+- **64.2 Built-in roles** *(shipped v3.17.669)* — Owner, Organization Administrator,
+  Service Manager, Level 1–3 Technician (the RMM tier roles), Sales
+  Representative and Manager, Billing / Finance, Internal Read-Only /
+  Auditor; Customer Administrator, Manager, Standard User and Read-Only, plus
+  add-on Billing Contact, Contract Reviewer, Authorized Contract Signer and
+  Request Approver. Seeded idempotently with a version and checksum so a
+  customized role is never overwritten.
+- **64.3 Scope** *(shipped v3.17.669)* — a technician's global role reaches all
+  clients, assigned clients or selected clients; memberships and global
+  roles cover the organization, assigned records or own records. Every
+  check evaluates one organization; permissions from different grants never
+  combine into a wider one.
+- **64.4 Delegation protection** *(shipped v3.17.669)* — no self-promotion,
+  the subset rule, privileged roles need their own permission, customer
+  administrators assign customer roles only, the organization in the URL is
+  the one authorized, last-owner protection and an explicit ownership
+  transfer with password and name confirmation.
+- **64.5 Role management pages** *(shipped v3.17.669)* — create, clone, rename,
+  archive, permissions by module with search, preview before saving,
+  compare roles, "why does someone have access", permission catalog,
+  customer portal access, multiple roles per member and a review list.
+- **64.6 Upgrade mapping and review list** *(shipped v3.17.669)* — existing roles
+  keep what they could do; anything ambiguous is listed for review, never
+  granted. `manage.py roles_migration_report`.
+- **64.7 Audit and cache** *(shipped v3.17.669)* — role, membership, scope,
+  account and ownership changes audited with safe before / after values;
+  authorization decisions cached per request and invalidated on change.
+- **64.8 Enforcement across modules** *(shipped v3.17.NEXT — report pages hide their CSV / PDF / spreadsheet buttons and generated-report downloads without reports_export (one `can_export_reports` template flag, same rule as the server-side refusal); portal_contract_review and vault_export marked reserved (registry status unimplemented, "Not yet implemented" in the role editor) because neither feature exists (no customer contract-reading page, no bulk vault export) — audit 2026-12-09; call sites for 19 pending flags shipped v3.17.885; enforcement shipped v3.17.669)* — PSA, sales,
+  reports, portal, assets, documentation, vault, integrations and the API
+  read these permissions per organization and per record. Operations
+  permissions (fleet, wallboard, workflow rules, timesheets, payroll,
+  report export, billing approvals) are defined; their call sites are
+  planned.
+
+See [ROLES_AND_ACCESS.md](ROLES_AND_ACCESS.md) for the role matrix.
+
+**Sizing:** **L** — registry, roles and helpers, then enforcement module by
+module.
+
+</details>
+
 <a id="phase-66"></a>
 
 ### Phase 66 — Client pulse checks

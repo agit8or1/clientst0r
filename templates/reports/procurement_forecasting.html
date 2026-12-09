@@ -10,9 +10,11 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h2 class="mb-0"><i class="fas fa-chart-area me-2"></i>Procurement Forecasting</h2>
+    {% if can_export_reports %}
     <a href="?format=csv" class="btn btn-sm btn-outline-secondary">
         <i class="fas fa-download me-1"></i>Export CSV
     </a>
+    {% endif %}
 </div>
 
 <p class="text-muted">Per-vendor spend over the last 6 months and a 3-month forecast computed from the rolling 3-month average. Excludes draft / cancelled / void POs. Staff-only.</p>

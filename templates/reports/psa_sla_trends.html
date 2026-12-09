@@ -22,14 +22,18 @@
             </small>
         </div>
         <div class="d-flex gap-2">
+            {% if can_export_reports %}
             <a href="?start={{ start_date|date:'Y-m-d' }}&end={{ end_date|date:'Y-m-d' }}&bucket={{ bucket }}&format=csv&tab=summary"
                class="btn btn-outline-secondary">
                 <i class="fas fa-file-csv me-1"></i>Export Summary CSV
             </a>
+            {% endif %}
+            {% if can_export_reports %}
             <a href="?start={{ start_date|date:'Y-m-d' }}&end={{ end_date|date:'Y-m-d' }}&bucket={{ bucket }}&format=csv&tab=by_client"
                class="btn btn-outline-secondary">
                 <i class="fas fa-file-csv me-1"></i>By-Client CSV
             </a>
+            {% endif %}
         </div>
     </div>
 

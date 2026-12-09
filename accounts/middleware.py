@@ -426,11 +426,9 @@ class SectionPermissionMiddleware:
         if not self._is_report_export(request):
             return
         from django.core.exceptions import PermissionDenied
-        from accounts.permission_utils import staff_holds_at, staff_holds_everywhere
+        from accounts.permission_utils import can_export_reports
         org = getattr(request, 'current_organization', None)
-        ok = (staff_holds_at(user, org.pk, 'reports_export') if org is not None
-              else staff_holds_everywhere(user, 'reports_export'))
-        if not ok:
+        if not can_export_reports(user, org):
             from accounts.role_audit import record_denied
             record_denied(request, 'reports_export', organization=org)
             raise PermissionDenied("Your role does not include the 'reports_export' permission.")

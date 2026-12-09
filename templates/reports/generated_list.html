@@ -77,13 +77,17 @@
                                                 {% if report.file %}
                                                     {% with ext=report.format|lower %}
                                                     {% if ext == 'pdf' %}
+                                                    {% if can_export_reports %}
                                                     <a href="{% url 'reports:generated_download' report.pk %}" class="btn btn-primary" title="Open PDF in new tab" target="_blank" rel="noopener">
                                                         <i class="fas fa-eye"></i> View PDF
                                                     </a>
+                                                    {% endif %}
                                                     {% else %}
+                                                    {% if can_export_reports %}
                                                     <a href="{% url 'reports:generated_download' report.pk %}" class="btn btn-success" title="Download {{ ext|upper }}">
                                                         <i class="fas fa-download"></i> Download {{ ext|upper }}
                                                     </a>
+                                                    {% endif %}
                                                     {% endif %}
                                                     {% endwith %}
                                                 {% else %}

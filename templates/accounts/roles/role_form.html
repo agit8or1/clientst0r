@@ -92,7 +92,7 @@
                             {{ perm.description }}
                             {% if perm.privileged %}<span class="badge bg-danger">critical</span>{% elif perm.sensitivity == 'sensitive' %}<span class="badge bg-warning text-dark">sensitive</span>{% endif %}
                             {% if perm.status == 'unimplemented' %}<span class="badge bg-secondary">Not yet implemented</span>{% elif perm.status == 'pending' %}<span class="badge bg-secondary" title="Defined; the pages that use it are being wired up">being wired up</span>{% endif %}
-                            {% if perm.status == 'unimplemented' %}<div class="form-text">Clientst0r has no such feature yet ({% if perm.key == 'vault_export' %}no bulk password export{% else %}nothing checks it{% endif %}). The setting is stored, but granting it does not currently allow anything.</div>{% endif %}
+                            {% if perm.status == 'unimplemented' %}<div class="form-text">Clientst0r has no such feature yet ({% if perm.key == 'vault_export' %}no bulk password export{% elif perm.key == 'portal_contract_review' %}no customer portal page lists contracts; customers read and sign through their signing link{% else %}nothing checks it{% endif %}). The setting is stored, but granting it does not currently allow anything.</div>{% endif %}
                             {% if perm.staff_only %}<span class="badge bg-light text-dark border">staff only</span>{% endif %}
                         </label>
                         {% if checked and not editable %}<input type="hidden" name="{{ perm.key }}" value="on">{% endif %}

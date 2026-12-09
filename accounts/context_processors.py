@@ -181,3 +181,24 @@ def _enforced_background(policy, settings_obj):
             return 'preset', preset_url(settings_obj.background_preset), None
         return 'solid_color', None, settings_obj.background_color or DEFAULT_COLOR
     return 'none', None, None
+
+
+def report_export(request):
+    """`can_export_reports` for the report pages (64.8): whether the export
+    buttons (CSV / PDF / spreadsheet, generated report downloads) are shown.
+    Same rule as the server-side refusal in SectionPermissionMiddleware
+    (accounts.permission_utils.can_export_reports). Evaluated lazily and at
+    most once per request: the template calls it only where a button is."""
+    cache = {}
+
+    def can_export_reports():
+        if 'v' not in cache:
+            from accounts.permission_utils import can_export_reports as rule
+            user = getattr(request, 'user', None)
+            try:
+                cache['v'] = bool(user is not None and user.is_authenticated
+                                  and rule(user, getattr(request, 'current_organization', None)))
+            except Exception:
+                cache['v'] = False
+        return cache['v']
+    return {'can_export_reports': can_export_reports}

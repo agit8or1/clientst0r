@@ -17,9 +17,11 @@
                    class="form-control form-control-sm" style="width: 100px;">
             <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
         </form>
+        {% if can_export_reports %}
         <a href="?format=csv&days={{ summary.days }}" class="btn btn-sm btn-outline-secondary">
             <i class="fas fa-download me-1"></i>CSV
         </a>
+        {% endif %}
     </div>
 </div>
 

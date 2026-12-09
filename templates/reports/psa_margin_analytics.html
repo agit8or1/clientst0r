@@ -20,10 +20,12 @@
                 Cost: all hours at the technician's cost rate on the day of the work. Hours without a rate are counted, never priced at a default.
             </small>
         </div>
+        {% if can_export_reports %}
         <a href="?start={{ start_date|date:'Y-m-d' }}&end={{ end_date|date:'Y-m-d' }}&dimension={{ dimension }}&format=csv"
            class="btn btn-outline-secondary">
             <i class="fas fa-file-csv me-1"></i>Export CSV
         </a>
+        {% endif %}
     </div>
 
     {% include 'reports/_profitability_notice.html' %}

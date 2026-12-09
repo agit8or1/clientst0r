@@ -90,6 +90,11 @@ class RoleEditorSaysSoTests(TestCase):
         self.assertContains(r, 'Not yet implemented')
         self.assertContains(r, 'no bulk password export')
 
+    def test_the_role_editor_marks_contract_review_reserved(self):
+        """64.8: portal_contract_review has no customer contract page to guard either."""
+        r = self.client.get(reverse('accounts:role_create'))
+        self.assertContains(r, 'no customer portal page lists contracts')
+
     def test_the_flag_still_stores(self):
         """Kept rather than dropped, so stored intent survives."""
         rt = RoleTemplate.objects.create(name='VEKeeps', vault_export=True)

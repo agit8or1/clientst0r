@@ -14,9 +14,11 @@
         <h2 class="mb-0"><i class="fas fa-clipboard-list me-2"></i>{{ contract.name }}</h2>
         <p class="text-muted small mb-0">{{ contract.client_org.name }} · {{ contract.get_contract_type_display }} · started {{ contract.start_date }}</p>
     </div>
+    {% if can_export_reports %}
     <a href="?format=csv" class="btn btn-sm btn-outline-secondary">
         <i class="fas fa-download me-1"></i>Export CSV
     </a>
+    {% endif %}
 </div>
 
 <div class="row g-3 mb-3">

@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.8%** | 913 complete, 7 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
+| **Development completion** | **99.8%** | 914 complete, 6 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **99.5%** | 915 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **87.8%** | 808 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **87.9%** | 809 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 99.7% | 99.4% | 85.7% |
-| Security | 183 | 99.9% | 99.5% | 95.6% |
+| Security | 183 | 100.0% | 99.5% | 96.2% |
 | Integrations | 84 | 99.7% | 100.0% | 79.8% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 90.9% |
@@ -50,10 +50,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **113** in total |
-| Phases complete (records) | **48.7%** — 55 of 113 phases ([how this is counted](#maintaining)) |
-| ✅ Complete | 57 (of which 2 marked for verification) |
+| Phases complete (records) | **49.6%** — 56 of 113 phases ([how this is counted](#maintaining)) |
+| ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 28 |
+| 🔵 In progress | 27 |
 | 🟡 Partial | 6 |
 | ⬜ Planned | 21 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -325,12 +325,11 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 51 | [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | — | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM |
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
-| 64 | [Roles, permission groups and access settings](#phase-64) | P0\* | 🔵 In progress | 57, 63 | 64.8 remaining enforcement call sites |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
 
 <details markdown="1">
-<summary>9 completed phases</summary>
+<summary>10 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
@@ -341,6 +340,7 @@ unchanged. Click a feature for its details.
 | 41 | [Compliance Frameworks & Recertification](#phase-41) | ✅ Complete | v3.17.444 | — |
 | 43 | [Multi-Organization REST API Access](#phase-43) | ✅ Complete | v3.17.496 | — |
 | 49 | [Interface consistency and tenant-boundary hardening](#phase-49) | ✅ Complete | — | — |
+| 64 | [Roles, permission groups and access settings](#phase-64) | ✅ Complete | — | 64.1–64.8 shipped; portal_contract_review and vault_export are reserved flags (no feature to guard yet) |
 | 94 | [Evidence integrity and routine backups](#phase-94) | ✅ Complete | v3.17.807 | — |
 | 111 | [Identity lifecycle and access reviews](#phase-111) | ✅ Complete | — | 111.1 passkeys await a real browser and authenticator (readiness gap); 111.5 live OIDC sign-in verified 2026-12-09 |
 
@@ -482,7 +482,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 - **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 95 [PSA migration importers](#phase-95) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
-- **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 64 [Roles, permission groups and access settings](#phase-64) (P0\*), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
+- **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
 - **G. Customer Portal & Communications:** 77 [Customer command center portal](#phase-77) (P3\*), 99 [Phone system integration and call-to-ticket](#phase-99) (P2), 100 [Optional simple PBX appliance](#phase-100) (P4)
 - **H. Reporting, Analytics & Optional AI:** 75 [Profitability analytics, customer commercial portal, onboarding wizard and executive dashboard](#phase-75) (P3\*), 83 [NOC/SOC wallboards and secure display pairing](#phase-83) (P3\*), 89 [Security posture scorecards and customer service reviews](#phase-89) (P3\*), 90 [AI Operations Analyst](#phase-90) (P3\*), 110 [Service-delivery reporting and one set of definitions](#phase-110) (P3)
 - **I. Deployment, Updates & Reliability:** 59 [Verified installs and upgrades](#phase-59) (—), 96 [First-install setup wizard and interactive onboarding](#phase-96) (P0)
@@ -2094,68 +2094,12 @@ applications have passed end to end.
 
 <a id="phase-64"></a>
 
-## Phase 64 — Roles, permission groups and access settings **(L · security)** [in progress]
-<!-- phase: ws=F stage=1 view=later deps="57, 63" next="64.8 remaining enforcement call sites" -->
-**Status:** 🔵 In progress · **Priority:** P0\* · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 57, 63  
-**Next:** 64.8 remaining enforcement call sites
+## Phase 64 — Roles, permission groups and access settings **(L · security)** [complete]
+<!-- phase: ws=F stage=1 deps="57, 63" note="64.1–64.8 shipped; portal_contract_review and vault_export are reserved flags (no feature to guard yet)" -->
+**Status:** ✅ Complete · **Priority:** — · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 57, 63  
+**Note:** 64.1–64.8 shipped; portal_contract_review and vault_export are reserved flags (no feature to guard yet)
 
-<details markdown="1">
-<summary>Details, completed work and acceptance criteria</summary>
-
-One permission model for MSP staff and customer users: every permission
-named and described in one registry, built-in roles for the usual jobs,
-roles that combine without widening each other, data scope per grant, and
-protection against handing out more access than you hold. Extends Phase 57
-(technician security levels) and the RMM tiers of Phase 63.
-
-- **64.1 Permission registry** *(shipped v3.17.669)* — every role permission with
-  its module, kind of action, sensitivity, whether a customer role may hold
-  it and a description; new sensitive permissions default to off. Adds
-  quotes, internal ticket notes, privileged member and role management,
-  ownership, contract (draft, approve, send, signing links, countersign,
-  void, signed copies, audit, settings), portal (organization-wide tickets,
-  filing and replying, request approval, coworkers' agreements, billing
-  contact, contract reviewer, authorized signer) and operations permissions.
-- **64.2 Built-in roles** *(shipped v3.17.669)* — Owner, Organization Administrator,
-  Service Manager, Level 1–3 Technician (the RMM tier roles), Sales
-  Representative and Manager, Billing / Finance, Internal Read-Only /
-  Auditor; Customer Administrator, Manager, Standard User and Read-Only, plus
-  add-on Billing Contact, Contract Reviewer, Authorized Contract Signer and
-  Request Approver. Seeded idempotently with a version and checksum so a
-  customized role is never overwritten.
-- **64.3 Scope** *(shipped v3.17.669)* — a technician's global role reaches all
-  clients, assigned clients or selected clients; memberships and global
-  roles cover the organization, assigned records or own records. Every
-  check evaluates one organization; permissions from different grants never
-  combine into a wider one.
-- **64.4 Delegation protection** *(shipped v3.17.669)* — no self-promotion,
-  the subset rule, privileged roles need their own permission, customer
-  administrators assign customer roles only, the organization in the URL is
-  the one authorized, last-owner protection and an explicit ownership
-  transfer with password and name confirmation.
-- **64.5 Role management pages** *(shipped v3.17.669)* — create, clone, rename,
-  archive, permissions by module with search, preview before saving,
-  compare roles, "why does someone have access", permission catalog,
-  customer portal access, multiple roles per member and a review list.
-- **64.6 Upgrade mapping and review list** *(shipped v3.17.669)* — existing roles
-  keep what they could do; anything ambiguous is listed for review, never
-  granted. `manage.py roles_migration_report`.
-- **64.7 Audit and cache** *(shipped v3.17.669)* — role, membership, scope,
-  account and ownership changes audited with safe before / after values;
-  authorization decisions cached per request and invalidated on change.
-- **64.8 Enforcement across modules** *(partial — call sites for 19 pending flags shipped v3.17.885; portal_contract_review and vault_export await their features (no customer contract-reading page, no bulk vault export); enforcement shipped v3.17.669)* — PSA, sales,
-  reports, portal, assets, documentation, vault, integrations and the API
-  read these permissions per organization and per record. Operations
-  permissions (fleet, wallboard, workflow rules, timesheets, payroll,
-  report export, billing approvals) are defined; their call sites are
-  planned.
-
-See [ROLES_AND_ACCESS.md](ROLES_AND_ACCESS.md) for the role matrix.
-
-**Sizing:** **L** — registry, roles and helpers, then enforcement module by
-module.
-
-</details>
+Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 64](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-64).
 
 ---
 

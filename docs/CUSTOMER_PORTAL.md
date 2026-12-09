@@ -325,8 +325,9 @@ records the time, address and a hash of the exact content. A quote that has expi
 approval, or was changed while the customer read it can't be signed.
 
 **Contracts** are signed from their own e-mailed link under `/sign/`, which opens exactly one contract version.
-Who may review and sign contracts for a customer is decided by the Contract Reviewer and Authorized Contract
-Signer roles; see [ROLES_AND_ACCESS.md](ROLES_AND_ACCESS.md#contracts).
+Who may sign contracts for a customer is decided by the Authorized Contract Signer role; see
+[ROLES_AND_ACCESS.md](ROLES_AND_ACCESS.md#contracts). The portal has no contract list yet, so the Contract Reviewer
+role is reserved: today it grants only the agreement view it includes.
 
 ## Billing, invoices and paying
 

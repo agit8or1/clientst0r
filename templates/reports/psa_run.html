@@ -14,9 +14,11 @@
         <h2 class="mb-0"><i class="{{ definition.icon }} me-2"></i>{{ definition.name }}</h2>
         <small class="text-muted">{{ definition.description }}</small>
     </div>
+    {% if can_export_reports %}
     <a href="?{% if days %}days={{ days }}&{% endif %}{% if selected_org %}client={{ selected_org.id }}&{% endif %}format=csv" class="btn btn-outline-secondary">
         <i class="fas fa-file-csv me-1"></i>Download CSV
     </a>
+    {% endif %}
 </div>
 
 <form method="get" class="card mb-3">

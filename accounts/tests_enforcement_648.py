@@ -317,3 +317,80 @@ class CommissionFlagTests(TestCase):
         _client(approver, msp).post(f'/crm/commissions/{com.pk}/decide/', {'action': 'approve'})
         com.refresh_from_db()
         self.assertEqual(com.status, 'approved')
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ReportExportButtonTests(TestCase):
+    """64.8: report pages show their CSV / PDF / spreadsheet buttons only to staff whose role holds
+    reports_export (the `can_export_reports` template flag), and the server still refuses the export."""
+    VIEW = dict(reports_view_financial=True, reports_view_dashboards=True, billing_view_aging=True)
+
+    def setUp(self):
+        _setup_seed()
+
+    def test_buttons_hidden_without_the_flag_and_server_refuses(self):
+        c = _client(_staff('e648-rb0', **self.VIEW))
+        r = c.get('/reports/ar-aging/')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'format=csv')
+        self.assertFalse(r.context['can_export_reports']())
+        self.assertEqual(c.get('/reports/ar-aging/?format=csv').status_code, 403)
+        self.assertEqual(c.get('/reports/generated/1/download/').status_code, 403)
+
+    def test_buttons_shown_with_the_flag(self):
+        c = _client(_staff('e648-rb1', reports_export=True, **self.VIEW))
+        r = c.get('/reports/ar-aging/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'format=csv')
+        self.assertNotEqual(c.get('/reports/ar-aging/?format=csv').status_code, 403)
+
+    def test_every_report_export_link_is_behind_the_flag(self):
+        """A new report template with an export link must use the flag too."""
+        import pathlib
+        import re
+        from django.conf import settings
+        pat = re.compile(r'format=(csv|pdf|xlsx|xls)\b|reports:generated_download')
+        bare = []
+        for path in sorted(pathlib.Path(settings.BASE_DIR, 'templates', 'reports').glob('*.html')):
+            lines = path.read_text().split('\n')
+            for n, line in enumerate(lines):
+                if not line.lstrip().startswith('<a'):
+                    continue
+                tag = '\n'.join(lines[n:n + 3]).split('>', 1)[0]
+                if pat.search(tag) and lines[n - 1].strip() != '{% if can_export_reports %}':
+                    bare.append(f'{path.name}:{n + 1}')
+        self.assertEqual(bare, [])
+
+
+class ReservedFlagTests(TestCase):
+    """64.8: portal_contract_review and vault_export guard features that do not exist; the registry marks them
+    reserved (unimplemented), so the role editor does not present them as enforced."""
+
+    def test_both_flags_reserved(self):
+        for key in ('portal_contract_review', 'vault_export'):
+            self.assertEqual(reg.get(key).status, reg.UNIMPLEMENTED, key)
+
+    def test_no_portal_page_lists_contracts(self):
+        """If someone builds a customer contract page, this fails: enforce portal_contract_review on it
+        (accounts.contract_access 'portal_view') and mark the flag enforced."""
+        from django.urls import get_resolver
+        names = []
+
+        def walk(resolver, ns=''):
+            for p in resolver.url_patterns:
+                if hasattr(p, 'url_patterns'):
+                    walk(p, (ns + ':' + p.namespace) if p.namespace else ns)
+                elif p.name:
+                    names.append(f'{ns.strip(":")}:{p.name}')
+        walk(get_resolver())
+        self.assertEqual([n for n in names if n.startswith('portal:') and 'contract' in n.lower()], [])
+        import pathlib
+        from django.conf import settings
+        callers = []
+        for path in pathlib.Path(settings.BASE_DIR).rglob('*.py'):
+            sp = str(path)
+            if '/venv/' in sp or '/tests' in sp or '/migrations/' in sp or sp.endswith('contract_access.py'):
+                continue
+            if "'portal_view'" in path.read_text(errors='ignore'):
+                callers.append(sp)
+        self.assertEqual(callers, [])

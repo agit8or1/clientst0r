@@ -20,10 +20,12 @@
                 unused contract block hours, and stuck draft invoices.
             </small>
         </div>
+        {% if can_export_reports %}
         <a href="?stale_days={{ stale_days }}&start={{ start_date|date:'Y-m-d' }}&end={{ end_date|date:'Y-m-d' }}&format=csv"
            class="btn btn-outline-secondary">
             <i class="fas fa-file-csv me-1"></i>Export CSV
         </a>
+        {% endif %}
     </div>
 
     {% if not data.totals.is_complete %}

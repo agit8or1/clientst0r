@@ -14172,18 +14172,20 @@
    "title": "Audit and cache"
   },
   "64.8": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
+    "accounts/context_processors.py",
     "accounts/middleware.py",
     "accounts/permission_registry.py",
     "accounts/permission_utils.py",
-    "psa/visibility.py"
+    "psa/visibility.py",
+    "templates/accounts/roles/role_form.html",
+    "templates/reports/ar_aging.html"
    ],
-   "implementation_note": "Most flags enforced; 17 registry flags still marked pending and 2 unimplemented, as roadmap states. 64.8 v3.17.885: 19 pending flags now enforced (internal notes and docs, netconfig configs, vault reveal approval, synced PSA, commissions, quotes, invoices/credits/charges, report export in middleware, vehicles view/manage, wallboard, timesheets, payroll); staff_holds_everywhere / staff_holds_at helpers.",
+   "implementation_note": "Most flags enforced; 17 registry flags still marked pending and 2 unimplemented, as roadmap states. 64.8 v3.17.885: 19 pending flags now enforced (internal notes and docs, netconfig configs, vault reveal approval, synced PSA, commissions, quotes, invoices/credits/charges, report export in middleware, vehicles view/manage, wallboard, timesheets, payroll); staff_holds_everywhere / staff_holds_at helpers. 2026-12-09: report pages (34 templates under templates/reports/, 38 export links: ?format=csv/pdf/xlsx and generated-report downloads) show export buttons only when can_export_reports is true (accounts.context_processors.report_export, lazy, once per request), the same rule as the middleware refusal (accounts.permission_utils.can_export_reports); a template sweep test keeps new export links behind the flag. Audit: no customer contract-reading page exists (portal has no contract URL; contract_access 'portal_view' has no caller; customers read and sign via /sign/ links) and no vault bulk export exists, so portal_contract_review joins vault_export as reserved (registry status unimplemented, 'Not yet implemented' in the role editor, roles matrix regenerated). Every other registry flag is enforced.",
    "phase": "64",
-   "readiness": "not_ready",
-   "readiness_gap": "portal_contract_review and vault_export have no feature to guard; report pages still show export buttons to users without reports_export (server refuses).",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_enforcement_648.py::ApproverHelperTests",
@@ -14192,8 +14194,11 @@
     "accounts/tests_enforcement_648.py::DocsInternalTests",
     "accounts/tests_enforcement_648.py::InternalNotesTests",
     "accounts/tests_enforcement_648.py::RegistryStatusTests",
+    "accounts/tests_enforcement_648.py::ReportExportButtonTests",
+    "accounts/tests_enforcement_648.py::ReservedFlagTests",
     "accounts/tests_enforcement_648.py::StaffSectionTests",
-    "accounts/tests_view_permissions.py::SectionPermissionMiddlewareTests"
+    "accounts/tests_view_permissions.py::SectionPermissionMiddlewareTests",
+    "core/tests/test_vault_export_permission.py::RoleEditorSaysSoTests"
    ],
    "testing": "automated",
    "title": "Enforcement across modules"

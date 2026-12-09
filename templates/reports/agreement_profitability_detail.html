@@ -22,9 +22,11 @@
             <a href="{% url 'reports:agreement_reconciliation_detail' contract.pk %}" class="btn btn-sm btn-outline-primary">
                 <i class="fas fa-balance-scale me-1"></i>Reconciliation
             </a>
+            {% if can_export_reports %}
             <a href="?from={{ start_date|date:'Y-m' }}&to={{ end_date|date:'Y-m' }}&format=csv" class="btn btn-sm btn-outline-secondary">
                 <i class="fas fa-file-csv me-1"></i>Export CSV
             </a>
+            {% endif %}
         </div>
     </div>
 

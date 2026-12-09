@@ -91,21 +91,21 @@
       "total": 19
     },
     {
-      "active": 3,
-      "completed": 9,
+      "active": 2,
+      "completed": 10,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
-        "completed": 9,
+        "completed": 10,
         "deferred": 0,
-        "in_progress": 4,
+        "in_progress": 3,
         "operational": 0,
         "partial": 3,
         "planned": 3
       },
       "key": "security",
       "label": "Security",
-      "percent_complete": 47.4,
+      "percent_complete": 52.6,
       "total": 19
     },
     {
@@ -295,20 +295,20 @@
         "testing_pct": 99.4
       },
       {
-        "development_pct": 99.9,
+        "development_pct": 100.0,
         "features": 183,
         "implementation": {
-          "complete": 182,
+          "complete": 183,
           "early": 0,
           "not_started": 0,
           "partial": 0,
-          "substantial": 1
+          "substantial": 0
         },
         "implemented_untested": 1,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 95.6,
-        "ready": 175,
+        "readiness_pct": 96.2,
+        "ready": 176,
         "tested": 182,
         "tested_share_of_implemented_pct": 99.5,
         "testing_pct": 99.5
@@ -383,15 +383,15 @@
       "development_pct": 99.8,
       "features": 920,
       "implementation": {
-        "complete": 913,
+        "complete": 914,
         "early": 0,
         "not_started": 0,
         "partial": 0,
-        "substantial": 7
+        "substantial": 6
       },
       "implemented_untested": 5,
-      "readiness_pct": 87.8,
-      "ready": 808,
+      "readiness_pct": 87.9,
+      "ready": 809,
       "scope": {
         "current": 920,
         "future": 141,
@@ -421,22 +421,22 @@
   },
   "overall": {
     "activity": {
-      "active": 20,
+      "active": 19,
       "inactive": 16,
       "not_started": 20
     },
-    "completed": 55,
+    "completed": 56,
     "counts": {
       "awaiting_verification": 2,
       "blocked": 0,
-      "completed": 55,
+      "completed": 56,
       "deferred": 1,
-      "in_progress": 28,
+      "in_progress": 27,
       "operational": 0,
       "partial": 6,
       "planned": 21
     },
-    "percent_complete": 48.7,
+    "percent_complete": 49.6,
     "total": 113
   },
   "phases": [
@@ -1102,12 +1102,12 @@
       "workstream": "D"
     },
     {
-      "activity": "active",
+      "activity": "closed",
       "areas": [
         "security"
       ],
-      "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "category": "completed",
+      "last_activity_version": null,
       "number": "64",
       "title": "Roles, permission groups and access settings",
       "workstream": "F"

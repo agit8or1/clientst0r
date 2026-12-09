@@ -569,6 +569,17 @@ def staff_holds_everywhere(user, perm_name) -> bool:
     return _profile_staff(user) is None and not _has_other_sources(user)
 
 
+def can_export_reports(user, organization=None) -> bool:
+    """reports_export (64.8): a CSV / PDF / spreadsheet rendering of a report
+    page or a generated report file, at `organization` (the selected
+    customer) or, with none selected, for every customer. The one rule both
+    SectionPermissionMiddleware (which refuses the export) and the
+    `can_export_reports` template flag (which hides the buttons) use."""
+    if organization is not None:
+        return staff_holds_at(user, getattr(organization, 'pk', organization), 'reports_export')
+    return staff_holds_everywhere(user, 'reports_export')
+
+
 def staff_holds_at(user, organization, perm_name) -> bool:
     """`perm_name` for an MSP staff member at one customer (has_perm_for_org),
     with the same no-role rule as staff_holds_everywhere: a Django-staff

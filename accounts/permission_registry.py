@@ -28,7 +28,11 @@ Each entry says:
                       pending    - defined for a feature or check that is
                                    being wired up; stored, shown in the role
                                    editor as "not enforced yet"
-                      unimplemented - the feature does not exist; stored only
+                      unimplemented - reserved: the feature does not exist;
+                                   stored only, shown in the role editor as
+                                   "Not yet implemented" (vault_export: no
+                                   bulk password export; portal_contract_review:
+                                   no customer page that lists contracts)
   description         one line for the role editor and the matrix
 
 New permissions are added with a model field that defaults to False, an
@@ -441,7 +445,8 @@ PERMISSIONS: List[Permission] = [
     _p('portal_billing_contact', 'portal', 'view', X, True,
        'Billing contact: see invoices, pay them online, payment history and autopay for the customer'),
     _p('portal_contract_review', 'portal', 'view', E, True,
-       'Contract reviewer: read contracts sent to the customer', PENDING),
+       'Contract reviewer: read contracts sent to the customer (reserved: no customer contract page exists yet)',
+       UNIMPLEMENTED),
     _p('portal_contract_sign', 'portal', 'sign', X, True,
        'Authorized contract signer: sign contracts for the customer', ENFORCED),
 ]

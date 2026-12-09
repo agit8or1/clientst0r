@@ -156,9 +156,15 @@ use `staff_holds_at(user, org, perm)`. Both keep the earlier behaviour for a Dja
 all. Fleet (`/vehicles/`) and report exports (`?format=csv|pdf|xlsx` under `/reports/`, generated report
 downloads) are gated by URL in `SectionPermissionMiddleware`.
 
-Since the 64.8 enforcement release every registry permission is checked except `portal_contract_review` (there is
-no customer page for reading contracts yet; signers use the signing link) and `vault_export` (no bulk vault export
-exists).
+Since the 64.8 enforcement release every registry permission is checked except two that are **reserved**
+(registry status `unimplemented`, shown as "Not yet implemented" in the role editor): `portal_contract_review` (there
+is no customer page for reading contracts yet; signers use the signing link) and `vault_export` (no bulk vault export
+exists). They are stored so roles keep their intent, but granting them allows nothing until the feature exists.
+
+Report pages show their CSV / PDF / spreadsheet buttons and generated-report downloads only when the signed-in
+staff member holds `reports_export` (at the selected customer, or for every customer when none is selected): the
+`can_export_reports` template flag (`accounts.context_processors.report_export`) uses the same rule as the server-side
+refusal (`accounts.permission_utils.can_export_reports`).
 
 ## Contracts
 
@@ -166,7 +172,8 @@ Provider actions need `contracts_view` plus the action's own permission for that
 submit for approval, approve, send, manage signing links, countersign, void, download signed copies, view the audit
 trail. Templates and contract settings are provider-wide. Nobody approves a contract version they wrote or submitted.
 
-Customer actions come from the customer membership: **Contract Reviewer** reads contracts sent to the customer,
+Customer actions come from the customer membership: **Contract Reviewer** (reserved until the portal has a contract
+page; today it grants only the agreement view it includes) reads contracts sent to the customer,
 **Authorized Contract Signer** signs them (only through a membership in the contract's own customer, not a parent's),
 and **Billing Contact** sees pricing and invoices. A **Customer Administrator is not a signer** unless the Authorized
 Contract Signer role is added. External signers without an account are handled by the contracts app's signing link,
@@ -870,7 +877,7 @@ What a customer user may do in the portal beyond the basics.
 | `portal_approve_requests` | Approve | elevated | yes | enforced | Request approver: decide client approvals for the customer |
 | `portal_agreements_view_org` | View / list | sensitive | yes | enforced | See coworkers' agreement signatures and their evidence (not only the user's own) |
 | `portal_billing_contact` | View / list | sensitive | yes | enforced | Billing contact: see invoices, pay them online, payment history and autopay for the customer |
-| `portal_contract_review` | View / list | elevated | yes | pending | Contract reviewer: read contracts sent to the customer |
+| `portal_contract_review` | View / list | elevated | yes | unimplemented | Contract reviewer: read contracts sent to the customer (reserved: no customer contract page exists yet) |
 | `portal_contract_sign` | Sign / countersign | sensitive | yes | enforced | Authorized contract signer: sign contracts for the customer |
 
 ## Module coverage

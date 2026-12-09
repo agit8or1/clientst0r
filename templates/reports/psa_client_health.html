@@ -19,9 +19,11 @@
                 Composite 0-100 score per customer. Surface trouble before it escalates.
             </small>
         </div>
+        {% if can_export_reports %}
         <a href="?format=csv" class="btn btn-outline-secondary">
             <i class="fas fa-file-csv me-1"></i>Export CSV
         </a>
+        {% endif %}
     </div>
 
     {# ---------- 3-up summary cards ---------- #}

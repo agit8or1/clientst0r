@@ -17,9 +17,11 @@
         <a href="{% url 'psa:billing_review' %}" class="btn btn-sm btn-outline-primary">
             <i class="fas fa-list-check me-1"></i>Billing review
         </a>
+        {% if can_export_reports %}
         <a href="?format=csv" class="btn btn-sm btn-outline-secondary">
             <i class="fas fa-download me-1"></i>Export CSV
         </a>
+        {% endif %}
     </div>
 </div>
 
