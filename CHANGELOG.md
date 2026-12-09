@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.887] - 2026-12-09
+
+### Added
+- **Offline pages for technicians (21.1).** Field Mode, My Work and ticket pages a technician has already opened stay
+  readable without a network connection, under an "Offline — last updated …" banner. Only those pages are kept; vault,
+  secure notes, settings, administration, account, API and portal pages never are. Saved pages belong to the signed-in
+  technician and are cleared at sign-out or when someone else signs in.
+- **Ticket replies and internal notes queued offline (21.1).** Written without a connection, they show as Queued and
+  are sent when the device is back online, through the normal reply rules (permissions, closed tickets, stale-activity
+  check, held replies). Anything the server refuses stays visible as "Not synced" with the reason, with Open ticket,
+  Copy text and Dismiss; this now also applies to queued Field Mode check-ins and trips. Secure messages are never
+  queued.
+- **Customer 360 writes, import and bulk edit for the remaining records (116.28).** The customer profile, security
+  controls, backup and DR plans, access control systems, doors, video systems, cameras, alarm systems and technology
+  standards can be changed over `/api/customer360/`, imported and bulk edited, with change history and webhooks. A
+  change to a verified critical record is filed as a change request for approval (202), never applied around it.
+
+### Changed
+- **Report export buttons follow the export permission (64.8).** Roles without report export no longer see export
+  buttons on the 34 report pages. Phase 64 (roles and access) is complete.
+- The service worker is now served from `/sw.js` so it covers the application's pages; the old registration under
+  `/static/` is removed automatically.
+
+### Fixed
+- Deleting a verified critical Customer 360 record over the API answers 403 without leaving the request's database
+  transaction unusable.
+- The Customer 360 custom section's Delete button now meets AA contrast in the dark, Dracula and Monokai themes.
+
+### Verified
+- **Agit8or Connect interoperability (79.23).** On one host over real HTTPS: Clientst0r to Clientst0r 32 of 32 steps,
+  and Clientst0r to the public reference peer (agit8or-connect v1.2.0) 28 of 28 steps, including the TypeScript SDK
+  client. Evidence is in `docs/plans/quick-connect/evidence/`. Quick Connect with the reference peer is planned as
+  79.29.
+- Customer 360 browser acceptance (116.31): 616 page checks and 16 flows, none failed.
+
 ## [3.17.886] - 2026-12-09
 
 ### Changed

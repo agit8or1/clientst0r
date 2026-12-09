@@ -1272,7 +1272,7 @@
         "integrations"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.887",
       "number": "79",
       "title": "Agit8or Connect: secure application-to-application integration",
       "workstream": "D"
@@ -1681,13 +1681,13 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.885",
+      "last_activity_version": "3.17.887",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.886",
+  "reference_version": "3.17.887",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }
