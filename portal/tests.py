@@ -5,6 +5,7 @@ from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
+from psa.tests._base import grant_portal
 
 
 TEST_MIDDLEWARE = [
@@ -169,8 +170,8 @@ class PortalThreadedRepliesTests(TestCase):
         cls.org = Organization.objects.create(name='ThreadCo', slug='thread-co')
         ClientPSASettings.objects.create(organization=cls.org, portal_enabled=True)
         cls.user = User.objects.create_user('thread-user', 't@x.com', 'pw')
-        Membership.objects.create(user=cls.user, organization=cls.org,
-                                   role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.user, organization=cls.org,
+                                   role=Role.READONLY, is_active=True))
         cls.ticket = Ticket.objects.create(
             organization=cls.org, subject='Thread test',
             queue=Queue.objects.first(),
@@ -266,8 +267,8 @@ class PortalTicketEscalateTests(TestCase):
         cls.org = Organization.objects.create(name='EscCo', slug='esc-co')
         ClientPSASettings.objects.create(organization=cls.org, portal_enabled=True)
         cls.user = User.objects.create_user('esc-user', 'esc@x.com', 'pw')
-        Membership.objects.create(user=cls.user, organization=cls.org,
-                                   role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.user, organization=cls.org,
+                                   role=Role.READONLY, is_active=True))
         cls.ticket = Ticket.objects.create(
             organization=cls.org, subject='Servers slow',
             queue=Queue.objects.first(),
@@ -344,11 +345,11 @@ class PortalTicketVoteTests(TestCase):
         cls.org = Organization.objects.create(name='VoteCo', slug='vote-co')
         ClientPSASettings.objects.create(organization=cls.org, portal_enabled=True)
         cls.user = User.objects.create_user('vote-user', 'vu@x.com', 'pw')
-        Membership.objects.create(user=cls.user, organization=cls.org,
-                                   role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.user, organization=cls.org,
+                                   role=Role.READONLY, is_active=True))
         cls.user2 = User.objects.create_user('vote-user2', 'vu2@x.com', 'pw')
-        Membership.objects.create(user=cls.user2, organization=cls.org,
-                                   role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.user2, organization=cls.org,
+                                   role=Role.READONLY, is_active=True))
         cls.ticket = Ticket.objects.create(
             organization=cls.org, subject='Email is down',
             queue=Queue.objects.first(),
@@ -580,8 +581,8 @@ class Phase12FeatureToggleTests(TestCase):
         cls.org = Organization.objects.create(name='ToggleCo', slug='toggle-co')
         ClientPSASettings.objects.create(organization=cls.org, portal_enabled=True)
         cls.user = User.objects.create_user('toggle-user', 'tu@x.com', 'pw')
-        Membership.objects.create(user=cls.user, organization=cls.org,
-                                   role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.user, organization=cls.org,
+                                   role=Role.READONLY, is_active=True))
         cls.ann = PortalAnnouncement.objects.create(
             organization=cls.org, title='Maintenance window', severity='info',
         )
@@ -727,8 +728,8 @@ class PortalApprovalTests(TestCase):
         cls.other_org = Organization.objects.create(name='OtherApproveCo', slug='other-approve')
         ClientPSASettings.objects.create(organization=cls.org, portal_enabled=True)
         cls.user = User.objects.create_user('approve-user', 'a@x.com', 'pw')
-        Membership.objects.create(user=cls.user, organization=cls.org,
-                                   role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.user, organization=cls.org,
+                                   role=Role.READONLY, is_active=True))
         cls.client_pending = PSAApproval.objects.create(
             organization=cls.org, kind='quote',
             object_type='psa.Quote', object_id=1,
@@ -976,8 +977,8 @@ class PortalConversationPrivacyTests(TestCase):
         profile, _ = UserProfile.objects.get_or_create(user=cls.customer)
         profile.user_type = UserType.ORG_USER
         profile.save()
-        Membership.objects.create(user=cls.customer, organization=cls.org,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.customer, organization=cls.org,
+                                  role=Role.READONLY, is_active=True))
         cls.tech = User.objects.create_user('priv-tech', 'jt@msp.test', 'pw',
                                             first_name='Jordan', last_name='Tech')
         tprof, _ = UserProfile.objects.get_or_create(user=cls.tech)

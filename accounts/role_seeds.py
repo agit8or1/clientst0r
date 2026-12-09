@@ -41,7 +41,8 @@ Mapping to roles that already existed (docs/ROLES_AND_ACCESS.md):
   Internal Read-Only / Auditor, Customer Administrator, Customer Manager,
   Customer Standard User, Customer Read-Only, and the customer add-on roles
   Billing Contact, Contract Reviewer, Authorized Contract Signer, Request
-  Approver -> new.
+  Approver, Ticket Contributor, Organization Ticket Viewer, Named Approver,
+  Agreement Evidence Viewer -> new.
 """
 from __future__ import annotations
 
@@ -332,6 +333,22 @@ def _definitions() -> List[RoleDef]:
                 _on('portal_contract_sign', 'portal_contract_review', 'portal_agreements_view_org')),
         RoleDef('customer_request_approver', 'Request Approver', 'customer',
                 'Add-on customer role: approves eligible service requests.', _on('portal_approve_requests')),
+        # Portal permissions program (accounts.portal_access): explicit grants
+        # for what the simple roles no longer imply.
+        RoleDef('customer_ticket_contributor', 'Ticket Contributor', 'customer',
+                'Add-on customer role: files tickets and service requests and replies to the tickets the '
+                'person can see. Sees only their own tickets unless Organization Ticket Viewer is added.',
+                _on('portal_tickets_create', 'portal_tickets_reply')),
+        RoleDef('customer_org_ticket_viewer', 'Organization Ticket Viewer', 'customer',
+                "Add-on customer role: sees every ticket shared with the customer, not only the person's own.",
+                _on('portal_tickets_view_org')),
+        RoleDef('customer_named_approver', 'Named Approver', 'customer',
+                'Add-on customer role: approves the request types that name this person as an approver. '
+                'Not a default approver for request types without named approvers (Request Approver is).',
+                _on('portal_approve_requests')),
+        RoleDef('customer_agreement_evidence_viewer', 'Agreement Evidence Viewer', 'customer',
+                "Add-on customer role: sees coworkers' agreement signatures and downloads their evidence "
+                '(signature, e-mail, IP address, browser).', _on('portal_agreements_view_org')),
     ]
 
 

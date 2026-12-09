@@ -14,6 +14,7 @@ from rest_framework.response import Response
 
 from accounts.permission_utils import user_has_org_perm, user_has_perm
 from psa.visibility import (
+    customer_holds,
     customer_visible_tickets, is_msp_staff, msp_technicians, visible_comments,
 )
 
@@ -188,6 +189,13 @@ def ticket_list_view(request):
         if not user_has_org_perm(request.user, org_id, 'tickets_create'):
             return Response(
                 {'detail': "You don't have permission to file tickets for this customer."},
+                status=403,
+            )
+        # Customer users file tickets only with the portal permission to,
+        # the same explicit grant the portal enforces (accounts.portal_access).
+        if not is_msp_staff(request.user) and not customer_holds(request.user, org_id, 'portal_tickets_create'):
+            return Response(
+                {'detail': "Your portal role doesn't allow filing tickets."},
                 status=403,
             )
 
@@ -512,6 +520,11 @@ def ticket_comment_view(request, pk: int):
             Ticket.objects.filter(organization_id__in=org_ids), request.user).get(pk=pk)
     except Ticket.DoesNotExist:
         return Response({'detail': 'Not found'}, status=404)
+
+    # Customer users reply only with the portal permission to (explicit grant).
+    if not is_msp_staff(request.user) and not customer_holds(
+            request.user, ticket.organization_id, 'portal_tickets_reply'):
+        return Response({'detail': "Your portal role doesn't allow replying."}, status=403)
 
     body = (request.data.get('body') or '').strip()
     if not body:

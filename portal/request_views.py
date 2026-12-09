@@ -127,6 +127,7 @@ def picker_context(membership):
 @portal_psa_required
 def request_catalog(request):
     """The request-type picker (also what "New ticket" shows)."""
+    require_portal_perm(request, PORTAL_TICKETS_CREATE)
     m = request.portal_membership
     return render(request, 'portal/request_catalog.html', {
         'organization': m.organization, **picker_context(m),
@@ -320,6 +321,9 @@ def request_lookup(request, slug, key):
     from psa.request_forms import ensure_version
     if getattr(request, 'limited', False):
         return JsonResponse({'results': [], 'error': 'Too many lookups'}, status=429)
+    # Part of filing a request: the contacts / assets / locations it offers
+    # are only for someone who may file one.
+    require_portal_perm(request, PORTAL_TICKETS_CREATE)
     item = _available_item(request, slug)
     version = ensure_version(item)
     schema = list(version.schema) if version is not None else item.get_form_schema()

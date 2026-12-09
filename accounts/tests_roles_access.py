@@ -99,8 +99,11 @@ class RegistryTests(TestCase):
         live = {d['key']: d for d in as_frozen()}
         frozen = {d['key']: d for d in mig.FROZEN_DEFS}
         # Roles added after 0046 are seeded by their own migration
-        # (Security Analyst / Security Administrator: accounts 0064).
-        self.assertEqual(set(live) - set(frozen), {'security_analyst', 'security_admin'})
+        # (Security Analyst / Security Administrator: accounts 0064; the portal
+        # add-ons: portal 0003_portal_access_explicit_grants).
+        self.assertEqual(set(live) - set(frozen), {'security_analyst', 'security_admin',
+                                                   'customer_ticket_contributor', 'customer_org_ticket_viewer',
+                                                   'customer_agreement_evidence_viewer', 'customer_named_approver'})
         self.assertLessEqual(set(frozen), set(live))
         for key, d in frozen.items():
             if live[key]['version'] == d['version']:
@@ -168,7 +171,8 @@ class DefaultRoleMatrixTests(TestCase):
     def test_customer_roles_hold_only_customer_permissions(self):
         for key in ('customer_admin', 'customer_manager', 'customer_user', 'customer_readonly',
                     'customer_billing_contact', 'customer_contract_reviewer', 'customer_contract_signer',
-                    'customer_request_approver'):
+                    'customer_request_approver', 'customer_ticket_contributor', 'customer_org_ticket_viewer',
+                    'customer_agreement_evidence_viewer', 'customer_named_approver'):
             role = builtin(key)
             self.assertEqual(role.audience, 'customer')
             extra = registry.granted_keys(role) - registry.CUSTOMER_ASSIGNABLE_KEYS
@@ -191,12 +195,21 @@ class DefaultRoleMatrixTests(TestCase):
         l1 = next(d for d in definitions() if d.key == 'tech_l1')
         self.assertFalse(l1.flags.get('vehicles_manage', False))
 
-    def test_simple_roles_keep_portal_behaviour(self):
-        for role in ('owner', 'admin', 'editor', 'readonly'):
+    def test_simple_roles_portal_permissions_are_explicit(self):
+        # Portal permissions program: Owner / Admin (the customer's
+        # administrators) keep all five, Editor sees the organization's
+        # tickets and files / replies, Read-Only
+        # holds none; anything else is an explicit grant.
+        portal = ('portal_tickets_view_org', 'portal_tickets_create', 'portal_tickets_reply',
+                  'portal_approve_requests', 'portal_agreements_view_org')
+        expected = {'owner': set(portal), 'admin': set(portal),
+                    'editor': {'portal_tickets_view_org', 'portal_tickets_create', 'portal_tickets_reply'},
+                    'readonly': set()}
+        for role, granted in expected.items():
             perms = Membership(role=role)._primary_permissions()
-            for key in ('portal_tickets_view_org', 'portal_tickets_create', 'portal_tickets_reply',
-                        'portal_approve_requests', 'portal_agreements_view_org', 'reports_export'):
-                self.assertTrue(getattr(perms, key), f'{role} {key}')
+            for key in portal:
+                self.assertEqual(bool(getattr(perms, key)), key in granted, f'{role} {key}')
+            self.assertTrue(perms.reports_export, role)
             self.assertFalse(getattr(perms, 'portal_contract_sign', False), role)
         self.assertFalse(Membership(role='readonly')._primary_permissions().vehicles_manage)
 

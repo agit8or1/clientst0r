@@ -39,7 +39,7 @@ from psa.models import ClientPSASettings, Queue, Ticket, TicketPriority, TicketS
 from psa.routing import engine
 from psa.routing.models import RoutingDecision, RoutingSettings
 from psa.routing.tests import _login, _rule, _set_msp, _tech
-from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _setup_seed
+from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _setup_seed, grant_portal
 from resourcing.models import LeaveRequest, ShiftAssignment, ShiftTemplate
 
 UTC = dt_timezone.utc
@@ -103,7 +103,7 @@ class Fixture:
                                            city='Philadelphia', postal_code='19107', is_primary=True,
                                            latitude=SITE[0], longitude=SITE[1])
         cls.portal = User.objects.create_user('geo-portal', 'p@geo.example', 'pw')
-        Membership.objects.create(user=cls.portal, organization=cls.org, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.portal, organization=cls.org, role=Role.READONLY, is_active=True), 'customer_org_ticket_viewer')
 
 
 # ---------------------------------------------------------------------------

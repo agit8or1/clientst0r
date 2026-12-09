@@ -1,4 +1,5 @@
 {% extends "portal/base.html" %}
+{% load portal_theme %}
 {% block title %}My Tickets{% endblock %}
 {% block content %}
 
@@ -42,7 +43,9 @@
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h1 class="mb-0">My Support Tickets</h1>
+    {% if request|portal_can:'portal_tickets_create' %}
     <a href="{% url 'portal:request_catalog' %}" class="btn btn-outline-primary btn-sm"><i class="fas fa-concierge-bell me-1"></i>Request a service</a>
+    {% endif %}
 </div>
 
 <div class="btn-group mb-3" role="group">
@@ -67,7 +70,7 @@
                     <td><span data-utc="{{ t.created_at|date:'c' }}">{{ t.created_at|date:'Y-m-d H:i' }}</span></td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="5" class="text-center text-muted py-4">No tickets yet. <a href="{% url 'portal:ticket_create' %}">Submit one</a>.</td></tr>
+                <tr><td colspan="5" class="text-center text-muted py-4">No tickets yet.{% if request|portal_can:'portal_tickets_create' %} <a href="{% url 'portal:ticket_create' %}">Submit one</a>.{% endif %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

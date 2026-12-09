@@ -400,17 +400,37 @@ class Membership(BaseModel):
 LEGACY_ROLE_EXTRA_FLAGS = {
     Role.OWNER: dict(org_owner=True, org_manage_privileged=True, roles_manage=True,
                      tickets_view_internal=True, quotes_view=True, quotes_edit=True, quotes_send=True,
-                     quotes_approve_discount=True, portal_tickets_view_org=True,
+                     quotes_approve_discount=True,
                      contracts_view=True, contracts_view_pricing=True, contracts_edit_draft=True,
                      contracts_manage_templates=True, contracts_submit_approval=True,
                      contracts_approve=True, contracts_send=True, contracts_manage_links=True,
                      contracts_countersign=True, contracts_void=True, contracts_download_signed=True,
                      contracts_view_audit=True, contracts_settings=True),
     Role.ADMIN: dict(roles_manage=True, tickets_view_internal=True, quotes_view=True, quotes_edit=True,
-                     quotes_send=True, quotes_approve_discount=True, portal_tickets_view_org=True),
-    Role.EDITOR: dict(tickets_view_internal=True, quotes_view=True, quotes_edit=True, quotes_send=True,
-                      portal_tickets_view_org=True),
-    Role.READONLY: dict(tickets_view_internal=True, quotes_view=True, portal_tickets_view_org=True),
+                     quotes_send=True, quotes_approve_discount=True),
+    Role.EDITOR: dict(tickets_view_internal=True, quotes_view=True, quotes_edit=True, quotes_send=True),
+    Role.READONLY: dict(tickets_view_internal=True, quotes_view=True),
+}
+
+# Customer-portal permissions of the simple roles (portal permissions program,
+# accounts.portal_access). Nothing is implied any more: the simple Owner and
+# Admin roles are the customer's administrators and keep every portal
+# permission; Editor (who already edits the customer's documentation and
+# assets) sees the organization's tickets and files / replies, but does not
+# approve or see coworkers' agreement evidence; Read-Only (what the portal invite used to give on its own) holds none. Any
+# other portal access is an explicit grant: a customer role, or one of the
+# customer add-on roles (Ticket Contributor, Organization Ticket Viewer,
+# Request Approver, Agreement Evidence Viewer) added to the membership.
+# Before this change every simple role held all five; existing customer
+# memberships were given explicit add-ons where their access is kept
+# (accounts.portal_access, `manage.py portal_access_impact`).
+PORTAL_ACCESS_FLAGS = ('portal_tickets_view_org', 'portal_tickets_create', 'portal_tickets_reply',
+                       'portal_approve_requests', 'portal_agreements_view_org')
+LEGACY_ROLE_PORTAL_FLAGS = {
+    Role.OWNER: frozenset(PORTAL_ACCESS_FLAGS),
+    Role.ADMIN: frozenset(PORTAL_ACCESS_FLAGS),
+    Role.EDITOR: frozenset({'portal_tickets_view_org', 'portal_tickets_create', 'portal_tickets_reply'}),
+    Role.READONLY: frozenset(),
 }
 
 
@@ -423,9 +443,8 @@ def derive_legacy_flags(ns, role):
     writer = any(g(k) for k in ('vault_create', 'assets_create', 'docs_create', 'files_upload',
                                 'monitoring_create'))
     derived = {
-        # Portal behaviour every member had before these flags existed.
-        'portal_tickets_view_org': True, 'portal_tickets_create': True, 'portal_tickets_reply': True,
-        'portal_approve_requests': True, 'portal_agreements_view_org': True,
+        # Customer portal: per simple role (LEGACY_ROLE_PORTAL_FLAGS).
+        **{k: k in LEGACY_ROLE_PORTAL_FLAGS.get(role, frozenset()) for k in PORTAL_ACCESS_FLAGS},
         'billing_approve_invoices': g('billing_send_invoices'),
         'billing_issue_credit': g('billing_send_invoices'),
         'billing_manage_charges': g('billing_send_invoices'),
@@ -2717,6 +2736,35 @@ class RoleReviewItem(models.Model):
 
     def __str__(self):
         return f'{self.get_reason_display()}: {self.detail[:60]}'
+
+
+class PortalAccessGrant(models.Model):
+    """One customer add-on role the portal permissions migration (or
+    `manage.py portal_access_impact --apply / --restore`) added to a
+    membership to keep access it already had (accounts.portal_access).
+
+    The record is what makes the change reversible: reversing the migration,
+    or `portal_access_impact --revert`, removes exactly the add-ons recorded
+    here and nothing an administrator added by hand."""
+    REASONS = [
+        ('portal_user', 'Existing portal user: keeps filing and replying to tickets'),
+        ('org_admin', 'Customer administrator (portal admin): keeps organization-wide access'),
+        ('named_approver', 'Named approver of a request type at this customer'),
+        ('restore', 'Restored by an administrator (portal_access_impact --restore)'),
+    ]
+    membership = models.ForeignKey(Membership, on_delete=models.CASCADE, related_name='portal_access_grants')
+    role_template = models.ForeignKey(RoleTemplate, on_delete=models.CASCADE, related_name='+')
+    reason = models.CharField(max_length=20, choices=REASONS)
+    source = models.CharField(max_length=40, default='migration')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'portal_access_grants'
+        ordering = ['membership_id', 'pk']
+        unique_together = [['membership', 'role_template']]
+
+    def __str__(self):
+        return f'{self.membership_id}: {self.role_template_id} ({self.reason})'
 
 
 class OwnershipTransfer(models.Model):

@@ -23,7 +23,7 @@ from psa.models import (
 from psa.routing import engine
 from psa.routing.models import RoutingDecision, RoutingRule
 from psa.routing.tests import _login, _rule, _set_msp, _tech
-from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _setup_seed
+from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _setup_seed, grant_portal
 from psa.ticket_site import infer_site, remember_default, site_allowed, sites_for
 
 
@@ -59,7 +59,7 @@ class SiteFixture:
                                            city='X', postal_code='1')
         cls.colo.associated_organizations.add(cls.org)
         cls.portal = User.objects.create_user('acme-portal', 'jane@acme.example', 'pw')
-        Membership.objects.create(user=cls.portal, organization=cls.org, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=cls.portal, organization=cls.org, role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
         cls.contact = Contact.objects.create(organization=cls.org, first_name='Bob', last_name='Ops',
                                              email='bob@acme.example')
         cls.tech = _tech('site-tech')

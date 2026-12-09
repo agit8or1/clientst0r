@@ -73,3 +73,12 @@ def portal_look(context, with_org=True):
     classes, sign-in background and message, support contact. The sign-in
     pages pass with_org=False (no customer is known there)."""
     return PortalLook(context.get('system_settings'), _shown_org(context) if with_org else None)
+
+
+@register.filter
+def portal_can(request, flag):
+    """Whether the active portal membership's role grants `flag` (the same
+    check the views enforce: portal.views.portal_perm). Used to hide controls
+    a role does not allow, e.g. {% if request|portal_can:'portal_tickets_create' %}."""
+    from portal.views import portal_perm
+    return portal_perm(request, flag)

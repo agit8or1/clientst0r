@@ -1133,6 +1133,7 @@ SOURCE_REQUESTER_ONLY = 'requester_only'  # the requester is the only named
 
 
 APPROVE_FLAG = 'portal_approve_requests'
+NAMED_APPROVER_KEY = 'customer_named_approver'   # accounts.portal_access.NAMED_APPROVER
 
 
 def _holds_approve_flag(membership):
@@ -1193,12 +1194,14 @@ def _org_admins(organization):
     membership AND are either the customer's portal admins (is_org_admin)
     or were given it explicitly through an additional role such as the
     Request Approver add-on. MSP staff never approve on a customer's
-    behalf. (Every existing role kept `portal_approve_requests` in accounts
-    0046, so the admin requirement keeps the original "org admins approve"
-    rule from widening to every member.)"""
+    behalf. (Custom roles kept `portal_approve_requests` in accounts 0046,
+    so the admin requirement keeps the original "org admins approve" rule
+    from widening to every member.)"""
     out = []
     for m in eligible_approver_memberships(organization).prefetch_related('additional_roles'):
-        if m.is_org_admin or any(getattr(r, APPROVE_FLAG, False) for r in m._additional_role_list()):
+        # The Named Approver add-on approves only where the person is named.
+        if m.is_org_admin or any(getattr(r, APPROVE_FLAG, False) and r.seed_key != NAMED_APPROVER_KEY
+                                 for r in m._additional_role_list()):
             out.append(m.user)
     return out
 

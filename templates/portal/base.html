@@ -85,7 +85,7 @@
                 <a href="{% url 'portal_auth:password_change' %}" title="Change password" {% if current == 'password_change' %}aria-current="page"{% endif %}><i class="fas fa-key" aria-hidden="true"></i><span class="portal-nav-label">Change password</span></a>
                 <a href="{% url 'portal_auth:two_factor_setup' %}" title="Sign-in security"><i class="fas fa-shield-halved" aria-hidden="true"></i><span class="portal-nav-label">Sign-in security</span></a>
                 {% endif %}
-                {% if request.portal_psa_enabled is not False %}
+                {% if request.portal_psa_enabled is not False and request|portal_can:'portal_tickets_create' %}
                 <a href="{% url 'portal:ticket_create' %}" class="portal-cta"><i class="fas fa-plus" aria-hidden="true"></i> New Ticket</a>
                 {% endif %}
                 {% if request.user.is_authenticated %}

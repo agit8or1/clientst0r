@@ -22,7 +22,8 @@ BUILTIN_ORDER = (
     'sales_rep', 'sales_manager', 'billing_finance', 'security_analyst', 'security_admin', 'auditor',
     'customer_admin', 'customer_manager', 'customer_user', 'customer_readonly',
     'customer_billing_contact', 'customer_contract_reviewer', 'customer_contract_signer',
-    'customer_request_approver',
+    'customer_request_approver', 'customer_ticket_contributor', 'customer_org_ticket_viewer',
+    'customer_agreement_evidence_viewer', 'customer_named_approver',
 )
 _RANK = {k: i for i, k in enumerate(BUILTIN_ORDER)}
 

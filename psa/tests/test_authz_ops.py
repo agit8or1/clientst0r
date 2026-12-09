@@ -121,7 +121,7 @@ class TicketScopeTests(AuthzOpsBase):
         seen = set(Ticket.objects.filter(customer_ticket_q(self.editor_a, [own_only]))
                    .values_list('pk', flat=True))
         self.assertEqual(seen, {mine.pk, by_email.pk})
-        # Today's roles don't define the flag: org-wide, shared tickets only.
+        # The simple Editor role holds the flag: org-wide, shared tickets only.
         seen = set(Ticket.objects.filter(customer_ticket_q(self.editor_a, [m])).values_list('pk', flat=True))
         self.assertEqual(seen, {mine.pk, by_email.pk, coworker.pk})
         self.assertNotIn(internal.pk, seen)
@@ -131,7 +131,9 @@ class TicketScopeTests(AuthzOpsBase):
         ta = self._ticket(self.a)
         c = self._c(self.mixed, self.a)  # Owner of A selected; Read-Only in B
         r = c.post(f'/psa/t/{tb.ticket_number}/comment/', {'body': 'from A'})
-        self.assertEqual(r.status_code, 403)
+        # Read-Only in B: not their ticket, so not even visible (404); a
+        # visible one would be refused (403).
+        self.assertIn(r.status_code, (403, 404))
         self.assertFalse(TicketComment.objects.filter(ticket=tb, body='from A').exists())
         c.post(f'/psa/t/{ta.ticket_number}/comment/', {'body': 'ok in A'})
         self.assertTrue(TicketComment.objects.filter(ticket=ta, body='ok in A').exists())
@@ -445,7 +447,7 @@ class ChangeRequestScopeTests(AuthzOpsBase):
         t = self._ticket(self.b, ticket_type=change_type)
         c = self._c(self.mixed, self.a)  # Owner of A (CAB), Read-Only in B
         r = c.post(f'/psa/t/{t.ticket_number}/change/vote/', {'vote': 'approve'})
-        self.assertEqual(r.status_code, 403)
+        self.assertIn(r.status_code, (403, 404))   # Read-Only in B: the ticket is not even visible
 
 
 class PortalInviteTests(AuthzOpsBase):

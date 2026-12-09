@@ -27,7 +27,7 @@ from psa.models import (
     TicketStatus, TicketType,
 )
 from psa.routing.tests import _login
-from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _make_msp_tech, _setup_seed
+from psa.tests._base import TEST_MIDDLEWARE, _enable_psa_global, _make_msp_tech, _setup_seed, grant_portal
 
 SLACK = timedelta(seconds=5)
 
@@ -107,7 +107,7 @@ class SlaCreationPathTests(TestCase):
 
     def test_portal_form(self):
         portal = User.objects.create_user('due-portal', 'p@due.example', 'pw')
-        Membership.objects.create(user=portal, organization=self.org, role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=portal, organization=self.org, role=Role.READONLY, is_active=True), 'customer_ticket_contributor')
         c = Client()
         _login(c, portal)
         with self.captureOnCommitCallbacks(execute=True):

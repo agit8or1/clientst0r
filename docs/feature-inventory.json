@@ -11794,6 +11794,33 @@
    "testing": "automated",
    "title": "Workflow re-entry and charge limits"
   },
+  "51.79": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/portal_access.py",
+    "accounts/models.py",
+    "portal/views.py",
+    "psa/visibility.py",
+    "accounts/management/commands/portal_access_impact.py",
+    "portal/migrations/0003_portal_access_explicit_grants.py"
+   ],
+   "implementation_note": "Simple roles no longer imply every portal permission (Owner/Admin all five, Editor org tickets + create/reply, Read-Only none: LEGACY_ROLE_PORTAL_FLAGS); new customer add-ons Ticket Contributor, Organization Ticket Viewer, Agreement Evidence Viewer and Named Approver; portal invite adds Ticket Contributor; portal views, request picker/lookups, mobile API and customer_visible_tickets enforce the flags; portal_access_impact report with apply/restore/revert; reversible upgrade migration recording PortalAccessGrant rows.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Upgrade migration and impact report not yet run against a production database copy.",
+   "reviewed": "2026-12-09 code review",
+   "scope": "current",
+   "test_evidence": [
+    "portal/tests_portal_access.py::PortalRoleMatrixTests",
+    "portal/tests_portal_access.py::RevokedPortalAccessTests",
+    "portal/tests_portal_access.py::PortalInviteDefaultTests",
+    "portal/tests_portal_access.py::UpgradePlanTests",
+    "portal/tests_portal_access.py::MobileApiPortalPermissionTests",
+    "accounts/tests_roles_access.py::DefaultRoleMatrixTests"
+   ],
+   "testing": "automated",
+   "title": "Customer portal permissions as explicit grants"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [

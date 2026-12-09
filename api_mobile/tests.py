@@ -14,6 +14,7 @@ from api_mobile.models import MobileAuthToken
 
 from accounts.models import Membership, Role
 from core.models import Organization
+from psa.tests._base import grant_portal
 
 # Strip 2FA + Axes middleware so the test client doesn't get bounced by
 # the redirect middleware on every endpoint that's behind it.
@@ -753,8 +754,8 @@ class MobileTicketsTests(TestCase):
 
     def test_read_only_member_cannot_change_status(self):
         viewer = User.objects.create_user('tkviewer', password='hunter2')
-        Membership.objects.create(user=viewer, organization=self.org_a,
-                                  role=Role.READONLY, is_active=True)
+        grant_portal(Membership.objects.create(user=viewer, organization=self.org_a,
+                                  role=Role.READONLY, is_active=True), 'customer_org_ticket_viewer')
         token = _post(self.client, '/api/mobile/v1/auth/login/', {
             'username': 'tkviewer', 'password': 'hunter2'}).json()['token']
         resp = self._patch({'priority': 'critical'}, token=token)
