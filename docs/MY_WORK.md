@@ -253,7 +253,7 @@ customer selected, the lists are empty.
   **Mileage report** totals miles per technician and per customer for a date range, with CSV export; people who
   approve timesheets can switch it to all technicians at those customers.
 - **Offline access (administrator setting).** Everything below works only when an administrator turns it on in
-  **Settings → Security → Offline access**; it is **off** on new installs and after upgrading (from v3.17.NEXT —
+  **Settings → Security → Security Settings → Offline access**; it is **off** on new installs and after upgrading (from v3.17.NEXT —
   v3.17.887's offline pages were on for every technician, and a device that kept anything deletes it at its next page
   load). The modes are *Off*, *On for technicians' browsers*, and *On only for browsers an administrator approved*
   (managed devices: on that browser, Field mode's **Request offline access for this browser** gives it a random

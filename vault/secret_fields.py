@@ -578,6 +578,7 @@ HASHED_SECRET_FIELDS = [
     ('psa', 'TicketCSATSurvey', 'token_hash', 'hex64'),
     ('pulse', 'PulseResponse', 'token_hash', 'hex64'),  # pulse check answer links
     ('statuspage', 'StatusPage', 'token_hash', 'hex64'),
+    ('core', 'OfflineDevice', 'token_hash', 'hex64'),  # 21.1 approved offline browsers
     ('scheduling', 'SchedulerWallboard', 'token_hash', 'hex64'),
     ('psa', 'Quote', 'customer_token_hash', 'hex64'),
     ('psa', 'QuoteRecipientLink', 'token_hash', 'hex64'),  # per-recipient quote sign links (65.15)

@@ -6,6 +6,7 @@ for items queued on this page, and the reconnect-check URL."""
 from django import template
 from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -14,8 +15,8 @@ register = template.Library()
 def offline_meta(context):
     request = context.get('request')
     if request is None or not getattr(getattr(request, 'user', None), 'is_authenticated', False):
-        return format_html('<meta name="clientst0r-offline" data-enabled="0" data-user-key="" '
-                           'data-session-key="" data-page-key="anon" data-retention="0">')
+        return mark_safe('<meta name="clientst0r-offline" data-enabled="0" data-user-key="" '
+                         'data-session-key="" data-page-key="anon" data-retention="0">')
     from core import offline_pages
     st = offline_pages.state(request)
     return format_html(

@@ -117,6 +117,10 @@ class TicketCustomerVisibleTests(TestCase):
     def test_shared_ticket_reaches_portal_list(self):
         from psa.visibility import customer_visible_tickets
         cust = User.objects.create_user('share_cust2', 'c2@share.test', 'pw-share-123')
+        from psa.tests._base import grant_portal
+        # 51.79: a customer user sees a coworker's (here: unowned) ticket only with the organization grant.
+        grant_portal(Membership.objects.create(user=cust, organization=self.org, role=Role.READONLY),
+                     'customer_org_ticket_viewer')
         t = self._ticket()
         self.assertFalse(customer_visible_tickets(Ticket.objects.filter(pk=t.pk), cust).exists())
         self._c(self.tech).post(reverse('psa:ticket_quick_action', args=[t.ticket_number]),

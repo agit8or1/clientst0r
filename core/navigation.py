@@ -1027,11 +1027,12 @@ SECTIONS = (
     Section('settings_security', 'settings', _('Security'), icon='fa-shield-alt', render_tabs=False, tabs=(
         Tab(_('Security Dashboard'), 'core:security_dashboard', 'fa-chart-line', gate=_superuser,
             also=('core:package_scanner_dashboard', 'core:python_scanner_dashboard')),
+        # Offline Access is linked from the Security Settings page (tab budget).
         Tab(_('Security Settings'), 'core:settings_security', 'fa-shield-alt', gate=_superuser,
-            keywords='password policy session 2fa mfa two-factor two factor authentication totp lockout login'),
+            keywords='password policy session 2fa mfa two-factor two factor authentication totp lockout login '
+                     'offline access field mode saved pages queue managed devices browser enrolment retention',
+            also=('core:settings_offline',)),
         Tab(_('Security Features'), 'core:security_features', 'fa-list-check', gate=_superuser),
-        Tab(_('Offline Access'), 'core:settings_offline', 'fa-cloud-arrow-down', gate=_superuser,
-            keywords='offline field mode saved pages queue managed devices browser enrolment retention'),
         Tab(_('Technician Access'), 'tech_access:index', 'fa-user-shield', gate=_superuser,
             keywords='l1 l2 l3 presets assignments',
             also=('tech_access:why', 'tech_access:assignment_detail', 'tech_access:change_detail')),

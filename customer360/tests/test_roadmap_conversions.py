@@ -267,7 +267,9 @@ class CustomerDecisionTests(ConversionBase):
         from psa.models import ClientPSASettings
         ClientPSASettings.objects.update_or_create(organization=self.org, defaults={'portal_enabled': True})
         approver = User.objects.create_user(f'c360conv-ap-{decision}', password='pw')
-        Membership.objects.create(user=approver, organization=self.org, role=Role.READONLY, is_org_admin=True)
+        m = Membership.objects.create(user=approver, organization=self.org, role=Role.READONLY, is_org_admin=True)
+        from psa.tests._base import grant_portal
+        grant_portal(m, 'customer_request_approver')  # 51.79: approving is an explicit grant
         c = Client()
         c.force_login(approver)
         s = c.session
