@@ -60,7 +60,9 @@ BUDGETS = {
     # estimate, its forecast and the agreement picker, "similar tickets" scored
     # on subjects with their statuses read with the matches, the inventory read
     # once for the kit and stock pickers, plus the page-frame pass above.
-    'psa:ticket_detail': (94, 96),
+    # 3.17.885: +4 for extra work requests, stock items, site visits and billing queue decisions
+    # (the prepaid plan now reads its contract once per page).
+    'psa:ticket_detail': (98, 100),
     'psa:billing_review': (21, 33),               # 23/38 -> 19/31
     'connect:index': (20, None),                  # 21 -> 18
     'vault:password_list': (12, 15),              # 14/20 -> 10/13

@@ -325,9 +325,25 @@ def plan(contract, on_date, minutes, *, exclude_entry=None, balances=None):
     Read-only; ledger writes call it again under the lock."""
     from psa.models import PrepaidBlock, PrepaidLedgerAccount, PrepaidPosting
     minutes = int(minutes or 0)
-    blocks = [b for b in PrepaidBlock.objects.filter(contract=contract) if b.covers(on_date)]
+    # Inside coverage.agreements_read_once (a read-only pass over many
+    # entries: the ticket's billing lines, the Ready for Billing queue) the
+    # contract's blocks, balances and account are read once, not per entry.
+    from .coverage import _agreement_memo
+    memo = _agreement_memo.get()
+    state = memo.get(('ledger_plan', contract.pk)) if memo is not None else None
+    if state is None:
+        state = (list(PrepaidBlock.objects.filter(contract=contract)), None,
+                 PrepaidLedgerAccount.objects.filter(contract_id=contract.pk).first())
+        if memo is not None:
+            memo[('ledger_plan', contract.pk)] = state
+    all_blocks, cached_balances, acc = state
+    blocks = [b for b in all_blocks if b.covers(on_date)]
     if balances is None:
-        balances = block_balances(contract)
+        if cached_balances is None:
+            cached_balances = block_balances(contract)
+            if memo is not None:
+                memo[('ledger_plan', contract.pk)] = (all_blocks, cached_balances, acc)
+        balances = cached_balances
     if exclude_entry is not None and getattr(exclude_entry, 'pk', None):
         # What this entry already holds is available to it again (re-allocation).
         held = (PrepaidPosting.objects.filter(time_entry_ref=exclude_entry.pk, kind='consumption',
@@ -336,7 +352,6 @@ def plan(contract, on_date, minutes, *, exclude_entry=None, balances=None):
         balances = dict(balances)
         for r in held:
             balances[r['block_id']] = balances.get(r['block_id'], ZERO) - (r['t'] or ZERO)
-    acc = PrepaidLedgerAccount.objects.filter(contract_id=contract.pk).first()
     mode = acc.mode if acc else mode_for(contract)
     avail = []
     for b in sorted(blocks, key=_order_key):

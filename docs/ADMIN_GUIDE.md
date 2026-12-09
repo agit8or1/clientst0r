@@ -47,7 +47,7 @@ screenshot is a capture of the application against a demo database; the customer
 | Geo-aware dispatch | Service Desk → Shifts & Locations → Configure → Dispatch Locations | Off | su who is MSP staff |
 | Sharing my position with dispatch | Service Desk → Shifts & Locations → Location Sharing | Not shared | Each technician, for themselves |
 | Shift templates | Service Desk → Shifts & Locations → Configure → Shift Templates | None | Staff with `resourcing_approve_leave` or `routing_manage_rules`, or su |
-| LDAP group mappings | Administration → Users & Access → LDAP Group Mappings (`/accounts/ldap/group-mappings/`) | None | su |
+| LDAP group mappings | Administration → Users & Access → Directory Services → Group mappings (`/accounts/ldap/group-mappings/`) | None | su |
 | LDAP background sync | Administration → Automation → Task Scheduler → LDAP Group Mapping Sync | On, every 15 minutes; does nothing without LDAP sign-in and mappings | su |
 | Weekly security digest | Security & Monitoring → Security Alerts → Configure → Weekly Digest (`/security/digest/`) | No contacts subscribed | `security_alerts_view` to view; `security_alerts_manage_connections` to change |
 | "All clear" digest e-mail | Same page, per customer | Off | `security_alerts_manage_connections` for that customer |

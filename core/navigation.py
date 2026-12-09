@@ -621,9 +621,7 @@ SECTIONS = (
             keywords='service intelligence overview communication quality coaching knowledge reuse template '
                      'success rate recurring issues response review',
             also=('service_intelligence:communication_report', 'service_intelligence:knowledge')),
-        # Its home is Knowledge & Vault → Knowledge Base.
-        Tab(_('Knowledge Base'), 'psa:kb_browse', 'fa-book', gate=_all(_msp_staff, _flag('global_kb_enabled')),
-            link_only=True),
+        # The Knowledge Base lives under Knowledge & Vault (no shortcut here: tab budget).
     )),
     # Workflows: runbooks (processes, a module switch), the ticket support
     # workflows (routing managers) and the rule templates / suggestions whose
@@ -1014,11 +1012,10 @@ SECTIONS = (
             keywords='rotate password rotation queue offboarding leaver vault'),
         Tab(_('Access Management'), 'accounts:access_management', 'fa-users-cog', gate=_superuser,
             keywords='users roles permissions api keys tokens'),
+        # Group mappings are linked from the Directory Services page (tab budget).
         Tab(_('Directory Services'), 'core:settings_directory', 'fa-address-book', gate=_superuser,
-            keywords='ldap active directory ad azure entra directory'),
-        Tab(_('LDAP Group Mappings'), 'accounts:ldap_group_mappings', 'fa-sitemap', gate=_superuser,
-            keywords='directory active directory ldap groups roles',
-            also=('accounts:ldap_group_mapping_delete',)),
+            keywords='ldap active directory ad azure entra directory groups roles group mappings',
+            also=('accounts:ldap_group_mappings', 'accounts:ldap_group_mapping_delete')),
         Tab(_('Audit Log'), 'audit:audit_log_list', 'fa-clipboard-list', gate=_org_admin,
             keywords='activity history who'),
         Tab(_('External audit copy'), 'audit:external_copy', 'fa-file-shield', gate=_superuser,
