@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.4%** | 920 complete, 1 substantial, 0 partial, 0 early, 5 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.1%** | 918 of 926 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **88.1%** | 816 of 926 features implemented, tested and without a known gap |
+| **Development completion** | **99.3%** | 921 complete, 1 substantial, 0 partial, 0 early, 6 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **99.0%** | 919 of 928 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **88.0%** | 817 of 928 features implemented, tested and without a known gap |
 
-926 current features counted; 142 future and 3 withdrawn features are excluded (1071 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+928 current features counted; 142 future and 3 withdrawn features are excluded (1073 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 189 | 97.4% | 97.4% | 93.7% |
+| Security | 191 | 96.9% | 96.9% | 93.2% |
 | Integrations | 84 | 100.0% | 100.0% | 82.1% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 100.0% | 100.0% | 90.9% |
@@ -1561,6 +1561,13 @@ reconciling every historical review against the code):**
 - **51.89 Offline security tests repaired or retired (REG-01)** *(planned)* — 11 of 16 tests in
   `security_tests/test_vault_and_proxy.py` error against the current permission code and CI does not run them;
   move the mobile reveal fail-closed checks into Django tests and run them in CI, or retire the file.
+- **51.90 RMM data follows one customer and device rule everywhere** *(shipped v3.17.NEXT — `integrations/rmm_visibility.py` scopes devices, alerts, software, device maps and every count built from them before counting: the device lists, alert and software pages, device detail and console link, both device maps (the global one returned every customer's device locations to any staff member), the connection page and ownership review, the global and customer dashboard widgets, search and the command palette, recent devices, My Work panels, the client workspace RMM tab, asset list RMM columns and filters, the asset and ticket RMM summaries, the Device Workspace and its events, customer operations (customer users with `integrations_view` got alert texts), the software compliance report, the MDM device report and CSV, RMM-sourced events and the RMM health-score signals; effective customer reach (`integrations_view` grants or a live technician-access assignment), parent/child customers, explicit denies and deny overrides (a deny at a parent now also covers its subsidiaries, in the decision engine too), containment, single-customer connections and unresolved ownership, re-read on every request; the generate-profile document no longer copies RMM data for users who can't see it; compliance evidence packs follow the staff member's client scope. Audit: `docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`)* — customer and device permissions applied before rows, summaries or counts are returned, with a tenant-scoping matrix test.
+- **51.91 Remaining tenant-scoping gaps from the December 2026 audit** *(planned)* — platform connections in Global
+  View (Microsoft 365 tenant data and other connection pages) for technicians limited to some customers; security
+  alerts, incidents and the Security Overview scoped by the alert's customer (`client_org`, else the owner) instead of
+  the owning tenant; owner and customer pickers for new security connections; the Global View customer picker on the
+  Integrations page; deciding whether a membership outside a technician's client scope opens Customer 360; report
+  widget event sources by the viewer's RMM rule. Details in `docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`.
 
 </details>
 

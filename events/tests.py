@@ -229,8 +229,11 @@ class ViewTests(_Base):
         self.eb = self._event(self.b, 'b')
         self.ew = self._event(None, 'msp')
         self.admin = User.objects.create_superuser('events-admin', 'a@example.test', 'pw')
+        # integrations_view: these fixture events come from RMM alerts, which
+        # follow the RMM data rule as well (integrations.rmm_visibility).
         viewer = RoleTemplate.objects.create(name='events scoped', security_alerts_view=True,
-                                             security_alerts_acknowledge=True, events_view=True, events_link=True)
+                                             security_alerts_acknowledge=True, events_view=True, events_link=True,
+                                             integrations_view=True)
         # A technician whose client scope is customer A only.
         self.tech = _make_msp_tech(User.objects.create_user('events-tech', password='pw'))
         self.tech.profile.global_role_template = viewer
@@ -268,6 +271,13 @@ class ViewTests(_Base):
         self.assertNotContains(r, 'event msp')
         self.assertEqual(c.get(f'/security/events/{self.eb.pk}/').status_code, 404)
         self.assertEqual(c.get(f'/security/events/{self.ew.pk}/').status_code, 404)
+
+    def test_rmm_events_need_rmm_access(self):
+        self.tech.profile.global_role_template.integrations_view = False
+        self.tech.profile.global_role_template.save()
+        c = self.client_for(self.tech)
+        self.assertNotContains(c.get('/security/events/'), 'event a')
+        self.assertEqual(c.get(f'/security/events/{self.ea.pk}/').status_code, 404)
 
     def test_manual_link_refuses_other_customers_ticket(self):
         _setup_seed()

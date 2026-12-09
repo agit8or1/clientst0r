@@ -122,7 +122,7 @@ def explain_change(current, previous, exclude=(), exclude_requires=()):
         before_sigs = {s['key']: s for s in (before_dims.get(dkey) or {}).get('signals', [])}
         for sig in dim.get('signals', []):
             old = before_sigs.get(sig['key'])
-            if old is None or sig.get('requires') in exclude_requires:
+            if old is None or registry.requirement_of(sig) in exclude_requires:
                 continue
             v_new, v_old = sig.get('value'), old.get('value')
             s_new, s_old = sig.get('status'), old.get('status')

@@ -226,7 +226,10 @@ def _visible_device_ids(request, kind, ids):
         # names and customers in Recent devices and the palette.
         if not _is_staff(request.user):
             return _device_qs(kind).none()
-        allowed = _intersect(allowed, orgs_with_perm(request.user, 'integrations_view'))
+        # The RMM rule itself (integrations.rmm_visibility): denies,
+        # containment and single-customer connections apply too.
+        from integrations.rmm_visibility import scope_devices
+        return scope_devices(_device_qs(kind).filter(pk__in=ids), request.user, within=allowed)
     qs = _narrow(_device_qs(kind).filter(pk__in=ids), allowed)
     return qs
 
@@ -765,11 +768,12 @@ def _alert_panel(request, customer_ids, next_url):
     from accounts.permission_utils import orgs_with_perm
     items, count = [], 0
     try:
-        from integrations.models import RMMAlert, RMMDevice
-        allowed = _intersect(customer_ids, orgs_with_perm(request.user, 'assets_view'))
-        rmm = _narrow(RMMAlert.objects.filter(
-            status='active', device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED),
-            allowed, 'device__organization').select_related('device', 'device__organization')
+        # The RMM pages' own rule (integrations.rmm_visibility), so this
+        # count matches the alert list for the same technician.
+        from integrations.models import RMMAlert
+        from integrations.rmm_visibility import ACTION_VIEW_ALERTS, scope_device_rows
+        rmm = scope_device_rows(RMMAlert.objects.filter(status='active'), request.user, within=customer_ids,
+                                action=ACTION_VIEW_ALERTS).select_related('device', 'device__organization')
         count += rmm.count()
         for a in rmm.order_by('-triggered_at')[:PANEL_LIMIT]:
             items.append({'title': a.alert_type or a.message[:80], 'severity': a.severity,
@@ -802,11 +806,9 @@ def _alert_panel(request, customer_ids, next_url):
 
 def _device_health_panel(request, customer_ids, next_url):
     """Offline devices, and online ones with an active error/critical alert."""
-    from accounts.permission_utils import orgs_with_perm
     from integrations.models import RMMDevice
-    allowed = _intersect(customer_ids, orgs_with_perm(request.user, 'assets_view'))
-    qs = _narrow(RMMDevice.objects.filter(ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-                                          organization__isnull=False), allowed)
+    from integrations.rmm_visibility import scope_devices
+    qs = scope_devices(RMMDevice.objects.all(), request.user, within=customer_ids)
     unhealthy = qs.filter(Q(is_online=False)
                           | Q(alerts__status='active', alerts__severity__in=('error', 'critical'))).distinct()
     rows = list(unhealthy.select_related('organization')
@@ -881,6 +883,9 @@ def _review_panel(request, customer_ids):
             from integrations.ownership import can_view_platform
             if can_view_platform(request.user):
                 pending = RMMDevice.objects.filter(connection__organization__isnull=True)
+        from integrations.rmm_visibility import rmm_scope
+        if pending is not None and rmm_scope(request.user).nothing:
+            pending = None
         if pending is not None:
             pending = (pending.exclude(ownership_status=RMMDevice.OWNERSHIP_RESOLVED)
                        .values('connection_id', 'connection__name').order_by())

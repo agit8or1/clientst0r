@@ -380,7 +380,9 @@ def _asset_events(asset, user):
     q = Q(asset_id=asset.pk)
     for h in hints:
         q |= Q(asset_id__isnull=True, asset_hint__iexact=h)
-    return OperationalEvent.objects.filter(q, organization_id=asset.organization_id)
+    from events.views import scoped_events
+    # scoped_events applies the RMM data rule to RMM-sourced events.
+    return scoped_events(user).filter(q, organization_id=asset.organization_id)
 
 
 def events_panel(asset, user, limit=20) -> Optional[dict]:

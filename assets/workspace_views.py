@@ -76,7 +76,14 @@ def device_workspace(request, pk):
     # withholds what the RMMs report about the device.
     view_decision = can(request.user, asset.organization, 'device.view', device=asset)
     blocked_reason = view_decision.reason if view_decision.blocked else ''
-    devices = [] if blocked_reason else list(exposed_devices(asset).order_by('-data_refreshed_at', 'pk'))
+    # The RMM data rule of every other page (integrations.rmm_visibility):
+    # without RMM access at this customer the page opens, but shows none of
+    # what the RMMs report.
+    from integrations.rmm_visibility import can_see_rmm_data, scope_devices
+    if not blocked_reason and not can_see_rmm_data(request.user, asset.organization):
+        blocked_reason = "You don't have RMM access at this customer."
+    devices = [] if blocked_reason else list(scope_devices(exposed_devices(asset), request.user)
+                                             .order_by('-data_refreshed_at', 'pk'))
     views = [ws.device_view(d, show_user=show_user, now=now) for d in devices]
     selected = None
     wanted = (request.GET.get('device') or '').strip()

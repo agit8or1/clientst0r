@@ -11929,6 +11929,46 @@
    "testing": "none",
    "title": "Offline security tests repaired or retired (REG-01)"
   },
+  "51.90": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rmm_visibility.py",
+    "integrations/views.py",
+    "core/dashboard_global.py",
+    "core/dashboard_widgets.py",
+    "core/search_views.py",
+    "core/workspace.py",
+    "compliance/views.py",
+    "tech_access/resolver.py",
+    "rmm_permissions/decision.py"
+   ],
+   "implementation_note": "One RMM scope rule applied before rows and counts on every RMM surface; denies cascade to subsidiaries; compliance packs follow client scope. Audit table in docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-09 code audit",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_tenant_scope_matrix.py::RMMScopeHelperMatrixTests",
+    "integrations/tests_tenant_scope_matrix.py::RMMScopeSurfaceMatrixTests",
+    "compliance/tests.py::EvidencePackTests"
+   ],
+   "testing": "automated",
+   "title": "RMM data follows one customer and device rule everywhere"
+  },
+  "51.91": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned follow-ups from the December 2026 tenant-scoping audit (platform connections in Global View, security alert customer field, pickers).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 code audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining tenant-scoping gaps from the December 2026 audit"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [

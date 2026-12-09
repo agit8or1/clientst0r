@@ -95,11 +95,11 @@ def asset_list(request):
         from integrations.models import RMMConnection
         has_rmm = RMMConnection.objects.exists()
         if filter_rmm in dict(lf.RMM_STATES):
-            assets = lf.rmm_filter(assets, filter_rmm)
+            assets = lf.rmm_filter(assets, filter_rmm, request.user)
         else:
             filter_rmm = ''
         if filter_alerts == 'active':
-            assets = lf.alerts_filter(assets)
+            assets = lf.alerts_filter(assets, request.user)
         else:
             filter_alerts = ''
 
@@ -177,7 +177,7 @@ def asset_list(request):
         'rmm_states': lf.RMM_STATES,
         'staff_filters': staff_filters,
         'has_rmm': has_rmm,
-        'rmm_rows': lf.rmm_rows(rows) if staff_filters and has_rmm else {},
+        'rmm_rows': lf.rmm_rows(rows, request.user) if staff_filters and has_rmm else {},
         'in_global_view': in_global_view,
         'health_enabled': health_enabled,
         'asset_age_enabled': sys_settings.asset_age_warnings_enabled,
@@ -247,7 +247,8 @@ def asset_detail(request, pk):
     from integrations.rmm_visibility import can_see_rmm_data
     from psa.visibility import is_msp_staff
     if can_see_rmm_data(request.user, asset_org):
-        rmm_devices = exposed_devices(asset).prefetch_related('software', 'alerts')
+        from integrations.rmm_visibility import scope_devices
+        rmm_devices = scope_devices(exposed_devices(asset), request.user).prefetch_related('software', 'alerts')
         rmm_summaries = summaries_for_asset(asset)
     else:
         rmm_devices, rmm_summaries = exposed_devices(asset).none(), []
@@ -670,7 +671,13 @@ def asset_generate_profile(request, pk):
     rmm_software = []
     try:
         from integrations.rmm_association import exposed_devices
-        rmm = exposed_devices(asset).prefetch_related('software').first()
+        from integrations.rmm_visibility import can_see_rmm_data, scope_devices
+        # RMM data goes into the document only for a technician who may see
+        # it (integrations.rmm_visibility): the profile is a Document that
+        # customer users with docs access can read.
+        if not can_see_rmm_data(request.user, asset.organization):
+            raise LookupError
+        rmm = scope_devices(exposed_devices(asset), request.user).prefetch_related('software').first()
         if rmm:
             rmm_software = list(rmm.software.order_by('name')[:150])
     except Exception:

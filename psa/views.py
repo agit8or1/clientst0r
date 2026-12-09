@@ -1039,9 +1039,13 @@ def ticket_create(request):
     alert_id = (request.GET.get('rmm_alert') or '').strip()
     if alert_id.isdigit() and is_msp_staff(request.user):
         from integrations.models import RMMAlert, RMMDevice
-        alert = (RMMAlert.objects.select_related('device', 'device__linked_asset')
-                 .filter(pk=int(alert_id), device__ownership_status=RMMDevice.OWNERSHIP_RESOLVED,
-                         device__organization__in=eligible_clients).first())
+        from integrations.rmm_visibility import ACTION_VIEW_ALERTS, scope_device_rows
+        # Prefilled from an alert only when the technician may see it
+        # (integrations.rmm_visibility), so its device name and message
+        # can't be read through this form.
+        alert = (scope_device_rows(RMMAlert.objects.select_related('device', 'device__linked_asset'),
+                                   request.user, action=ACTION_VIEW_ALERTS)
+                 .filter(pk=int(alert_id), device__organization__in=eligible_clients).first())
         if alert is not None:
             preselected_id = alert.device.organization_id
             prefill_subject = f'{alert.device.device_name}: {alert.message}'[:300]

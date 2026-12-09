@@ -273,6 +273,10 @@ class Workspace:
             # "RMM offline 0" figure on a standalone install.
             if not (self.staff and self.allows('integrations:rmm_devices')):
                 return False
+            from core.utils import descendant_org_ids
+            from integrations.rmm_visibility import rmm_scope
+            if not rmm_scope(self.user).reaches_any(descendant_org_ids(self.org)):
+                return False
             from integrations.presence import rmm_configured
             return rmm_configured(self.org, request=self.request)
         if key == 'contacts':
@@ -333,8 +337,10 @@ class Workspace:
 
     def rmm_qs(self):
         """integrations.views.rmm_devices for the current client."""
+        from core.utils import descendant_org_ids
         from integrations.models import RMMDevice
-        return RMMDevice.objects.for_organization(self.org)
+        from integrations.rmm_visibility import scope_devices
+        return scope_devices(RMMDevice.objects.all(), self.user, within=descendant_org_ids(self.org))
 
     def contacts_qs(self):
         """assets.views.contact_list for the current client."""

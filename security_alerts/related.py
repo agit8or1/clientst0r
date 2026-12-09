@@ -57,8 +57,10 @@ def related_devices(request, record):
     if org is not None and probe.allows(reverse('integrations:rmm_devices')):
         from integrations.models import RMMDevice
         from rmm_permissions.decision import can
-        devices = (RMMDevice.objects.for_organization(org)
-                   .filter(ownership_status=RMMDevice.OWNERSHIP_RESOLVED, organization_id=customer_id)
+        from core.utils import descendant_org_ids
+        from integrations.rmm_visibility import scope_devices
+        devices = (scope_devices(RMMDevice.objects.all(), user, within=descendant_org_ids(org))
+                   .filter(organization_id=customer_id)
                    .filter(Q(device_name__iexact=hint) | Q(hostname__iexact=hint))
                    .select_related('organization').order_by('device_name')[:MAX])
         for d in devices:

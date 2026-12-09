@@ -67,6 +67,16 @@ class Signal:
 _SIGNALS: Dict[str, Signal] = {}
 
 
+# Signals built from synced RMM data. Snapshots stored before these carried
+# requires='rmm' are recognised by key (health_score.present.requirement_of).
+RMM_SIGNAL_KEYS = frozenset({'rmm_online', 'rmm_checkin', 'rmm_alerts'})
+
+
+def requirement_of(sig: dict) -> str:
+    """The permission requirement of a stored signal dict."""
+    return sig.get('requires', '') or ('rmm' if sig.get('key') in RMM_SIGNAL_KEYS else '')
+
+
 def signal(dimension, key, label, weight=1.0, description='', requires='', module=''):
     """Register a signal provider. `module` names the Settings -> Modules
     switch (core.feature_gates.MODULE_SWITCHES) its data belongs to: while

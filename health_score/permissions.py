@@ -46,6 +46,11 @@ def hidden_requirements(user, client):
         hidden.add('billing')
     if not has_msp_wide_perm(user, 'view_profitability'):
         hidden.add('profitability')
+    # RMM-derived signals (device names, alert counts) follow the RMM data
+    # rule (integrations.rmm_visibility), like the RMM pages themselves.
+    from integrations.rmm_visibility import can_see_rmm_data
+    if not can_see_rmm_data(user, client):
+        hidden.add('rmm')
     return hidden
 
 
