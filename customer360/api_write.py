@@ -9,7 +9,9 @@ Writes are stricter than reads and than the web pages:
 * everything the read endpoints require (MSP staff, key level allowing View
   assets, the section's read permission at the customer);
 * the key's Permission Level must allow Edit assets AND the record's own edit
-  permission (a Read-Only key never writes, whatever its owner may do);
+  permission when the levels define it (a Read-Only key never writes, whatever
+  its owner may do); section flags the levels don't carry (backup's
+  manage_backup_integrations) are checked against the key's user, as on reads;
 * the key's user must hold the record's edit permission at that customer
   (customer360.access.can_edit, the web pages' own rule), and the customer
   must be inside the key's scope;
@@ -19,7 +21,11 @@ Writes are stricter than reads and than the web pages:
 * DELETE is a soft delete: the record's snapshot is kept and can be restored
   from the customer's Deleted records page (customer360.history);
 * every change is in the change history (source ``api``), passes the
-  customer's change rules and fires the customer360.record.* webhooks.
+  customer's change rules and fires the customer360.record.* webhooks;
+* a change to a verified critical record that the customer's rules send for
+  approval is not applied: it becomes a change request (PendingChange with a
+  PSAApproval, as "Request a change" on the record's history page) and the
+  answer is 202 with its id. An optional ``change_reason`` goes with it.
 """
 from __future__ import annotations
 
@@ -39,6 +45,12 @@ KEY_WRITE_PERM = 'assets_edit'
 VAULT_MODEL = 'vault.password'
 
 
+def _key_levels_know(perm):
+    """True when the simple key levels (Read-Only ... Owner) define `perm`."""
+    from accounts.models import Membership, Role
+    return getattr(Membership(role=Role.OWNER).get_permissions(), perm, None) is not None
+
+
 class WritableMixin:
     record_type: record_types.RecordType = None
 
@@ -48,6 +60,10 @@ class WritableMixin:
         request = self.request
         rt = self.record_type
         for perm in {KEY_WRITE_PERM, rt.edit_perm}:
+            if perm != KEY_WRITE_PERM and not _key_levels_know(perm):
+                # A section flag the simple key levels don't carry (the backup
+                # module's): checked against the key's user below, as reads do.
+                continue
             if not key_role_allows(request, perm):
                 raise PermissionDenied(f"This API key's permission level ({key_level_label(request)}) does not "
                                        f"allow changing Customer 360 records.")
@@ -87,7 +103,7 @@ class WritableMixin:
         data = dict(base)
         unknown, refused = [], []
         for name, value in body.items():
-            if name in ('organization', 'id'):
+            if name in ('organization', 'id', 'change_reason'):
                 continue
             if name not in form.fields:
                 unknown.append(name)
@@ -116,9 +132,41 @@ class WritableMixin:
         form = record_types.form_for(rt, org, user, instance=instance, data=data)
         if not form.is_valid():
             raise ValidationError({k: [e['message'] for e in v] for k, v in form.errors.get_json_data().items()})
-        with transaction.atomic():
-            obj = record_types.save(rt, form, org, user)
+        try:
+            with transaction.atomic():
+                obj = record_types.save(rt, form, org, user)
+        except history.ChangeNeedsApproval:
+            if instance is None:
+                raise
+            return self._request_approval(org, instance, form)
         return obj
+
+    def _request_approval(self, org, instance, form):
+        """The customer's rules want this change approved: file it as a change
+        request (the same one the record's history page makes) instead."""
+        from . import change_requests as cr
+        fresh = type(instance)._default_manager.get(pk=instance.pk)   # `instance` holds the refused values
+        change_form_cls = cr.change_form_class(type(fresh))
+        blank = cr.scope_form(change_form_cls(instance=fresh), org)
+        changed = [n for n in form.changed_data if n not in ('change_reason',)]
+        outside = [n for n in changed if n not in blank.fields]
+        if outside:
+            raise PermissionDenied('This record is verified and critical, so changes to it need approval; '
+                                   f'{", ".join(sorted(outside))} can only be requested on the web page.')
+        data = record_types.instance_data(blank)
+        for name in changed:
+            data[name] = record_types._plain(form.cleaned_data.get(name))
+        # The form gets its own copy (validating it writes the proposed values
+        # into its instance), so the request compares against the stored record.
+        req_form = cr.scope_form(change_form_cls(data, instance=type(fresh)._default_manager.get(pk=fresh.pk)), org)
+        if not req_form.is_valid():
+            raise ValidationError({k: [e['message'] for e in v] for k, v in req_form.errors.get_json_data().items()})
+        try:
+            pending = cr.request_change(self.request, org, fresh, req_form,
+                                        str(self.request.data.get('change_reason') or ''))
+        except ValueError as exc:
+            raise ValidationError({'detail': str(exc)})
+        return _PendingResult(pending)
 
     def _out(self, obj, code=status.HTTP_200_OK):
         fresh = self.queryset_for([history.organization_id_of(obj)]).filter(pk=obj.pk).first()
@@ -139,6 +187,13 @@ class WritableMixin:
         org = self._org_of(instance)
         self._require_write(org)
         obj = self._save(org, instance=instance)
+        if isinstance(obj, _PendingResult):
+            p = obj.pending
+            return Response({'status': 'pending_approval', 'change_request': p.pk,
+                             'approval': p.approval_id, 'fields': sorted(p.changes),
+                             'detail': 'This record is verified and critical: the change was submitted for '
+                                       'approval and is applied once someone with the approver permission '
+                                       'approves it.'}, status=status.HTTP_202_ACCEPTED)
         return self._out(obj)
 
     def partial_update(self, request, *args, **kwargs):
@@ -148,7 +203,10 @@ class WritableMixin:
         instance = self.get_object()
         org = self._org_of(instance)
         self._require_write(org)
-        instance.delete()
+        # Own savepoint: a refusal from the change rules (a verified critical
+        # record) rolls back only this delete, not the surrounding transaction.
+        with transaction.atomic():
+            instance.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=['post'])
@@ -174,6 +232,11 @@ class WritableMixin:
         for perm in self.view_perms:
             qs = filter_by_org_perm(qs, self.request.user, perm, field=self.org_field)
         return qs
+
+
+class _PendingResult:
+    def __init__(self, pending):
+        self.pending = pending
 
 
 _WRITABLE = {rt.segment for rt in record_types.writable()}

@@ -32,11 +32,21 @@ through its own Archive button (the script removes the test row afterwards);
 the Verify button on a phone system records a verification (the previous
 verification state is restored afterwards).
 
+Standards and the customer switcher (116.7, 116.33), in both themes at 390 and
+1280 px: the quote and the requisition with a line that conflicts with the
+customer's laptop standard (seeded by seed_si.py: a prohibited Acer laptop),
+detail and edit pages, opened in Global View as a technician does (they belong
+to the MSP, the customer is their client), each showing the standards warning
+that names the prohibited product (checked for layout and contrast); and the
+customer switcher opened as demo.cmorgan, whose client scope is two customers,
+listing exactly the customers that user may open and no Global View (the open
+menu checked too).
+
     export DEMO_DIR=/var/tmp/clientst0r-demo-<name>      # a copy of the demo instance
     export DJANGO_SETTINGS_MODULE=demo_settings DEMO_PORT=8095
     export PYTHONPATH=scripts/demo:.:<playwright site-packages>:<dnspython>
     python manage.py runserver 127.0.0.1:8095 --insecure &   # the same DEMO_DIR
-    python scripts/demo/seed_c360.py                         # once
+    python scripts/demo/seed_c360.py && python scripts/demo/seed_si.py   # once
     python scripts/ux/c360_acceptance.py <output dir>
 
 C360_ACCEPT_QUICK=1 runs the flows and the customer page only.
@@ -64,8 +74,8 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from acceptance_lib import (  # noqa: E402
-    CONTRAST_JS, LAYOUT_JS, LIGHT_DARK, THEMES, WIDTHS, SI_PANEL_BUTTON, Run, make_session, new_page,
-    open_si_panel)
+    CONTRAST_JS, LAYOUT_JS, LIGHT_DARK, THEMES, WIDTHS, SI_PANEL_BUTTON, Run, flow_scoped_switcher,
+    flow_standards_warning, make_session, new_page, open_si_panel)
 from acceptance_lib import set_theme as lib_set_theme  # noqa: E402
 
 from core.models import Organization  # noqa: E402
@@ -83,6 +93,11 @@ User = get_user_model()
 user = User.objects.get(username='demo.tech')
 org = Organization.objects.get(name='Northwind Logistics')
 original_theme = user.profile.theme
+# 116.7 / 116.33 (scripts/demo/seed_si.py): a quote and a requisition with a
+# prohibited Acer laptop line; a technician whose client scope is two customers.
+STANDARDS_TITLE = 'Dispatch office laptops — 2 seats'
+scoped = User.objects.filter(username='demo.cmorgan').first()
+scoped_theme = scoped.profile.theme if scoped else None
 
 
 def first(model, **kw):
@@ -190,6 +205,26 @@ def build_pages():
     return pages, missing
 
 
+def standards_pages():
+    """(name, path) of the quote and requisition pages with a standards
+    conflict; missing seed rows are reported, never skipped silently."""
+    from psa.models import PurchaseRequisition, Quote
+    out = []
+    quote = Quote.objects.filter(client_org=org, title=STANDARDS_TITLE).first()
+    pr = PurchaseRequisition.objects.filter(client_org=org, title=STANDARDS_TITLE).first()
+    if quote is None:
+        report['missing'].append('standards-quote (seed_si.py)')
+    else:
+        out += [('quote', reverse('psa:quote_detail', args=[quote.pk])),
+                ('quote-edit', reverse('psa:quote_edit', args=[quote.pk]))]
+    if pr is None:
+        report['missing'].append('standards-requisition (seed_si.py)')
+    else:
+        out += [('requisition', reverse('psa:requisition_detail', args=[pr.pk])),
+                ('requisition-edit', reverse('psa:requisition_edit', args=[pr.pk]))]
+    return out
+
+
 def customer_tabs():
     base = reverse('accounts:organization_detail', args=[org.pk])
     return {f'tab-{s.key}': f'{base}?tab={s.key}' for s in all_sections() if s.show_tab}
@@ -270,8 +305,36 @@ def run():
             ctx, pg, errors = page_at(1280)
             flows(pg, errors)
             ctx.close()
+            # 4. Standards conflict warnings on the quote and requisition (116.7) and the
+            #    customer switcher for a scoped technician (116.33), both themes and widths.
+            std_pages = standards_pages()
+            if not std_pages:
+                failures.append(('flow:standards', ['no quote or requisition with a standards conflict']))
+            if scoped is None:
+                report['missing'].append('demo.cmorgan (seed_si.py)')
+                failures.append(('flow:switcher-scoped', ['no scoped technician demo.cmorgan']))
+            global_key = make_session(user, global_view=True)
+            scoped_key = make_session(scoped, org) if scoped else None
+            for theme in LIGHT_DARK:
+                set_theme(theme)
+                if scoped:
+                    lib_set_theme(scoped, theme)
+                for w in WIDTHS:
+                    tag = f'{theme}@{w}'
+                    ctx, pg, errors = new_page(browser, BASE, global_key, w)
+                    for name, path in std_pages:
+                        visit(pg, errors, f'standards-{name}', path, theme, w)
+                    flow_standards_warning(RUN, pg, errors, BASE, tag,
+                                           [(n, p) for n, p in std_pages if not n.endswith('-edit')])
+                    ctx.close()
+                    if scoped_key:
+                        ctx, pg, errors = new_page(browser, BASE, scoped_key, w)
+                        flow_scoped_switcher(RUN, pg, errors, BASE, tag, scoped)
+                        ctx.close()
         finally:
             set_theme(original_theme)
+            if scoped is not None:
+                lib_set_theme(scoped, scoped_theme)
             browser.close()
 
 

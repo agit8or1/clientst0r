@@ -266,3 +266,69 @@ class Run:
         for what, probs in self.failures[:80]:
             print('FAIL', what, ' | '.join(probs)[:500])
         return 1 if self.failures else 0
+
+
+# -- shared flows: standards conflict warning (116.7) and scoped customer switcher (116.33) --
+
+def flow_standards_warning(run, pg, errors, base, tag, pages, maker='Acer'):
+    """Each (name, path) page shows the standards conflict box naming the
+    prohibited `maker`; the box is checked for layout and contrast."""
+    for name, path in pages:
+        errors.clear()
+        pg.goto(base + path, wait_until='networkidle')
+        box = pg.locator('#main-content [data-standards-warnings]')
+        problems = []
+        text = box.first.inner_text() if box.count() else ''
+        if not box.count():
+            problems.append('no standards warning')
+        elif 'prohibited' not in text.lower() or maker not in text:   # the badge is upper-cased by CSS
+            problems.append(f'warning does not name the prohibited {maker} product: {text[:160]!r}')
+        else:
+            box.first.scroll_into_view_if_needed()
+        res = run.check_state(pg, errors, f'flow-standards-{name}/{tag}',
+                              shot=(box.first, f'flow-standards-{name}-{tag.replace("@", "-")}.png')
+                              if box.count() else None, extra_problems=problems)
+        run.flow(f'standards-{name}/{tag}', {'ok': not res['problems'], 'warning': text[:200],
+                                             'problems': res['problems']})
+
+
+def flow_scoped_switcher(run, pg, errors, base, tag, user):
+    """The customer switcher, opened as a technician with a limited client
+    scope, lists exactly the customers that user may open and no Global View."""
+    import re
+    from django.urls import reverse
+    from accounts.permission_utils import navigable_org_ids
+    from core.models import Organization
+    errors.clear()
+    pg.goto(base + reverse('core:dashboard'), wait_until='networkidle')
+    problems = []
+    toggler = pg.locator('.navbar-toggler:visible')
+    if toggler.count() and not pg.locator('#orgDropdown').is_visible():
+        toggler.first.click()
+        pg.wait_for_timeout(400)
+    dd = pg.locator('#orgDropdown')
+    listed = set()
+    expected = set(navigable_org_ids(user) or ())
+    if not dd.count() or not dd.is_visible():
+        problems.append('customer switcher not visible')
+    else:
+        dd.click()
+        try:
+            pg.wait_for_selector('.client-switcher-menu.show', timeout=5000)
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f'switcher menu did not open: {exc}'[:160])
+        pg.wait_for_timeout(250)
+        hrefs = pg.locator('.client-switcher-menu a[href]').evaluate_all('els => els.map(e => e.getAttribute("href"))')
+        listed = {int(m.group(1)) for h in hrefs for m in [re.search(r'/accounts/switch/(\d+)/', h or '')] if m}
+        if listed != expected:
+            names = dict(Organization.objects.values_list('pk', 'name'))
+            problems.append(f'listed {sorted(names.get(i, i) for i in listed)} '
+                            f'expected {sorted(names.get(i, i) for i in expected)}')
+        if any('global' in (h or '').lower() for h in hrefs):
+            problems.append('Global View offered to a scoped technician')
+        if not expected:
+            problems.append('the scoped technician has no customer in scope (seed_si.py not run?)')
+    res = run.check_state(pg, errors, f'flow-switcher/{tag}', root='.client-switcher-menu',
+                          shot=f'flow-switcher-{tag.replace("@", "-")}.png', extra_problems=problems)
+    run.flow(f'switcher-scoped/{tag}', {'ok': not res['problems'], 'listed': sorted(listed),
+                                        'expected': sorted(expected), 'problems': res['problems']})
