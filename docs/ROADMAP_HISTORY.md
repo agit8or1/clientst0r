@@ -2179,6 +2179,32 @@ Acceptance: block deduction, partial overage split, unlimited coverage produces 
 and parts reach the invoice, concurrent approvals cannot deduct twice, existing contracts and invoices unchanged on
 upgrade.
 
+<a id="phase-111"></a>
+
+### Phase 111 — Identity lifecycle and access reviews
+
+Completed v3.17.886 (111.1–111.7; 111.5 live OIDC verification 2026-12-09).
+
+<details markdown="1">
+<summary>Details, completed work and acceptance criteria</summary>
+
+- **111.1 Passkeys (WebAuthn)** as second factor and for step-up *(shipped v3.17.885 — passkeys as sign-in second factor (recovery-code fallback) and password + passkey step-up; ES256/RS256 with a built-in verifier on the cryptography library (none/packed attestation, no make trusted); registration, removal and every use audit-logged; step-up failures count towards the re-authentication lockout)*.
+- **111.2 Periodic access reviews** with attestation per customer *(shipped v3.17.885 — periodic per-customer access reviews on a schedule: keep/revoke decisions applied at once, typed attestation, overdue reminders on the identity_tick job, bell for reviewers)*.
+- **111.3 One-action technician offboarding** — sessions, keys and assignments revoked, tickets reassigned,
+  shared vault entries queued for rotation *(shipped v3.17.885 — one action deactivates the account, signs it out, revokes API keys and tokens, ends memberships, groups and technician access, reassigns open tickets and queues shared vault entries for rotation, with a stored offboarding record)*.
+- **111.4 Break-glass account** documented, alerting on every use *(shipped v3.17.885 — break-glass account flag; every sign-in, token and API key use is audited and alerts by e-mail (retried by identity_tick), a critical system warning and the superusers' bell until acknowledged; documented in docs/ACCESS_REVIEWS_AND_OFFBOARDING.md; local superuser fallback documented earlier)*.
+- **111.5 Live verification of OIDC sign-in** against a real Keycloak (Phase 80) *(shipped v3.17.886 — live run 2026-12-09: `scripts/oidc/live_check.py` against the root helper's pinned Keycloak 26.8.1 passed 13/13 steps on a private demo copy: discovery/JWKS, code + PKCE S256 sign-in, JIT account and role mapping, MSP pin and role filtering, local 2FA after a password-only IdP sign-in, state replay, code reuse, wrong verifier and other-organization refusals, RP-initiated logout; helper `test-idp start|stop|status` shipped v3.17.885)*.
+- **111.6 Access groups** *(shipped v3.17.742)* — named groups of staff (L1/L2/L3 Tech, Managers, Sales, Sales
+  Managers, Owners, Administrators, Billing, Auditors) that carry a role and a customer scope; adding a person
+  gives them that access, removing them revokes it; enforced on the server, audit-logged, owner-level groups
+  managed only by owner-level staff. Built-in roles get plain names and the older roles fold under "Legacy roles";
+  nobody's existing access changes.
+- **111.7 Per-feature permissions on access groups** *(shipped v3.17.777)* — a None/View/Edit/Full level per feature
+  area plus single permissions, default levels for the built-in groups within their roles, reset to defaults; never
+  critical or portal permissions; same editing rules and audit trail as the group itself.
+
+</details>
+
 <a id="phase-112"></a>
 
 ### Phase 112 — Complete user documentation with annotated screenshots

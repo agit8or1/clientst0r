@@ -1748,7 +1748,7 @@
    "title": "Break-glass account"
   },
   "111.5": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
     "deploy/root-helper/clientst0r-root-helper",
     "deploy/test-idp/clientst0r-test-realm.json",
@@ -1756,18 +1756,22 @@
     "scripts/oidc/live_settings.py",
     "docs/OIDC_SSO.md"
    ],
-   "implementation_note": "v3.17.885: root helper action test-idp start|stop|status runs a pinned Keycloak 26.8.1 image (digest-verified, dev mode, 127.0.0.1:18080, no capabilities, no Keycloak admin, removed after 4 h by a systemd timer) with the test realm read from the signed release tag and a fresh client secret and test-user password per start (0600 file for the app user); scripts/oidc/live_check.py runs the full authorization code + PKCE sign-in through oidc_sso on a private demo copy (fresh SQLite) and reports pass/fail per step (discovery/JWKS, authorize, Keycloak sign-in, callback/JIT/role mapping, claim filtering, 2FA gate, state replay, code reuse, wrong verifier, org pin, RP logout). The live run itself has not happened yet.",
+   "implementation_note": "v3.17.885: root helper action test-idp start|stop|status runs a pinned Keycloak 26.8.1 image (digest-verified, dev mode, 127.0.0.1:18080, no capabilities, no Keycloak admin, removed after 4 h by a systemd timer) with the test realm read from the signed release tag and a fresh client secret and test-user password per start (0600 file for the app user); scripts/oidc/live_check.py runs the full authorization code + PKCE sign-in through oidc_sso on a private demo copy (fresh SQLite) and reports pass/fail per step (discovery/JWKS, authorize, Keycloak sign-in, callback/JIT/role mapping, claim filtering, 2FA gate, state replay, code reuse, wrong verifier, org pin, RP logout).  v3.17.886: live run completed, 13/13 steps passed (verification recorded).",
    "phase": "111",
-   "readiness": "not_ready",
-   "readiness_gap": "live run pending the helper release (self-update, test-idp start, live_check.py); not covered: private_key_jwt, back-channel logout delivery, step-up acr",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness": "ready",
+   "reviewed": "2026-12-09 v3.17.886",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_root_helper.py::TestIdpTests",
     "oidc_sso/tests.py::LiveCheckRealmTests"
    ],
    "testing": "automated",
-   "title": "Live verification of OIDC sign-in"
+   "title": "Live verification of OIDC sign-in",
+   "verification": {
+    "by": "Claude Code (scripts/oidc/live_check.py)",
+    "date": "2026-12-09",
+    "note": "Live run 2026-12-09 against Keycloak 26.8.1 (root helper test-idp, 127.0.0.1:18080) with app code v3.17.885 on a private demo copy (fresh SQLite, no production data): 13/13 steps passed - discovery and JWKS through the guarded client (S256 advertised), authorization code + PKCE S256 with state and nonce, real Keycloak password sign-in, token exchange, RS256 ID token validation, JIT account with staff role from the mapping, MSP pin and role-prefix filtering, local 2FA after a password-only IdP sign-in (no authenticator -> setup; with one -> wrong code refused 400, throttled, valid code completes), replayed state refused (bad_state), used code refused (invalid_grant), wrong PKCE verifier refused (invalid_grant), another MSP organization refused (org_mismatch), RP-initiated logout ends the Keycloak session. Script-only fixes during the run: loopback browser sends Keycloak's Secure cookies as a browser does on 127.0.0.1; S256 read from the raw discovery document; 2FA step covers both setup and code paths."
+   }
   },
   "111.6": {
    "implementation": "complete",
@@ -17447,8 +17451,8 @@
    "implementation_note": "OIDC client with mapping, MFA, step-up, back-channel logout, off by default.",
    "phase": "80",
    "readiness": "not_ready",
-   "readiness_gap": "Not verified against a live Keycloak",
-   "reviewed": "2026-11-30 code review",
+   "readiness_gap": "Verified live against Keycloak with client_secret_basic and the code + PKCE flow (111.5); not yet exercised live: private_key_jwt client authentication, back-channel logout delivery and step-up acr.",
+   "reviewed": "2026-12-09 v3.17.886",
    "scope": "current",
    "test_evidence": [
     "oidc_sso/tests.py::LoginFlowTests",
@@ -17456,7 +17460,12 @@
     "oidc_sso/tests.py::BackChannelLogoutTests"
    ],
    "testing": "automated",
-   "title": "OpenID Connect sign-in client"
+   "title": "OpenID Connect sign-in client",
+   "verification": {
+    "by": "Claude Code (scripts/oidc/live_check.py, roadmap 111.5)",
+    "date": "2026-12-09",
+    "note": "Live run 2026-12-09 against Keycloak 26.8.1 (root helper test-idp, 127.0.0.1:18080) with app code v3.17.885 on a private demo copy (fresh SQLite, no production data): 13/13 steps passed - discovery and JWKS through the guarded client (S256 advertised), authorization code + PKCE S256 with state and nonce, real Keycloak password sign-in, token exchange, RS256 ID token validation, JIT account with staff role from the mapping, MSP pin and role-prefix filtering, local 2FA after a password-only IdP sign-in (no authenticator -> setup; with one -> wrong code refused 400, throttled, valid code completes), replayed state refused (bad_state), used code refused (invalid_grant), wrong PKCE verifier refused (invalid_grant), another MSP organization refused (org_mismatch), RP-initiated logout ends the Keycloak session. Script-only fixes during the run: loopback browser sends Keycloak's Secure cookies as a browser does on 127.0.0.1; S256 read from the raw discovery document; 2FA step covers both setup and code paths."
+   }
   },
   "80.4": {
    "implementation": "not_started",

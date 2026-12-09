@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.17.886] - 2026-12-09
+
+### Changed
+- **Single sign-on verified against a live identity provider (111.5, 80.3).** `scripts/oidc/live_check.py` ran
+  against a real Keycloak 26.8.1 (started by the root helper, local only) on a private demo copy and passed all 13
+  steps: discovery and signing keys, code + PKCE sign-in, account creation and role mapping, organization pinning,
+  local 2FA after a password-only sign-in, refusal of replayed state, reused codes, a wrong PKCE verifier and another
+  MSP organization, and sign-out at the identity provider. Phase 111 (identity lifecycle) is complete.
+- The live check script now handles Keycloak's secure cookies on 127.0.0.1 as a browser does, reads PKCE support
+  from the provider's own discovery document, and checks both the 2FA setup and code-entry paths.
+
 ## [3.17.885] - 2026-12-09
 
 A large combined release. Read **Changed — behaviour you will notice** before applying.

@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.8%** | 912 complete, 7 substantial, 1 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
+| **Development completion** | **99.8%** | 913 complete, 7 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **99.5%** | 915 of 920 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **87.7%** | 807 of 920 features implemented, tested and without a known gap |
+| **Production readiness** | **87.8%** | 808 of 920 features implemented, tested and without a known gap |
 
 920 current features counted; 141 future and 3 withdrawn features are excluded (1064 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 99.7% | 99.4% | 85.7% |
-| Security | 183 | 99.6% | 99.5% | 95.1% |
+| Security | 183 | 99.9% | 99.5% | 95.6% |
 | Integrations | 84 | 99.7% | 100.0% | 79.8% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 99.7% | 100.0% | 90.9% |
@@ -50,10 +50,10 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
 | Phases | **113** in total |
-| Phases complete (records) | **47.8%** — 54 of 113 phases ([how this is counted](#maintaining)) |
-| ✅ Complete | 56 (of which 2 marked for verification) |
+| Phases complete (records) | **48.7%** — 55 of 113 phases ([how this is counted](#maintaining)) |
+| ✅ Complete | 57 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 29 |
+| 🔵 In progress | 28 |
 | 🟡 Partial | 6 |
 | ⬜ Planned | 21 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -165,10 +165,9 @@ Approved, in priority order, not started (or started only in parts already liste
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
 | 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.11–63.16 and 63.19 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
-| 5 | 111 — [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 111.1 passkeys; 111.3 one-action offboarding | 57, 64, 80 |
-| 6 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
-| 7 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
-| 8 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.23 reference-peer and TypeScript runs; owner sign-off on the 79.24 review | Rem0te contract |
+| 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
+| 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
+| 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.23 reference-peer and TypeScript runs; owner sign-off on the 79.24 review | Rem0te contract |
 
 <!-- /generated:next -->
 
@@ -329,10 +328,9 @@ unchanged. Click a feature for its details.
 | 64 | [Roles, permission groups and access settings](#phase-64) | P0\* | 🔵 In progress | 57, 63 | 64.8 remaining enforcement call sites |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
-| 111 | [Identity lifecycle and access reviews](#phase-111) | P1 | 🔵 In progress | 57, 64, 80 | 111.1 passkeys; 111.3 one-action offboarding |
 
 <details markdown="1">
-<summary>8 completed phases</summary>
+<summary>9 completed phases</summary>
 
 | ID | Feature | Status | Released | Note |
 |---|---|---|---|---|
@@ -344,6 +342,7 @@ unchanged. Click a feature for its details.
 | 43 | [Multi-Organization REST API Access](#phase-43) | ✅ Complete | v3.17.496 | — |
 | 49 | [Interface consistency and tenant-boundary hardening](#phase-49) | ✅ Complete | — | — |
 | 94 | [Evidence integrity and routine backups](#phase-94) | ✅ Complete | v3.17.807 | — |
+| 111 | [Identity lifecycle and access reviews](#phase-111) | ✅ Complete | — | 111.1 passkeys await a real browser and authenticator (readiness gap); 111.5 live OIDC sign-in verified 2026-12-09 |
 
 </details>
 
@@ -2711,7 +2710,7 @@ grants access to another. Kept separate from Agit8or Connect (separate keys, aud
   documents; nothing is deployed without approval.
 - **80.2 Web "sign out everywhere"** *(shipped v3.17.689)* — per-user session cut-off; sign out other
   sessions or everywhere; automatic on password and 2FA changes and on deactivation; administrator sign-out.
-- **80.3 OpenID Connect sign-in client** *(shipped v3.17.690 — not yet verified against a live Keycloak)* — works with any certified
+- **80.3 OpenID Connect sign-in client** *(shipped v3.17.690 — verified live against Keycloak 2026-12-09 (111.5, v3.17.886); private_key_jwt, back-channel logout delivery and step-up acr not yet exercised live)* — works with any certified
   provider; off by default; local, Microsoft and LDAP sign-in unchanged.
 - **80.4 Keycloak deployment** *(planned)* — requires approval.
 - **80.5 Single sign-on between Clientst0r and Rem0te** *(planned)*.
@@ -3802,30 +3801,14 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 
 <a id="phase-111"></a>
 
-## Phase 111 — Identity lifecycle and access reviews **(L · P1 · security)** [in progress]
-<!-- phase: ws=F stage=1 view=next order=7 deps="57, 64, 80" next="111.1 passkeys; 111.3 one-action offboarding" -->
-**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 57, 64, 80  
-**Next:** 111.1 passkeys; 111.3 one-action offboarding
+## Phase 111 — Identity lifecycle and access reviews **(L · P1 · security)** [complete]
+<!-- phase: ws=F stage=1 deps="57, 64, 80" note="111.1 passkeys await a real browser and authenticator (readiness gap); 111.5 live OIDC sign-in verified 2026-12-09" -->
+**Status:** ✅ Complete · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 57, 64, 80  
+**Note:** 111.1 passkeys await a real browser and authenticator (readiness gap); 111.5 live OIDC sign-in verified 2026-12-09
 
-<details markdown="1">
-<summary>Details, completed work and acceptance criteria</summary>
+Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 111](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-111).
 
-- **111.1 Passkeys (WebAuthn)** as second factor and for step-up *(shipped v3.17.885 — passkeys as sign-in second factor (recovery-code fallback) and password + passkey step-up; ES256/RS256 with a built-in verifier on the cryptography library (none/packed attestation, no make trusted); registration, removal and every use audit-logged; step-up failures count towards the re-authentication lockout)*.
-- **111.2 Periodic access reviews** with attestation per customer *(shipped v3.17.885 — periodic per-customer access reviews on a schedule: keep/revoke decisions applied at once, typed attestation, overdue reminders on the identity_tick job, bell for reviewers)*.
-- **111.3 One-action technician offboarding** — sessions, keys and assignments revoked, tickets reassigned,
-  shared vault entries queued for rotation *(shipped v3.17.885 — one action deactivates the account, signs it out, revokes API keys and tokens, ends memberships, groups and technician access, reassigns open tickets and queues shared vault entries for rotation, with a stored offboarding record)*.
-- **111.4 Break-glass account** documented, alerting on every use *(shipped v3.17.885 — break-glass account flag; every sign-in, token and API key use is audited and alerts by e-mail (retried by identity_tick), a critical system warning and the superusers' bell until acknowledged; documented in docs/ACCESS_REVIEWS_AND_OFFBOARDING.md; local superuser fallback documented earlier)*.
-- **111.5 Live verification of OIDC sign-in** against a real Keycloak (Phase 80) *(partial v3.17.885 — root helper `test-idp start|stop|status` runs a pinned Keycloak 26.8.1 (digest, dev mode, 127.0.0.1 only, no admin, 4 h auto-removal) with a test realm from the signed release and per-start secrets; `scripts/oidc/live_check.py` drives the full code + PKCE sign-in, MSP pin, 2FA gate, replay/PKCE/org refusals and RP logout on a private demo copy; live run pending the helper release)*.
-- **111.6 Access groups** *(shipped v3.17.742)* — named groups of staff (L1/L2/L3 Tech, Managers, Sales, Sales
-  Managers, Owners, Administrators, Billing, Auditors) that carry a role and a customer scope; adding a person
-  gives them that access, removing them revokes it; enforced on the server, audit-logged, owner-level groups
-  managed only by owner-level staff. Built-in roles get plain names and the older roles fold under "Legacy roles";
-  nobody's existing access changes.
-- **111.7 Per-feature permissions on access groups** *(shipped v3.17.777)* — a None/View/Edit/Full level per feature
-  area plus single permissions, default levels for the built-in groups within their roles, reset to defaults; never
-  critical or portal permissions; same editing rules and audit trail as the group itself.
-
-</details>
+---
 
 <a id="phase-112"></a>
 

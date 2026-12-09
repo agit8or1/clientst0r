@@ -92,6 +92,25 @@ class FormFinder(HTMLParser):
             self.action = a.get('action')
 
 
+def _loopback_session_class():
+    import requests
+
+    class LoopbackBrowser(requests.Session):
+        """A browser treats http://127.0.0.1 as a secure context and sends
+        Secure cookies to it; requests does not. Keycloak 26 marks its
+        sign-in cookies Secure, so without this its login form answers 400
+        "Restart login cookie not found". Loopback hosts only."""
+
+        def request(self, *args, **kwargs):
+            response = super().request(*args, **kwargs)
+            for cookie in self.cookies:
+                if cookie.secure and cookie.domain.lstrip('.') in ('127.0.0.1', 'localhost'):
+                    cookie.secure = False
+            return response
+
+    return LoopbackBrowser
+
+
 def realm_facts():
     with open(REALM_FILE, encoding='utf-8') as f:
         realm = json.load(f)
@@ -170,7 +189,7 @@ def steps(report, ctx, creds, facts):
     from oidc_sso.models import OIDCIdentity, OIDCProvider, OIDCRoleMapping
     from oidc_sso.views import S_ID_TOKEN
 
-    browser = requests.Session()
+    browser = _loopback_session_class()()
     browser.trust_env = False
 
     def app():
@@ -242,7 +261,10 @@ def steps(report, ctx, creds, facts):
         p = ctx['provider']
         meta = discovery.get_metadata(p, force=True)
         check(meta['issuer'] == creds['issuer'], f'issuer {meta["issuer"]!r} != {creds["issuer"]!r}')
-        check('S256' in (meta.get('code_challenge_methods_supported') or []), 'S256 PKCE not advertised')
+        # fetch_metadata refuses an OP without S256 but keeps only the fields
+        # it uses; read the raw document through the same guarded client.
+        _status, raw = discovery.request_json(p, 'GET', discovery.check_url(p, discovery.discovery_url(p)))
+        check('S256' in (raw.get('code_challenge_methods_supported') or []), 'S256 PKCE not advertised')
         jwks = discovery.get_jwks(p, force=True)
         n = len((jwks or {}).get('keys', []))
         check(n > 0, 'JWKS has no keys')
@@ -314,12 +336,36 @@ def steps(report, ctx, creds, facts):
 
     # 8. 2FA gate --------------------------------------------------------------------------
     def mfa_gate():
-        r = ctx['c'].get('/core/dashboard/')
+        from django_otp.oath import TOTP
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+        c = ctx['c']
+        # (a) A new JIT account has no authenticator: it must enrol one first.
+        r = c.get('/core/dashboard/')
+        setup = reverse('two_factor:setup')
+        check(r.status_code == 302 and urlsplit(r['Location']).path == setup,
+              f'password-only IdP sign-in without an authenticator was not sent to 2FA setup '
+              f'({r.status_code} {r.get("Location", "")})')
+        # (b) With an authenticator, the session must enter its code.
+        user = ctx['user']
+        device = TOTPDevice.objects.create(user=user, name='live-check', confirmed=True)
+        r = c.get('/core/dashboard/')
         verify = reverse('oidc_sso:verify')
         check(r.status_code == 302 and urlsplit(r['Location']).path == verify,
               f'password-only IdP sign-in was not sent to local verification ({r.status_code} '
               f'{r.get("Location", "")})')
-        return 'password-only sign-in sent to local 2FA verification (IdP MFA not accepted)'
+        r = c.post(verify, {'token': '000000x'})
+        check(r.status_code == 400 and b'not valid' in r.content, f'a wrong code was not refused ({r.status_code})')
+        check(c.get('/core/dashboard/').status_code == 302, 'dashboard reachable before the code')
+        # django-otp throttles the device after the wrong code (1 s, doubling per failure);
+        # wait it out like a person would, then use the current code.
+        time.sleep(2.5)
+        totp = TOTP(device.bin_key, device.step, device.t0, device.digits, device.drift)
+        r = c.post(verify, {'token': f'{totp.token():0{device.digits}d}', 'next': '/core/dashboard/'})
+        check(r.status_code == 302 and urlsplit(r['Location']).path == '/core/dashboard/',
+              f'a valid local code did not complete the sign-in ({r.status_code})')
+        check(c.get('/core/dashboard/').status_code == 200, 'dashboard not reachable after the local code')
+        return ('IdP MFA not accepted: no authenticator -> 2FA setup; with one -> local code required, '
+                'refused until a valid code, then signed in')
     report.run('local 2FA still required after a password-only IdP sign-in', mfa_gate)
 
     # 9. state replay ------------------------------------------------------------------------
