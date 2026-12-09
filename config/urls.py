@@ -16,6 +16,7 @@ from core.views import privacy_policy as core_privacy_policy
 from core.views import beta_onboarding as core_beta_onboarding
 from core.views import health as core_health
 from core.csp_views import csp_report as core_csp_report
+from core.offline_pages import service_worker as core_service_worker
 
 handler404 = 'core.error_pages.not_found'
 handler500 = 'core.error_pages.server_error'
@@ -36,6 +37,8 @@ urlpatterns = [
 
     # PWA offline fallback page (no login required, cached by service worker)
     path('offline/', TemplateView.as_view(template_name='core/offline.html'), name='offline'),
+    # Site-wide service worker (scope /): offline pages + queue sync (21.1, core/offline_pages.py).
+    path('sw.js', core_service_worker, name='service_worker'),
 
     # Admin
     path('admin/', admin.site.urls),

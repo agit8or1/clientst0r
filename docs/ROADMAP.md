@@ -20,7 +20,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.9%** | 915 complete, 5 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
+| **Development completion** | **99.9%** | 916 complete, 4 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **99.5%** | 915 of 920 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **88.0%** | 810 of 920 features implemented, tested and without a known gap |
 
@@ -28,7 +28,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
-| PSA | 148 | 99.8% | 98.0% | 87.2% |
+| PSA | 148 | 100.0% | 98.0% | 87.2% |
 | Ticketing | 105 | 99.8% | 100.0% | 91.4% |
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
@@ -186,7 +186,7 @@ unchanged. Click a feature for its details.
 |---|---|---|---|---|---|
 | 8 | [Native mobile apps (iOS + Android) with GPS auto-time + Timeclock](#phase-8) | — | 🔵 In progress | — | On-device check of the mobile write flows (8.17) and app tests |
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Time-based triggers, delays and escalation logic (91.6) |
-| 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | 21.1 offline pages and replies; device acceptance of the field tools on a phone |
+| 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | device acceptance of the offline pages, queued replies and field tools on a phone |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
 | 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
 | 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.16 phone-layout acceptance by field technicians |
@@ -815,9 +815,9 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 2
 <a id="phase-21"></a>
 
 ## Phase 21 — Advanced Mobile Technician Workflows **(L)** [in progress]
-<!-- phase: ws=A area=psa state=partial next="21.1 offline pages and replies; device acceptance of the field tools on a phone" note="Reopened by the 2026-11-30 code audit: most items are data models without a user interface (details in ROADMAP_HISTORY.md)" -->
+<!-- phase: ws=A area=psa state=partial next="device acceptance of the offline pages, queued replies and field tools on a phone" note="Reopened by the 2026-11-30 code audit: most items are data models without a user interface (details in ROADMAP_HISTORY.md)" -->
 **Status:** 🟡 Partial · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** PSA  
-**Next:** 21.1 offline pages and replies; device acceptance of the field tools on a phone  
+**Next:** device acceptance of the offline pages, queued replies and field tools on a phone  
 **Note:** Reopened by the 2026-11-30 code audit: most items are data models without a user interface (details in ROADMAP_HISTORY.md)
 
 Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 21](https://github.com/agit8or1/clientst0r/blob/main/docs/ROADMAP_HISTORY.md#phase-21).

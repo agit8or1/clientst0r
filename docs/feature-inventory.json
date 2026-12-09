@@ -5917,26 +5917,41 @@
    "title": "Change tracking"
   },
   "21.1": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "static/js/field_mode.js",
     "static/sw.js",
+    "core/offline_pages.py",
+    "config/urls.py",
+    "static/js/field_mode.js",
+    "static/js/ticket_offline_reply.js",
+    "psa/offline_sync.py",
+    "templates/psa/ticket_detail.html",
+    "templates/base.html",
     "static/js/ticket_timer_inline.js",
     "psa/field_mode.py",
-    "psa/views.py",
     "psa/models.py"
    ],
-   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.885: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). Pages and ticket replies are not available offline.",
+   "implementation_note": "Service worker precaches assets and shows offline fallback; no offline work queue or sync on reconnect. v3.17.885: offline queue in IndexedDB (static/js/field_mode.js) for check-in/out, timer start/stop and manual trips; replayed on online / page load / service-worker sync with client_id (FieldSyncReceipt, idempotent) and occurred_at (accepted within 72 h, never before the start). v3.17.NEXT: read-only offline pages — the service worker is served at /sw.js with scope / (core/offline_pages.py) and keeps the Field Mode, My Work and ticket pages a technician already received (strict allow-list shared by server and worker, deny-list first: vault, secrets, secure notes, password reveal, settings, admin never kept; server marks only 200 HTML, no query string, MSP staff, no Cache-Control no-store; one cache per opaque per-user key, cleared when the key changes — sign-out, another user — and on the logout POST); a saved copy opens under an 'Offline — last updated' banner. Ticket replies and internal notes typed offline join the device queue (static/js/ticket_offline_reply.js; items tagged with the user key and replayed only for that user) and replay to psa/offline_sync.py, which re-runs the normal posting view (scope, customer boundary, write role, tickets_edit, stale activity, AI-draft capability, Service Intelligence rules — supervisor-held replies stay held) plus a closed-ticket check, with a claim-first FieldSyncReceipt so replays never post twice; refusals stay in the queue as 'Not synced' with the reason (Open ticket / Copy text / Dismiss), never dropped. Headless Chromium 2026-12-09 against an isolated demo instance (390 px, offline emulation): 17/17 checks passed — worker scope /, pages kept per user, vault/secure notes/settings not kept, offline ticket and My Work copies with banner, vault offline not served, note and reply queued, note posted on reconnect, closed-ticket reply kept as conflict with reason, second sync no duplicate, dismiss, sign-out deletes saved pages.",
    "phase": "21",
    "readiness": "not_ready",
-   "readiness_gap": "Pages and ticket replies/notes need a connection (only field actions are queued); browser-side queue not yet verified on a device.",
-   "reviewed": "2026-12-08 v3.17.885",
+   "readiness_gap": "Browser-side queue and offline pages verified in headless Chromium only; not yet verified on a phone (iOS/Android service worker, real network loss).",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_field_mode.py::OfflineReplayTests"
+    "psa/tests/test_field_mode.py::OfflineReplayTests",
+    "psa/tests/test_offline_sync.py::OfflineCommentReplayTests",
+    "psa/tests/test_offline_sync.py::OfflineHeldReplyTests",
+    "core/tests/test_offline_pages.py::AllowListTests",
+    "core/tests/test_offline_pages.py::ServedWorkerTests",
+    "core/tests/test_offline_pages.py::MiddlewareTests"
    ],
    "testing": "automated",
-   "title": "Offline workflow support (work without connectivity, sync on reconnect)"
+   "title": "Offline workflow support (work without connectivity, sync on reconnect)",
+   "verification": {
+    "by": "Claude Code (headless Chromium, playwright)",
+    "date": "2026-12-09",
+    "note": "Headless Chromium at 390 px against an isolated demo copy (SQLite under /var/tmp, runserver), offline via context.set_offline: 17/17 checks passed - /sw.js controls scope /; one page cache keyed to the user holding Field Mode, My Work and two ticket pages; vault, secure notes and settings not kept; offline ticket page and My Work open from the saved copy with the 'Offline - last updated' banner; offline vault shows the offline page; an internal note and a public reply queued offline (shown Queued); on reconnect the note posted once as internal; the reply on a ticket closed meanwhile kept as Not synced with the reason on the ticket and Field Mode pages; a second sync posted nothing twice; Dismiss removed it; signing out deleted every saved page and the ticket was no longer readable offline; no page errors. Fixes found by the run: policy injection left the static default object in /sw.js; waitUntil moved into the fetch dispatch; navigations bypass the HTTP cache so an offline page always comes from the saved copy with its banner. Not checked on a phone."
+   }
   },
   "21.10": {
    "implementation": "complete",

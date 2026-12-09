@@ -1,0 +1,177 @@
+"""Queued ticket replies and internal notes written offline (roadmap 21.1).
+
+static/js/ticket_offline_reply.js keeps a reply or note typed while the
+device has no connection in the Field Mode queue (static/js/field_mode.js,
+IndexedDB) with a random ``client_id``; on reconnect the queue posts it here.
+
+The replay is a normal post: it runs ``psa.views.ticket_post_comment`` — the
+same view the composer posts to — so every check runs again with the
+current state: the technician's scope and the customer boundary, write
+access and ``tickets_edit`` for the ticket's customer, the stale-activity
+check (the composer's ``last_seen_comment_id``), the AI-draft capability and
+the Service Intelligence communication rules (115.1 / 115.3: a reply that
+needs supervisor approval is *held*, never sent). In addition a closed
+ticket refuses the replay.
+
+The answer is JSON for the queue:
+
+* 201 ``posted`` / 202 ``held`` — done; a receipt makes a second delivery of
+  the same ``client_id`` (a retry after a lost answer, another tab) answer
+  ``already_synced`` without posting twice.
+* 409 / 403 / 404 ``conflict: true`` — not posted. The device keeps the item
+  and shows the reason until the technician dismisses it; where the posting
+  view keeps the text as the technician's draft on the ticket, it says so.
+"""
+from __future__ import annotations
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError, transaction
+from django.http import Http404, JsonResponse
+from django.urls import path
+from django.views.decorators.http import require_http_methods
+
+from audit.models import AuditLog
+
+from .feature_flags import require_psa_enabled
+from .field_mode import _client_ip, client_id, occurred_at
+from .models import FieldSyncReceipt, TicketComment
+
+ACTION_PENDING = 'comment_pending'
+ACTION_POSTED = 'comment_posted'
+ACTION_HELD = 'comment_held'
+
+# Composer fields a queued reply may carry (ai_draft too, so the AI-draft
+# capability check still applies). Secure messages are never queued (the
+# composer refuses them offline) and acknowledgements / exception reasons of
+# a communication rule are never replayed: the technician has not seen the
+# warning yet.
+REPLAY_FIELDS = ('body', 'is_internal', 'send_email', 'cc', 'last_seen_comment_id', 'parent_id', 'ai_draft',
+                 'voice_meta')
+
+
+def _conflict(status, code, message, **extra):
+    return JsonResponse({'ok': False, 'conflict': True, 'code': code, 'message': message, **extra},
+                        status=status)
+
+
+def _claim(request, cid):
+    """Create the receipt first so two deliveries of one item never both
+    post. None when another delivery already claimed it."""
+    try:
+        with transaction.atomic():
+            return FieldSyncReceipt.objects.create(user=request.user, client_id=cid, action=ACTION_PENDING)
+    except IntegrityError:
+        return None
+
+
+@login_required
+@require_psa_enabled
+@require_http_methods(['POST'])
+def ticket_offline_comment(request, ticket_number):
+    from .views import _require_ticket_perm, _scoped_ticket_for_write, ticket_post_comment
+    from .visibility import is_msp_staff
+
+    if not is_msp_staff(request.user):
+        return _conflict(403, 'forbidden', 'Offline replies are available to MSP technicians only.')
+    cid = client_id(request)
+    if not cid:
+        return JsonResponse({'ok': False, 'message': 'A client_id is required.'}, status=400)
+
+    receipt = FieldSyncReceipt.objects.filter(user=request.user, client_id=cid).first()
+    if receipt is not None:
+        return JsonResponse({'ok': True, 'already_synced': True, 'replayed': True,
+                             'outcome': receipt.action.replace('comment_', ''),
+                             'message': 'Already synced.'})
+
+    try:
+        ticket = _scoped_ticket_for_write(request, ticket_number)
+    except Http404:
+        return _conflict(404, 'no_access', 'This ticket is not available to you any more; nothing was posted.')
+    try:
+        _require_ticket_perm(request, ticket, 'tickets_edit')
+    except PermissionDenied:
+        return _conflict(403, 'no_permission',
+                         "You no longer have permission to reply on this ticket; nothing was posted.")
+    if ticket.closed_at or (ticket.status_id and ticket.status.is_terminal):
+        return _conflict(409, 'closed', f'{ticket.ticket_number} was closed while you were offline; '
+                                        'nothing was posted.', ticket=ticket.ticket_number)
+    if not (request.POST.get('body') or '').strip():
+        return JsonResponse({'ok': False, 'message': 'The reply is empty.'}, status=400)
+
+    receipt = _claim(request, cid)
+    if receipt is None:
+        return JsonResponse({'ok': True, 'already_synced': True, 'replayed': True, 'outcome': 'pending',
+                             'message': 'Already being synced.'})
+
+    from service_intelligence.models import HeldReply
+    last_comment = TicketComment.objects.filter(ticket=ticket).order_by('-pk').values_list('pk', flat=True).first()
+    last_held = HeldReply.objects.filter(ticket=ticket).order_by('-pk').values_list('pk', flat=True).first()
+
+    # Only the composer fields go through; anything else the client sent
+    # (secure message, acknowledgements, exception reasons) is dropped.
+    post = request.POST.copy()
+    for key in list(post.keys()):
+        if key not in REPLAY_FIELDS:
+            del post[key]
+    request.POST = post
+    try:
+        ticket_post_comment(request, ticket_number)
+    except Http404:
+        receipt.delete()
+        return _conflict(404, 'no_access', 'This ticket is not available to you any more; nothing was posted.')
+    except PermissionDenied:
+        receipt.delete()
+        return _conflict(403, 'no_permission', "You don't have permission to reply on this ticket; nothing was posted.")
+    except Exception:
+        # A server error: the device keeps the item and retries (5xx is
+        # treated like no connection). Free the claim unless the comment
+        # was already saved, so the retry neither posts twice nor is lost.
+        posted = (TicketComment.objects.filter(ticket=ticket, author=request.user, pk__gt=last_comment or 0,
+                                               is_system=False).order_by('pk').first())
+        if posted is None:
+            receipt.delete()
+        else:
+            receipt.action, receipt.object_id = ACTION_POSTED, posted.pk
+            receipt.save(update_fields=['action', 'object_id'])
+        raise
+    notes = [(m.level, str(m)) for m in messages.get_messages(request)]
+
+    comment = (TicketComment.objects.filter(ticket=ticket, author=request.user, pk__gt=last_comment or 0,
+                                            is_system=False).order_by('pk').first())
+    held = (HeldReply.objects.filter(ticket=ticket, author=request.user, pk__gt=last_held or 0)
+            .order_by('pk').first())
+    when = occurred_at(request)
+    extra = {'event': 'offline_comment_replay', 'client_id': cid,
+             'written_at': when.isoformat() if when else None}
+    if comment is not None:
+        receipt.action, receipt.object_id = ACTION_POSTED, comment.pk
+        receipt.save(update_fields=['action', 'object_id'])
+        kind = 'internal note' if comment.is_internal else 'reply'
+        AuditLog.log(user=request.user, action='create', organization=ticket.organization,
+                     object_type='psa.TicketComment', object_id=comment.pk,
+                     object_repr=f'offline {kind} on {ticket.ticket_number}',
+                     description=f'Synced a {kind} written offline on {ticket.ticket_number}',
+                     ip_address=_client_ip(request), path=request.path, extra_data=extra)
+        warnings = [t for lvl, t in notes if lvl >= messages.WARNING]
+        return JsonResponse({'ok': True, 'outcome': 'posted', 'comment_id': comment.pk,
+                             'message': f'{kind.capitalize()} on {ticket.ticket_number} posted.',
+                             'warnings': warnings}, status=201)
+    if held is not None:
+        receipt.action, receipt.object_id = ACTION_HELD, held.pk
+        receipt.save(update_fields=['action', 'object_id'])
+        return JsonResponse({'ok': True, 'outcome': 'held', 'held_reply_id': held.pk,
+                             'message': (f'Reply on {ticket.ticket_number} is held for supervisor approval; '
+                                         'it is sent only once approved.')}, status=202)
+    # Not posted: the posting view said why (stale activity, a communication
+    # rule, AI-draft capability, write role) and, where it applies, kept the
+    # text as the technician's draft on the ticket.
+    receipt.delete()
+    reason = ' '.join(t for lvl, t in notes if lvl >= messages.WARNING) or 'The reply was not posted.'
+    return _conflict(409, 'not_posted', reason, ticket=ticket.ticket_number)
+
+
+urlpatterns = [
+    path('t/<str:ticket_number>/comment/offline/', ticket_offline_comment, name='ticket_offline_comment'),
+]
