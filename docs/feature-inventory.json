@@ -11816,6 +11816,71 @@
    "testing": "automated",
    "title": "Workflow re-entry and charge limits"
   },
+  "51.85": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "api/models.py APIKeyScope covers organization reach only (single/descendants/all) plus role; no per-resource scope exists.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 security findings register",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "API key per-resource scopes (SR-34)"
+  },
+  "51.86": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "core/safe_http._read_capped checks the total deadline only after each 16 KiB chunk; the Connect transport has a socket-level deadline, other integrations do not.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 security findings register",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Total deadline for guarded outbound reads (CR-M2 residual)"
+  },
+  "51.87": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "network_discovery/views.py collector_config and collector_results have no rate limit (upload has a per-address limit).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 security findings register",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Throttles on network discovery collector endpoints (SR-12 residual)"
+  },
+  "51.88": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Unsigned connections are listed on the Security Overview (security_alerts/overview.py); no dated switch to required signatures exists.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 security findings register",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Cut-over for unsigned security webhooks (SR-08 residual)"
+  },
+  "51.89": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "security_tests/test_vault_and_proxy.py: 11 of 16 tests error against current code (run 2026-12-09); not run by CI.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 security findings register",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Offline security tests repaired or retired (REG-01)"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -13932,7 +13997,7 @@
   "63.19": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Clientst0r has conflicting-link detection only (integrations alerts); the regenerated interop record and Rem0te's automatic-ticket setting do not exist yet.",
+   "implementation_note": "Clientst0r has conflicting-link detection only (integrations alerts); the regenerated interop record and Rem0te's automatic-ticket setting do not exist yet. Also tracks Rem0te-side SR-28 (R4), SR-29 (R11), SR-30 and SR-31 (R3); Clientst0r-side mitigations recorded in docs/security/FINDINGS_REGISTER.md (2026-12-09).",
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",

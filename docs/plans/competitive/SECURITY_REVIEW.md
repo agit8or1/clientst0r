@@ -5,6 +5,11 @@ audit (Rem0te v0.67.0 `2dab9ef`). Static reading only: nothing was run against a
 below has been reproduced. Where this document re-read code at v3.17.720 (`58a83b32`), it says so; a re-read
 confirms that the code path exists, not that it is exploitable.
 
+> **Current status (reconciled 2026-12-09):** every finding below has a row in the
+> [security findings register](../../security/FINDINGS_REGISTER.md) with its current status, evidence, remaining work and fixing
+> version. The text below is the original review and is kept as written; the status notes added under
+> each finding point to the register.
+
 ## Conventions
 
 - **ID.** `SR-nn` is a stable reference used by `GAP_ANALYSIS.md` and `PRIORITIZED_ROADMAP.md`. The order
@@ -19,50 +24,52 @@ confirms that the code path exists, not that it is exploitable.
 
 ## Summary
 
-| ID | Finding | Severity | Status |
-|---|---|---|---|
-| SR-01 | Workflow rules re-enter through `ticket.save()`; `create_charge` unbounded | High | Unverified (code path re-read) |
-| SR-02 | Proxmox Backup Server provider makes unguarded requests to an operator URL | Medium–High | Unverified (code path re-read) |
-| SR-03 | Workflow assign/watch actions accept any active user | Medium | Unverified |
-| SR-04 | Invoice approval lacks separation of duties and an explicit staff check | Medium | Unverified |
-| SR-05 | Bulk document upload performs no file validation | Medium | Unverified (code path re-read) |
-| SR-07 | Audit log has no tamper evidence, retention or export | Medium | Confirmed as a design gap |
-| SR-08 | Security-alert auto-tickets have no dedup; legacy webhooks accept token-only posts | Medium | Unverified |
-| SR-17 | No routine scheduled backup; keys stored beside data | Medium | Unverified (scheduler registry read) |
-| SR-24 | Rem0te silently drops alert kinds Clientst0r cannot see | Medium | Confirmed by Rem0te code read |
-| SR-25 | Cross-peer assurance is stale (pinned 0.30.1) and never exercises remediation | Medium | Confirmed (configuration fact) |
-| SR-06 | Ticket attachments trust the declared MIME type and allow SVG | Low–Medium | Unverified (code path re-read) |
-| SR-14 | Some staff views skip per-customer restriction checks | Low–Medium | Unverified |
-| SR-16 | Legacy IT Glue/Hudu importer makes unguarded requests | Low–Medium | Unverified |
-| SR-09 | Alert re-delivery with the same external id overwrites fields | Low–Medium | Unverified |
-| SR-11 | Public lead form rate-limits on the proxy address | Low–Medium | Unverified (code path re-read) |
-| SR-21 | Interim R2 policy accepts unknown fields from a peer declaring revision > 2 | Low–Medium | Confirmed as deliberate design |
-| SR-27 | Double tickets when Rem0te automatic PSA tickets also target Clientst0r | Low–Medium | Unverified |
-| SR-10 | Vendor webhook severity is stored unvalidated | Low | Unverified |
-| SR-12 | Public token endpoints without throttles | Low | Unverified |
-| SR-13 | `asset_api_detail` exempt from CSRF with session auth | Low | Unverified (code path re-read) |
-| SR-15 | `asset_api_detail` falls back to an unscoped lookup | Low | Unverified |
-| SR-18 | Bulk document upload logs POST data | Low | Confirmed by code read |
-| SR-19 | Credentialed CORS for localhost origins on every path | Low | Unverified (settings read; new in this review) |
-| SR-22 | Rem0te business pin is trust-on-first-use | Low | Confirmed as design |
-| SR-23 | No client-certificate support for Rem0te peers that pin one | Low | Confirmed by code read |
-| SR-26 | `DIRECT_MODE_PORTAL_ONLY` refusal not mapped; envelope unverified | Low | Unverified |
-| SR-28 | Rem0te returns the containment reason in 423 bodies | Low | Rem0te side; unverified |
-| SR-29 | Rem0te inference retries only three times (R11) | Low | Confirmed by Rem0te code read |
-| SR-30 | Rem0te mapping uniqueness includes revoked rows | Low | Unverified |
-| SR-31 | Technician probe relies on undocumented 404-vs-403 and spends a `jti` | Low | Confirmed by code read |
-| SR-34 | API key scopes are organization reach plus three levels | Low | Confirmed as design gap |
-| SR-20 | Dead GraphQL URL module with `csrf_exempt` | Informational | Re-read: not mounted |
-| SR-32 | Proposed P16 ticket request has no idempotency | Informational | Not active (fail-closed 404) |
-| SR-33 | Vendored `clientst0r-interop.json` older than the PIN claims | Informational | Confirmed |
-| SR-35 | Vault extension views are `csrf_exempt` | Informational | Re-read: bearer-only, not a finding |
-| SR-36 | Payment webhooks `csrf_exempt` without a comment | Informational | Provider signatures verified (per audit) |
+| ID | Finding | Severity | Status | Current (2026-12-09) |
+|---|---|---|---|---|
+| SR-01 | Workflow rules re-enter through `ticket.save()`; `create_charge` unbounded | High | Unverified (code path re-read) | Fixed v3.17.732 (re-entry guard, 50-action budget, charge once); firing limits and charge approval v3.17.885 |
+| SR-02 | Proxmox Backup Server provider makes unguarded requests to an operator URL | Medium–High | Unverified (code path re-read) | Fixed v3.17.728 (outbound-address guard; staff-only audited private-network flag) |
+| SR-03 | Workflow assign/watch actions accept any active user | Medium | Unverified | Fixed v3.17.727 (routing-engine authorization at save and fire time) |
+| SR-04 | Invoice approval lacks separation of duties and an explicit staff check | Medium | Unverified | Fixed v3.17.724 (MSP staff only; creator refused while another staff member exists) |
+| SR-05 | Bulk document upload performs no file validation | Medium | Unverified (code path re-read) | Fixed v3.17.724 (`docs/upload_check.py`) |
+| SR-07 | Audit log has no tamper evidence, retention or export | Medium | Confirmed as a design gap | Fixed v3.17.736 (HMAC chain, verify/export, archive before prune); external copy Phase 94 |
+| SR-08 | Security-alert auto-tickets have no dedup; legacy webhooks accept token-only posts | Medium | Unverified | Partly fixed v3.17.727 (dedup, hourly cap, unsigned connections listed); legacy unsigned cut-over open, roadmap 51.88 |
+| SR-17 | No routine scheduled backup; keys stored beside data | Medium | Unverified (scheduler registry read) | Fixed v3.17.744 (encrypted off-host backups, separate key, restore verification) |
+| SR-24 | Rem0te silently drops alert kinds Clientst0r cannot see | Medium | Confirmed by Rem0te code read | Fixed on the Clientst0r side v3.17.721 (connection page lists kinds not sent); receiving them is 63.16 |
+| SR-25 | Cross-peer assurance is stale (pinned 0.30.1) and never exercises remediation | Medium | Confirmed (configuration fact) | Fixed v3.17.721 (pin Rem0te 0.68.0, full remediation chain in cross-peer CI) |
+| SR-06 | Ticket attachments trust the declared MIME type and allow SVG | Low–Medium | Unverified (code path re-read) | Fixed v3.17.725 (`psa/attachment_rules.py`) |
+| SR-14 | Some staff views skip per-customer restriction checks | Low–Medium | Unverified | Fixed v3.17.727 (monitors) and v3.17.729 (processes, widgets) |
+| SR-16 | Legacy IT Glue/Hudu importer makes unguarded requests | Low–Medium | Unverified | Fixed v3.17.729 (guarded session) |
+| SR-09 | Alert re-delivery with the same external id overwrites fields | Low–Medium | Unverified | Fixed v3.17.727 (never lowers severity; attempt audited) |
+| SR-11 | Public lead form rate-limits on the proxy address | Low–Medium | Unverified (code path re-read) | Fixed v3.17.725 (trusted-proxy client address) |
+| SR-21 | Interim R2 policy accepts unknown fields from a peer declaring revision > 2 | Low–Medium | Confirmed as deliberate design | Accepted risk; strict validation of revision 3+ waits on Rem0te R2 (roadmap 63.16) |
+| SR-27 | Double tickets when Rem0te automatic PSA tickets also target Clientst0r | Low–Medium | Unverified | Open, Rem0te side (roadmap 63.19) |
+| SR-10 | Vendor webhook severity is stored unvalidated | Low | Unverified | Fixed v3.17.724 |
+| SR-12 | Public token endpoints without throttles | Low | Unverified | Partly fixed v3.17.725/737; network discovery collector endpoints unthrottled, roadmap 51.87 |
+| SR-13 | `asset_api_detail` exempt from CSRF with session auth | Low | Unverified (code path re-read) | Fixed v3.17.724 |
+| SR-15 | `asset_api_detail` falls back to an unscoped lookup | Low | Unverified | Fixed v3.17.729 |
+| SR-18 | Bulk document upload logs POST data | Low | Confirmed by code read | Fixed v3.17.729 |
+| SR-19 | Credentialed CORS for localhost origins on every path | Low | Unverified (settings read; new in this review) | Fixed v3.17.729 (CORS on `/api/` only; localhost origins only under DEBUG) |
+| SR-22 | Rem0te business pin is trust-on-first-use | Low | Confirmed as design | Accepted risk (design); optional confirmation not scheduled |
+| SR-23 | No client-certificate support for Rem0te peers that pin one | Low | Confirmed by code read | Fixed v3.17.885 (roadmap 63.17) |
+| SR-26 | `DIRECT_MODE_PORTAL_ONLY` refusal not mapped; envelope unverified | Low | Unverified | Fixed v3.17.721 |
+| SR-28 | Rem0te returns the containment reason in 423 bodies | Low | Rem0te side; unverified | Partly fixed: Clientst0r never stores the reason; Rem0te R4 open (roadmap 63.19) |
+| SR-29 | Rem0te inference retries only three times (R11) | Low | Confirmed by Rem0te code read | Open, Rem0te side (R11, roadmap 63.19) |
+| SR-30 | Rem0te mapping uniqueness includes revoked rows | Low | Unverified | Open, Rem0te side, unverified (roadmap 63.19) |
+| SR-31 | Technician probe relies on undocumented 404-vs-403 and spends a `jti` | Low | Confirmed by code read | Open: probe unchanged, waits on Rem0te R3 (roadmap 63.19) |
+| SR-34 | API key scopes are organization reach plus three levels | Low | Confirmed as design gap | Open: per-resource API key scopes, roadmap 51.85 |
+| SR-20 | Dead GraphQL URL module with `csrf_exempt` | Informational | Re-read: not mounted | Fixed v3.17.737 |
+| SR-32 | Proposed P16 ticket request has no idempotency | Informational | Not active (fail-closed 404) | Not applicable (no P16 route served) |
+| SR-33 | Vendored `clientst0r-interop.json` older than the PIN claims | Informational | Confirmed | Open, Rem0te side (roadmap 63.19) |
+| SR-35 | Vault extension views are `csrf_exempt` | Informational | Re-read: bearer-only, not a finding | Not applicable (bearer-only; comments added v3.17.737) |
+| SR-36 | Payment webhooks `csrf_exempt` without a comment | Informational | Provider signatures verified (per audit) | Fixed v3.17.737 |
 
 ---
 
 ## High
 
 ### SR-01 — Workflow rules re-enter through `ticket.save()`; `create_charge` is unbounded
+
+> **Current status (2026-12-09):** Fixed v3.17.732 (re-entry guard, 50-action budget, charge once); firing limits and charge approval v3.17.885. See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Finding.** Rule actions that change a ticket call `ticket.save()`. The ticket `post_save` handler calls
   `fire('ticket_updated', ...)` on every non-create save. `fire()` appends the rule to the per-thread chain
@@ -96,6 +103,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-02 — Proxmox Backup Server provider makes unguarded requests to an operator URL
 
+> **Current status (2026-12-09):** Fixed v3.17.728 (outbound-address guard; staff-only audited private-network flag). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** The PBS provider calls `requests.get` on the connection's `base_url` without `core.safe_http`,
   so internal addresses and cloud metadata endpoints are reachable, and `verify_tls` can be turned off per
   connection. Error text includes the base URL and exception class (no body), which limits read-back but still
@@ -122,6 +131,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-03 — Workflow assign/watch actions accept any active user
 
+> **Current status (2026-12-09):** Fixed v3.17.727 (routing-engine authorization at save and fire time). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** `assign_to` and `add_watcher` resolve any active username, including customer-portal users of
   another Organization. Legacy `assign_round_robin` / `assign_skill_match` / `assign_load_balanced` choose
   from `is_staff` users without per-customer authorization, availability or `restrict_technicians` checks
@@ -140,6 +151,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-04 — Invoice approval lacks separation of duties and an explicit staff check
 
+> **Current status (2026-12-09):** Fixed v3.17.724 (MSP staff only; creator refused while another staff member exists). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** `invoice_approve` checks admin role and the `billing_send_invoices` flag for the invoice's
   customer, then `Invoice.approve(user)` records the approver without comparing it to the creator. There is
   no explicit MSP-staff check, so a customer-organization administrator holding that flag for their own
@@ -157,6 +170,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-05 — Bulk document upload performs no file validation
 
+> **Current status (2026-12-09):** Fixed v3.17.724 (`docs/upload_check.py`). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** `document_upload` creates a `Document` per uploaded file with the client-declared content type
   and the original extension. No size, extension, MIME or magic-byte check; `Document.file` has no validators.
   `files/upload_rules.py` exists and is used elsewhere.
@@ -173,6 +188,8 @@ confirms that the code path exists, not that it is exploitable.
   accepted; served response for any stored document has `Content-Disposition: attachment` unless allowlisted.
 
 ### SR-07 — Audit log has no tamper evidence, retention or export
+
+> **Current status (2026-12-09):** Fixed v3.17.736 (HMAC chain, verify/export, archive before prune); external copy Phase 94. See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 > **Status (v3.17.736):** addressed — hash chain, verification, sealed pruning with an archive, export command; external append-only shipping remains (roadmap 94.1).
 
@@ -194,6 +211,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-08 — Security-alert auto-tickets have no dedup; legacy webhooks accept token-only posts
 
+> **Current status (2026-12-09):** Partly fixed v3.17.727 (dedup, hourly cap, unsigned connections listed); legacy unsigned cut-over open, roadmap 51.88. See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** `_maybe_auto_ticket` creates one ticket per new alert per matching rule with no check for an
   open ticket on the same asset/title. Alert dedup is only by `(connection or endpoint, external_id)`.
   Vendor/SIEM connections created before v3.17.715 keep `require_signature=False`, so a leaked webhook URL
@@ -214,6 +233,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-17 — No routine scheduled backup; keys stored beside data
 
+> **Current status (2026-12-09):** Fixed v3.17.744 (encrypted off-host backups, separate key, restore verification). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 > **Status (v3.17.744):** addressed — scheduled, encrypted off-host backups with a separate backup key and weekly restore verification; the `.env` keys are never in the archive and must be escrowed separately.
 
 - **Finding.** Verified pre-upgrade snapshots exist, but full `manage.py backup` is not a scheduler task;
@@ -231,6 +252,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-24 — Rem0te silently drops alert kinds Clientst0r cannot see
 
+> **Current status (2026-12-09):** Fixed on the Clientst0r side v3.17.721 (connection page lists kinds not sent); receiving them is 63.16. See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** Rem0te filters out DRIVE_FREE, UPTIME_LONG, UPDATES_MISSING, UPDATE_FAILED,
   WARRANTY_EXPIRING and AGENT_SILENT because they are not contract kinds. Clientst0r shows the integration as
   Connected with no indication that these conditions are invisible to it.
@@ -245,6 +268,8 @@ confirms that the code path exists, not that it is exploitable.
 - **Test to add.** Template test for the notice; cross-peer test per kind once the revision ships.
 
 ### SR-25 — Cross-peer assurance is stale and never exercises remediation
+
+> **Current status (2026-12-09):** Fixed v3.17.721 (pin Rem0te 0.68.0, full remediation chain in cross-peer CI). See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Finding.** CI runs both real applications but pins Rem0te 0.30.1. It never sends a proposal to Rem0te,
   never approves, never observes a result, and bypasses Clientst0r's second-admin enablement.
@@ -264,6 +289,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-06 — Ticket attachments trust the declared MIME type and allow SVG
 
+> **Current status (2026-12-09):** Fixed v3.17.725 (`psa/attachment_rules.py`). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** `ticket_attach` checks size and the client-declared `content_type` against an allowlist that
   includes `image/svg+xml`; no extension or magic-byte check. `media_views` forces SVG to download with a
   safe CSP, which mitigates stored XSS if the TicketAttachment rule takes that branch (unverified).
@@ -277,6 +304,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-14 — Some staff views skip per-customer restriction checks
 
+> **Current status (2026-12-09):** Fixed v3.17.727 (monitors) and v3.17.729 (processes, widgets). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** Staff can open some records by primary key without the per-customer permission or
   `restrict_technicians` check: `website_monitor_detail`, `process_detail` in global view,
   `dashboard_widget_add` (any Django `is_staff` bypasses ownership).
@@ -289,6 +318,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-16 — Legacy IT Glue/Hudu importer makes unguarded requests
 
+> **Current status (2026-12-09):** Fixed v3.17.729 (guarded session). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** The legacy importer uses `requests.Session()` with the typed `source_url`; the newer
   `imports/migration/transport.py` is guarded.
 - **Evidence.** `imports/services/base.py` L27-53; `is_import_admin` L16 (superuser only).
@@ -299,6 +330,8 @@ confirms that the code path exists, not that it is exploitable.
 - **Test to add.** Private / metadata `source_url` refused before connect.
 
 ### SR-09 — Alert re-delivery with the same external id overwrites fields
+
+> **Current status (2026-12-09):** Fixed v3.17.727 (never lowers severity; attempt audited). See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Finding.** `update_or_create` on `(connection or endpoint, external_id)` overwrites severity, title and
   description and does not reset status, so a re-delivery could downgrade a critical alert.
@@ -313,6 +346,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-11 — Public lead form rate-limits on the proxy address
 
+> **Current status (2026-12-09):** Fixed v3.17.725 (trusted-proxy client address). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Finding.** `lead_capture_web` keys its 10/min limit on `REMOTE_ADDR`; behind nginx every visitor shares
   the proxy address, so the bucket is global.
 - **Evidence.** `crm/views.py:826-836` (re-read at v3.17.720); `core/client_ip.py` `get_client_ip`.
@@ -324,6 +359,8 @@ confirms that the code path exists, not that it is exploitable.
 - **Test to add.** Two requests with different trusted-proxy forwarded addresses get separate buckets.
 
 ### SR-21 — Interim R2 policy accepts unknown fields from a peer declaring revision > 2
+
+> **Current status (2026-12-09):** Accepted risk; strict validation of revision 3+ waits on Rem0te R2 (roadmap 63.16). See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Finding.** Clientst0r accepts and logs unknown fields in signed documents when the peer declares a
   revision above 2. Deliberate and documented, but fail-open for future revisions.
@@ -337,6 +374,8 @@ confirms that the code path exists, not that it is exploitable.
 - **Test to add.** Revision-3 document with an unknown field is stored, flagged and never applied.
 
 ### SR-27 — Double tickets when Rem0te automatic PSA tickets also target Clientst0r
+
+> **Current status (2026-12-09):** Open, Rem0te side (roadmap 63.19). See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Finding.** Rem0te 0.55 can create tickets in a PSA through email/webhook connectors. If an operator points
   that connector at Clientst0r while alert events also flow over the contract, each alert opens two tickets.
@@ -355,6 +394,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-10 — Vendor webhook severity is stored unvalidated
 
+> **Current status (2026-12-09):** Fixed v3.17.724. See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `security_alerts/views.py` ~L455 stores `a.get('severity') or 'medium'`; SIEM path buckets
   (`siem.py` L53).
 - **Severity: Low.** Unknown severities rank as 0 in auto-ticket logic, so critical alerts can be missed;
@@ -365,6 +406,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-12 — Public token endpoints without throttles
 
+> **Current status (2026-12-09):** Partly fixed v3.17.725/737; network discovery collector endpoints unthrottled, roadmap 51.87. See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `psa:csat_respond` (`psa/views.py` ~L9912, overwrites rating on re-submit),
   `portal agreement_reminder_unsubscribe`, `security_alerts digest_unsubscribe`, `network_discovery`
   collector endpoints.
@@ -374,6 +417,8 @@ confirms that the code path exists, not that it is exploitable.
 - **Test.** Eleventh request in a minute → 429; second CSAT response handled per policy.
 
 ### SR-13 — `asset_api_detail` exempt from CSRF with session authentication
+
+> **Current status (2026-12-09):** Fixed v3.17.724. See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Evidence.** `assets/views.py:1067-1070` (re-read at v3.17.720): `@csrf_exempt`, `@login_required`,
   handles GET and PATCH.
@@ -386,6 +431,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-15 — `asset_api_detail` falls back to an unscoped lookup
 
+> **Current status (2026-12-09):** Fixed v3.17.729. See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `assets/views.py` ~L1067+: `get_object_or_404(Asset, pk=pk)` when no organization is
   selected; the decorator `org_flag_required(..., owner(Asset))` is expected to be the real check.
 - **Severity: Low** if the decorator holds. **Preconditions.** Authenticated user without an org context.
@@ -395,12 +442,16 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-18 — Bulk document upload logs POST data
 
+> **Current status (2026-12-09):** Fixed v3.17.729. See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `docs/views.py:598-600` logs `request.FILES` and `request.POST` at INFO on every upload.
 - **Severity: Low.** No secrets expected, but form values end up in logs.
 - **Status.** Confirmed by code read. **Fix.** Remove; log counts only. **Test.** `assertLogs` shows no
   POST values.
 
 ### SR-19 — Credentialed CORS for localhost origins on every path (new in this review)
+
+> **Current status (2026-12-09):** Fixed v3.17.729 (CORS on `/api/` only; localhost origins only under DEBUG). See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Finding.** When `corsheaders` is installed, `CORS_ALLOWED_ORIGINS` lists three `http://localhost` origins
   with `CORS_ALLOW_CREDENTIALS = True` and no `CORS_URLS_REGEX`, so the policy applies to every URL in
@@ -414,6 +465,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-22 — Rem0te business pin is trust-on-first-use
 
+> **Current status (2026-12-09):** Accepted risk (design); optional confirmation not scheduled. See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `integrations/rem0te/pairing.py:281-,512` (first good check pins `business_id`).
 - **Severity: Low.** Requires a malicious or misconfigured peer at first pairing, which is already
   authenticated by Ed25519 keys exchanged out of band.
@@ -422,6 +475,8 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-23 — No client-certificate support for Rem0te peers that pin one
 
+> **Current status (2026-12-09):** Fixed v3.17.885 (roadmap 63.17). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `integrations/rem0te/client.py` (no client-cert configuration); Rem0te peers file
   `clientCertSha256`.
 - **Severity: Low.** Defence in depth; Ed25519 request signing already authenticates.
@@ -429,6 +484,8 @@ confirms that the code path exists, not that it is exploitable.
   **Test.** Cross-peer with a pinned certificate passes; wrong certificate refused with a mapped reason.
 
 ### SR-26 — `DIRECT_MODE_PORTAL_ONLY` refusal not mapped; envelope shape unverified
+
+> **Current status (2026-12-09):** Fixed v3.17.721. See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Evidence.** `r0:apps/api/src/actions/actions.service.ts:178` (Nest `ForbiddenException`, may not use the
   `{error:{code}}` envelope); `integrations/rem0te/actions.py:50-63` (`REFUSAL_TEXT`).
@@ -439,12 +496,16 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-28 — Rem0te returns the containment reason in 423 bodies (R4)
 
+> **Current status (2026-12-09):** Partly fixed: Clientst0r never stores the reason; Rem0te R4 open (roadmap 63.19). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** Rem0te audit §3 "Containment" and §6 (v); Clientst0r discards it.
 - **Severity: Low.** Operator note could disclose incident context to the peer. Rem0te-side fix.
 - **Status.** Unverified. **Fix.** Rem0te drops the reason from 423/403 bodies (request R4).
   **Test.** Clientst0r unit test that no pause reason is stored or displayed.
 
 ### SR-29 — Rem0te inference retries only three times (R11)
+
+> **Current status (2026-12-09):** Open, Rem0te side (R11, roadmap 63.19). See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Evidence.** `r0:apps/api/src/integration/worker.service.ts:31,169`.
 - **Severity: Low (availability).** A Clientst0r restart longer than ~13 s fails queued jobs with
@@ -453,17 +514,23 @@ confirms that the code path exists, not that it is exploitable.
 
 ### SR-30 — Rem0te mapping uniqueness includes revoked rows
 
+> **Current status (2026-12-09):** Open, Rem0te side, unverified (roadmap 63.19). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `r0:apps/api/prisma/schema.prisma:2514-2529` (`@@unique` without `revokedAt`).
 - **Severity: Low.** Re-mapping after revoke may fail or reuse a stale row. **Status.** Unverified.
 - **Fix.** Rem0te: partial unique index or delete-on-revoke. **Test.** Cross-peer revoke → re-map.
 
 ### SR-31 — Technician probe relies on undocumented 404-vs-403 and spends a `jti` (R3)
 
+> **Current status (2026-12-09):** Open: probe unchanged, waits on Rem0te R3 (roadmap 63.19). See the [findings register](../../security/FINDINGS_REGISTER.md).
+
 - **Evidence.** `integrations/rem0te/setup.py:34`.
 - **Severity: Low.** Behaviour could change silently in Rem0te. **Status.** Confirmed by code read.
 - **Fix.** Documented probe endpoint (request R3). **Test.** Contract test against the documented response.
 
 ### SR-34 — API key scopes are organization reach plus three levels
+
+> **Current status (2026-12-09):** Open: per-resource API key scopes, roadmap 51.85. See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 - **Evidence.** `api/models.py` L40-60; `api/permissions.py` L93.
 - **Severity: Low.** Design gap: an integration key cannot be limited to one resource (for example
@@ -474,6 +541,8 @@ confirms that the code path exists, not that it is exploitable.
 ---
 
 ### SR-37 — Security playbooks run without approval; a step reports success without acting
+
+> **Current status (2026-12-09):** Fixed v3.17.737 (roadmap 51.20). See the [findings register](../../security/FINDINGS_REGISTER.md).
 
 > **Status (v3.17.737):** addressed — playbooks run only after approval (per-playbook `auto_run`, off for existing playbooks), customer check on the rule step, honest step results.
 
@@ -510,6 +579,14 @@ from another customer is refused; the timeline never records "ok" for an action 
 - **SR-36 — Payment webhooks `csrf_exempt` without a comment** *(Comments and test added v3.17.737.)* (`payments/views.py` L183, L191). The audit
   reports provider signature verification in `payments.webhooks`; add comments and a test that an unsigned
   post is refused.
+
+**Current status (2026-12-09)** of the informational items, from the [findings register](../../security/FINDINGS_REGISTER.md):
+
+- SR-20: Fixed v3.17.737.
+- SR-32: Not applicable (no P16 route served).
+- SR-33: Open, Rem0te side (roadmap 63.19).
+- SR-35: Not applicable (bearer-only; comments added v3.17.737).
+- SR-36: Fixed v3.17.737.
 
 ## Verification order
 

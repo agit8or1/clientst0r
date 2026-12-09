@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **100.0%** | 919 complete, 1 substantial, 0 partial, 0 early, 0 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.7%** | 917 of 920 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **88.6%** | 815 of 920 features implemented, tested and without a known gap |
+| **Development completion** | **99.4%** | 919 complete, 1 substantial, 0 partial, 0 early, 5 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **99.1%** | 917 of 925 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **88.1%** | 815 of 925 features implemented, tested and without a known gap |
 
-920 current features counted; 142 future and 3 withdrawn features are excluded (1065 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+925 current features counted; 142 future and 3 withdrawn features are excluded (1070 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 183 | 100.0% | 100.0% | 96.2% |
+| Security | 188 | 97.3% | 97.3% | 93.6% |
 | Integrations | 84 | 100.0% | 100.0% | 82.1% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 77 | 100.0% | 100.0% | 90.9% |
@@ -1530,6 +1530,27 @@ are built on top of them.
   database existed. A file-backed database queues writers (BEGIN IMMEDIATE, busy timeout), so production routing is
   unaffected. The test now decides at run time and allows enough lock retries on the shared-cache database.
 
+**Added 2026-12-09 (security findings register, `docs/security/FINDINGS_REGISTER.md`; findings still open after
+reconciling every historical review against the code):**
+
+- **51.85 API key per-resource scopes (SR-34)** *(planned)* — an API key can be limited to resources (tickets,
+  assets, documents; vault off by default) on top of its organization reach and level; existing keys keep their
+  current behaviour until edited. Test: a key with tickets read only is refused on vault, invoice and asset
+  writes.
+- **51.86 Total deadline for guarded outbound reads (CR-M2 residual)** *(planned)* — `core/safe_http` checks its
+  total deadline only between body chunks, so a server that drips bytes inside one chunk can hold a worker past
+  the deadline; apply the wall-clock deadline used by the Connect transport to every guarded request. Test: a
+  dripping local server is cut off at the deadline.
+- **51.87 Throttles on network discovery collector endpoints (SR-12 residual)** *(planned)* — per-address and
+  per-key limits on `collector/config/` and `collector/results/`, as the script upload endpoint already has.
+  Test: requests over the limit get 429 and change nothing.
+- **51.88 Cut-over for unsigned security webhooks (SR-08 residual)** *(planned)* — vendor and SIEM connections
+  created before signatures were required still accept token-only posts; offer a dated switch to required
+  signatures, warn before the date, audit the change. Test: after the cut-over an unsigned post is refused.
+- **51.89 Offline security tests repaired or retired (REG-01)** *(planned)* — 11 of 16 tests in
+  `security_tests/test_vault_and_proxy.py` error against the current permission code and CI does not run them;
+  move the mobile reveal fail-closed checks into Django tests and run them in CI, or retire the file.
+
 </details>
 
 ---
@@ -2085,6 +2106,9 @@ approves, executes and verifies.
   See `docs/plans/platform-program/CROSS_PLATFORM_REQUIREMENTS.md`.
 - **63.19 Rem0te-side contract hygiene** *(planned — conditional on Rem0te: SR-33 needs Rem0te to regenerate the interop record, SR-27 needs Rem0te to suppress automatic PSA tickets for mapped businesses or expose that setting; requested in the coordination file 2026-12-08)* —
   re-vendor the regenerated interop file; warn in the setup wizard and add a cross-peer test when both ticket paths are on.
+  Also tracks the Rem0te-side review items SR-28 (R4, pause reason off the wire), SR-29 (R11, inference retry
+  budget), SR-30 (mapping uniqueness with revoked rows) and SR-31 (R3, documented technician probe); the
+  Clientst0r-side mitigations are in place (see `docs/security/FINDINGS_REGISTER.md`).
 
 Acceptance: the end-to-end chain alert → ticket → diagnostics → proposal → approval in Rem0te → signed
 result → verified recovery → ticket update runs in the cross-peer suite with both applications' real code.
