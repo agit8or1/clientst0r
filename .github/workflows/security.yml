@@ -14,6 +14,9 @@ name: security
 # * Gitleaks: a secret in pushed / PR commits blocks. False positives go in
 #   .gitleaks.toml with a comment.
 # * SBOM generation is informational and never blocks.
+# * These reports cover what CI resolves from the requirement ranges today. What a
+#   release image really contains is checked, audited and inventoried per commit
+#   and image digest in docker-image.yml (artifacts dependencies-<sha>).
 
 on:
   push:
@@ -69,12 +72,33 @@ jobs:
             --exceptions .github/security-exceptions.toml \
             --summary "$GITHUB_STEP_SUMMARY"
 
+      # pip keeps any installed version that satisfies a requirement, so an
+      # existing installation can stay on the lowest version a range allows.
+      # Audit those floors too (v3.17.NEXT).
+      - name: pip-audit of the lowest permitted versions (blocking)
+        id: floors
+        run: |
+          python -m venv /tmp/floors && /tmp/floors/bin/pip install --quiet packaging
+          /tmp/floors/bin/python scripts/ci/requirement_floors.py \
+            requirements.txt requirements-graphql.txt requirements-optional.txt > floors.txt
+          set +e
+          /tmp/scanner/bin/pip-audit -r floors.txt --no-deps --disable-pip \
+            --desc --format json --output pip-audit-floors.json --progress-spinner off
+          code=$?
+          set -e
+          python scripts/ci/pip_audit_summary.py \
+            --report pip-audit-floors.json --scanner-exit "$code" \
+            --exceptions .github/security-exceptions.toml --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pip-audit-report
-          path: pip-audit-report.json
+          name: pip-audit-report-${{ github.sha }}
+          path: |
+            pip-audit-report.json
+            pip-audit-floors.json
+            floors.txt
           if-no-files-found: warn
 
   semgrep:
@@ -159,6 +183,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: sbom-cyclonedx
+          name: sbom-cyclonedx-${{ github.sha }}
           path: sbom.cdx.json
           if-no-files-found: warn

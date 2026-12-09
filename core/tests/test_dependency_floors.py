@@ -13,9 +13,11 @@ from packaging.requirements import Requirement
 from packaging.version import Version
 
 FLOORS = {
-    'django': '6.0.8',
+    'django': '6.0.11',          # v3.17.NEXT: 6.0.10 and 6.0.11 security releases (was 6.0.8)
     'djangorestframework': '3.18.2',
     'urllib3': '2.8.0',
+    'filelock': '4.3.0',         # v3.17.NEXT: 30 advisories against 4.2.x
+    'dnspython': '2.9.2',        # v3.17.NEXT: one advisory against 2.9.0-2.9.1
 }
 REMOVED = {'authlib', 'nltk'}
 

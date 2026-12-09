@@ -191,6 +191,8 @@ echo "-----------------------------------"
 
 info "Installing/updating Python packages..."
 pip install -r requirements.txt || error_exit "pip install failed"
+python scripts/verify_requirements.py requirements.txt \
+    || error_exit "installed packages do not satisfy requirements.txt (see the list above)"
 success "Core dependencies installed"
 
 # Install optional dependencies if they exist

@@ -214,6 +214,13 @@ log "Step 2/5: Installing Python dependencies..."
 if ! "$VENV_DIR/bin/pip" install -q -r "$BASE_DIR/requirements.txt"; then
     rollback_code "installing the new Python dependencies failed (see the pip output above)"
 fi
+# pip leaves an old version in place when an install is skipped or half-done;
+# never start the new code on packages below the floors it requires.
+if [ -f "$BASE_DIR/scripts/verify_requirements.py" ]; then
+    if ! "$VENV_DIR/bin/python" "$BASE_DIR/scripts/verify_requirements.py" "$BASE_DIR/requirements.txt"; then
+        rollback_code "installed Python packages do not satisfy requirements.txt (see the list above)"
+    fi
+fi
 log "Step 2/5: Core dependencies installed"
 journal stage=deps_installed
 

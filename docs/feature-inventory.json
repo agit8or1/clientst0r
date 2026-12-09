@@ -11279,19 +11279,34 @@
   "51.50": {
    "implementation": "complete",
    "implementation_evidence": [
-    "requirements.txt"
+    ".github/workflows/docker-image.yml",
+    ".github/workflows/security.yml",
+    "deploy/update_instructions.sh",
+    "docs/security/DEPENDENCY_AUDIT.md",
+    "requirements.txt",
+    "scripts/ci/requirement_floors.py",
+    "scripts/verify_requirements.py",
+    "update.sh"
    ],
-   "implementation_note": "Dependency floors in requirements; no direct test.",
+   "implementation_note": "Dependency floors in requirements (v3.17.640). v3.17.NEXT: Django>=6.0.11 (6.0.10/6.0.11 security releases), filelock>=4.3.0, dnspython>=2.9.2, python-ldap>=3.4.5, django-filter>=25.1,<26; scripts/verify_requirements.py runs after pip install in deploy/update_instructions.sh (rollback on failure) and update.sh; security.yml audits the lowest permitted versions (scripts/ci/requirement_floors.py) besides the resolved ranges; docker-image.yml checks the image (requirements, Django>=6.0.11), audits its pip freeze and writes a CycloneDX SBOM named after the commit with the image digest, attached to the tag release; BuildKit SBOM/provenance attestations.",
    "phase": "51",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-03 code review",
+   "readiness": "not_ready",
+   "readiness_gap": "The release-image checks in docker-image.yml have not run yet (they need the next push); installations are fixed only once they apply the release.",
+   "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
+    "core/tests/test_dependency_floor.py::RequirementFloorsTests",
+    "core/tests/test_dependency_floor.py::UpdatePathsRunTheCheckTests",
+    "core/tests/test_dependency_floor.py::VerifyRequirementsTests",
     "core/tests/test_dependency_floors.py::DependencyFloorTests"
    ],
    "testing": "automated",
-   "title": "Dependency floors that actually take effect"
+   "title": "Dependency floors that actually take effect",
+   "verification": {
+    "by": "Claude Code",
+    "date": "2026-12-09",
+    "note": "Throwaway venvs on Django 6.0.9 and 6.0.10 ran the update command pip install -r requirements.txt -> Django 6.0.11, verify_requirements 46/46; filelock 4.2.4 -> 4.4.1. pip-audit 2.10.1: resolved (3 files) 102 packages 0 advisories; floors before 35 advisories (filelock, python-ldap, dnspython), after 0; production venv read-only 123 packages, filelock 4.2.4 with 30 advisories. Container checks not run locally (no Docker access); they run in docker-image.yml."
+   }
   },
   "51.51": {
    "implementation": "complete",
