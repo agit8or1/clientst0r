@@ -4625,17 +4625,124 @@
    "testing": "none",
    "title": "Record checks match list checks; revoked and expired access ends immediately"
   },
-  "117.5": {
+  "117.45": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tenancy.py",
+    "core/middleware.py",
+    "assets/views.py",
+    "docs/views.py",
+    "locations/views.py",
+    "locations/wan_views.py",
+    "monitoring/views.py",
+    "processes/views.py",
+    "core/search_views.py"
+   ],
+   "implementation_note": "Global View is derived from core.tenancy.is_cross_tenant_user (superuser or staff reaching every customer); the middleware auto-selects among navigable customers including access groups.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "vault/views.py still uses the old Global View test (vault workstream).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::NoCustomerTechnicianTests",
+    "core/tests/security/test_role_matrix.py::WebListAndDetailTests"
+   ],
+   "testing": "automated",
+   "title": "Technicians without any customer in reach no longer fall into Global View"
+  },
+  "117.46": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/scoping.py"
+   ],
+   "implementation_note": "api.scoping._user_reach_ids intersects staff reach with navigable_org_ids.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::ApiReachTests",
+    "core/tests/security/test_role_matrix.py::ApiAndGraphQLTests"
+   ],
+   "testing": "automated",
+   "title": "REST API and GraphQL reach follows the technician's client scope and access groups"
+  },
+  "117.47": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/views.py",
+    "reports/widget_sources.py"
+   ],
+   "implementation_note": "Staff document access by id, approval and review queues and template lists need docs_view at the customer; widget viewer bounded by reports.access.viewer_client_scope.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::DocsAndWidgetReachTests"
+   ],
+   "testing": "automated",
+   "title": "Documentation and report widgets follow the technician's client scope"
+  },
+  "117.48": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/views.py",
+    "psa/routing/alert_views.py",
+    "crm/views.py",
+    "processes/views.py",
+    "core/webhook_views.py",
+    "api/views.py",
+    "accounts/views.py"
+   ],
+   "implementation_note": "Customer pickers and Global View lists in the service desk use the request reach; routing rules and windows check routing_manage_rules at the customer; CRM activity, runbook dashboard and executions check reach; webhook deliveries need an administrator; API global KB articles use the KB rules; service info lists readable documents.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::BoundaryFixTests",
+    "core/tests/security/test_role_matrix.py::SearchCountExportWriteTests"
+   ],
+   "testing": "automated",
+   "title": "Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base"
+  },
+  "117.49": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation_note": "Planned: remaining review items from the authorization inventory (vault Global View, purchase orders, compliance pack role flag, integration ownership, service catalog, pricing, endpoints without a detected record check).",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
+   "title": "Remaining authorization inventory review items (vault Global View, records without a detected record check)"
+  },
+  "117.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/authz_inventory/detector.py",
+    "core/authz_inventory/background.py",
+    "scripts/security/authz_inventory.py",
+    "docs/security/authz-inventory.json",
+    "docs/security/authz-public-allowlist.json"
+   ],
+   "implementation_note": "Generated from the URL resolver, decorators, DRF classes and view bodies: route, view, methods, authentication, permissions, customer boundary, record check and classification for every endpoint; GraphQL fields, background tasks and AI workflows in separate sections. No endpoint is UNKNOWN.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Static detection: 314 endpoints have no detected record check and 39 are flagged for review (117.49).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests"
+   ],
+   "testing": "automated",
    "title": "Machine-readable authorization inventory of every endpoint"
   },
   "117.50": {
@@ -4704,16 +4811,23 @@
    "title": "Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage"
   },
   "117.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/security/test_authz_inventory.py",
+    "core/authz_inventory/probe.py",
+    "scripts/security/authz_inventory.py"
+   ],
+   "implementation_note": "The test suite (run in CI) fails on an UNKNOWN endpoint, a public endpoint missing from the reviewed list (reason and owner required), an unused list entry or a stale inventory; every protected endpoint is requested without credentials and must refuse.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests",
+    "core/tests/security/test_authz_inventory.py::AnonymousProbeTests"
+   ],
+   "testing": "automated",
    "title": "CI check that blocks new endpoints without mandatory authorization"
   },
   "117.65": {
@@ -4743,16 +4857,26 @@
    "title": "OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)"
   },
   "117.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/security/test_role_matrix.py",
+    "core/tests/security/test_authz_fixes.py"
+   ],
+   "implementation_note": "Role matrix over list, detail, search, count, export and write on web, REST, GraphQL, mobile and portal for anonymous, customer roles, subsidiary, revoked membership, MSP, restricted, expired-assignment and access-group technicians, superuser and API keys; access removed between two requests.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Two cases (legacy staff without a global role, staff without any grant) wait for 117.1 / 117.3.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/security/test_role_matrix.py::WebListAndDetailTests",
+    "core/tests/security/test_role_matrix.py::SearchCountExportWriteTests",
+    "core/tests/security/test_role_matrix.py::ApiAndGraphQLTests",
+    "core/tests/security/test_role_matrix.py::PortalTests",
+    "core/tests/security/test_role_matrix.py::ConcurrentRevocationTests",
+    "core/tests/security/test_role_matrix.py::PendingCentralAuthorizationTests"
+   ],
+   "testing": "automated",
    "title": "Security regression suite across roles, customers, subsidiaries, API identities and revoked users"
   },
   "117.8": {

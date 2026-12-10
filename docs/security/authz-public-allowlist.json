@@ -1,0 +1,843 @@
+{
+ "schema": 1,
+ "note": "Reviewed public endpoints (117.6). Every entry: what it is, who owns it, and the credential the view itself checks. core.tests.security.test_authz_inventory fails on an unreviewed public endpoint or an unused entry.",
+ "entries": [
+  {
+   "match": {
+    "view": "accounts.views.StaffLoginView"
+   },
+   "reason": "Staff sign-in page.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "two_factor.views.core.LoginView"
+   },
+   "reason": "Two-factor sign-in page.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "django.contrib.admin.sites.AdminSite.login"
+   },
+   "reason": "Django admin sign-in form (staff only after sign-in; 2FA middleware ends password-only sessions).",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "accounts.oauth_views.azure_login"
+   },
+   "reason": "Starts Microsoft sign-in (redirect to the identity provider with a session state value).",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "accounts.oauth_views.azure_status"
+   },
+   "reason": "Tells the sign-in page whether Microsoft sign-in is enabled; configuration details only for signed-in staff.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "accounts.views.lockout"
+   },
+   "reason": "Lock-out notice shown after too many failed sign-ins.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.PortalLoginView"
+   },
+   "reason": "Customer portal sign-in page.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.PortalLogoutView"
+   },
+   "reason": "Customer portal sign-out.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.portal_locked"
+   },
+   "reason": "Customer portal lock-out notice.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.PortalPasswordResetView"
+   },
+   "reason": "Customer portal password reset request (answers the same for unknown addresses).",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.PortalPasswordResetDoneView"
+   },
+   "reason": "Static confirmation page after a reset request.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.PortalPasswordResetCompleteView"
+   },
+   "reason": "Static confirmation page after a password reset.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "oidc_sso.views.SSOLogoutView"
+   },
+   "reason": "Sign-out (ends the session; single sign-on logout redirect).",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "api_mobile.views_auth.login_view"
+   },
+   "reason": "Mobile app sign-in: username/password exchanged for a mobile token (rate limited, 2FA step follows).",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "django.views.generic.base.TemplateView"
+   },
+   "reason": "Offline fallback page of the service worker; static template, no data.",
+   "owner": "accounts / sign-in",
+   "mechanism": "none (sign-in flow)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "django.contrib.admin.sites.AdminSite.catch_all_view"
+   },
+   "reason": "Admin catch-all: 404 or a trailing-slash redirect, before any admin view runs.",
+   "owner": "platform",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "api_mobile.views_auth.mfa_view"
+   },
+   "reason": "Mobile app second step: the pending-MFA token from the password step plus the one-time code.",
+   "owner": "api_mobile",
+   "mechanism": "pending sign-in token + one-time code",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "api_mobile.views_version.version_view"
+   },
+   "reason": "Mobile app version / minimum-version check; version numbers only.",
+   "owner": "api_mobile",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "accounts.views.portal_set_password"
+   },
+   "reason": "Set or reset a password from an e-mailed link.",
+   "owner": "accounts / portal",
+   "mechanism": "signed one-time token in the URL (Django password reset token)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.portal_set_password"
+   },
+   "reason": "Set or reset a password from an e-mailed link.",
+   "owner": "accounts / portal",
+   "mechanism": "signed one-time token in the URL (Django password reset token)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.auth_views.PortalPasswordResetConfirmView"
+   },
+   "reason": "Set or reset a password from an e-mailed link.",
+   "owner": "accounts / portal",
+   "mechanism": "signed one-time token in the URL (Django password reset token)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "oidc_sso.views.backchannel_logout"
+   },
+   "reason": "OpenID Connect back-channel logout from the identity provider.",
+   "owner": "oidc_sso",
+   "mechanism": "signed logout token (JWT) verified against the provider keys, replay record",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "oidc_sso.views.jwks"
+   },
+   "reason": "Public signing keys of this client for private_key_jwt; public keys only.",
+   "owner": "oidc_sso",
+   "mechanism": "none (public keys)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.discovery"
+   },
+   "reason": "Agit8or Connect discovery document (public identity metadata).",
+   "owner": "connect",
+   "mechanism": "none (public metadata)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.jwks"
+   },
+   "reason": "Public keys of a Connect connection.",
+   "owner": "connect",
+   "mechanism": "none (public keys); only from source addresses the connection allows",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.health"
+   },
+   "reason": "Connect health probe: status, protocol and installation id; connection details only with a valid access token.",
+   "owner": "connect",
+   "mechanism": "none; DPoP access token (connect.auth) for connection details",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.capabilities"
+   },
+   "reason": "Agit8or Connect peer API: called by the paired application, no browser session.",
+   "owner": "connect",
+   "mechanism": "DPoP-bound access token verified by connect.auth.authenticate, scope per endpoint",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.customers"
+   },
+   "reason": "Agit8or Connect peer API: called by the paired application, no browser session.",
+   "owner": "connect",
+   "mechanism": "DPoP-bound access token verified by connect.auth.authenticate, scope per endpoint",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.customer_current"
+   },
+   "reason": "Agit8or Connect peer API: called by the paired application, no browser session.",
+   "owner": "connect",
+   "mechanism": "DPoP-bound access token verified by connect.auth.authenticate, scope per endpoint",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.events_inbound"
+   },
+   "reason": "Agit8or Connect peer API: called by the paired application, no browser session.",
+   "owner": "connect",
+   "mechanism": "DPoP-bound access token verified by connect.auth.authenticate, scope per endpoint",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.test"
+   },
+   "reason": "Agit8or Connect peer API: called by the paired application, no browser session.",
+   "owner": "connect",
+   "mechanism": "DPoP-bound access token verified by connect.auth.authenticate, scope per endpoint",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.qc_probe"
+   },
+   "reason": "Agit8or Connect peer API: called by the paired application, no browser session.",
+   "owner": "connect",
+   "mechanism": "DPoP-bound access token verified by connect.auth.authenticate, scope per endpoint",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.token"
+   },
+   "reason": "Agit8or Connect token endpoint for a paired application.",
+   "owner": "connect",
+   "mechanism": "signed client assertion (connect.auth.token_request), rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.pairing_submit"
+   },
+   "reason": "Agit8or Connect pairing request; nothing is trusted until an administrator approves it.",
+   "owner": "connect",
+   "mechanism": "signed request (compact JWS), rate limited, administrator approval",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.pairing_status"
+   },
+   "reason": "Status of a pairing request.",
+   "owner": "connect",
+   "mechanism": "proof signed by the requesting key (compact JWS)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "connect.views_api.qc_exchange"
+   },
+   "reason": "Quick Connect key exchange.",
+   "owner": "connect",
+   "mechanism": "one-time code of an attempt an administrator started, temporary source rule",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "psa_ai.integration_api.events"
+   },
+   "reason": "AI processing peer events from a paired integration.",
+   "owner": "psa_ai",
+   "mechanism": "request signature (psa_ai.services.integration_auth) bound to the pairing",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "psa_ai.integration_api.inference"
+   },
+   "reason": "AI gateway inference request from a paired integration.",
+   "owner": "psa_ai",
+   "mechanism": "request signature (psa_ai.services.integration_auth) bound to the pairing",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "backup_monitoring.views.ingest"
+   },
+   "reason": "Backup job reports pushed by a backup product.",
+   "owner": "backup_monitoring",
+   "mechanism": "per-connection ingest id + HMAC signature with timestamp",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.emergency_restart_webhook"
+   },
+   "reason": "Operator emergency restart; disabled unless EMERGENCY_RESTART_SECRET is set.",
+   "owner": "platform",
+   "mechanism": "shared secret or HMAC signature with timestamp, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "integrations.views.accounting_webhook"
+   },
+   "reason": "Accounting provider change notifications.",
+   "owner": "integrations",
+   "mechanism": "provider HMAC signature over the body",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "integrations.views.distributor_webhook"
+   },
+   "reason": "Distributor order / shipment callbacks.",
+   "owner": "integrations",
+   "mechanism": "per-connection secret token in the URL",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "network_discovery.views.collector_config"
+   },
+   "reason": "Network collector fetches its scan settings.",
+   "owner": "network_discovery",
+   "mechanism": "per-site collector key",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "network_discovery.views.collector_results"
+   },
+   "reason": "Network collector uploads scan results.",
+   "owner": "network_discovery",
+   "mechanism": "per-site collector key, size and rate limits",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "network_discovery.views.upload"
+   },
+   "reason": "Discovery script uploads devices for one location.",
+   "owner": "network_discovery",
+   "mechanism": "single-location upload token in the body",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "office.providers.onlyoffice.views.callback"
+   },
+   "reason": "ONLYOFFICE document server save callback.",
+   "owner": "office",
+   "mechanism": "editing session token + document server JWT",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "office.providers.onlyoffice.views.document_file"
+   },
+   "reason": "ONLYOFFICE document server downloads the file being edited.",
+   "owner": "office",
+   "mechanism": "editing session access token + document server JWT",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "office.providers.onlyoffice.views.source"
+   },
+   "reason": "ONLYOFFICE fetches a source file for conversion.",
+   "owner": "office",
+   "mechanism": "signed, expiring source URL",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "office.providers.collabora.wopi.wopi_file"
+   },
+   "reason": "Collabora WOPI file information / lock operations.",
+   "owner": "office",
+   "mechanism": "WOPI access token bound to the editing session",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "office.providers.collabora.wopi.wopi_contents"
+   },
+   "reason": "Collabora WOPI file contents.",
+   "owner": "office",
+   "mechanism": "WOPI access token bound to the editing session",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "payments.views.gocardless_webhook"
+   },
+   "reason": "GoCardless payment events.",
+   "owner": "payments",
+   "mechanism": "provider webhook signature",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "payments.views.stripe_webhook"
+   },
+   "reason": "Stripe payment events.",
+   "owner": "payments",
+   "mechanism": "provider webhook signature",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "psa.views.ticket_partner_webhook"
+   },
+   "reason": "Partner ticket updates for a shared ticket.",
+   "owner": "psa",
+   "mechanism": "HMAC signature with the partner secret",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "security_alerts.views.webhook_receive"
+   },
+   "reason": "Security vendor alerts.",
+   "owner": "security_alerts",
+   "mechanism": "per-connection token in the URL, optional HMAC signature",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "security_alerts.views.siem_webhook_receive"
+   },
+   "reason": "SIEM alert forwarding.",
+   "owner": "security_alerts",
+   "mechanism": "per-connection token in the URL + signature",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.securenotes_views.secure_note_view_link"
+   },
+   "reason": "Secure note link sent to a recipient.",
+   "owner": "core",
+   "mechanism": "unguessable link token; expiry, view limit, access log",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.agreement_views.agreement_reminder_unsubscribe"
+   },
+   "reason": "Unsubscribe from agreement reminders.",
+   "owner": "portal",
+   "mechanism": "signed token in the link",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "pulse.portal_views.opt_out"
+   },
+   "reason": "Opt out of feedback requests.",
+   "owner": "pulse",
+   "mechanism": "signed token in the link",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "pulse.portal_views.respond"
+   },
+   "reason": "Answer a feedback request.",
+   "owner": "pulse",
+   "mechanism": "signed token in the link",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.views.invoice_public"
+   },
+   "reason": "Invoice shared with the customer by link.",
+   "owner": "portal",
+   "mechanism": "unguessable invoice token",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.views.invoice_public_pdf"
+   },
+   "reason": "Invoice PDF shared with the customer by link.",
+   "owner": "portal",
+   "mechanism": "unguessable invoice token",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.views.invoice_public_seen"
+   },
+   "reason": "Marks a shared invoice as viewed.",
+   "owner": "portal",
+   "mechanism": "unguessable invoice token",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.views.quote_seen"
+   },
+   "reason": "Marks a shared quote as viewed.",
+   "owner": "portal",
+   "mechanism": "unguessable quote token",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "portal.views.quote_sign"
+   },
+   "reason": "Customer accepts a quote by link.",
+   "owner": "portal",
+   "mechanism": "unguessable quote token + signer details",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "psa.views.csat_respond"
+   },
+   "reason": "Customer satisfaction answer.",
+   "owner": "psa",
+   "mechanism": "signed token in the link, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "psa.views.secure_reply_submit"
+   },
+   "reason": "Secure reply form sent to a ticket contact.",
+   "owner": "psa",
+   "mechanism": "unguessable reply token, expiry",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "security_alerts.views.digest_unsubscribe"
+   },
+   "reason": "Unsubscribe from the security digest.",
+   "owner": "security_alerts",
+   "mechanism": "signed token in the link",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "scheduling.views.wallboard_public"
+   },
+   "reason": "Scheduling wallboard published by link.",
+   "owner": "scheduling",
+   "mechanism": "unguessable wallboard token",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "statuspage.views.public"
+   },
+   "reason": "Published status page.",
+   "owner": "statuspage",
+   "mechanism": "unguessable status page token",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.page"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.attachment"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.request_code"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.decline"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.download"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.seen"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.sign"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.verify_code"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "contracts.public_views.open_link"
+   },
+   "reason": "Contract signing by an external signer.",
+   "owner": "contracts",
+   "mechanism": "unguessable signing link + e-mailed verification code before signing, rate limited",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "reports.display_views.display_home"
+   },
+   "reason": "Wallboard display on a TV.",
+   "owner": "reports",
+   "mechanism": "paired display cookie (administrator pairs the screen)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "reports.display_views.display_data"
+   },
+   "reason": "Wallboard display on a TV.",
+   "owner": "reports",
+   "mechanism": "paired display cookie (administrator pairs the screen)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "reports.display_views.display_link"
+   },
+   "reason": "Wallboard display on a TV.",
+   "owner": "reports",
+   "mechanism": "paired display cookie (administrator pairs the screen)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "reports.display_views.display_pair_status"
+   },
+   "reason": "Wallboard display on a TV.",
+   "owner": "reports",
+   "mechanism": "paired display cookie (administrator pairs the screen)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.about"
+   },
+   "reason": "About page: product version and feature overview.",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.beta_onboarding"
+   },
+   "reason": "Mobile app beta tester landing page.",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.free_consult"
+   },
+   "reason": "Public consultation request form.",
+   "owner": "core",
+   "mechanism": "none (rate limited by the site firewall)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.install_app"
+   },
+   "reason": "Add-to-home-screen page with the site address QR code.",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.roadmap_status_json"
+   },
+   "reason": "Public roadmap status feed (docs/ROADMAP.md).",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.privacy_policy"
+   },
+   "reason": "Privacy policy (app stores need a public URL).",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.views.health"
+   },
+   "reason": "Liveness check for Docker / load balancers; no data.",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.csp_views.csp_report"
+   },
+   "reason": "Browser Content-Security-Policy violation reports.",
+   "owner": "core",
+   "mechanism": "none (size limited)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "core.offline_pages.service_worker"
+   },
+   "reason": "Service worker script.",
+   "owner": "core",
+   "mechanism": "none",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "crm.views.lead_capture_web"
+   },
+   "reason": "Public lead capture form for the MSP website.",
+   "owner": "crm",
+   "mechanism": "none (rate limited, honeypot)",
+   "reviewed": "2026-12-10"
+  },
+  {
+   "match": {
+    "view": "payments.portal_views.invoice_seen"
+   },
+   "reason": "View beacon of the portal invoice page: always answers 204 and reveals nothing; a view is recorded only for a signed-in user with billing access to the invoice (_record_invoice_view, @billing_required).",
+   "owner": "payments",
+   "mechanism": "sign-in checked inside the view; anonymous requests change nothing",
+   "reviewed": "2026-12-10"
+  }
+ ]
+}

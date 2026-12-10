@@ -29,11 +29,11 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 934 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.0%** | 935 of 964 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.3%** | 822 of 964 features implemented, tested and without a known gap |
+| **Development completion** | **97.4%** | 941 complete, 2 substantial, 2 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 942 of 969 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.2%** | 826 of 969 features implemented, tested and without a known gap |
 
-964 current features counted; 143 future and 3 withdrawn features are excluded (1110 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+969 current features counted; 143 future and 3 withdrawn features are excluded (1115 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -42,7 +42,7 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 223 | 88.7% | 89.2% | 82.1% |
+| Security | 228 | 89.8% | 90.4% | 82.0% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |

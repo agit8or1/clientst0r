@@ -820,7 +820,11 @@ def activity_add(request, scope, pk):
         target = get_object_or_404(_scope_qs(request, Opportunity.objects.all()), pk=pk)
         kwargs = {'opportunity': target, 'organization': target.organization}
     elif scope == 'org':
-        target = get_object_or_404(Organization, pk=pk)
+        # Only a customer in the user's reach (client scope / memberships).
+        from core.tenancy import accessible_org_ids
+        reach = accessible_org_ids(request, 'crm_view')
+        orgs = Organization.objects.all() if reach is None else Organization.objects.filter(pk__in=reach)
+        target = get_object_or_404(orgs, pk=pk)
         # MSP tenant — typically the request user's primary active membership
         from accounts.models import Membership
         msp = Membership.objects.filter(

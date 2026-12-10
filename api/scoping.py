@@ -49,13 +49,15 @@ def _user_reach_ids(user) -> list:
     if not user or not user.is_authenticated:
         return []
     if _is_staff_user(user):
-        # Bounded by the technician's client scope and access groups (a
-        # restricted technician used to reach every customer here).
-        from accounts.permission_utils import navigable_org_ids
+        # Bounded by the technician's client scope plus access-group
+        # customers (the customers they may select in the web app); every
+        # customer for superusers and unrestricted staff.
         qs = Organization.objects.filter(is_active=True)
-        reach = navigable_org_ids(user)
-        if reach is not None:
-            qs = qs.filter(id__in=reach)
+        if not user.is_superuser:
+            from accounts.permission_utils import navigable_org_ids
+            reach = navigable_org_ids(user)
+            if reach is not None:
+                qs = qs.filter(id__in=reach)
         return list(qs.values_list('id', flat=True))
     try:
         return list(

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 934 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.0%** | 935 of 964 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.3%** | 822 of 964 features implemented, tested and without a known gap |
+| **Development completion** | **97.4%** | 941 complete, 2 substantial, 2 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 942 of 969 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.2%** | 826 of 969 features implemented, tested and without a known gap |
 
-964 current features counted; 143 future and 3 withdrawn features are excluded (1110 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+969 current features counted; 143 future and 3 withdrawn features are excluded (1115 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 223 | 88.7% | 89.2% | 82.1% |
+| Security | 228 | 89.8% | 90.4% | 82.0% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4149,9 +4149,9 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(planned)*
 - **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(planned)*
 - **117.4 Record checks match list checks; revoked and expired access ends immediately** *(planned)*
-- **117.5 Machine-readable authorization inventory of every endpoint** *(planned)*
-- **117.6 CI check that blocks new endpoints without mandatory authorization** *(planned)*
-- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(planned)*
+- **117.5 Machine-readable authorization inventory of every endpoint** *(shipped v3.17.NEXT — `docs/security/authz-inventory.json` from `scripts/security/authz_inventory.py`: every route with methods, authentication, permissions, customer boundary, record check and classification; GraphQL fields, background tasks and AI workflows; reviewed public-endpoint list with reason and owner)*
+- **117.6 CI check that blocks new endpoints without mandatory authorization** *(shipped v3.17.NEXT — `core.tests.security.test_authz_inventory` fails on an endpoint without recognized authorization, an unreviewed public endpoint or a stale inventory, and requests every protected endpoint without credentials)*
+- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(shipped v3.17.NEXT — `core/tests/security/`: role matrix over list, detail, search, count, export and write on web, REST, GraphQL, mobile and portal, plus access removed between two requests; two cases wait for 117.1 / 117.3 and are marked expected failures)*
 - **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(shipped v3.17.NEXT — one validation path for every endpoint that accepts a key, including inbound leads; unknown level or scope refused; multi-customer reach limited to the owner's client scope and customers where they hold API access; record scope applied to keys; Read-Only keys refused on every write; keys never use a person's reveal approval)*
 - **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(shipped v3.17.NEXT — a key switched off by an administrator or offboarding stays off for its owner, a rotated key cannot be switched back on, every key change is audited first; keys masked in log lines)*
 - **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(partial — shipped v3.17.NEXT for API writes, API credential reveals and one-time codes, API key changes, audit export and clean-up: written first, refused with 503 when the audit log is unavailable; reads continue and failures are reported by log, administrator e-mail, system warning and a catch-up entry; correlation id on every entry; the remaining web operations are 117.50)*
@@ -4177,6 +4177,11 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
 - **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
+- **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.NEXT)*
+- **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.NEXT)*
+- **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.NEXT)*
+- **117.48 Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base** *(shipped v3.17.NEXT)*
+- **117.49 Remaining authorization inventory review items (vault Global View, records without a detected record check)** *(planned)*
 
 **Sizing:** **XL**.
 

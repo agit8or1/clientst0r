@@ -94,7 +94,8 @@ def viewer_for(user, is_staff_user=False):
     Build the viewer context `get_widget_data` needs, from a request's user.
 
     `org_ids` is None for someone entitled to every client (superuser or MSP
-    staff) and a list of their active memberships' organization ids otherwise
+    staff whose client scope is every customer; a narrowed scope gives its
+    customer ids) and a list of their active memberships' organization ids otherwise
     — the same rule `psa.views._scoped_ticket_qs` applies to tickets.
 
     `perm_orgs` says, per permission, where the viewer holds it: None for
@@ -111,8 +112,12 @@ def viewer_for(user, is_staff_user=False):
         return no_access_viewer()
 
     if user.is_superuser or is_staff_user:
-        org_ids = None
-        perm_orgs = {p: (None if has_msp_wide_perm(user, p) else []) for p in REQUIRED_PERMS}
+        # Bounded by the technician's client scope: None only for superusers
+        # and staff who reach every customer (reports.access.viewer_client_scope).
+        from reports.access import viewer_client_scope
+        org_ids = viewer_client_scope(user)
+        perm_orgs = {p: ((None if org_ids is None else list(org_ids)) if has_msp_wide_perm(user, p) else [])
+                     for p in REQUIRED_PERMS}
     else:
         org_ids = list(
             user.memberships.filter(is_active=True)
