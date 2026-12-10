@@ -874,7 +874,9 @@ SECTIONS = (
     Section('mod_security', 'modules', _('Security Alerts'), gate=_all(_msp_staff, _psa, _security_alerts), tabs=(
         Tab(_('Security Alerts'), 'security_alerts:alert_list', 'fa-triangle-exclamation'),
     ), configure=(
-        Tab(_('Vendor Connections'), 'security_alerts:connection_list', 'fa-plug', keywords='edr'),
+        Tab(_('Vendor Connections'), 'security_alerts:connection_list', 'fa-plug', keywords='edr',
+            also=('security_alerts:connection_create', 'security_alerts:connection_edit',
+                  'security_alerts:connection_provider_new')),
         Tab(_('Auto-Ticket Rules'), 'security_alerts:rule_list', 'fa-bolt'),
         Tab(_('SIEM Endpoints'), 'security_alerts:siem_endpoint_list', 'fa-tower-broadcast',
             gate=_security_reader),

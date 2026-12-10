@@ -1081,3 +1081,57 @@ class WebhookSeverityTests(TestCase):
                 self.assertEqual(self.post(ext, given).status_code, 200)
         for ext, (_, expected) in cases.items():
             self.assertEqual(SecurityAlert.objects.get(connection=self.conn, external_id=ext).severity, expected)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class VendorProviderScreenTests(TestCase):
+    """Each security vendor has its own configuration screen (owner request 2026-12-09)."""
+
+    def setUp(self):
+        from accounts.models import Membership
+        self.org = _make_org('Screens Co', 'screens-co')
+        self.user = User.objects.create_user(username='sec-screens', password='pw',
+                                             is_superuser=True, is_staff=True)
+        Membership.objects.create(user=self.user, organization=self.org, is_active=True)
+        self.c = Client()
+        self.c.force_login(self.user)
+
+    def test_picker_and_screen_per_vendor(self):
+        body = self.c.get('/security/connections/').content.decode()
+        for value, _label in SecurityVendorConnection.PROVIDER_CHOICES:
+            self.assertIn(f'/security/connections/{value.replace("_", "-")}/new/', body)
+        page = self.c.get('/security/connections/sonicwall/new/').content.decode()
+        self.assertIn('Add SonicWall connection', page)
+        self.assertIn('type="hidden" name="provider" value="sonicwall"', page)
+        # Webhook-only vendor: no credential or polling inputs, no category drop-down.
+        for name in ('credentials_encrypted', 'base_url', 'poll_interval_minutes', 'category'):
+            self.assertNotIn(f'name="{name}"', page)
+        self.assertEqual(self.c.get('/security/connections/acme-edr/new/').status_code, 404)
+
+    def test_create_sets_vendor_and_category_and_edit_keeps_stored_credentials(self):
+        r = self.c.post('/security/connections/meraki-mx/new/', {
+            'name': 'Meraki', 'provider': 'defender', 'is_active': 'on', 'require_signature': 'on'})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'webhook-url-input')
+        conn = SecurityVendorConnection.objects.get(name='Meraki')
+        self.assertEqual((conn.provider, conn.category), ('meraki_mx', 'firewall'))
+        conn.credentials_encrypted = 'old-blob-secret'
+        conn.save()
+        r = self.c.post(f'/security/connections/{conn.pk}/edit/', {
+            'name': 'Meraki 2', 'provider': 'eset', 'is_active': 'on'})
+        self.assertEqual(r.status_code, 302)
+        conn.refresh_from_db()
+        self.assertEqual((conn.name, conn.provider, conn.credentials_encrypted), ('Meraki 2', 'meraki_mx', 'old-blob-secret'))
+        page = self.c.get(f'/security/connections/{conn.pk}/edit/').content.decode()
+        self.assertNotIn('old-blob-secret', page)
+
+    def test_validation_old_url_and_refusal(self):
+        r = self.c.post('/security/connections/eset/new/', {'name': '', 'is_active': 'on'})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(SecurityVendorConnection.objects.filter(provider='eset').exists())
+        r = self.c.get('/security/connections/new/')
+        self.assertRedirects(r, '/security/connections/', fetch_redirect_response=False)
+        plain = User.objects.create_user(username='sec-plain', password='pw')
+        c = Client()
+        c.force_login(plain)
+        self.assertEqual(c.get('/security/connections/eset/new/').status_code, 403)
