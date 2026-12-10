@@ -1839,6 +1839,8 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   migrations and a scheduler tick. Workflow:
   `.github/workflows/install-upgrade.yml`; scripts:
   `scripts/upgrade_rehearsal/`.
+  The Docker app's health start period is 30 minutes *(fixed v3.17.NEXT — found by the CI rehearsal: a fresh
+  MariaDB migrate on a slow runner took over the previous 15 and the stack reported the app unhealthy)*.
 - **59.7 LTS channel** *(planned)*: only once there is a published support
   window and a backport policy for security fixes. Until then there is no
   LTS.
