@@ -2,7 +2,7 @@
 Integrations URL configuration
 """
 from django.urls import path
-from . import rem0te_views, views
+from . import health_views, rem0te_views, views
 from .m365docs import views as m365docs_views
 from .m365docs import views_edit as m365edit_views
 
@@ -10,6 +10,8 @@ app_name = 'integrations'
 
 urlpatterns = [
     path('', views.integration_list, name='integration_list'),
+    path('health/', health_views.health_page, name='health'),
+    path('health/<slug:source>/<int:pk>/retry/', health_views.health_retry, name='health_retry'),
     path('create/', views.integration_create, name='integration_create'),
     path('psa/new/', views.psa_new, name='psa_new'),
     path('psa/<slug:provider>/new/', views.psa_provider_new, name='psa_provider_new'),

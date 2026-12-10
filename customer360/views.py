@@ -310,3 +310,21 @@ def export_records(request, org_id):
 def timezone_now_date():
     from django.utils import timezone
     return timezone.localdate().isoformat()
+
+
+@login_required
+def ticket_facts(request, ticket_number):
+    """116.40: the ticket's compact Customer 360 card body, fetched after the
+    ticket page loads. MSP staff only; the ticket is looked up within the
+    user's customer scope, so other customers' tickets are 404."""
+    from django.http import Http404
+    from django.shortcuts import get_object_or_404, render
+    from psa.views import _scoped_ticket_qs
+    from . import access, ticket_facts as facts
+    if request.method != 'GET' or not access.is_staff(request.user):
+        raise Http404
+    ticket = get_object_or_404(_scoped_ticket_qs(request).select_related('organization'),
+                               ticket_number=ticket_number)
+    response = render(request, 'customer360/_ticket_facts.html', {'f': facts.build(request, ticket)})
+    response['Cache-Control'] = 'no-store'
+    return response

@@ -16,6 +16,9 @@
         {% endfor %}
     </ul>
     {% endif %}
+    {% if w.integrations_failing %}
+    <div class="att-warn" role="status" data-att-integrations><i class="fas fa-plug-circle-exclamation" aria-hidden="true"></i> {{ w.integrations_failing.count }} integration{{ w.integrations_failing.count|pluralize }} failing to sync. <a href="{{ w.integrations_failing.url }}">Integration health</a></div>
+    {% endif %}
     {% if w.errors %}
     <div class="att-warn" role="status"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Could not check {{ w.errors|join:", " }} just now, so tickets waiting on those may be missing. The rest is shown.</div>
     {% endif %}

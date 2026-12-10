@@ -116,6 +116,10 @@ def record_collection(conn, kind: str, result: sh.CollectionResult, *, legacy_st
                 row.failed_count = f['rejected']
                 row.error = f['diagnostic'] if f['outcome'] != sh.SUCCESS else ''
                 row.corrective_action = suggest_action(row.error, conn) if row.error else ''
+            if f['outcome'] == sh.FAILED or (f['outcome'] != sh.SUCCESS and f['diagnostic']):
+                # Integration health view (63.21): kept after a later success.
+                row.last_failure_at = result.attempted_at
+                row.last_failure_error = (f['diagnostic'] or 'Collection failed')[:2000]
             row.save()
             # Coverage over time (82.15): open, extend or recover the gap.
             from . import coverage

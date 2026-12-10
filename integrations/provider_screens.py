@@ -74,6 +74,10 @@ class ProviderSpec:
     webhook: str = ''             # what webhooks do for this provider ('' = none)
     test_connection: bool = False
     available: bool = True        # False = listed type without an implementation yet
+    # Device actions Clientst0r can request through this provider (63.23), as
+    # {action label: status}. A status reads "verified" only after a sandbox
+    # verification; until then "not verified" (or "not offered").
+    actions: dict = field(default_factory=dict)
 
     @property
     def slug(self) -> str:

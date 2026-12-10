@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}New policy assignment{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2" aria-hidden="true"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="policies" %}
+<h3 class="h5">New policy assignment request</h3>
+<form method="get" class="row g-2 align-items-end mb-3" aria-label="Customer and connection">
+    <div class="col-12 col-md-4"><label class="form-label small mb-0" for="pa-customer">Customer</label>
+        <select class="form-select form-select-sm" id="pa-customer" name="customer"><option value="">Choose…</option>
+        {% for o in customers %}<option value="{{ o.pk }}" {% if org and o.pk == org.pk %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+    {% if org %}<div class="col-12 col-md-5"><label class="form-label small mb-0" for="pa-connection">Connection</label>
+        <select class="form-select form-select-sm" id="pa-connection" name="connection"><option value="">Choose…</option>
+        {% for value, c, s in connections %}<option value="{{ value }}" {% if value == connection_value %}selected{% endif %}>{{ c.name }} ({% if c.get_provider_display %}{{ c.get_provider_display }}{% else %}{{ c.get_provider_type_display }}{% endif %}) — policy assignment {{ s.label|lower }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="col-12 col-md-3"><button class="btn btn-sm btn-outline-primary">Continue</button></div>
+</form>
+{% if org and decision is not None and not decision.allowed %}<div class="alert alert-warning small" role="alert"><strong>You cannot request this at {{ org.name }}:</strong> {{ decision.reason }}</div>{% endif %}
+{% if org and not connections %}<p class="text-muted small">{{ org.name }} has no device management or RMM connection with devices.</p>{% endif %}
+
+{% if connection %}
+<div class="alert {% if support.verified %}alert-success{% else %}alert-info{% endif %} small" data-testid="provider-support">
+    <strong>Policy assignment through this provider: {{ support.label }}.</strong> {{ support.note }}
+    {% if not support.verified %}Approved requests are handed off: carry them out in the provider console and record each device's result here.{% endif %}
+</div>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="customer" value="{{ org.pk }}"><input type="hidden" name="connection" value="{{ connection_value }}">
+{% if preview %}
+    <h4 class="h6">Preview</h4>
+    <p class="small">{{ preview.included|length }} device{{ preview.included|length|pluralize }} would be affected{% if preview.excluded %}, {{ preview.excluded|length }} excluded{% endif %}. {% if preview.decision.needs_approval %}<strong>Needs approval</strong> by {{ preview.decision.approval_label }} before it can be sent.{% endif %}</p>
+    {% if not preview.decision.allowed %}<p class="small text-danger-emphasis" data-testid="preview-denied"><strong>Cannot be requested:</strong> {{ preview.decision.reason }}</p>{% endif %}
+    <ul class="small" data-testid="preview-included">{% for t in preview.included %}<li>{{ t.name }} <span class="text-muted">{{ t.platform }} · {{ t.ref }}</span><input type="hidden" name="devices" value="{{ t.pk }}"></li>{% endfor %}</ul>
+    {% if preview.excluded %}<p class="small fw-semibold mb-1">Excluded</p><ul class="small text-muted" data-testid="preview-excluded">{% for t in preview.excluded %}<li>{{ t.name }} — {{ t.reason }}</li>{% endfor %}</ul>{% endif %}
+    <input type="hidden" name="operation" value="{{ data.operation }}"><input type="hidden" name="policy_ref" value="{{ data.policy_ref }}">
+    <input type="hidden" name="policy_name" value="{{ data.policy_name }}"><input type="hidden" name="digest" value="{{ preview.digest }}">
+    <div class="mb-2"><label class="form-label small mb-0" for="pa-reason">Reason (approvers see it)</label>
+        <input class="form-control form-control-sm" id="pa-reason" name="reason" maxlength="500" required value="{{ data.reason }}"></div>
+    <button class="btn btn-sm btn-primary" name="step" value="submit" {% if not preview.ok %}disabled{% endif %}>Request {{ data.operation }} of "{{ data.policy_name|default:data.policy_ref }}"</button>
+    <a class="btn btn-sm btn-link" href="?customer={{ org.pk }}&amp;connection={{ connection_value|urlencode }}">Start over</a>
+{% else %}
+    <div class="row g-2 mb-2">
+        <div class="col-12 col-md-3"><label class="form-label small mb-0" for="pa-op">Operation</label>
+            <select class="form-select form-select-sm" id="pa-op" name="operation"><option value="assign" {% if data.operation != 'remove' %}selected{% endif %}>Assign</option><option value="remove" {% if data.operation == 'remove' %}selected{% endif %}>Remove</option></select></div>
+        <div class="col-12 col-md-4"><label class="form-label small mb-0" for="pa-ref">Provider policy or profile ID</label>
+            <input class="form-control form-control-sm" id="pa-ref" name="policy_ref" maxlength="200" required value="{{ data.policy_ref }}"></div>
+        <div class="col-12 col-md-5"><label class="form-label small mb-0" for="pa-name">Policy name</label>
+            <input class="form-control form-control-sm" id="pa-name" name="policy_name" maxlength="200" value="{{ data.policy_name }}"></div>
+    </div>
+    <fieldset class="mb-2"><legend class="small fw-semibold mb-1">Devices of {{ org.name }} on {{ connection.name }}</legend>
+    {% for d in devices %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="devices" value="{{ d.pk }}" id="pa-dev-{{ d.pk }}" {% if d.pk in chosen %}checked{% endif %}>
+        <label class="form-check-label" for="pa-dev-{{ d.pk }}">{% if d.device_name %}{{ d.device_name }}{% else %}{{ d }}{% endif %}{% if d.serial_number %} <span class="text-muted">{{ d.serial_number }}</span>{% endif %}</label></div>
+    {% empty %}<p class="text-muted small">No current devices of this customer on this connection.</p>{% endfor %}
+    </fieldset>
+    <button class="btn btn-sm btn-outline-primary" name="step" value="preview" {% if not devices %}disabled{% endif %}>Preview affected devices</button>
+{% endif %}
+</form>
+{% endif %}
+{% endblock %}

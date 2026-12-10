@@ -100,19 +100,33 @@ def sync_connection(connection, now=None):
     except ProviderError as exc:
         connection.last_sync_status, connection.last_sync_error = 'error', exc.public_message
         connection.save(update_fields=['last_sync_attempt_at', 'last_sync_status', 'last_sync_error'])
+        _health(connection, now, error=exc.public_message)
         return {'ok': False, 'message': exc.public_message}
     except Exception as exc:  # a provider bug must not stop the other connections
         logger.exception('MDM sync failed for connection %s', connection.pk)
         connection.last_sync_status = 'error'
         connection.last_sync_error = f'Unexpected error while syncing ({exc.__class__.__name__}). See the server log.'
         connection.save(update_fields=['last_sync_attempt_at', 'last_sync_status', 'last_sync_error'])
+        _health(connection, now, error=connection.last_sync_error)
         return {'ok': False, 'message': connection.last_sync_error}
     stats = record_devices(connection, infos, now)
     connection.last_sync_at, connection.last_sync_status, connection.last_sync_error = now, 'ok', ''
     connection.last_sync_count = len(infos) - stats['skipped_personal']
     connection.save(update_fields=['last_sync_attempt_at', 'last_sync_at', 'last_sync_status', 'last_sync_error',
                                    'last_sync_count'])
+    _health(connection, now, stats=stats)
     return {'ok': True, 'message': 'ok', **stats}
+
+
+def _health(connection, now, *, error='', stats=None):
+    """The connection's row on the integration health page (63.21). The
+    connection keeps its own last_sync_* fields; this only adds the history
+    they cannot hold (last failure after a later success). Never raises."""
+    from integrations import health
+    stats = stats or {}
+    health.record_sync(connection, 'mdm', status=health.STATUS_ERROR if error else health.STATUS_SUCCESS,
+                       created=stats.get('created', 0), updated=stats.get('updated', 0),
+                       skipped=stats.get('skipped_personal', 0), error=error, update_connection=False, when=now)
 
 
 def test_and_record(connection, user=None):

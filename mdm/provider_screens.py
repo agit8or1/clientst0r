@@ -103,3 +103,16 @@ MDM = ProviderCategory(
         ProviderSpec(key='mosyle', label='Mosyle', icon='fa-apple-whole', available=False),
     ),
 )
+
+
+def _with_actions(category):
+    """63.23: each provider's policy assignment support, from
+    mdm.policy_assignment.SUPPORT (never "verified" without a sandbox check)."""
+    from dataclasses import replace
+    from .policy_assignment import support_for
+    return replace(category, providers=tuple(
+        replace(p, actions={'Policy assignment': support_for('mdm', p.key)['label'].lower()})
+        for p in category.providers))
+
+
+MDM = _with_actions(MDM)

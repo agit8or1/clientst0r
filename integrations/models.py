@@ -2185,6 +2185,10 @@ class IntegrationSyncHealth(models.Model):
                                      help_text='Failure state technicians were told about (deduplication)')
     last_collection_id = models.CharField(max_length=80, blank=True, default='',
                                           help_text='Idempotency key of the last recorded attempt')
+    # Integration health view (63.21): the most recent failed attempt is kept
+    # after a later success, so "last failure" stays answerable.
+    last_failure_at = models.DateTimeField(null=True, blank=True)
+    last_failure_error = models.TextField(blank=True, default='', help_text='Redacted error of the last failure')
 
     class Meta:
         db_table = 'integration_sync_health'

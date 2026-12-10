@@ -25,6 +25,7 @@ Optional: redirect_uri (OAuth providers), extra_help (category-specific HTML blo
             {% if redirect_uri %}<dt>Redirect URI</dt><dd><code class="provider-copy">{{ redirect_uri }}</code></dd>{% endif %}
             {% if provider.webhook %}<dt>Webhooks</dt><dd>{{ provider.webhook }}</dd>{% endif %}
             {% if provider.test_connection %}<dt>Connection test</dt><dd>Available once the connection is saved.</dd>{% endif %}
+            {% for action, status in provider.actions.items %}<dt>{{ action }}</dt><dd data-action-support="{{ status }}">{{ status|capfirst }}{% if status != 'verified' %} — Clientst0r records the request; carry it out in {{ provider.label }}{% endif %}</dd>{% endfor %}
         </dl>
         {% if provider.steps %}
         <ol class="provider-steps mb-2">

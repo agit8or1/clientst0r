@@ -1,0 +1,79 @@
+{% comment %}
+116.40 Customer 360 facts on the ticket (customer360.ticket_facts). `f` from build(); a group the viewer may not see is
+None and left out. Each value carries its source and freshness; stale values are marked Stale, never shown as current.
+{% endcomment %}{% load tz %}
+{% if f.denied %}
+<p class="text-muted mb-0">This customer's documentation is outside your access.</p>
+{% else %}
+<div data-c360-facts-body>
+{% with b=f.brand %}{% if b %}
+<div class="mb-2" data-c360-group="brand">
+    <div class="d-flex justify-content-between gap-2"><strong>{% if b.profile.dba %}{{ b.profile.dba }}{% else %}{{ f.organization.name }}{% endif %}</strong>
+        {% if b.profile_fresh %}{% include "customer360/_fact_fresh.html" with x=b.profile_fresh %}{% endif %}</div>
+    {% if b.profile.dba %}<div class="text-muted">Legal name {{ f.organization.name }}</div>{% endif %}
+    {% if b.contacts %}<ul class="list-unstyled mb-0 mt-1">{% for c in b.contacts %}{% with r=c.role %}
+        <li>{{ r.get_role_display }}: {{ r.contact.first_name }} {{ r.contact.last_name }}{% if r.contact.phone %} · <a href="tel:{{ r.contact.phone }}">{{ r.contact.phone }}</a>{% endif %} {% include "customer360/_fact_fresh.html" with x=c.fresh %}</li>
+    {% endwith %}{% endfor %}</ul>{% if b.more %}<a href="{{ b.url }}">All contact roles</a>{% endif %}
+    {% else %}<div class="text-muted">Key contacts: not collected.{% if b.can_edit %} <a href="{{ b.url }}">Add contact roles</a>{% endif %}</div>{% endif %}
+</div>
+{% endif %}{% endwith %}
+
+{% with d=f.domains %}{% if d %}
+<div class="mb-2" data-c360-group="domains">
+    <div class="fw-semibold">Domains &amp; DNS</div>
+    {% for r in d.rows %}
+    <div class="mt-1"><a href="{{ r.url }}">{{ r.domain.name }}</a>
+        <dl class="row g-0 mb-0">
+            <dt class="col-5 fw-normal text-muted">Registrar</dt><dd class="col-7 mb-0">{{ r.registrar|default:"not recorded" }}</dd>
+            <dt class="col-5 fw-normal text-muted">DNS host</dt><dd class="col-7 mb-0">{{ r.dns_host|default:"not recorded" }}</dd>
+            {% if r.website_host %}<dt class="col-5 fw-normal text-muted">Website</dt><dd class="col-7 mb-0">{{ r.website_host }}</dd>{% endif %}
+            {% if r.email_host %}<dt class="col-5 fw-normal text-muted">E-mail</dt><dd class="col-7 mb-0">{{ r.email_host }}</dd>{% endif %}
+            {% if r.expires_on %}<dt class="col-5 fw-normal text-muted">Expires</dt><dd class="col-7 mb-0">{{ r.expires_on|date:"Y-m-d" }}{% if r.auto_renew %} · auto-renew{% elif r.auto_renew is False %} · <span class="text-danger-emphasis">no auto-renew</span>{% endif %}</dd>{% endif %}
+        </dl>
+        <div>{% include "customer360/_fact_fresh.html" with x=r.documented %}{% if r.discovered %} {% include "customer360/_fact_fresh.html" with x=r.discovered %}{% endif %}</div>
+    </div>
+    {% empty %}<div class="text-muted">Not collected.{% if d.add_url %} <a href="{{ d.add_url }}">Add a domain</a>{% endif %}</div>{% endfor %}
+    {% if d.more %}<a href="{{ d.list_url }}">All domains</a>{% endif %}
+</div>
+{% endif %}{% endwith %}
+
+{% with h=f.hosting %}{% if h %}
+<div class="mb-2" data-c360-group="hosting">
+    <div class="fw-semibold">Hosting</div>
+    {% for r in h.rows %}<div><a href="{{ r.url }}">{{ r.service.name }}</a>{% if r.provider %} · {{ r.provider }}{% endif %}{% if r.service.plan %} · {{ r.service.plan }}{% endif %} {% include "customer360/_fact_fresh.html" with x=r.fresh %}</div>
+    {% empty %}<div class="text-muted">Not collected.{% if h.add_url %} <a href="{{ h.add_url }}">Add a hosting service</a>{% endif %}</div>{% endfor %}
+    {% if h.more %}<a href="{{ h.list_url }}">All hosting services</a>{% endif %}
+</div>
+{% endif %}{% endwith %}
+
+{% with rn=f.renewals %}{% if rn %}
+<div class="mb-2" data-c360-group="renewals">
+    <div class="fw-semibold">Renewals in the next 120 days</div>
+    {% for i in rn.rows %}<div><a href="{{ i.url }}">{{ i.what }}</a> · {{ i.date|date:"Y-m-d" }}
+        {% if i.past %}<span class="ui-badge ui-badge--danger">Past due</span>{% elif i.days <= 30 %}<span class="ui-badge ui-badge--warn">in {{ i.days }} day{{ i.days|pluralize }}</span>{% endif %}
+        {% if i.auto_renew %}<span class="text-muted">auto-renew</span>{% endif %} <span class="text-muted">({{ i.source|lower }})</span></div>
+    {% empty %}<div class="text-muted">None recorded in the next 120 days.</div>{% endfor %}
+</div>
+{% endif %}{% endwith %}
+
+{% with bk=f.backup %}{% if bk %}
+<div class="mb-2" data-c360-group="backup">
+    <div class="fw-semibold">Backup coverage</div>
+    {% if bk.candidates %}
+    <div>{{ bk.covered }} of {{ bk.candidates }} server{{ bk.candidates|pluralize }} and critical system{{ bk.candidates|pluralize }} confirmed{% if bk.gaps %} · <a href="{{ bk.url }}" class="text-danger-emphasis">{{ bk.gaps }} without confirmed backup</a>{% endif %}{% if bk.failed %} · {{ bk.failed }} latest backup failed{% endif %}</div>
+    <div>{% include "customer360/_fact_fresh.html" with x=bk.fresh %}{% if bk.stale %} <span class="text-muted">{{ bk.stale }} with no recent successful backup</span>{% endif %}</div>
+    {% else %}<div class="text-muted">Not collected: no servers or critical systems recorded.{% if bk.add_url %} <a href="{{ bk.add_url }}">Add a backup plan</a>{% endif %}</div>{% endif %}
+</div>
+{% endif %}{% endwith %}
+
+{% with ss=f.secure_score %}{% if ss %}
+<div class="mb-2" data-c360-group="secure_score">
+    <div class="fw-semibold">Microsoft Secure Score</div>
+    {% for r in ss.rows %}<div><a href="{{ r.url }}">{{ r.current|floatformat:0 }} / {{ r.max|floatformat:0 }}</a>{% if r.pct is not None %} ({{ r.pct }}%){% endif %}{% if r.score_date %} <span class="text-muted">scored {{ r.score_date }}</span>{% endif %} {% include "customer360/_fact_fresh.html" with x=r.fresh %}</div>
+    {% empty %}<div class="text-muted">Not collected{% if ss.connected %}: the Microsoft 365 sync has not returned a score (it needs the SecurityEvents.Read.All permission){% endif %}.{% if ss.add_url and not ss.connected %} <a href="{{ ss.add_url }}">Connect Microsoft 365</a>{% endif %}</div>{% endfor %}
+</div>
+{% endif %}{% endwith %}
+
+<a href="{{ f.profile_url }}"><i class="fas fa-address-card me-1" aria-hidden="true"></i>Full Customer 360 profile</a>
+</div>
+{% endif %}

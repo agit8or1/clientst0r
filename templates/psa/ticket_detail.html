@@ -819,6 +819,17 @@
                 {% endif %}
             </div>
         </div>
+        {% if ticket.organization_id %}
+        {# 116.40 — Customer 360 facts with source and freshness, loaded after the page (customer360.ticket_facts). #}
+        <div class="card mt-3" id="ticket-c360-card">
+            <div class="card-header d-flex justify-content-between align-items-center"><strong><i class="fas fa-address-card me-1" aria-hidden="true"></i>Customer 360</strong>
+                <a class="small" href="{% url 'accounts:organization_detail' ticket.organization_id %}?tab=profile">Full profile</a></div>
+            <div class="card-body small" data-c360-facts data-url="{% url 'customer360:ticket_facts' ticket.ticket_number %}" aria-live="polite" aria-busy="true">
+                <p class="text-muted mb-0" data-c360-facts-status>Loading the customer's registrar, DNS, hosting, contacts, renewals, backup and Secure Score…</p>
+            </div>
+        </div>
+        <script src="{% static 'js/customer360/ticket_facts.js' %}" defer></script>
+        {% endif %}
         {% endif %}
 
         {% include "psa/_handoff_summary.html" %}
