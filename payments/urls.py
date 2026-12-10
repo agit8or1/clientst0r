@@ -8,7 +8,8 @@ app_name = 'payments'
 
 urlpatterns = [
     path('', views.index, name='index'),
-    path('connections/new/', views.connection_edit, name='connection_create'),
+    path('connections/new/', views.connection_create, name='connection_create'),
+    path('connections/<slug:provider>/new/', views.connection_provider_new, name='connection_provider_new'),
     path('connections/<int:pk>/', views.connection_edit, name='connection_edit'),
     path('connections/<int:pk>/verify/', views.connection_verify, name='connection_verify'),
     path('attempts/<int:pk>/', views.attempt_detail, name='attempt_detail'),

@@ -789,7 +789,8 @@ SECTIONS = (
         Tab(_('Billing Review'), 'psa:billing_review', 'fa-list-check', gate=_billing_reviewer),
         # Online payments, refunds and provider connections (payments app): MSP staff only.
         Tab(_('Payments'), 'payments:index', 'fa-credit-card', gate=_msp_staff,
-            also=('payments:connection_create', 'payments:connection_edit', 'payments:attempt_detail')),
+            also=('payments:connection_create', 'payments:connection_edit', 'payments:attempt_detail',
+                  'payments:connection_provider_new')),
         # Phase 68: price book and service plans (pricing app), MSP staff only.
         Tab(_('Price Book & Plans'), 'pricing:home', 'fa-tags', gate=_view_check(_check_price_book_reader),
             keywords='products services catalog sku service plans pricing',

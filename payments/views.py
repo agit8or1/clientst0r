@@ -44,9 +44,13 @@ def index(request):
     invoice = request.GET.get('invoice', '')
     if invoice.isdigit():
         attempts = attempts.filter(invoice_id=int(invoice))
+    from .provider_screens import PAYMENTS
+    can_create = permissions.can_manage_connection(request.user)
     return render(request, 'payments/index.html', {
         'connections': connections, 'attempts': attempts[:200], 'status': status,
-        'can_create': permissions.can_manage_connection(request.user),
+        'can_create': can_create,
+        'category': PAYMENTS,
+        'provider_tiles': PAYMENTS.tiles(list(connections)) if can_create else [],
         'pending_accounting': attempts.filter(accounting_post_status='pending').count(),
     })
 
@@ -65,13 +69,47 @@ def _connection_initial(conn):
 
 
 @staff_required
-def connection_edit(request, pk=None):
+def connection_create(request):
+    """The old generic "New payment connection" URL: GET opens the gateway
+    picker on the Payments page (or, with ?provider=, that gateway's screen);
+    a POST naming a provider_type is still handled as that gateway's screen."""
+    from integrations.provider_screens import redirect_to_picker
+    from .provider_screens import PAYMENTS
+    if not permissions.can_manage_connection(request.user, None):
+        raise PermissionDenied('You may not manage payment connections.')
+    if request.method != 'POST':
+        return redirect_to_picker(request, PAYMENTS)
+    spec = PAYMENTS.get(request.POST.get('provider_type') or '')
+    if spec is None:
+        messages.error(request, 'Choose a supported payment gateway.')
+        return redirect('payments:index')
+    return connection_edit(request, spec=spec)
+
+
+@staff_required
+def connection_provider_new(request, provider):
+    """One gateway's own configuration screen (new connection)."""
+    from .provider_screens import PAYMENTS
+    spec = PAYMENTS.get(provider)
+    if spec is None:
+        raise Http404('Unknown payment gateway')
+    return connection_edit(request, spec=spec)
+
+
+@staff_required
+def connection_edit(request, pk=None, spec=None):
+    from .provider_screens import PAYMENTS
     # Gateway connections are the MSP's own (one MSP per install): always
     # platform-owned. A customer-owned row is not shown or edited here.
     conn = get_object_or_404(PaymentConnection, pk=pk, organization__isnull=True) if pk else None
     if not permissions.can_manage_connection(request.user, conn):
         raise PermissionDenied('You may not manage payment connections.')
-    form = ConnectionForm(request.POST or None, initial=_connection_initial(conn) if conn else None)
+    if conn is not None:
+        spec = PAYMENTS.for_connection(conn)
+    if spec is None:
+        return redirect('payments:index')
+    form = ConnectionForm(request.POST or None, initial=_connection_initial(conn) if conn else None,
+                          provider_spec=spec)
     if request.method == 'POST' and form.is_valid():
         d = form.cleaned_data
         org = None
@@ -85,12 +123,16 @@ def connection_edit(request, pk=None):
             creds[key_field] = d['secret_key'].strip()
         if d['webhook_secret']:
             creds['webhook_secret'] = d['webhook_secret'].strip()
-        creds['publishable_key'] = d['publishable_key'].strip()
-        creds['environment'] = d['environment']
+        # Only what this gateway's screen shows: a field that is not on it
+        # keeps its stored value.
+        if 'publishable_key' in d:
+            creds['publishable_key'] = d['publishable_key'].strip()
+        if 'environment' in d:
+            creds['environment'] = d['environment']
         conn.set_credentials(creds)
         if d['provider_type'] == 'gocardless':
             from integrations.providers.payment.gocardless import LIVE_URL, SANDBOX_URL
-            conn.base_url = SANDBOX_URL if d['environment'] == 'sandbox' else LIVE_URL
+            conn.base_url = SANDBOX_URL if creds.get('environment') == 'sandbox' else LIVE_URL
         elif not conn.base_url or 'gocardless' in conn.base_url:
             conn.base_url = 'https://api.stripe.com'
         conn.save()
@@ -116,6 +158,7 @@ def connection_edit(request, pk=None):
     return render(request, 'payments/connection_form.html', {
         'form': form, 'connection': conn, 'webhook_url': webhook_url, 'has': has,
         'events': GatewayEvent.objects.filter(connection=conn)[:20] if conn else [],
+        **PAYMENTS.screen_context(spec, item=conn),
     })
 
 
