@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from audit.models import AuditLog
+from audit.guard import require_audit
 
 MAX_SOURCES = 50
 EXPIRY_CHOICES = (('', 'Never'), ('30', '30 days'), ('90', '90 days'), ('180', '180 days'),
@@ -119,16 +119,18 @@ def set_sources(key, networks, user):
                              action=R.ACTION_ALLOW, surface=R.SURFACE_API, scope=R.SCOPE_API_KEY,
                              api_key=key, created_by=user, updated_by=user,
                              description='Set on the API key')
+        # Same transaction as the rule change (117.10): refused when it
+        # cannot be recorded.
+        require_audit('api_key_sources', user=user, action='update', organization=key.organization,
+                      object_type='APIKey', object_id=key.pk, object_repr=str(key)[:200],
+                      description=f'Allowed sources for API key {key.key_prefix}… changed',
+                      extra_data={'before': before, 'after': sorted(networks)})
     ApiAccessSettings.bump(user)
     P.reset_cache()
-    AuditLog.log(user=user, action='update', organization=key.organization, object_type='APIKey',
-                 object_id=key.pk, object_repr=str(key)[:200],
-                 description=f'Allowed sources for API key {key.key_prefix}… changed',
-                 extra_data={'before': before, 'after': sorted(networks)})
     return True
 
 
-def rotate(key, user, grace_hours):
+def rotate(key, user, grace_hours, request=None):
     """Issue a replacement for ``key`` and wind the old one down.
 
     The new key keeps the name, owner, level, scope, expiry, rate limit and
@@ -162,13 +164,16 @@ def rotate(key, user, grace_hours):
             end = now + timedelta(hours=grace_hours)
             key.expires_at = min(end, key.expires_at) if key.expires_at else end
         key.save(update_fields=['rotated_at', 'is_active', 'expires_at'])
+        # Recorded in the same transaction: no rotation without its entry,
+        # and the new secret is never shown when it could not be recorded.
+        require_audit('api_key_rotate', request=request, user=user, action='update',
+                      organization=key.organization, object_type='APIKey',
+                      object_id=key.pk, object_repr=str(key)[:200],
+                      description=f'API key {key.key_prefix}… rotated to {new_key.key_prefix}…',
+                      extra_data={'new_key_id': new_key.pk, 'grace_hours': grace_hours,
+                                  'old_key_expires_at': key.expires_at.isoformat() if key.expires_at else None,
+                                  'network_rules_copied': len(rules)})
     if rules:
         ApiAccessSettings.bump(user)
         P.reset_cache()
-    AuditLog.log(user=user, action='update', organization=key.organization, object_type='APIKey',
-                 object_id=key.pk, object_repr=str(key)[:200],
-                 description=f'API key {key.key_prefix}… rotated to {new_key.key_prefix}…',
-                 extra_data={'new_key_id': new_key.pk, 'grace_hours': grace_hours,
-                             'old_key_expires_at': key.expires_at.isoformat() if key.expires_at else None,
-                             'network_rules_copied': len(rules)})
     return new_key, plaintext

@@ -11,6 +11,9 @@ from .models import APIKey, APIKeyScope
 from accounts.models import Role
 from accounts.permission_utils import has_perm_for_org, user_has_org_perm
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+from audit.guard import UNAVAILABLE_MESSAGE, AuditUnavailable, require_audit
 from . import key_lifecycle
 
 _RANK = {Role.READONLY: 0, Role.EDITOR: 1, Role.ADMIN: 2, Role.OWNER: 3}
@@ -116,22 +119,37 @@ def apikey_create(request):
                 messages.error(request, msg)
             return redirect('api:apikey_create')
 
-        # Create API key
-        api_key_obj, plaintext_key = APIKey.create_key(
-            organization=org,
-            user=request.user,
-            name=name,
-            role=role,
-            scope=scope,
-        )
-        api_key_obj.expires_at = expires_at
-        api_key_obj.rate_limit_per_minute = rate
-        api_key_obj.max_concurrent_requests = concurrent
-        api_key_obj.client_cert_sha256 = cert
-        api_key_obj.save(update_fields=['expires_at', 'rate_limit_per_minute', 'max_concurrent_requests',
-                                        'client_cert_sha256'])
-        if sources:
-            key_lifecycle.set_sources(api_key_obj, sources, request.user)
+        # Create API key. The key and its audit entry commit together: no
+        # key is issued that the audit log does not show (117.10).
+        try:
+            with transaction.atomic():
+                api_key_obj, plaintext_key = APIKey.create_key(
+                    organization=org,
+                    user=request.user,
+                    name=name,
+                    role=role,
+                    scope=scope,
+                )
+                api_key_obj.expires_at = expires_at
+                api_key_obj.rate_limit_per_minute = rate
+                api_key_obj.max_concurrent_requests = concurrent
+                api_key_obj.client_cert_sha256 = cert
+                api_key_obj.save(update_fields=['expires_at', 'rate_limit_per_minute',
+                                                'max_concurrent_requests', 'client_cert_sha256'])
+                require_audit('api_key_create', request=request, user=request.user, action='create',
+                              organization=org, object_type='APIKey', object_id=api_key_obj.pk,
+                              object_repr=str(api_key_obj)[:200],
+                              description=f'API key {api_key_obj.key_prefix}… created',
+                              extra_data={'key_level': role, 'key_scope': scope,
+                                          'expires_at': expires_at.isoformat() if expires_at else None,
+                                          'rate_limit_per_minute': rate,
+                                          'max_concurrent_requests': concurrent,
+                                          'client_cert_pinned': bool(cert), 'allowed_sources': sources})
+                if sources:
+                    key_lifecycle.set_sources(api_key_obj, sources, request.user)
+        except AuditUnavailable:
+            messages.error(request, UNAVAILABLE_MESSAGE)
+            return redirect('api:apikey_list')
 
         # Show the key once (can't be shown again)
         return render(request, 'api/apikey_created.html', {
@@ -164,7 +182,17 @@ def apikey_delete(request, pk):
 
     if request.method == 'POST':
         name = api_key.name
-        api_key.delete()
+        try:
+            with transaction.atomic():
+                require_audit('api_key_delete', request=request, user=request.user, action='delete',
+                              organization=api_key.organization, object_type='APIKey',
+                              object_id=api_key.pk, object_repr=str(api_key)[:200],
+                              description=f'API key {api_key.key_prefix}… deleted',
+                              extra_data={'key_owner': api_key.user.username})
+                api_key.delete()
+        except AuditUnavailable:
+            messages.error(request, UNAVAILABLE_MESSAGE)
+            return redirect('api:apikey_list')
         messages.success(request, f'API key "{name}" has been deleted.')
         return redirect('api:apikey_list')
 
@@ -186,9 +214,31 @@ def apikey_toggle(request, pk):
     if api_key.user != request.user and not is_admin:
         return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
 
-    # Toggle active status
-    api_key.is_active = not api_key.is_active
-    api_key.save()
+    enabling = not api_key.is_active
+    if enabling:
+        # A replaced key stays replaced, and a key switched off by an
+        # administrator or by offboarding is not switched back on by its
+        # owner (117.9).
+        if api_key.rotated_at:
+            return JsonResponse({'success': False, 'error': 'This key was replaced by a rotation; '
+                                 'create a new key instead.'}, status=409)
+        if not is_admin and api_key.deactivated_by_id != request.user.pk:
+            return JsonResponse({'success': False, 'error': 'This key was switched off by an administrator; '
+                                 'ask an administrator to switch it on.'}, status=403)
+    try:
+        with transaction.atomic():
+            require_audit('api_key_enable' if enabling else 'api_key_disable', request=request,
+                          user=request.user, action='update', organization=api_key.organization,
+                          object_type='APIKey', object_id=api_key.pk, object_repr=str(api_key)[:200],
+                          description=f'API key {api_key.key_prefix}… switched {"on" if enabling else "off"}')
+            api_key.is_active = enabling
+            if enabling:
+                api_key.deactivated_at, api_key.deactivated_by = None, None
+            else:
+                api_key.deactivated_at, api_key.deactivated_by = timezone.now(), request.user
+            api_key.save()
+    except AuditUnavailable:
+        return JsonResponse({'success': False, 'error': UNAVAILABLE_MESSAGE}, status=503)
 
     return JsonResponse({
         'success': True,
@@ -261,18 +311,23 @@ def apikey_edit(request, pk):
         api_key.name, api_key.expires_at, api_key.rate_limit_per_minute = name, expires_at, rate
         api_key.max_concurrent_requests = concurrent
         api_key.client_cert_sha256 = cert
-        api_key.save(update_fields=['name', 'expires_at', 'rate_limit_per_minute', 'max_concurrent_requests',
-                                    'client_cert_sha256',
-                                    'updated_at'])
-        if changed:
-            from audit.models import AuditLog
-            AuditLog.log(user=request.user, action='update', organization=api_key.organization,
-                         object_type='APIKey', object_id=api_key.pk, object_repr=str(api_key)[:200],
-                         description=f'API key {api_key.key_prefix}… changed: {", ".join(changed)}',
-                         extra_data={'expires_at': expires_at.isoformat() if expires_at else None,
-                                     'rate_limit_per_minute': rate, 'max_concurrent_requests': concurrent,
-                                     'client_cert_sha256': cert})
-        key_lifecycle.set_sources(api_key, new_sources, request.user)
+        try:
+            with transaction.atomic():
+                api_key.save(update_fields=['name', 'expires_at', 'rate_limit_per_minute',
+                                            'max_concurrent_requests', 'client_cert_sha256', 'updated_at'])
+                if changed:
+                    require_audit('api_key_change', request=request, user=request.user, action='update',
+                                  organization=api_key.organization, object_type='APIKey',
+                                  object_id=api_key.pk, object_repr=str(api_key)[:200],
+                                  description=f'API key {api_key.key_prefix}… changed: {", ".join(changed)}',
+                                  extra_data={'expires_at': expires_at.isoformat() if expires_at else None,
+                                              'rate_limit_per_minute': rate,
+                                              'max_concurrent_requests': concurrent,
+                                              'client_cert_sha256': cert})
+                key_lifecycle.set_sources(api_key, new_sources, request.user)
+        except AuditUnavailable:
+            messages.error(request, UNAVAILABLE_MESSAGE + ' Nothing was changed.')
+            return redirect('api:apikey_edit', pk=api_key.pk)
         messages.success(request, f'API key "{api_key.name}" saved.')
         return redirect('api:apikey_list')
     return render(request, 'api/apikey_edit.html', {
@@ -298,7 +353,11 @@ def apikey_rotate(request, pk):
         grace = request.POST.get('grace', '24')
         if grace not in dict(key_lifecycle.GRACE_CHOICES):
             grace = '24'
-        new_key, plaintext = key_lifecycle.rotate(api_key, request.user, int(grace))
+        try:
+            new_key, plaintext = key_lifecycle.rotate(api_key, request.user, int(grace), request=request)
+        except AuditUnavailable:
+            messages.error(request, UNAVAILABLE_MESSAGE + ' The key was not rotated.')
+            return redirect('api:apikey_list')
         return render(request, 'api/apikey_created.html', {
             'api_key': new_key, 'plaintext_key': plaintext, 'rotated_from': api_key})
     return render(request, 'api/apikey_rotate.html', {

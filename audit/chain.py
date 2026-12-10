@@ -284,11 +284,30 @@ def prune_before(cutoff):
     path = archive_dir() / f'audit-{state.base_seq + 1}-{last_removed}-{stamp}.jsonl.gz'
     written = export(doomed, path)
     boundary = AuditLog.objects.filter(chain_seq=last_removed).values_list('chain_mac', flat=True).first()
-    with transaction.atomic():
-        deleted = doomed.delete()[0]
-        AuditChainState.objects.filter(pk=state.pk).update(base_seq=last_removed, base_mac=boundary or '')
+    from .guard import AuditUnavailable
+    try:
+        deleted = _delete_and_record(doomed, state, last_removed, boundary, path, cutoff)
+    except AuditUnavailable:
+        raise PruneRefused('Nothing was deleted: the clean-up could not be recorded in the audit log.')
     logger.info('audit chain pruned #%s-#%s (%s rows, archive %s)', state.base_seq + 1, last_removed,
                 deleted, path)
     if written != deleted:
         logger.error('audit prune: archived %s rows but deleted %s', written, deleted)
     return deleted, path
+
+
+def _delete_and_record(doomed, state, last_removed, boundary, path, cutoff):
+    from .models import AuditChainState
+    with transaction.atomic():
+        deleted = doomed.delete()[0]
+        AuditChainState.objects.filter(pk=state.pk).update(base_seq=last_removed, base_mac=boundary or '')
+        # The deletion and its record commit together (117.11): when the
+        # record cannot be written, nothing is deleted.
+        from .guard import require_audit
+        require_audit('audit_log_prune', user=None, action='delete', object_type='audit_log',
+                      description=f'Audit entries #{state.base_seq + 1}-#{last_removed} deleted '
+                                  f'(retention clean-up; archived to {path.name})',
+                      extra_data={'event': 'audit_chain_prune', 'first_seq': state.base_seq + 1,
+                                  'last_seq': last_removed, 'deleted': deleted, 'archive': path.name,
+                                  'cutoff': cutoff.isoformat()})
+    return deleted

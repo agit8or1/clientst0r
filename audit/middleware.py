@@ -84,6 +84,15 @@ class AuditLoggingMiddleware(MiddlewareMixin):
 
     def process_response(self, request, response):
         """Log the request after response is generated."""
+        response = self._log_response(request, response)
+        # The correlation id of every audit entry this request wrote.
+        from .guard import HEADER, REQUEST_ATTR
+        cid = getattr(request, REQUEST_ATTR, None)
+        if cid and not response.has_header(HEADER):
+            response[HEADER] = cid
+        return response
+
+    def _log_response(self, request, response):
         # Skip if path is excluded
         if any(request.path.startswith(path) for path in self.EXCLUDE_PATHS):
             return response
@@ -160,10 +169,12 @@ class AuditLoggingMiddleware(MiddlewareMixin):
                 success=200 <= response.status_code < 400
             )
         except Exception as e:
-            # Don't break the request if audit logging fails
-            import logging
-            logger = logging.getLogger('audit')
-            logger.error(f"Audit logging failed: {str(e)}")
+            # An ordinary request is not undone when its audit entry fails,
+            # but the failure is reported (log, administrator alert, system
+            # warning). Sensitive operations write their own entry first
+            # through audit.guard.require_audit and are refused instead.
+            from .health import note_failure
+            note_failure(e, operation=f'request {request.method}', required=False)
 
         return response
 

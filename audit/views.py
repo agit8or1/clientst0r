@@ -72,6 +72,17 @@ def audit_log_list(request):
     # Handle export
     export_format = request.GET.get('export')
     if export_format in ['csv', 'json']:
+        # A sensitive export: recorded before any row leaves, refused when
+        # it cannot be recorded (117.10).
+        from .guard import UNAVAILABLE_MESSAGE, AuditUnavailable, require_audit
+        try:
+            require_audit('audit_log_export', request=request, user=request.user, action='export',
+                          organization=org, object_type='audit_log',
+                          description=f'Audit log exported as {export_format.upper()}',
+                          extra_data={'format': export_format,
+                                      'filters': {k: v for k, v in request.GET.items() if k != 'export'}})
+        except AuditUnavailable:
+            return HttpResponse(UNAVAILABLE_MESSAGE, status=503, content_type='text/plain')
         return export_audit_logs(logs, export_format)
 
     # Limit to 1000 most recent for performance with DataTables

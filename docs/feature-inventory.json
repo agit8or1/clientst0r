@@ -20038,55 +20038,100 @@
    "title": "Security regression suite across roles, customers, subsidiaries, API identities and revoked users"
   },
   "117.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/authentication.py",
+    "api/permissions.py",
+    "api/scoping.py",
+    "api/views.py",
+    "crm/views.py"
+   ],
+   "implementation_note": "Security audit of v3.17.889 revalidated 2026-12-10. api.authentication.establish() is the single key path (REST via APIKeyAuthentication, plain views via authenticate_plain_request, now used by crm lead capture which skipped expiry, certificate, network rules, offboarded customer, api_access, level and concurrency). Unknown/missing key metadata refused; key_role_allows false for unknown levels; Read-Only keys refused on every unsafe method before the view; key reach = scope ∩ owner navigable reach ∩ customers with api_access ∩ active; record scope (accounts.scope.scoped_queryset) applied to API-key lists; approval-gated reveals refused for machine identities (is_machine_identity). GraphQL is session-only and mobile API uses its own token, verified by test.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "api/tests_sec_apikeys.py::KeyIntersectionTests",
+    "api/tests_sec_apikeys.py::ReadOnlyKeyTests",
+    "api/tests_sec_apikeys.py::MachineIdentityApprovalTests",
+    "api/tests_sec_apikeys.py::LeadCaptureKeyTests",
+    "api/tests_key_levels.py::KeyLevelTests",
+    "api/tests_authz_tech.py::APIKeyCurrentAuthorityTests"
+   ],
+   "testing": "automated",
    "title": "API key access is the intersection of key level, scopes, account, membership, customer and record scope"
   },
   "117.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/key_views.py",
+    "api/key_lifecycle.py",
+    "api/models.py",
+    "api/migrations/0007_apikey_deactivated_by.py",
+    "audit/apps.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10. Keys stored as HMAC with 12-char prefix (unchanged). APIKey.deactivated_by/at: owner may re-enable only a key they switched off; admin/offboarding revocations need a key administrator; rotated keys cannot be re-enabled (409). Create, delete, toggle, edit, rotate and network-source changes write a required audit entry in the same transaction. SecretLogFilter masks keys, bearer credentials and private keys on every configured log handler. Expiry, grace, concurrency re-verified by tests.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "api/tests_sec_apikeys.py::KeyLifecycleTests",
+    "api/tests_sec_apikeys.py::NoPlaintextKeyTests",
+    "api/tests_key_lifecycle.py::RotationTests",
+    "api/tests_key_concurrency.py::RequestTests"
+   ],
+   "testing": "automated",
    "title": "API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs"
   },
   "117.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "audit/guard.py",
+    "audit/health.py",
+    "audit/middleware.py",
+    "audit/models.py",
+    "api/authentication.py",
+    "api/views.py",
+    "core/system_warnings.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: the except/pass around the api_call AuditLog in api/authentication.py was a silent failure. audit.guard.require_audit (durable, in the caller transaction, AuditUnavailable -> 503) now precedes API writes, API reveal/OTP, API key changes, audit export and prune; audit_or_report for reads. audit.health: CRITICAL log, rate-limited superuser e-mail, catch-up audit_write_failed entry, system warning. correlation_id on every entry (X-Request-ID). Not yet: web vault reveals (117.20), permission/role and integration changes elsewhere (117.50).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Web-side sensitive operations outside the API and audit subsystem do not use the guard yet (117.50, 117.20).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "audit/tests_guard.py::SensitiveOperationsFailClosedTests",
+    "audit/tests_guard.py::LowRiskReadsContinueTests",
+    "audit/tests_guard.py::AuditEventContentTests"
+   ],
+   "testing": "automated",
    "title": "C03: Sensitive operations require a durable audit record; audit failures alert administrators"
   },
   "117.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "audit/redaction.py",
+    "audit/models.py",
+    "audit/chain.py",
+    "audit/admin.py"
+   ],
+   "implementation_note": "Reviewed 2026-12-10: HMAC chain, external copy, admin add/change/delete disabled and two-person protected prune were sound. Added central redaction on insert (secret field names at any depth, API keys, bearer credentials, PEM keys; sealed rows never rewritten) and made prune write its record in the deletion transaction (refused when it cannot).",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "audit/tests_guard.py::AuditEventContentTests",
+    "audit/tests_guard.py::AuditIntegrityTests",
+    "audit/tests_chain.py::ChainTests"
+   ],
+   "testing": "automated",
    "title": "Audit integrity, retention, deletion rights and secret redaction"
   },
   "117.12": {
@@ -20270,6 +20315,19 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Security report, SECURITY.md and architecture documentation"
+  },
+  "117.50": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Added 2026-12-10 by the apikeys workstream: audit.guard.require_audit exists; web vault reveals, role/permission changes, integration settings and other exports still write audit entries after the fact or best-effort.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining sensitive web operations write their audit entry first through the shared audit guard"
   }
  },
  "schema": 1
