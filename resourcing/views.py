@@ -882,7 +882,7 @@ def tech_cost_rate_delete(request, pk):
     })
 
 
-SLA_URGENT_WINDOW = timedelta(hours=4)  # the dispatch board's "SLA at risk" window
+from core.workspace import SLA_SOON as SLA_URGENT_WINDOW  # one at-risk window everywhere (owner decision 2026-12-10)
 
 
 def customer_tech_preferences(org_ids=None, user_ids=None):
@@ -919,7 +919,7 @@ def sla_urgency(ticket, now=None):
     if due < now:
         return 'SLA overdue'
     if due <= now + SLA_URGENT_WINDOW:
-        return 'SLA due within 4 h'
+        return 'SLA due within %d h' % (SLA_URGENT_WINDOW.total_seconds() // 3600)
     return ''
 
 
@@ -963,7 +963,7 @@ def _score(w, *, matches, member, available_now, on_leave, open_count, pref, urg
       -30 at 5 or more open tickets
       +40 the customer prefers this technician
       -100 the customer asked for someone else (ranked last, still listed)
-      SLA overdue or due within 4 h: +20 working now / -20 not working now,
+      SLA overdue or due within 2 h: +20 working now / -20 not working now,
       and -20 more when busy
       travel (dispatch locations on): up to +20, falling to 0 at 60 minutes
     """

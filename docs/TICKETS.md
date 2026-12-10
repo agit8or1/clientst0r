@@ -329,7 +329,7 @@ and cannot receive work.
 
 The queue on the right replaces the old *Other* column. Its tabs: **Unassigned**, **Assigned, not scheduled**
 (no upcoming appointment), **Overdue**, **Due today**, **Upcoming** (due within 7 days), **SLA at risk** (due
-within 4 hours) and **Scheduled outside this range**, each with a count. Search filters the cards as you type;
+within 2 hours) and **Scheduled outside this range**, each with a count. Search filters the cards as you type;
 the list can be sorted by priority and due date, due date, age or customer. Drag the separator to widen it, or
 fold it away with the arrow. The counts on the tabs and in the summary strip include every open ticket that
 matches the board's filters. A tab lists its first 400 tickets in the chosen sort order and says when it holds
@@ -367,7 +367,7 @@ rest.
   appointments.
 - **Suggested technicians** (the bulb on a queue card, the dialog and the quick view) ranks technicians by
   skills, availability and workload, the customer's technician preferences, and the ticket's SLA: when it is
-  overdue or due within 4 hours, technicians working now rank higher and busy or off-shift ones lower. The
+  overdue or due within 2 hours, technicians working now rank higher and busy or off-shift ones lower. The
   reasons are listed with each name. With travel estimates on, a technician who shares their position also gets
   points for being close to the ticket's site (full points at the site, none at 60 minutes' estimated travel,
   straight-line), and the nearest technician is shown too. Suggestions never assign or reschedule anything.

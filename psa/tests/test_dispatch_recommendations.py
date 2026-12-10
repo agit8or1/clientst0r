@@ -64,8 +64,11 @@ class RankingTests(TestCase):
         self.assertEqual(sla_urgency(self.ticket, now), '')
         self.ticket.resolution_due_at = now - timedelta(minutes=5)
         self.assertEqual(sla_urgency(self.ticket, now), 'SLA overdue')
-        self.ticket.resolution_due_at = now + timedelta(hours=2)
-        self.assertEqual(sla_urgency(self.ticket, now), 'SLA due within 4 h')
+        self.ticket.resolution_due_at = now + timedelta(hours=1)
+        self.assertEqual(sla_urgency(self.ticket, now), 'SLA due within 2 h')
+        # Same two-hour at-risk window as the ticket list and the dispatch tabs.
+        self.ticket.resolution_due_at = now + timedelta(hours=3)
+        self.assertEqual(sla_urgency(self.ticket, now), '')
         self.ticket.resolution_due_at = now + timedelta(hours=8)
         self.assertEqual(sla_urgency(self.ticket, now), '')
         # The first-response target counts only until the first response.

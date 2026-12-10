@@ -2433,7 +2433,7 @@
     "core/search_ranking.py",
     "core/palette.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — one symmetric alias list; ticket short forms (#123, T-123, ticket 123, 123) list the ticket first; customers by initials; assets by host name, IP, MAC, tag, serial; alias matches rank after exact ones.",
+   "implementation_note": "shipped v3.17.NEXT — one symmetric alias list; ticket short forms (#123, T-123, ticket 123, 123) list the ticket first; customers by initials; assets by host name, IP, MAC, tag, serial; alias matches rank after exact ones. Owner decision 2026-12-10: the alias list stays fixed in code (not editable per install).",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Alias list is a fixed English list in code (no per-install editing); not yet run on MariaDB/PostgreSQL.",

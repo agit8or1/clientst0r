@@ -829,6 +829,16 @@ def git_show(ref: str, path: Path) -> str | None:
     return r.stdout if r.returncode == 0 else None
 
 
+def git_tracked(ref: str) -> set | None:
+    """Paths (files and their parent directories) present at a git ref, or None when it can't be listed."""
+    try:
+        r = subprocess.run(['git', 'ls-tree', '-r', '-t', '--name-only', ref], cwd=ROOT,
+                           capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return set(r.stdout.splitlines()) if r.returncode == 0 else None
+
+
 def outputs(text: str, version: str, history: str = '', inventory: dict | None = None,
             readme: str | None = None) -> dict:
     """Every generated file, keyed by path: the rewritten roadmap (and README) plus the status JSON and graphic."""
@@ -880,7 +890,13 @@ def main(argv: list[str]) -> int:
         version = m.group(1) if m else '?'
         history = read(ROADMAP_HISTORY) or ''
 
+        tracked = git_tracked(ref)
+
         def exists(rel):
+            # One listing of the ref instead of a `git show` per evidence path: faster, and binary
+            # evidence (screenshots) is never decoded as text.
+            if tracked is not None:
+                return Path(rel).as_posix() in tracked
             return git_show(ref, ROOT / rel) is not None
 
         def read_rel(rel):
