@@ -19,17 +19,17 @@
       "total": 14
     },
     {
-      "active": 1,
+      "active": 2,
       "completed": 8,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 8,
         "deferred": 0,
-        "in_progress": 1,
+        "in_progress": 2,
         "operational": 0,
         "partial": 0,
-        "planned": 2
+        "planned": 1
       },
       "key": "ticketing",
       "label": "Ticketing",
@@ -219,23 +219,23 @@
         "testing_pct": 98.0
       },
       {
-        "development_pct": 99.8,
-        "features": 105,
+        "development_pct": 98.9,
+        "features": 112,
         "implementation": {
-          "complete": 104,
+          "complete": 110,
           "early": 0,
-          "not_started": 0,
+          "not_started": 1,
           "partial": 0,
           "substantial": 1
         },
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 91.4,
-        "ready": 96,
-        "tested": 105,
+        "readiness_pct": 92.0,
+        "ready": 103,
+        "tested": 111,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 100.0
+        "testing_pct": 99.1
       },
       {
         "development_pct": 100.0,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 99.1,
-      "features": 932,
+      "development_pct": 99.0,
+      "features": 939,
       "implementation": {
-        "complete": 923,
+        "complete": 929,
         "early": 0,
-        "not_started": 8,
+        "not_started": 9,
         "partial": 0,
         "substantial": 1
       },
       "implemented_untested": 3,
-      "readiness_pct": 87.8,
-      "ready": 818,
+      "readiness_pct": 87.9,
+      "ready": 825,
       "scope": {
-        "current": 932,
-        "future": 143,
+        "current": 939,
+        "future": 141,
         "withdrawn": 3
       },
-      "tested": 921,
+      "tested": 927,
       "tested_share_of_implemented_pct": 99.7,
-      "testing_pct": 98.8,
-      "total": 1078
+      "testing_pct": 98.7,
+      "total": 1083
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,8 +421,8 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
-      "inactive": 16,
+      "active": 20,
+      "inactive": 15,
       "not_started": 20
     },
     "completed": 56,
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 27,
+      "in_progress": 28,
       "operational": 0,
       "partial": 6,
-      "planned": 21
+      "planned": 20
     },
     "percent_complete": 49.6,
     "total": 113
@@ -1422,11 +1422,11 @@
       "workstream": "B"
     },
     {
-      "activity": "inactive",
+      "activity": "active",
       "areas": [
         "ticketing"
       ],
-      "category": "planned",
+      "category": "in_progress",
       "last_activity_version": "3.17.854",
       "number": "93",
       "title": "Business-hours SLA calendars",

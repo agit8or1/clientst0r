@@ -95,7 +95,7 @@ def business_hours(org, today=None):
         }
     try:
         from resourcing.models import Holiday
-        rows = Holiday.objects.filter(Q(organization=org) | Q(organization__isnull=True))
+        rows = Holiday.objects.filter(Q(organization=org) | Q(organization__isnull=True), calendar__isnull=True)
         upcoming = []
         for h in rows:
             when = h.date

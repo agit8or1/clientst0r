@@ -3,6 +3,7 @@
 {% load vault_access %}
 {% load ticket_routing %}
 {% load ai_history %}
+{% load psa_ui %}
 {% load service_intelligence %}
 {% load static %}
 {% block title %}Service Desk — {{ ticket.ticket_number }}{% endblock %}
@@ -489,6 +490,26 @@
                     <button class="btn btn-sm btn-outline-primary">Save Cc</button>
                 </form>
                 {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {# 93.2: which working-hours calendar the SLA clock runs on, and why. #}
+        {% if sla_clock.rows %}
+        <div class="card mb-3" data-sla-calendar>
+            <div class="card-header py-2"><strong class="small"><i class="fas fa-business-time me-1" aria-hidden="true"></i>SLA clock</strong></div>
+            <div class="card-body py-2 small">
+                <p class="mb-1"><strong>{% if sla_clock.calendar %}{{ sla_clock.calendar.name }}{% else %}Around the clock{% endif %}</strong>
+                    {% if sla_clock.calendar %}<span class="text-body-secondary">— {{ sla_clock.summary }}, {{ sla_clock.zone }}</span>{% endif %}</p>
+                <p class="text-body-secondary mb-2">{% if sla_clock.source %}From: {{ sla_clock.source }}{% else %}No working-hours calendar applied when the due dates were set.{% endif %}</p>
+                <dl class="row mb-0">
+                    {% for r in sla_clock.rows %}
+                    <dt class="col-5 fw-normal">{{ r.label }} due</dt>
+                    <dd class="col-7 mb-1">{{ r.due|date:"D j M, H:i" }}
+                        {% if r.done %}<span class="badge {% if r.overdue %}text-bg-danger{% else %}text-bg-success{% endif %} ms-1">{% if r.overdue %}Missed{% else %}Met{% endif %}</span>
+                        {% elif r.overdue %}<span class="badge text-bg-danger ms-1">Overdue</span>
+                        {% elif r.left is not None %}<span class="d-block text-body-secondary">{{ r.left|sla_duration }} {% if sla_clock.calendar and not sla_clock.calendar.always_open %}of working time {% endif %}left</span>{% endif %}</dd>
+                    {% endfor %}
+                </dl>
             </div>
         </div>
         {% endif %}

@@ -511,6 +511,8 @@ def ticket_detail(request, ticket_number):
 
     # Phase 2c — SLA + time + hygiene + similar tickets (recurring detect)
     sla = status_chip(ticket)
+    from .sla import clock_info
+    sla_clock = clock_info(ticket)
     time_entries = list(ticket.time_entries.select_related('user').order_by('-started_at')[:30])
     # An empty first page means no time entry at all.
     hygiene = hygiene_flags(ticket, has_time_entries=bool(time_entries))
@@ -678,6 +680,7 @@ def ticket_detail(request, ticket_number):
         'ai_suggestions_json': ai_suggestions_json,
         'ai_latest_triage_id': ai_latest_triage_id,
         'sla': sla,
+        'sla_clock': sla_clock,
         'hygiene': hygiene,
         'time_entries': time_entries,
         'running_timer': running_timer,
@@ -4208,11 +4211,17 @@ def contract_form(request, pk=None):
         # from a script meant a save with that script not run cleared them.
         matrix = (item.sla_matrix if item else None) or {}
         priorities = list(TicketPriority.objects.all().order_by('sort_order'))
+        # 93.1 / 93.5: the contract's calendar and per-priority coverage.
+        from .models import ContractSLACoverage, SLACalendar
+        coverage = ({c.priority_id: c.calendar_id for c in ContractSLACoverage.objects.filter(contract=item)}
+                    if item and item.pk else {})
         for p in priorities:
             entry = matrix.get(p.code) if isinstance(matrix.get(p.code), dict) else {}
             p.override_response = entry.get('response_minutes')
             p.override_resolution = entry.get('resolution_minutes')
+            p.coverage_calendar_id = coverage.get(p.pk)
         return render(request, 'psa/contract_form.html', {
+            'sla_calendars': list(SLACalendar.objects.order_by('name')),
             'item': item,
             'is_msp_staff': _is_msp_staff(request),
             'client_orgs': client_orgs,
@@ -4350,7 +4359,33 @@ def contract_form(request, pk=None):
             else:
                 matrix.pop(p.code, None)
         item.sla_matrix = matrix
+        # 93.1: the contract's working-hours calendar (MSP staff only; the
+        # calendars are the MSP's set-up). A key the POST does not carry keeps
+        # the saved value; blank clears it.
+        coverage_posted = {}
+        if is_staff:
+            from .models import SLACalendar
+            cal_ids = set(SLACalendar.objects.values_list('pk', flat=True))
+
+            def _cal(raw):
+                raw = (raw or '').strip()
+                return int(raw) if raw.isdigit() and int(raw) in cal_ids else None
+            if 'sla_calendar' in request.POST:
+                item.sla_calendar_id = _cal(request.POST.get('sla_calendar'))
+            for p in TicketPriority.objects.all():
+                key = f'sla_{p.code}_calendar'
+                if key in request.POST:
+                    coverage_posted[p.pk] = _cal(request.POST.get(key))
         item.save()
+        if coverage_posted:
+            # 93.5: priority-specific coverage schedules.
+            from .models import ContractSLACoverage
+            for prio_id, cal_id in coverage_posted.items():
+                if cal_id is None:
+                    ContractSLACoverage.objects.filter(contract=item, priority_id=prio_id).delete()
+                else:
+                    ContractSLACoverage.objects.update_or_create(
+                        contract=item, priority_id=prio_id, defaults={'calendar_id': cal_id})
         # Window, client and role gates all decide which time entries count
         # against the allowance, and any of them may have just changed.
         item.recompute_hours_used()

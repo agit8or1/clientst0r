@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Recompute SLA due dates - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+{% block content %}
+<div class="row" data-sla-recompute>
+    <div class="col-12">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+            <li class="breadcrumb-item"><a href="{% url 'psa:settings' %}">Service Desk settings</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'psa:sla_calendars' %}">SLA calendars</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Recompute due dates</li>
+        </ol></nav>
+        <h1 class="h4"><i class="fas fa-rotate me-2" aria-hidden="true"></i>Recompute SLA due dates</h1>
+        <p class="text-body-secondary">Open tickets keep the due dates they were given when calendars, holidays or targets change.
+            Below are the open tickets whose due dates or calendar would change if computed again today. A target already met
+            or missed keeps its deadline; time spent paused is still credited. Nothing changes until you confirm.</p>
+        <form method="get" class="row g-2 align-items-end mb-3">
+            <div class="col-sm-6 col-md-4"><label class="form-label small" for="rcClient">Customer</label>
+                <select class="form-select form-select-sm" id="rcClient" name="client">
+                    <option value="">All customers</option>
+                    {% for o in clients %}<option value="{{ o.pk }}"{% if client and client.pk == o.pk %} selected{% endif %}>{{ o.name }}</option>{% endfor %}
+                </select></div>
+            <div class="col-auto"><button class="btn btn-sm btn-outline-secondary" type="submit">Show</button></div>
+        </form>
+        <p class="small text-body-secondary">{{ rows|length }} of {{ open_count }} open ticket{{ open_count|pluralize }} would change{% if open_count > limit %} (first {{ limit }} checked; narrow by customer for the rest){% endif %}.</p>
+        {% if rows %}
+        <form method="post">
+            {% csrf_token %}
+            {% if client %}<input type="hidden" name="client" value="{{ client.pk }}">{% endif %}
+            <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th scope="col"><span class="visually-hidden">Select</span></th><th scope="col">Ticket</th><th scope="col">Calendar</th>
+                    <th scope="col">First response due</th><th scope="col">Resolution due</th></tr></thead>
+                <tbody>
+                {% for r in rows %}
+                <tr data-recompute-row="{{ r.ticket.pk }}">
+                    <td><input class="form-check-input" type="checkbox" name="ticket_ids" value="{{ r.ticket.pk }}" checked aria-label="Recompute {{ r.ticket.ticket_number }}"></td>
+                    <td><a href="{% url 'psa:ticket_detail' r.ticket.ticket_number %}"><code>{{ r.ticket.ticket_number }}</code></a>
+                        <div class="small text-body-secondary">{{ r.ticket.organization.name }} · {{ r.ticket.priority.code }}</div></td>
+                    <td class="small">{{ r.old_calendar.name|default:"Around the clock" }} → <strong>{{ r.new_calendar.name|default:"Around the clock" }}</strong>
+                        {% if r.new_source %}<div class="text-body-secondary">{{ r.new_source }}</div>{% endif %}</td>
+                    <td class="small">{{ r.old_first_response|date:"Y-m-d H:i"|default:"—" }} → <strong>{{ r.new_first_response|date:"Y-m-d H:i"|default:"—" }}</strong></td>
+                    <td class="small">{{ r.old_resolution|date:"Y-m-d H:i"|default:"—" }} → <strong>{{ r.new_resolution|date:"Y-m-d H:i"|default:"—" }}</strong></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="rcConfirm" name="confirm">
+                <label class="form-check-label" for="rcConfirm">I understand the selected tickets' due dates change as shown, and that this is recorded in the audit log.</label>
+            </div>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-rotate me-1" aria-hidden="true"></i>Recompute selected tickets</button>
+        </form>
+        {% else %}
+        {% include "core/_empty_state.html" with compact=True title="Every open ticket already has the due dates today's calendars and targets give." %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

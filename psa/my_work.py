@@ -167,13 +167,20 @@ def sla_window(now=None):
 
 
 def sla_bucket_qs(field: str = 'sla_due_at', now=None) -> dict:
-    """{bucket: Q} over a queryset carrying the deadline as ``field``."""
-    now, soon = sla_window(now)
+    """{bucket: Q} over a queryset carrying the deadline as ``field``.
+
+    "Within SLA_SOON" is working time on each ticket's SLA calendar (93.2,
+    psa.sla.soon_q): on an 8×5 calendar a deadline at 10:00 Monday is at risk
+    at 16:30 Friday, with 1½ working hours left."""
+    from django.utils import timezone
+    from core.workspace import SLA_SOON
+    from psa.sla import soon_q
+    now = now or timezone.now()
     running = Q(status__pauses_sla=False)
     return {
         'breached': running & Q(**{f'{field}__lt': now}),
-        'at_risk': running & Q(**{f'{field}__gte': now, f'{field}__lte': soon}),
-        'on_track': running & Q(**{f'{field}__gt': soon}),
+        'at_risk': running & Q(**{f'{field}__gte': now}) & soon_q(field, now, SLA_SOON),
+        'on_track': running & soon_q(field, now, SLA_SOON, lookup='gt'),
         'paused': Q(status__pauses_sla=True),
         'no_sla': running & Q(**{f'{field}__isnull': True}),
     }
@@ -199,7 +206,10 @@ def due_today_q(field: str = 'sla_due_at', now=None) -> Q:
 def sla_bucket_of(ticket, now=None) -> str:
     """The bucket of one ticket annotated by annotate_activity() — the same
     rules as sla_bucket_qs(), for labelling rows."""
-    now, soon = sla_window(now)
+    from django.utils import timezone
+    from core.workspace import SLA_SOON
+    from psa.sla import soon_for
+    now = now or timezone.now()
     if ticket.status_id and ticket.status.pauses_sla:
         return 'paused'
     due = getattr(ticket, 'sla_due_at', None)
@@ -207,7 +217,7 @@ def sla_bucket_of(ticket, now=None) -> str:
         return 'no_sla'
     if due < now:
         return 'breached'
-    return 'at_risk' if due <= soon else 'on_track'
+    return 'at_risk' if due <= soon_for(ticket, now, SLA_SOON) else 'on_track'
 
 
 def customer_replied_q() -> Q:

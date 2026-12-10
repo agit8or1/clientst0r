@@ -8,3 +8,5 @@ class PsaConfig(AppConfig):
 
     def ready(self):
         from . import signals  # noqa: F401
+        from .sla_calendar import _connect_signals
+        _connect_signals()

@@ -386,7 +386,7 @@ def holiday_list(request):
     # Holidays with a NULL organization are national ones shared by every
     # tenant, so they stay visible; everything else is bounded by membership.
     holidays = scope_to_request(
-        Holiday.objects.select_related('organization'), request, include_global=True,
+        Holiday.objects.filter(calendar__isnull=True).select_related('organization'), request, include_global=True,
     )
     return render(request, 'resourcing/holiday_list.html', {
         'holidays': holidays,
@@ -918,7 +918,8 @@ def sla_urgency(ticket, now=None):
     due = min(dues)
     if due < now:
         return 'SLA overdue'
-    if due <= now + SLA_URGENT_WINDOW:
+    from psa.sla import soon_for
+    if due <= soon_for(ticket, now, SLA_URGENT_WINDOW):
         return 'SLA due within 4 h'
     return ''
 

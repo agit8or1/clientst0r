@@ -27,6 +27,8 @@ from typing import Dict, List, Optional
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from psa.sla import due_within
+
 VIEWS = [
     ('day', 'Day'), ('workweek', 'Work week'), ('week', 'Week'), ('twoweeks', 'Two weeks'),
     ('month', 'Month'), ('agenda', 'Agenda'),
@@ -323,11 +325,13 @@ def _initials(u):
 class _LiteTicket:
     """The columns the queue needs to place and sort an open ticket."""
     __slots__ = ('pk', 'assigned_to_id', 'resolution_due_at', 'first_response_due_at', 'created_at',
-                 'priority_key', 'org_name')
+                 'priority_key', 'org_name', 'sla_calendar_id', 'organization_id')
 
     def __init__(self, pk, assigned_to_id, resolution_due_at, first_response_due_at, created_at,
-                 sort_order, org_name):
+                 sort_order, org_name, sla_calendar_id=None, organization_id=None):
         self.pk, self.assigned_to_id = pk, assigned_to_id
+        # 93.2: "at risk" is working time on the ticket's SLA calendar.
+        self.sla_calendar_id, self.organization_id = sla_calendar_id, organization_id
         self.resolution_due_at, self.first_response_due_at = resolution_due_at, first_response_due_at
         self.created_at, self.org_name = created_at, org_name
         due = resolution_due_at or first_response_due_at
@@ -396,7 +400,9 @@ def build(request, prefs, *, can_assign, org=None):
         tickets = tickets.filter(Q(sla_breached_resolution=True) | Q(sla_breached_response=True)
                                  | Q(resolution_due_at__lt=now))
     elif prefs['sla'] == 'at_risk':
-        tickets = tickets.filter(resolution_due_at__gte=now, resolution_due_at__lte=now + SLA_RISK_WINDOW)
+        from psa.sla import soon_q
+        tickets = tickets.filter(Q(resolution_due_at__gte=now)
+                                 & soon_q('resolution_due_at', now, SLA_RISK_WINDOW))
     elif prefs['sla'] == 'none':
         tickets = tickets.filter(resolution_due_at__isnull=True, first_response_due_at__isnull=True)
 
@@ -419,7 +425,8 @@ def build(request, prefs, *, can_assign, org=None):
     open_qs = tickets.filter(open_q())
     lite = [_LiteTicket(*row) for row in open_qs.order_by('-created_at').values_list(
         'pk', 'assigned_to_id', 'resolution_due_at', 'first_response_due_at', 'created_at',
-        'priority__sort_order', 'organization__name')[:OPEN_SCAN_LIMIT + 1]]
+        'priority__sort_order', 'organization__name', 'sla_calendar_id',
+        'organization_id')[:OPEN_SCAN_LIMIT + 1]]
     open_scan_capped = len(lite) > OPEN_SCAN_LIMIT
     del lite[OPEN_SCAN_LIMIT:]
     # Upcoming scheduled appointments of those tickets, anywhere in time (one query).
@@ -446,7 +453,7 @@ def build(request, prefs, *, can_assign, org=None):
             lite_buckets['due_today'].append(t)
         elif due and due <= now + timedelta(days=7):
             lite_buckets['upcoming'].append(t)
-        if due and now <= due <= now + SLA_RISK_WINDOW:
+        if due and due_within(t, due, now, SLA_RISK_WINDOW):
             lite_buckets['sla_risk'].append(t)
         if upcoming_appts and t.pk not in in_range_tickets:
             lite_buckets['outside'].append(t)

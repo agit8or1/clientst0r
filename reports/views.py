@@ -4397,9 +4397,9 @@ def sla_forecast_report(request):
         due = t.resolution_due_at
         if not anchor or not due or due <= anchor:
             continue
-        total_seconds = (due - anchor).total_seconds()
-        elapsed_seconds = (now - anchor).total_seconds()
-        pct = (elapsed_seconds / total_seconds) * 100.0
+        # Working time on the ticket's SLA calendar (93.2).
+        from psa.sla import pct_elapsed
+        pct = float(pct_elapsed(t, now=now))
         if pct >= 100:
             risk = 'breached'
         elif pct >= 85:

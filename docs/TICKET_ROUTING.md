@@ -40,8 +40,9 @@ must match; leave one empty to ignore it.
 Conditions: customer (the rule's scope), intake source (portal, email, API, monitoring, RMM, anonymous form…),
 ticket type, priority, current queue, tags, words in the subject or description, service catalog item, contract
 (has one / has none / type), business hours or after hours, and SLA risk (percent of the resolution window used).
-Business hours are set on the routing page (days, start, end, time zone); holidays from Resourcing count as after
-hours. Site conditions (specific sites, or "has a site" / "has no site") use the site on the ticket.
+Business hours follow the SLA calendar that applies to the ticket's customer (its active contract, the customer, or
+the install default — see [SLA calendars](TICKETS.md#sla-calendars)); only where no calendar applies do the routing
+page's own hours (days, start, end, time zone) count, with holidays from Resourcing as after hours. Site conditions (specific sites, or "has a site" / "has no site") use the site on the ticket.
 
 **Request answers** (up to five per rule) match what the customer entered on a portal request form: equals, does not
 equal, is one of, is not one of, is answered, is not answered, contains. Pick the request type under *service* too,

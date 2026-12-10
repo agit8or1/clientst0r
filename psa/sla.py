@@ -4,8 +4,12 @@ SLA computation helpers.
 Phase 2c keeps it pragmatic: due-dates are computed from the priority's
 `response_target_minutes` / `resolution_target_minutes` (overridden by the
 contract SLA matrix, then by the customer's SLA overrides — 116.34),
-anchored at `Ticket.created_at`. Business hours and holidays land in a later phase
-(needs a calendar source we don't yet have).
+anchored at `Ticket.created_at`. Since 93.2 the window is counted in working
+time on the calendar that applies to the ticket (psa.sla_calendar: contract
+coverage for the priority, contract, customer, install default); with no
+calendar it runs around the clock as before. The calendar used is stored on the
+ticket (`sla_calendar`), so pause credit, at-risk and the ticket page all use
+the calendar the deadlines were computed on.
 
 Pause logic (v3.17.563): entering a status with `pauses_sla=True`
 (Waiting on Client / Vendor) stamps `Ticket.sla_paused_at`. Leaving it
@@ -27,7 +31,7 @@ nothing had ever set them, so both reported zero while the ticket badge
 """
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import timedelta, timezone as dt_timezone
 
 from django.utils import timezone
 
@@ -66,64 +70,129 @@ def _customer_override(ticket, prio_key):
 
 def compute_due_dates(ticket):
     """Return (first_response_due_at, resolution_due_at) — both UTC dt
-    or None if priority has no targets.
+    or None if priority has no targets. See `compute_sla`."""
+    out = compute_sla(ticket)
+    return out['first_response_due_at'], out['resolution_due_at']
+
+
+def _targets(ticket, contract):
+    """(response_minutes, resolution_minutes) for the ticket's priority.
 
     Precedence, per target (response and resolution independently):
 
     1. The customer's SLA override (`Organization.sla_overrides`; a target
        the customer leaves unset takes the nearest parent customer's value
        for that target, `Organization.sla_override_for`).
-       The field's help text says it is used "instead of the contract /
-       queue defaults"; until 116.34 nothing here read it.
     2. The active contract's per-priority SLA matrix
        (contract.sla_matrix = {"<priority_code>": {"response_minutes": int,
        "resolution_minutes": int}, ...}).
     3. The priority's default targets.
-
-    An override that sets only one of the two targets leaves the other to
-    the contract or the priority default. Only new computations (ticket
-    create, priority change) use this; stored due dates are not
-    recalculated.
-
-    Pause credit (93.4): the window is anchored at `created_at` plus every
-    completed pause (`sla_paused_minutes`), the same amount `resume_sla` has
-    already pushed the stored deadlines out by. A pause still open
-    (`sla_paused_at`) is not counted here: `resume_sla` adds it when the
-    ticket leaves the paused status, so counting it now would charge it
-    twice. A new ticket has no pause time, so create is unchanged.
     """
-    if ticket.priority_id is None:
-        return None, None
-    base = ticket.created_at or timezone.now()
-    paused = int(getattr(ticket, 'sla_paused_minutes', 0) or 0)
-    if paused > 0:
-        base += timedelta(minutes=paused)
     rt = int(getattr(ticket.priority, 'response_target_minutes', 0) or 0)
     res = int(getattr(ticket.priority, 'resolution_target_minutes', 0) or 0)
     prio_key = _priority_key(ticket)
-
-    # Contract override — only when an active contract exists for the
-    # ticket's client AND the matrix has an entry for this priority.
-    try:
-        from .models import Contract
-        contract = Contract.for_ticket(ticket)
-    except Exception:
-        contract = None
     if contract and isinstance(contract.sla_matrix, dict):
         entry = contract.sla_matrix.get(prio_key) or contract.sla_matrix.get(prio_key.lower())
         if isinstance(entry, dict):
             rt = _minutes(entry, 'response_minutes') or rt
             res = _minutes(entry, 'resolution_minutes') or res
-
-    # Customer override beats both.
     entry = _customer_override(ticket, prio_key)
     if entry:
         rt = _minutes(entry, 'response_minutes') or rt
         res = _minutes(entry, 'resolution_minutes') or res
-    return (
-        base + timedelta(minutes=rt) if rt else None,
-        base + timedelta(minutes=res) if res else None,
-    )
+    return rt, res
+
+
+def _parse_dt(value):
+    from django.utils.dateparse import parse_datetime
+    try:
+        out = parse_datetime(value) if isinstance(value, str) else None
+    except (TypeError, ValueError):
+        return None
+    if out is not None and timezone.is_naive(out):
+        out = timezone.make_aware(out, dt_timezone.utc)
+    return out
+
+
+def pause_intervals(ticket):
+    """The completed pauses recorded on the ticket, as (start, end) pairs."""
+    out = []
+    for pair in getattr(ticket, 'sla_pause_log', None) or []:
+        if isinstance(pair, (list, tuple)) and len(pair) == 2:
+            a, b = _parse_dt(pair[0]), _parse_dt(pair[1])
+            if a and b and b > a:
+                out.append((a, b))
+    return out
+
+
+def pause_credit(ticket, wt):
+    """The time completed pauses push the deadlines out by, on `wt` (a
+    WorkingTime, or None for around the clock).
+
+    Around the clock this is exactly `sla_paused_minutes`, as before 93.2. On a
+    calendar each logged pause counts only its working time — a pause over a
+    weekend on an 8×5 calendar credits nothing, since the clock was not running
+    anyway. Pause minutes from before the log existed count as they are.
+    """
+    paused = int(getattr(ticket, 'sla_paused_minutes', 0) or 0)
+    if wt is None:
+        return timedelta(minutes=paused)
+    credit, logged_minutes = timedelta(0), 0
+    for a, b in pause_intervals(ticket):
+        credit += wt.between(a, b)
+        logged_minutes += int((b - a).total_seconds() // 60)
+    return credit + timedelta(minutes=max(0, paused - logged_minutes))
+
+
+def compute_sla(ticket):
+    """The SLA as it would be computed now: {'first_response_due_at',
+    'resolution_due_at', 'calendar', 'calendar_source'}.
+
+    Targets: `_targets` (customer override, contract matrix, priority default).
+    Calendar: psa.sla_calendar.resolve_calendar (contract coverage for the
+    priority, contract, customer, install default; None = around the clock).
+
+    The window starts at `created_at` and runs for the target plus the pause
+    credit in working time, so a ticket created outside working hours starts
+    its clock when work starts.
+
+    Pause credit (93.4): every completed pause, the same amount `resume_sla`
+    has already pushed the stored deadlines out by. A pause still open
+    (`sla_paused_at`) is not counted here: `resume_sla` adds it when the
+    ticket leaves the paused status, so counting it now would charge it
+    twice. A new ticket has no pause time, so create is unchanged.
+    """
+    out = {'first_response_due_at': None, 'resolution_due_at': None,
+           'calendar': None, 'calendar_source': ''}
+    if ticket.priority_id is None:
+        return out
+    try:
+        from .models import Contract
+        contract = Contract.for_ticket(ticket)
+    except Exception:
+        contract = None
+    wt = None
+    try:
+        from . import sla_calendar
+        cal, source = sla_calendar.resolve_calendar(ticket, contract, contract_known=True)
+        if cal is not None:
+            wt = sla_calendar.working_time(cal.pk, ticket.organization_id)
+            if wt is not None:
+                out['calendar'], out['calendar_source'] = cal, source
+    except Exception:  # noqa: BLE001 — a calendar lookup never blocks a ticket save
+        import logging
+        logging.getLogger('psa.sla').exception('SLA calendar lookup failed')
+        wt = None
+    base = ticket.created_at or timezone.now()
+    rt, res = _targets(ticket, contract)
+    credit = pause_credit(ticket, wt)
+    if wt is None:
+        add = lambda minutes: base + credit + timedelta(minutes=minutes)  # noqa: E731
+    else:
+        add = lambda minutes: wt.add(base, credit + timedelta(minutes=minutes))  # noqa: E731
+    out['first_response_due_at'] = add(rt) if rt else None
+    out['resolution_due_at'] = add(res) if res else None
+    return out
 
 
 def _active_contract_for_org(org):
@@ -171,7 +240,7 @@ def inherited_targets(org, priorities=None):
     return out
 
 
-DUE_DATE_FIELDS = ('first_response_due_at', 'resolution_due_at')
+DUE_DATE_FIELDS = ('first_response_due_at', 'resolution_due_at', 'sla_calendar', 'sla_calendar_source')
 
 
 def apply_due_dates(ticket, *, save=True, keep_settled=False):
@@ -185,11 +254,13 @@ def apply_due_dates(ticket, *, save=True, keep_settled=False):
     recompute — whose pause credit may include pauses after that point — must
     not move it either.
     """
-    fr, res = compute_due_dates(ticket)
+    out = compute_sla(ticket)
     if not (keep_settled and ticket.first_response_at):
-        ticket.first_response_due_at = fr
+        ticket.first_response_due_at = out['first_response_due_at']
     if not (keep_settled and ticket.resolved_at):
-        ticket.resolution_due_at = res
+        ticket.resolution_due_at = out['resolution_due_at']
+    ticket.sla_calendar = out['calendar']
+    ticket.sla_calendar_source = out['calendar_source'][:200]
     if save:
         ticket.save(update_fields=[*DUE_DATE_FIELDS, 'updated_at'])
 
@@ -226,31 +297,55 @@ def pause_sla(ticket, *, now=None, save=True):
     return True
 
 
+PAUSE_LOG_LIMIT = 100
+
+
 def resume_sla(ticket, *, now=None, save=True):
     """Close out a pause and push the due-dates out by its duration.
 
-    Returns the number of minutes credited. No-op if not paused.
+    Returns the number of (wall-clock) minutes paused. No-op if not paused.
 
     The deadlines move rather than the elapsed time being subtracted at
     comparison time, so a due-date shown in the UI, exported to a report, or
     handed to a workflow rule is the real one and every reader agrees.
+
+    On a working-hours calendar (93.2) the deadlines move by the working time
+    inside the pause only: a pause from Friday evening to Monday morning on an
+    8×5 calendar moves nothing. The pause is logged (`sla_pause_log`) so a
+    later recompute on another calendar counts it on that calendar.
     """
     if ticket.sla_paused_at is None:
         return 0
     now = now or timezone.now()
-    elapsed = now - ticket.sla_paused_at
+    started = ticket.sla_paused_at
+    elapsed = now - started
     minutes = max(0, int(elapsed.total_seconds() // 60))
 
-    fields = ['sla_paused_at', 'sla_paused_minutes', 'updated_at']
+    fields = ['sla_paused_at', 'sla_paused_minutes', 'sla_pause_log', 'updated_at']
     ticket.sla_paused_minutes = (ticket.sla_paused_minutes or 0) + minutes
     ticket.sla_paused_at = None
 
     if elapsed.total_seconds() > 0:
+        log = list(ticket.sla_pause_log or [])
+        log.append([started.isoformat(), now.isoformat()])
+        # Oldest entries dropped past the limit still count: pause_credit
+        # treats paused minutes not in the log as credit as they are.
+        ticket.sla_pause_log = log[-PAUSE_LOG_LIMIT:]
+        from . import sla_calendar
+        wt = sla_calendar.for_ticket(ticket)
+        if wt is None:
+            def push(due):
+                return due + elapsed
+        else:
+            credit = wt.between(started, now)
+
+            def push(due):
+                return wt.add(due, credit)
         if ticket.first_response_due_at and not ticket.first_response_at:
-            ticket.first_response_due_at += elapsed
+            ticket.first_response_due_at = push(ticket.first_response_due_at)
             fields.append('first_response_due_at')
         if ticket.resolution_due_at and not ticket.resolved_at:
-            ticket.resolution_due_at += elapsed
+            ticket.resolution_due_at = push(ticket.resolution_due_at)
             fields.append('resolution_due_at')
 
     if save:
@@ -332,11 +427,86 @@ def resolution_breached(ticket, *, now=None):
     return (now or timezone.now()) > ticket.resolution_due_at
 
 
+def working_left(ticket, due, now):
+    """Time left until `due` on the ticket's calendar (working time), or
+    wall-clock time when it runs around the clock. Zero once due."""
+    from . import sla_calendar
+    wt = sla_calendar.for_ticket(ticket)
+    if wt is None:
+        return max(timedelta(0), due - now)
+    return wt.between(now, due)
+
+
+def soon_for(ticket, now, window):
+    """The latest deadline that counts as "within `window`" for this ticket:
+    `window` of working time from now on the ticket's calendar."""
+    from . import sla_calendar
+    wt = sla_calendar.for_ticket(ticket)
+    return now + window if wt is None else wt.add(now, window)
+
+
+def due_within(ticket, due, now, window):
+    """True when `due` is not past and no more than `window` of working time
+    away (the "at risk" test of every SLA surface)."""
+    return due is not None and now <= due <= soon_for(ticket, now, window)
+
+
+def soon_q(field, now, window, *, lookup='lte', prefix=''):
+    """Q over tickets: `field` is no later (lookup 'lte') or later (lookup
+    'gt') than `window` of working time from now on each ticket's own
+    calendar. One condition per calendar (and per customer with its own
+    holidays), so the database does the filtering."""
+    from django.db.models import Q
+    from . import sla_calendar
+    cal = f'{prefix}sla_calendar_id'
+    org = f'{prefix}organization_id'
+    q = Q(**{f'{cal}__isnull': True, f'{field}__{lookup}': now + window})
+    for cid in sla_calendar.calendar_ids():
+        wt = sla_calendar.working_time(cid, None)
+        if wt is None:
+            continue
+        orgs = sla_calendar.orgs_with_holidays(cid)
+        base = Q(**{cal: cid, f'{field}__{lookup}': wt.add(now, window)})
+        if orgs:
+            base &= ~Q(**{f'{org}__in': orgs})
+        q |= base
+        for oid in orgs:
+            wto = sla_calendar.working_time(cid, oid)
+            q |= Q(**{cal: cid, org: oid, f'{field}__{lookup}': wto.add(now, window)})
+    return q
+
+
+def pct_elapsed(ticket, now=None):
+    """How far through the resolution window the ticket is, in percent
+    (0..100+), counted in working time on the ticket's calendar. 0 without a
+    resolution deadline."""
+    due = getattr(ticket, 'resolution_due_at', None)
+    started = getattr(ticket, 'created_at', None)
+    if not due or started is None:
+        return 0
+    now = now or timezone.now()
+    from . import sla_calendar
+    wt = sla_calendar.for_ticket(ticket)
+    if wt is None:
+        total = (due - started).total_seconds()
+        if total <= 0:
+            return 100
+        return max(0, (now - started).total_seconds() / total * 100)
+    total = (wt.between(started, due) - pause_credit(ticket, wt)).total_seconds()
+    if total <= 0:
+        return 100
+    if now >= due:
+        return max(100, (total + wt.between(due, now).total_seconds()) / total * 100)
+    left = wt.between(now, due).total_seconds()
+    return max(0, (total - left) / total * 100)
+
+
 def status_chip(ticket, *, now=None):
     """
     Return a dict for the UI: {kind, label, due_at, minutes_remaining}.
     `kind` ∈ {'breached', 'warning', 'on_track', 'paused', 'resolved', 'no_sla'}.
-    Warning threshold = 25% of the resolution window remaining.
+    Warning threshold = 25% of the resolution window remaining, both counted
+    in working time on the ticket's calendar (93.2).
     """
     now = now or timezone.now()
     if is_resolved(ticket):
@@ -351,20 +521,52 @@ def status_chip(ticket, *, now=None):
         return {'kind': 'breached', 'label': f'SLA breached ({which})',
                 'due_at': ticket.resolution_due_at}
 
-    # Warning: < 25% of resolution window remaining
-    if ticket.resolution_due_at and ticket.created_at:
-        total = (ticket.resolution_due_at - ticket.created_at).total_seconds()
-        remaining = (ticket.resolution_due_at - now).total_seconds()
-        if total > 0 and remaining / total < 0.25:
-            mins_left = int(max(0, remaining // 60))
-            return {'kind': 'warning', 'label': f'SLA warning — {mins_left} min left',
-                    'due_at': ticket.resolution_due_at,
-                    'minutes_remaining': mins_left}
-
-    remaining = (ticket.resolution_due_at - now).total_seconds()
+    from . import sla_calendar
+    wt = sla_calendar.for_ticket(ticket)
+    unit = 'min' if wt is None else 'working min'
+    due = ticket.resolution_due_at
+    if wt is None:
+        remaining = (due - now).total_seconds()
+        total = (due - ticket.created_at).total_seconds() if ticket.created_at else 0
+    else:
+        remaining = wt.between(now, due).total_seconds()
+        total = ((wt.between(ticket.created_at, due) - pause_credit(ticket, wt)).total_seconds()
+                 if ticket.created_at else 0)
     mins_left = int(max(0, remaining // 60))
-    return {'kind': 'on_track', 'label': f'On track — {mins_left} min',
-            'due_at': ticket.resolution_due_at, 'minutes_remaining': mins_left}
+    # Warning: < 25% of resolution window remaining
+    if total > 0 and remaining / total < 0.25:
+        return {'kind': 'warning', 'label': f'SLA warning — {mins_left} {unit} left',
+                'due_at': due, 'minutes_remaining': mins_left}
+    return {'kind': 'on_track', 'label': f'On track — {mins_left} {unit}',
+            'due_at': due, 'minutes_remaining': mins_left}
+
+
+def clock_info(ticket, *, now=None):
+    """What the ticket page shows about its SLA clock (93.2): the calendar the
+    deadlines were computed on and where it came from, the deadlines, and the
+    working time left."""
+    now = now or timezone.now()
+    cal = ticket.sla_calendar if getattr(ticket, 'sla_calendar_id', None) else None
+    info = {
+        'calendar': cal,
+        'source': getattr(ticket, 'sla_calendar_source', '') or '',
+        'summary': cal.summary if cal else 'Around the clock',
+        'zone': cal.zone_label if cal else '',
+        'rows': [],
+    }
+    for label, due, done in (('First response', ticket.first_response_due_at, ticket.first_response_at),
+                             ('Resolution', ticket.resolution_due_at, ticket.resolved_at)):
+        if not due:
+            continue
+        row = {'label': label, 'due': due, 'done': done, 'left': None, 'overdue': False}
+        if done:
+            row['overdue'] = done > due
+        elif due < now:
+            row['overdue'] = True
+        else:
+            row['left'] = working_left(ticket, due, now)
+        info['rows'].append(row)
+    return info
 
 
 # -- Hygiene flags ----------------------------------------------------------

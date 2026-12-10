@@ -19239,35 +19239,50 @@
    "title": "Device-management billing from verified MDM counts"
   },
   "93.1": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/routing/engine.py",
-    "resourcing/models.py"
+    "psa/models.py",
+    "psa/sla_calendar.py",
+    "psa/sla_calendar_views.py",
+    "psa/sla_calendar_customer.py",
+    "psa/views.py",
+    "resourcing/models.py",
+    "psa/migrations/0115_sla_calendars.py",
+    "resourcing/migrations/0008_sla_calendars.py"
    ],
-   "implementation_note": "Install-level business hours and resourcing Holiday exist; no per-customer or per-contract calendars.",
+   "implementation_note": "shipped v3.17.NEXT — SLACalendar (weekly hours incl. split days, IANA zone, 24x7, install default), CustomerSLACalendar (parent customers inherit), Contract.sla_calendar; resolve_calendar precedence contract coverage > contract > customer > parent > default; holidays reuse resourcing.Holiday (shared, customer, calendar-only via Holiday.calendar); admin pages under Service Desk settings, customer SLA page and contract form pick a calendar.",
    "phase": "93",
-   "readiness": "not_ready",
-   "readiness_gap": "Calendars not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_sla_calendars.py::CalendarPrecedenceTests",
+    "psa/tests/test_sla_calendars.py::CalendarSettingsViewTests",
+    "psa/tests/test_sla_calendars.py::WorkingTimeArithmeticTests"
+   ],
+   "testing": "automated",
    "title": "Calendars"
   },
   "93.2": {
-   "implementation": "early",
+   "implementation": "complete",
    "implementation_evidence": [
-    "psa/sla.py"
+    "psa/sla.py",
+    "psa/sla_calendar.py",
+    "psa/signals.py",
+    "psa/routing/engine.py"
    ],
-   "implementation_note": "SLA pause/resume exists; clocks are wall time, not working time.",
+   "implementation_note": "shipped v3.17.NEXT — compute_sla adds target + pause credit in working time on the resolved calendar (stored on Ticket.sla_calendar); resume_sla pushes deadlines by working time in the pause and logs it (sla_pause_log); warning/at-risk/pct elapsed in working time; DST via per-day local windows; routing in_business_hours reads the calendar, routing hours only when none applies; tickets without a calendar keep wall-clock behaviour.",
    "phase": "93",
-   "readiness": "not_ready",
-   "readiness_gap": "Working-time clocks not built",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase not started, view later; no code yet",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
    "test_evidence": [
+    "psa/tests/test_sla_calendars.py::CalendarClockTests",
+    "psa/tests/test_sla_calendars.py::WorkingTimeArithmeticTests",
+    "psa/tests/test_sla_calendars.py::RoutingReadsCalendarTests",
+    "psa/tests/test_sla_calendars.py::ExistingDueDatesTests",
     "psa/tests/test_sla_calculation.py::PauseAccountingTests"
    ],
    "testing": "automated",
@@ -19280,11 +19295,11 @@
     "psa/sla.py",
     "api_mobile/views_tickets.py"
    ],
-   "implementation_note": "shipped v3.17.853 — Ticket.save fills SLA due dates once before insert for every new ticket with a priority and no caller-set dates (apply_due_dates save=False: customer override, contract matrix, priority default); mobile API priority PATCH recomputes; duplicate post-create calls removed.",
+   "implementation_note": "shipped v3.17.853 — Ticket.save fills SLA due dates once before insert for every new ticket with a priority and no caller-set dates (apply_due_dates save=False: customer override, contract matrix, priority default); mobile API priority PATCH recomputes; duplicate post-create calls removed. Since v3.17.NEXT the dates are computed in working time on the ticket's SLA calendar (93.2).",
    "phase": "93",
-   "readiness": "not_ready",
-   "readiness_gap": "Due dates are wall-clock until the Phase 93 calendars exist.",
-   "reviewed": "2026-12-04 v3.17.853",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_creation_paths.py::SlaCreationPathTests"
@@ -19302,14 +19317,113 @@
    "implementation_note": "shipped v3.17.854 — recompute_for_priority_change measures from created_at + sla_paused_minutes (open pause added at resume), keeps settled deadlines, single save; used by staff quick action, mobile PATCH, alert escalation, workflow set_priority and the AI priority action; dry run untouched.",
    "phase": "93",
    "readiness": "not_ready",
-   "readiness_gap": "Pause minutes are whole minutes, so a recompute can be up to 59 seconds earlier per pause; due dates are wall-clock until the Phase 93 calendars exist.",
-   "reviewed": "2026-12-04 v3.17.854",
+   "readiness_gap": "Pause minutes are whole minutes on around-the-clock tickets, so a recompute can be up to 59 seconds earlier per pause (calendar tickets use the exact pause log).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_priority_change.py::PriorityChangeSlaTests"
    ],
    "testing": "automated",
    "title": "Priority changes keep SLA pause credit and apply everywhere"
+  },
+  "93.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/views.py",
+    "psa/sla_calendar.py",
+    "templates/psa/contract_form.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — ContractSLACoverage(contract, priority, calendar) edited per priority on the contract form (MSP staff); beats the contract calendar; recompute_for_priority_change moves the ticket onto the new coverage with pause credit from the pause log counted on it.",
+   "phase": "93",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_sla_calendars.py::CalendarPrecedenceTests",
+    "psa/tests/test_sla_calendars.py::CalendarClockTests",
+    "psa/tests/test_sla_calendars.py::CalendarSettingsViewTests"
+   ],
+   "testing": "automated",
+   "title": "Priority-specific coverage schedules"
+  },
+  "93.6": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/sla_recompute.py",
+    "psa/sla_calendar_views.py",
+    "templates/psa/sla_recompute.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — superuser-only preview of open tickets whose due dates/calendar would change (per customer, first 500), apply only selected ids with a confirmation box, values recomputed server-side with keep_settled, audited per ticket.",
+   "phase": "93",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_sla_calendars.py::ExistingDueDatesTests",
+    "psa/tests/test_sla_calendars.py::CalendarSettingsViewTests"
+   ],
+   "testing": "automated",
+   "title": "Explicit recompute of stored due dates"
+  },
+  "93.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/signals.py",
+    "psa/sla.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — entering a terminal status stamps an SLA pause; leaving it resumes with the resolved period credited in working time; tickets resolved before the release have no pause stamp and reopen as before.",
+   "phase": "93",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_sla_calendars.py::CalendarClockTests"
+   ],
+   "testing": "automated",
+   "title": "Reopen resumes the clock"
+  },
+  "93.8": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "No code: at-risk is a fixed working-time window (2 h, dispatch 4 h).",
+   "phase": "93",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "At-risk forecast from queue load"
+  },
+  "93.9": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/my_work.py",
+    "psa/attention.py",
+    "psa/dispatch_board.py",
+    "core/workspace.py",
+    "psa/ticket_workspace.py",
+    "resourcing/views.py",
+    "reports/views.py",
+    "psa/workflow_engine.py",
+    "templates/psa/ticket_detail.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — sla.soon_q (one condition per calendar and per customer with own holidays) behind sla_bucket_qs (ticket list ?sla=, Needs attention, dashboard SLA figures, My Work), workspace SLA panel and dispatch at-risk filter; soon_for/due_within for row labels, dispatch queue, attention tone, recommendation urgency; pct_elapsed for workflows, routing and the SLA forecast report; ticket page SLA clock card with calendar, source and working time left.",
+   "phase": "93",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_sla_calendars.py::CalendarClockTests",
+    "psa/tests/test_sla_calendars.py::CalendarSettingsViewTests"
+   ],
+   "testing": "automated",
+   "title": "Every SLA surface counts in working time"
   },
   "94.1": {
    "implementation": "complete",

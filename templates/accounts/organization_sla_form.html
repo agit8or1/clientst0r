@@ -17,6 +17,20 @@
                     Existing tickets keep the due dates they already have.</p>
                 <form method="post" novalidate>
                     {% csrf_token %}
+                    <fieldset class="mb-4" data-sla-calendar-choice>
+                        <legend class="fs-6 fw-semibold border-bottom pb-1 mb-2">Working-hours calendar</legend>
+                        {% if sla_cal.can_choose %}
+                        <label class="form-label" for="slaCalendar">SLA clocks of this customer's tickets run on</label>
+                        <select class="form-select" id="slaCalendar" name="sla_calendar" aria-describedby="slaCalendarHint">
+                            <option value="">Inherited: {% if sla_cal.inherited %}{{ sla_cal.inherited.name }} ({{ sla_cal.inherited_from }}){% else %}around the clock (no calendar){% endif %}</option>
+                            {% for c in sla_cal.calendars %}<option value="{{ c.pk }}"{% if sla_cal.current and sla_cal.current.pk == c.pk %} selected{% endif %}>{{ c.name }} — {{ c.summary }}, {{ c.zone_label }}</option>{% endfor %}
+                        </select>
+                        <div class="form-text" id="slaCalendarHint">An active contract's calendar (or its coverage for a priority) beats this one.
+                            {% if request.user.is_superuser %}Calendars are set up under <a href="{% url 'psa:sla_calendars' %}">SLA calendars</a>.{% endif %}</div>
+                        {% else %}
+                        <p class="mb-0">{% if sla_cal.current %}{{ sla_cal.current.name }} — {{ sla_cal.current.summary }}, {{ sla_cal.current.zone_label }}{% elif sla_cal.inherited %}{{ sla_cal.inherited.name }} ({{ sla_cal.inherited_from }}){% else %}Around the clock{% endif %}</p>
+                        {% endif %}
+                    </fieldset>
                     {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
                     {% for row in form.bound_rows %}
                     <fieldset class="mb-3" data-sla-priority="{{ row.priority.code }}">
@@ -37,7 +51,7 @@
                     {% endfor %}
                     <div class="d-flex justify-content-end gap-2 mt-4">
                         <a href="{% url 'accounts:organization_detail' organization.id %}" class="btn btn-secondary">Cancel</a>
-                        {% if form.priorities %}<button type="submit" class="btn btn-primary"><i class="fas fa-save" aria-hidden="true"></i> Save SLA overrides</button>{% endif %}
+                        {% if form.priorities or sla_cal.can_choose %}<button type="submit" class="btn btn-primary"><i class="fas fa-save" aria-hidden="true"></i> Save SLA settings</button>{% endif %}
                     </div>
                 </form>
             </div>

@@ -438,6 +438,18 @@ class Ticket(models.Model):
     sla_breached_response = models.BooleanField(default=False)
     sla_breached_resolution = models.BooleanField(default=False)
 
+    # Roadmap 93.2: the working-hours calendar the SLA deadlines were computed
+    # on, and where it came from (contract coverage, contract, customer,
+    # install default). Null = around the clock, which is also what every
+    # ticket created before calendars existed keeps. ``sla_pause_log`` holds
+    # each completed pause [start, end] (ISO) so pause credit can be counted
+    # in working time on whichever calendar applies after a priority change.
+    sla_calendar = models.ForeignKey(
+        'psa.SLACalendar', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='tickets')
+    sla_calendar_source = models.CharField(max_length=200, blank=True)
+    sla_pause_log = models.JSONField(default=list, blank=True)
+
     # Customer follow-up cycle (roadmap 52.24). ``followup_wait_since`` is the
     # start of the waiting period the stamps below belong to; a new waiting
     # period resets them, so each stage happens once per period.
@@ -2618,6 +2630,12 @@ class Contract(models.Model):
     # Per-priority SLA matrix overrides queue defaults.
     # Schema: {"priority_slug": {"response_minutes": int, "resolution_minutes": int}, ...}
     sla_matrix = models.JSONField(default=dict, blank=True)
+    # Roadmap 93.1: working hours this contract's SLA clocks run on (beats the
+    # customer's and the install default). Per-priority coverage (93.5) is
+    # ContractSLACoverage.
+    sla_calendar = models.ForeignKey(
+        'psa.SLACalendar', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='contracts')
 
     notes = models.TextField(blank=True)
     created_by = models.ForeignKey(
@@ -9301,3 +9319,89 @@ class TicketReminder(models.Model):
 
     def __str__(self):
         return f'{self.ticket_id} @ {self.remind_at:%Y-%m-%d %H:%M}'
+
+
+
+# ---------------------------------------------------------------------------
+# Roadmap 93.1 / 93.5 — working-hours calendars for SLA clocks
+# ---------------------------------------------------------------------------
+
+class SLACalendar(models.Model):
+    """When SLA clocks run: working hours per weekday in one time zone, minus
+    holidays (resourcing.Holiday). Arithmetic in psa.sla_calendar."""
+    name = models.CharField(max_length=120, unique=True)
+    description = models.CharField(max_length=255, blank=True)
+    time_zone = models.CharField(max_length=64, blank=True,
+                                 help_text='IANA time zone, e.g. America/New_York. Blank = the install time zone.')
+    always_open = models.BooleanField(
+        default=False, help_text='Around the clock (24×7): every minute counts and holidays are ignored.')
+    weekly_hours = models.JSONField(
+        default=dict, blank=True,
+        help_text='{"0": [["08:00", "17:00"]], ...} — Monday is 0; "24:00" ends a day.')
+    observe_shared_holidays = models.BooleanField(
+        default=True, help_text="Skip the install-wide holidays and the customer's own holidays.")
+    is_default = models.BooleanField(
+        default=False, help_text='Install default: used when neither the contract nor the customer picks one.')
+    created_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_sla_calendars'
+        ordering = ['-is_default', 'name']
+
+    def __str__(self):
+        return self.name
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.is_default:
+            SLACalendar.objects.filter(is_default=True).exclude(pk=self.pk).update(is_default=False)
+
+    @property
+    def summary(self):
+        from psa.sla_calendar import weekly_summary
+        if self.always_open:
+            return 'Around the clock (24×7)'
+        return weekly_summary(self.weekly_hours)
+
+    @property
+    def zone_label(self):
+        return self.time_zone or str(django_settings.TIME_ZONE)
+
+
+class CustomerSLACalendar(models.Model):
+    """A customer's working-hours calendar (93.1). No row = the parent
+    customer's, else the install default."""
+    organization = models.OneToOneField('core.Organization', on_delete=models.CASCADE,
+                                        related_name='sla_calendar_setting')
+    calendar = models.ForeignKey(SLACalendar, on_delete=models.CASCADE, related_name='customers')
+    updated_by = models.ForeignKey(django_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'psa_customer_sla_calendars'
+
+    def __str__(self):
+        return f'{self.organization} → {self.calendar}'
+
+
+class ContractSLACoverage(models.Model):
+    """Priority-specific coverage (93.5): tickets of this priority under this
+    contract run on `calendar` (e.g. 24×7 for P1 while the contract is 8×5)."""
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, related_name='sla_coverages')
+    priority = models.ForeignKey(TicketPriority, on_delete=models.CASCADE, related_name='+')
+    calendar = models.ForeignKey(SLACalendar, on_delete=models.CASCADE, related_name='coverages')
+
+    class Meta:
+        db_table = 'psa_contract_sla_coverage'
+        constraints = [models.UniqueConstraint(fields=['contract', 'priority'],
+                                               name='psa_contract_sla_coverage_unique')]
+
+    def __str__(self):
+        return f'{self.contract} {self.priority.code}: {self.calendar}'

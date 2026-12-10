@@ -83,6 +83,14 @@ def short_delta(delta) -> str:
     return f'{m}m'
 
 
+def hours_delta(delta) -> str:
+    """'47h 00m', '12m' for a non-negative timedelta of working time (a
+    working day is not 24 hours, so no days)."""
+    mins = max(0, int(delta.total_seconds() // 60))
+    h, m = divmod(mins, 60)
+    return f'{h}h {m:02d}m' if h else f'{m}m'
+
+
 def decorate_sla(tickets, now=None):
     """Label rows annotated by psa.my_work.annotate_activity() with their SLA
     bucket, tone, deadline kind and time remaining (or overdue by)."""
@@ -99,8 +107,14 @@ def decorate_sla(tickets, now=None):
         if due is not None:
             t.sla_which = ('First response' if t.first_response_at is None
                            and t.first_response_due_at is not None else 'Resolution')
-            t.sla_left = (f'{short_delta(now - due)} overdue' if due < now
-                          else f'{short_delta(due - now)} left')
+            if due < now:
+                t.sla_left = f'{short_delta(now - due)} overdue'
+            elif getattr(t, 'sla_calendar_id', None):
+                # Working time on the ticket's SLA calendar (93.2).
+                from .sla import working_left
+                t.sla_left = f'{hours_delta(working_left(t, due, now))} working time left'
+            else:
+                t.sla_left = f'{short_delta(due - now)} left'
     return tickets
 
 

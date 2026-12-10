@@ -40,6 +40,7 @@ with routing Off, email intake, catalog defaults, manual assignment and workflow
             <input type="time" name="business_end" value="{{ msp.business_end|time:'H:i' }}" class="form-control form-control-sm" style="width:7rem">
             <input type="text" name="business_timezone" value="{{ msp.business_timezone }}" placeholder="Server time zone" class="form-control form-control-sm" style="width:12rem">
         </div>
+        <p class="small text-muted mt-1 mb-0" data-routing-calendar-note>When an SLA calendar applies to a ticket's customer (its contract, the customer or the install default), routing reads that calendar's working hours and holidays instead{% if request.user.is_superuser %} (<a href="{% url 'psa:sla_calendars' %}">SLA calendars</a>){% endif %}. These hours apply only where no calendar does.</p>
     </div>
     <div class="card-footer"><button class="btn btn-primary btn-sm" type="submit">Save settings</button></div>
 </form>

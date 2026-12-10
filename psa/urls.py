@@ -4,6 +4,7 @@ from . import billing_queue_views, dispatch_views, workflow_charge_views, ledger
 from . import request_builder_views as _rb
 from . import field_views
 from . import attention_views as _attention_views
+from . import sla_calendar_views as _slacal
 
 app_name = 'psa'
 
@@ -12,6 +13,11 @@ urlpatterns = [
     path('new/', views.ticket_create, name='ticket_create'),
     path('new/assets/', views.ticket_client_assets, name='ticket_client_assets'),
     path('settings/', views.psa_global_settings_view, name='settings'),
+    # Roadmap 93.1 / 93.2: SLA working-hours calendars and the explicit recompute.
+    path('settings/sla-calendars/', _slacal.calendar_list, name='sla_calendars'),
+    path('settings/sla-calendars/new/', _slacal.calendar_new, name='sla_calendar_new'),
+    path('settings/sla-calendars/<int:pk>/', _slacal.calendar_edit, name='sla_calendar_edit'),
+    path('settings/sla-calendars/recompute/', _slacal.recompute, name='sla_recompute'),
     # Per-customer settings: native PSA opt-out and the customer portal.
     path('settings/client/', views.client_settings_view, name='client_settings'),
     # Phase 60.6: requesters' default ticket sites for the selected customer.
