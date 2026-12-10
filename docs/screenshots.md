@@ -94,17 +94,17 @@ Where a technician starts the day, and where an owner looks at the whole book of
 
 **Light theme**
 
-[![Dashboard in light theme with Northwind Logistics selected: the navy ten-section sidebar, the top bar with Go to, Favorites, Recent and the customer switcher, a header with New Ticket, Log Time, Add Client, Create Project and Dispatch Board, seven KPI tiles, My ticket queue with three tickets and their SLA due times, an SLA overview at 67 percent, technician workload, upcoming tasks and system status](images/github/client-dashboard-light.png)](images/github/client-dashboard-light.png)
+[![Dashboard in light theme with Northwind Logistics selected: the navy ten-section sidebar, the top bar with Go to, Favorites, Recent and the customer switcher, a header with New Ticket, Log Time, Add Client, Create Project and Dispatch Board, seven KPI tiles, the Needs attention panel with six tickets and a count per reason, My ticket queue with three tickets and their SLA due times, an SLA overview at 67 percent, technician workload, upcoming tasks and system status](images/github/client-dashboard-light.png)](images/github/client-dashboard-light.png)
 
-The dashboard for the client you have selected: quick actions in the header, a KPI row of what needs you (open tickets, SLA at risk, overdue, unassigned, pending approvals, due today, RMM alerts), then your ticket queue, the SLA overview, technician workload, upcoming tasks and system status. The layout follows your role.
+The dashboard for the client you have selected: quick actions in the header, a KPI row of what needs you (open tickets, SLA at risk, overdue, unassigned, pending approvals, due today, RMM alerts), then Needs attention — the tickets someone has to act on, most urgent first, with the action needed, owner and next deadline — then your ticket queue, the SLA overview, technician workload, upcoming tasks and system status. The layout follows your role.
 
 ### Client dashboard (dark)
 
 **Professional Dark theme**
 
-[![Dashboard in dark theme for Northwind Logistics with KPI tiles, the technician's ticket queue, SLA overview, technician workload, upcoming tasks and system status](images/github/client-dashboard-dark.png)](images/github/client-dashboard-dark.png)
+[![Dashboard in dark theme for Northwind Logistics with KPI tiles, the Needs attention panel, the technician's ticket queue, SLA overview, technician workload, upcoming tasks and system status](images/github/client-dashboard-dark.png)](images/github/client-dashboard-dark.png)
 
-The technician home in the Professional Dark theme: queue, SLA overview, workload, upcoming tasks and system status for the selected customer.
+The technician home in the Professional Dark theme: Needs attention, queue, SLA overview, workload, upcoming tasks and system status for the selected customer.
 
 ### My Work
 
@@ -118,9 +118,9 @@ Everything waiting on one technician: a running timer with a stop button, open t
 
 **Professional Dark theme**
 
-[![Cross-tenant dashboard in the Professional Dark theme with a Quick Actions row and a Customize button, counts for organizations, users, assets, documents and monitors, a thirty-day health summary, and a map of client sites across the United States](images/github/global-dashboard-dark.png)](images/github/global-dashboard-dark.png)
+[![Cross-tenant dashboard in the Professional Dark theme with a Quick Actions row and a Customize button, the Needs attention panel across all clients, counts for organizations, users, assets, documents and monitors, a thirty-day health summary, and a map of client sites across the United States](images/github/global-dashboard-dark.png)](images/github/global-dashboard-dark.png)
 
-The MSP-wide view: totals across all tenants, thirty-day health, and a map of every client site.
+The MSP-wide view: Needs attention across every client you may reach, then totals across all tenants, thirty-day health, and a map of every client site.
 
 ### Client workspace
 

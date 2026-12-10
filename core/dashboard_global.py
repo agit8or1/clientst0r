@@ -131,10 +131,14 @@ def gate_g_map(request):
 # ---------------------------------------------------------------------------
 
 def open_tickets(request):
+    # The ticket list's own scope (psa.views._scoped_ticket_qs), so each
+    # figure equals the rows of the list its tile opens (Batch 2: the old
+    # reach-and-active-customer rule left out access-group customers and
+    # counted fewer tickets than the list showed).
     def compute():
-        from psa.models import Ticket
         from psa.my_work import open_q
-        return scoped(Ticket.objects.all(), request, 'tickets_view').filter(open_q())
+        from psa.views import _scoped_ticket_qs
+        return _scoped_ticket_qs(request).filter(open_q())
     return _dw()._memo(request, 'g_open_qs', compute)
 
 

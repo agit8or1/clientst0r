@@ -9,6 +9,8 @@ workspace view rides along as a hidden field, so filtering keeps the tab.
 <form method="get" class="ui-filter-bar tw-filter-bar">
     {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
     {% if view == 'sla' and filter_values.sla %}<input type="hidden" name="sla" value="{{ filter_values.sla }}">{% endif %}
+    {% if filter_values.attention %}<input type="hidden" name="attention" value="{{ filter_values.attention }}">{% if filter_values.ascope %}<input type="hidden" name="ascope" value="{{ filter_values.ascope }}">{% endif %}{% endif %}
+    {% if filter_values.due %}<input type="hidden" name="due" value="{{ filter_values.due }}">{% endif %}
     <div class="ui-field ui-field--grow">
         <label class="ui-field__label" for="tkQ">Search</label>
         <input type="text" id="tkQ" name="q" value="{{ filter_values.q }}"

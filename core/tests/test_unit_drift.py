@@ -27,7 +27,7 @@ class UnitDriftTests(SimpleTestCase):
         self.assertIn('--workers', SHIPPED)
         import re
         tuned = re.sub(r'--workers \d+', '--workers 8', SHIPPED)
-        tuned = re.sub(r'(?m)^Description=.*$', 'Description=Client St0r Gunicorn', tuned)
+        tuned = re.sub(r'(?m)^Description=.*$', 'Description=Clientst0r Gunicorn (renamed)', tuned)
         tuned = '# local note\n' + tuned
         self.assertNotEqual(tuned, SHIPPED)
         self.assertEqual(self._rc(tuned), 0)

@@ -1,0 +1,47 @@
+{# Batch 2: Needs attention (core/dashboard_attention.py). Rows: one per ticket, primary reason first. #}
+<div class="att" data-att data-att-scope="{{ w.scope }}">
+    <div class="att-bar">
+        <div class="att-scope"><span class="att-scope-k">{% if w.global %}Clients{% else %}Customer{% endif %}</span> <strong>{{ w.scope_label }}</strong> <span class="att-scope-sep" aria-hidden="true">·</span> <span class="att-scope-k">Showing</span> <strong>{{ w.scope_name }}</strong></div>
+        {% if w.scopes %}
+        <nav class="att-seg" aria-label="Whose tickets">
+            {% for s in w.scopes %}<a href="{{ s.url }}" class="att-seg-btn" data-att-scope-link="{{ s.key }}"{% if s.current %} aria-current="true"{% endif %}>{{ s.label }}</a>{% endfor %}
+        </nav>
+        {% endif %}
+        <a class="att-all" href="{{ w.more_url }}" data-att-keep>View all <span class="att-all-n">{{ w.total }}</span></a>
+    </div>
+    {% if w.chips %}
+    <ul class="att-counts" aria-label="Action counts">
+        {% for c in w.chips %}
+        <li><a class="att-count att-tone-{{ c.tone }}" href="{{ c.url }}" data-att-keep><i class="fas {{ c.icon }}" aria-hidden="true"></i> {{ c.label }} <strong>{{ c.count }}</strong></a></li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% if w.errors %}
+    <div class="att-warn" role="status"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Could not check {{ w.errors|join:", " }} just now, so tickets waiting on those may be missing. The rest is shown.</div>
+    {% endif %}
+    {% if w.rows %}
+    <div class="att-head" aria-hidden="true">
+        <span>Action needed</span><span>Ticket</span><span>Customer / site</span><span>Priority</span><span>Owner</span><span>Age</span><span>Next deadline</span>
+    </div>
+    <ul class="att-list" data-att-list aria-label="Tickets needing attention, most urgent first" aria-describedby="att-keys-{{ w.scope }}">
+        {% for t in w.rows %}
+        <li class="att-item">
+            <a class="att-row" href="{{ t.url }}" data-att-row data-ticket="{{ t.number }}" data-preview-url="{{ t.preview_url }}"
+               tabindex="{% if forloop.first %}0{% else %}-1{% endif %}" title="{{ t.number }} {{ t.subject }}">
+                <span class="att-c att-c-action"><span class="att-badge att-tone-{{ t.tone }}" title="{{ t.reason_label }}: {{ t.action }}"><i class="fas {{ t.icon }}" aria-hidden="true"></i> {{ t.action }}</span>{% for s in t.secondary %}<span class="att-sec att-tone-{{ s.tone }}" title="{{ s.label }}"><i class="fas {{ s.icon }}" aria-hidden="true"></i><span class="visually-hidden">, also {{ s.label }}</span></span>{% endfor %}</span>
+                <span class="att-c att-c-ticket"><span class="att-mono">{{ t.number }}</span> <span class="att-subj">{{ t.subject }}</span></span>
+                <span class="att-c att-c-cust"><span class="visually-hidden">Customer: </span>{{ t.customer }}{% if t.site %} · {{ t.site }}{% endif %}</span>
+                <span class="att-c att-c-prio{% if t.urgent %} att-prio-urgent{% endif %}" title="{{ t.priority_name }}"><span class="visually-hidden">Priority: </span>{{ t.priority|default:"—" }}</span>
+                <span class="att-c att-c-owner"><span class="visually-hidden">Owner: </span>{% if t.owner %}{{ t.owner }}{% else %}<em>Unassigned</em>{% endif %}</span>
+                <span class="att-c att-c-age"><span class="visually-hidden">Age: </span>{{ t.age }}</span>
+                <span class="att-c att-c-due att-due-{{ t.deadline_tone }}"{% if t.deadline_which %} title="{{ t.deadline_which }}"{% endif %}><span class="visually-hidden">Next deadline: </span>{{ t.deadline }}</span>
+            </a>
+            <button type="button" class="att-pv-btn" data-att-preview tabindex="-1" aria-label="Preview {{ t.number }}" title="Preview (P)"><i class="fas fa-eye" aria-hidden="true"></i></button>
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="att-foot" id="att-keys-{{ w.scope }}">{% if w.total > w.rows|length %}Showing the {{ w.rows|length }} most urgent of {{ w.total }} · {% endif %}<span class="att-keys">↑ ↓ move · Enter opens · P previews</span></div>
+    {% elif not w.errors %}
+    <div class="dash-w-state att-empty"><i class="fas fa-check-circle" aria-hidden="true"></i> {{ w.empty }}{% if w.only_mine_note %}<br><span class="att-muted">Shown here: tickets assigned to you, and approvals, held replies or reminders you can act on.</span>{% endif %}</div>
+    {% endif %}
+</div>

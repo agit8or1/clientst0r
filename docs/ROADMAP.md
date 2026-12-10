@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.1%** | 922 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 920 of 931 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **87.8%** | 817 of 931 features implemented, tested and without a known gap |
+| **Development completion** | **99.1%** | 923 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.8%** | 921 of 932 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **87.7%** | 817 of 932 features implemented, tested and without a known gap |
 
-931 current features counted; 142 future and 3 withdrawn features are excluded (1076 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+932 current features counted; 143 future and 3 withdrawn features are excluded (1078 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 191 | 96.9% | 96.9% | 93.2% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 79 | 98.7% | 98.7% | 88.6% |
+| Usability | 80 | 98.8% | 98.8% | 87.5% |
 
 <!-- /generated:progress -->
 
@@ -3879,6 +3879,21 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   tax (Avalara, TaxJar), SMS (Twilio, Plivo, Vonage, Telnyx) and the legacy AI settings page still show every
   provider's inputs on one page; give each provider its own section or screen with only its fields and help (Telnyx
   has no account SID).
+- **113.16 Needs attention on the dashboard** *(shipped v3.17.NEXT — owner request 2026-12-09, Batch 2. The first panel on the
+  Global View and on a selected customer's dashboard: one row per ticket that needs someone to act (SLA breached or
+  at risk, held replies and approvals the viewer can decide, escalations, customer replies, first response,
+  unassigned, critical/high priority with or without an SLA, the viewer's due reminders), its primary reason and the
+  others as indicators, a deterministic order, terminal tickets out and paused SLA clocks respected (psa/attention.py).
+  Technicians see Mine; dispatchers and managers choose Team or All permitted clients. Every action count, "View all"
+  and the Due today, SLA, unassigned, escalated and open figures open the ticket list filtered to exactly their tickets
+  (new `?attention=`, `?ascope=` and `?due=today` filters; Due today used to open every open ticket). Saved layouts
+  keep their arrangement and get the panel first. Keyboard navigation and a ticket preview that keeps the scope,
+  selection and scroll. Verified in headless Chromium at 1366×768 and 390 px (scripts/ux/attention_acceptance.py);
+  "overdue customer/vendor follow-ups" are the viewer's due ticket reminders — there is no vendor follow-up date yet)*
+  — a ranked list of the actual tickets that need attention, ahead of the counts.
+- **113.17 Vendor follow-up date on tickets** *(planned — found 2026-12-10 building 113.16; conditional on an owner decision)* — a
+  "follow up with vendor by" date on a ticket waiting on a vendor, so overdue vendor follow-ups appear in Needs attention
+  as their own reason instead of relying on a personal reminder.
 
 Acceptance: see [UX_ACCEPTANCE_CRITERIA](ux/UX_ACCEPTANCE_CRITERIA.md). Usability targets are measured, not claimed;
 security steps are counted separately and never removed to save a click.
