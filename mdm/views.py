@@ -303,17 +303,52 @@ def connection_list(request):
              'cred_age': age_text(c.credentials_updated_at), 'unavailable': UNAVAILABLE.get(c.provider, '')}
             for c in conns]
     map_orgs = allowed_orgs(request.user, MANAGE).order_by('name') if has_global_reach(request.user, MANAGE) else []
+    from .provider_screens import MDM
     return render(request, 'mdm/connection_list.html', _ctx(request, rows=rows, unavailable=UNAVAILABLE,
-                                                           map_orgs=map_orgs))
+                                                           map_orgs=map_orgs, category=MDM,
+                                                           provider_tiles=MDM.tiles(list(conns))))
 
 
 @login_required
 @require(MANAGE)
-def connection_form(request, pk=None):
+def connection_create(request):
+    """The old generic "New connection" URL: GET opens the provider picker
+    (or, with ?provider=, that provider's screen); a POST naming a provider
+    is still handled as that provider's screen."""
+    from integrations.provider_screens import redirect_to_picker
+    from .provider_screens import MDM
+    if request.method != 'POST':
+        return redirect_to_picker(request, MDM)
+    spec = MDM.get(request.POST.get('provider') or '')
+    if spec is None:
+        messages.error(request, 'Choose an available MDM provider.')
+        return redirect('mdm:connection_list')
+    return connection_form(request, spec=spec)
+
+
+@login_required
+@require(MANAGE)
+def connection_provider_new(request, provider):
+    """One MDM provider's own configuration screen (new connection)."""
+    from .provider_screens import MDM
+    spec = MDM.get(provider)
+    if spec is None:
+        raise Http404('Unknown MDM provider')
+    return connection_form(request, spec=spec)
+
+
+@login_required
+@require(MANAGE)
+def connection_form(request, pk=None, spec=None):
+    from .provider_screens import MDM
     orgs = allowed_orgs(request.user, MANAGE)
     instance = get_object_or_404(MdmConnection.objects.filter(visible(request.user, MANAGE)), pk=pk) if pk else None
+    if instance is not None:
+        spec = MDM.for_connection(instance)
+    if spec is None:   # reached without a provider: pick one first
+        return redirect('mdm:connection_list')
     kw = dict(orgs=orgs, msp_wide=has_global_reach(request.user, MANAGE),
-              can_allow_private=_can_allow_private(request.user))
+              can_allow_private=_can_allow_private(request.user), provider_spec=spec)
     if request.method == 'POST':
         form = MdmConnectionForm(request.POST, instance=instance, **kw)
         if form.is_valid():
@@ -343,7 +378,8 @@ def connection_form(request, pk=None):
             initial['organization'] = current
         form = MdmConnectionForm(instance=instance, initial=initial, **kw)
     return render(request, 'mdm/connection_form.html', _ctx(
-        request, form=form, instance=instance, provider_fields=PROVIDER_FIELDS))
+        request, form=form, instance=instance, provider_fields=PROVIDER_FIELDS,
+        **MDM.screen_context(spec, item=instance)))
 
 
 @login_required

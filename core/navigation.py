@@ -723,7 +723,7 @@ SECTIONS = (
         Tab(_('Device Report'), 'mdm:report', 'fa-table-list'),
         Tab(_('MDM Connections'), 'mdm:connection_list', 'fa-plug',
             gate=_mdm_access('integrations_configure'),
-            also=('mdm:connection_create', 'mdm:connection_edit')),
+            also=('mdm:connection_create', 'mdm:connection_edit', 'mdm:connection_provider_new')),
     )),
     Section('assets_ipam', 'assets', _('IPAM'), tabs=(
         Tab(_('Subnets & IPs'), 'monitoring:subnet_list', 'fa-sitemap', keywords='ipam subnets addresses'),

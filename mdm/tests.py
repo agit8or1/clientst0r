@@ -719,3 +719,68 @@ class LifecycleTests(Fixture):
         self.assertEqual(c.get(reverse('mdm:lifecycle', args=[self.ticket_b.ticket_number])).status_code, 404)
         self.assertEqual(c.post(reverse('mdm:lifecycle', args=[self.ticket_b.ticket_number]),
                                 {'kind': 'leaver', 'email': 'x@b.example'}).status_code, 404)
+
+
+# ---------------------------------------------------------------- one screen per provider (owner request 2026-12-09)
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ProviderScreenTests(Fixture):
+    """Each MDM provider has its own configuration screen with only its fields."""
+    setUp = ViewTests.setUp
+    client_for = ViewTests.client_for
+
+    def _screen(self, c, slug):
+        return c.get(reverse('mdm:connection_provider_new', args=[slug]))
+
+    def test_picker_lists_available_providers_and_connections(self):
+        c = self.client_for(self.manager_a)
+        body = c.get(reverse('mdm:connection_list')).content.decode()
+        for slug in ('intune', 'jamf', 'kandji', 'abm', 'android'):
+            self.assertIn(reverse('mdm:connection_provider_new', args=[slug]), body)
+        self.assertIn('Not supported yet: Mosyle', body)
+        self.assertIn('conn-a', body)
+        self.assertNotIn('conn-b', body)
+        self.assertEqual(self._screen(c, 'mosyle').status_code, 404)
+
+    def test_each_screen_shows_only_its_fields(self):
+        from .provider_screens import MDM
+        c = self.client_for(self.manager_a)
+        every = {f for s in MDM.providers for f in s.fields}
+        for spec in MDM.available:
+            with self.subTest(provider=spec.key):
+                body = self._screen(c, spec.slug).content.decode()
+                self.assertIn(f'Add {spec.label} connection', body)
+                self.assertIn('type="hidden" name="provider"', body)
+                for field in every:
+                    self.assertEqual(f'name="{field}"' in body, field in spec.fields, field)
+
+    def test_create_on_provider_screen_ignores_posted_provider(self):
+        c = self.client_for(self.manager_a)
+        with mock.patch('mdm.views.test_and_record', return_value=mock.Mock(ok=True, message='ok')):
+            r = c.post(reverse('mdm:connection_provider_new', args=['kandji']), {
+                'name': 'K', 'provider': 'intune', 'organization': self.org_a.pk, 'account_ref': 'acme',
+                'region': 'eu', 'sync_interval_minutes': 240, 'active': 'on', 'api_token': 'tok-secret'})
+        self.assertEqual(r.status_code, 302)
+        conn = MdmConnection.objects.get(name='K')
+        self.assertEqual((conn.provider, conn.region), ('kandji', 'eu'))
+        body = c.get(reverse('mdm:connection_edit', args=[conn.pk])).content.decode()
+        self.assertIn('Edit Kandji connection', body)
+        self.assertNotIn('tok-secret', body)
+        self.assertNotIn('name="client_secret"', body)
+
+    def test_missing_credentials_and_old_url(self):
+        c = self.client_for(self.manager_a)
+        r = c.post(reverse('mdm:connection_provider_new', args=['jamf']), {
+            'name': 'J', 'organization': self.org_a.pk, 'base_url': 'https://j.example.com',
+            'sync_interval_minutes': 240})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(MdmConnection.objects.filter(name='J').exists())
+        r = c.get(reverse('mdm:connection_create'))
+        self.assertRedirects(r, reverse('mdm:connection_list'), fetch_redirect_response=False)
+        r = c.get(reverse('mdm:connection_create') + '?provider=jamf')
+        self.assertRedirects(r, reverse('mdm:connection_provider_new', args=['jamf']), fetch_redirect_response=False)
+
+    def test_users_without_manage_are_refused(self):
+        for user in (self.nobody, self.viewer_a):
+            c = self.client_for(user)
+            self.assertEqual(self._screen(c, 'intune').status_code, 403)

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{% if instance %}Edit MDM Connection{% else %}New MDM Connection{% endif %}{% endblock %}
+{% load static %}
+{% block title %}{% if instance %}Edit{% else %}Add{% endif %} {{ provider.label }} connection{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
-<h2 class="mb-3"><i class="fas fa-mobile-screen me-2"></i>{% if instance %}{{ instance.name }}{% else %}New MDM connection{% endif %}</h2>
 {% include "mdm/_nav.html" with mdm_tab="connections" %}
+{% include "integrations/_provider_header.html" %}
 <div class="row g-3"><div class="col-lg-7"><div class="card"><div class="card-body">
 <form method="post" class="mdm-connection-form" autocomplete="off">{% csrf_token %}
 {% include "mdm/_form_fields.html" %}
@@ -11,15 +13,7 @@
 </form></div></div></div>
 <div class="col-lg-5 small">
 <div class="card"><div class="card-body">
-<h6>Least privilege: read-only credentials</h6>
-<ul class="mb-2">
-<li><strong>Microsoft Intune</strong>: an app registration in the customer's tenant with application permissions <code>DeviceManagementManagedDevices.Read.All</code> (and optionally <code>Device.Read.All</code>), admin consent by the customer's administrator; client ID + secret; tenant ID.</li>
-<li><strong>Jamf Pro</strong>: an API role with "Read Computers" and "Read Mobile Devices" and an API client; client ID + secret; server URL.</li>
-<li><strong>Kandji</strong>: an API token with only the device list, details and status permissions; subdomain and region.</li>
-<li><strong>Apple Business Manager</strong>: an API account with view permissions; client ID, key ID and the private key (.pem).</li>
-<li><strong>Android Enterprise</strong>: a service account with the Android Management User role. The API has only a manage scope, so Clientst0r enforces read-only itself. Customer connection: enterprise ID; MSP-wide: the Cloud project ID, then map each enterprise to a customer.</li>
-<li><strong>Mosyle</strong>: not available until official API documentation is obtained.</li>
-</ul>
+<h3 class="h6">Read-only credentials</h3>
 <p class="mb-0">Secrets are stored encrypted and never shown again. To rotate, paste the new secret or key; the connection is tested right away and the rotation is audited. All provider calls verify TLS and time out after 20 seconds.</p>
 </div></div></div></div>
 {% endblock %}

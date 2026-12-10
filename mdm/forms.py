@@ -2,6 +2,8 @@ from django import forms
 
 from vault.secret_fields import SECRET_PLACEHOLDER
 
+from integrations.forms import ProviderScreenMixin
+
 from .models import MdmConnection, MdmCustomerMapping, MdmPolicy
 from .providers import PROVIDER_FIELDS, UNAVAILABLE
 
@@ -28,7 +30,9 @@ SECRET_LABELS = {
 TEXTAREA = {'private_key', 'service_account_json'}
 
 
-class MdmConnectionForm(forms.ModelForm):
+class MdmConnectionForm(ProviderScreenMixin, forms.ModelForm):
+    provider_field = 'provider'
+
     client_id = forms.CharField(required=False, label=SECRET_LABELS['client_id'])
     client_secret = forms.CharField(required=False, label=SECRET_LABELS['client_secret'],
                                     widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}))
@@ -47,6 +51,7 @@ class MdmConnectionForm(forms.ModelForm):
         widgets = {'credentials_expire_on': forms.DateInput(attrs={'type': 'date'})}
 
     def __init__(self, *args, orgs=None, msp_wide=False, can_allow_private=False, **kwargs):
+        spec, args, kwargs = self._pop_provider_spec(args, kwargs)
         super().__init__(*args, **kwargs)
         self.msp_wide = msp_wide
         self.fields['provider'].choices = [c for c in self.fields['provider'].choices if c[0] not in UNAVAILABLE]
@@ -66,6 +71,12 @@ class MdmConnectionForm(forms.ModelForm):
             self.fields['client_id'].initial = self.instance.get_credentials().get('client_id', '')
             self.fields['key_id'].initial = self.instance.get_credentials().get('key_id', '')
         style(self)
+        # One provider's own screen: only that provider's inputs (owner request
+        # 2026-12-09). A model field left off keeps its stored value.
+        self._apply_provider_spec(spec)
+        if spec is not None:
+            from .provider_screens import COMMON
+            self.restrict_to_provider(COMMON)
 
     def clean_sync_interval_minutes(self):
         v = self.cleaned_data.get('sync_interval_minutes') or 240
