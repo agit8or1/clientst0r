@@ -249,6 +249,53 @@ def _checked_link(probe, widget, org):
 
 
 @login_required
+def kpi_records(request, key):
+    """Phase 110.4: the records one dashboard figure counts, its definition
+    and a CSV export, all from the figure's definition
+    (core.kpi_registry). The widget's own gate runs again: a figure the
+    user may not see is a 404, like the widget endpoint."""
+    from django.http import Http404, HttpResponse
+    from core import dashboard_widgets as dw
+    from core import kpi_registry
+    widget = dw.get(key)
+    defn = kpi_registry.get(key)
+    if (widget is None or defn is None or widget.zone != 'kpi'
+            or not dw.widget_available(request, widget)):
+        raise Http404('No such figure')
+    org = get_request_organization(request)
+    if (org is None and widget.scope == 'client') or (org is not None and widget.scope == 'global'):
+        raise Http404('Not available here')
+    if request.GET.get('format') == 'csv' and not kpi_registry.can_export(request, org):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied("Your role does not include the 'reports_export' permission.")
+    recs = kpi_registry.records(defn, request, org)
+    if request.GET.get('format') == 'csv':
+        import io
+        from django.utils import timezone as _tz
+        from core import csv_safe
+        buf = io.StringIO()
+        w = csv_safe.writer(buf)
+        w.writerow([c.label for c in defn.columns])
+        for row in kpi_registry.to_rows(defn, recs):
+            w.writerow(['' if row.get(c.key) is None else row.get(c.key) for c in defn.columns])
+        resp = HttpResponse(buf.getvalue(), content_type='text/csv; charset=utf-8')
+        stamp = _tz.localtime().strftime('%Y%m%d-%H%M')
+        resp['Content-Disposition'] = f'attachment; filename="{key}-{stamp}.csv"'
+        resp['Cache-Control'] = 'no-store'
+        return resp
+    total = kpi_registry.count(defn, request, org) if not isinstance(recs, list) else len(recs)
+    rows = kpi_registry.to_rows(defn, recs, limit=kpi_registry.SCREEN_LIMIT)
+    table = [{'cells': [row.get(c.key) for c in defn.columns], 'url': row.get('url', '')} for row in rows]
+    from django.utils import timezone as _tz
+    return render(request, 'core/kpi_records.html', {
+        'defn': defn, 'widget': widget, 'org': org, 'total': total, 'table': table,
+        'capped': total > len(rows), 'limit': kpi_registry.SCREEN_LIMIT,
+        'work_url': kpi_registry.work_url(defn, request, org), 'as_of': _tz.localtime(),
+        'can_export': kpi_registry.can_export(request, org),
+    })
+
+
+@login_required
 def dashboard_widget(request, key):
     """One widget's body, for lazy loading, refresh and the expanded view.
     The widget's gate runs again here; a widget the user may not see is a

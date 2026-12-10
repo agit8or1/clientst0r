@@ -3160,7 +3160,35 @@ class Contract(models.Model):
                           'unit_price': u['unit_price'], 'source': 'contract',
                           'source_id': f'meter:{u["meter_id"]}'})
         lines.extend(bundle)
+        self._attach_provenance(lines, on_date, proration)
         return lines
+
+    def _attach_provenance(self, lines, on_date, proration):
+        """Phase 102.10: each recurring line records where it came from (the
+        agreement and period, the usage count with its source and when it
+        was read, the bundled line's quantity) on the invoice line, so the
+        invoice still shows it after the meter is reset or the agreement
+        changes. Read-only."""
+        from psa.billing import integrity
+        meter_ids, bundle_ids = [], []
+        for ln in lines:
+            sid = str(ln.get('source_id', ''))
+            if sid.startswith('meter:'):
+                meter_ids.append(int(sid.split(':', 1)[1]))
+            elif sid.startswith('bundle:'):
+                bundle_ids.append(int(sid.split(':', 1)[1]))
+        meters = {m.pk: m for m in ContractMeter.objects.filter(pk__in=meter_ids)} if meter_ids else {}
+        bundles = {b.pk: b for b in ContractBundleItem.objects.filter(pk__in=bundle_ids)} if bundle_ids else {}
+        for ln in lines:
+            if ln.get('provenance'):
+                continue
+            sid = str(ln.get('source_id', ''))
+            if sid.startswith('meter:') and int(sid.split(':', 1)[1]) in meters:
+                ln['provenance'] = integrity.meter_snapshot(meters[int(sid.split(':', 1)[1])], ln['quantity'])
+            elif sid.startswith('bundle:') and int(sid.split(':', 1)[1]) in bundles:
+                ln['provenance'] = integrity.bundle_snapshot(bundles[int(sid.split(':', 1)[1])])
+            else:
+                ln['provenance'] = integrity.contract_snapshot(self, on_date, proration)
 
     def mark_period_billed(self, on_date):
         """After the period's lines are on an invoice: reset the meters that
@@ -3524,6 +3552,18 @@ class ContractMeter(models.Model):
         max_digits=12, decimal_places=2, default=0,
         help_text='Accumulated since last billing. Reset after invoice generation.',
     )
+    # Phase 102.12: where the count comes from and when it was last read.
+    # A count older than Settings -> Billing "Count is stale after" is
+    # flagged before billing (psa.billing.integrity); the invoice line keeps
+    # both as they were when it was written.
+    count_source = models.CharField(
+        max_length=20, default='manual',
+        choices=[('manual', 'Entered by hand'), ('rmm', 'RMM device sync'), ('mdm', 'MDM device sync'),
+                 ('psa', 'PSA sync'), ('directory', 'Directory / user sync'), ('import', 'Import'),
+                 ('api', 'API')],
+        help_text='Where the count comes from.')
+    count_as_of = models.DateTimeField(
+        null=True, blank=True, help_text='When the count was last read from its source (or entered).')
     is_active = models.BooleanField(default=True)
     last_billed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
@@ -3546,8 +3586,19 @@ class ContractMeter(models.Model):
         from django.db.models import F
         ContractMeter.objects.filter(pk=self.pk).update(
             current_quantity=F('current_quantity') + _D(str(amount)),
+            count_as_of=timezone.now(),
         )
-        self.refresh_from_db(fields=['current_quantity'])
+        self.refresh_from_db(fields=['current_quantity', 'count_as_of'])
+
+    def record_count(self, quantity, *, source='manual', as_of=None):
+        """Phase 102.12: set the count read from `source` (a device / seat
+        sync, an import, a person) at `as_of` (now by default)."""
+        from decimal import Decimal as _D
+        valid = {k for k, _ in self._meta.get_field('count_source').choices}
+        self.current_quantity = _D(str(quantity))
+        self.count_source = source if source in valid else 'manual'
+        self.count_as_of = as_of or timezone.now()
+        self.save(update_fields=['current_quantity', 'count_source', 'count_as_of', 'updated_at'])
 
 
 class ContractBundleItem(models.Model):
@@ -5996,6 +6047,12 @@ class InvoiceLineItem(models.Model):
     price_source = models.CharField(max_length=40, blank=True, default='',
         help_text='How the price was resolved, e.g. pricing:price_book.')
     price_resolved_at = models.DateTimeField(null=True, blank=True)
+    # Phase 102.10: what the line was built from, as it stood when the line
+    # was written (an agreement's usage count with its source and date, a
+    # bundled quantity, who typed a manual line). Live sources (time,
+    # items, charges) are read from their own records
+    # (psa.billing.integrity.describe_lines). Never used for amounts.
+    provenance = models.JSONField(default=dict, blank=True)
 
     class Meta:
         db_table = 'psa_invoice_line_items'

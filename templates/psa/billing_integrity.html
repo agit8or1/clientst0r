@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Before Posting{% endblock %}
+{% block content %}
+{% page_header title="Before posting" icon="fas fa-clipboard-check" %}
+{% ph_subtitle %}What to look at before charges are posted: changed quantities, stale counts, unusual totals, failed syncs and the month's reconciliation{% end_ph_subtitle %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_review' %}#ready-for-billing">Ready for billing</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:recurring_billing' %}">Recurring billing</a>
+{% endpage_header %}
+
+<p class="small text-muted">Nothing on this page posts, sends or pushes anything: every invoice is still approved and sent by a person. Thresholds (Settings → Billing): counts older than {{ stale_days }} day{{ stale_days|pluralize }} are stale; a change of {{ pct }}% or more in an agreement invoice's total is unusual.</p>
+
+<section class="card mb-3" id="needs-review" aria-labelledby="h-review">
+    <div class="card-header d-flex justify-content-between"><h2 class="h6 mb-0" id="h-review">Needs review before posting</h2><span class="badge text-bg-{% if review %}warning{% else %}success{% endif %}" data-count="review">{{ review|length }}</span></div>
+    {% if review %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Invoice</th><th>Customer</th><th class="text-end">Total</th><th>Why</th></tr></thead>
+        <tbody>{% for r in review %}
+        <tr data-review-row>
+            <td><a href="{% url 'psa:invoice_detail' r.invoice.pk %}">{{ r.invoice.invoice_number }}</a><div class="small text-muted">{{ r.invoice.title }}</div></td>
+            <td>{{ r.invoice.client_org.name }}</td>
+            <td class="text-end">{{ r.invoice.total }}</td>
+            <td><ul class="list-unstyled small mb-0">{% for f in r.flags %}<li><span class="badge text-bg-{% if f.kind == 'sync_failed' or f.kind == 'stale_count' %}danger{% else %}warning{% endif %}" data-flag="{{ f.kind }}">{{ f.label }}</span> {{ f.detail }}</li>{% endfor %}</ul></td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}<div class="card-body small text-muted">No draft invoice needs a second look.</div>{% endif %}
+</section>
+
+<section class="card mb-3" id="stale-counts" aria-labelledby="h-stale">
+    <div class="card-header d-flex justify-content-between"><h2 class="h6 mb-0" id="h-stale">Device and seat counts to refresh before the next billing run</h2><span class="badge text-bg-{% if meters %}warning{% else %}success{% endif %}" data-count="stale">{{ meters|length }}</span></div>
+    {% if meters %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Customer</th><th>Agreement</th><th>Count</th><th class="text-end">Quantity</th><th>Source</th><th>Taken</th><th>Next billing</th></tr></thead>
+        <tbody>{% for m in meters %}
+        <tr data-stale-row>
+            <td>{{ m.contract.client_org.name }}</td>
+            <td><a href="{% url 'psa:contract_detail' m.contract.pk %}">{{ m.contract.name }}</a></td>
+            <td>{{ m.name }} <span class="text-muted small">({{ m.get_unit_display }})</span></td>
+            <td class="text-end">{{ m.current_quantity }}</td>
+            <td>{{ m.get_count_source_display }}</td>
+            <td>{% if m.count_as_of %}{{ m.count_as_of|date:"Y-m-d" }} <span class="text-muted small">({{ m.count_as_of|timesince }} ago)</span>{% else %}<span class="text-danger">Not recorded</span>{% endif %}</td>
+            <td>{{ m.contract.next_billing_date|default:"—" }}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}<div class="card-body small text-muted">Every usage count is current.</div>{% endif %}
+</section>
+
+<section class="card mb-3" id="sync-failures" aria-labelledby="h-sync">
+    <div class="card-header d-flex justify-content-between"><h2 class="h6 mb-0" id="h-sync">Accounting sync failures</h2><span class="badge text-bg-{% if failures %}danger{% else %}success{% endif %}" data-count="sync">{{ failures|length }}</span></div>
+    {% if failures %}
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Problem</th><th>Recover</th></tr></thead>
+        <tbody>{% for f in failures %}
+        <tr data-sync-row>
+            <td><a href="{% url 'psa:invoice_detail' f.invoice.pk %}">{{ f.invoice.invoice_number }}</a></td>
+            <td>{{ f.invoice.client_org.name }}</td>
+            <td class="small">{{ f.reason }}</td>
+            <td>{% if f.can_retry_push %}
+                <form method="post" action="{% url 'psa:invoice_push_to_accounting' f.invoice.pk %}" class="d-inline">{% csrf_token %}
+                    <button class="btn btn-sm btn-outline-primary" data-confirm="Push {{ f.invoice.invoice_number }} to the accounting system again? An earlier push whose outcome is unknown is looked up first, so no second invoice is created.">Retry push</button>
+                </form>
+                {% endif %}
+                {% if f.has_job or f.invoice.accounting_external_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'integrations:accounting_queue' %}">Sync queue</a>{% endif %}
+            </td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    <p class="small text-muted px-3 my-2">A retry needs permission to send invoices for that customer. An invoice held for approval is approved first.</p>
+    {% else %}<div class="card-body small text-muted">No failed or unresolved accounting syncs.</div>{% endif %}
+</section>
+
+<section class="card mb-3" id="reconciliation" aria-labelledby="h-recon">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="h-recon">Reconciliation: expected, invoiced and synced — {{ month_label }}</h2>
+        <div class="btn-group btn-group-sm">
+            <a class="btn btn-outline-secondary" href="?month={{ prev_month }}#reconciliation" aria-label="Previous month">&lsaquo;</a>
+            <a class="btn btn-outline-secondary" href="?month={{ next_month }}#reconciliation" aria-label="Next month">&rsaquo;</a>
+            {% if can_export %}<a class="btn btn-outline-secondary" href="?month={{ month }}&amp;format=csv"><i class="fas fa-file-csv" aria-hidden="true"></i> CSV</a>{% endif %}
+        </div>
+    </div>
+    <div class="card-body small pb-0">
+        <p class="mb-2">Agreement periods starting this month. <strong>Expected</strong>: the agreement's fixed recurring lines at today's terms, plus the usage counted on the invoice. <strong>Invoiced</strong>: the invoice before tax. <strong>Accounting</strong>: the total the accounting system reported when the invoice was last read back (including tax).</p>
+        <p class="mb-2"><span data-recon-total="expected">Expected {{ totals.expected }}</span> · <span data-recon-total="invoiced">Invoiced {{ totals.invoiced }}</span> · <span data-recon-total="synced">Accounting {{ totals.synced }}</span> · <strong>{{ totals.problems }}</strong> to look at</p>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Customer</th><th>Agreement</th><th>Period</th><th class="text-end">Expected</th><th>Invoice</th><th class="text-end">Invoiced</th><th class="text-end">Accounting</th><th>Status</th></tr></thead>
+        <tbody>{% for r in recon %}
+        <tr data-recon-row data-status="{{ r.status }}">
+            <td>{{ r.contract.client_org.name }}</td>
+            <td><a href="{% url 'psa:contract_detail' r.contract.pk %}">{{ r.contract.name }}</a></td>
+            <td>{{ r.period|date:"Y-m-d" }}</td>
+            <td class="text-end">{% if r.expected is None %}—{% else %}{{ r.expected }}{% endif %}</td>
+            <td>{% if r.invoice %}<a href="{% url 'psa:invoice_detail' r.invoice.pk %}">{{ r.invoice.invoice_number }}</a> <span class="text-muted small">{{ r.invoice.get_status_display }}</span>{% else %}—{% endif %}</td>
+            <td class="text-end">{% if r.invoice %}{{ r.invoiced }}{% else %}—{% endif %}</td>
+            <td class="text-end">{% if r.synced is None %}—{% else %}{{ r.synced }}{% endif %}</td>
+            <td><span class="badge text-bg-{% if r.status == 'ok' %}success{% elif r.status == 'not_read_back' %}secondary{% else %}warning{% endif %}">{% for k, v in recon_labels.items %}{% if k == r.status %}{{ v }}{% endif %}{% endfor %}</span>{% if r.note %}<div class="small text-muted">{{ r.note }}</div>{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="8" class="text-muted small">No agreement periods start this month.</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+</section>
+{% endblock %}

@@ -636,3 +636,77 @@ class FilterTests(TestCase):
             self.assertTrue(set(p.supported_filters) <= set(metrics.ALL_FILTERS), p.key)
         self.assertEqual(len({p.key for p in providers.PROVIDERS}), len(providers.PROVIDERS))
         json.dumps([p.meta() for p in providers.PROVIDERS])
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ExportAgreesTests(Base):
+    """Phase 110.5: for every Business Overview card the card's row count,
+    its records (JSON) and the CSV export hold the same rows, with the
+    viewer's customer scope applied."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        from psa.models import Invoice
+        d = cls.today - timedelta(days=2)
+        # CSV exports need reports_export (64.8).
+        cls.owner_role.reports_export = True
+        cls.owner_role.save(update_fields=['reports_export'])
+        for org, total in ((cls.a, '10'), (cls.a, '20'), (cls.b, '1000')):
+            Invoice.objects.create(organization=org, client_org=org, title='x', invoice_date=d,
+                                   status='sent', total=Decimal(total))
+        cls.ticket_a = None
+
+    def setUp(self):
+        super().setUp()
+        self.ticket(self.a, 'Export open A')
+        self.ticket(self.b, 'Export open B')
+
+    def check(self, user, limit=None, org=None):
+        import csv
+        import io
+        self.client.force_login(user)
+        if org is not None:
+            # A technician limited to some customers exports at a selected
+            # customer (reports_export at that customer, 64.8).
+            session = self.client.session
+            session['current_organization_id'] = org.pk
+            session['organization_id'] = org.pk
+            session.save()
+        seen = tried = 0
+        for p in providers.PROVIDERS:
+            if limit is not None and tried >= limit:
+                break
+            res = self.run_metric(p.key, user=user)
+            if res.state != metrics.STATE_OK:
+                continue
+            tried += 1
+            with self.subTest(metric=p.key):
+                url = reverse('executive:records', args=[p.key])
+                q = _filters().as_query()
+                data = self.client.get(url, dict(q, format='json')).json()
+                out = self.client.get(url, dict(q, format='csv'))
+                self.assertEqual(out.status_code, 200, out.content[:400])
+                rows = list(csv.reader(io.StringIO(out.content.decode())))
+                self.assertEqual(rows[0], [c.label for c in p.columns])
+                self.assertEqual(res.row_count, data['count'])
+                self.assertEqual(len(rows) - 1, res.row_count)
+                seen += 1
+        self.assertGreater(seen, 3 if limit is None else limit - 1)
+
+    def test_superuser(self):
+        self.check(self.su)
+
+    def test_scoped_technician(self):
+        # Theft detection contains a technician after 10 distinct exports
+        # in an hour (tech_access.detection), so stay under it.
+        self.check(self.scoped, limit=6, org=self.a)
+        out = self.client.get(reverse('executive:records', args=['revenue_trend']),
+                              dict(_filters().as_query(), format='csv')).content.decode()
+        self.assertNotIn('1000', out)
+
+    def test_csv_needs_reports_export(self):
+        self.client.force_login(self.fin)
+        url = reverse('executive:records', args=['revenue_trend'])
+        self.assertNotIn('format=csv', self.client.get(url).content.decode())
+        self.assertEqual(self.client.get(url, {'format': 'csv'}).status_code, 403)

@@ -24,6 +24,13 @@
         </div>
     </div>
 
+    {% if failing %}
+    <div class="alert alert-danger" role="alert" data-failing-count="{{ failing|length }}">
+        <i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>
+        <strong>{{ failing|length }} schedule{{ failing|length|pluralize }} did not deliver on {{ failing|length|pluralize:"its,their" }} last run.</strong>
+        Each is retried automatically with a growing delay (15 minutes, then 30, up to once a day); the reason is shown below.
+    </div>
+    {% endif %}
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -39,6 +46,7 @@
                                         <th>Status</th>
                                         <th>Next Run</th>
                                         <th>Last Run</th>
+                                        <th>Last result</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -67,8 +75,28 @@
                                                 <span class="text-muted">Never</span>
                                             {% endif %}
                                         </td>
+                                        <td data-last-status="{{ schedule.last_status }}">
+                                            {% if schedule.last_status == 'ok' %}
+                                                <span class="badge text-bg-success">Delivered</span>
+                                            {% elif schedule.last_status %}
+                                                <span class="badge text-bg-danger">{{ schedule.get_last_status_display }}</span>
+                                                {% if schedule.consecutive_failures > 1 %}<span class="small text-muted">{{ schedule.consecutive_failures }} times in a row</span>{% endif %}
+                                                <div class="small text-danger">{{ schedule.last_error|truncatechars:240 }}</div>
+                                            {% else %}
+                                                <span class="text-muted">—</span>
+                                            {% endif %}
+                                            {% if schedule.last_success_at %}<div class="small text-muted">Last delivered {{ schedule.last_success_at|date:"Y-m-d H:i" }}</div>{% endif %}
+                                        </td>
                                         <td>
                                             <div class="btn-group btn-group-sm">
+                                                {% if schedule.last_status and schedule.last_status != 'ok' and schedule.is_active %}
+                                                <form method="post" action="{% url 'reports:scheduled_retry' schedule.pk %}" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-0" title="Retry on the next scheduler run">
+                                                        <i class="fas fa-rotate" aria-hidden="true"></i><span class="visually-hidden">Retry</span>
+                                                    </button>
+                                                </form>
+                                                {% endif %}
                                                 <a href="{% url 'reports:scheduled_edit' schedule.pk %}" class="btn btn-outline-primary" title="Edit">
                                                     <i class="fas fa-pen"></i>
                                                 </a>

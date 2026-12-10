@@ -126,11 +126,53 @@
     transition: border-color .15s ease, box-shadow .15s ease;
 }
 .dash[data-dash-density="comfortable"] .dash-kpi { padding: 10px 14px; }
-a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible {
+a.dash-kpi[href]:hover, a.dash-kpi[href]:focus-visible,
+.dash-kpi:has(> .dash-kpi-link[href]:hover), .dash-kpi:has(> .dash-kpi-link[href]:focus-visible) {
     border-color: var(--tone);
     box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
     color: inherit;
 }
+/* Phase 110.4: the figure links to its records; the (i) button opens its
+   definition (native popover, no script). */
+.dash-kpi-link {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+.dash-kpi-link:hover, .dash-kpi-link:focus-visible { color: inherit; }
+.dash-kpi-def {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    border: 0;
+    background: transparent;
+    color: var(--dash-muted);
+    padding: 0 2px;
+    min-width: 24px;
+    min-height: 24px;
+    line-height: 1;
+    border-radius: 50%;
+}
+.dash-kpi-def:hover, .dash-kpi-def:focus-visible { color: var(--tone); }
+.dash-kpi-pop {
+    max-width: min(360px, calc(100vw - 32px));
+    padding: 12px 14px;
+    border: 1px solid var(--dash-border);
+    border-radius: var(--dash-radius);
+    background: var(--dash-surface);
+    color: var(--bs-body-color, #212529);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+    font-size: .8125rem;
+}
+.dash-kpi-pop-title { font-weight: 700; margin: 0 0 6px; }
+.dash-kpi-pop-asof { font-weight: 400; color: var(--dash-muted); }
+.dash-kpi-pop dl { margin: 0 0 6px; }
+.dash-kpi-pop dt { font-weight: 600; margin-top: 4px; }
+.dash-kpi-pop dd { margin: 0; }
+.dash-kpi-pop-links { margin: 0; }
 .dash-kpi-icon {
     flex: 0 0 auto;
     width: 30px;

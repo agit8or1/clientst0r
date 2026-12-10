@@ -8,6 +8,13 @@ cron. For each due schedule:
   4. Save a GeneratedReport row for audit trail
 
 v3.17.147 — Phase 3.6 wave B.
+
+Phase 110.6: every run records its outcome on the schedule (last_status,
+last_error, last_success_at, consecutive_failures) and a failed generation
+leaves a failed GeneratedReport. A failed run (generation or email) is
+retried with a growing delay (ScheduledReport.retry_delay: 15 minutes,
+doubling, at most a day) instead of every tick, and a later success resets
+the counter. The schedule list shows the last result.
 """
 from datetime import timedelta
 
@@ -52,7 +59,9 @@ class Command(BaseCommand):
                 # A delayed run acts on its creator's authority: recheck it now.
                 # The schedule is paused rather than retried every tick.
                 sched.is_active = False
-                sched.save(update_fields=['is_active'])
+                sched.last_status = 'paused'
+                sched.last_error = f'Paused: {refusal}'[:2000]
+                sched.save(update_fields=['is_active', 'last_status', 'last_error'])
                 self.stderr.write(f'  x {sched.name} paused: {refusal}')
                 continue
             try:
@@ -60,7 +69,7 @@ class Command(BaseCommand):
                 ran += 1
             except Exception as exc:
                 self.stderr.write(f'  x {sched.name} failed: {exc}')
-                # Don't update next_run on failure — let next tick retry
+                self._record_failure(sched, 'failed', f'Generation failed: {exc}')
                 continue
         verb = 'Would run' if opts.get('dry_run') else 'Ran'
         suffix = '' if ran == 1 else 's'
@@ -113,7 +122,9 @@ class Command(BaseCommand):
             self.stderr.write(f'  ! {sched.name}: {refusal}')
             sched.last_run = timezone.now()
             sched.next_run = self._next_run(sched, sched.last_run)
-            sched.save(update_fields=['last_run', 'next_run'])
+            sched.last_status = 'refused'
+            sched.last_error = refusal[:2000]
+            sched.save(update_fields=['last_run', 'next_run', 'last_status', 'last_error'])
             return
 
         # Generate the artifact (filename + bytes)
@@ -159,11 +170,40 @@ class Command(BaseCommand):
             if gen.error_message:
                 gen.save(update_fields=['error_message'])
                 self.stderr.write(f'  ! {sched.name}: {gen.error_message}')
+                # The report was generated but not delivered: retried with a
+                # growing delay, and shown on the schedule list.
+                self._record_failure(sched, 'delivery_failed', gen.error_message)
+                return
 
         # Roll forward
         sched.last_run = timezone.now()
         sched.next_run = self._next_run(sched, sched.last_run)
-        sched.save(update_fields=['last_run', 'next_run'])
+        sched.last_status = 'ok'
+        sched.last_error = ''
+        sched.last_success_at = sched.last_run
+        sched.consecutive_failures = 0
+        sched.save(update_fields=['last_run', 'next_run', 'last_status', 'last_error', 'last_success_at',
+                                  'consecutive_failures'])
+
+    def _record_failure(self, sched, status, message):
+        """Record a failed run on the schedule (and, for a generation
+        failure, a failed GeneratedReport) and retry after a growing delay."""
+        from reports.models import GeneratedReport
+        now = timezone.now()
+        if status == 'failed':
+            try:
+                GeneratedReport.objects.create(
+                    template=sched.template, scheduled_report=sched, organization=sched.organization,
+                    generated_by=None, format=self._normalize_format(sched.output_format), status='failed',
+                    parameters=dict(sched.parameters or {}), error_message=str(message)[:2000])
+            except Exception as exc:  # noqa: BLE001 - recording must not stop the run
+                self.stderr.write(f'  ! could not record the failure: {exc}')
+        sched.consecutive_failures = (sched.consecutive_failures or 0) + 1
+        sched.last_status = status
+        sched.last_error = str(message)[:2000]
+        sched.last_run = now
+        sched.next_run = now + sched.retry_delay()
+        sched.save(update_fields=['consecutive_failures', 'last_status', 'last_error', 'last_run', 'next_run'])
 
     # Report types whose data is sensitive enough that a schedule nobody
     # owns (creator deleted, or added through the Django admin) won't run.

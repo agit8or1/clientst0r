@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ defn.title }} · Dashboard{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+  <a href="{% url 'core:dashboard' %}" class="small"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Dashboard</a>
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-2">
+    <div>
+      <h1 class="h4 mb-1">{{ defn.title }} <span class="badge text-bg-secondary align-middle" data-kpi-total>{{ total }}</span></h1>
+      <p class="text-muted small mb-0">{% if org %}{{ org.name }}{% else %}All clients you reach{% endif %} · as of {{ as_of|date:"Y-m-d H:i" }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if work_url %}<a class="btn btn-sm btn-outline-primary" href="{{ work_url }}">{{ defn.work_label|default:"Open the list" }}</a>{% endif %}
+      {% if can_export %}<a class="btn btn-sm btn-outline-secondary" href="?format=csv"><i class="fas fa-file-csv" aria-hidden="true"></i> Download CSV</a>{% endif %}
+    </div>
+  </div>
+
+  <section class="card my-3" aria-labelledby="kpi-def-h">
+    <div class="card-body py-2 small">
+      <h2 class="h6 mb-2" id="kpi-def-h">How this figure is counted</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-3">Counts</dt><dd class="col-sm-9">{{ defn.counts }}</dd>
+        <dt class="col-sm-3">Dates and times</dt><dd class="col-sm-9">{{ defn.timestamps }}</dd>
+        <dt class="col-sm-3">Scope</dt><dd class="col-sm-9">{{ defn.scope }}</dd>
+      </dl>
+      <p class="text-muted mb-0 mt-1">The figure on the dashboard, this list and the CSV export are read from the same definition, so they always agree.</p>
+    </div>
+  </section>
+
+  <p class="small">{{ total }} record{{ total|pluralize }}{% if capped %} (first {{ limit }} shown; the CSV has all of them){% endif %}.</p>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead><tr>{% for c in defn.columns %}<th scope="col"{% if c.kind == 'money' or c.kind == 'number' %} class="text-end"{% endif %}>{{ c.label }}</th>{% endfor %}<th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+      <tbody>
+        {% for row in table %}
+        <tr data-kpi-row>
+          {% for cell in row.cells %}<td>{% if cell is None or cell == '' %}—{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+          <td>{% if row.url %}<a href="{{ row.url }}">Open</a>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ defn.columns|length|add:1 }}" class="text-muted">No records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

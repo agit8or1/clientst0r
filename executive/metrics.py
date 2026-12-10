@@ -413,7 +413,7 @@ def compute(provider, user, filters, drilldown_url='', use_cache=True):
     return res
 
 
-def drilldown(provider, user, filters, part='', use_cache=True):
+def drilldown(provider, user, filters, part='', use_cache=True, limit=DRILLDOWN_LIMIT):
     """(MetricResult, columns, rows, capped) — the records behind the value."""
     scope = Scope.for_user(user, provider.permission_key())
     pfilters = filters.for_provider(provider.supported_filters)
@@ -423,6 +423,7 @@ def drilldown(provider, user, filters, part='', use_cache=True):
     rows = collected.rows
     if part:
         rows = [r for r in rows if r.get('part') == part]
-    capped = len(rows) > DRILLDOWN_LIMIT
+    capped = limit is not None and len(rows) > limit
     result = compute(provider, user, filters, use_cache=use_cache)
-    return result, list(provider.columns), [_plain(r) for r in rows[:DRILLDOWN_LIMIT]], capped
+    shown = rows if limit is None else rows[:limit]
+    return result, list(provider.columns), [_plain(r) for r in shown], capped
