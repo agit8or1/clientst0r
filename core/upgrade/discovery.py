@@ -486,7 +486,12 @@ def discover(owner=None, name=None):
     try:
         tags = remote_tags()
     except Exception as e:      # git missing, origin unreachable, ...
-        tags_error = f'origin could not be asked for its tags ({e})'
+        # The page shows only the kind of failure: git's message can carry the
+        # remote URL (with any credentials in it) and local paths. The detail
+        # goes to the server log.
+        import logging
+        logging.getLogger(__name__).warning('update discovery: listing origin tags failed: %s', e)
+        tags_error = f'origin could not be asked for its tags ({type(e).__name__})'
 
     entries, drafts, ignored = [], 0, []
     for rel in releases:

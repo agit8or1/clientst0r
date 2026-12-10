@@ -244,6 +244,7 @@ class Harness:
         import ssl
         inst = self.insts[side]
         ctx = ssl.create_default_context(cafile=self.pki['ca'])
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         c = http.client.HTTPSConnection(inst.host, inst.port, context=ctx, timeout=30, source_address=(source, 0))
         # connect to 127.0.0.1 while verifying the certificate for inst.host
         import socket

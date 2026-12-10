@@ -147,6 +147,7 @@ class RefPeer:
 
     def op(self, op, **args):
         ctx = ssl.create_default_context(cafile=self.pki['ca'])
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         c = http.client.HTTPSConnection(R_HOST, self.port, context=ctx, timeout=90)
         c.sock = ctx.wrap_socket(socket.create_connection(('127.0.0.1', self.port), 90), server_hostname=R_HOST)
         try:

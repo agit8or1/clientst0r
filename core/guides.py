@@ -13,6 +13,7 @@ import html as html_lib
 import re
 import threading
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -203,11 +204,12 @@ def asset_path(rel: str) -> Path | None:
         return None
     root = _root()
     candidate = (root / 'docs' / rel).resolve()
-    if candidate.suffix.lower() not in ASSET_TYPES or not candidate.is_file():
+    if candidate.suffix.lower() not in ASSET_TYPES:
         return None
+    # Containment first, so nothing outside the image folders is even stat()ed.
     for d in ASSET_DIRS:
         base = (root / d).resolve()
-        if candidate.is_relative_to(base):
+        if os.path.commonpath([str(base), str(candidate)]) == str(base) and candidate.is_file():
             return candidate
     return None
 

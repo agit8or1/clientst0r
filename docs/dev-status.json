@@ -295,23 +295,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 87.4,
-        "features": 219,
+        "development_pct": 87.8,
+        "features": 223,
         "implementation": {
-          "complete": 191,
+          "complete": 194,
           "early": 0,
-          "not_started": 27,
-          "partial": 1,
-          "substantial": 0
+          "not_started": 26,
+          "partial": 2,
+          "substantial": 1
         },
         "implemented_untested": 0,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 83.6,
+        "readiness_pct": 82.1,
         "ready": 183,
-        "tested": 192,
+        "tested": 197,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 87.7
+        "testing_pct": 88.3
       },
       {
         "development_pct": 98.8,
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 96.9,
-      "features": 960,
+      "features": 964,
       "implementation": {
-        "complete": 929,
+        "complete": 932,
         "early": 0,
-        "not_started": 29,
-        "partial": 1,
-        "substantial": 1
+        "not_started": 28,
+        "partial": 2,
+        "substantial": 2
       },
       "implemented_untested": 3,
-      "readiness_pct": 85.6,
+      "readiness_pct": 85.3,
       "ready": 822,
       "scope": {
-        "current": 960,
+        "current": 964,
         "future": 143,
         "withdrawn": 3
       },
-      "tested": 928,
+      "tested": 933,
       "tested_share_of_implemented_pct": 99.7,
-      "testing_pct": 96.7,
-      "total": 1106
+      "testing_pct": 96.8,
+      "total": 1110
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.889",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"

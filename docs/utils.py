@@ -4,7 +4,6 @@ Utility functions for docs app
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 from django.core.files.base import ContentFile
-import xml.etree.ElementTree as ET
 
 
 def generate_diagram_thumbnail(diagram, width=300, height=200):
@@ -145,7 +144,9 @@ def parse_diagram_xml_info(diagram_xml):
     Returns dict with node counts, edge counts, etc.
     """
     try:
-        root = ET.fromstring(diagram_xml)
+        # Diagram XML is user content: defusedxml refuses DTDs / entity expansion.
+        from defusedxml.ElementTree import fromstring as safe_fromstring
+        root = safe_fromstring(diagram_xml, forbid_dtd=True)
 
         # Count cells (nodes and edges in mxGraph)
         cells = root.findall('.//*[@value]')

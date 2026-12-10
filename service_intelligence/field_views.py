@@ -16,6 +16,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from core.decorators import require_write
+from core.safe_redirect import redirect_to_current_path
 from psa.feature_flags import require_psa_enabled
 
 from . import field
@@ -76,12 +77,12 @@ def visit_prepare(request, ticket_number, appointment_pk):
             template = next((t for t in templates if t.pk == _int(choice)), None)
             if template is None:
                 messages.error(request, 'Pick an approved onsite template, or prepare without one.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
         try:
             prep, added = field.prepare_visit(ticket, appointment, template, user=request.user, request=request)
         except wf.WorkflowRuleError as exc:
             messages.error(request, str(exc))
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         prep.ticket = ticket
         if added:
             messages.success(request, f'Visit prepared: {len(added)} steps added from "{template.name}". '
@@ -145,7 +146,7 @@ def visit_edit(request, ticket_number, pk):
         except wf.WorkflowRuleError as exc:
             messages.error(request, str(exc))
             if isinstance(exc, field.StaleChange):
-                return redirect(request.path)
+                return redirect_to_current_path(request)
     parts = list(prep.parts.all())
     blank = [None] * 3
     selected_docs = set(prep.documents.values_list('pk', flat=True))

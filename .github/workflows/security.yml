@@ -1,22 +1,43 @@
 name: security
 
-# What blocks, and how to make an exception (v3.17.629):
+# What blocks, and how to make an exception (v3.17.629, extended v3.17.NEXT — roadmap 117.13/117.14):
 #
-# * Dependency audit (pip-audit 2.10.1, all three requirement files): any
-#   advisory blocks. The only exceptions are entries in
-#   .github/security-exceptions.toml (id/alias, package, reason, mitigation,
-#   owner, expiry). Expired entries stop applying. A crashed scanner or an
-#   unreadable report also fails — neither is ever reported as clean.
-# * Semgrep (ERROR severity): findings introduced by a push or pull request
-#   block. Findings that already exist on main are reported by the weekly full
-#   scan (uploaded to code scanning) and are triaged there; suppress a false
-#   positive in code with `# nosemgrep: <rule-id> -- <reason>`.
-# * Gitleaks: a secret in pushed / PR commits blocks. False positives go in
-#   .gitleaks.toml with a comment.
-# * SBOM generation is informational and never blocks.
-# * These reports cover what CI resolves from the requirement ranges today. What a
-#   release image really contains is checked, audited and inventoried per commit
-#   and image digest in docker-image.yml (artifacts dependencies-<sha>).
+# Every scanner's result goes through scripts/ci/scan_gate.py (or, for pip-audit,
+# scripts/ci/pip_audit_summary.py), which tells apart a clean completed scan,
+# blocking findings, an incomplete scan (timeouts, files that failed to parse, a
+# missing or stale analysis), malformed output and a crashed scanner. Only the
+# first passes. No step masks a failing command, and a scanner that stops early is
+# never reported as clean.
+#
+# * The register .github/security-exceptions.toml is the only place a finding is
+#   accepted: [[exception]] for dependency advisories (pip-audit, OSV, Trivy),
+#   [[finding]] for code findings (tool, rule, one file, how many, reason,
+#   owner, expiry at most a year ahead). An expired or malformed entry fails the
+#   `register` job, so every decision gets revisited.
+# * Dependency audit: pip-audit (resolved ranges and lowest permitted versions)
+#   and OSV-Scanner (the fully resolved set) — any advisory blocks.
+# * Semgrep (ERROR severity): on pushes and pull requests, findings introduced by
+#   the change block. The weekly full-tree scan blocks on every ERROR finding in
+#   the tree that is not fixed or in the register, however old, and is uploaded
+#   to code scanning after its SARIF has been validated against the SARIF 2.1.0
+#   schema. Suppress a reviewed false positive in code with
+#   `# nosemgrep: <rule-id> -- <reason>` or in the register.
+# * Bandit (medium+ severity and confidence) and Ruff's security rules (the
+#   dangerous-primitive set in scan_gate.RUFF_BLOCKING), full tree, every run.
+#   Findings in test code are reported, not blocking.
+# * Trivy: filesystem (dependencies, secrets, IaC/Dockerfile) — HIGH/CRITICAL
+#   blocks (vulnerabilities only when a fix exists). The image itself is scanned
+#   in docker-image.yml before it is pushed.
+# * Gitleaks: pushed / PR commits; the weekly run covers the full history, and
+#   TruffleHog checks the full history for verified live credentials.
+# * Code scanning: the weekly run fails on open high/critical alerts that are
+#   not in the register and when a CodeQL language (python,
+#   javascript-typescript, actions) or Semgrep has no recent successful analysis
+#   on main.
+# * SBOM (CycloneDX) of the fully resolved dependency set: generation must succeed.
+# * Scanners are installed from scripts/ci/scanner-requirements.txt (every
+#   package hash-pinned) or by scripts/ci/fetch_tool.sh (pinned release, pinned
+#   SHA-256).
 
 on:
   push:
@@ -28,13 +49,36 @@ on:
 
 permissions:
   contents: read
-  security-events: write
+
+concurrency:
+  group: security-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  dependency-audit:
+  register:
+    name: Exceptions register and gate tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Test the gates
+        run: |
+          python -m unittest scripts/ci/test_pip_audit_summary.py scripts/ci/test_scan_gate.py
+      - name: Register is valid and nothing in it has expired (blocking)
+        run: python scripts/ci/scan_gate.py register --summary "$GITHUB_STEP_SUMMARY"
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
@@ -50,10 +94,10 @@ jobs:
       - name: Test the audit summarizer
         run: python -m unittest scripts/ci/test_pip_audit_summary.py
 
-      - name: Install pip-audit (pinned, isolated from the app's dependencies)
+      - name: Install the scanners (hash-pinned, isolated from the app's dependencies)
         run: |
           python -m venv /tmp/scanner
-          /tmp/scanner/bin/pip install --quiet pip-audit==2.10.1
+          /tmp/scanner/bin/pip install --quiet --require-hashes --no-deps -r scripts/ci/scanner-requirements.txt
 
       - name: pip-audit
         id: audit
@@ -78,8 +122,7 @@ jobs:
       - name: pip-audit of the lowest permitted versions (blocking)
         id: floors
         run: |
-          python -m venv /tmp/floors && /tmp/floors/bin/pip install --quiet packaging
-          /tmp/floors/bin/python scripts/ci/requirement_floors.py \
+          /tmp/scanner/bin/python scripts/ci/requirement_floors.py \
             requirements.txt requirements-graphql.txt requirements-optional.txt > floors.txt
           set +e
           /tmp/scanner/bin/pip-audit -r floors.txt --no-deps --disable-pip \
@@ -90,6 +133,30 @@ jobs:
             --report pip-audit-floors.json --scanner-exit "$code" \
             --exceptions .github/security-exceptions.toml --summary "$GITHUB_STEP_SUMMARY"
 
+      # The requirement files hold ranges, which OSV-Scanner cannot match on its
+      # own. Resolve all three files together exactly as an install would (pip's
+      # resolver, nothing installed) and scan that set.
+      - name: Resolve the full dependency set
+        run: |
+          python -m venv /tmp/resolve
+          /tmp/resolve/bin/pip install --quiet --upgrade pip
+          /tmp/resolve/bin/pip install --quiet --dry-run --ignore-installed --report resolved.json \
+            -r requirements.txt -r requirements-graphql.txt -r requirements-optional.txt
+          mkdir -p resolved
+          python -c "import json; d = json.load(open('resolved.json')); open('resolved/requirements.txt', 'w').write(''.join(f\"{i['metadata']['name']}=={i['metadata']['version']}\n\" for i in d['install']))"
+          wc -l resolved/requirements.txt
+
+      - name: OSV-Scanner of the resolved set (blocking)
+        run: |
+          scripts/ci/fetch_tool.sh osv-scanner /tmp/scanner/bin
+          set +e
+          /tmp/scanner/bin/osv-scanner scan source --no-resolve -L resolved/requirements.txt \
+            --format json --output-file osv-report.json
+          code=$?
+          set -e
+          python scripts/ci/scan_gate.py osv --report osv-report.json --scanner-exit "$code" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,35 +166,43 @@ jobs:
             pip-audit-report.json
             pip-audit-floors.json
             floors.txt
+            osv-report.json
+            resolved/requirements.txt
           if-no-files-found: warn
 
   semgrep:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      security-events: write   # upload of the weekly full-tree SARIF
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Install Semgrep (pinned)
+      - name: Install Semgrep (hash-pinned)
         run: |
           python -m venv /tmp/semgrep
-          /tmp/semgrep/bin/pip install --quiet semgrep==1.184.0
+          /tmp/semgrep/bin/pip install --quiet --require-hashes --no-deps -r scripts/ci/scanner-requirements.txt
 
       # Only pushes and pull requests have a baseline to diff against. A manual
-      # (workflow_dispatch) run is the full scan below, uploaded to code
-      # scanning, and must not fail on findings that already exist on main.
+      # (workflow_dispatch) or scheduled run is the full-tree scan below.
+      # --timeout 600: the largest file (generated seed data) needs about six
+      # minutes for some rules; a per-rule timeout is reported as an incomplete
+      # scan by the gate, never skipped silently.
       - name: Semgrep — new ERROR findings block
         if: github.event_name == 'push' || github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          # A generous per-file timeout: large views modules otherwise time out
-          # nondeterministically, which would make the baseline comparison flaky.
-          ARGS="--config p/owasp-top-ten --config p/python --metrics=off --severity ERROR --error --timeout 120"
+          ARGS="--config p/owasp-top-ten --config p/python --metrics=off --timeout 600 --json-output=semgrep.json --sarif-output=semgrep.sarif"
+          set +e
           if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
              && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             /tmp/semgrep/bin/semgrep $ARGS --baseline-commit "$BASE" .
@@ -135,54 +210,234 @@ jobs:
             echo "::warning::No baseline commit available; scanning the full tree."
             /tmp/semgrep/bin/semgrep $ARGS .
           fi
+          code=$?
+          set -e
+          /tmp/semgrep/bin/python scripts/ci/scan_gate.py semgrep --report semgrep.json --scanner-exit "$code" \
+            --sarif semgrep.sarif --schema scripts/ci/schemas/sarif-schema-2.1.0.json \
+            --summary "$GITHUB_STEP_SUMMARY"
 
-      - name: Semgrep — weekly full scan to code scanning
+      - name: Semgrep — weekly full-tree scan
+        id: full
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
-          /tmp/semgrep/bin/semgrep --config p/owasp-top-ten --config p/python --metrics=off \
-            --sarif --output semgrep.sarif . || true
-          test -s semgrep.sarif
+          set +e
+          /tmp/semgrep/bin/semgrep --config p/owasp-top-ten --config p/python --metrics=off --timeout 600 \
+            --json-output=semgrep.json --sarif-output=semgrep.sarif .
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Validate the SARIF and drop in-code suppressions
+        id: sarif
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          /tmp/semgrep/bin/python scripts/ci/scan_gate.py sarif --sarif semgrep.sarif \
+            --schema scripts/ci/schemas/sarif-schema-2.1.0.json --summary "$GITHUB_STEP_SUMMARY"
           # Code scanning ignores SARIF `suppressions`, so drop the findings
           # reviewed in place with `# nosemgrep: <rule-id> -- <reason>`.
           jq '.runs |= map(.results |= map(select((.suppressions // []) | length == 0)))' \
-            semgrep.sarif > semgrep.filtered.sarif
-          mv semgrep.filtered.sarif semgrep.sarif
+            semgrep.sarif > semgrep.upload.sarif
 
       - name: Upload SARIF
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.sarif.outcome == 'success'
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
-          sarif_file: semgrep.sarif
+          sarif_file: semgrep.upload.sarif
           category: semgrep
+
+      - name: Evaluate the full-tree scan (blocking, existing findings included)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          /tmp/semgrep/bin/python scripts/ci/scan_gate.py semgrep --report semgrep.json \
+            --scanner-exit "${{ steps.full.outputs.exit }}" \
+            --sarif semgrep.sarif --schema scripts/ci/schemas/sarif-schema-2.1.0.json \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-${{ github.sha }}-${{ github.event_name }}
+          path: |
+            semgrep.json
+            semgrep.sarif
+          if-no-files-found: warn
+
+  python-sast:
+    name: Bandit and Ruff security rules (full tree)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the scanners (hash-pinned)
+        run: |
+          python -m venv /tmp/scanner
+          /tmp/scanner/bin/pip install --quiet --require-hashes --no-deps -r scripts/ci/scanner-requirements.txt
+      - name: Bandit (blocking)
+        if: always()
+        run: |
+          set +e
+          /tmp/scanner/bin/bandit -r . -x ./.git,./venv,./node_modules -f json -o bandit.json -q
+          code=$?
+          set -e
+          python scripts/ci/scan_gate.py bandit --report bandit.json --scanner-exit "$code" \
+            --summary "$GITHUB_STEP_SUMMARY"
+      - name: Ruff security rules (blocking)
+        if: always()
+        run: |
+          set +e
+          /tmp/scanner/bin/ruff check --isolated --select S --output-format json --no-cache . > ruff-security.json
+          code=$?
+          set -e
+          python scripts/ci/scan_gate.py ruff --report ruff-security.json --scanner-exit "$code" \
+            --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-sast-${{ github.sha }}
+          path: |
+            bandit.json
+            ruff-security.json
+          if-no-files-found: warn
+
+  trivy-fs:
+    name: Trivy filesystem scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Trivy (pinned release and SHA-256)
+        run: |
+          mkdir -p /tmp/bin
+          scripts/ci/fetch_tool.sh trivy /tmp/bin
+      - name: Trivy fs — dependencies, secrets, Dockerfiles and compose (blocking on HIGH/CRITICAL)
+        run: |
+          set +e
+          /tmp/bin/trivy fs --scanners vuln,secret,misconfig --format json --output trivy-fs.json \
+            --skip-dirs .git --exit-code 0 .
+          code=$?
+          set -e
+          python scripts/ci/scan_gate.py trivy --report trivy-fs.json --scanner-exit "$code" \
+            --block-severity HIGH,CRITICAL --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-fs-${{ github.sha }}
+          path: trivy-fs.json
+          if-no-files-found: warn
 
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Gitleaks (blocking)
+          persist-credentials: false
+      - name: Gitleaks — pushed / PR commits (blocking)
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+      - name: Install Gitleaks and TruffleHog (pinned release and SHA-256)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -p /tmp/bin
+          scripts/ci/fetch_tool.sh gitleaks /tmp/bin
+          scripts/ci/fetch_tool.sh trufflehog /tmp/bin
+      - name: Gitleaks — full history (blocking)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          # Exit 1 = leaks found; any other non-zero exit is a failed scan. Both fail the step.
+          /tmp/bin/gitleaks git --redact --config .gitleaks.toml --report-format json \
+            --report-path gitleaks-history.json --exit-code 1 .
+      - name: TruffleHog — verified live credentials in the full history (blocking)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          # --fail: exit 183 when a verified secret is found; other non-zero exits are scanner errors.
+          /tmp/bin/trufflehog git "file://$PWD" --only-verified --no-update --fail --json > trufflehog.json
 
   sbom:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Generate SBOM (CycloneDX, informational)
+      - name: Build dependencies for python-ldap (requirements-optional.txt)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libldap2-dev libsasl2-dev
+      - name: Generate the SBOM of the resolved dependency set (CycloneDX)
         run: |
           python -m venv /tmp/sbom
-          /tmp/sbom/bin/pip install --quiet cyclonedx-bom
-          /tmp/sbom/bin/cyclonedx-py requirements requirements.txt -o sbom.cdx.json
-        continue-on-error: true
+          /tmp/sbom/bin/pip install --quiet --require-hashes --no-deps -r scripts/ci/scanner-requirements.txt
+          /tmp/sbom/bin/pip install --quiet --upgrade pip
+          /tmp/sbom/bin/pip install --quiet --dry-run --ignore-installed --report resolved.json \
+            -r requirements.txt -r requirements-graphql.txt -r requirements-optional.txt
+          python -c "import json; d = json.load(open('resolved.json')); open('resolved.txt', 'w').write(''.join(f\"{i['metadata']['name']}=={i['metadata']['version']}\n\" for i in d['install']))"
+          /tmp/sbom/bin/cyclonedx-py requirements resolved.txt --output-reproducible -o sbom.cdx.json
+          python -c "import json; d = json.load(open('sbom.cdx.json')); n = len(d.get('components', [])); assert n > 50, n; print(n, 'components')"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
           name: sbom-cyclonedx-${{ github.sha }}
           path: sbom.cdx.json
-          if-no-files-found: warn
+          if-no-files-found: error
+
+  workflow-lint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint the workflows (blocking)
+        run: |
+          mkdir -p /tmp/bin
+          scripts/ci/fetch_tool.sh actionlint /tmp/bin
+          /tmp/bin/actionlint -color
+
+  code-scanning:
+    name: Code scanning alerts and analysis coverage
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Open alerts and latest analyses on the default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          gh api --paginate "repos/$REPO/code-scanning/alerts?state=open&ref=$REF&per_page=100" > alerts.json
+          gh api "repos/$REPO/code-scanning/analyses?ref=$REF&per_page=100" > analyses.json
+          jq -s '{alerts: (.[0] | if type == "array" then . else [] end), analyses: .[1]}' \
+            <(jq -s 'add' alerts.json) analyses.json > code-scanning.json
+      - name: Evaluate (blocking)
+        run: |
+          python scripts/ci/scan_gate.py code-scanning --report code-scanning.json \
+            --require-category /language:python --require-category /language:javascript-typescript \
+            --require-category /language:actions --require-category semgrep --max-age-days 8 \
+            --summary "$GITHUB_STEP_SUMMARY"

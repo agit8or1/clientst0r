@@ -214,9 +214,9 @@ def knowledge_dismiss(request, pk):
         raise Http404()
     IntelligenceOutput.objects.filter(pk=out.pk, status=IntelligenceOutput.STATUS_PENDING).update(
         status=IntelligenceOutput.STATUS_DISMISSED, reviewed_by=request.user, reviewed_at=timezone.now())
-    return redirect(request.POST.get('next') if request.POST.get('next') in (
-        reverse('service_intelligence:knowledge'), reverse('service_intelligence:communication_report'))
-        else reverse('service_intelligence:knowledge'))
+    allowed = {reverse('service_intelligence:knowledge'), reverse('service_intelligence:communication_report')}
+    target = next((u for u in allowed if u == request.POST.get('next')), reverse('service_intelligence:knowledge'))
+    return redirect(target)
 
 
 # --- 115.7 subtasks ------------------------------------------------------------------------------

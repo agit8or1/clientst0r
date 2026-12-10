@@ -505,6 +505,7 @@ def tls_handshake(host, budget):
     except OSError as e:
         return 'failed', {}, {}, f'Name did not resolve ({type(e).__name__})'
     context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     try:
         with socket.create_connection((address, 443), timeout=budget.slice(TLS_TIMEOUT)) as sock:
             with context.wrap_socket(sock, server_hostname=host) as tls:

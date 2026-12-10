@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.conf import settings
 from core.middleware import get_request_organization
 from audit.models import AuditLog
+from core.safe_redirect import redirect_to_current_path, safe_redirect
 
 
 def _drop_layout_param(request):
@@ -18,7 +19,7 @@ def _drop_layout_param(request):
     params = request.GET.copy()
     params.pop('layout', None)
     query = params.urlencode()
-    return redirect(request.path + ('?' + query if query else ''))
+    return safe_redirect(request, request.path + ('?' + query if query else ''))
 
 
 @login_required
@@ -547,7 +548,7 @@ def dashboard_role_settings(request):
             landing = (request.POST.get('landing') or '').strip()
             if landing and landing not in {c['href'] for c in landing_choices}:
                 messages.error(request, 'Choose a landing page from the list.')
-                return redirect(f"{request.path}?preset={preset}")
+                return safe_redirect(request, f"{request.path}?preset={preset}")
             row.landing = landing
             mode = request.POST.get('sidebar_mode') or ''
             row.sidebar_mode = mode if mode in dw.SIDEBAR_MODES else ''
@@ -558,7 +559,7 @@ def dashboard_role_settings(request):
             _audit_role(request, f'Role dashboard settings saved for {dw.PRESET_LABELS[preset]}',
                         preset)
             messages.success(request, f'Saved the {dw.PRESET_LABELS[preset]} dashboard settings.')
-            return redirect(f"{request.path}?preset={preset}")
+            return safe_redirect(request, f"{request.path}?preset={preset}")
         if what == 'mappings':
             changed = 0
             for role in _mappable_roles():
@@ -575,9 +576,9 @@ def dashboard_role_settings(request):
             if changed:
                 _audit_role(request, f'Dashboard role mappings changed ({changed})', 'mappings')
             messages.success(request, 'Saved the role mappings.')
-            return redirect(f"{request.path}?preset={preset}")
+            return safe_redirect(request, f"{request.path}?preset={preset}")
         messages.error(request, 'Unknown form.')
-        return redirect(request.path)
+        return redirect_to_current_path(request)
 
     row = DashboardRoleDefault.objects.filter(preset=preset).first()
     disabled_w = set(dw.clean_disabled_widgets(getattr(row, 'disabled_widgets', None)))

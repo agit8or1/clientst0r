@@ -97,3 +97,30 @@ class SwitchGlobalViewRedirectTests(TestCase):
             r = self.client.get('/accounts/switch-global/', HTTP_REFERER=ref)
             self.assertEqual(r.status_code, 302)
             self.assertNotIn('evil.example', r['Location'], ref)
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'])
+class SafeRedirectResponseTests(SimpleTestCase):
+    """safe_redirect / redirect_to_current_path (117.14): the redirect
+    response itself never points off-site."""
+
+    def setUp(self):
+        self.rf = RequestFactory()
+
+    def test_safe_redirect_keeps_same_site_and_refuses_offsite(self):
+        from core.safe_redirect import safe_redirect
+        req = self.rf.post('/')
+        self.assertEqual(safe_redirect(req, '/psa/tickets/', '/fallback/')['Location'], '/psa/tickets/')
+        for url in OFFSITE:
+            with self.subTest(url=url):
+                self.assertEqual(safe_redirect(req, url, '/fallback/')['Location'], '/fallback/')
+
+    def test_current_path_redirect(self):
+        from core.safe_redirect import redirect_to_current_path
+        req = self.rf.post('/integrations/accounting/3/')
+        self.assertEqual(redirect_to_current_path(req)['Location'], '/integrations/accounting/3/')
+        for path in ('//evil.example/x', '/\\evil.example/x'):
+            with self.subTest(path=path):
+                req = self.rf.post('/')
+                req.path = path
+                self.assertEqual(redirect_to_current_path(req, '/home/')['Location'], '/home/')

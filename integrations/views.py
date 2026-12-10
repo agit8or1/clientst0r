@@ -22,6 +22,7 @@ from .providers.rmm import get_rmm_provider
 from .providers.distributors import get_distributor_provider
 from vault.encryption import EncryptionError
 from django.conf import settings
+from core.safe_redirect import redirect_to_current_path
 from core.tenancy import get_org_object_or_404
 from .ownership import (OwnershipError, can_manage_platform, can_sync_platform, can_view_platform,
                         connection_queryset, get_connection_or_404, integration_access, make_platform_owned,
@@ -3910,10 +3911,10 @@ def _distributor_form(request, pk, spec=None):
         missing = DISTRIBUTORS.missing_required(spec, post, creating=item is None, stored=_stored())
         if missing:
             messages.error(request, f'{spec.label}: required: ' + ', '.join(missing) + '.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         if spec.uses('country') and country and not (len(country) == 2 and country.isalpha()):
             messages.error(request, 'Country code: use the two-letter code (for example US).')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         # Blank owner = platform-owned (data is assigned by mapping). Moving
         # an existing connection between a customer and the platform goes
@@ -3924,11 +3925,11 @@ def _distributor_form(request, pk, spec=None):
                 org = Organization.objects.get(pk=org_id, is_active=True)
             except (Organization.DoesNotExist, ValueError):
                 messages.error(request, 'Pick a valid owner.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
         if item is not None and (item.organization_id is None) != (org is None):
             messages.error(request, 'To move this connection to or from the platform, use "Make platform-owned" '
                                     'on the Integrations page in global view.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         if item is None:
             item = DistributorConnection(organization=org, provider_type=provider_type, name=name)
@@ -4287,7 +4288,7 @@ def _accounting_form(request, pk, spec=None):
                                               stored={k: bool(stored.get(k)) for k in spec.secrets})
         if missing:
             messages.error(request, f'{spec.label}: required: ' + ', '.join(missing) + '.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         # Blank owner = platform-owned (data is assigned by mapping). Moving
         # an existing connection between a customer and the platform goes
@@ -4298,11 +4299,11 @@ def _accounting_form(request, pk, spec=None):
                 org = Organization.objects.get(pk=org_id, is_active=True)
             except (Organization.DoesNotExist, ValueError):
                 messages.error(request, 'Pick a valid owner.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
         if item is not None and (item.organization_id is None) != (org is None):
             messages.error(request, 'To move this connection to or from the platform, use "Make platform-owned" '
                                     'on the Integrations page in global view.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         if item is None:
             item = AccountingConnection(organization=org, provider_type=provider_type, name=name)
@@ -4327,7 +4328,7 @@ def _accounting_form(request, pk, spec=None):
             mapping_lines, mapping_errors = _parse_item_mappings(post.get('item_mappings') or '')
             if mapping_errors:
                 messages.error(request, 'Item mappings not saved: ' + '; '.join(mapping_errors))
-                return redirect(request.path)
+                return redirect_to_current_path(request)
 
         creds = item.get_credentials() or {}
         if client_id:
@@ -4732,7 +4733,7 @@ def _warranty_save(request, conn, spec=None):
         missing = WARRANTY.missing_required(spec, request.POST, creating=True)
         if missing:
             messages.error(request, f'{spec.label}: required: ' + ', '.join(missing) + '.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         org = None
         org_id = (request.POST.get('organization') or '').strip()
         if org_id:
@@ -4744,7 +4745,9 @@ def _warranty_save(request, conn, spec=None):
     name = (request.POST.get('name') or '').strip()[:200]
     if not name:
         messages.error(request, 'A name is required.')
-        return redirect('integrations:warranty_list' if created else request.path)
+        if created:
+            return redirect('integrations:warranty_list')
+        return redirect_to_current_path(request)
     conn.name = name
     conn.is_active = request.POST.get('is_active') == 'on' if not created else True
     creds = conn.get_credentials() if not created else {}

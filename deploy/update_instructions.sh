@@ -224,6 +224,16 @@ fi
 log "Step 2/5: Core dependencies installed"
 journal stage=deps_installed
 
+# The new release must be able to load its settings with this installation's
+# configuration before anything else runs on it: production refuses missing,
+# placeholder or reused secrets (config/secret_checks.py, v3.17.NEXT). If it
+# cannot, put the previous code back while the database is still untouched,
+# so the running service keeps working and the reason is shown.
+if ! SETTINGS_OUT=$(cd "$BASE_DIR" && DJANGO_SETTINGS_MODULE=config.settings "$PY" -c 'import django; django.setup()' 2>&1); then
+    printf '%s\n' "$SETTINGS_OUT" | tail -5 | while IFS= read -r line; do log "  $line"; done
+    rollback_code "the new release cannot start with this configuration (see above); fix .env and apply again"
+fi
+
 # Optional requirements (non-critical)
 for req_file in requirements-graphql.txt requirements-optional.txt; do
     if [ -f "$BASE_DIR/$req_file" ]; then

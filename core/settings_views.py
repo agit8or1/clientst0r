@@ -2204,6 +2204,25 @@ def full_scan_status(request):
     })
 
 
+def _pip_upgrade_refusal(package, version):
+    """Why a remediation install of ``package==version`` is refused, or None.
+
+    Remediation upgrades a package this installation already has; it never
+    adds a new package from the index and never downgrades one (117.14)."""
+    from importlib import metadata
+    from packaging.version import InvalidVersion, Version
+    try:
+        installed = metadata.version(package)
+    except metadata.PackageNotFoundError:
+        return f'{package} is not installed here; remediation only upgrades installed packages.'
+    try:
+        if Version(version) <= Version(installed):
+            return f'{package} {version} is not newer than the installed {installed}.'
+    except InvalidVersion:
+        return 'Invalid version format'
+    return None
+
+
 @login_required
 @user_passes_test(is_superuser)
 def apply_snyk_remediation(request):
@@ -2241,6 +2260,10 @@ def apply_snyk_remediation(request):
             'success': False,
             'message': 'Invalid version format'
         })
+
+    refusal = _pip_upgrade_refusal(package, version)
+    if refusal:
+        return JsonResponse({'success': False, 'message': refusal})
 
     try:
         # Get virtualenv path
@@ -2364,6 +2387,11 @@ def fix_all_snyk_vulnerabilities(request):
                 'package': package,
                 'message': 'Invalid version format'
             })
+            continue
+
+        refusal = _pip_upgrade_refusal(package, version)
+        if refusal:
+            results.append({'success': False, 'package': package, 'message': refusal})
             continue
 
         try:
