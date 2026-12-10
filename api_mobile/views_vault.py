@@ -34,6 +34,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permission_utils import user_has_org_perm
+from vault.disclosure import no_store
 from vault.permissions import can_access_password
 
 from .scoping import accessible_org_ids, perm_org_ids
@@ -404,6 +405,14 @@ def vault_reveal_view(request, pk: int):
             'detail': decision.get('reason', 'Access denied'),
             'matched_rule_id': decision.get('matched_rule_id'),
         }, status=status.HTTP_403_FORBIDDEN)
+    # A rule that requires a fresh re-authentication cannot be satisfied by a
+    # mobile token (117.20): refuse, never fall through to the secret.
+    from vault.permissions import RevealDenied, check_step_up
+    try:
+        check_step_up(request, decision)
+    except RevealDenied as denial:
+        return no_store(Response({'detail': denial.detail, 'step_up_required': True},
+                                 status=status.HTTP_403_FORBIDDEN))
 
     # === Decrypt + audit + mark approval used ===
     try:
@@ -459,4 +468,4 @@ def vault_reveal_view(request, pk: int):
             return Response({'detail': 'This reveal could not be completed. Try again shortly.'},
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-    return Response({'secret': plaintext}, status=status.HTTP_200_OK)
+    return no_store(Response({'secret': plaintext}, status=status.HTTP_200_OK))

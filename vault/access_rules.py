@@ -206,7 +206,13 @@ def evaluate(password, user, request):
                     'country': country,
                 }
 
-    # Pass 2: first ALLOW rule whose conditions match -> allow
+    # Pass 2: first ALLOW rule whose conditions match -> allow.
+    # Step-up (117.20): any applicable ALLOW rule that fires and asks for a
+    # fresh re-authentication makes the allow conditional on it, not only
+    # the first one (a lower-priority rule cannot be bypassed by a broader
+    # rule that happens to sort first).
+    step_up = any(r.effect == 'allow' and getattr(r, 'require_reauth', False)
+                  and _check_rule_conditions(r, ip, country, now_utc) for r in applicable)
     for rule in applicable:
         if rule.effect == 'allow':
             if _check_rule_conditions(rule, ip, country, now_utc):
@@ -216,6 +222,7 @@ def evaluate(password, user, request):
                     'matched_rule_id': rule.id,
                     'ip': ip,
                     'country': country,
+                    'step_up': step_up,
                 }
 
     # Applicable rules exist but none of the ALLOW rules conditions matched

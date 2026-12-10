@@ -51,6 +51,14 @@
             <option value="allow" {% if rule and rule.effect == 'allow' %}selected{% endif %}>Allow access</option>
             <option value="deny" {% if rule and rule.effect == 'deny' %}selected{% endif %}>Deny access</option>
         </select>
+        <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="require_reauth" id="id_require_reauth"
+                   {% if rule and rule.require_reauth %}checked{% endif %}>
+            <label class="form-check-label" for="id_require_reauth">Require identity confirmation</label>
+            <div class="form-text">Allow rules only. Before a secret is shown, the person confirms their password
+                (and authenticator code) if they have not done so in the last 5 minutes. The API, browser extension,
+                mobile app and client portal cannot confirm, so they are refused for these entries.</div>
+        </div>
     </div>
 
     <div class="col-md-4">

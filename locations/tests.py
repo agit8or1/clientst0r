@@ -258,6 +258,14 @@ class ImportPropertyFromURLTests(TestCase):
         cls.reader = User.objects.create_user('loc_reader', 'r@example.com', 'pw-not-secret')
         Membership.objects.create(user=cls.reader, organization=cls.org, role=Role.READONLY, is_active=True)
 
+    def setUp(self):
+        # The endpoint is OPTIONAL AI: these tests run with the master switch
+        # on (the switch-off case: psa_ai.tests_ai_security, 117.21).
+        from unittest.mock import patch as _patch
+        p = _patch('core.ai_gate.ai_features_enabled', return_value=True)
+        p.start()
+        self.addCleanup(p.stop)
+
     def _login(self, user):
         self.client.force_login(user)
         session = self.client.session

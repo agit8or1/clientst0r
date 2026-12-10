@@ -390,7 +390,10 @@ def _segments_ok(job, segments) -> Tuple[bool, List[dict]]:
         elif kind.startswith('endpoint_'):
             if not ep or not ref.startswith(f'endpoint:{ep}#') or s.get('author_role') != 'rem0te':
                 return False, []
-            endpoint_segments.append({'ref': ref[:256], 'kind': kind, 'text': s.get('text', '')[:4000]})
+            # Endpoint output is untrusted: redacted like ticket evidence (117.21).
+            from psa_ai.services.evidence import redact as _redact
+            endpoint_segments.append({'ref': ref[:256], 'kind': kind,
+                                      'text': _redact(str(s.get('text', '') or ''), max_chars=4000)})
         else:
             return False, []
     return True, endpoint_segments

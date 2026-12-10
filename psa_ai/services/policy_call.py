@@ -79,6 +79,9 @@ def complete(ticket, policy, profile, system: str, user_text: str) -> Tuple[str,
 
 def complete_for_org(org, policy, profile, system: str, user_text: str) -> Tuple[str, int, int]:
     """`complete` charged to `org`'s AI budget, for calls with no ticket."""
+    # The customer's stored vault secrets never reach the provider (117.21).
+    from .secret_scrub import scrub_for_org
+    system, user_text = scrub_for_org(org, system, user_text)
     _, _, cost = profiles.estimate(profile, len(system) + len(user_text))
     if cost and not budget.reserve(org, cost, policy.daily_budget_cents * 100):
         raise PolicyRefused(budget.installation_refusal(cost)

@@ -18,8 +18,9 @@ from accounts.permission_utils import (
 from assets.models import Asset, Contact
 from docs.models import Document
 from vault.models import Password
+from vault.disclosure import DisclosureAuditError, disclose, no_store, record_disclosure
 from vault.permissions import (
-    RevealDenied, can_access_password, consume_approval, gate_reveal,
+    RevealDenied, can_access_password, gate_reveal,
 )
 from core.models import Tag, Organization
 
@@ -365,6 +366,8 @@ class PasswordViewSet(OrganizationScopedViewSet):
         body = {'error': denial.detail}
         if denial.requires_approval:
             body['requires_approval'] = True
+        if getattr(denial, 'step_up_required', False):
+            body['step_up_required'] = True
         return Response(body, status=denial.status)
 
     def _require_key(self, perm, what):
@@ -387,17 +390,6 @@ class PasswordViewSet(OrganizationScopedViewSet):
             return RevealDenied(
                 403, 'This credential needs an approval before reveal; approved reveals are made by '
                      'signing in to Clientst0r, not with an API key.')
-        return None
-
-    def _record_disclosure(self, operation, password, action, description):
-        """The durable audit entry written before a secret leaves (117.10).
-        Returns a 503 Response when it cannot be written, else None."""
-        try:
-            require_audit(operation, request=self.request, organization=password.organization,
-                          user=self.request.user, action=action, object_type='password',
-                          object_id=password.id, object_repr=password.title, description=description)
-        except AuditUnavailable:
-            return Response({'error': UNAVAILABLE_MESSAGE}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         return None
 
     def perform_create(self, serializer):
@@ -435,24 +427,23 @@ class PasswordViewSet(OrganizationScopedViewSet):
         # may belong to a different client than the request's primary org.
         org = instance.organization
 
-        # Log access. A reveal is recorded before the secret is read, and
-        # refused when it cannot be recorded; a metadata read continues and
-        # the audit failure is reported.
-        description = f"Password '{instance.title}' accessed via API"
-        if revealing:
-            refused = self._record_disclosure('credential_reveal', instance, 'reveal',
-                                              f"Password '{instance.title}' revealed via API")
-            if refused is not None:
-                return refused
-        else:
-            audit_or_report('credential_metadata_read', request=request, organization=org,
-                            user=request.user, action='read', object_type='password',
-                            object_id=instance.id, object_repr=instance.title, description=description)
-
         serializer = self.get_serializer(instance)
         data = serializer.data
         if revealing:
-            consume_approval(instance, request.user)
+            # Durable audit + approval use, atomically, before the secret
+            # leaves (117.10/117.20); no audit row, no secret.
+            try:
+                disclose(request, instance, channel='api', field='password',
+                         description=f"Password '{instance.title}' revealed via API")
+            except DisclosureAuditError as e:
+                return no_store(Response({'error': str(e)}, status=503))
+            return no_store(Response(data))
+        # A metadata read continues when the audit entry cannot be written;
+        # the failure is reported (117.10).
+        audit_or_report('credential_metadata_read', request=request, organization=org,
+                        user=request.user, action='read', object_type='password',
+                        object_id=instance.id, object_repr=instance.title,
+                        description=f"Password '{instance.title}' accessed via API")
         return Response(data)
 
     @action(detail=True, methods=['post'])
@@ -470,18 +461,18 @@ class PasswordViewSet(OrganizationScopedViewSet):
         except RevealDenied as denial:
             return self._denied(password, denial, 'reveal')
 
-        # Recorded before the secret is read; refused when it cannot be.
-        refused = self._record_disclosure('credential_reveal', password, 'reveal',
-                                          f"Password '{password.title}' revealed via API")
-        if refused is not None:
-            return refused
-
         plaintext = password.get_password()
-        consume_approval(password, request.user)
         body = {'password': plaintext}
         if password.license_key:
             body['license_key'] = password.license_key
-        return Response(body)
+        # Durable audit + approval use, atomically, before the secret
+        # leaves (117.20); no audit row, no secret.
+        try:
+            disclose(request, password, channel='api', field='password',
+                     description=f"Password '{password.title}' revealed via API")
+        except DisclosureAuditError as e:
+            return no_store(Response({'error': str(e)}, status=503))
+        return no_store(Response(body))
 
     @action(detail=True, methods=['get'])
     def otp(self, request, pk=None):
@@ -504,10 +495,6 @@ class PasswordViewSet(OrganizationScopedViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        refused = self._record_disclosure('credential_otp', password, 'read',
-                                          f"OTP generated for '{password.title}' via API")
-        if refused is not None:
-            return refused
         otp_code = password.generate_otp()
         if not otp_code:
             return Response(
@@ -515,7 +502,12 @@ class PasswordViewSet(OrganizationScopedViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        return Response({'otp': otp_code})
+        try:
+            record_disclosure(request, password, action='read', channel='api', field='totp_code',
+                              description=f"OTP generated for '{password.title}' via API")
+        except DisclosureAuditError as e:
+            return no_store(Response({'error': str(e)}, status=503))
+        return no_store(Response({'otp': otp_code}))
 
 
 class TagViewSet(OrganizationScopedViewSet):

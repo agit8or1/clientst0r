@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.8%** | 926 complete, 1 substantial, 1 partial, 0 early, 30 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.6%** | 925 of 958 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.7%** | 821 of 958 features implemented, tested and without a known gap |
+| **Development completion** | **96.9%** | 929 complete, 1 substantial, 1 partial, 0 early, 29 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.7%** | 928 of 960 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.6%** | 822 of 960 features implemented, tested and without a known gap |
 
-958 current features counted; 143 future and 3 withdrawn features are excluded (1104 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+960 current features counted; 143 future and 3 withdrawn features are excluded (1106 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 217 | 86.9% | 87.1% | 83.9% |
+| Security | 219 | 87.4% | 87.7% | 83.6% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4164,9 +4164,11 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(planned)*
 - **117.17 Rem0te interoperability tests against the latest supported release and main** *(planned)*
 - **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(planned)*
-- **117.19 Vault encryption, key derivation and key rotation review** *(planned)*
-- **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(planned)*
-- **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(planned)*
+- **117.19 Vault encryption, key derivation and key rotation review** *(shipped v3.17.NEXT — reviewed: AES-256-GCM with random nonces, HKDF purpose keys and AAD binding, key from the environment or a key file only, verified rotation command; first-run key creation never replaces a configured key, logs no key material and writes a private `.env`)*
+- **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(shipped v3.17.NEXT — every secret-bearing response is `no-store`; reveal, TOTP and QR are audited and the approval spent in one transaction, nothing shown when the audit fails; optional identity confirmation per access rule (refused on API, extension, mobile and portal); QR on demand and spending the approval; clipboard cleared after 30 s and secrets hidden after 60 s; vault import superuser-only and audited)*
+- **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.NEXT — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*
+- **117.65 OPTIONAL AI: document import review saves a draft to accept instead of replacing the document** *(planned)*
+- **117.66 OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)** *(planned)*
 - **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(planned)*
 - **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
 - **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*

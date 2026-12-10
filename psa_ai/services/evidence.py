@@ -132,6 +132,14 @@ def build_evidence(ticket) -> dict:
     asset_items, asset_info = _asset_items(ticket, counts)
     items.extend(asset_items)
 
+    # Stored vault secrets of this customer are removed from the evidence
+    # (117.21); the gateway worker that sends it has no master key.
+    from .secret_scrub import org_secrets, scrub
+    secrets = org_secrets(ticket.organization_id)
+    if secrets:
+        for item in items:
+            item['text'] = scrub(item['text'], secrets, counts)
+
     attachments = ticket.attachments.count() if hasattr(ticket, 'attachments') else 0
     return {
         'schema': SCHEMA,

@@ -24,6 +24,7 @@ from core.client_ip import get_client_ip
 from .extension_auth import extension_auth_required
 from .models import Password, WebExtensionAuthToken
 from .permissions import RevealDenied, consume_approval, gate_reveal
+from .disclosure import DisclosureAuditError, disclose, no_store, record_disclosure
 
 
 # ---------------------------------------------------------------------------
@@ -245,6 +246,8 @@ def _gate(request, password, event):
         body = {'error': denial.detail}
         if denial.requires_approval:
             body['requires_approval'] = True
+        if denial.step_up_required:
+            body['step_up_required'] = True
         return JsonResponse(body, status=denial.status)
     return None
 
@@ -475,25 +478,19 @@ def totp_code(request, pk):
     import time as _time
     valid_until = int(_time.time()) + otp_data['time_remaining']
 
-    AuditLog.log(
-        user=request.user,
-        action='read',
-        organization=organization,
-        object_type='vault.Password',
-        object_id=password.pk,
-        object_repr=password.title,
-        description=f'vault_extension_totp — {password.title}',
-        ip_address=get_client_ip(request),
-        user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
-        extra_data={'event': 'vault_extension_totp'},
-    )
+    try:
+        record_disclosure(request, password, action='read', channel='extension', field='totp_code',
+                          description=f'vault_extension_totp — {password.title}',
+                          extra={'event': 'vault_extension_totp'})
+    except DisclosureAuditError as e:
+        return no_store(JsonResponse({'error': str(e)}, status=503))
 
-    return JsonResponse({
+    return no_store(JsonResponse({
         'code': otp_data['code'],
         'time_remaining': otp_data['time_remaining'],
         'valid_until_unix': valid_until,
         'issuer': otp_data.get('issuer', ''),
-    })
+    }))
 
 
 # CSRF-exempt: bearer token from the Authorization header only (extension_auth.resolve_extension_token); session cookies are never used, so CSRF does not apply.
@@ -537,31 +534,24 @@ def reveal(request, pk):
             object_type='vault.Password',
             object_id=password.pk,
             object_repr=password.title,
-            description=f'vault_extension_reveal decrypt failed: {e}',
+            description=f'vault_extension_reveal decrypt failed: {type(e).__name__}',
             ip_address=get_client_ip(request),
             extra_data={'event': 'vault_extension_reveal'},
             success=False,
         )
         return JsonResponse({'error': 'Decrypt failed.'}, status=500)
 
-    consume_approval(password, request.user)
+    # Audit row and approval use in one transaction before the secret
+    # leaves (117.20): no audit row, no secret, approval kept. Same action
+    # and object type as the web, REST and mobile reveals.
+    try:
+        disclose(request, password, channel='extension', field='password',
+                 description=f'vault_extension_reveal — {password.title}',
+                 extra={'event': 'vault_extension_reveal'})
+    except DisclosureAuditError as e:
+        return no_store(JsonResponse({'error': str(e)}, status=503))
 
-    # Same action and object type as the web, REST and mobile reveals, so one
-    # audit filter finds every reveal (was 'read' / 'vault.Password').
-    AuditLog.log(
-        user=request.user,
-        action='reveal',
-        organization=password.organization,
-        object_type='password',
-        object_id=password.pk,
-        object_repr=password.title,
-        description=f'vault_extension_reveal — {password.title}',
-        ip_address=get_client_ip(request),
-        user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
-        extra_data={'event': 'vault_extension_reveal'},
-    )
-
-    return JsonResponse({'password': plaintext})
+    return no_store(JsonResponse({'password': plaintext}))
 
 
 # ---------------------------------------------------------------------------
