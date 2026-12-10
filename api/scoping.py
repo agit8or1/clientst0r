@@ -49,9 +49,14 @@ def _user_reach_ids(user) -> list:
     if not user or not user.is_authenticated:
         return []
     if _is_staff_user(user):
-        return list(
-            Organization.objects.filter(is_active=True).values_list('id', flat=True)
-        )
+        # Bounded by the technician's client scope and access groups (a
+        # restricted technician used to reach every customer here).
+        from accounts.permission_utils import navigable_org_ids
+        qs = Organization.objects.filter(is_active=True)
+        reach = navigable_org_ids(user)
+        if reach is not None:
+            qs = qs.filter(id__in=reach)
+        return list(qs.values_list('id', flat=True))
     try:
         return list(
             user.memberships.filter(is_active=True)
@@ -75,16 +80,41 @@ def accessible_org_ids(request) -> list:
 
     api_key = getattr(request, 'api_key', None)
     if api_key is not None:
-        if api_key.scope == APIKeyScope.SINGLE:
-            return [api_key.organization_id]
-        if api_key.scope == APIKeyScope.DESCENDANTS:
-            # Deactivated sub-customers drop out, as they do for ALL keys.
-            return list(Organization.objects.filter(
-                id__in=descendant_org_ids(api_key.organization), is_active=True,
-            ).values_list('id', flat=True))
-        # APIKeyScope.ALL falls through to the owner's full reach.
+        return _key_reach_ids(api_key, user)
 
     return _user_reach_ids(user)
+
+
+def _key_reach_ids(api_key, user) -> list:
+    """Customers an API key may address: its scope, intersected with the
+    owner's current reach and with the customers where the owner holds
+    `api_access` right now (117.8). An unknown scope reaches nothing."""
+    if api_key.scope == APIKeyScope.SINGLE:
+        ids = [api_key.organization_id] if api_key.organization_id else []
+    elif api_key.scope == APIKeyScope.DESCENDANTS:
+        if not api_key.organization_id:
+            return []
+        reach = set(_user_reach_ids(user)) if not _is_staff_user(user) else None
+        ids = list(Organization.objects.filter(
+            id__in=descendant_org_ids(api_key.organization), is_active=True,
+        ).values_list('id', flat=True))
+        if reach is not None:
+            # A customer user's own reach, as for ALL keys (memberships of
+            # sub-customers are resolved by the permission check below).
+            from accounts.permission_utils import memberships_covering
+            ids = [i for i in ids if i in reach or memberships_covering(user, i)]
+    elif api_key.scope == APIKeyScope.ALL:
+        ids = _user_reach_ids(user)
+    else:
+        return []
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(user, 'api_access')
+    if allowed is not None:
+        allowed = set(allowed)
+        ids = [i for i in ids if i in allowed]
+    if not ids:
+        return []
+    return list(Organization.objects.filter(id__in=ids, is_active=True).values_list('id', flat=True))
 
 
 def _lookup_org(param):

@@ -65,6 +65,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_default_password())
     warnings.extend(_warnings_from_audit_chain())
     warnings.extend(_warnings_from_audit_shipping())
+    warnings.extend(_warnings_from_audit_writes())
     warnings.extend(_warnings_from_offhost_backup())
     warnings.extend(_warnings_from_prepaid_balances())
     warnings.extend(_warnings_from_recurring_billing())
@@ -298,6 +299,15 @@ def _warnings_from_audit_shipping():
     """An enabled external audit copy (94.1) has fallen behind."""
     try:
         from audit.shipping import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_audit_writes():
+    """Audit entries could not be written recently (audit.health, 117.10)."""
+    try:
+        from audit.health import system_warnings
         return system_warnings()
     except Exception:
         return []

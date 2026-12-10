@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.5%** | 923 complete, 1 substantial, 0 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.2%** | 921 of 957 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.5%** | 818 of 957 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 926 complete, 1 substantial, 1 partial, 0 early, 30 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.6%** | 925 of 958 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.7%** | 821 of 958 features implemented, tested and without a known gap |
 
-957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+958 current features counted; 143 future and 3 withdrawn features are excluded (1104 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 216 | 85.6% | 85.6% | 82.9% |
+| Security | 217 | 86.9% | 87.1% | 83.9% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4152,10 +4152,11 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.5 Machine-readable authorization inventory of every endpoint** *(planned)*
 - **117.6 CI check that blocks new endpoints without mandatory authorization** *(planned)*
 - **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(planned)*
-- **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(planned)*
-- **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(planned)*
-- **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(planned)*
-- **117.11 Audit integrity, retention, deletion rights and secret redaction** *(planned)*
+- **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(shipped v3.17.NEXT — one validation path for every endpoint that accepts a key, including inbound leads; unknown level or scope refused; multi-customer reach limited to the owner's client scope and customers where they hold API access; record scope applied to keys; Read-Only keys refused on every write; keys never use a person's reveal approval)*
+- **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(shipped v3.17.NEXT — a key switched off by an administrator or offboarding stays off for its owner, a rotated key cannot be switched back on, every key change is audited first; keys masked in log lines)*
+- **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(partial — shipped v3.17.NEXT for API writes, API credential reveals and one-time codes, API key changes, audit export and clean-up: written first, refused with 503 when the audit log is unavailable; reads continue and failures are reported by log, administrator e-mail, system warning and a catch-up entry; correlation id on every entry; the remaining web operations are 117.50)*
+- **117.11 Audit integrity, retention, deletion rights and secret redaction** *(shipped v3.17.NEXT — central redaction of secrets in every new entry; clean-up recorded in the same transaction as the deletion; tamper evidence, external copy and deletion rights reviewed)*
+- **117.50 Remaining sensitive web operations (vault reveals, permission and role changes, integration settings, exports) write their audit entry first through the shared audit guard** *(planned)*
 - **117.12 C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions** *(planned)*
 - **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(planned)*
 - **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(planned)*

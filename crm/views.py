@@ -920,23 +920,25 @@ def lead_capture_api(request):
     `api.APIKey` model (mirrors `api/authentication.py`). The API key's
     organization becomes the MSP tenant.
     """
-    from api.models import APIKey
-    auth_header = request.META.get('HTTP_AUTHORIZATION', '')
-    parts = auth_header.split()
-    if len(parts) != 2 or parts[0].lower() != 'bearer':
-        return JsonResponse({'error': 'Authorization: Bearer <api_key> required.'}, status=401)
-    api_key = APIKey.verify_key(parts[1])
-    if not api_key:
-        return JsonResponse({'error': 'Invalid API key.'}, status=401)
+    # Same key rules as the REST API (expiry, client certificate, network
+    # rules, active customer, owner's API access, Read-Only keys never
+    # write, audit entry written first, concurrency limit): api.authentication.
+    from api.authentication import authenticate_plain_request
+    from api.permissions import key_level_label, key_role_allows
+    api_key, refusal = authenticate_plain_request(request)
+    if refusal is not None:
+        return refusal
 
     msp = api_key.organization
     # The key acts for its owner: it may file leads only where the owner's
-    # role may (crm_create_lead in the key's organization), and only while the
-    # owner is still active. Any organization's key used to be enough.
+    # role may (crm_create_lead in the key's organization), and only while
+    # its Permission Level allows creating leads too.
     from accounts.permission_utils import has_perm_for_org
-    owner = getattr(api_key, 'user', None)
-    if (owner is None or not owner.is_active
-            or not has_perm_for_org(owner, msp, 'crm_create_lead')):
+    owner = api_key.user
+    if not key_role_allows(request, 'crm_create_lead'):
+        return JsonResponse({'error': f"This API key's permission level ({key_level_label(request)}) "
+                                      'may not create leads.'}, status=403)
+    if not has_perm_for_org(owner, msp, 'crm_create_lead'):
         return JsonResponse({'error': 'This API key may not create leads.'}, status=403)
 
     # Accept JSON or form-encoded

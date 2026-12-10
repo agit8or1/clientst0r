@@ -119,6 +119,14 @@ class APIKey(BaseModel):
         null=True, blank=True,
         help_text="Requests with this key allowed in flight at once; empty means no limit")
 
+    # Who switched the key off, and when (117.9). A key its owner switched
+    # off may be switched on again by the owner; a key switched off by an
+    # administrator, by offboarding or by any other path (no one recorded)
+    # only by someone who manages the customer's keys.
+    deactivated_at = models.DateTimeField(null=True, blank=True)
+    deactivated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name='+')
+
     class Meta:
         db_table = 'api_keys'
         ordering = ['-created_at']

@@ -15,8 +15,6 @@ from rest_framework.exceptions import PermissionDenied
 from accounts.permission_utils import (
     filter_by_org_perm, has_perm_for_org, orgs_with_perm, user_has_org_perm,
 )
-from audit.models import AuditLog
-from core.client_ip import get_client_ip
 from assets.models import Asset, Contact
 from docs.models import Document
 from vault.models import Password
@@ -25,7 +23,9 @@ from vault.permissions import (
 )
 from core.models import Tag, Organization
 
-from .permissions import key_level_label, key_role_allows
+from audit.guard import UNAVAILABLE_MESSAGE, AuditUnavailable, audit_or_report, require_audit
+
+from .permissions import is_machine_identity, key_level_label, key_role_allows
 from .scoping import (
     accessible_org_ids, resolve_scope_org_ids, resolve_create_org,
 )
@@ -77,7 +77,22 @@ class OrganizationScopedViewSet(viewsets.ModelViewSet):
             return queryset
         if not key_role_allows(self.request, self.view_perm):
             return queryset.none()
-        return filter_by_org_perm(queryset, self.request.user, self.view_perm)
+        return self.filter_record_scope(
+            filter_by_org_perm(queryset, self.request.user, self.view_perm), self.view_perm)
+
+    def filter_record_scope(self, queryset, perm):
+        """For API keys, also the record scope of the owner's grants (117.8):
+        a member limited to their own or assigned records reaches only those
+        through a key. A model without such fields gives a record-scoped grant
+        nothing (accounts.scope denies by default)."""
+        if getattr(self.request, 'api_key', None) is None:
+            return queryset
+        from accounts.scope import scoped_queryset
+        names = {f.name for f in queryset.model._meta.get_fields()}
+        return scoped_queryset(
+            queryset, self.request.user, perm,
+            owner_fields=tuple(f for f in ('created_by',) if f in names),
+            assignee_fields=tuple(f for f in ('assigned_to',) if f in names))
 
     def require_perm(self, organization, perm, what):
         """403 unless both the API key's level (if any) and the user's role
@@ -322,16 +337,22 @@ class PasswordViewSet(OrganizationScopedViewSet):
         caller's own personal (My Vault) entries stay visible regardless.
         Other users' personal entries are never visible."""
         user = self.request.user
+        if not key_role_allows(self.request, self.view_perm):
+            return queryset.none()
         own_personal = Q(is_personal=True, personal_owner=user)
         allowed = orgs_with_perm(user, self.view_perm)
         if allowed is None:
             shared = Q(is_personal=False)
         else:
             shared = Q(is_personal=False, organization_id__in=allowed)
+        if getattr(self.request, 'api_key', None) is not None:
+            scoped = self.filter_record_scope(queryset.filter(shared), self.view_perm)
+            return queryset.filter(Q(pk__in=scoped.values('pk')) | own_personal)
         return queryset.filter(shared | own_personal)
 
     def _denied(self, password, denial, channel):
-        AuditLog.objects.create(
+        audit_or_report(
+            f'credential_{channel}_refused', request=self.request,
             organization=password.organization,
             user=self.request.user,
             action='reveal_blocked',
@@ -339,8 +360,6 @@ class PasswordViewSet(OrganizationScopedViewSet):
             object_id=password.id,
             object_repr=password.title,
             description=f"API {channel} blocked: {denial.detail}",
-            ip_address=get_client_ip(self.request),
-            user_agent=self.request.META.get('HTTP_USER_AGENT', '')[:255],
             success=False,
         )
         body = {'error': denial.detail}
@@ -355,13 +374,31 @@ class PasswordViewSet(OrganizationScopedViewSet):
                 f"does not allow {what}."
             )
 
-    def _key_reveal_denial(self):
-        """RevealDenied when the API key's level may not see secrets."""
-        if key_role_allows(self.request, 'vault_view_password'):
-            return None
-        return RevealDenied(
-            403, f"This API key's permission level ({key_level_label(self.request)}) "
-                 "does not allow revealing passwords.")
+    def _key_reveal_denial(self, password=None):
+        """RevealDenied when the API key's level may not see secrets, or the
+        entry needs an approval: an approval is granted to a person for an
+        interactive reveal, and a machine identity never uses it (117.8)."""
+        if not key_role_allows(self.request, 'vault_view_password'):
+            return RevealDenied(
+                403, f"This API key's permission level ({key_level_label(self.request)}) "
+                     "does not allow revealing passwords.")
+        if (password is not None and password.requires_reveal_approval
+                and is_machine_identity(self.request)):
+            return RevealDenied(
+                403, 'This credential needs an approval before reveal; approved reveals are made by '
+                     'signing in to Clientst0r, not with an API key.')
+        return None
+
+    def _record_disclosure(self, operation, password, action, description):
+        """The durable audit entry written before a secret leaves (117.10).
+        Returns a 503 Response when it cannot be written, else None."""
+        try:
+            require_audit(operation, request=self.request, organization=password.organization,
+                          user=self.request.user, action=action, object_type='password',
+                          object_id=password.id, object_repr=password.title, description=description)
+        except AuditUnavailable:
+            return Response({'error': UNAVAILABLE_MESSAGE}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        return None
 
     def perform_create(self, serializer):
         self._require_key('vault_create', 'creating passwords')
@@ -387,7 +424,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
         instance = self.get_object()
         revealing = request.query_params.get('reveal') == 'true'
         if revealing:
-            denial = self._key_reveal_denial()
+            denial = self._key_reveal_denial(instance)
             if denial is not None:
                 return self._denied(instance, denial, 'reveal')
             try:
@@ -398,18 +435,19 @@ class PasswordViewSet(OrganizationScopedViewSet):
         # may belong to a different client than the request's primary org.
         org = instance.organization
 
-        # Log access
-        AuditLog.objects.create(
-            organization=org,
-            user=request.user,
-            action='read',
-            object_type='password',
-            object_id=instance.id,
-            object_repr=instance.title,
-            description=f"Password '{instance.title}' accessed via API",
-            ip_address=get_client_ip(request),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
-        )
+        # Log access. A reveal is recorded before the secret is read, and
+        # refused when it cannot be recorded; a metadata read continues and
+        # the audit failure is reported.
+        description = f"Password '{instance.title}' accessed via API"
+        if revealing:
+            refused = self._record_disclosure('credential_reveal', instance, 'reveal',
+                                              f"Password '{instance.title}' revealed via API")
+            if refused is not None:
+                return refused
+        else:
+            audit_or_report('credential_metadata_read', request=request, organization=org,
+                            user=request.user, action='read', object_type='password',
+                            object_id=instance.id, object_repr=instance.title, description=description)
 
         serializer = self.get_serializer(instance)
         data = serializer.data
@@ -424,8 +462,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
         POST /api/passwords/{id}/reveal/
         """
         password = self.get_object()
-        org = password.organization
-        denial = self._key_reveal_denial()
+        denial = self._key_reveal_denial(password)
         if denial is not None:
             return self._denied(password, denial, 'reveal')
         try:
@@ -433,18 +470,11 @@ class PasswordViewSet(OrganizationScopedViewSet):
         except RevealDenied as denial:
             return self._denied(password, denial, 'reveal')
 
-        # Log password reveal
-        AuditLog.objects.create(
-            organization=org,
-            user=request.user,
-            action='reveal',
-            object_type='password',
-            object_id=password.id,
-            object_repr=password.title,
-            description=f"Password '{password.title}' revealed via API",
-            ip_address=get_client_ip(request),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
-        )
+        # Recorded before the secret is read; refused when it cannot be.
+        refused = self._record_disclosure('credential_reveal', password, 'reveal',
+                                          f"Password '{password.title}' revealed via API")
+        if refused is not None:
+            return refused
 
         plaintext = password.get_password()
         consume_approval(password, request.user)
@@ -460,7 +490,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
         GET /api/passwords/{id}/otp/
         """
         password = self.get_object()
-        denial = self._key_reveal_denial()
+        denial = self._key_reveal_denial(password)
         if denial is not None:
             return self._denied(password, denial, 'otp')
         try:
@@ -474,25 +504,16 @@ class PasswordViewSet(OrganizationScopedViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        refused = self._record_disclosure('credential_otp', password, 'read',
+                                          f"OTP generated for '{password.title}' via API")
+        if refused is not None:
+            return refused
         otp_code = password.generate_otp()
         if not otp_code:
             return Response(
                 {'error': 'OTP secret not configured'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-
-        org = password.organization
-        AuditLog.objects.create(
-            organization=org,
-            user=request.user,
-            action='read',
-            object_type='password',
-            object_id=password.id,
-            object_repr=password.title,
-            description=f"OTP generated for '{password.title}' via API",
-            ip_address=get_client_ip(request),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
-        )
 
         return Response({'otp': otp_code})
 

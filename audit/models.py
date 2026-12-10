@@ -72,6 +72,24 @@ class AuditLog(models.Model):
     def __str__(self):
         return f"{self.username} - {self.action} - {self.object_type}:{self.object_id} at {self.timestamp}"
 
+    def save(self, *args, **kwargs):
+        # New rows only: a sealed row's MAC covers its stored bytes (audit.chain).
+        adding = self._state.adding and self.pk is None
+        if adding:
+            from .redaction import redact_entry
+            redact_entry(self)
+            if self.user_id and not self.username:
+                self.username = getattr(self.user, 'username', '') or ''
+            if isinstance(self.extra_data, dict) and 'correlation_id' not in self.extra_data:
+                from .guard import correlation_id
+                cid = correlation_id()
+                if cid:
+                    self.extra_data = dict(self.extra_data, correlation_id=cid)
+        super().save(*args, **kwargs)
+        if adding:
+            from .health import after_successful_write
+            after_successful_write()
+
     def get_object_url(self):
         """
         Generate URL for the logged object based on object_type and object_id.
