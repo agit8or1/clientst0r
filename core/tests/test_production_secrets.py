@@ -53,3 +53,17 @@ class ProductionSecretTests(SimpleTestCase):
                         'the new settings are loaded before the database is migrated')
         self.assertIn('rollback_code "the new release cannot start', script)
         self.assertIn("django.setup()", (ROOT / 'update.sh').read_text())
+
+
+class GunicornFixMigrationTests(SimpleTestCase):
+    """core 0017 must not run a host script (117.15)."""
+
+    def test_migration_runs_nothing(self):
+        import importlib
+        from unittest import mock
+        mod = importlib.import_module('core.migrations.0017_auto_apply_gunicorn_fix')
+        with mock.patch('subprocess.run') as run, mock.patch('os.chmod') as chmod:
+            mod.apply_gunicorn_fix(None, None)
+        run.assert_not_called()
+        chmod.assert_not_called()
+        self.assertNotIn('subprocess', open(mod.__file__).read())
