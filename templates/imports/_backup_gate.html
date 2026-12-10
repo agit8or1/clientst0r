@@ -1,0 +1,17 @@
+<div class="card mb-3" id="backup-gate">
+    <div class="card-body">
+        <h6 class="mb-2"><i class="fas fa-shield-alt" aria-hidden="true"></i> Backup before this step</h6>
+        {% if backup.ok %}
+        <p class="mb-2 text-success"><i class="fas fa-check-circle" aria-hidden="true"></i> {{ backup.detail }}</p>
+        {% else %}
+        <div class="alert alert-warning mb-2" role="alert">{{ backup.detail }}</div>
+        {% endif %}
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="confirm_backup" value="1" id="confirm_backup" required>
+            <label class="form-check-label" for="confirm_backup">A verified backup from before this step exists, and I know how to restore it.</label>
+        </div>
+        <label class="form-label" for="confirm_text">Type <strong>{{ word }}</strong> to confirm</label>
+        <input class="form-control" type="text" name="confirm_text" id="confirm_text" autocomplete="off" required style="max-width: 16rem;">
+        {% if error %}<div class="text-danger small mt-2" role="alert">{{ error }}</div>{% endif %}
+    </div>
+</div>

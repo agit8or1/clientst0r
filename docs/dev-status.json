@@ -80,10 +80,10 @@
         "blocked": 0,
         "completed": 12,
         "deferred": 0,
-        "in_progress": 3,
+        "in_progress": 4,
         "operational": 0,
         "partial": 1,
-        "planned": 3
+        "planned": 2
       },
       "key": "documentation",
       "label": "Documentation",
@@ -276,21 +276,21 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 100.0,
-        "features": 175,
+        "development_pct": 99.9,
+        "features": 181,
         "implementation": {
-          "complete": 175,
+          "complete": 180,
           "early": 0,
           "not_started": 0,
           "partial": 0,
-          "substantial": 0
+          "substantial": 1
         },
         "implemented_untested": 0,
         "key": "documentation",
         "label": "Documentation",
-        "readiness_pct": 88.0,
-        "ready": 154,
-        "tested": 175,
+        "readiness_pct": 87.3,
+        "ready": 158,
+        "tested": 181,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 99.0,
-      "features": 957,
+      "features": 963,
       "implementation": {
-        "complete": 946,
+        "complete": 951,
         "early": 0,
         "not_started": 9,
         "partial": 1,
-        "substantial": 1
+        "substantial": 2
       },
       "implemented_untested": 4,
-      "readiness_pct": 86.4,
-      "ready": 827,
+      "readiness_pct": 86.3,
+      "ready": 831,
       "scope": {
-        "current": 957,
+        "current": 963,
         "future": 143,
         "withdrawn": 3
       },
-      "tested": 944,
+      "tested": 950,
       "tested_share_of_implemented_pct": 99.6,
-      "testing_pct": 98.6,
-      "total": 1103
+      "testing_pct": 98.7,
+      "total": 1109
     },
     "source": "docs/feature-inventory.json"
   },
@@ -422,8 +422,8 @@
   "overall": {
     "activity": {
       "active": 19,
-      "inactive": 16,
-      "not_started": 20
+      "inactive": 17,
+      "not_started": 19
     },
     "completed": 56,
     "counts": {
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 27,
+      "in_progress": 28,
       "operational": 0,
       "partial": 6,
-      "planned": 21
+      "planned": 20
     },
     "percent_complete": 49.6,
     "total": 113
@@ -1444,11 +1444,11 @@
       "workstream": "F"
     },
     {
-      "activity": "not_started",
+      "activity": "inactive",
       "areas": [
         "documentation"
       ],
-      "category": "planned",
+      "category": "in_progress",
       "last_activity_version": null,
       "number": "95",
       "title": "PSA migration importers",

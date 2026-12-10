@@ -805,7 +805,18 @@ class RehearsalViewTests(RehearsalTestBase):
         fw.refresh_from_db()
         self.assertEqual(fw.field_overrides, {'name': 'ACME-FW-01'})
         self.client.post(reverse('imports:rehearsal_freeze', args=[plan.pk]))
-        self.client.post(reverse('imports:rehearsal_apply', args=[plan.pk]))
+        backup = {'ok': True, 'source': 'test', 'taken_at': None, 'path': '', 'detail': 'verified'}
+        with mock.patch('imports.migration.safety.recent_verified_backup', return_value=backup):
+            # Applying asks for the typed word and the backup confirmation.
+            self.assertContains(self.client.get(reverse('imports:rehearsal_apply', args=[plan.pk])),
+                                'Type <strong>APPLY</strong>', html=False)
+            resp = self.client.post(reverse('imports:rehearsal_apply', args=[plan.pk]))
+            self.assertEqual(resp.status_code, 400)
+            plan.refresh_from_db()
+            self.assertEqual(plan.status, 'reviewed')
+            self.assertNotEqual(plan.task_state, 'queued')
+            self.client.post(reverse('imports:rehearsal_apply', args=[plan.pk]),
+                             {'confirm_text': 'APPLY', 'confirm_backup': '1'})
         plan.refresh_from_db()
         self.assertEqual((plan.status, plan.task_state), ('reviewed', 'queued'))
         self.assertFalse(Asset.objects.filter(organization=self.org_a).exists())
@@ -822,7 +833,9 @@ class RehearsalViewTests(RehearsalTestBase):
         self.assertNotIn(SECRET, csv_resp.content.decode())
         json_resp = self.client.get(reverse('imports:rehearsal_report', args=[plan.pk]))
         self.assertNotIn('KEY-ui', json_resp.content.decode())
-        self.client.post(reverse('imports:rehearsal_rollback', args=[plan.pk]))
+        with mock.patch('imports.migration.safety.recent_verified_backup', return_value=backup):
+            self.client.post(reverse('imports:rehearsal_rollback', args=[plan.pk]),
+                             {'confirm_text': 'ROLL BACK', 'confirm_backup': '1'})
         run_pending()
         plan.refresh_from_db()
         self.assertEqual(plan.status, 'rolled_back')

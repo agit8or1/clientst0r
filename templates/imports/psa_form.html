@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}New PSA migration - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1><i class="fas fa-file-import" aria-hidden="true"></i> New PSA migration</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_list' %}">Migrations</a></li>
+        <li class="breadcrumb-item active">New PSA migration</li>
+    </ol></nav>
+    <ol class="list-inline small text-muted mb-3" aria-label="Steps">
+        <li class="list-inline-item"><strong>1. Upload the export</strong></li>
+        <li class="list-inline-item">2. Choose the client</li>
+        <li class="list-inline-item">3. Map values and review the plan</li>
+        <li class="list-inline-item">4. Apply</li>
+        <li class="list-inline-item">5. Verify</li>
+    </ol>
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <p>Moves one client at a time from an ITFlow export: locations, contacts, assets, credentials, documents, contracts, and tickets with their replies, time and attachments.
+               Uploading and reading the export writes nothing to any customer: you review the plan (a dry run) before anything is applied.</p>
+            <p class="small text-muted">How to make the export bundle is described in the migration guide, <em>docs/migrating-from-itflow.md</em> in the Clientst0r documentation.</p>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Upload and continue</button>
+                <a href="{% url 'imports:rehearsal_list' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

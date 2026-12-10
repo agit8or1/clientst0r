@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.0%** | 946 complete, 1 substantial, 1 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 944 of 957 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **86.4%** | 827 of 957 features implemented, tested and without a known gap |
+| **Development completion** | **99.0%** | 951 complete, 2 substantial, 1 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 950 of 963 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **86.3%** | 831 of 963 features implemented, tested and without a known gap |
 
-957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+963 current features counted; 143 future and 3 withdrawn features are excluded (1109 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,7 +32,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 109 | 99.8% | 100.0% | 89.9% |
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 100.0% | 100.0% | 88.0% |
+| Documentation | 181 | 99.9% | 100.0% | 87.3% |
 | Security | 191 | 96.9% | 96.9% | 93.7% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **49.6%** — 56 of 113 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 27 |
+| 🔵 In progress | 28 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 21 |
+| ⬜ Planned | 20 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -128,7 +128,7 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 - 82 — [Shared operational event and alert foundation](#phase-82) (🔵 In progress)
 - 92 — [Verified usage and recurring billing](#phase-92) (⬜ Planned)
 - 93 — [Business-hours SLA calendars](#phase-93) (⬜ Planned)
-- 95 — [PSA migration importers](#phase-95) (⬜ Planned)
+- 95 — [PSA migration importers](#phase-95) (🔵 In progress)
 
 <!-- /generated:unprioritized -->
 
@@ -168,6 +168,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
 | 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.29 needs an owner-approved public harness release | Rem0te contract |
+| 8 | 95 — [PSA migration importers](#phase-95) | — | 🔵 In progress | 95.2 run the ITFlow importer against a real ITFlow installation | 61, 94.3 |
 
 <!-- /generated:next -->
 
@@ -248,7 +249,7 @@ unchanged. Click a feature for its details.
 | 33 | [Network Discovery & Auto Documentation](#phase-33) | — | 🟡 Partial | 32, 16 | Decide SNMP/LLDP/CDP (108.4); label topology pages meanwhile |
 | 62 | [Pluggable document editors](#phase-62) | — | 🔵 In progress | documents | 62.5 Google Docs connector |
 | 73 | [Procurement, distributors, licensing and warranty lifecycle](#phase-73) | — | 🔵 In progress | 4, 13, 68 | 73.2–73.5 ordering, receiving, warranty |
-| 95 | [PSA migration importers](#phase-95) | — | ⬜ Planned | 61, 94.3 | 95.1 importer guarantees |
+| 95 | [PSA migration importers](#phase-95) | — | 🔵 In progress | 61, 94.3 | 95.2 run the ITFlow importer against a real ITFlow installation |
 | 107 | [Documentation search, attachments, sharing and asset history](#phase-107) | P3 | ⬜ Planned | 16, 53 | 107.1 ranked search |
 | 108 | [Discovery scope approval and suggested-device staging](#phase-108) | P3 | ⬜ Planned | 32, 33 | 108.1 approved scan ranges |
 | 116 | [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | 53, 74, 78, 93, 115 | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial |
@@ -479,7 +480,7 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 
 - **A. Core PSA & Ticketing:** 93 [Business-hours SLA calendars](#phase-93) (—)
 - **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 92 [Verified usage and recurring billing](#phase-92) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
-- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 95 [PSA migration importers](#phase-95) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
+- **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
 - **E. Sales & CRM:** 97 [Prospect IT assessment and CRM enhancements](#phase-97) (P1), 98 [Service estimator and forecast accuracy](#phase-98) (P1), 103 [Quote builder, options and price-book selection](#phase-103) (P1), 105 [Market pricing research and AI proposals](#phase-105) (P3)
 - **F. Security & Administration:** 57 [Technician security levels and abuse prevention](#phase-57) (—), 80 [Agit8or Identity: single sign-on for people](#phase-80) (—)
@@ -3249,23 +3250,63 @@ Full description, sub-items and release history: [ROADMAP_HISTORY.md — Phase 9
 
 <a id="phase-95"></a>
 
-## Phase 95 — PSA migration importers **(L · imports)** [planned]
-<!-- phase: ws=C view=later deps="61, 94.3" next="95.1 importer guarantees" -->
-**Status:** ⬜ Planned · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 61, 94.3  
-**Next:** 95.1 importer guarantees
+## Phase 95 — PSA migration importers **(L · imports)** [in progress]
+<!-- phase: ws=C view=next deps="61, 94.3" next="95.2 run the ITFlow importer against a real ITFlow installation" -->
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** C. Asset Management & Documentation · **Area:** Documentation · **Depends on:** 61, 94.3  
+**Next:** 95.2 run the ITFlow importer against a real ITFlow installation
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-Extends the import framework (Phase 61).
+Extends the import framework (Phase 61): a PSA source becomes another source of the one-customer plan,
+review, apply, rollback and reconciliation flow, so later sources reuse every guarantee. Guide:
+[Migrating from ITFlow](migrating-from-itflow.md).
 
-- **95.1 Importer guarantees** *(planned)* — every importer offers dry run, field mapping, duplicate
-  detection, a per-record error report, rollback and an integrity report; destructive imports need explicit
-  confirmation and a verified backup.
-- **95.2 First PSA source** *(planned)* — clients, contacts, tickets with comments and attachments,
+- **95.1 Importer guarantees** *(shipped v3.17.NEXT — for the plan-based importers: IT Glue, Hudu and ITFlow)* —
+  every importer offers dry run, field mapping, duplicate detection, a per-record error report, rollback and an
+  integrity report; destructive imports need explicit confirmation and a verified backup. The plan is the dry run
+  (nothing is written until a reviewed plan is applied); duplicates are matched by stable keys and re-runs are
+  idempotent (source-ID mapping); each record is applied in its own savepoint so one failure never aborts the
+  batch; a downloadable error report lists failed, unavailable and skipped records with the reason; the
+  reconciliation report adds time and money totals; rollback removes only records the batch created and keeps
+  (and lists) records edited since. Apply and rollback now need a typed confirmation and a verified backup from
+  the last 24 hours (a restore-verified pre-upgrade snapshot or a restore-verified off-host backup); the legacy
+  import rollback has the same gate. The legacy all-organizations importers keep their own dry run.
+- **95.2 First PSA source** *(partial — ITFlow export importer shipped v3.17.NEXT and tested against a
+  schema-faithful fixture export; the run against a real ITFlow installation is outstanding, and invoices are
+  reconciled but not imported, 95.8)* — clients, contacts, tickets with comments and attachments,
   contracts, time, invoices, assets and credentials from one source, proven against a real instance.
-- **95.3 Further sources** *(planned)* — ITFlow, HaloPSA, ConnectWise Manage, Autotask, Syncro and a
-  broader CSV import, each listed as shipped only after a real-instance or sandbox run.
+  Chosen first because its schema and API are published and an installation can be exported locally, so the
+  test export is reproducible; Clientst0r also already connects to it as a PSA provider.
+- **95.3 Further sources** *(planned)* — HaloPSA, ConnectWise Manage, Autotask, Syncro and a
+  broader CSV import (ITFlow became the first source, 95.2), each listed as shipped only after a real-instance or sandbox run.
+- **95.4 Value and field mapping with defaults and preview** *(shipped v3.17.NEXT)* — per migration, each
+  source ticket status, priority and category, the queue, contract type and status, and archived records start
+  on a default and can be changed; a change rebuilds the plan from the staged data so the result is previewed
+  before apply. The page also shows which source field goes where.
+- **95.5 Tickets with history** *(shipped v3.17.NEXT)* — tickets keep their source reference, dates, contact,
+  asset and site; replies become comments (internal stays internal); worked time becomes time entries that are
+  excluded from billing so they are never invoiced twice; attachments keep their files and the reply they
+  belong to. Imported history runs no workflows, notifications, routing or SLA clocks, and contracts arrive as
+  drafts (never active).
+- **95.6 Verification report** *(shipped v3.17.NEXT)* — per type: records in the export, imported, matched to
+  existing records, skipped, failed, not importable and found in Clientst0r now; time and money totals; spot
+  checks linking each sampled source ID to the record it became; every record not imported with the reason,
+  downloadable as CSV.
+- **95.7 Export bundle upload** *(shipped v3.17.NEXT)* — a ZIP of the source tables (TSV from the database
+  client, CSV, or JSON including API responses) plus the uploads folder; paths and sizes are checked, the bundle
+  is never served and is deleted once staged; credentials come over only from a plain-text export and are
+  encrypted in the staging. Administrator-only and audited (upload, mapping changes, apply and rollback
+  confirmations and refusals, report downloads).
+- **95.8 Invoice and payment history** *(planned)* — import past invoices and payments as read-only history
+  that can never be sent, reminded or pushed to accounting again. Today they are listed per invoice with the
+  reason and reconciled in the money totals.
+- **95.9 Whole-export run** *(planned)* — one run over every client of an export (each client to its customer,
+  creating missing customers on request) instead of one migration per client.
+
+**Acceptance (95.2):** a real ITFlow export of at least one client with tickets, replies, time and attachments
+is applied into a test customer, the verification report shows every type complete with matching minutes, the
+spot checks match the source, and a rollback leaves the customer as it was.
 
 **Sizing:** **L**.
 

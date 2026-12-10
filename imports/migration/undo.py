@@ -156,7 +156,7 @@ def rollback_plan(plan, user):
                     report['kept'].append(f'{label}: {reason}')
                     own.discard((*_label(Model), obj.pk))
                 else:
-                    if hasattr(obj, 'file') and getattr(obj, 'file', None) and Model.__name__ == 'Attachment':
+                    if getattr(obj, 'file', None) and Model.__name__ in ('Attachment', 'TicketAttachment'):
                         obj.file.delete(save=False)
                     obj.delete()
                     ImportMapping.objects.filter(import_job=plan.import_job, target_model=c.target_model,
@@ -173,7 +173,8 @@ def rollback_plan(plan, user):
                     else:
                         kept.append(name)
                 if restored:
-                    obj.save()
+                    from .applier import save_quietly
+                    save_quietly(obj, restored)
                     _restore_mapping(plan, c)
                     report['restored'].append(f'{label}: {", ".join(restored)}')
                 if kept:

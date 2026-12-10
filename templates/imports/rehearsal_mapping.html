@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Mapping - migration #{{ plan.pk }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1><i class="fas fa-random" aria-hidden="true"></i> Field and value mapping</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_list' %}">Migrations</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_detail' plan.pk %}">#{{ plan.pk }}</a></li>
+        <li class="breadcrumb-item active">Mapping</li>
+    </ol></nav>
+    <p>Each source value starts on its default. Changing one rebuilds the plan from the data already read (nothing is fetched or written), so the result shows in
+        <a href="{% url 'imports:rehearsal_detail' plan.pk %}">What will transfer</a> and the <a href="{% url 'imports:rehearsal_items' plan.pk %}">sample records</a> before you apply.</p>
+    {% if task_active %}<div class="alert alert-info">The plan is being rebuilt; mappings can be changed again when it finishes.</div>{% endif %}
+    {% if not groups %}<div class="alert alert-secondary">No values to map yet. Read the export first.</div>{% endif %}
+    {% for g in groups %}
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="h6 mb-0">{{ g.label }}</h2></div>
+        <div class="card-body table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th scope="col">Source value</th><th scope="col" class="text-end">Records</th><th scope="col">Default</th><th scope="col">Becomes</th></tr></thead>
+                <tbody>
+                {% for row in g.rows %}
+                <tr>
+                    <td><code>{{ row.display }}</code></td>
+                    <td class="text-end">{{ row.count }}</td>
+                    <td class="small">{{ row.default }}</td>
+                    <td>
+                        {% if can_edit %}
+                        <form method="post" action="{% url 'imports:rehearsal_type_override' plan.pk %}" class="d-flex gap-2 flex-wrap">{% csrf_token %}
+                            <input type="hidden" name="group" value="{{ row.group }}"><input type="hidden" name="name" value="{{ row.value }}"><input type="hidden" name="next" value="mapping">
+                            <label class="visually-hidden" for="map-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">Map {{ row.display }}</label>
+                            <select name="kind" id="map-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" class="form-select form-select-sm w-auto">
+                                {% for value, label in row.choices %}<option value="{{ value }}" {% if value == row.current %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Set</button>
+                        </form>
+                        {% else %}{{ row.current }}{% endif %}
+                        {% if row.overridden %}<span class="badge bg-info text-dark">changed</span>{% endif %}
+                        {% if row.missing %}<span class="badge bg-warning text-dark">not set up in Clientst0r</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+    {% if field_map %}
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="h6 mb-0">Which source field goes where</h2></div>
+        <div class="card-body table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th scope="col">Source</th><th scope="col">Source fields</th><th scope="col">In Clientst0r</th></tr></thead>
+                <tbody>
+                {% for section, rows in field_map %}{% for src, dst in rows %}
+                <tr>{% if forloop.first %}<th scope="row" rowspan="{{ rows|length }}">{{ section }}</th>{% endif %}<td><code class="small">{{ src }}</code></td><td class="small">{{ dst }}</td></tr>
+                {% endfor %}{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

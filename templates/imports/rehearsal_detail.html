@@ -13,7 +13,7 @@
             </ol></nav>
             <p class="mb-1"><strong>{{ job.get_source_type_display }}</strong> <span class="text-muted">{{ plan.source_account }}</span>
                 &mdash; source organization <strong>{{ plan.source_organization_name|default:plan.source_organization_id }}</strong> (ID {{ plan.source_organization_id }})
-                &rarr; customer <strong>{{ job.target_organization.name }}</strong></p>
+                &rarr; customer <strong>{{ job.target_organization.name|default:"(not chosen yet)" }}</strong></p>
             <p class="mb-0">Status: <span class="badge bg-info text-dark">{{ plan.get_status_display }}</span>
                 {% if plan.reviewed_at %}<span class="text-muted small">reviewed {{ plan.reviewed_at|date:"Y-m-d H:i" }} by {{ plan.reviewed_by }} &middot; plan {{ plan.reviewed_plan_hash|slice:":12" }}</span>{% endif %}
                 <a class="small ms-2" href="{% url 'imports:import_detail' job.pk %}">import job #{{ job.pk }}</a></p>
@@ -22,7 +22,17 @@
             {% if task_active %}
             <div class="text-muted small mb-2"><i class="fas fa-hourglass-half"></i> Actions are unavailable while background work is {{ plan.task_state }}.</div>
             {% else %}
-            {% if can_edit %}
+            {% if can_edit and job.source_type == 'itflow' %}
+            {% if not plan.source_organization_id %}
+            <a class="btn btn-primary" href="{% url 'imports:psa_choose_client' plan.pk %}">Choose the client</a>
+            {% else %}
+            <form method="post" action="{% url 'imports:psa_upload_again' plan.pk %}" enctype="multipart/form-data" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
+                <label class="visually-hidden" for="bundle-again">Export bundle</label>
+                <input class="form-control form-control-sm" type="file" name="bundle" id="bundle-again" accept=".zip" required style="max-width: 14rem;">
+                <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-upload"></i> Read a new export</button>
+            </form>
+            {% endif %}
+            {% elif can_edit %}
             <form method="post" action="{% url 'imports:rehearsal_stage' plan.pk %}" class="d-inline">{% csrf_token %}
                 <button class="btn btn-outline-primary" type="submit"><i class="fas fa-cloud-download-alt"></i> {% if plan.staged_at %}Fetch again{% else %}Fetch source data{% endif %}</button>
             </form>
@@ -33,16 +43,10 @@
             </form>
             {% endif %}
             {% if plan.status == 'reviewed' or plan.status == 'partially_applied' or plan.status == 'applying' %}
-            <form method="post" action="{% url 'imports:rehearsal_apply' plan.pk %}" class="d-inline"
-                  data-confirm="Apply exactly the reviewed plan to {{ job.target_organization.name }}?">{% csrf_token %}
-                <button class="btn btn-success" type="submit"><i class="fas fa-play"></i> {% if plan.status == 'reviewed' %}Apply reviewed plan{% else %}Resume apply{% endif %}</button>
-            </form>
+            <a class="btn btn-success" href="{% url 'imports:rehearsal_apply' plan.pk %}"><i class="fas fa-play"></i> {% if plan.status == 'reviewed' %}Apply reviewed plan{% else %}Resume apply{% endif %}</a>
             {% endif %}
             {% if job.can_rollback %}
-            <form method="post" action="{% url 'imports:rehearsal_rollback' plan.pk %}" class="d-inline"
-                  data-confirm="Roll back this rehearsal? Records edited after the import are kept.">{% csrf_token %}
-                <button class="btn btn-warning" type="submit"><i class="fas fa-undo"></i> Roll back</button>
-            </form>
+            <a class="btn btn-warning" href="{% url 'imports:rehearsal_rollback' plan.pk %}"><i class="fas fa-undo"></i> Roll back</a>
             {% endif %}
             {% endif %}
             {% if plan.planned_at %}
@@ -50,9 +54,14 @@
                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_report' plan.pk %}?format=json">Report (JSON)</a>
                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_report' plan.pk %}?format=csv">Records (CSV)</a>
                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_report' plan.pk %}?format=summary.csv">Summary (CSV)</a>
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_report' plan.pk %}?format=errors.csv">Error report (CSV)</a>
+            </div>
+            <div class="mt-2">
+                {% if job.source_type == 'itflow' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'imports:rehearsal_mapping' plan.pk %}"><i class="fas fa-random"></i> Mapping</a>{% endif %}
+                <a class="btn btn-outline-primary btn-sm" href="{% url 'imports:rehearsal_verify' plan.pk %}"><i class="fas fa-clipboard-check"></i> Verify what came over</a>
             </div>
             {% endif %}
-            <div class="mt-2"><a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:inventory_export' job.target_organization_id %}?format=csv">Customer inventory export</a></div>
+            {% if job.target_organization_id %}<div class="mt-2"><a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:inventory_export' job.target_organization_id %}?format=csv">Customer inventory export</a></div>{% endif %}
         </div>
     </div>
 
@@ -83,7 +92,9 @@
     </div>
     {% endif %}
 
-    {% if not plan.staged_at %}
+    {% if not plan.staged_at and job.source_type == 'itflow' %}
+    <div class="alert alert-info">{% if plan.source_organization_id %}The export is read in the background; this page refreshes until the plan is ready.{% else %}Choose which client of the export goes to which customer.{% endif %} Nothing is written to the customer until you apply a reviewed plan.</div>
+    {% elif not plan.staged_at %}
     <div class="alert alert-info">Fetch the source data to see what would be created, updated, skipped or could not be read. Nothing is written to the customer until you apply a reviewed plan.</div>
     {% endif %}
 
@@ -151,6 +162,13 @@
                 {% endfor %}
                 </tbody>
             </table>
+            {% if report.totals %}
+            <h6>Time and money</h6>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Type</th><th>Measure</th><th class="text-end">Source</th><th class="text-end">Applied</th><th class="text-end">Skipped</th><th class="text-end">Failed</th><th class="text-end">Not importable</th><th class="text-end">In Clientst0r</th></tr></thead>
+                <tbody>{% for m in report.totals %}<tr><td>{{ m.kind }}</td><td>{{ m.metric }}</td><td class="text-end">{{ m.source }}</td><td class="text-end">{{ m.applied }}</td><td class="text-end">{{ m.skipped }}</td><td class="text-end">{{ m.failed }}</td><td class="text-end">{{ m.unavailable }}</td><td class="text-end">{{ m.in_clientst0r }}</td></tr>{% endfor %}</tbody>
+            </table>
+            {% endif %}
         </div>
     </div>
     {% endif %}

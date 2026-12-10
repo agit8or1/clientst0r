@@ -33,6 +33,13 @@ urlpatterns = [
     path('rehearsals/<int:pk>/apply/', rehearsal_views.rehearsal_apply, name='rehearsal_apply'),
     path('rehearsals/<int:pk>/rollback/', rehearsal_views.rehearsal_rollback, name='rehearsal_rollback'),
     path('rehearsals/<int:pk>/report/', rehearsal_views.rehearsal_report, name='rehearsal_report'),
+    path('rehearsals/<int:pk>/mapping/', rehearsal_views.rehearsal_mapping, name='rehearsal_mapping'),
+    path('rehearsals/<int:pk>/verify/', rehearsal_views.rehearsal_verify, name='rehearsal_verify'),
+
+    # PSA migration from an export bundle (Phase 95)
+    path('psa/new/', rehearsal_views.psa_create, name='psa_create'),
+    path('psa/<int:pk>/client/', rehearsal_views.psa_choose_client, name='psa_choose_client'),
+    path('psa/<int:pk>/upload/', rehearsal_views.psa_upload_again, name='psa_upload_again'),
 
     # Per-customer inventory export (metadata only)
     path('inventory/<int:org_id>/export/', rehearsal_views.inventory_export, name='inventory_export'),

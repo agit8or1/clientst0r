@@ -69,6 +69,26 @@ def _resolve_links(plan, item):
     return out, missing
 
 
+QUIET_MODELS = {'Ticket', 'TicketComment', 'TicketTimeEntry', 'TicketAttachment', 'Contract'}
+
+
+def save_quietly(obj, names):
+    """Save changed fields. Imported PSA history is written with a queryset
+    update, so a status changed in the source does not run the ticket
+    workflows, customer notifications or billing hooks of a live change."""
+    if type(obj).__name__ not in QUIET_MODELS:
+        obj.save()
+        return
+    cols = {}
+    for name in names:
+        f = _field(type(obj), name)
+        if name in SECRET_COLUMNS:
+            continue
+        cols[f.attname] = getattr(obj, f.attname)
+    if cols:
+        type(obj).objects.filter(pk=obj.pk).update(**cols)
+
+
 def _set(obj, name, value):
     setattr(obj, _field(type(obj), name).attname, value)
 
@@ -173,6 +193,8 @@ def _apply_item(plan, item, user):
             obj.content_type = meta.get('content_type') or 'application/octet-stream'
             obj.file.save(obj.original_filename or 'attachment', ContentFile(content), save=False)
             names += ['entity_type', 'entity_id', 'file_size', 'content_type']
+        if hasattr(spec, 'fill_new'):
+            names += spec.fill_new(obj, item)
         for name, value in secrets.items():
             getattr(obj, SECRET_COLUMNS[name][1])(value)
         spec.save_new(obj, item.staged, user)
@@ -183,6 +205,8 @@ def _apply_item(plan, item, user):
                                   target_id=obj.pk, after=after, mapping_before=mapping_before)
         if item.target_kind == 'process':
             _create_steps(plan, item, obj, canon.fields.get('_steps') or [])
+        if hasattr(spec, 'after_create'):
+            spec.after_create(obj, item, canon, plan, user)
         written = dict(after, __fp__=fps)
         ImportMapping.objects.get_or_create(
             import_job=plan.import_job, source_type=item.source_type, source_id=item.source_id,
@@ -209,7 +233,7 @@ def _apply_item(plan, item, user):
                 continue
             before[name] = current(obj, name)
             _set(obj, name, plain.get(name))
-        obj.save()
+        save_quietly(obj, list(before))
         for name in before:
             after[name] = current(obj, name)
         PlanChange.objects.create(plan=plan, item=item, op='update', target_model=spec.model_name,

@@ -336,6 +336,8 @@ MEDIA_REGISTRY = (
     MediaRule('imports.ImportJob', 'source_file', _staff_only, ('imports/',)),
     # Migration rehearsal staging: source attachments held until apply; never served.
     MediaRule('imports.StagedRecord', 'blob', _never, ('imports/staging/',)),
+    # PSA export bundles: may hold credentials; deleted once staged, never served.
+    MediaRule('imports.MigrationPlan', 'source_bundle', _never, ('imports/staging/bundles/',)),
     MediaRule('monitoring.Rack', 'closet_diagram', _rack, ('rack_diagrams/',)),
     MediaRule('monitoring.RackDevice', 'photo', _rack_child, ('rack_devices/',)),
     MediaRule('monitoring.RackResource', 'photo', _rack_child, ('rack_resources/',)),

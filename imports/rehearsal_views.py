@@ -141,6 +141,8 @@ def _type_choices(plan):
                                       hudu_procedure_kind, itglue_flexible_kind)
     out = []
     overrides = plan.type_overrides or {}
+    if plan.source_system == 'itflow':
+        return []  # value mappings live on the mapping page
     if plan.source_system == 'hudu':
         seen = sorted({(r.raw.get('asset_layout_name') or r.raw.get('asset_type') or '')
                        for r in plan.staged.filter(source_type='asset')})
@@ -229,10 +231,18 @@ def rehearsal_type_override(request, pk):
             return redirect('imports:rehearsal_detail', pk=pk)
         planner.set_type_override(plan, request.POST.get('group', ''), request.POST.get('name', ''),
                                   request.POST.get('kind', ''))
+        _audit(request, 'update', plan, 'Mapping changed', extra={
+            'group': request.POST.get('group', '')[:64], 'value': request.POST.get('name', '')[:255],
+            'target': request.POST.get('kind', '')[:64]})
     except PlanError as exc:
         messages.error(request, str(exc))
+        if request.POST.get('next') == 'mapping':
+            return redirect('imports:rehearsal_mapping', pk=pk)
         return redirect('imports:rehearsal_detail', pk=pk)
-    return _enqueue(request, plan, 'build', 'Type mapping changed; rebuilding the plan')
+    response = _enqueue(request, plan, 'build', 'Type mapping changed; rebuilding the plan')
+    if request.POST.get('next') == 'mapping':
+        return redirect('imports:rehearsal_mapping', pk=pk)
+    return response
 
 
 @login_required
@@ -335,12 +345,47 @@ def _check_apply_permissions(request, plan):
             raise PermissionDenied(f'You need the "{perm}" permission in {org.name} to apply this plan.')
 
 
+def _confirm_page(request, plan, action, error=''):
+    from .migration import safety
+    summary = planner.summary(plan) if plan.planned_at else None
+    kept_preview = []
+    if action == 'rollback':
+        kept_preview = _rollback_preview(plan)
+    return render(request, 'imports/rehearsal_confirm.html', {
+        'plan': plan, 'job': plan.import_job, 'action': action, 'summary': summary,
+        'word': safety.CONFIRM_WORDS[action], 'backup': safety.recent_verified_backup(), 'error': error,
+        'kept_preview': kept_preview,
+    }, status=400 if error else 200)
+
+
+def _rollback_preview(plan, limit=50):
+    """Records the rollback would keep because they were edited after the
+    import (read-only preview; the rollback itself re-checks everything)."""
+    from .migration.targets import current
+    from .models import resolve_target_model
+    out = []
+    for c in plan.changes.filter(rolled_back=False, op='create').select_related('item').order_by('-id'):
+        Model = resolve_target_model(c.target_model)
+        obj = Model._base_manager.filter(pk=c.target_id).first() if Model else None
+        if obj is None:
+            continue
+        try:
+            edited = [n for n, v in (c.after or {}).items() if current(obj, n) != v]
+        except Exception:  # noqa: BLE001
+            edited = []
+        if edited:
+            out.append(f'{c.target_model} #{c.target_id}: edited after the import ({", ".join(edited)})')
+            if len(out) >= limit:
+                break
+    return out
+
+
 @login_required
 @superuser_required
-@require_POST
 def rehearsal_apply(request, pk):
     plan = _plan(request, pk)
     _check_apply_permissions(request, plan)
+    from .migration import safety
     from .migration.applier import APPLY_STATUSES, verify_frozen
     if plan.status not in APPLY_STATUSES:
         messages.error(request, f'A plan in status "{plan.get_status_display()}" cannot be applied.')
@@ -354,17 +399,31 @@ def rehearsal_apply(request, pk):
     except PlanError as exc:
         messages.error(request, str(exc))
         return redirect('imports:rehearsal_detail', pk=pk)
+    if request.method != 'POST':
+        return _confirm_page(request, plan, 'apply')
+    ok, error, backup = safety.check('apply', request.POST)
+    if not ok:
+        _audit(request, 'import', plan, f'Apply refused: {error}', success=False)
+        return _confirm_page(request, plan, 'apply', error)
+    _audit(request, 'import', plan, 'Apply confirmed', extra={'backup': backup['detail']})
     return _enqueue(request, plan, 'apply', 'Applying the reviewed plan')
 
 
 @login_required
 @superuser_required
-@require_POST
 def rehearsal_rollback(request, pk):
     plan = _plan(request, pk)
+    from .migration import safety
     if not plan.import_job.can_rollback():
         messages.error(request, 'This rehearsal cannot be rolled back.')
         return redirect('imports:rehearsal_detail', pk=pk)
+    if request.method != 'POST':
+        return _confirm_page(request, plan, 'rollback')
+    ok, error, backup = safety.check('rollback', request.POST)
+    if not ok:
+        _audit(request, 'delete', plan, f'Rollback refused: {error}', success=False)
+        return _confirm_page(request, plan, 'rollback', error)
+    _audit(request, 'delete', plan, 'Rollback confirmed', extra={'backup': backup['detail']})
     return _enqueue(request, plan, 'rollback', 'Rolling back the rehearsal')
 
 
@@ -383,6 +442,14 @@ def rehearsal_report(request, pk):
     elif fmt == 'summary.csv':
         resp = HttpResponse(summary_csv(report), content_type='text/csv')
         resp['Content-Disposition'] = f'attachment; filename="{name}-summary.csv"'
+    elif fmt == 'errors.csv':
+        from .migration.report import errors_csv
+        resp = HttpResponse(errors_csv(report), content_type='text/csv')
+        resp['Content-Disposition'] = f'attachment; filename="{name}-errors.csv"'
+    elif fmt == 'totals.csv':
+        from .migration.report import totals_csv
+        resp = HttpResponse(totals_csv(report), content_type='text/csv')
+        resp['Content-Disposition'] = f'attachment; filename="{name}-totals.csv"'
     else:
         resp = HttpResponse(json.dumps(report, indent=2, default=str), content_type='application/json')
         resp['Content-Disposition'] = f'attachment; filename="{name}.json"'
@@ -414,3 +481,215 @@ def inventory_export(request, org_id):
         resp['Content-Disposition'] = f'attachment; filename="inventory-{org.pk}.csv"'
     resp['Cache-Control'] = 'no-store'
     return resp
+
+
+# ---------------------------------------------------------------------------
+# PSA migration from an export bundle (Phase 95)
+# ---------------------------------------------------------------------------
+
+class PSAMigrationForm(forms.Form):
+    bundle = forms.FileField(
+        label='Export bundle (.zip)', widget=forms.ClearableFileInput(attrs={'class': 'form-control',
+                                                                           'accept': '.zip'}),
+        help_text='The tables and uploads exported from ITFlow (see the migration guide for how to make it).')
+    source_account = forms.CharField(
+        max_length=255, widget=forms.TextInput(attrs={'class': 'form-control',
+                                                      'placeholder': 'itflow.example.com'}),
+        help_text='Names the source installation. Re-imports from the same installation must use the same '
+                  'name: it is how records imported earlier are recognised.')
+
+
+def _store_bundle(plan, upload):
+    import hashlib
+    from django.core.files.base import File
+    from .migration.psa_bundle import Bundle, BundleError, max_bundle_bytes
+    if upload.size > max_bundle_bytes():
+        raise BundleError('the bundle is larger than the import limit')
+    sha = hashlib.sha256()
+    for chunk in upload.chunks():
+        sha.update(chunk)
+    upload.seek(0)
+    with Bundle(upload) as bundle:
+        clients = bundle.clients()
+        if not clients:
+            raise BundleError('the bundle has no clients table, or it is empty')
+        counts = bundle.counts()
+    upload.seek(0)
+    if plan.source_bundle:
+        plan.source_bundle.delete(save=False)
+    plan.source_bundle.save('bundle.zip', File(upload), save=False)
+    plan.source_bundle_name = str(upload.name)[:255]
+    plan.source_bundle_sha256 = sha.hexdigest()
+    plan.save(update_fields=['source_bundle', 'source_bundle_name', 'source_bundle_sha256'])
+    return clients, counts
+
+
+@login_required
+@superuser_required
+def psa_create(request):
+    from .migration.psa_bundle import BundleError
+    form = PSAMigrationForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        d = form.cleaned_data
+        account = d['source_account'].strip().lower()
+        job = ImportJob.objects.create(source_type='itflow', started_by=request.user, dry_run=True,
+                                       use_fuzzy_matching=False, skip_duplicates=True,
+                                       import_contacts=True, import_locations=True)
+        plan = MigrationPlan.objects.create(import_job=job, source_account=account, source_organization_id='')
+        try:
+            clients, counts = _store_bundle(plan, d['bundle'])
+        except BundleError as exc:
+            plan.delete()
+            job.delete()
+            form.add_error('bundle', str(exc))
+        else:
+            job.add_log(f'PSA export bundle uploaded ({plan.source_bundle_name}, sha256 '
+                        f'{plan.source_bundle_sha256[:12]}): {len(clients)} client(s); tables: '
+                        + ', '.join(f'{t} {n}' for t, n in counts.items()))
+            _audit(request, 'import', plan, 'PSA export bundle uploaded',
+                   extra={'sha256': plan.source_bundle_sha256, 'clients': len(clients), 'tables': counts})
+            return redirect('imports:psa_choose_client', pk=plan.pk)
+    return render(request, 'imports/psa_form.html', {'form': form})
+
+
+@login_required
+@superuser_required
+def psa_choose_client(request, pk):
+    from .migration.psa_bundle import BundleError, open_bundle
+    plan = _plan(request, pk)
+    if plan.source_system != 'itflow' or plan.staged_at or plan.status not in plan.EDITABLE_STATUSES:
+        return redirect('imports:rehearsal_detail', pk=pk)
+    try:
+        with open_bundle(plan.source_bundle) as bundle:
+            clients = bundle.clients()
+            counts = bundle.counts()
+            manifest = bundle.manifest
+    except BundleError as exc:
+        messages.error(request, str(exc))
+        return redirect('imports:rehearsal_detail', pk=pk)
+    orgs = _orgs(request)
+    error = ''
+    if request.method == 'POST':
+        cid = request.POST.get('source_client', '')
+        match = next((c for c in clients if c[0] == cid), None)
+        org = orgs.filter(pk=request.POST.get('target_organization') or 0).first()
+        if match is None or org is None:
+            error = 'Choose the source client and the Clientst0r customer it goes to.'
+        else:
+            plan.source_organization_id = match[0]
+            plan.source_organization_name = match[1][:255]
+            plan.save(update_fields=['source_organization_id', 'source_organization_name'])
+            job = plan.import_job
+            job.target_organization = org
+            job.save(update_fields=['target_organization'])
+            job.add_log(f'Source client {match[0]} ({match[1]}) -> customer {org.name}')
+            return _enqueue(request, plan, 'stage', 'Reading the export and building the plan')
+    return render(request, 'imports/psa_client.html', {
+        'plan': plan, 'clients': clients, 'counts': counts, 'orgs': orgs, 'error': error,
+        'credentials_plaintext': str((manifest or {}).get('credentials', '')).lower() == 'plaintext',
+    }, status=400 if error else 200)
+
+
+@login_required
+@superuser_required
+@require_POST
+def psa_upload_again(request, pk):
+    from .migration.psa_bundle import BundleError
+    plan = _plan(request, pk)
+    if plan.source_system != 'itflow' or plan.status not in plan.EDITABLE_STATUSES or _busy(request, plan):
+        return redirect('imports:rehearsal_detail', pk=pk)
+    upload = request.FILES.get('bundle')
+    if upload is None:
+        messages.error(request, 'Choose the export bundle to upload.')
+        return redirect('imports:rehearsal_detail', pk=pk)
+    try:
+        clients, _counts = _store_bundle(plan, upload)
+    except BundleError as exc:
+        messages.error(request, str(exc))
+        return redirect('imports:rehearsal_detail', pk=pk)
+    if plan.source_organization_id not in {c[0] for c in clients}:
+        plan.delete_bundle()
+        messages.error(request, f'Client {plan.source_organization_id} is not in this bundle.')
+        return redirect('imports:rehearsal_detail', pk=pk)
+    _audit(request, 'import', plan, 'PSA export bundle uploaded again', extra={'sha256': plan.source_bundle_sha256})
+    return _enqueue(request, plan, 'stage', 'Reading the export again and rebuilding the plan')
+
+
+@login_required
+@superuser_required
+def rehearsal_mapping(request, pk):
+    from .migration.mapping import mapping_rows
+    plan = _plan(request, pk)
+    rows = mapping_rows(plan)
+    groups = []
+    for row in rows:
+        if not groups or groups[-1]['group'] != row['group']:
+            groups.append({'group': row['group'], 'label': row['group_label'], 'rows': []})
+        groups[-1]['rows'].append(row)
+    field_map = FIELD_MAP if plan.source_system == 'itflow' else []
+    return render(request, 'imports/rehearsal_mapping.html', {
+        'plan': plan, 'job': plan.import_job, 'groups': groups, 'field_map': field_map,
+        'can_edit': plan.status in plan.EDITABLE_STATUSES and plan.task_state not in ('queued', 'running'),
+        'task_active': plan.task_state in ('queued', 'running'),
+    })
+
+
+# Source field -> Clientst0r field, shown on the mapping page.
+FIELD_MAP = [
+    ('Clients', [('client_name', 'the customer you choose (not changed)')]),
+    ('Locations', [('location_name, address, city, state, zip, country, phone', 'Location'),
+                   ('location_primary', 'primary location (only if the customer has none)')]),
+    ('Contacts', [('contact_name', 'first and last name'), ('contact_email, contact_phone (or mobile), '
+                                                            'contact_title, contact_notes', 'Contact'),
+                  ('contact_location_id', 'contact location')]),
+    ('Assets', [('asset_name, asset_type, asset_make, asset_model, asset_serial, asset_os, notes', 'Asset'),
+                ('asset_contact_id / asset_location_id', 'primary contact / location relationship'),
+                ('asset_status, purchase and warranty dates', 'asset custom fields')]),
+    ('Credentials', [('credential_name, username, uri, note', 'Vault entry'),
+                     ('credential_password, credential_otp_secret', 'encrypted vault secret (plain-text '
+                                                                    'export only)'),
+                     ('credential_asset_id / credential_contact_id', 'vault entry links')]),
+    ('Documents', [('document_name, document_content', 'Document (HTML)')]),
+    ('Contracts', [('contract_name, type, dates, rates, monthly hours, net terms, notice days', 'Agreement '
+                    '(draft, expired or cancelled; never active)'),
+                   ('contract_status, details, notes', 'agreement notes')]),
+    ('Tickets', [('ticket_prefix + ticket_number', 'kept as the source reference; a new ticket number is '
+                  'assigned'),
+                 ('ticket_subject, ticket_details', 'subject, description (HTML converted to text)'),
+                 ('ticket_status, ticket_priority, ticket_category', 'status, priority, type (mapped below)'),
+                 ('ticket_contact_id, ticket_asset_id, ticket_location_id', 'contact, asset, site'),
+                 ('created, resolved, closed, first response times', 'kept')]),
+    ('Ticket replies', [('ticket_reply, ticket_reply_type', 'comment; Internal replies stay internal'),
+                        ('ticket_reply_time_worked, work start / end', 'time entry, excluded from billing '
+                         '(it was billed in the source)')]),
+    ('Ticket attachments', [('ticket_attachments / files with a ticket + the uploads folder',
+                             'ticket attachment (same checks as an upload)')]),
+    ('Invoices and payments', [('invoices, payments', 'not imported; amounts reconciled in the totals')]),
+]
+
+
+@login_required
+@superuser_required
+def rehearsal_verify(request, pk):
+    from .migration.verification import verify
+    plan = _plan(request, pk)
+    data = verify(plan)
+    if request.GET.get('format') == 'csv':
+        from core import csv_safe
+        import io
+        buf = io.StringIO()
+        cols = ['source_type', 'source_id', 'name', 'kind', 'category', 'outcome', 'reason']
+        writer = csv_safe.DictWriter(buf, fieldnames=cols)
+        writer.writeheader()
+        for row in data['not_imported']:
+            writer.writerow({k: row[k] for k in cols})
+        _audit(request, 'export', plan, 'Downloaded the not-imported list')
+        resp = HttpResponse(buf.getvalue(), content_type='text/csv')
+        resp['Content-Disposition'] = f'attachment; filename="migration-{plan.pk}-not-imported.csv"'
+        resp['Cache-Control'] = 'no-store'
+        return resp
+    page = Paginator(data['not_imported'], 100).get_page(request.GET.get('page'))
+    _audit(request, 'read', plan, 'Viewed the migration verification report')
+    return render(request, 'imports/rehearsal_verify.html', {
+        'plan': plan, 'job': plan.import_job, 'data': data, 'page': page,
+    })

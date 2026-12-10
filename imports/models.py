@@ -19,6 +19,7 @@ class ImportJob(BaseModel):
         ('hudu', 'Hudu'),
         ('magicplan', 'MagicPlan Floor Plans'),
         ('csv', 'CSV / Spreadsheet (.csv, .xlsx)'),
+        ('itflow', 'ITFlow (export bundle)'),
     ]
 
     CSV_TARGET_CHOICES = [
@@ -317,6 +318,14 @@ IMPORT_TARGET_MODELS = {
     'Attachment': ('files', 'Attachment'),
     'Process': ('processes', 'Process'),
     'ProcessStage': ('processes', 'ProcessStage'),
+    # PSA migrations (Phase 95)
+    'Ticket': ('psa', 'Ticket'),
+    'TicketComment': ('psa', 'TicketComment'),
+    'TicketTimeEntry': ('psa', 'TicketTimeEntry'),
+    'TicketAttachment': ('psa', 'TicketAttachment'),
+    'Contract': ('psa', 'Contract'),
+    'Invoice': ('psa', 'Invoice'),
+    'BillingQueueDecision': ('psa', 'BillingQueueDecision'),
 }
 
 
@@ -450,6 +459,12 @@ def staged_blob_path(instance, filename):
     return f"imports/staging/{instance.plan_id}/{uuid.uuid4().hex}"
 
 
+def bundle_path(instance, filename):
+    """Export bundles sit under imports/staging/ (never served) until staged."""
+    import uuid
+    return f"imports/staging/bundles/{uuid.uuid4().hex}.zip"
+
+
 class MigrationPlan(BaseModel):
     STATUS_CHOICES = [
         ('draft', 'Draft'),
@@ -492,6 +507,12 @@ class MigrationPlan(BaseModel):
     unavailable = models.JSONField(default=list, blank=True)
     # Type-level mapping corrections, e.g. {"hudu_layouts": {"People": "contact"}}
     type_overrides = models.JSONField(default=dict, blank=True)
+    # File sources (PSA export bundles, Phase 95): the uploaded bundle, kept
+    # only until it has been staged. It can hold credentials, so it is never
+    # served and is deleted once its records are in the staging.
+    source_bundle = models.FileField(upload_to=bundle_path, blank=True, max_length=500)
+    source_bundle_name = models.CharField(max_length=255, blank=True)
+    source_bundle_sha256 = models.CharField(max_length=64, blank=True)
 
     # Background work (imports.migration.tasks): fetch / build / apply /
     # rollback run in the scheduler, never in the web request. One task per
@@ -534,8 +555,15 @@ class MigrationPlan(BaseModel):
         for rec in self.staged.exclude(blob=''):
             rec.blob.delete(save=False)
 
+    def delete_bundle(self):
+        if self.source_bundle:
+            self.source_bundle.delete(save=False)
+            type(self).objects.filter(pk=self.pk).update(source_bundle='')
+
     def delete(self, *args, **kwargs):
         self.delete_staged_files()
+        if self.source_bundle:
+            self.source_bundle.delete(save=False)
         return super().delete(*args, **kwargs)
 
 

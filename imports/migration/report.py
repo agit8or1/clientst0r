@@ -24,6 +24,61 @@ SUMMARY_COLUMNS = ['kind', 'source_records', *CATEGORIES, 'broken_links', 'appli
                    'pending', 'reconciled_in_clientst0r', 'not_reconciled', 'customer_total']
 
 
+TOTAL_COLUMNS = ['kind', 'metric', 'source', 'applied', 'skipped', 'failed', 'unavailable', 'pending',
+                 'in_clientst0r']
+ERROR_OUTCOMES = ('failed',)
+ERROR_CATEGORIES = ('unavailable', 'conflict')
+
+
+def _measure(plan, item):
+    """{metric: number} for one source record (time and money only)."""
+    from decimal import Decimal
+    if item.target_kind not in ('time_entry', 'invoice') or not item.staged_id:
+        return {}
+    try:
+        from .planner import canonical
+        fields = canonical(plan, item.staged).fields
+    except Exception:  # noqa: BLE001 - an unreadable record is counted, not measured
+        return {}
+    if item.target_kind == 'time_entry':
+        return {'minutes': int(fields.get('duration_minutes') or 0)}
+    return {'invoice_amount': Decimal(fields.get('_amount') or '0'),
+            'payments_received': Decimal(fields.get('_paid') or '0')}
+
+
+def _measure_target(kind, obj):
+    if kind == 'time_entry':
+        return {'minutes': int(obj.duration_minutes or 0)}
+    return {}
+
+
+def build_totals(plan, items=None):
+    """Time and money reconciliation: source totals vs what was imported,
+    skipped, failed or could not be imported, and what the imported records
+    hold in Clientst0r now."""
+    from decimal import Decimal
+    acc = {}
+    for item in items if items is not None else plan.items.select_related('staged'):
+        m = _measure(plan, item)
+        if not m:
+            continue
+        bucket = ('unavailable' if item.category == 'unavailable' else
+                  item.outcome if item.outcome in ('applied', 'skipped', 'failed') else 'pending')
+        for metric, value in m.items():
+            row = acc.setdefault((item.target_kind, metric), {c: 0 for c in TOTAL_COLUMNS[2:]})
+            row['source'] += value
+            row[bucket] += value
+            if item.outcome == 'applied':
+                kind, obj = mapped_target(plan, mapping_for(plan, item.source_type, item.source_id))
+                if obj is not None and kind == item.target_kind:
+                    row['in_clientst0r'] += _measure_target(kind, obj).get(metric, 0)
+    out = []
+    for (kind, metric), row in sorted(acc.items()):
+        out.append({'kind': kind, 'metric': metric,
+                    **{k: (str(v) if isinstance(v, Decimal) else v) for k, v in row.items()}})
+    return out
+
+
 def _secrets(plan):
     out = []
     for rec in plan.staged.exclude(secret_data={}).only('secret_data'):
@@ -93,6 +148,7 @@ def build_report(plan):
             for e in (plan.unavailable or [])],
         'changes': {f'{op}{" (rolled back)" if rb else ""}': n for (op, rb), n in sorted(changes.items())},
         'records': records,
+        'totals': build_totals(plan),
         'redaction': 'Field values are not included. Passwords, OTP secrets, API keys, tokens and '
                      'confidential fields are never part of this report.',
     }
@@ -113,4 +169,26 @@ def summary_csv(report):
     writer.writeheader()
     for row in report['summary']:
         writer.writerow({k: row.get(k, '') for k in SUMMARY_COLUMNS})
+    return buf.getvalue()
+
+
+def errors_csv(report):
+    """The per-record error report: everything that failed, could not be
+    imported, conflicts that were skipped, and records not reconciled."""
+    buf = io.StringIO()
+    writer = csv_safe.DictWriter(buf, fieldnames=RECORD_COLUMNS)
+    writer.writeheader()
+    for row in report['records']:
+        if (row['outcome'] in ERROR_OUTCOMES or row['category'] in ERROR_CATEGORIES
+                or (row['action'] == 'skip' and row['category'] not in ('unchanged',))):
+            writer.writerow(row)
+    return buf.getvalue()
+
+
+def totals_csv(report):
+    buf = io.StringIO()
+    writer = csv_safe.DictWriter(buf, fieldnames=TOTAL_COLUMNS)
+    writer.writeheader()
+    for row in report.get('totals', []):
+        writer.writerow(row)
     return buf.getvalue()
