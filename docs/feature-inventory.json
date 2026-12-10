@@ -20165,7 +20165,7 @@
    "implementation_note": "PIN.json states supported contract revisions (1-2), the oldest supported Rem0te and the required tested releases (baseline 0.68.0, latest 0.154.0) plus a non-required main leg; the cross-peer workflow runs baseline and latest on every pull request and push (steps gated by a change filter so both can be required checks), and all three daily; the compatibility check knows both tested releases. Coordination section 15 records the matrix.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "The new matrix legs have not run in GitHub Actions yet, and making cross-peer (baseline) and cross-peer (latest) required status checks is a branch-protection setting for the owner.",
+   "readiness_gap": "The new matrix legs have not run in GitHub Actions yet; making cross-peer (baseline) and cross-peer (latest) required status checks is a branch-protection setting for the owner; the restart scenario (s5) has a thin timing margin against 0.68.0 (one of three local runs failed 3 checks).",
    "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -20187,10 +20187,10 @@
     "psa_ai/integration_api.py",
     "psa_ai/services/rmm_actions.py"
    ],
-   "implementation_note": "Switched-off pairings, inactive connections and the emergency kill switch stop all Rem0te traffic both ways; an organization served by two pairings or a customer-less Rem0te connection is refused; the technician's live permission is re-checked before every delegated request and before a finished inference run is answered again; one open proposal per computer and action; direct-mode refusals stay unavailable; proposed bodies (security_findings_v1, ticket.create_request) are refused. Signatures, nonces, timestamps and event de-duplication reviewed unchanged.",
+   "implementation_note": "Switched-off pairings, inactive connections and the emergency kill switch stop all Rem0te traffic both ways; an organization served by two pairings or a customer-less Rem0te connection is refused; the technician's live permission is re-checked before every delegated request and before a finished inference run is answered again; one open proposal per computer and action; direct-mode refusals stay unavailable; proposed bodies (security_findings_v1, ticket.create_request) are refused. Signatures, nonces, timestamps and event de-duplication reviewed unchanged. Cross-peer suite with these changes (local, 2026-12-10): 141/141 against Rem0te 0.154.0 and 0.68.0.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet run through the cross-peer suite against a real Rem0te with these changes; Rem0te's responses to Clientst0r's requests are unsigned under contract revision 2 (question sent to Rem0te).",
+   "readiness_gap": "Rem0te's responses to Clientst0r's requests are unsigned under contract revision 2 (question sent to Rem0te); responses rely on TLS and the optional client-certificate pin.",
    "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [

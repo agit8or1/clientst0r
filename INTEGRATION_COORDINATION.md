@@ -753,3 +753,9 @@ Node 22, pnpm 11.27.0, Go 1.27.5):
 
 The same 141 checks ran in both. `run.py` checks `contract_revision == 2`; it needs updating once a Rem0te release
 reports a later revision.
+
+Re-run with the hardening above (Clientst0r `86a688393`): **0.154.0: 141 passed, 0 failed**. 0.68.0: 141 passed on a
+second run; the first run failed 3 checks of s5 (restart during an outage) because 0.68.0 stops retrying the
+inference gateway after about 13 s and Clientst0r's restart took about as long. 0.154.0 retries until the job
+expires and is not affected. s5 is unchanged by this work; its timing margin against 0.68.0 is a test-harness
+limitation (Clientst0r roadmap 117.17).
