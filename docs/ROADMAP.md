@@ -3899,8 +3899,8 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   same on the ticket list, in saved and shared queues and on the dispatch console (psa/ticket_filters.py). The console's
   SLA filter used its own four-hour "at risk" window and a separate "breached" rule; it now reads the list's states,
   and older "no due date" bookmarks still work. Values may repeat; the list links to the console with the same
-  filters and back. Filters only narrow the viewer's own ticket scope. The console's queue tabs (SLA at risk within
-  four hours, due today by local day) are planning tabs, not filters, and keep their own horizon.
+  filters and back. Filters only narrow the viewer's own ticket scope. The console's "SLA at risk" queue tab uses the
+  same two-hour at-risk state as the list (owner decision 2026-12-10: one definition, no separate horizon).
 - **113.19 Shared saved queues** *(shipped v3.17.NEXT — Batch 3)* — a saved ticket view can be shared with every
   technician or one access group by people who may assign tickets at every customer; others see it next to their own
   views and on a new Queues page with counts. A shared queue shares filters only: each viewer's rows and counts come

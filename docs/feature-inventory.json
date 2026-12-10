@@ -2237,14 +2237,15 @@
     "templates/psa/dispatch_board.html",
     "psa/apps.py"
    ],
-   "implementation_note": "Batch 3 — psa/ticket_filters.py parses and applies customer, site, team (auth group of the owner), access group, owner, status, priority and SLA state (my_work buckets + due_today); ticket list (_ticket_list_filter), saved queues and the dispatch console (build) use it; console SLA filter moved from its own 4-hour window to the shared states; list <-> console links carry the filters.",
+   "implementation_note": "Batch 3 — psa/ticket_filters.py parses and applies customer, site, team (auth group of the owner), access group, owner, status, priority and SLA state (my_work buckets + due_today); ticket list (_ticket_list_filter), saved queues and the dispatch console (build) use it; console SLA filter and its \"SLA at risk\" queue tab moved from their own 4-hour window to the shared two-hour at-risk state (owner decision 2026-12-10: one definition, no separate horizon); list <-> console links carry the filters.",
    "phase": "113",
    "readiness": "not_ready",
-   "readiness_gap": "Dispatch queue tabs keep their own 4-hour planning horizon (not a filter); the site filter lists sites only after a customer is chosen; not yet run on MariaDB/PostgreSQL or at production ticket volumes. Owner, team and access-group option lists are cached for 60 s per worker (cleared in the saving worker on change).",
+   "readiness_gap": "The site filter lists sites only after a customer is chosen; not yet run on MariaDB/PostgreSQL or at production ticket volumes. Owner, team and access-group option lists are cached for 60 s per worker (cleared in the saving worker on change).",
    "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
-    "psa/tests/test_service_desk.py::SharedFilterTests"
+    "psa/tests/test_service_desk.py::SharedFilterTests",
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
    ],
    "testing": "automated",
    "title": "One set of ticket filters everywhere",
@@ -2264,7 +2265,7 @@
     "templates/core/_saved_views.html",
     "templates/psa/ticket_queues.html"
    ],
-   "implementation_note": "Batch 3 — SavedView.shared / shared_group; managers (superuser or global tickets_assign) share with everyone or one access group, unshare and delete (audited); the views bar lists shared queues; /psa/queues/ counts each queue through the ticket list filter in the viewer's own scope.",
+   "implementation_note": "Batch 3 — SavedView.shared / shared_group; managers (superuser or global tickets_assign) share with everyone or one access group, unshare and delete (audited); the views bar lists shared queues; /psa/queues/ counts each queue through the ticket list filter in the viewer's own scope. Owner decision 2026-12-10: managing shared queues stays limited to people who may assign tickets at every customer (superuser or global tickets_assign).",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "The Queues page counts up to 40 queues with one count query each; no per-queue ordering or pinning; shared queues cannot be a viewer's default view.",

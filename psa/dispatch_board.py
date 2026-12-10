@@ -46,7 +46,6 @@ CARD_FIELDS = [
     ('sla', 'SLA deadline'), ('mode', 'Remote or onsite'), ('site', 'Site'),
 ]
 DEFAULT_CARD_FIELDS = ['number', 'subject', 'customer', 'priority', 'time', 'mode']
-SLA_RISK_WINDOW = timedelta(hours=4)
 MAX_CUSTOM_DAYS = 62
 QUEUE_LIMIT = 400
 # Open tickets classified per board render; past this the counts say so.
@@ -437,6 +436,12 @@ def build(request, prefs, *, can_assign, org=None):
 
     # Queue tabs, sorted, with their full sizes.
     in_range_tickets = {a.ticket_id for a in appts if a.status == TicketAppointment.STATUS_SCHEDULED}
+    # "SLA at risk" is the ticket list's at-risk state (psa/ticket_filters.py):
+    # one definition, so the tab and ?sla=at_risk always hold the same tickets.
+    from psa.my_work import annotate_activity
+    from psa.ticket_filters import sla_q
+    at_risk_ids = set(annotate_activity(Ticket.objects.filter(pk__in=[t.pk for t in lite]))
+                      .filter(sla_q('at_risk', now=now)).values_list('pk', flat=True)) if lite else set()
     lite_buckets = {k: [] for k, _ in QUEUE_TABS}
     for t in lite:
         due = _ticket_due(t)
@@ -451,7 +456,7 @@ def build(request, prefs, *, can_assign, org=None):
             lite_buckets['due_today'].append(t)
         elif due and due <= now + timedelta(days=7):
             lite_buckets['upcoming'].append(t)
-        if due and now <= due <= now + SLA_RISK_WINDOW:
+        if t.pk in at_risk_ids:
             lite_buckets['sla_risk'].append(t)
         if upcoming_appts and t.pk not in in_range_tickets:
             lite_buckets['outside'].append(t)

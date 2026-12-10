@@ -205,6 +205,8 @@ class ConsolePageTests(TestCase):
         unscheduled = _ticket(self.org, subject='Assigned only', assigned_to=self.tech)
         overdue = _ticket(self.org, subject='Late one', resolution_due_at=now - timedelta(hours=3))
         risk = _ticket(self.org, subject='Due soon', resolution_due_at=now + timedelta(hours=2))
+        # Same two-hour at-risk window as the ticket list (psa/ticket_filters.py).
+        not_yet = _ticket(self.org, subject='Due in three hours', resolution_due_at=now + timedelta(hours=3))
         later = _ticket(self.org, subject='Next month visit', assigned_to=self.tech)
         self._appt(later, self.tech, now + timedelta(days=40))
         r = self._board(view='week', date=self.today.isoformat())
@@ -214,6 +216,7 @@ class ConsolePageTests(TestCase):
         self.assertNotIn(later, q['unscheduled'])
         self.assertIn(overdue, q['overdue'])
         self.assertIn(risk, q['sla_risk'])
+        self.assertNotIn(not_yet, q['sla_risk'])
         self.assertIn(later, q['outside'])
         self.assertEqual(list(r.context['overdue']), q['overdue'])
         self.assertEqual(list(r.context['sla_burn']), q['sla_risk'])
