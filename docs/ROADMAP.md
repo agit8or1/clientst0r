@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.1%** | 923 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 921 of 932 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **87.8%** | 818 of 932 features implemented, tested and without a known gap |
+| **Development completion** | **96.5%** | 923 complete, 1 substantial, 0 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.2%** | 921 of 957 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.5%** | 818 of 957 features implemented, tested and without a known gap |
 
-932 current features counted; 143 future and 3 withdrawn features are excluded (1078 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 191 | 96.9% | 96.9% | 93.7% |
+| Security | 216 | 85.6% | 85.6% | 82.9% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **113** in total |
-| Phases complete (records) | **49.6%** — 56 of 113 phases ([how this is counted](#maintaining)) |
+| Phases | **114** in total |
+| Phases complete (records) | **49.1%** — 56 of 114 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 27 |
+| 🔵 In progress | 28 |
 | 🟡 Partial | 6 |
 | ⬜ Planned | 21 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -148,6 +148,7 @@ Work being implemented now or approved as the next P0 task.
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
 | 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
 | 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
+| 5 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
 
 <!-- /generated:now -->
 
@@ -327,6 +328,7 @@ unchanged. Click a feature for its details.
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
+| 117 | [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 51, 53 | 117.1 explicit grants |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -4124,6 +4126,53 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.37 Hostnames (FQDNs) and hosting services** *(shipped v3.17.858; display polish v3.17.860; hosting renewal e-mails, expiration records and health signal v3.17.861; daily DNS check of host names under opted-in domains v3.17.864; hosting service guide figure v3.17.865)* — per customer, every hostname in use (public and internal: website, mail, remote access, portals, SSO, applications) with what it points to and what serves it (asset, hosting service, cloud tenant or application), certificate and owner, linked to its registered domain and website monitor; hosting services (shared, managed, VPS, dedicated, colocation, platform) with provider account, plan, control panel, credential reference, region, renewal and backups; optional bounded DNS lookups stored beside the manual values.
 - **116.38 Phone systems** *(shipped v3.17.858; per-system default emergency address v3.17.863)* — per customer, the phone system (hosted, on-premises, hybrid; provider account, admin portal, credential reference, locations, PBX hardware), numbers and DIDs with porting details and emergency (E911) address per number, trunks and circuits, business-hours, after-hours and holiday call flow, auto attendant, ring groups and voicemail routing; documentation only, nothing is changed on a PBX.
 - **116.39 Physical security systems** *(shipped v3.17.858; display polish v3.17.860; readiness and health entries link to the Physical security tab v3.17.866; badge procedures in profile completeness v3.17.869; read permission confirmed by the owner 2026-12-07)* — per customer, door access control (platform, controllers, doors and readers, credential types, who may add or remove badges, provisioning procedure), video surveillance (recorders, cameras by location, retention, who may view or export footage) and intrusion alarm (monitoring company, account, panel, call list; codes only as vault references); field facts per location on the site sheet without codes.
+</details>
+
+---
+
+<a id="phase-117"></a>
+
+## Phase 117 — Security remediation and hardening (audit 2026-12-10) **(XL · P0 · security)** [in progress]
+<!-- phase: ws=F area=security view=now deps="51, 53" next="117.1 explicit grants" -->
+**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 51, 53  
+**Next:** 117.1 explicit grants
+
+
+<details markdown="1">
+<summary>Details, completed work and acceptance criteria</summary>
+
+Remediation of the security audit of v3.17.889 (commit 41c1bb4e4, 2026-12-10). Every finding is revalidated against the
+code before it is fixed; an item is marked shipped only with a regression test, and tested or ready only with evidence.
+Exploitable details are not published here; a summary is in [SECURITY.md](../SECURITY.md).
+
+- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(planned)*
+- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(planned)*
+- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(planned)*
+- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(planned)*
+- **117.5 Machine-readable authorization inventory of every endpoint** *(planned)*
+- **117.6 CI check that blocks new endpoints without mandatory authorization** *(planned)*
+- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(planned)*
+- **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(planned)*
+- **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(planned)*
+- **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(planned)*
+- **117.11 Audit integrity, retention, deletion rights and secret redaction** *(planned)*
+- **117.12 C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions** *(planned)*
+- **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(planned)*
+- **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(planned)*
+- **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(planned)*
+- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(planned)*
+- **117.17 Rem0te interoperability tests against the latest supported release and main** *(planned)*
+- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(planned)*
+- **117.19 Vault encryption, key derivation and key rotation review** *(planned)*
+- **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(planned)*
+- **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(planned)*
+- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(planned)*
+- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
+- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*
+- **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
+
+**Sizing:** **XL**.
+
 </details>
 
 ---

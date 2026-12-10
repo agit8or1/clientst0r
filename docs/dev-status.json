@@ -91,22 +91,22 @@
       "total": 19
     },
     {
-      "active": 2,
+      "active": 3,
       "completed": 10,
       "counts": {
         "awaiting_verification": 0,
         "blocked": 0,
         "completed": 10,
         "deferred": 0,
-        "in_progress": 3,
+        "in_progress": 4,
         "operational": 0,
         "partial": 3,
         "planned": 3
       },
       "key": "security",
       "label": "Security",
-      "percent_complete": 52.6,
-      "total": 19
+      "percent_complete": 50.0,
+      "total": 20
     },
     {
       "active": 5,
@@ -295,23 +295,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 96.9,
-        "features": 191,
+        "development_pct": 85.6,
+        "features": 216,
         "implementation": {
           "complete": 185,
           "early": 0,
-          "not_started": 6,
+          "not_started": 31,
           "partial": 0,
           "substantial": 0
         },
         "implemented_untested": 0,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 93.7,
+        "readiness_pct": 82.9,
         "ready": 179,
         "tested": 185,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 96.9
+        "testing_pct": 85.6
       },
       {
         "development_pct": 98.8,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 99.1,
-      "features": 932,
+      "development_pct": 96.5,
+      "features": 957,
       "implementation": {
         "complete": 923,
         "early": 0,
-        "not_started": 8,
+        "not_started": 33,
         "partial": 0,
         "substantial": 1
       },
       "implemented_untested": 3,
-      "readiness_pct": 87.8,
+      "readiness_pct": 85.5,
       "ready": 818,
       "scope": {
-        "current": 932,
+        "current": 957,
         "future": 143,
         "withdrawn": 3
       },
       "tested": 921,
       "tested_share_of_implemented_pct": 99.7,
-      "testing_pct": 98.8,
-      "total": 1078
+      "testing_pct": 96.2,
+      "total": 1103
     },
     "source": "docs/feature-inventory.json"
   },
@@ -421,7 +421,7 @@
   },
   "overall": {
     "activity": {
-      "active": 19,
+      "active": 20,
       "inactive": 16,
       "not_started": 20
     },
@@ -431,13 +431,13 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 27,
+      "in_progress": 28,
       "operational": 0,
       "partial": 6,
       "planned": 21
     },
-    "percent_complete": 49.6,
-    "total": 113
+    "percent_complete": 49.1,
+    "total": 114
   },
   "phases": [
     {
@@ -1685,6 +1685,17 @@
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
+    },
+    {
+      "activity": "active",
+      "areas": [
+        "security"
+      ],
+      "category": "in_progress",
+      "last_activity_version": null,
+      "number": "117",
+      "title": "Security remediation and hardening (audit 2026-12-10)",
+      "workstream": "F"
     }
   ],
   "reference_version": "3.17.889",
