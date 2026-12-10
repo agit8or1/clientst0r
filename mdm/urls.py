@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_policy
 
 app_name = 'mdm'
 
@@ -22,6 +22,11 @@ urlpatterns = [
     path('mappings/<int:pk>/', views.mapping_edit, name='mapping_edit'),
     path('policy/<int:org_id>/', views.policy_edit, name='policy_edit'),
     path('tickets/<str:ticket_number>/lifecycle/', views.lifecycle, name='lifecycle'),
+    # 63.23 policy assignment requests
+    path('policy-assignments/', views_policy.request_list, name='policy_list'),
+    path('policy-assignments/new/', views_policy.request_new, name='policy_new'),
+    path('policy-assignments/<int:pk>/', views_policy.request_detail, name='policy_detail'),
+    path('policy-assignments/<int:pk>/action/', views_policy.request_action, name='policy_action'),
 ]
 
 # Settings → Modules: every route 404s while the module is off.

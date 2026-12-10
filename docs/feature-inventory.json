@@ -19945,6 +19945,150 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "63.21": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/health_overview.py",
+    "integrations/health_views.py",
+    "templates/integrations/health_overview.html",
+    "integrations/migrations/0048_sync_health_last_failure.py",
+    "core/system_warnings.py",
+    "core/dashboard_attention.py",
+    "scripts/ux/c360_health_acceptance.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — Integration health page over every visible connection type from stored status (IntegrationSyncHealth rows, else each connection's own fields); last failure kept after a later success (record_sync and the monitoring health store write last_failure_at/error); Stale past the sync interval; audited Retry now (per-connection lock, run after the response) for RMM, PSA, MDM, backup, security vendors and network controllers; system warning and Needs attention line link it.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Retry runs each type's existing sync; not exercised against live provider accounts in this change (browser-checked on a demo copy only).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_integration_health.py::IntegrationHealthTests"
+   ],
+   "testing": "automated",
+   "title": "Integration health view",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Integration health page (all connections and ?state=failing): failing PSA with its 401 message and Retry now, stale and turned-off connections, MDM unmatched count."
+   }
+  },
+  "63.22": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/health_overview.py"
+   ],
+   "implementation_note": "Counts from stored records for RMM (unresolved customer, shared serials), MDM (no asset, shared serials), PSA (unmapped companies), backup (systems without asset); other types show not tracked.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Network, accounting, distributor and Microsoft 365 syncs do not record duplicates or unmatched records yet.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_integration_health.py::IntegrationHealthTests"
+   ],
+   "testing": "automated",
+   "title": "Duplicate and unmatched counts per connection"
+  },
+  "63.23": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "mdm/policy_assignment.py",
+    "mdm/views_policy.py",
+    "mdm/models.py",
+    "mdm/migrations/0002_policy_assignment.py",
+    "templates/mdm/policy_new.html",
+    "templates/mdm/policy_detail.html",
+    "mdm/provider_screens.py",
+    "integrations/provider_catalog.py",
+    "scripts/ux/c360_health_acceptance.py"
+   ],
+   "implementation_note": "Clientst0r side complete: preview with exclusions, customer scope, automation.deploy permission and digest-bound second-person approval (rmm_permissions), hand-off, per-device results with message, audit history. No provider assignment call exists or is verified, so approved requests are handed off and nothing is sent.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "No provider is verified against a sandbox (63.24); Rem0te has no contract route (63.25).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "mdm/tests_policy_assignment.py::PolicyAssignmentTests"
+   ],
+   "testing": "automated",
+   "title": "Policy assignment requests",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Policy assignment: request page, preview of 2 affected devices, submit (pending approval), second L3 technician approval with password re-check, hand-off (nothing sent, targets Not sent), a recorded Failed result with the provider message, history; the demo administrator without an RMM tier sees the reason and cannot request; Intune configuration screen shows policy assignment Not verified. No provider was contacted."
+   }
+  },
+  "63.24": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-10: per-provider assignment calls need write permissions and sandbox tenants.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs a sandbox tenant per provider.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Conditional on sandbox tenants for each provider.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Sandbox verification of policy assignment per provider"
+  },
+  "63.25": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-10: ticket-rmm-v1 has no policy catalog or assignment route.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs a Rem0te contract item.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Conditional on Rem0te shipping a policy assignment contract item.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Rem0te policy assignment route"
+  },
+  "116.40": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/ticket_facts.py",
+    "customer360/views.py",
+    "templates/customer360/_ticket_facts.html",
+    "templates/customer360/_fact_fresh.html",
+    "static/js/customer360/ticket_facts.js",
+    "templates/psa/ticket_detail.html",
+    "scripts/ux/c360_health_acceptance.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — lazy Customer 360 card on the ticket: brand and key contacts, domains (registrar, DNS, web, e-mail host, expiry), hosting, renewals, backup coverage, Secure Score; source, last verification/sync and Verified / Stale / Not verified per value; per-group permissions and customer scope; not collected lines with add links for editors only.",
+   "phase": "116",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "customer360/tests/test_ticket_facts.py::TicketFactsTests"
+   ],
+   "testing": "automated",
+   "title": "Customer 360 facts on the ticket",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Ticket Customer 360 card loads after the page with registrar, DNS, web and e-mail host, a Stale discovered domain, Verified hosting, renewals, backup coverage and Secure Score not collected with its link."
+   }
+  },
+  "116.41": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found 2026-12-10: CustomerDomain and CustomerVendorAccount are not registered with customer360.verification.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Domains and vendor accounts as verifiable records"
   }
  },
  "schema": 1

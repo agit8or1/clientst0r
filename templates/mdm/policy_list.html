@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Policy assignments{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2" aria-hidden="true"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="policies" %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+    <p class="small text-muted mb-0">Requests to assign or remove a policy or profile on a customer's endpoints. Clientst0r records the request, the preview, the approval and each device's result; the device management platform or RMM authorizes and carries it out. No provider's assignment call has been verified against a sandbox yet, so approved requests are handed off to the provider console.</p>
+    {% if can_request %}<a class="btn btn-sm btn-primary" href="{% url 'mdm:policy_new' %}"><i class="fas fa-plus me-1" aria-hidden="true"></i>New request</a>{% endif %}
+</div>
+<div class="table-responsive"><table class="table table-sm small align-middle">
+<thead><tr><th scope="col">#</th><th scope="col">Customer</th><th scope="col">Policy</th><th scope="col">Via</th><th scope="col">Devices</th><th scope="col">Status</th><th scope="col">Requested</th></tr></thead>
+<tbody>
+{% for r in rows %}<tr>
+<td><a href="{% url 'mdm:policy_detail' r.pk %}">#{{ r.pk }}</a></td>
+<td>{{ r.organization.name }}</td>
+<td>{{ r.get_operation_display }} {{ r.policy_name }} <span class="text-muted">{{ r.policy_ref }}</span></td>
+<td>{% if r.mdm_connection %}{{ r.mdm_connection.name }}{% else %}{{ r.rmm_connection.name }}{% endif %}</td>
+<td>{{ r.targets.count }}</td>
+<td><span class="ui-badge ui-badge--{% if r.status == 'completed' %}done{% elif r.status in 'failed rejected' %}danger{% elif r.status == 'cancelled' %}neutral{% else %}open{% endif %}">{{ r.get_status_display }}</span></td>
+<td>{{ r.created_at|date:"Y-m-d H:i" }} · {{ r.requested_by.username }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted py-3">No policy assignment requests yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

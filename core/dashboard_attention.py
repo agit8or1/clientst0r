@@ -115,4 +115,29 @@ def build(request, org):
         'only_mine_note': len(scopes) == 1,
         'errors': [ERROR_LABELS.get(k, k) for k in prepared.viewer.errors],
         'global': org is None,
+        'integrations_failing': _integrations_failing(request, org),
     }
+
+
+def _integrations_failing(request, org):
+    """Integrations whose latest sync failed (63.21), for the people who
+    may sync them: one count query, linking Integration health. None when the
+    viewer may not see integrations or nothing is failing."""
+    try:
+        from integrations.health_overview import failing_sync_rows
+        from integrations.ownership import _org_flag_allowed, can_sync_platform
+        user = request.user
+        if org is None:
+            if not can_sync_platform(user):
+                return None
+            qs = failing_sync_rows()
+        else:
+            if not _org_flag_allowed(user, org, 'integrations_sync'):
+                return None
+            qs = failing_sync_rows().filter(organization=org)
+        n = qs.count()
+    except Exception:  # noqa: BLE001 — never breaks the panel
+        return None
+    if not n:
+        return None
+    return {'count': n, 'url': reverse('integrations:health') + '?state=failing'}

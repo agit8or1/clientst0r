@@ -3,5 +3,6 @@
   <li class="nav-item"><a class="nav-link {% if mdm_tab == 'devices' %}active{% endif %}" href="{% url 'mdm:device_list' %}">Devices</a></li>
   <li class="nav-item"><a class="nav-link {% if mdm_tab == 'compliance' %}active{% endif %}" href="{% url 'mdm:compliance' %}">Compliance</a></li>
   <li class="nav-item"><a class="nav-link {% if mdm_tab == 'report' %}active{% endif %}" href="{% url 'mdm:report' %}">Device report</a></li>
+  <li class="nav-item"><a class="nav-link {% if mdm_tab == 'policies' %}active{% endif %}" href="{% url 'mdm:policy_list' %}">Policy assignments</a></li>
   {% if can_manage %}<li class="nav-item"><a class="nav-link {% if mdm_tab == 'connections' %}active{% endif %}" href="{% url 'mdm:connection_list' %}">Connections</a></li>{% endif %}
 </ul>

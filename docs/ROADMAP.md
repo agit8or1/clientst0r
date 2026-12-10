@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.1%** | 923 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 921 of 932 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **87.8%** | 818 of 932 features implemented, tested and without a known gap |
+| **Development completion** | **98.9%** | 925 complete, 1 substantial, 2 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.7%** | 925 of 937 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **87.4%** | 819 of 937 features implemented, tested and without a known gap |
 
-932 current features counted; 143 future and 3 withdrawn features are excluded (1078 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+937 current features counted; 145 future and 3 withdrawn features are excluded (1085 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -32,9 +32,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Ticketing | 105 | 99.8% | 100.0% | 91.4% |
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 100.0% | 100.0% | 88.0% |
+| Documentation | 177 | 99.4% | 99.4% | 87.6% |
 | Security | 191 | 96.9% | 96.9% | 93.7% |
-| Integrations | 85 | 98.8% | 98.8% | 81.2% |
+| Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
 
@@ -163,7 +163,7 @@ Approved, in priority order, not started (or started only in parts already liste
 |---|---|---|---|---|---|
 | 1 | 102 — [Ready for Billing queue and invoice integrity](#phase-102) | P0 | 🔵 In progress | — | 15, 36, 75, 92, 101 |
 | 2 | 70 — [Contracts, recurring billing and quote conversion](#phase-70) | P0 | 🔵 In progress | 70.1 hours, rates and SLA with 70.4 contract line items | 65, 68, 69 |
-| 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.11–63.16 and 63.19 as Rem0te ships each item | 52, 56, 57; Rem0te contract |
+| 3 | 63 — [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants | 52, 56, 57; Rem0te contract |
 | 4 | 91 — [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 91.6–91.9; approval or cap on charge amounts (91.4) | 14 |
 | 5 | 74 — [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 74.11 permissioned backup actions; 74.7 when the St0r API lands | 63, 82; St0r API (74.7) |
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
@@ -279,7 +279,7 @@ unchanged. Click a feature for its details.
 | 9 | [Security alert ingestion: EDR / AV / Firewall on the dashboard](#phase-9) | — | 🟡 Partial | — | Real vendor API connectors (Phase 84); today every vendor is webhook-only |
 | 23 | [Security Event & Incident Workflows](#phase-23) | — | 🟡 Partial | — | Approval-driven security automation (Phase 86); playbooks run only after approval since v3.17.737 |
 | 56 | [Ticket AI Assist and RMM handoff](#phase-56) | — | 🔵 In progress | 57; Rem0te ticket-rmm-v1 | Remaining Rem0te-side items move with 63.11–63.16 |
-| 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.11–63.16 and 63.19 as Rem0te ships each item |
+| 63 | [RMM integration and technician workspace](#phase-63) | P0 | 🔵 In progress | 52, 56, 57; Rem0te contract | 63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants |
 | 74 | [Backup monitoring, backup management and endpoint health](#phase-74) | P1 | 🔵 In progress | 63, 82; St0r API (74.7) | 74.11 permissioned backup actions; 74.7 when the St0r API lands |
 | 79 | [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | Rem0te contract | 79.29 needs an owner-approved public harness release |
 | 82 | [Shared operational event and alert foundation](#phase-82) | — | 🔵 In progress | 81 | 82.13 health reports over Connect; 82.3 per-connection rate limits; 82.14 vendor probes and history with the Phase 84 connectors |
@@ -2043,9 +2043,9 @@ Microsoft 365 and Google Docs 1–2 weeks each.
 <a id="phase-63"></a>
 
 ## Phase 63 — RMM integration and technician workspace **(XL · P0 · RMM)** [in progress]
-<!-- phase: ws=D stage=1 view=next order=4 deps="52, 56, 57; Rem0te contract" next="63.11–63.16 and 63.19 as Rem0te ships each item" blocker="63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2)" unblock="Rem0te ships the items; two-application tests pass" -->
+<!-- phase: ws=D stage=1 view=next order=4 deps="52, 56, 57; Rem0te contract" next="63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants" blocker="63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2)" unblock="Rem0te ships the items; two-application tests pass" -->
 **Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** D. RMM & Platform Integrations · **Area:** Integrations · **Depends on:** 52, 56, 57; Rem0te contract  
-**Next:** 63.11–63.16 and 63.19 as Rem0te ships each item  
+**Next:** 63.11–63.16, 63.19 and 63.25 as Rem0te ships each item; 63.24 with provider sandbox tenants  
 **Blocked:** 63.11–63.16 need Rem0te contract items (P2/P3, R13, P10, P6, R7/P5, P7, R2) — *unblocks when:* Rem0te ships the items; two-application tests pass
 
 <details markdown="1">
@@ -2131,6 +2131,32 @@ approves, executes and verifies.
   screen stores a client ID, client secret and refresh token, but the provider reads only an access token and nothing
   exchanges the stored values for one, so a NinjaOne connection cannot sync. Exchange and refresh the token in the
   provider, then verify against a NinjaOne tenant.
+
+**Added 2026-12-10 — integration health and policy assignment (Batch 3).**
+
+- **63.21 Integration health view** *(shipped v3.17.NEXT — one page (Integrations → Integration health) over every
+  connection the viewer may see: RMM, PSA, MDM, backup, security vendors, accounting, distributors, network
+  controllers, Microsoft 365, warranty / tax / payment lookups, e-mail intake and Connect peers; last success, last
+  attempt, last failure with its redacted message (kept after a later success), Stale when the last success is older
+  than the sync interval allows, read from stored status only; permission-gated, audited Retry now for the types with
+  a per-connection sync, run after the response under a per-connection lock; linked from Integrations, the system
+  warnings and the dashboard Needs attention panel when a sync is failing)*
+- **63.22 Duplicate and unmatched counts per connection** *(partial — counted from the records the last sync stored for
+  RMM (unresolved customer, shared serial numbers), MDM (no matched asset, shared serial numbers), PSA (companies not
+  mapped) and backup (systems without an asset) shipped v3.17.NEXT; network controllers, accounting, distributors and
+  Microsoft 365 show "not tracked" until their syncs record them)*
+- **63.23 Policy assignment requests** *(partial — request flow shipped v3.17.NEXT: preview of the affected endpoints of
+  one customer and connection, exclusions with reasons (other customer, removed, Rem0te contract route, RMM permission),
+  the `automation.deploy` RMM permission with the second-person approval bound to the exact operation, hand-off,
+  per-device results recorded with the provider's message, audit history; every provider is shown "not verified" on its
+  configuration screen and nothing is sent to a provider until 63.24)* — extends the request side of 106.4.
+- **63.24 Sandbox verification of policy assignment per provider** *(planned — needs a sandbox tenant per provider:
+  Intune, Jamf Pro, Kandji, Android Enterprise and each RMM)* — implement each provider's assignment call (write
+  permissions, Intune through group assignment), verify it against the sandbox, then mark that provider verified so
+  approved requests are sent and the provider's per-device results come back without a technician copying them.
+- **63.25 Rem0te policy assignment route** *(planned — needs a Rem0te contract item: a policy catalog and a
+  policy-assignment proposal with per-device results; requested through the coordination file)* — until then Rem0te
+  devices are excluded from requests with the reason and the assignment is done in Rem0te.
 
 Acceptance: the end-to-end chain alert → ticket → diagnostics → proposal → approval in Rem0te → signed
 result → verified recovery → ticket update runs in the cross-peer suite with both applications' real code.
@@ -4122,6 +4148,18 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.37 Hostnames (FQDNs) and hosting services** *(shipped v3.17.858; display polish v3.17.860; hosting renewal e-mails, expiration records and health signal v3.17.861; daily DNS check of host names under opted-in domains v3.17.864; hosting service guide figure v3.17.865)* — per customer, every hostname in use (public and internal: website, mail, remote access, portals, SSO, applications) with what it points to and what serves it (asset, hosting service, cloud tenant or application), certificate and owner, linked to its registered domain and website monitor; hosting services (shared, managed, VPS, dedicated, colocation, platform) with provider account, plan, control panel, credential reference, region, renewal and backups; optional bounded DNS lookups stored beside the manual values.
 - **116.38 Phone systems** *(shipped v3.17.858; per-system default emergency address v3.17.863)* — per customer, the phone system (hosted, on-premises, hybrid; provider account, admin portal, credential reference, locations, PBX hardware), numbers and DIDs with porting details and emergency (E911) address per number, trunks and circuits, business-hours, after-hours and holiday call flow, auto attendant, ring groups and voicemail routing; documentation only, nothing is changed on a PBX.
 - **116.39 Physical security systems** *(shipped v3.17.858; display polish v3.17.860; readiness and health entries link to the Physical security tab v3.17.866; badge procedures in profile completeness v3.17.869; read permission confirmed by the owner 2026-12-07)* — per customer, door access control (platform, controllers, doors and readers, credential types, who may add or remove badges, provisioning procedure), video surveillance (recorders, cameras by location, retention, who may view or export footage) and intrusion alarm (monitoring company, account, panel, call list; codes only as vault references); field facts per location on the site sheet without codes.
+- **116.40 Customer 360 facts on the ticket** *(shipped v3.17.NEXT — a compact Customer 360 card under the ticket's Site
+  card: customer name and key contacts, domains with registrar, DNS, website and e-mail host and expiry, hosting
+  services, renewals in the next 120 days, backup coverage and the Microsoft Secure Score; every value with its source,
+  last verification or sync time and a Verified / Stale / Not verified badge (lapsed verification, discovery older than
+  three days, a Secure Score older than a week or from a failed sync are Stale, never current); loaded after the page,
+  MSP staff only, each group behind its own module permission and the customer scope; a group without data shows "not
+  collected" with an add link only for people who may add it; link to the full profile)*
+- **116.41 Domains and vendor accounts as verifiable records** *(planned — found while building 116.40: domains and
+  customer vendor accounts are not registered with the verification metadata (116.1), so the ticket card can show them
+  only as documented with their last edit date, or as discovered)* — register them, with the Verify action and
+  frequency, and show their verification on the ticket card.
+
 </details>
 
 ---

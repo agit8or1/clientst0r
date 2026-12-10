@@ -594,3 +594,16 @@ RMM = ProviderCategory(
         ),
     ),
 )
+
+
+# 63.23: policy assignment support per RMM provider (mdm.policy_assignment.SUPPORT
+# keeps the notes). Rem0te's contract has no route for it; for the other RMMs
+# Clientst0r records requests but has no sandbox-verified assignment call.
+def _rmm_with_actions(category):
+    from dataclasses import replace
+    return replace(category, providers=tuple(
+        replace(p, actions={'Policy assignment': 'not offered' if p.key == 'rem0te' else 'not verified'})
+        if p.available else p for p in category.providers))
+
+
+RMM = _rmm_with_actions(RMM)

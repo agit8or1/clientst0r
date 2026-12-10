@@ -70,6 +70,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_recurring_billing())
     warnings.extend(_warnings_from_connect())
     warnings.extend(_warnings_from_monitoring_sources())
+    warnings.extend(_warnings_from_integration_sync())
     warnings.extend(_warnings_from_break_glass())
 
     # Filter by min severity, then sort.
@@ -475,6 +476,16 @@ def _warnings_from_monitoring_sources():
     (monitoring health contract, roadmap 82.10)."""
     try:
         from events.source_health_store import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_integration_sync():
+    """Integrations whose latest sync failed (roadmap 63.21), linking the
+    Integration health page."""
+    try:
+        from integrations.health_overview import system_warnings
         return system_warnings()
     except Exception:
         return []

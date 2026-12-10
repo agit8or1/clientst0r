@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Policy assignment #{{ par.pk }}{% endblock %}
+{% block content %}
+<h2 class="mb-3"><i class="fas fa-mobile-screen me-2" aria-hidden="true"></i>Device Management</h2>
+{% include "mdm/_nav.html" with mdm_tab="policies" %}
+<h3 class="h5">Policy assignment #{{ par.pk }} <span class="ui-badge ui-badge--{% if par.status == 'completed' %}done{% elif par.status in 'failed rejected' %}danger{% elif par.status == 'cancelled' %}neutral{% else %}open{% endif %}" data-testid="par-status">{{ par.get_status_display }}</span></h3>
+<dl class="row small mb-2">
+    <dt class="col-sm-3">Customer</dt><dd class="col-sm-9">{{ par.organization.name }}</dd>
+    <dt class="col-sm-3">Operation</dt><dd class="col-sm-9">{{ par.get_operation_display }} "{{ par.policy_name }}" <span class="text-muted">({{ par.policy_ref }})</span></dd>
+    <dt class="col-sm-3">Via</dt><dd class="col-sm-9">{% if par.mdm_connection %}{{ par.mdm_connection }}{% else %}{{ par.rmm_connection }}{% endif %} — policy assignment {{ support.label|lower }}</dd>
+    <dt class="col-sm-3">Reason</dt><dd class="col-sm-9">{{ par.reason }}</dd>
+    <dt class="col-sm-3">Requested</dt><dd class="col-sm-9">{{ par.created_at|date:"Y-m-d H:i" }} by {{ par.requested_by.username }}</dd>
+    <dt class="col-sm-3">Approval</dt><dd class="col-sm-9">{% if par.approval %}#{{ par.approval.pk }} {{ par.approval.get_status_display }}{% if par.approval.decided_by %} by {{ par.approval.decided_by.username }}{% endif %}{% if par.status == 'pending_approval' %} — <a href="{% url 'rmm_permissions:approvals' %}">RMM Approvals</a>{% endif %}{% else %}not required{% endif %}</dd>
+    {% if par.sent_at %}<dt class="col-sm-3">Sent / handed off</dt><dd class="col-sm-9">{{ par.sent_at|date:"Y-m-d H:i" }} by {{ par.sent_by.username }}</dd>{% endif %}
+</dl>
+{% if not support.verified %}<div class="alert alert-info small">{{ support.note }} Clientst0r does not send this to the provider; the provider console is where it is carried out and authorized.</div>{% endif %}
+{% if is_requester %}<div class="mb-3 d-flex gap-2">
+    {% if par.status == 'approved' %}<form method="post" action="{% url 'mdm:policy_action' par.pk %}">{% csrf_token %}<input type="hidden" name="op" value="send"><button class="btn btn-sm btn-primary">{% if support.verified %}Send to the provider{% else %}Hand off to the provider console{% endif %}</button></form>{% endif %}
+    {% if par.status == 'pending_approval' or par.status == 'approved' %}<form method="post" action="{% url 'mdm:policy_action' par.pk %}" data-confirm="Cancel this request?">{% csrf_token %}<input type="hidden" name="op" value="cancel"><button class="btn btn-sm btn-outline-danger">Cancel request</button></form>{% endif %}
+</div>{% endif %}
+
+<h4 class="h6">Devices and provider results</h4>
+<div class="table-responsive"><table class="table table-sm small align-middle">
+<thead><tr><th scope="col">Device</th><th scope="col">Result</th><th scope="col">Detail</th>{% if can_record and par.status != 'pending_approval' and par.status != 'approved' and par.status != 'cancelled' and par.status != 'rejected' %}<th scope="col">Record result</th>{% endif %}</tr></thead>
+<tbody>{% for t in targets %}<tr data-target="{{ t.pk }}">
+<td>{{ t.device_name }} <span class="text-muted">{{ t.platform }} · {{ t.device_ref }}</span></td>
+<td><span class="ui-badge ui-badge--{% if t.result == 'succeeded' %}done{% elif t.result == 'failed' or t.result == 'refused' %}danger{% elif t.result == 'not_sent' %}warn{% else %}neutral{% endif %}">{{ t.get_result_display }}</span></td>
+<td>{{ t.result_message }}{% if t.result_at %}<div class="text-muted">{{ t.result_at|date:"Y-m-d H:i" }}{% if t.result_by %} · {{ t.result_by.username }}{% endif %}{% if t.result_source == 'technician' %} · recorded from the provider console{% endif %}</div>{% endif %}</td>
+{% if can_record and par.status != 'pending_approval' and par.status != 'approved' and par.status != 'cancelled' and par.status != 'rejected' %}<td>
+<form method="post" action="{% url 'mdm:policy_action' par.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}<input type="hidden" name="op" value="result"><input type="hidden" name="target" value="{{ t.pk }}">
+<select name="result" class="form-select form-select-sm w-auto" aria-label="Result for {{ t.device_name }}">{% for k, v in final_choices %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+<input name="message" class="form-control form-control-sm w-auto" maxlength="500" placeholder="Provider's message" aria-label="Provider's message for {{ t.device_name }}">
+<button class="btn btn-sm btn-outline-primary">Save</button></form></td>{% endif %}
+</tr>{% endfor %}</tbody></table></div>
+
+<h4 class="h6">History</h4>
+<ul class="small" data-testid="par-history">{% for h in history %}<li>{{ h.timestamp|date:"Y-m-d H:i" }} · {{ h.username }} — {{ h.description }}</li>{% empty %}<li class="text-muted">No entries.</li>{% endfor %}</ul>
+{% endblock %}

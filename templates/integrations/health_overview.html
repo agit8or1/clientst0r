@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}Integration health{% endblock %}
+{% block content %}
+{% comment %}63.21: integrations/health_overview.py. Every value comes from stored status; nothing calls a provider here.{% endcomment %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="fas fa-heart-pulse me-2" aria-hidden="true"></i>Integration health</h1>
+        <p class="text-muted small mb-1">Every connection you may see, from the status each sync stored. A last success older than the connection's sync interval allows is shown as <strong>Stale</strong>, never as current.</p>
+        <div class="d-flex flex-wrap gap-2 small" data-testid="health-summary">
+            <span class="ui-badge ui-badge--neutral">{{ summary.total }} connection{{ summary.total|pluralize }}</span>
+            {% if summary.failing %}<span class="ui-badge ui-badge--danger">{{ summary.failing }} failing</span>{% endif %}
+            {% if summary.stale %}<span class="ui-badge ui-badge--warn">{{ summary.stale }} stale</span>{% endif %}
+            {% if summary.partial %}<span class="ui-badge ui-badge--warn">{{ summary.partial }} partial</span>{% endif %}
+            {% if summary.never %}<span class="ui-badge ui-badge--neutral">{{ summary.never }} never synced</span>{% endif %}
+            {% if summary.ok %}<span class="ui-badge ui-badge--done">{{ summary.ok }} working</span>{% endif %}
+            {% if summary.off %}<span class="ui-badge ui-badge--neutral">{{ summary.off }} turned off</span>{% endif %}
+        </div>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'integrations:integration_list' %}"><i class="fas fa-plug me-1" aria-hidden="true"></i>Integrations</a>
+</div>
+
+{% if state_filter %}<p class="small" data-testid="state-filter">Showing <strong>{{ state_label }}</strong> connections only. <a href="{% url 'integrations:health' %}">Show all</a></p>{% endif %}
+{% for group, items in groups %}
+<section class="card mb-3" aria-labelledby="health-group-{{ forloop.counter }}">
+    <div class="card-header py-2"><h2 class="h6 mb-0" id="health-group-{{ forloop.counter }}">{{ group }}</h2></div>
+    <ul class="list-group list-group-flush">
+    {% for r in items %}
+        <li class="list-group-item small" data-health-row="{{ r.source }}:{{ r.pk }}" data-state="{{ r.state }}">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div class="flex-grow-1 text-break">
+                    <div class="mb-1"><strong>{% if r.detail_url %}<a href="{{ r.detail_url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</strong>
+                        <span class="text-muted">· {{ r.provider }} · {{ r.owner }}</span>
+                        <span class="ui-badge ui-badge--{{ r.tone }} ms-1">{{ r.state_label }}</span></div>
+                    <dl class="row mb-0 g-0">
+                        <dt class="col-5 col-md-3 fw-normal text-muted">Last success</dt>
+                        <dd class="col-7 col-md-3 mb-1">{% if r.last_success_at %}{{ r.last_success_at|date:"Y-m-d H:i" }} <span class="text-muted">({{ r.last_success_at|timesince }} ago)</span>{% else %}never{% endif %}</dd>
+                        <dt class="col-5 col-md-3 fw-normal text-muted">Last attempt</dt>
+                        <dd class="col-7 col-md-3 mb-1">{% if r.last_attempt_at %}{{ r.last_attempt_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</dd>
+                        <dt class="col-5 col-md-3 fw-normal text-muted">Last failure</dt>
+                        <dd class="col-7 col-md-9 mb-1">{% if r.last_failure_at %}{{ r.last_failure_at|date:"Y-m-d H:i" }}{% if r.last_failure_error %} — <span class="text-danger-emphasis" data-testid="failure-message">{{ r.last_failure_error }}</span>{% endif %}{% else %}none recorded{% endif %}</dd>
+                        <dt class="col-5 col-md-3 fw-normal text-muted">Duplicates</dt>
+                        <dd class="col-7 col-md-3 mb-1">{% if r.duplicates is None %}<span class="text-muted">not tracked</span>{% elif r.duplicates %}<span class="ui-badge ui-badge--warn">{{ r.duplicates }} share a serial number</span>{% else %}none{% endif %}</dd>
+                        <dt class="col-5 col-md-3 fw-normal text-muted">Unmatched</dt>
+                        <dd class="col-7 col-md-3 mb-1">{% if r.unmatched is None %}<span class="text-muted">not tracked</span>{% elif r.unmatched %}{% if r.unmatched_url %}<a href="{{ r.unmatched_url }}">{{ r.unmatched }} to review</a>{% else %}{{ r.unmatched }}{% endif %}{% else %}none{% endif %}</dd>
+                    </dl>
+                    {% if r.action and r.state != 'ok' %}<div class="mt-1"><i class="fas fa-wrench me-1" aria-hidden="true"></i>{{ r.action }}</div>{% endif %}
+                    {% if r.note %}<div class="text-muted mt-1">{{ r.note }}</div>{% endif %}
+                    {% if r.last_retry %}<div class="text-muted mt-1" data-testid="last-retry">Last retry: {{ r.last_retry.at|date:"Y-m-d H:i" }} by {{ r.last_retry.by }} — {{ r.last_retry.text|truncatechars:200 }}</div>{% endif %}
+                </div>
+                <div class="text-nowrap">
+                    {% if r.can_retry %}
+                    <form method="post" action="{% url 'integrations:health_retry' r.source r.pk %}" class="d-inline">{% csrf_token %}
+                        <button class="btn btn-sm btn-outline-primary" aria-label="Retry {{ r.name }} now"><i class="fas fa-rotate me-1" aria-hidden="true"></i>Retry now</button>
+                    </form>
+                    {% elif r.retry_note %}<span class="text-muted d-inline-block text-wrap">{{ r.retry_note }}</span>{% endif %}
+                </div>
+            </div>
+        </li>
+    {% endfor %}
+    </ul>
+</section>
+{% empty %}
+{% if state_filter %}<p class="text-muted text-center py-4">No connection is in this state now.</p>{% else %}<p class="text-muted text-center py-4">No integration is configured that you may see. Optional integrations are added from <a href="{% url 'integrations:integration_list' %}">Administration → Integrations</a>.</p>{% endif %}
+{% endfor %}
+{% endblock %}

@@ -340,3 +340,106 @@ class MdmLifecycleRun(models.Model):
 
     def __str__(self):
         return f'{self.get_kind_display()} {self.person_email} ({self.ticket_id})'
+
+
+# ---------------------------------------------------------------------------
+# 63.23 Policy assignment requests (mdm/policy_assignment.py has the rules)
+# ---------------------------------------------------------------------------
+
+class PolicyAssignmentRequest(models.Model):
+    """A request to assign (or remove) one provider policy or profile to a
+    set of one customer's endpoints. Clientst0r records the request, its
+    preview, approval and each device's result; the MDM or RMM authorizes and
+    executes. A provider whose assignment call has not been verified against a
+    sandbox is never called: the request is handed off to be carried out in
+    the provider's console and the results are recorded here."""
+    SOURCE_MDM, SOURCE_RMM = 'mdm', 'rmm'
+    SOURCE_CHOICES = [(SOURCE_MDM, 'Device management (MDM)'), (SOURCE_RMM, 'RMM')]
+    OP_ASSIGN, OP_REMOVE = 'assign', 'remove'
+    OPERATION_CHOICES = [(OP_ASSIGN, 'Assign'), (OP_REMOVE, 'Remove')]
+    PENDING_APPROVAL, APPROVED, HANDED_OFF, SENT = 'pending_approval', 'approved', 'handed_off', 'sent'
+    COMPLETED, PARTIAL, FAILED, REJECTED, CANCELLED = 'completed', 'partial', 'failed', 'rejected', 'cancelled'
+    STATUS_CHOICES = [
+        (PENDING_APPROVAL, 'Waiting for approval'),
+        (APPROVED, 'Approved — ready to send'),
+        (HANDED_OFF, 'Handed off — carry out in the provider console'),
+        (SENT, 'Sent to the provider'),
+        (COMPLETED, 'Completed'),
+        (PARTIAL, 'Partly completed'),
+        (FAILED, 'Failed'),
+        (REJECTED, 'Approval rejected'),
+        (CANCELLED, 'Cancelled'),
+    ]
+    OPEN = {PENDING_APPROVAL, APPROVED, HANDED_OFF, SENT}
+
+    organization = models.ForeignKey('core.Organization', on_delete=models.CASCADE, related_name='+')
+    source = models.CharField(max_length=5, choices=SOURCE_CHOICES)
+    mdm_connection = models.ForeignKey(MdmConnection, on_delete=models.PROTECT, null=True, blank=True,
+                                       related_name='policy_requests')
+    rmm_connection = models.ForeignKey('integrations.RMMConnection', on_delete=models.PROTECT, null=True,
+                                       blank=True, related_name='+')
+    provider = models.CharField(max_length=40, help_text='Provider key at request time')
+    operation = models.CharField(max_length=8, choices=OPERATION_CHOICES, default=OP_ASSIGN)
+    policy_ref = models.CharField(max_length=200, help_text="The provider's ID for the policy or profile")
+    policy_name = models.CharField(max_length=200)
+    reason = models.CharField(max_length=500)
+    digest = models.CharField(max_length=64, help_text='SHA-256 of the exact operation (customer, source, policy, '
+                                                       'operation, devices); binds the approval')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING_APPROVAL)
+    delivery = models.CharField(max_length=10, default='manual',
+                                help_text="'provider' once the provider's assignment call is verified; "
+                                          "'manual' (hand-off) until then")
+    approval = models.ForeignKey('rmm_permissions.RMMApproval', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='+')
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='+')
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organization', 'status'])]
+
+    def __str__(self):
+        return f'{self.get_operation_display()} "{self.policy_name}" — {self.organization} (#{self.pk})'
+
+    @property
+    def is_open(self):
+        return self.status in self.OPEN
+
+
+class PolicyAssignmentTarget(models.Model):
+    """One endpoint of a request and the provider's result for it."""
+    PENDING, NOT_SENT, SUCCEEDED, FAILED, REFUSED = 'pending', 'not_sent', 'succeeded', 'failed', 'refused'
+    RESULT_CHOICES = [
+        (PENDING, 'Waiting'),
+        (NOT_SENT, 'Not sent — carry out in the provider console'),
+        (SUCCEEDED, 'Succeeded'),
+        (FAILED, 'Failed'),
+        (REFUSED, 'Refused by the provider'),
+    ]
+    FINAL = {SUCCEEDED, FAILED, REFUSED}
+
+    request = models.ForeignKey(PolicyAssignmentRequest, on_delete=models.CASCADE, related_name='targets')
+    mdm_device = models.ForeignKey(MdmDevice, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    rmm_device = models.ForeignKey('integrations.RMMDevice', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    device_name = models.CharField(max_length=255)
+    device_ref = models.CharField(max_length=255, help_text="The provider's device ID as recorded")
+    platform = models.CharField(max_length=20, blank=True)
+    result = models.CharField(max_length=10, choices=RESULT_CHOICES, default=PENDING)
+    result_message = models.CharField(max_length=500, blank=True)
+    result_source = models.CharField(max_length=12, blank=True,
+                                     help_text="'provider' (reported by the provider) or 'technician' (recorded "
+                                               "from the provider console)")
+    result_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='+')
+    result_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['device_name', 'pk']
+
+    def __str__(self):
+        return f'{self.device_name}: {self.get_result_display()}'

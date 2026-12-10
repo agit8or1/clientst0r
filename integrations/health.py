@@ -229,6 +229,9 @@ def record_sync(conn, kind: str, *, status: str, created: int = 0, updated: int 
         row.skipped_count = max(int(skipped or 0), 0)
         row.failed_count = max(int(failed or 0), 0)
         row.error = clean_error
+        if status == STATUS_ERROR or (clean_error and status == STATUS_PARTIAL):
+            row.last_failure_at = now
+            row.last_failure_error = clean_error or '; '.join(i['message'] for i in clean_issues[:5])[:MAX_ERROR]
         row.issues = clean_issues
         row.corrective_action = action[:1000]
         row.save()

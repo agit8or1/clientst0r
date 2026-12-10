@@ -97,6 +97,7 @@
             {% if counts.broken %}<span class="badge bg-danger">{{ counts.broken }} broken</span>{% endif %}
             {% if counts.unknown %}<span class="badge bg-warning text-dark">{{ counts.unknown }} unknown</span>{% endif %}
             {% if counts.off %}<span class="badge bg-light text-dark border">{{ counts.off }} off</span>{% endif %}
+            <a href="{% url 'integrations:health' %}" class="small ms-1" data-testid="integration-health-link"><i class="fas fa-heart-pulse me-1" aria-hidden="true"></i>{% trans "Integration health" %}</a>
         </div>
     </div>
     {% if can_add %}
