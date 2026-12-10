@@ -37,6 +37,9 @@ urlpatterns = [
     # user's own layout and role default layouts. dashboard/variant/ was the
     # Classic switch (retired v3.17.885); it now just returns to the dashboard.
     path('dashboard/widget/<slug:key>/', dashboard_views.dashboard_widget, name='dashboard_widget'),
+    # Phase 110.4: the records behind one dashboard figure (HTML, or CSV with
+    # ?format=csv), from the figure's one definition (core/kpi_registry.py).
+    path('dashboard/kpi/<slug:key>/', dashboard_views.kpi_records, name='kpi_records'),
     path('dashboard/layout/', dashboard_views.dashboard_layout_save, name='dashboard_layout_save'),
     path('dashboard/variant/', dashboard_views.dashboard_variant_save, name='dashboard_variant_save'),
     path('dashboard/roles/', dashboard_views.dashboard_role_settings, name='dashboard_role_settings'),

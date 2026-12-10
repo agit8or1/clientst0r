@@ -20,22 +20,22 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 959 complete, 2 substantial, 3 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.5%** | 960 of 975 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **86.1%** | 839 of 975 features implemented, tested and without a known gap |
+| **Development completion** | **98.7%** | 969 complete, 2 substantial, 3 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.5%** | 970 of 985 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **85.9%** | 846 of 985 features implemented, tested and without a known gap |
 
-975 current features counted; 143 future and 3 withdrawn features are excluded (1121 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+985 current features counted; 146 future and 3 withdrawn features are excluded (1134 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 100.0% | 98.0% | 87.2% |
 | Ticketing | 116 | 98.9% | 99.1% | 90.5% |
-| Billing | 99 | 100.0% | 100.0% | 77.8% |
+| Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
 | Security | 191 | 96.9% | 96.9% | 93.7% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
-| Reporting | 37 | 100.0% | 100.0% | 100.0% |
+| Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 101 | 97.5% | 97.0% | 76.2% |
 
 <!-- /generated:progress -->
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **49.6%** — 56 of 113 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 29 |
+| 🔵 In progress | 30 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 19 |
+| ⬜ Planned | 18 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -376,7 +376,7 @@ unchanged. Click a feature for its details.
 | 83 | [NOC/SOC wallboards and secure display pairing](#phase-83) | P3\* | 🔵 In progress | 82 | 83.1 presentation mode |
 | 89 | [Security posture scorecards and customer service reviews](#phase-89) | P3\* | ⬜ Planned | 78, 82, 84 | 89.1 posture scorecard |
 | 90 | [AI Operations Analyst](#phase-90) | P3\* | ⬜ Planned | 85, 56 | 90.1 alert analysis |
-| 110 | [Service-delivery reporting and one set of definitions](#phase-110) | P3 | ⬜ Planned | 3, 75, 102 | 110.1 one calculation layer |
+| 110 | [Service-delivery reporting and one set of definitions](#phase-110) | P3 | 🔵 In progress | 3, 75, 102 | 110.1 one calculation layer |
 
 <details markdown="1">
 <summary>4 completed phases</summary>
@@ -3666,6 +3666,34 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
   anywhere (invoice approval threshold, late fees, automatic accounting push), with per-customer and per-contract
   overrides showing where each value comes from.
 - **102.9 Ticket billing follow-ups from Phase 101** *(shipped v3.17.885 — "Out of scope" time classification billed at the labour rate under a flat-fee or prepaid agreement without using prepaid hours; extra work requests the customer approves in the portal (client approvals) or staff record with a note, holding the linked time and item lines off invoices until approved; customer and MSP stock with a storage-location filter in Add Item; `GET/POST /api/mobile/v1/tickets/<id>/billing/` for items and the billing summary)* — out-of-scope work charged under a flat-fee agreement (billable overriding covered), customer approval of extra work and an approval step for item lines from the ticket, an MSP-wide or per-location stock picker for ticket items, and items and the billing summary in the mobile API.
+- **102.10 Where each invoice line came from** *(shipped v3.17.NEXT — the staff invoice page lists every line's
+  source: the agreement and period, the time entry with technician, date and who approved its timesheet, the item,
+  the account charge and who raised it, the device or seat count with its source and the time it was read (kept on
+  the line when it is written, so it survives the meter reset), a line typed by hand and who added it, hand changes
+  of quantity or price, and the Ready for Billing decision that approved it)* — line provenance.
+- **102.11 Changes since the last invoice** *(shipped v3.17.NEXT — an agreement invoice is compared with the previous
+  invoice of the same agreement: lines added or no longer billed, quantity and price changes, the change in total
+  and the agreement's recorded edits since)* — contract and quantity changes.
+- **102.12 Stale device and seat counts** *(shipped v3.17.NEXT — usage counts record their source (by hand, RMM,
+  MDM, PSA, directory, import, API) and when they were read; counts older than Settings → Billing "Count is stale
+  after" (7 days by default) are flagged on the draft and listed before the next billing run. Device and seat
+  syncs that write counts automatically are not wired yet: counts are set through the agreement meter (by hand,
+  import or API))* — stale counts flagged before billing.
+- **102.13 Billing reconciliation** *(shipped v3.17.NEXT — per agreement period and month: expected (the agreement's
+  fixed lines at today's terms plus the usage counted), invoiced and the total the accounting system reported,
+  with not invoiced, differs, not synced, not read back and accounting drift states, and a CSV)* — expected vs
+  invoiced vs synced.
+- **102.14 Approval history** *(shipped v3.17.NEXT — the invoice's audit trail (created, approved, held, sent,
+  pushed, edited) with the approvals on its lines)* — who approved what.
+- **102.15 Recovery from failed accounting sync** *(shipped v3.17.NEXT — failed and unresolved pushes and dead or waiting
+  accounting jobs listed with the reason and a retry (the invoice's own push: permission-checked, held invoices
+  refused, an unknown earlier outcome reconciled first so no second invoice is created), tested with the provider
+  test double; verification against a real QuickBooks Online / Xero company still to do)* — visible failure,
+  safe idempotent retry.
+- **102.16 Review before posting** *(shipped v3.17.NEXT — Billing → Before posting lists draft invoices with stale
+  counts, quantity or price changes, an unusual change in total (Settings → Billing threshold, 25% by default),
+  failed syncs or an approval hold, and the draft invoice shows the same list; reminders only, every invoice is
+  still approved and sent by a person)* — needs-review list before charges are posted.
 
 </details>
 
@@ -3884,9 +3912,9 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 
 <a id="phase-110"></a>
 
-## Phase 110 — Service-delivery reporting and one set of definitions **(L · P3 · reporting)** [planned]
+## Phase 110 — Service-delivery reporting and one set of definitions **(L · P3 · reporting)** [in progress]
 <!-- phase: ws=H stage=5 view=later deps="3, 75, 102" next="110.1 one calculation layer" -->
-**Status:** ⬜ Planned · **Priority:** P3 · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 3, 75, 102  
+**Status:** 🔵 In progress · **Priority:** P3 · **Workstream:** H. Reporting, Analytics & Optional AI · **Area:** Reporting · **Depends on:** 3, 75, 102  
 **Next:** 110.1 one calculation layer
 
 <details markdown="1">
@@ -3897,6 +3925,27 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 - **110.2 Service delivery** — tickets per customer, device and technician, first response, resolution, reopens,
   escalations, repeat issues, satisfaction, common problems, automation impact *(planned)*.
 - **110.3 Sales** — pipeline, win rate, sales cycle, renewals and churn *(planned)*.
+- **110.4 Every dashboard figure traceable to its records** *(shipped v3.17.NEXT — one definition per KPI tile
+  (core/kpi_registry.py) for the customer dashboard and the Global View: what is counted, which dates and times
+  decide and which customers are in scope, shown in an information popover on the tile; the number opens the exact
+  records (the ticket list where a test proves it lists exactly them, otherwise the figure's records page); the
+  tile, the records page and its CSV are read from the same query, checked for every tile on seeded data with
+  scope applied. The Documents and Passwords tiles now count by the document list's and vault's own rules)* — every
+  figure explains itself and opens the records it counts.
+- **110.5 Exports that agree with the screen** *(shipped v3.17.NEXT — CSV export of every dashboard figure's
+  records and of every Business Overview card's records (all rows, from the same collected rows as the card and
+  its list), spreadsheet-formula safe; staff need the report export permission, as for every report export)* — the total on screen, the list and the export never disagree.
+- **110.6 Reliable scheduled reports** *(shipped v3.17.NEXT — each schedule records its last result (delivered,
+  generation failed, e-mail not delivered, not run because access changed, paused) with the reason and the last
+  successful delivery; a failed run leaves a failed report record and is retried with a growing delay (15 minutes,
+  doubling, at most daily) instead of silently every tick; failing schedules are listed at the top of Scheduled
+  Reports with a "retry on the next run" button)* — scheduled reports either arrive or say why not.
+- **110.7 Report pages on the same definitions** — the remaining report pages under Reports (ticket aging, SLA
+  trends, operational metrics, profitability tables) read their figures from the metric definitions and offer
+  the same records-and-CSV drill-down *(planned)*.
+- **110.8 Definitions page** — one page listing every figure's definition, for owners and auditors *(planned)*.
+- **110.9 Real e-mail delivery check for scheduled reports** — confirm delivery and retry against a real mail
+  server and a real report volume *(planned — verify)*.
 
 </details>
 

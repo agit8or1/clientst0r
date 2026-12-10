@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing_queue_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
+from . import billing_integrity_views, billing_queue_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 from . import field_views
 from . import attention_views as _attention_views
@@ -220,6 +220,8 @@ urlpatterns = [
     path('billing-review/', views.billing_review, name='billing_review'),
     # Phase 102.6: recurring billing dry run, issues and the automatic billing switch.
     path('billing/recurring/', billing_queue_views.recurring_billing, name='recurring_billing'),
+    # Phase 102.12-102.16: the before-posting review, stale counts, sync failures and reconciliation.
+    path('billing/integrity/', billing_integrity_views.billing_integrity, name='billing_integrity'),
     path('billing/recurring/action/', billing_queue_views.recurring_billing_action,
          name='recurring_billing_action'),
     path('billing-review/invoices/<int:pk>/decide/', views.billing_review_decide,

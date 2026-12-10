@@ -79,6 +79,20 @@ class ScheduledReport(models.Model):
     )
     is_active = models.BooleanField(default=True)
     last_run = models.DateTimeField(null=True, blank=True)
+    # Phase 110.6: delivery status of the last run, so a failure is visible
+    # on the schedule list instead of only in the scheduler's log.
+    LAST_STATUS_CHOICES = [
+        ('', 'Not run yet'),
+        ('ok', 'Delivered'),
+        ('failed', 'Generation failed'),
+        ('delivery_failed', 'Email not delivered'),
+        ('refused', 'Not run: access changed'),
+        ('paused', 'Paused: owner no longer allowed'),
+    ]
+    last_status = models.CharField(max_length=20, choices=LAST_STATUS_CHOICES, blank=True, default='')
+    last_error = models.TextField(blank=True, default='')
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    consecutive_failures = models.PositiveIntegerField(default=0)
     # `next_run` left as nullable in the migration (was previously required) so
     # the cron runner can pick up rows where it's been blanked out, and so
     # newly-saved schedules can auto-populate it from `frequency`.
@@ -102,6 +116,20 @@ class ScheduledReport(models.Model):
         if not self.next_run:
             self.next_run = self._compute_next_run(timezone.now())
         super().save(*args, **kwargs)
+
+    # Retry delays after a failed run: 15 min, 30, 60 ... capped at a day.
+    RETRY_BASE_MINUTES = 15
+    RETRY_MAX_MINUTES = 24 * 60
+
+    def retry_delay(self):
+        from datetime import timedelta
+        n = max(1, self.consecutive_failures or 1)
+        minutes = min(self.RETRY_BASE_MINUTES * (2 ** (n - 1)), self.RETRY_MAX_MINUTES)
+        return timedelta(minutes=minutes)
+
+    @property
+    def is_failing(self):
+        return bool(self.last_status) and self.last_status != 'ok'
 
     def _compute_next_run(self, from_dt):
         from datetime import timedelta

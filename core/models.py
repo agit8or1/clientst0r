@@ -1178,6 +1178,17 @@ class SystemSetting(models.Model):
         default=15,
         help_text='Days past due_date before a late fee is applied.',
     )
+    # Phase 102.12 / 102.16: the "review before posting" thresholds
+    # (psa.billing.integrity). Reminders only: nothing is blocked by them.
+    billing_stale_count_days = models.PositiveIntegerField(
+        default=7,
+        help_text='A device or seat count read longer ago than this many days is flagged as stale before billing.',
+    )
+    billing_unusual_change_pct = models.PositiveIntegerField(
+        default=25,
+        help_text='An agreement invoice whose total changed by this percent or more against the previous '
+                  'invoice is flagged for review. 0 turns it off.',
+    )
 
     # Phase 15 v11 (v3.17.299) — invoice automation: auto-push
     # contract-generated invoices to the configured AccountingConnection

@@ -647,6 +647,146 @@
    "testing": "automated",
    "title": "Account charge bundling under a lock"
   },
+  "102.10": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/integrity.py",
+    "psa/models.py",
+    "psa/views.py",
+    "templates/psa/_invoice_integrity.html"
+   ],
+   "implementation_note": "InvoiceLineItem.provenance snapshot for agreement/meter/bundle lines and manual lines (who added, hand edits); describe_lines reads time entries (timesheet approver), items, charges, fees, milestones and queue decisions. Staff only.",
+   "phase": "102",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::ProvenanceTests",
+    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests"
+   ],
+   "testing": "automated",
+   "title": "Where each invoice line came from"
+  },
+  "102.11": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/integrity.py",
+    "templates/psa/_invoice_integrity.html"
+   ],
+   "implementation_note": "changes_since_previous: agreement lines added/removed, quantity and price changes, total delta, audited agreement edits since the previous invoice.",
+   "phase": "102",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::ChangesAndFlagsTests"
+   ],
+   "testing": "automated",
+   "title": "Changes since the last invoice"
+  },
+  "102.12": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/models.py",
+    "psa/billing/integrity.py",
+    "psa/billing/config.py",
+    "core/models.py",
+    "templates/psa/billing_integrity.html"
+   ],
+   "implementation_note": "ContractMeter.count_source/count_as_of (increment and record_count stamp them), snapshot on the invoice line, stale flag on drafts and the before-the-next-run list; threshold in Settings -> Billing.",
+   "phase": "102",
+   "readiness": "not_ready",
+   "readiness_gap": "No RMM/MDM/directory sync writes meter counts automatically yet; counts are set by hand, import or API.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::ProvenanceTests",
+    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests"
+   ],
+   "testing": "automated",
+   "title": "Stale device and seat counts"
+  },
+  "102.13": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/integrity.py",
+    "psa/billing_integrity_views.py",
+    "templates/psa/billing_integrity.html"
+   ],
+   "implementation_note": "Per agreement period and month: expected (fixed lines at current terms + counted usage), invoiced, accounting total read back; states and CSV.",
+   "phase": "102",
+   "readiness": "not_ready",
+   "readiness_gap": "Accounting totals read back from a real QuickBooks Online / Xero company not verified (test double and stored values only).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::ReconciliationTests",
+    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests"
+   ],
+   "testing": "automated",
+   "title": "Billing reconciliation"
+  },
+  "102.14": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/integrity.py",
+    "templates/psa/_invoice_integrity.html"
+   ],
+   "implementation_note": "Invoice audit trail (created, approved, held, sent, pushed, edited) plus line approvals (timesheets, Ready for Billing decisions).",
+   "phase": "102",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::ChangesAndFlagsTests",
+    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests"
+   ],
+   "testing": "automated",
+   "title": "Approval history"
+  },
+  "102.15": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/integrity.py",
+    "psa/billing_integrity_views.py",
+    "templates/psa/billing_integrity.html"
+   ],
+   "implementation_note": "Failed/unknown pushes and dead/retry jobs listed with reason; retry posts to the invoice push view (billing_send_invoices, approval gate, push_invoice_safely reconcile-before-create); jobs link to the accounting queue.",
+   "phase": "102",
+   "readiness": "not_ready",
+   "readiness_gap": "Verified with the QuickBooks test double only; real QuickBooks Online / Xero retry not verified.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::SyncRecoveryTests"
+   ],
+   "testing": "automated",
+   "title": "Recovery from failed accounting sync"
+  },
+  "102.16": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/billing/integrity.py",
+    "psa/billing_integrity_views.py",
+    "templates/psa/billing_integrity.html",
+    "templates/psa/_invoice_integrity.html"
+   ],
+   "implementation_note": "Billing -> Before posting list of drafts with stale counts, quantity/price changes, unusual total change (threshold setting), failed syncs, approval hold; same flags on the draft invoice. Reminders only; posting unchanged.",
+   "phase": "102",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_billing_integrity_102.py::ChangesAndFlagsTests",
+    "psa/tests/test_billing_integrity_102.py::BeforePostingPageTests"
+   ],
+   "testing": "automated",
+   "title": "Review before posting"
+  },
   "102.2": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -1656,6 +1796,110 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Sales"
+  },
+  "110.4": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/kpi_registry.py",
+    "core/dashboard_views.py",
+    "core/dashboard_widgets.py",
+    "templates/core/dashboard/_kpi.html",
+    "templates/core/kpi_records.html"
+   ],
+   "implementation_note": "One KpiDefinition per KPI tile (31 tiles, customer + Global View) with counts/timestamps/scope text, records() query, columns; tile popover; records page re-runs the widget gate; tile value, records page and CSV from the same query (SLA tiles share the bucket Q with the aggregate).",
+   "phase": "110",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_kpi_registry.py::KpiTraceabilityTests"
+   ],
+   "testing": "automated",
+   "title": "Every dashboard figure traceable to its records"
+  },
+  "110.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/dashboard_views.py",
+    "executive/views.py",
+    "executive/metrics.py"
+   ],
+   "implementation_note": "CSV of every KPI tile records page and of every Business Overview card (uncapped, same collected rows), csv_safe formula neutralising; staff exports need reports_export (KPI CSV, Business Overview CSV, billing reconciliation CSV).",
+   "phase": "110",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_kpi_registry.py::KpiTraceabilityTests",
+    "executive/tests.py::ExportAgreesTests"
+   ],
+   "testing": "automated",
+   "title": "Exports that agree with the screen"
+  },
+  "110.6": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "reports/models.py",
+    "reports/management/commands/run_scheduled_reports.py",
+    "reports/views.py",
+    "templates/reports/scheduled_list.html"
+   ],
+   "implementation_note": "ScheduledReport last_status/last_error/last_success_at/consecutive_failures; failed generation records a failed GeneratedReport; failed generation or e-mail retried with 15 min doubling delay capped at a day; list banner and retry-on-next-run button.",
+   "phase": "110",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "reports/tests_scheduled_delivery.py::DeliveryStatusTests",
+    "reports/tests_scheduled_delivery.py::ScheduleListTests"
+   ],
+   "testing": "automated",
+   "title": "Reliable scheduled reports"
+  },
+  "110.7": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: reports/* pages still compute their own figures.",
+   "phase": "110",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Phase 110 view later; planned follow-up.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Report pages on the same definitions"
+  },
+  "110.8": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned.",
+   "phase": "110",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Phase 110 view later; planned follow-up.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Definitions page"
+  },
+  "110.9": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Verification item: delivery and retry against a real mail server.",
+   "phase": "110",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs a real SMTP server and report volume.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Verification needs a deployment environment.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Real e-mail delivery check for scheduled reports"
   },
   "111.1": {
    "implementation": "complete",
@@ -4544,6 +4788,47 @@
     "date": "2026-12-06",
     "note": "Private copy of the demo instance (127.0.0.1:8095, Northwind Logistics seeded by scripts/demo/seed_c360.py), 545 page checks, none failed: at 390 and 1280 px in Default Blue and Professional Dark, and in all 13 themes at 1280 px for the customer page tabs, HTTP 200 signed in, no page or console errors, no sideways scroll, no control outside the screen (also with every disclosure opened), every visible text at WCAG 2.2 AA. Contact roles tab and a contact's roles form."
    }
+  },
+  "116.40": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/ticket_facts.py",
+    "customer360/views.py",
+    "templates/customer360/_ticket_facts.html",
+    "templates/customer360/_fact_fresh.html",
+    "static/js/customer360/ticket_facts.js",
+    "templates/psa/ticket_detail.html",
+    "scripts/ux/c360_health_acceptance.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — lazy Customer 360 card on the ticket: brand and key contacts, domains (registrar, DNS, web, e-mail host, expiry), hosting, renewals, backup coverage, Secure Score; source, last verification/sync and Verified / Stale / Not verified per value; per-group permissions and customer scope; not collected lines with add links for editors only.",
+   "phase": "116",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "customer360/tests/test_ticket_facts.py::TicketFactsTests"
+   ],
+   "testing": "automated",
+   "title": "Customer 360 facts on the ticket",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Ticket Customer 360 card loads after the page with registrar, DNS, web and e-mail host, a Stale discovered domain, Verified hosting, renewals, backup coverage and Secure Score not collected with its link."
+   }
+  },
+  "116.41": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found 2026-12-10: CustomerDomain and CustomerVendorAccount are not registered with customer360.verification.",
+   "phase": "116",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Domains and vendor accounts as verifiable records"
   },
   "116.5": {
    "implementation": "complete",
@@ -14699,6 +14984,109 @@
    "testing": "none",
    "title": "NinjaOne sign-in that works"
   },
+  "63.21": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/health_overview.py",
+    "integrations/health_views.py",
+    "templates/integrations/health_overview.html",
+    "integrations/migrations/0048_sync_health_last_failure.py",
+    "core/system_warnings.py",
+    "core/dashboard_attention.py",
+    "scripts/ux/c360_health_acceptance.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — Integration health page over every visible connection type from stored status (IntegrationSyncHealth rows, else each connection's own fields); last failure kept after a later success (record_sync and the monitoring health store write last_failure_at/error); Stale past the sync interval; audited Retry now (per-connection lock, run after the response) for RMM, PSA, MDM, backup, security vendors and network controllers; system warning and Needs attention line link it.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Retry runs each type's existing sync; not exercised against live provider accounts in this change (browser-checked on a demo copy only).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_integration_health.py::IntegrationHealthTests"
+   ],
+   "testing": "automated",
+   "title": "Integration health view",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Integration health page (all connections and ?state=failing): failing PSA with its 401 message and Retry now, stale and turned-off connections, MDM unmatched count."
+   }
+  },
+  "63.22": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/health_overview.py"
+   ],
+   "implementation_note": "Counts from stored records for RMM (unresolved customer, shared serials), MDM (no asset, shared serials), PSA (unmapped companies), backup (systems without asset); other types show not tracked.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Network, accounting, distributor and Microsoft 365 syncs do not record duplicates or unmatched records yet.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_integration_health.py::IntegrationHealthTests"
+   ],
+   "testing": "automated",
+   "title": "Duplicate and unmatched counts per connection"
+  },
+  "63.23": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "mdm/policy_assignment.py",
+    "mdm/views_policy.py",
+    "mdm/models.py",
+    "mdm/migrations/0002_policy_assignment.py",
+    "templates/mdm/policy_new.html",
+    "templates/mdm/policy_detail.html",
+    "mdm/provider_screens.py",
+    "integrations/provider_catalog.py",
+    "scripts/ux/c360_health_acceptance.py"
+   ],
+   "implementation_note": "Clientst0r side complete: preview with exclusions, customer scope, automation.deploy permission and digest-bound second-person approval (rmm_permissions), hand-off, per-device results with message, audit history. No provider assignment call exists or is verified, so approved requests are handed off and nothing is sent.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "No provider is verified against a sandbox (63.24); Rem0te has no contract route (63.25).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "mdm/tests_policy_assignment.py::PolicyAssignmentTests"
+   ],
+   "testing": "automated",
+   "title": "Policy assignment requests",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Policy assignment: request page, preview of 2 affected devices, submit (pending approval), second L3 technician approval with password re-check, hand-off (nothing sent, targets Not sent), a recorded Failed result with the provider message, history; the demo administrator without an RMM tier sees the reason and cannot request; Intune configuration screen shows policy assignment Not verified. No provider was contacted."
+   }
+  },
+  "63.24": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-10: per-provider assignment calls need write permissions and sandbox tenants.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs a sandbox tenant per provider.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Conditional on sandbox tenants for each provider.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Sandbox verification of policy assignment per provider"
+  },
+  "63.25": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned 2026-12-10: ticket-rmm-v1 has no policy catalog or assignment route.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs a Rem0te contract item.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Conditional on Rem0te shipping a policy assignment contract item.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Rem0te policy assignment route"
+  },
   "63.3": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -20765,150 +21153,6 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
-  },
-  "63.21": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "integrations/health_overview.py",
-    "integrations/health_views.py",
-    "templates/integrations/health_overview.html",
-    "integrations/migrations/0048_sync_health_last_failure.py",
-    "core/system_warnings.py",
-    "core/dashboard_attention.py",
-    "scripts/ux/c360_health_acceptance.py"
-   ],
-   "implementation_note": "shipped v3.17.NEXT — Integration health page over every visible connection type from stored status (IntegrationSyncHealth rows, else each connection's own fields); last failure kept after a later success (record_sync and the monitoring health store write last_failure_at/error); Stale past the sync interval; audited Retry now (per-connection lock, run after the response) for RMM, PSA, MDM, backup, security vendors and network controllers; system warning and Needs attention line link it.",
-   "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "Retry runs each type's existing sync; not exercised against live provider accounts in this change (browser-checked on a demo copy only).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "integrations/tests_integration_health.py::IntegrationHealthTests"
-   ],
-   "testing": "automated",
-   "title": "Integration health view",
-   "verification": {
-    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
-    "date": "2026-12-10",
-    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Integration health page (all connections and ?state=failing): failing PSA with its 401 message and Retry now, stale and turned-off connections, MDM unmatched count."
-   }
-  },
-  "63.22": {
-   "implementation": "partial",
-   "implementation_evidence": [
-    "integrations/health_overview.py"
-   ],
-   "implementation_note": "Counts from stored records for RMM (unresolved customer, shared serials), MDM (no asset, shared serials), PSA (unmapped companies), backup (systems without asset); other types show not tracked.",
-   "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "Network, accounting, distributor and Microsoft 365 syncs do not record duplicates or unmatched records yet.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "integrations/tests_integration_health.py::IntegrationHealthTests"
-   ],
-   "testing": "automated",
-   "title": "Duplicate and unmatched counts per connection"
-  },
-  "63.23": {
-   "implementation": "partial",
-   "implementation_evidence": [
-    "mdm/policy_assignment.py",
-    "mdm/views_policy.py",
-    "mdm/models.py",
-    "mdm/migrations/0002_policy_assignment.py",
-    "templates/mdm/policy_new.html",
-    "templates/mdm/policy_detail.html",
-    "mdm/provider_screens.py",
-    "integrations/provider_catalog.py",
-    "scripts/ux/c360_health_acceptance.py"
-   ],
-   "implementation_note": "Clientst0r side complete: preview with exclusions, customer scope, automation.deploy permission and digest-bound second-person approval (rmm_permissions), hand-off, per-device results with message, audit history. No provider assignment call exists or is verified, so approved requests are handed off and nothing is sent.",
-   "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "No provider is verified against a sandbox (63.24); Rem0te has no contract route (63.25).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "mdm/tests_policy_assignment.py::PolicyAssignmentTests"
-   ],
-   "testing": "automated",
-   "title": "Policy assignment requests",
-   "verification": {
-    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
-    "date": "2026-12-10",
-    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Policy assignment: request page, preview of 2 affected devices, submit (pending approval), second L3 technician approval with password re-check, hand-off (nothing sent, targets Not sent), a recorded Failed result with the provider message, history; the demo administrator without an RMM tier sees the reason and cannot request; Intune configuration screen shows policy assignment Not verified. No provider was contacted."
-   }
-  },
-  "63.24": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-10: per-provider assignment calls need write permissions and sandbox tenants.",
-   "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "Needs a sandbox tenant per provider.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "future",
-   "scope_reason": "Conditional on sandbox tenants for each provider.",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Sandbox verification of policy assignment per provider"
-  },
-  "63.25": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned 2026-12-10: ticket-rmm-v1 has no policy catalog or assignment route.",
-   "phase": "63",
-   "readiness": "not_ready",
-   "readiness_gap": "Needs a Rem0te contract item.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "future",
-   "scope_reason": "Conditional on Rem0te shipping a policy assignment contract item.",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Rem0te policy assignment route"
-  },
-  "116.40": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "customer360/ticket_facts.py",
-    "customer360/views.py",
-    "templates/customer360/_ticket_facts.html",
-    "templates/customer360/_fact_fresh.html",
-    "static/js/customer360/ticket_facts.js",
-    "templates/psa/ticket_detail.html",
-    "scripts/ux/c360_health_acceptance.py"
-   ],
-   "implementation_note": "shipped v3.17.NEXT — lazy Customer 360 card on the ticket: brand and key contacts, domains (registrar, DNS, web, e-mail host, expiry), hosting, renewals, backup coverage, Secure Score; source, last verification/sync and Verified / Stale / Not verified per value; per-group permissions and customer scope; not collected lines with add links for editors only.",
-   "phase": "116",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "customer360/tests/test_ticket_facts.py::TicketFactsTests"
-   ],
-   "testing": "automated",
-   "title": "Customer 360 facts on the ticket",
-   "verification": {
-    "by": "Claude Code (headless Chromium, scripts/ux/c360_health_acceptance.py)",
-    "date": "2026-12-10",
-    "note": "Private copy of the demo instance (127.0.0.1:8141, Northwind Logistics), 25 page checks and 9 flows, none failed, at 1280 and 390 px in Default Blue and Professional Dark: HTTP 200 signed in, no page or console errors, no sideways scroll, no control off screen, visible text at WCAG 2.2 AA. Screenshots in docs/images/c360-health/. Ticket Customer 360 card loads after the page with registrar, DNS, web and e-mail host, a Stale discovered domain, Verified hosting, renewals, backup coverage and Secure Score not collected with its link."
-   }
-  },
-  "116.41": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found 2026-12-10: CustomerDomain and CustomerVendorAccount are not registered with customer360.verification.",
-   "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Domains and vendor accounts as verifiable records"
   }
  },
  "schema": 1

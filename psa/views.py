@@ -6579,8 +6579,9 @@ def invoice_detail(request, pk):
     item = get_object_or_404(_invoices_for_customer(request, qs), pk=pk)
     _require_invoice_view(request, item)
     from . import doc_views
-    from .billing import presentation
+    from .billing import integrity, presentation
     from .visibility import is_msp_staff
+    staff = is_msp_staff(request.user) or request.user.is_superuser
     return render(request, 'psa/invoice_detail.html', {
         'item': item,
         'line_items': item.line_items.all(),
@@ -6588,6 +6589,9 @@ def invoice_detail(request, pk):
         'brand': presentation.branding(item),
         'payments': item.payments.all(),
         'doc_progress': doc_views.progress(item, 'invoice') if is_msp_staff(request.user) else None,
+        # Phase 102.10-102.16: line provenance, changes since the last
+        # invoice, review flags and approval history (MSP staff only).
+        'integrity': integrity.invoice_panel(item) if staff else None,
     })
 
 
@@ -6639,7 +6643,7 @@ def _parse_line_decimal(raw, current, malformed, label):
     return value
 
 
-def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_refs=None):
+def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_refs=None, actor=None):
     """Apply the invoice form's line rows to `invoice` by line id.
 
     A row carrying the id of one of this invoice's lines updates that line in
@@ -6695,6 +6699,11 @@ def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_
         price = _parse_line_decimal(p, line.unit_price if line is not None else Decimal('0'),
                                     malformed, 'line unit price')
         if line is not None and line_id not in kept:
+            if actor is not None and (line.quantity != qty or line.unit_price != price):
+                # Phase 102.10: a hand change to a line's quantity or price
+                # stays visible on the line's provenance.
+                from .billing.integrity import record_line_edit
+                record_line_edit(line, actor, line.quantity, line.unit_price, qty, price)
             line.sort_order = i
             line.description = d[:300]
             line.quantity = qty
@@ -6702,12 +6711,16 @@ def _sync_invoice_lines(invoice, descs, qtys, prices, ids, malformed=None, item_
             _link(line, ref)
             line.save(update_fields=['sort_order', 'description',
                                      'quantity', 'unit_price', 'price_book_item', 'unit_cost',
-                                     'list_price_snapshot', 'price_source', 'price_resolved_at'])
+                                     'list_price_snapshot', 'price_source', 'price_resolved_at',
+                                     'provenance'])
             kept.add(line_id)
         else:
             new_line = InvoiceLineItem(
                 invoice=invoice, sort_order=i, description=d[:300],
                 quantity=qty, unit_price=price, source='manual')
+            if actor is not None:
+                from .billing.integrity import manual_snapshot
+                new_line.provenance = manual_snapshot(actor)
             _link(new_line, ref)
             new_line.save()
     stale = [pk for pk in existing if pk not in kept]
@@ -6949,7 +6962,7 @@ def invoice_form(request, pk=None):
                     or (item_refs and len(item_refs) != len(descs))):
                 f.malformed.append('line items')
             else:
-                _sync_invoice_lines(item, descs, qtys, prices, ids, malformed=f.malformed,
+                _sync_invoice_lines(item, descs, qtys, prices, ids, actor=request.user, malformed=f.malformed,
                                     item_refs=item_refs)
         item.recompute_totals()
         from tax.document_hooks import on_document_saved
@@ -12391,32 +12404,42 @@ def _my_work_approvals(request):
         approvals = scope_staff_approvals(approvals, request.user)
     approvals = approvals.filter(status='pending').order_by('-requested_at')
     approvals_url = reverse('psa:approval_list') + '?status=pending'
-    queues.append({
-        'key': 'psa', 'label': 'Approvals', 'icon': 'fa-circle-check',
-        'count': approvals.count(),
-        'url': approvals_url,
-        'items': [{
+
+    def _approval_rows(qs):
+        return [{
             'title': a.object_repr or f'{a.get_kind_display()} #{a.pk}',
             'context': (a.get_kind_display()
                         + (' · customer sign-off' if a.is_client_approval else '')),
             'when': a.requested_at,
             'url': approvals_url,
-        } for a in approvals[:5]],
+        } for a in qs]
+    queues.append({
+        'key': 'psa', 'label': 'Approvals', 'icon': 'fa-circle-check',
+        'count': approvals.count(),
+        'url': approvals_url,
+        'items': _approval_rows(approvals[:5]),
+        # Phase 110.4: every record the count counts (the dashboard figure's
+        # records page and CSV); evaluated only when asked for.
+        'records': (lambda qs=approvals: _approval_rows(qs)),
     })
 
     if staff_flag:
         sheets = (TimesheetSubmission.objects.filter(status='pending')
                   .select_related('user').order_by('-submitted_at'))
         sheets_url = reverse('psa:timesheet_approval_queue')
+
+        def _sheet_rows(qs):
+            return [{
+                'title': (f'{s.user.get_full_name() or s.user.username} '
+                          f'— week of {s.period_start}'),
+                'context': '', 'when': s.submitted_at, 'url': sheets_url,
+            } for s in qs]
         queues.append({
             'key': 'timesheets', 'label': 'Timesheets', 'icon': 'fa-clock',
             'count': sheets.count(),
             'url': sheets_url,
-            'items': [{
-                'title': (f'{s.user.get_full_name() or s.user.username} '
-                          f'— week of {s.period_start}'),
-                'context': '', 'when': s.submitted_at, 'url': sheets_url,
-            } for s in sheets[:5]],
+            'items': _sheet_rows(sheets[:5]),
+            'records': (lambda qs=sheets: _sheet_rows(qs)),
         })
 
     if user_has_perm(request.user, 'change_approve_cab'):
@@ -12425,16 +12448,19 @@ def _my_work_approvals(request):
                            required_approvers=request.user)
                    .exclude(cab_votes__user=request.user)
                    .distinct().order_by('-created_at'))
-        queues.append({
-            'key': 'cab', 'label': 'Change votes', 'icon': 'fa-code-branch',
-            'count': changes.count(),
-            'url': reverse('psa:change_request_list') + '?status=pending_cab',
-            'items': [{
+        def _change_rows(qs):
+            return [{
                 'title': f'{c.ticket.ticket_number} {c.ticket.subject}',
                 'context': f'{c.get_risk_display()} risk', 'when': c.created_at,
                 'url': reverse('psa:change_request_detail',
                                args=[c.ticket.ticket_number]),
-            } for c in changes[:5]],
+            } for c in qs]
+        queues.append({
+            'key': 'cab', 'label': 'Change votes', 'icon': 'fa-code-branch',
+            'count': changes.count(),
+            'url': reverse('psa:change_request_list') + '?status=pending_cab',
+            'items': _change_rows(changes[:5]),
+            'records': (lambda qs=changes: _change_rows(qs)),
         })
 
     membership = get_user_membership(request)
@@ -12446,17 +12472,20 @@ def _my_work_approvals(request):
         elif not staff_flag:
             invoices = invoices.none()
         invoices = invoices.filter(requires_approval=True).order_by('-created_at')
-        queues.append({
-            'key': 'invoices', 'label': 'Invoices on hold', 'icon': 'fa-file-invoice',
-            'count': invoices.count(),
-            'url': reverse('psa:invoice_list'),
-            'items': [{
+        def _invoice_rows(qs):
+            return [{
                 'title': i.invoice_number,
                 'context': (i.approval_reason
                             or (i.client_org.name if i.client_org_id else '')),
                 'when': i.created_at,
                 'url': reverse('psa:invoice_detail', args=[i.pk]),
-            } for i in invoices[:5]],
+            } for i in qs]
+        queues.append({
+            'key': 'invoices', 'label': 'Invoices on hold', 'icon': 'fa-file-invoice',
+            'count': invoices.count(),
+            'url': reverse('psa:invoice_list'),
+            'items': _invoice_rows(invoices[:5]),
+            'records': (lambda qs=invoices: _invoice_rows(qs)),
         })
 
     # RMM approvals (rmm_permissions.approvals): other technicians' requests
@@ -12471,15 +12500,17 @@ def _my_work_approvals(request):
                        if not rmm_approvals.refusal(a, request.user)]
             if waiting:
                 rmm_url = reverse('rmm_permissions:approvals')
+                rmm_rows = [{
+                    'title': (rmm_catalog.ACTIONS[a.action].label if a.action in rmm_catalog.ACTIONS
+                              else a.action),
+                    'context': f'{a.organization.name} · asked by {a.requester.get_username()}',
+                    'when': a.created_at, 'url': rmm_url,
+                } for a in waiting]
                 queues.append({
                     'key': 'rmm', 'label': 'RMM approvals', 'icon': 'fa-user-shield',
                     'count': len(waiting), 'url': rmm_url,
-                    'items': [{
-                        'title': (rmm_catalog.ACTIONS[a.action].label if a.action in rmm_catalog.ACTIONS
-                                  else a.action),
-                        'context': f'{a.organization.name} · asked by {a.requester.get_username()}',
-                        'when': a.created_at, 'url': rmm_url,
-                    } for a in waiting[:5]],
+                    'items': rmm_rows[:5],
+                    'records': (lambda rows=rmm_rows: rows),
                 })
     except Exception:  # noqa: BLE001 — a broken queue must not take My Work down
         logger.debug('My Work: RMM approvals unavailable', exc_info=True)

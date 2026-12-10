@@ -46,6 +46,7 @@ urlpatterns = [
     path('scheduled/<int:pk>/edit/', views.scheduled_edit, name='scheduled_edit'),
     path('scheduled/<int:pk>/delete/', views.scheduled_delete, name='scheduled_delete'),
     path('scheduled/<int:pk>/toggle/', views.scheduled_toggle, name='scheduled_toggle'),
+    path('scheduled/<int:pk>/retry/', views.scheduled_retry, name='scheduled_retry'),
 
     # Analytics
     path('analytics/', views.analytics_overview, name='analytics_overview'),

@@ -166,6 +166,8 @@ Re-push anyway?">
             <div class="card-body pt-0">{% include "psa/_invoice_brand.html" with part="foot" %}</div>
         </div>
 
+        {% if integrity %}{% include "psa/_invoice_integrity.html" %}{% endif %}
+
         <div class="card">
             <div class="card-header"><strong>Payments received</strong></div>
             <table class="table table-sm mb-0">

@@ -88,6 +88,14 @@ SPECS = (
          'details, thanks. Plain text, up to 1000 characters. The company name, logo, address and contact come '
          'from the MSP organization and Settings → General branding.', 'text', 'Invoice presentation', False,
          1000),
+    Spec('billing_stale_count_days', 'Count is stale after',
+         'A device or seat count whose last reading (from its sync or by hand) is older than this is listed under '
+         'Billing → Before posting and flagged on the draft invoice. A reminder only: nothing is blocked.',
+         'int', 'Review before posting', False, 365, 'days'),
+    Spec('billing_unusual_change_pct', 'Unusual change in an agreement invoice',
+         'A draft agreement invoice whose total before tax differs from the previous invoice of the same agreement '
+         'by this percent or more is flagged for review. 0 turns it off.', 'int', 'Review before posting', False,
+         1000, '%'),
     Spec('psa_auto_push_recurring_invoices', 'Push recurring invoices to accounting automatically',
          'The recurring-invoice job pushes each new agreement invoice to the connected accounting system. '
          'Invoices held for approval are never pushed until approved.', 'bool', 'Accounting'),

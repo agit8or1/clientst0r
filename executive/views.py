@@ -140,7 +140,9 @@ def records(request, key):
     p = _provider_or_404(request.user, key)
     filters = metrics.Filters.from_query(request.GET)
     part = (request.GET.get('part') or '').strip()[:40]
-    result, columns, rows, capped = metrics.drilldown(p, request.user, filters, part=part)
+    # The CSV carries every row (Phase 110.5); the page and JSON stay capped.
+    limit = None if request.GET.get('format') == 'csv' else metrics.DRILLDOWN_LIMIT
+    result, columns, rows, capped = metrics.drilldown(p, request.user, filters, part=part, limit=limit)
     if request.GET.get('format') == 'json':
         return JsonResponse({
             'key': key, 'state': result.state, 'reason': result.reason, 'part': part,
@@ -151,6 +153,10 @@ def records(request, key):
         }, status=403 if result.state == metrics.STATE_FORBIDDEN else 200)
     if result.state == metrics.STATE_FORBIDDEN:
         raise PermissionDenied(result.reason)
+    if request.GET.get('format') == 'csv':
+        # Phase 110.5: the same rows as the page and the JSON (one collect()
+        # call per provider), so value, list and export agree.
+        return _records_csv(key, result, columns, rows)
     def cell(value, kind):
         if kind == 'date' and isinstance(value, str):
             value = value[:16].replace('T', ' ')
@@ -163,3 +169,20 @@ def records(request, key):
         'back_url': f"{reverse('executive:overview')}?{urlencode(filters.as_query())}",
         'ignored': [metrics.FILTER_LABELS[f] for f in result.ignored_filters],
     })
+
+
+def _records_csv(key, result, columns, rows):
+    import io
+
+    from django.http import HttpResponse
+
+    from core import csv_safe
+    buf = io.StringIO()
+    w = csv_safe.writer(buf)
+    w.writerow([c.label for c in columns])
+    for r in rows:
+        w.writerow(['' if r.get(c.key) is None else r.get(c.key) for c in columns])
+    resp = HttpResponse(buf.getvalue(), content_type='text/csv; charset=utf-8')
+    resp['Content-Disposition'] = f'attachment; filename="business-overview-{key}.csv"'
+    resp['Cache-Control'] = 'no-store'
+    return resp

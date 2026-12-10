@@ -743,15 +743,36 @@ def scheduled_list(request):
     """List all scheduled reports"""
     orgs = get_user_organizations(request.user)
 
-    schedules = ScheduledReport.objects.filter(
+    schedules = list(ScheduledReport.objects.filter(
         organization__in=orgs
-    ).select_related('template', 'created_by').order_by('next_run')
+    ).select_related('template', 'created_by').order_by('next_run'))
 
     context = {
         'schedules': schedules,
+        # Phase 110.6: schedules whose last run did not deliver.
+        'failing': [s for s in schedules if s.is_active and s.is_failing],
     }
 
     return render(request, 'reports/scheduled_list.html', context)
+
+
+@login_required
+@require_perm('reports_manage_scheduled')
+@require_http_methods(['POST'])
+def scheduled_retry(request, pk):
+    """Phase 110.6: run a failing schedule again on the scheduler's next
+    tick (within 15 minutes). Nothing runs in the request: the scheduler
+    re-checks its owner's access and delivers as usual."""
+    orgs = get_user_organizations(request.user)
+    schedule = get_object_or_404(ScheduledReport, pk=pk, organization__in=orgs)
+    from accounts.permission_utils import has_perm_for_org
+    if not has_perm_for_org(request.user, schedule.organization_id, 'reports_manage_scheduled'):
+        raise PermissionDenied('You do not manage scheduled reports for this customer.')
+    if schedule.is_active:
+        schedule.next_run = timezone.now()
+        schedule.save(update_fields=['next_run'])
+        messages.success(request, f'"{schedule.name}" will run again within 15 minutes.')
+    return redirect('reports:scheduled_list')
 
 
 @login_required

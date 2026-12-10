@@ -1,0 +1,61 @@
+{% comment %}Phase 102.10-102.16: staff-only integrity panels on the invoice page (psa.billing.integrity.invoice_panel).
+Context: item (the invoice), integrity. Everything is auto-escaped.{% endcomment %}
+{% if integrity.flags and item.status == 'draft' %}
+<section class="card mb-3 border-warning" id="before-posting" aria-labelledby="h-before-posting">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-before-posting"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Review before posting</h2></div>
+    <ul class="list-group list-group-flush small">
+        {% for f in integrity.flags %}<li class="list-group-item" data-flag="{{ f.kind }}"><strong>{{ f.label }}</strong>{% if f.detail %} — {{ f.detail }}{% endif %}</li>{% endfor %}
+    </ul>
+    <div class="card-footer small text-muted">These are reminders: nothing is blocked here beyond the existing approval gate. <a href="{% url 'psa:billing_integrity' %}">Before posting</a> lists every draft that needs a look.</div>
+</section>
+{% endif %}
+
+<section class="card mb-3" id="line-provenance" aria-labelledby="h-provenance">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-provenance">Where each line came from</h2></div>
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+        <thead><tr><th>Line</th><th>Source</th><th>Details</th><th>Approved</th></tr></thead>
+        <tbody>{% for o in integrity.origins %}
+        <tr data-origin="{{ o.line.source }}">
+            <td>{{ o.line.description }}<div class="text-muted">{{ o.line.quantity }} × {{ o.line.unit_price }}</div></td>
+            <td><span class="badge text-bg-secondary">{{ o.kind }}</span><div>{% if o.url %}<a href="{{ o.url }}">{{ o.summary }}</a>{% else %}{{ o.summary }}{% endif %}</div></td>
+            <td>{% for label, value in o.details %}<div><span class="text-muted">{{ label }}:</span> {{ value }}</div>{% endfor %}{% if o.stale %}<span class="badge text-bg-danger">Stale count</span>{% endif %}</td>
+            <td>{{ o.approved|default:"—" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No line items.</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+</section>
+
+{% if integrity.changes %}{% with ch=integrity.changes %}
+<section class="card mb-3" id="changes-since-last" aria-labelledby="h-changes">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-changes">Changes since the last invoice ({{ ch.previous.invoice_number }}, {{ ch.previous.invoice_date }})</h2></div>
+    <div class="card-body small pb-1">
+        <p class="mb-2">Before tax: {{ ch.total_before }} → {{ ch.total_after }}{% if ch.delta_pct is not None %} ({% if ch.delta >= 0 %}+{% endif %}{{ ch.delta_pct }}%){% endif %}.
+            <a href="{% url 'psa:invoice_detail' ch.previous.pk %}">Open {{ ch.previous.invoice_number }}</a></p>
+        {% if not ch.lines and not ch.edits %}<p class="text-muted mb-2">No agreement line, quantity or price changed.</p>{% endif %}
+    </div>
+    {% if ch.lines %}
+    <div class="table-responsive">
+    <table class="table table-sm mb-0 small">
+        <thead><tr><th>Change</th><th>Line</th><th>Before</th><th>Now</th></tr></thead>
+        <tbody>{% for c in ch.lines %}<tr data-change="{{ c.what }}"><td>{{ c.what }}</td><td>{{ c.description }}</td><td>{{ c.before }}</td><td>{{ c.after }}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% endif %}
+    {% if ch.edits %}
+    <div class="card-body small pt-2">
+        <strong>Agreement changes since then</strong>
+        <ul class="mb-0">{% for e in ch.edits %}<li>{{ e.timestamp|date:"Y-m-d H:i" }} · {{ e.username|default:"System" }} · {{ e.description|default:e.get_action_display }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+</section>
+{% endwith %}{% endif %}
+
+<section class="card mb-3" id="approval-history" aria-labelledby="h-history">
+    <div class="card-header"><h2 class="h6 mb-0" id="h-history">Approval history</h2></div>
+    <ul class="list-group list-group-flush small">
+        {% for e in integrity.history %}<li class="list-group-item" data-history-row>{% if e.when %}<span class="text-muted">{{ e.when|date:"Y-m-d H:i" }}</span> · {% endif %}{% if e.who %}{{ e.who }} · {% endif %}{{ e.what }}</li>
+        {% empty %}<li class="list-group-item text-muted">Nothing recorded yet.</li>{% endfor %}
+    </ul>
+</section>

@@ -10,6 +10,7 @@
         <a class="btn btn-outline-secondary" href="?period={{ next_period }}">{{ next_period }} &rarr;</a>
     </div>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:workflow_charge_approvals' %}"><i class="fas fa-bolt"></i> Workflow charges awaiting approval</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'psa:billing_integrity' %}"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Before posting</a>
 {% endpage_header %}
 <p class="text-muted small">
     Hours are qualifying time (billable, in the agreement window, allowed by its role rules),

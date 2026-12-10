@@ -328,25 +328,25 @@ def build_kpi_tickets(request, org):
                 tone='danger' if n else 'primary')
 
 
+def _kpi_count(key, request, org):
+    from core import kpi_registry
+    return kpi_registry.count(kpi_registry.get(key), request, org)
+
+
 def build_kpi_assets(request, org):
-    from accounts.permission_utils import filter_by_org_perm
-    from assets.models import Asset
-    n = filter_by_org_perm(Asset.objects.for_organization(org), request.user, 'assets_view').count()
+    n = _kpi_count('kpi_assets', request, org)
     return _kpi(n, 'Assets', 'fa-box', url('assets:asset_list'), tone='success')
 
 
 def build_kpi_documents(request, org):
-    from accounts.permission_utils import filter_by_org_perm
-    from docs.models import Document
-    n = filter_by_org_perm(Document.objects.filter(organization=org, is_published=True),
-                           request.user, 'docs_view').count()
+    # Phase 110.4: the document list's rule (descendants, no KB articles or
+    # templates, no internal-only documents for customers).
+    n = _kpi_count('kpi_documents', request, org)
     return _kpi(n, 'Documents', 'fa-file-alt', url('docs:document_list'), tone='info')
 
 
 def build_kpi_passwords(request, org):
-    from accounts.permission_utils import filter_by_org_perm
-    from vault.models import Password
-    n = filter_by_org_perm(Password.objects.for_organization(org), request.user, 'vault_view').count()
+    n = _kpi_count('kpi_passwords', request, org)
     return _kpi(n, 'Passwords', 'fa-key', url('vault:password_list'), tone='primary')
 
 
@@ -2233,4 +2233,26 @@ def build_widget(request, widget):
         return None
     if org is not None and widget.scope == 'global':
         return None
-    return widget.build(request, org)
+    ctx = widget.build(request, org)
+    if ctx is not None and widget.zone == 'kpi':
+        trace_kpi(widget.key, ctx, request, org)
+    return ctx
+
+
+def trace_kpi(key, ctx, request, org):
+    """Phase 110.4: attach the figure's definition and its records page
+    (core.kpi_registry). A tile whose work list is not proven to list
+    exactly the counted records opens the records page instead."""
+    from core import kpi_registry
+    defn = kpi_registry.get(key)
+    if defn is None:
+        return ctx
+    rec = kpi_registry.records_url(key)
+    ctx['definition'] = defn.definition()
+    ctx['records_url'] = rec
+    ctx['csv_url'] = f'{rec}?format=csv' if rec and kpi_registry.can_export(request, org) else ''
+    ctx['as_of'] = timezone.localtime().strftime('%H:%M')
+    ctx['list_url'] = ctx.get('href') or ''
+    if not defn.exact_list and rec:
+        ctx['href'] = rec
+    return ctx

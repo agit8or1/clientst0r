@@ -43,7 +43,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small"><a href="?{{ request.GET.urlencode }}&amp;format=json">Download as JSON</a></p>
+    <p class="small">{% if can_export_reports %}<a href="?{{ request.GET.urlencode }}&amp;format=csv">Download CSV</a> · {% endif %}<a href="?{{ request.GET.urlencode }}&amp;format=json">Download as JSON</a></p>
   {% endif %}
 </div>
 {% endblock %}

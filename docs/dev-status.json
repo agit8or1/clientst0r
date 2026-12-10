@@ -134,10 +134,10 @@
         "blocked": 0,
         "completed": 4,
         "deferred": 0,
-        "in_progress": 2,
+        "in_progress": 3,
         "operational": 0,
         "partial": 0,
-        "planned": 3
+        "planned": 2
       },
       "key": "reporting",
       "label": "Reporting",
@@ -239,9 +239,9 @@
       },
       {
         "development_pct": 100.0,
-        "features": 99,
+        "features": 106,
         "implementation": {
-          "complete": 99,
+          "complete": 106,
           "early": 0,
           "not_started": 0,
           "partial": 0,
@@ -250,9 +250,9 @@
         "implemented_untested": 0,
         "key": "billing",
         "label": "Billing",
-        "readiness_pct": 77.8,
-        "ready": 77,
-        "tested": 99,
+        "readiness_pct": 76.4,
+        "ready": 81,
+        "tested": 106,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
@@ -334,9 +334,9 @@
       },
       {
         "development_pct": 100.0,
-        "features": 37,
+        "features": 40,
         "implementation": {
-          "complete": 37,
+          "complete": 40,
           "early": 0,
           "not_started": 0,
           "partial": 0,
@@ -346,8 +346,8 @@
         "key": "reporting",
         "label": "Reporting",
         "readiness_pct": 100.0,
-        "ready": 37,
-        "tested": 37,
+        "ready": 40,
+        "tested": 40,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 100.0
       },
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 98.7,
-      "features": 975,
+      "features": 985,
       "implementation": {
-        "complete": 959,
+        "complete": 969,
         "early": 0,
         "not_started": 11,
         "partial": 3,
         "substantial": 2
       },
       "implemented_untested": 4,
-      "readiness_pct": 86.1,
-      "ready": 839,
+      "readiness_pct": 85.9,
+      "ready": 846,
       "scope": {
-        "current": 975,
-        "future": 143,
+        "current": 985,
+        "future": 146,
         "withdrawn": 3
       },
-      "tested": 960,
+      "tested": 970,
       "tested_share_of_implemented_pct": 99.6,
       "testing_pct": 98.5,
-      "total": 1121
+      "total": 1134
     },
     "source": "docs/feature-inventory.json"
   },
@@ -422,8 +422,8 @@
   "overall": {
     "activity": {
       "active": 20,
-      "inactive": 16,
-      "not_started": 19
+      "inactive": 17,
+      "not_started": 18
     },
     "completed": 56,
     "counts": {
@@ -431,10 +431,10 @@
       "blocked": 0,
       "completed": 56,
       "deferred": 1,
-      "in_progress": 29,
+      "in_progress": 30,
       "operational": 0,
       "partial": 6,
-      "planned": 19
+      "planned": 18
     },
     "percent_complete": 49.6,
     "total": 113
@@ -1610,11 +1610,11 @@
       "workstream": "D"
     },
     {
-      "activity": "not_started",
+      "activity": "inactive",
       "areas": [
         "reporting"
       ],
-      "category": "planned",
+      "category": "in_progress",
       "last_activity_version": null,
       "number": "110",
       "title": "Service-delivery reporting and one set of definitions",
