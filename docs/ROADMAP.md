@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.5%** | 923 complete, 1 substantial, 0 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.2%** | 921 of 957 features with test evidence; 3 implemented features awaiting tests |
+| **Development completion** | **96.7%** | 925 complete, 1 substantial, 0 partial, 0 early, 31 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.4%** | 923 of 957 features with test evidence; 3 implemented features awaiting tests |
 | **Production readiness** | **85.5%** | 818 of 957 features implemented, tested and without a known gap |
 
 957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 216 | 85.6% | 85.6% | 82.9% |
+| Security | 216 | 86.6% | 86.6% | 82.9% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4161,8 +4161,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(planned)*
 - **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(planned)*
 - **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(planned)*
-- **117.17 Rem0te interoperability tests against the latest supported release and main** *(planned)*
-- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(planned)*
+- **117.17 Rem0te interoperability tests against the latest supported release and main** *(shipped v3.17.NEXT — the pin lists the supported contract revisions and the required tested releases (0.68.0 baseline, 0.154.0 latest), and the cross-peer workflow tests both on every change plus Rem0te main daily without blocking; verify: first runs in CI and the required-check setting)*
+- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(shipped v3.17.NEXT — a switched-off pairing, an inactive connection or the emergency kill switch stops Rem0te traffic both ways; ambiguous or customer-less mappings are refused; the technician's access is re-checked on every retry; one open proposal per computer and action; proposed contract features stay inactive; verify: cross-peer re-run with these changes)*
 - **117.19 Vault encryption, key derivation and key rotation review** *(planned)*
 - **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(planned)*
 - **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(planned)*

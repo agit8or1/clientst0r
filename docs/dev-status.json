@@ -295,12 +295,12 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 85.6,
+        "development_pct": 86.6,
         "features": 216,
         "implementation": {
-          "complete": 185,
+          "complete": 187,
           "early": 0,
-          "not_started": 31,
+          "not_started": 29,
           "partial": 0,
           "substantial": 0
         },
@@ -309,9 +309,9 @@
         "label": "Security",
         "readiness_pct": 82.9,
         "ready": 179,
-        "tested": 185,
+        "tested": 187,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 85.6
+        "testing_pct": 86.6
       },
       {
         "development_pct": 98.8,
@@ -380,12 +380,12 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 96.5,
+      "development_pct": 96.7,
       "features": 957,
       "implementation": {
-        "complete": 923,
+        "complete": 925,
         "early": 0,
-        "not_started": 33,
+        "not_started": 31,
         "partial": 0,
         "substantial": 1
       },
@@ -397,9 +397,9 @@
         "future": 143,
         "withdrawn": 3
       },
-      "tested": 921,
+      "tested": 923,
       "tested_share_of_implemented_pct": 99.7,
-      "testing_pct": 96.2,
+      "testing_pct": 96.4,
       "total": 1103
     },
     "source": "docs/feature-inventory.json"

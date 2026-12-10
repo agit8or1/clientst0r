@@ -152,8 +152,38 @@ def _refuse_pending(job, note):
     job.runs.filter(status='pending').update(status='refused', error=note[:500], finished_at=timezone.now())
 
 
+def actor_refusal(job) -> str:
+    """'' when the job's technician may still have this job worked on, else
+    why not. Checked before every request that carries the technician's
+    delegation (the first submit, every re-send and every status read), so
+    a revoked or deactivated technician, a ticket moved to another customer
+    or a pairing for another customer never has a token minted for it."""
+    from psa_ai.permissions import has_capability
+    ticket = job.ticket
+    if not (job.organization_id == ticket.organization_id == job.connection.organization_id):
+        return 'The ticket or the pairing now belongs to a different customer.'
+    capability = 'compare' if job.kind == job.KIND_COMPARE else 'analyze'
+    if not has_capability(job.actor, job.organization, capability, ticket=ticket):
+        return 'The technician who started this analysis no longer holds the capability for this customer.'
+    return ''
+
+
+def _stop_for_actor(job, why) -> str:
+    _set(job, status='failed', processor_error_code='ACTOR_NOT_PERMITTED', error=f'Not sent to Rem0te: {why}'[:1000])
+    _refuse_pending(job, 'Not sent.')
+    return 'failed'
+
+
 def submit(job) -> str:
     """Send (or re-send) the job. Returns 'submitted', 'retrying' or 'failed'."""
+    stopped = client.containment_refusal(job.connection)
+    if stopped:
+        _set(job, status='failed', processor_error_code=stopped[0], error=f'Not sent to Rem0te: {stopped[1]}'[:1000])
+        _refuse_pending(job, 'Not sent.')
+        return 'failed'
+    why = actor_refusal(job)
+    if why:
+        return _stop_for_actor(job, why)
     if not job.processor_request:
         try:
             req = build_request(job)
@@ -251,6 +281,14 @@ def poll(job, force=False):
     if not job.processor_job_id:
         submit(job)
         job.refresh_from_db()
+        return job
+    stopped = client.containment_refusal(job.connection)
+    if stopped:
+        _set(job, processor_error_code=stopped[0], error=stopped[1][:1000])
+        return job
+    why = actor_refusal(job)
+    if why:
+        _stop_for_actor(job, why)
         return job
     try:
         r = client.request(job.connection, 'GET', f'/jobs/{job.processor_job_id}/events',
@@ -516,15 +554,10 @@ def handle_inference(connection, body: dict) -> Tuple[int, dict]:
                               resolved_model=(profile.model or 'none')[:128])
         return None
 
-    done = answer(run)
-    if done:
-        return done  # a retry: report, never run twice
-    if run.status in ('dispatched', 'executing'):
-        return _wait(run, answer)
-    if job.is_terminal:
-        return _refused(body, 'job_closed', run, profile)
-    if job.expires_at <= timezone.now():
-        return _refused(body, 'job_expired', run, profile)
+    # Authorization is re-checked on every request, a retry included: a run
+    # that already finished is not handed out again once AI is switched off,
+    # the pairing is switched off, the ticket moved customer or the
+    # technician lost the capability.
     if not ai_features_enabled():
         return _refused(body, 'ai_disabled', run, profile)
     if not pairing.settings(connection)['enabled']:
@@ -535,6 +568,15 @@ def handle_inference(connection, body: dict) -> Tuple[int, dict]:
     capability = 'compare' if job.kind == job.KIND_COMPARE else 'analyze'
     if not has_capability(job.actor, job.organization, capability, ticket=ticket):
         return _refused(body, 'actor_not_permitted', run, profile)
+    done = answer(run)
+    if done:
+        return done  # a retry: report, never run twice
+    if run.status in ('dispatched', 'executing'):
+        return _wait(run, answer)
+    if job.is_terminal:
+        return _refused(body, 'job_closed', run, profile)
+    if job.expires_at <= timezone.now():
+        return _refused(body, 'job_expired', run, profile)
     if ev.ticket_revision(ticket) != job.ticket_revision:
         return _refused(body, 'ticket_changed', run, profile)
     if ev.digest(job.evidence) != job.evidence_digest:

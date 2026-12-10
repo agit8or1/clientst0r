@@ -20155,29 +20155,54 @@
    "title": "GitHub Actions permissions, action pinning and dependency provenance"
   },
   "117.17": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/cross-peer-e2e.yml",
+    "integrations/rem0te/contract/PIN.json",
+    "integrations/rem0te/pairing.py",
+    "INTEGRATION_COORDINATION.md"
+   ],
+   "implementation_note": "PIN.json states supported contract revisions (1-2), the oldest supported Rem0te and the required tested releases (baseline 0.68.0, latest 0.154.0) plus a non-required main leg; the cross-peer workflow runs baseline and latest on every pull request and push (steps gated by a change filter so both can be required checks), and all three daily; the compatibility check knows both tested releases. Coordination section 15 records the matrix.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "The new matrix legs have not run in GitHub Actions yet, and making cross-peer (baseline) and cross-peer (latest) required status checks is a branch-protection setting for the owner.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_rem0te_matrix.py::PinSemanticsTests",
+    "integrations/tests_rem0te_matrix.py::WorkflowMatrixTests"
+   ],
+   "testing": "automated",
    "title": "Rem0te interoperability tests against the latest supported release and main"
   },
   "117.18": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rem0te/client.py",
+    "integrations/rem0te/inbound.py",
+    "integrations/rem0te/jobs.py",
+    "integrations/rem0te/actions.py",
+    "integrations/rem0te/pairing.py",
+    "integrations/rem0te/reconcile.py",
+    "psa_ai/integration_api.py",
+    "psa_ai/services/rmm_actions.py"
+   ],
+   "implementation_note": "Switched-off pairings, inactive connections and the emergency kill switch stop all Rem0te traffic both ways; an organization served by two pairings or a customer-less Rem0te connection is refused; the technician's live permission is re-checked before every delegated request and before a finished inference run is answered again; one open proposal per computer and action; direct-mode refusals stay unavailable; proposed bodies (security_findings_v1, ticket.create_request) are refused. Signatures, nonces, timestamps and event de-duplication reviewed unchanged.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Not yet run through the cross-peer suite against a real Rem0te with these changes; Rem0te's responses to Clientst0r's requests are unsigned under contract revision 2 (question sent to Rem0te).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_security.py::ContainmentTests",
+    "psa_ai/tests_rem0te_security.py::MappingTests",
+    "psa_ai/tests_rem0te_security.py::RetryRevalidationTests",
+    "psa_ai/tests_rem0te_security.py::DuplicateProposalTests",
+    "psa_ai/tests_rem0te_security.py::DirectModeTests",
+    "psa_ai/tests_rem0te_security.py::ProposedFeaturesInactiveTests",
+    "integrations/tests_rem0te.py::InboundAuthTests"
+   ],
+   "testing": "automated",
    "title": "Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals"
   },
   "117.19": {

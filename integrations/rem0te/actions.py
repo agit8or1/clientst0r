@@ -139,11 +139,43 @@ def _apply_proposal(req, data) -> bool:
     return True
 
 
+def actor_refusal(req) -> str:
+    """'' when the proposing technician may still have this proposal sent or
+    tracked, else why not. Checked before every request that carries the
+    technician's delegation (the first send, every re-send after an outage,
+    every status read): the live permission for this risk, on this device,
+    for this ticket's customer, and the device still being this pairing's
+    computer for that customer."""
+    from rmm_permissions import can
+    from psa_ai.services.rmm_actions import RMM_ACTION
+    ticket = req.ticket
+    if not (req.organization_id == ticket.organization_id == req.connection.organization_id):
+        return 'The ticket or the pairing now belongs to a different customer.'
+    device = req.device
+    if device is None or device.connection_id != req.connection_id or device.organization_id != ticket.organization_id \
+            or str(device.external_id or '') != req.device_external_id:
+        return 'The computer is no longer this customer\'s computer on this pairing.'
+    action = RMM_ACTION['fix_high' if req.fix_risk == 'high' else 'fix_low']
+    d = can(req.actor, ticket.organization, action, device=device, ticket=ticket)
+    if not d.allowed:
+        return 'The technician who proposed this no longer holds the permission for it.'
+    return ''
+
+
 def send(req) -> str:
     body = req.payload.get('rem0te_proposal')
     if not body:
         _update(req, status='failed', error='No Rem0te proposal stored on this request.')
         return 'failed'
+    stopped = client.containment_refusal(req.connection)
+    if stopped:
+        _update(req, status='unavailable', remote_status=stopped[0], error=stopped[1][:500])
+        return 'unavailable'
+    why = actor_refusal(req)
+    if why:
+        _update(req, status='unavailable', remote_status='ACTOR_NOT_PERMITTED',
+                error=f'Not sent to Rem0te: {why}'[:500])
+        return 'unavailable'
     try:
         r = client.request(req.connection, 'POST', '/action-proposals', body,
                            delegation=('actions:propose', body['technician_id'],
@@ -191,6 +223,17 @@ def refresh(req, force=False) -> str:
     if req.remote_status not in OPEN_REMOTE or not req.remote_id:
         return req.status
     if not force and req.updated_at and timezone.now() - req.updated_at < POLL_EVERY:
+        return req.status
+    stopped = client.containment_refusal(req.connection)
+    if stopped:
+        _update(req, error=f'Status not read from Rem0te: {stopped[1]}'[:500])
+        return req.status
+    why = actor_refusal(req)
+    if why:
+        # No token is minted for a technician who lost access. Rem0te
+        # re-checks the technician itself before anything runs; Clientst0r
+        # keeps the last status it read and says why it stopped reading.
+        _update(req, error=f'Status no longer read from Rem0te: {why}'[:500])
         return req.status
     try:
         r = client.request(req.connection, 'GET', f'/action-proposals/{req.remote_id}',
