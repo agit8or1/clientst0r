@@ -33,7 +33,6 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
 
 from accounts.permission_utils import user_has_perm
 
@@ -218,14 +217,14 @@ def reauth(request):
     path is accepted as the place to go back to."""
     if not identity.enabled():
         raise Http404
-    nxt = request.POST.get('next') or request.GET.get('next') or reverse('connect:index')
-    if not nxt.startswith('/') or not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()},
-                                                                     require_https=request.is_secure()):
-        nxt = reverse('connect:index')
+    from core.safe_redirect import safe_next
+    nxt = request.POST.get('next') or request.GET.get('next') or ''
+    nxt = safe_next(request, nxt, reverse('connect:index')) if nxt.startswith('/') else reverse('connect:index')
     error = ''
     if request.method == 'POST':
         from tech_access.protected import reauthenticate
         error = reauthenticate(request, request.POST.get('password', ''), request.POST.get('otp', ''))
         if not error:
-            return redirect(nxt)
+            from core.safe_redirect import safe_redirect
+            return safe_redirect(request, nxt, reverse('connect:index'))
     return render(request, 'connect/reauth.html', _ctx(request, next=nxt, error=error))

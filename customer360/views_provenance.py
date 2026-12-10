@@ -75,8 +75,10 @@ def reconciliation_decide(request, org_id, pk):
                                    'reject': 'Documented value kept.',
                                    'override': 'Documented value kept; this source will not propose changes.',
                                    'resume': 'Proposals from this source resumed.'}[decision])
+    # The status filter to return to: one of our own values, never the posted text.
     back = request.POST.get('status') or ''
-    return redirect(_queue_url(org, back if back in dict(FP.STATUS_CHOICES) or back == 'all' else None))
+    known = [s for s in [*dict(FP.STATUS_CHOICES), 'all'] if s == back]
+    return redirect(_queue_url(org, known[0] if known else None))
 
 
 @login_required
@@ -157,7 +159,8 @@ def intelligence_run(request, org_id):
         else:
             messages.warning(request, 'The answer was blocked by the output filter and is not shown.')
     url = reverse('customer360:intelligence', args=[org.pk])
-    return redirect(f'{url}?kind={kind if kind in intelligence.KINDS and kind != "question" else "summary"}'
+    shown = next((k for k in intelligence.KINDS if k == kind and k != 'question'), 'summary')
+    return redirect(f'{url}?kind={shown}'
                     + (f'&location={location.pk}' if location else ''))
 
 

@@ -837,6 +837,11 @@ if not API_KEY_SECRET:
     else:
         raise ValueError("API_KEY_SECRET environment variable must be set in production (must differ from SECRET_KEY)")
 
+# Present is not enough: a placeholder from .env.example, a short value or a
+# reused secret also stops production (v3.17.NEXT, roadmap 117.15).
+from config.secret_checks import check_production_secrets  # noqa: E402
+check_production_secrets(SECRET_KEY, API_KEY_SECRET, APP_MASTER_KEY, debug=DEBUG, ai_gateway=bool(AI_GATEWAY_ROLE))
+
 # Emergency restart webhook (POST /emergency-restart/). Disabled unless set.
 # Generate with: python -c "import secrets; print(secrets.token_urlsafe(32))"
 EMERGENCY_RESTART_SECRET = os.getenv('EMERGENCY_RESTART_SECRET', '')

@@ -123,19 +123,26 @@ class Command(BaseCommand):
 
                 try:
                     # Install Node.js 20.x
-                    self.stdout.write('Downloading Node.js repository setup...')
-                    subprocess.run(
-                        ['/usr/bin/curl', '-fsSL', 'https://deb.nodesource.com/setup_20.x', '-o', '/tmp/nodesource_setup.sh'],
-                        check=True,
-                        capture_output=True
-                    )
+                    # The setup script runs as root: download it into a
+                    # private (0700) directory, never a fixed name in the
+                    # shared /tmp another account could pre-create or swap.
+                    import tempfile
+                    with tempfile.TemporaryDirectory(prefix='clientst0r-nodesource-') as private_dir:
+                        setup_script = os.path.join(private_dir, 'nodesource_setup.sh')
+                        self.stdout.write('Downloading Node.js repository setup...')
+                        subprocess.run(
+                            ['/usr/bin/curl', '-fsSL', '--proto', '=https', 'https://deb.nodesource.com/setup_20.x',
+                             '-o', setup_script],
+                            check=True,
+                            capture_output=True
+                        )
 
-                    self.stdout.write('Installing Node.js repository...')
-                    subprocess.run(
-                        sudo_prefix + ['/usr/bin/bash', '/tmp/nodesource_setup.sh'],
-                        check=True,
-                        capture_output=True
-                    )
+                        self.stdout.write('Installing Node.js repository...')
+                        subprocess.run(
+                            sudo_prefix + ['/usr/bin/bash', setup_script],
+                            check=True,
+                            capture_output=True
+                        )
 
                     self.stdout.write('Installing Node.js and npm...')
                     subprocess.run(

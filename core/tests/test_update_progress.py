@@ -13,6 +13,7 @@ Observed on a real update: 8195 bytes, ending mid-key at `"level"`.
 import json
 import os
 import tempfile
+from unittest import mock
 from pathlib import Path
 
 from django.test import SimpleTestCase
@@ -95,3 +96,40 @@ class ProgressReadTests(SimpleTestCase):
     def test_garbage_file_is_unknown(self):
         self.p.progress_file.write_text('not json at all')
         self.assertEqual(self.p.get_progress()['status'], 'unknown')
+
+
+class ProgressLocationTests(SimpleTestCase):
+    """117.14: the progress file lives in a private app directory, not under a
+    fixed name in the shared /tmp."""
+
+    def test_progress_dir_is_private_and_not_tmp(self):
+        import stat
+        from django.test import override_settings
+        d = tempfile.mkdtemp()
+        target = Path(d) / 'run'
+        with override_settings(UPDATE_PROGRESS_DIR=str(target)):
+            p = UpdateProgress(update_id='loc')
+            self.assertEqual(p.progress_file.parent, target)
+            self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o700)
+            p.set_progress({'status': 'running', 'logs': [], 'steps_completed': []})
+            self.assertEqual(p.get_progress()['status'], 'running')
+        self.assertFalse(str(UpdateProgress().progress_file).startswith('/tmp/'))
+
+    def test_legacy_file_read_only_when_own_regular_file(self):
+        from django.test import override_settings
+        d = tempfile.mkdtemp()
+        with override_settings(UPDATE_PROGRESS_DIR=str(Path(d) / 'run')):
+            p = UpdateProgress(update_id='legacy')
+            p.legacy_file = Path(d) / 'legacy.json'
+            p.legacy_file.write_text(json.dumps({'status': 'running', 'logs': []}))
+            self.assertEqual(p.get_progress()['status'], 'running')
+            # A symlink planted in place of the legacy file is ignored.
+            p.legacy_file.unlink()
+            os.symlink(Path(d) / 'elsewhere.json', p.legacy_file)
+            (Path(d) / 'elsewhere.json').write_text(json.dumps({'status': 'completed', 'logs': []}))
+            self.assertEqual(p.get_progress()['status'], 'idle')
+            # So is a file owned by another account.
+            p.legacy_file.unlink()
+            p.legacy_file.write_text(json.dumps({'status': 'completed', 'logs': []}))
+            with mock.patch('core.update_progress.os.getuid', return_value=os.getuid() + 1):
+                self.assertEqual(p.get_progress()['status'], 'idle')

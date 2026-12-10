@@ -295,23 +295,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 85.6,
-        "features": 216,
+        "development_pct": 86.0,
+        "features": 220,
         "implementation": {
-          "complete": 185,
+          "complete": 188,
           "early": 0,
-          "not_started": 31,
-          "partial": 0,
-          "substantial": 0
+          "not_started": 30,
+          "partial": 1,
+          "substantial": 1
         },
         "implemented_untested": 0,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 82.9,
+        "readiness_pct": 81.4,
         "ready": 179,
-        "tested": 185,
+        "tested": 190,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 85.6
+        "testing_pct": 86.4
       },
       {
         "development_pct": 98.8,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 96.5,
-      "features": 957,
+      "development_pct": 96.6,
+      "features": 961,
       "implementation": {
-        "complete": 923,
+        "complete": 926,
         "early": 0,
-        "not_started": 33,
-        "partial": 0,
-        "substantial": 1
+        "not_started": 32,
+        "partial": 1,
+        "substantial": 2
       },
       "implemented_untested": 3,
-      "readiness_pct": 85.5,
+      "readiness_pct": 85.1,
       "ready": 818,
       "scope": {
-        "current": 957,
+        "current": 961,
         "future": 143,
         "withdrawn": 3
       },
-      "tested": 921,
+      "tested": 926,
       "tested_share_of_implemented_pct": 99.7,
-      "testing_pct": 96.2,
-      "total": 1103
+      "testing_pct": 96.4,
+      "total": 1107
     },
     "source": "docs/feature-inventory.json"
   },
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.889",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"

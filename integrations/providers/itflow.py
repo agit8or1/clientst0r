@@ -12,6 +12,16 @@ import json
 logger = logging.getLogger('integrations')
 
 
+
+def _redacted_url(url) -> str:
+    """The URL without its query string (which holds ``api_key``)."""
+    from urllib.parse import urlsplit, urlunsplit
+    try:
+        parts = urlsplit(str(url or ''))
+    except ValueError:
+        return '(unparseable URL)'
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, '', ''))
+
 class ITFlowProvider(BaseProvider):
     """
     ITFlow provider.
@@ -96,20 +106,19 @@ class ITFlowProvider(BaseProvider):
         if not response.content:
             raise ProviderError(
                 f"Empty response from ITFlow API (Status: {response.status_code}, "
-                f"URL: {response.url}). The API endpoint may not exist or returned no data."
+                f"URL: {_redacted_url(response.url)}). The API endpoint may not exist or returned no data."
             )
 
         # Try to parse JSON
         try:
             return response.json()
         except json.JSONDecodeError as e:
-            # Log the actual response content for debugging
+            # The URL carries the API key as a query parameter and the body may
+            # carry customer data: log neither, only what identifies the call.
             content_preview = response.text[:500] if response.text else "(empty)"
             logger.error(
-                f"Invalid JSON from ITFlow API. "
-                f"Status: {response.status_code}, "
-                f"URL: {response.url}, "
-                f"Content preview: {content_preview}"
+                "Invalid JSON from ITFlow API. Status: %s, URL: %s, body length: %d",
+                response.status_code, _redacted_url(response.url), len(response.content or b''),
             )
 
             # Check for common security violation patterns

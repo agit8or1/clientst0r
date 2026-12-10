@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.5%** | 923 complete, 1 substantial, 0 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.2%** | 921 of 957 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.5%** | 818 of 957 features implemented, tested and without a known gap |
+| **Development completion** | **96.6%** | 926 complete, 2 substantial, 1 partial, 0 early, 32 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.4%** | 926 of 961 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.1%** | 818 of 961 features implemented, tested and without a known gap |
 
-957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+961 current features counted; 143 future and 3 withdrawn features are excluded (1107 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 216 | 85.6% | 85.6% | 82.9% |
+| Security | 220 | 86.0% | 86.4% | 81.4% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4156,11 +4156,15 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(planned)*
 - **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(planned)*
 - **117.11 Audit integrity, retention, deletion rights and secret redaction** *(planned)*
-- **117.12 C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions** *(planned)*
-- **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(planned)*
-- **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(planned)*
-- **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(planned)*
-- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(planned)*
+- **117.12 C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions** *(shipped v3.17.NEXT — the failed JavaScript/TypeScript job of the v3.17.889 run never got a runner (GitHub infrastructure; the re-run passed, and a local CodeQL 2.27.6 run extracts and analyses all three languages); such jobs are now retried once automatically, PR runs are de-duplicated, and a weekly check fails when any language has no recent successful analysis on main; the open alerts were fixed in code or triaged)*
+- **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(shipped v3.17.NEXT — every scanner result goes through scripts/ci/scan_gate.py: clean / findings / incomplete / malformed / crashed, SARIF checked against the 2.1.0 schema and against the scanner's own report; the weekly full-tree Semgrep scan blocks on existing findings too; one register of accepted findings with reason, owner and expiry, expired entries fail CI)*
+- **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(shipped v3.17.NEXT — CodeQL, Semgrep, Bandit, Ruff security rules, pip-audit (resolved and floors), OSV-Scanner, Gitleaks and TruffleHog over the full history, Trivy filesystem and image (before push), CycloneDX SBOM, vendored JavaScript libraries checked; findings fixed or recorded in the register)*
+- **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(partial — placeholder, short or reused secrets stop production and an update to such an install rolls back before migrating; privileged temporary files moved out of shared /tmp; release tags already SSH-signature-verified on update; shipped v3.17.NEXT. Signed images and preview-channel verification (117.56) and service sandboxing (117.57) planned)*
+- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(partial — every workflow read-only by default with write access per job, every action SHA-pinned (enforced by a test), base image pinned by digest with Dependabot, scanner tools hash-pinned or checksum-verified; shipped v3.17.NEXT. Hash-locked application installs (117.55) planned)*
+- **117.55 Hash-locked application dependency installs (constraints file with hashes for install, update and the image)** *(planned)*
+- **117.56 Signed container images and signature verification for preview-channel updates** *(planned)*
+- **117.57 systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)** *(planned)*
+- **117.58 Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage** *(planned)*
 - **117.17 Rem0te interoperability tests against the latest supported release and main** *(planned)*
 - **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(planned)*
 - **117.19 Vault encryption, key derivation and key rotation review** *(planned)*

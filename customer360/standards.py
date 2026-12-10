@@ -60,7 +60,8 @@ SPEC_KEYS = (('min_cpu_cores', 'cpu_cores', 'CPU cores', ''),
              ('min_storage_gb', 'storage_gb', 'storage', ' GB'))
 
 _NON_ALNUM = re.compile(r'[^a-z0-9]+')
-_WARRANTY_TEXT = re.compile(r'(\d{1,2})\s*-?\s*(?:yr|yrs|year|years)\b', re.I)
+# Bounded gaps: unbounded \s*-?\s* backtracks polynomially on long runs of spaces.
+_WARRANTY_TEXT = re.compile(r'(\d{1,2})[ \t]{0,3}-?[ \t]{0,3}(?:yr|yrs|year|years)\b', re.I)
 _LEADING_NUMBER = re.compile(r'^\s*(\d+(?:\.\d+)?)')
 
 

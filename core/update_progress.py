@@ -22,13 +22,38 @@ BACKUP_PHASES = (
 )
 
 
+def progress_dir() -> Path:
+    """The private directory holding update progress files (created 0700)."""
+    path = Path(getattr(settings, 'UPDATE_PROGRESS_DIR', None)
+                or Path(settings.BASE_DIR) / 'var' / 'run')
+    path.mkdir(parents=True, exist_ok=True)
+    os.chmod(path, 0o700)
+    return path
+
+
+def _own_regular_file(path: Path) -> bool:
+    """True when ``path`` is a regular file (not a link) owned by this process's user."""
+    import stat
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid()
+
+
 class UpdateProgress:
     """Track and report update progress using file-based storage."""
 
     def __init__(self, update_id='current'):
         self.update_id = update_id
-        # Store progress in /tmp which persists across gunicorn restarts
-        self.progress_file = Path(f'/tmp/clientst0r_update_progress_{update_id}.json')
+        # A private (0700) directory owned by the app, which persists across
+        # gunicorn restarts. It used to be a fixed name in the shared /tmp,
+        # where another local account could create the file first and feed
+        # the update page whatever it liked.
+        self.progress_file = progress_dir() / f'update_progress_{update_id}.json'
+        # Releases before 117.14 wrote here; still read while an update that
+        # an older release started is running, but only our own file.
+        self.legacy_file = Path(f'/tmp/clientst0r_update_progress_{update_id}.json')
 
     def start(self, total_steps=5):
         """Initialize progress tracking."""
@@ -102,10 +127,13 @@ class UpdateProgress:
         left the progress bar sitting on its last step forever when a
         truncated file was read as "nothing happening".
         """
-        if not self.progress_file.exists():
-            return self._idle()
+        source = self.progress_file
+        if not source.exists():
+            if not _own_regular_file(self.legacy_file):
+                return self._idle()
+            source = self.legacy_file
         try:
-            with open(self.progress_file, 'r') as f:
+            with open(source, 'r') as f:
                 return json.load(f)
         except (ValueError, OSError):
             state = self._idle()

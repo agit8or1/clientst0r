@@ -16,17 +16,32 @@ on:
     branches: [main]
   schedule:
     - cron: '0 4 * * 1'  # weekly Monday 04:00 UTC
+  workflow_dispatch:
+
+# A job that GitHub cannot place on a runner fails with no steps and no log
+# ("failed to be acquired"); that was the cause of the failed
+# javascript-typescript job in run 48582977924 (v3.17.889) -- the analysis
+# itself completes. codeql-retry.yml re-runs such a job once, and the weekly
+# security.yml code-scanning job fails when any of the three languages has no
+# recent successful analysis on main, so a gap cannot go unnoticed.
 
 permissions:
-  actions: read
   contents: read
-  security-events: write
+
+concurrency:
+  group: codeql-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    # Python takes about 6 minutes, JavaScript and Actions under 2.
+    timeout-minutes: 120
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +49,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3

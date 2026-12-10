@@ -200,6 +200,7 @@ class _MtlsServer:
             with open(path, 'w') as f:
                 f.write(text)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(cert, key)
         ctx.load_verify_locations(ca)
         ctx.verify_mode = ssl.CERT_REQUIRED

@@ -14,3 +14,11 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # The Dockerfile's base image is pinned by digest (v3.17.NEXT, roadmap 117.16);
+  # Dependabot proposes the new digest when the tag is rebuilt upstream.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3

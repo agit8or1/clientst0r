@@ -14,7 +14,6 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from . import access, policies
@@ -135,11 +134,8 @@ def policy_ack(request, ticket_number):
     else:
         messages.success(request, 'Critical instructions acknowledged.')
     fallback = reverse('psa:ticket_detail', args=[ticket.ticket_number])
-    target = request.POST.get('next') or ''
-    if not (target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()},
-                                                       require_https=request.is_secure())):
-        target = fallback
-    return redirect(target)
+    from core.safe_redirect import safe_post_next
+    return redirect(safe_post_next(request, fallback))
 
 
 @login_required

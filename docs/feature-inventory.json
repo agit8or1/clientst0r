@@ -20090,68 +20090,125 @@
    "title": "Audit integrity, retention, deletion rights and secret redaction"
   },
   "117.12": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/codeql.yml",
+    ".github/workflows/codeql-retry.yml",
+    ".github/workflows/security.yml",
+    "scripts/ci/scan_gate.py",
+    "core/safe_redirect.py"
+   ],
+   "implementation_note": "Root cause of the failed javascript-typescript job of run 48582977924: the job was never assigned a runner (GitHub annotation \"failed to be acquired (5 attempts)\", 0 steps, no log); its re-run passed in 1m18s and a local CodeQL 2.27.6 run extracts and analyses python, javascript-typescript and actions without errors. codeql-retry.yml re-runs a job that never started (first attempt only); codeql.yml has PR concurrency, a 120-minute timeout and job-level permissions; the weekly security.yml code-scanning job fails when a language or Semgrep has no successful analysis on main within 8 days, or when an open high/critical alert is not in the register. Open CodeQL/Semgrep alerts were fixed in code (redirect helper, TLS minimum, regex, temp files, XML, QBO literals, ITFlow log) or recorded as reviewed false positives.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Needs a push: the retry workflow, the coverage check and the re-analysis that closes the fixed alerts only run on GitHub; reviewed false positives still have to be dismissed there with the register reason.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
+    "scripts/ci/test_scan_gate.py::RegisterTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "core/tests/test_safe_redirect.py::SafeNextTests",
+    "core/tests/test_safe_redirect.py::SafeRedirectResponseTests"
+   ],
+   "testing": "automated",
    "title": "C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions"
   },
   "117.13": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/scan_gate.py",
+    "scripts/ci/schemas/sarif-schema-2.1.0.json",
+    ".github/security-exceptions.toml",
+    ".github/workflows/security.yml"
+   ],
+   "implementation_note": "scan_gate.py distinguishes clean / findings / incomplete (timeouts, unparsed code files, failed invocation, missing or stale analysis) / malformed / crashed, with one exit code each; the semgrep SARIF is validated against the official SARIF 2.1.0 schema and must hold exactly the results of the JSON report. The weekly full-tree scan (no `|| true`) blocks on every ERROR finding not fixed or registered, regardless of age; --timeout 600 lets the largest file finish instead of timing out. Register: [[finding]] entries (tool, rule, one file, count, reason, owner, expiry <= 1 year); expired or malformed entries fail the register job and core.tests.test_security_scanning.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Workflow changes verified locally (actionlint 1.7.12, CodeQL actions analysis, gate run on local scan output); the first CI run after a push is still to be observed.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
+    "scripts/ci/test_scan_gate.py::RegisterTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
    "title": "C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions"
   },
   "117.14": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/security.yml",
+    ".github/workflows/docker-image.yml",
+    "scripts/ci/fetch_tool.sh",
+    "scripts/ci/scanner-requirements.txt",
+    ".github/security-exceptions.toml"
+   ],
+   "implementation_note": "Full-tree scans run locally on 2026-12-10: CodeQL 2.27.6 (python 183 results / javascript 14 / actions 0), Semgrep 1.184.0 (CI rule sets and default+python+django+javascript+secrets), Bandit 1.9.4, Ruff 0.17.7 S rules, pip-audit 2.10.1 (resolved 104 packages and floors: clean), OSV-Scanner 2.7.1 (resolved set: clean), Gitleaks 8.30.1 over 2749 commits (0), TruffleHog 3.100.1 full history (0 verified), Trivy 0.77.0 fs/config, CycloneDX SBOM, vendored JS checked against OSV (Quill 2.0.3 advisory, no fixed release; output sanitized server-side, accepted in the register). CI now runs all of them (image scan before push in docker-image.yml).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "The Trivy image scan and the scheduled full-history secret scans need a push (no Docker locally); wider Semgrep rule sets are not yet blocking (117.58).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
+    "scripts/ci/test_scan_gate.py::RegisterTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "integrations/tests_scan_findings.py::QboLiteralTests",
+    "integrations/tests_scan_findings.py::ItflowRedactionTests",
+    "docs/tests_diagram_xml.py::DiagramXmlParsingTests",
+    "customer360/tests/test_tls_minimum.py::TlsMinimumVersionTests"
+   ],
+   "testing": "automated",
    "title": "Full-tree vulnerability, secret and dependency scans with an SBOM"
   },
   "117.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "config/secret_checks.py",
+    "config/settings.py",
+    "deploy/update_instructions.sh",
+    "update.sh",
+    "core/update_progress.py",
+    "core/management/commands/setup_package_scanner_sudo.py",
+    "core/management/commands/build_mobile_app.py"
+   ],
+   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "117.56 and 117.57 planned; the rollback on a refused configuration has not been rehearsed on a real install.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_production_secrets.py::ProductionSecretTests",
+    "core/tests/test_private_tempfiles.py::PackageScannerSudoersTempFileTests",
+    "core/tests/test_private_tempfiles.py::MobileBuildNodeSetupTests",
+    "core/tests/test_update_progress.py::ProgressLocationTests",
+    "core/tests/test_snyk_remediation_limits.py::PipUpgradeRefusalTests"
+   ],
+   "testing": "automated",
    "title": "Deployment, update, backup and release-artifact security; production fails safe without required secrets"
   },
   "117.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    ".github/workflows/",
+    ".github/dependabot.yml",
+    "Dockerfile",
+    "scripts/ci/fetch_tool.sh",
+    "scripts/ci/scanner-requirements.txt"
+   ],
+   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs still resolve version ranges (117.55).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Hash-locked application installs (117.55) planned; workflow permission changes take effect only after a push.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
    "title": "GitHub Actions permissions, action pinning and dependency provenance"
   },
   "117.17": {
@@ -20270,6 +20327,58 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Security report, SECURITY.md and architecture documentation"
+  },
+  "117.55": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Hash-locked application dependency installs (constraints file with hashes for install, update and the image)"
+  },
+  "117.56": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Signed container images and signature verification for preview-channel updates"
+  },
+  "117.57": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)"
+  },
+  "117.58": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage"
   }
  },
  "schema": 1

@@ -583,7 +583,8 @@ class _ListItems(HTMLParser):
         self._buf = []
 
 
-_LINE_MARKER = re.compile(r'^\s*(?:\d{1,3}[.)]|[-*+•]|\[[ xX]?\])\s+(.*\S)\s*$')
+# The item text is stripped by the caller; `(.*\S)\s*$` backtracked polynomially.
+_LINE_MARKER = re.compile(r'^\s*(?:\d{1,3}[.)]|[-*+•]|\[[ xX]?\])\s+(\S.*)$')
 
 
 def kb_steps(article) -> List[str]:
@@ -601,11 +602,11 @@ def kb_steps(article) -> List[str]:
         steps = parser.items
         if not steps:
             text = re.sub(r'<\s*br\s*/?>|</p>|</div>', '\n', body, flags=re.I)
-            body = _html.unescape(re.sub(r'<[^>]+>', '', text))
+            body = _html.unescape(re.sub(r'<[^<>]*>', '', text))
     if not steps:
         for line in body.splitlines():
             m = _LINE_MARKER.match(line)
-            if m:
+            if m and m.group(1).strip():
                 steps.append(re.sub(r'[*_`]{1,2}', '', m.group(1)).strip())
     return [s[:TITLE_MAX] for s in steps if s][:MAX_KB_STEPS]
 
