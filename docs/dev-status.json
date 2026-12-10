@@ -352,23 +352,23 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 97.9,
-        "features": 95,
+        "development_pct": 97.5,
+        "features": 101,
         "implementation": {
-          "complete": 93,
+          "complete": 98,
           "early": 0,
           "not_started": 2,
-          "partial": 0,
+          "partial": 1,
           "substantial": 0
         },
         "implemented_untested": 1,
         "key": "usability",
         "label": "Usability",
-        "readiness_pct": 77.9,
-        "ready": 74,
-        "tested": 92,
-        "tested_share_of_implemented_pct": 98.9,
-        "testing_pct": 96.8
+        "readiness_pct": 76.2,
+        "ready": 77,
+        "tested": 98,
+        "tested_share_of_implemented_pct": 99.0,
+        "testing_pct": 97.0
       }
     ],
     "method": {
@@ -381,26 +381,26 @@
     },
     "overall": {
       "development_pct": 99.0,
-      "features": 951,
+      "features": 957,
       "implementation": {
-        "complete": 941,
+        "complete": 946,
         "early": 0,
         "not_started": 9,
-        "partial": 0,
+        "partial": 1,
         "substantial": 1
       },
       "implemented_untested": 4,
-      "readiness_pct": 86.6,
-      "ready": 824,
+      "readiness_pct": 86.4,
+      "ready": 827,
       "scope": {
-        "current": 951,
+        "current": 957,
         "future": 143,
         "withdrawn": 3
       },
-      "tested": 938,
+      "tested": 944,
       "tested_share_of_implemented_pct": 99.6,
       "testing_pct": 98.6,
-      "total": 1097
+      "total": 1103
     },
     "source": "docs/feature-inventory.json"
   },

@@ -92,7 +92,12 @@ BUDGETS = {
     # (Palette.prefetch_records) and recent clients named from those rows.
     'core:palette_home': (10, 10),
     'core:palette_home#starred': (8, 8),          # 7/7
-    'core:search': (33, 35),                      # 34/38 -> 31/33
+    # 113.26-113.28 (Batch 3): +6 — the folder tree for folder paths (one
+    # query), related records per result group (tickets and documents of the
+    # assets, assets and tickets of the documents, devices of the tickets) and
+    # the customers whose Customer 360 page may be linked; a fixed number
+    # whatever the rows (core.tests.test_search_fulltext.SearchBudgetTests).
+    'core:search': (40, 42),                      # 34/38 -> 31/33 -> 39/41
 }
 
 

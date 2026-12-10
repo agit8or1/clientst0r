@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.0%** | 941 complete, 1 substantial, 0 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 938 of 951 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **86.6%** | 824 of 951 features implemented, tested and without a known gap |
+| **Development completion** | **99.0%** | 946 complete, 1 substantial, 1 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 944 of 957 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **86.4%** | 827 of 957 features implemented, tested and without a known gap |
 
-951 current features counted; 143 future and 3 withdrawn features are excluded (1097 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 191 | 96.9% | 96.9% | 93.7% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 95 | 97.9% | 96.8% | 77.9% |
+| Usability | 101 | 97.5% | 97.0% | 76.2% |
 
 <!-- /generated:progress -->
 
@@ -3943,6 +3943,38 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   changed through the single-ticket action (same permission checks, close-out rules, system notes and audit entries;
   the plan is worked out again at that moment) and reported as changed, skipped or failed with the reason, plus one
   audited summary.
+- **113.25 Search aliases** *(shipped v3.17.NEXT — owner request 2026-12-10, Batch 3: reviewers of documentation tools
+  reported exact-name-only search. One alias list, `core/search_aliases.py` (pw/password/credential, fw/firewall,
+  dc/domain controller, ad, ap, vpn, o365, mfa and more), symmetric and checked by a test; ticket short forms `#123`,
+  `T-123`, `ticket 123` and `123` list PSA-year-000123 first; customers by initials; assets by host name, IP and MAC
+  address as well as name, tag and serial; an alias ranks just after an exact match)* — common abbreviations,
+  synonyms, ticket number forms and customer short names in the Ctrl+K palette and on the search page.
+- **113.26 Full-text matching** *(shipped v3.17.NEXT — every word of a query, or an alias of it, in any order and
+  as a word start: document and knowledge-base bodies, ticket subjects and descriptions, asset fields. SQLite FTS5
+  indexes on documents, tickets and assets kept current by triggers and re-created after every migrate
+  (`core/search_fulltext.py`, `manage.py rebuild_search_index`); word-by-word indexed `icontains` on databases
+  without FTS5. Exact names still rank first; matched text is shown with the words highlighted. Body-only matches are
+  ordered by title, not by relevance score — see 113.30)* — words in body text, not only exact names.
+- **113.27 Nested-folder search** *(shipped v3.17.NEXT — reviewers reported nested-folder search friction. A document
+  is found by its own name, by its folder's name and by a folder path typed with slashes ("Network/Firewalls/Site A",
+  or its end, with the last part optionally the document's title); results in the palette and on the search page show
+  the folder path (`core/search_folders.py`); folder names of another customer are never shown or used to widen
+  results)* — documents in nested folders found by name and path, with the path shown.
+- **113.28 Related records in search results** *(shipped v3.17.NEXT — an asset lists its tickets and linked documents,
+  a document the assets it describes and the tickets that cite it, a ticket its device and documentation, each with the
+  customer's Customer 360 page for staff (`core/search_related.py`: Ticket.related_asset, affected devices,
+  related documentation, KB links, the asset's profile document and asset↔document relationships); a fixed number of
+  queries per group)* — links among tickets, assets, documents and Customer 360 in results.
+- **113.29 Search permissions for results, counts and snippets** *(shipped v3.17.NEXT — results, per-group counts,
+  snippets and related records all come from the source record's scoping (customer boundaries, role flags, access
+  groups and technician client scope, customer-portal visibility); a word inside an internal-only block never matches
+  or appears for a customer user; the vault gets no snippet and the palette does not search it; customer users get no
+  Customer 360 links; tests prove a user without access gets neither the result, nor a count including it, nor a
+  snippet or related link naming it)* — every search surface enforced against the record's own permissions.
+- **113.30 Search speed and relevance at scale** *(partial — query-count and time test shipped v3.17.NEXT (the search
+  page and the palette use the same number of queries for 2 or 27 matching rows per group, with ceilings,
+  core/tests/test_search_fulltext.py); relevance scoring of body-only matches, a MariaDB/PostgreSQL full-text index and
+  timing on production-sized data planned)* — keep search fast and well ordered on large installs.
 - **113.31 Dashboard screenshots after Needs attention** *(shipped v3.17.NEXT — Batch 3)* — the administrator,
   technician and phone dashboard views of the screenshot gallery and the "What is Clientst0r" guide figure retaken
   with the Needs attention panel, captions and callouts updated in the manifests.

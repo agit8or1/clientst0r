@@ -110,6 +110,9 @@ html.cmdk-open, html.cmdk-open body { overflow: hidden; }
 .cmdk__opt-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .cmdk__opt-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-text, 14px); }
 .cmdk__opt-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-text-xs, 12px); color: var(--text-muted, #6b7280); }
+.cmdk__opt-snippet,
+.cmdk__opt-related { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-text-xs, 12px); color: var(--text-muted, #6b7280); }
+.cmdk__opt-related { font-style: italic; }
 .cmdk__opt-type {
     flex: 0 0 auto; font-size: 11px; color: var(--text-muted, #6b7280);
     border: 1px solid var(--border-color, #e5e7eb); border-radius: 4px; padding: 1px 6px; white-space: nowrap;

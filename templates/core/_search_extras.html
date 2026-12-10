@@ -1,0 +1,5 @@
+{# 113.26–113.28: folder path, matched text and related records under one search result. #}
+{% if obj.folder_path %}<div class="small text-muted search-hit__folder"><i class="fas fa-folder-open me-1" aria-hidden="true"></i><span class="visually-hidden">Folder: </span>{{ obj.folder_path }}</div>{% endif %}
+{% if obj.search_match %}<div class="small text-muted search-hit__match">{{ obj.search_match }}</div>{% endif %}
+{% if obj.search_snippet %}<div class="small text-muted search-hit__snippet">{% for seg, hit in obj.search_snippet %}{% if hit %}<mark>{{ seg }}</mark>{% else %}{{ seg }}{% endif %}{% endfor %}</div>{% endif %}
+{% if obj.search_related %}<div class="small mt-1 d-flex flex-wrap align-items-center gap-2 search-hit__related"><span class="text-muted">Related:</span>{% for r in obj.search_related %}<a href="{{ r.href }}" class="text-decoration-none" title="{{ r.type }}"><i class="{{ r.icon }} me-1" aria-hidden="true"></i>{{ r.label|truncatechars:60 }}</a>{% endfor %}</div>{% endif %}
