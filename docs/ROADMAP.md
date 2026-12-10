@@ -3678,7 +3678,8 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
   MDM, PSA, directory, import, API) and when they were read; counts older than Settings → Billing "Count is stale
   after" (7 days by default) are flagged on the draft and listed before the next billing run. Device and seat
   syncs that write counts automatically are not wired yet: counts are set through the agreement meter (by hand,
-  import or API))* — stale counts flagged before billing.
+  import or API); owner decision 2026-12-10: no automatic device or seat counts yet)* — stale counts flagged
+  before billing.
 - **102.13 Billing reconciliation** *(shipped v3.17.NEXT — per agreement period and month: expected (the agreement's
   fixed lines at today's terms plus the usage counted), invoiced and the total the accounting system reported,
   with not invoiced, differs, not synced, not read back and accounting drift states, and a CSV)* — expected vs

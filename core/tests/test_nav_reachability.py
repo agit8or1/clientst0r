@@ -28,6 +28,11 @@ BASE_HTML = {
 }
 
 ALLOWED_UNLINKED = {
+    'mdm:policy_list': 'reached from the MDM section tabs (mdm/_nav.html "Policy assignments") on every MDM page (63.23)',
+    'psa:billing_integrity': 'reached from psa:billing_review (Before posting button) and the invoice integrity card on each draft invoice (102.16)',
+    'psa:sla_calendars': 'reached from PSA settings (psa:global_settings, SLA calendars link) and the calendar choice on the contract form (93.1)',
+    'psa:sla_recompute': 'preview-then-confirm step; reached from psa:sla_calendars (Recompute button) after a calendar change (93.6)',
+    'psa:ticket_queues': 'reached from the ticket list saved-views menu (All queues link, shown on shareable lists) (113.19)',
     'psa:recurring_billing': 'reached from psa:billing_review (Recurring billing link above Ready for billing) and the recurring billing system warnings (102.6)',
     'psa:workflow_charge_approvals': 'reached from psa:workflow_rule_list (Charges awaiting approval button) and the billing queue (91.4)',
     'customer360:vendor_catalog': 'reached from every vendor catalog entry (assets vendor detail, "Customers using this vendor") and each customer\'s Vendors section (116.5)',
