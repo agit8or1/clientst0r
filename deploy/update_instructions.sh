@@ -549,7 +549,9 @@ SYSTEMD_RUN=$(command -v systemd-run 2>/dev/null || true)
 UNIT_SRC="$BASE_DIR/deploy/${SERVICE:-clientst0r-gunicorn.service}"
 UNIT_DEST="/etc/systemd/system/${SERVICE:-clientst0r-gunicorn.service}"
 if [ -n "$SERVICE" ] && [ -f "$UNIT_SRC" ] && [ -f "$UNIT_DEST" ]; then
-    if ! diff -q <(grep -vE '^\s*(#|$)' "$UNIT_SRC") <(grep -vE '^\s*(#|$)' "$UNIT_DEST") >/dev/null 2>&1; then
+    # Worker count (set with `clientst0r-root-helper web-workers N`), Description=
+    # and comments are not drift (deploy/unit_drift.sh, v3.17.889).
+    if ! bash "$BASE_DIR/deploy/unit_drift.sh" "$UNIT_SRC" "$UNIT_DEST"; then
         log "[WARN] Installed unit differs from $UNIT_SRC — the running service"
         log "[WARN] is NOT what this release ships. Review with:"
         log "[WARN]   diff $UNIT_SRC $UNIT_DEST"

@@ -436,9 +436,12 @@ class RemediationChain:
             c.post(f'/psa/rmm/{t.ticket_number}/fix/', {'device': dev.pk, 'idempotency_key': f'dm-{secrets.token_hex(6)}',
                                                         'action': ACTION, 'description': 'Spooler stopped'})
             req = RMMRequest.objects.filter(ticket=t).order_by('-created_at').first()
-            check(req is not None and req.status == 'rejected' and req.remote_status == 'DIRECT_MODE_PORTAL_ONLY'
+            # Direct mode is not an approver's decision: Clientst0r records the proposal as unavailable
+            # (integrations/rem0te/actions.py; psa_ai/tests_rem0te_rev2.py), never as rejected.
+            check(req is not None and req.status == 'unavailable' and req.remote_status == 'DIRECT_MODE_PORTAL_ONLY'
                   and not req.remote_id, 'Rem0te refuses the Clientst0r proposal (403 DIRECT_MODE_PORTAL_ONLY); '
-                  'Clientst0r records it rejected, nothing was signed', req and (req.status, req.remote_status, req.error))
+                  'Clientst0r records it unavailable (not an approver\'s rejection), nothing was signed',
+                  req and (req.status, req.remote_status, req.error))
             check(req is not None and not self.no_secrets(req.error), 'the reason has no secrets', req and req.error)
         finally:
             self.signer_cli('policy', 'set', '--business', self.fx['businesses'][ext], '--approval', 'signed')
