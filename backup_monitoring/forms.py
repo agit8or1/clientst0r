@@ -3,11 +3,15 @@ from django.utils import timezone
 
 from vault.secret_fields import SECRET_PLACEHOLDER
 
+from integrations.forms import ProviderScreenMixin
+
 from .models import (BackupAlertPolicy, BackupConnection, ProtectedSystem, RestoreTest)
 from .providers import is_push_provider
 
 
-class BackupConnectionForm(forms.ModelForm):
+class BackupConnectionForm(ProviderScreenMixin, forms.ModelForm):
+    provider_field = 'provider'
+
     api_token = forms.CharField(
         required=False, widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off'}),
         label='API token',
@@ -26,6 +30,7 @@ class BackupConnectionForm(forms.ModelForm):
                   'allow_private_address', 'active']
 
     def __init__(self, *args, orgs=None, msp_wide=False, can_allow_private=False, **kwargs):
+        spec, args, kwargs = self._pop_provider_spec(args, kwargs)
         super().__init__(*args, **kwargs)
         self.msp_wide = msp_wide
         # SR-02: only MSP staff who manage every customer may point a
@@ -46,6 +51,12 @@ class BackupConnectionForm(forms.ModelForm):
             self.fields['password'].widget.attrs['placeholder'] = SECRET_PLACEHOLDER
             if not self.is_bound:
                 self.fields['username'].initial = (self.instance.get_credentials() or {}).get('username', '')
+        # One source's own screen: only its inputs (owner request 2026-12-09).
+        # A model field left off keeps its stored value.
+        self._apply_provider_spec(spec)
+        if spec is not None:
+            from .provider_screens import COMMON
+            self.restrict_to_provider(COMMON)
 
     def clean(self):
         data = super().clean()
@@ -65,7 +76,8 @@ class BackupConnectionForm(forms.ModelForm):
                     validate_url(url, policy)
                 except UnsafeURLError as exc:
                     hint = (' Tick "Server is on a private network" for a LAN address.'
-                            if not data.get('allow_private_address') and not self.fields['allow_private_address'].disabled
+                            if not data.get('allow_private_address') and 'allow_private_address' in self.fields
+                            and not self.fields['allow_private_address'].disabled
                             else '')
                     self.add_error('base_url', f'This address is not allowed ({exc}).{hint}')
             from .providers import CREDENTIAL_FIELDS

@@ -710,6 +710,7 @@ SECTIONS = (
         Tab(_('Connections'), 'backup_monitoring:connection_list', 'fa-plug',
             gate=_perm_any_org('manage_backup_integrations'),
             also=('backup_monitoring:connection_create', 'backup_monitoring:connection_edit',
+                  'backup_monitoring:connection_provider_new',
                   'backup_monitoring:connection_groups')),
     )),
     # Managed devices from MDM providers (mdm); MSP technicians only.

@@ -1164,3 +1164,65 @@ class PBSAddressGuardTests(Fixture):
         r = self._create(self.root, allow_private_address='on', base_url='https://169.254.169.254')
         self.assertEqual(r.status_code, 200)
         self.assertFalse(BackupConnection.objects.filter(name='LAN PBS').exists())
+
+
+# ---------------------------------------------------------------- one screen per source (owner request 2026-12-09)
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ProviderScreenTests(Fixture):
+    setUp = ViewTests.setUp
+    client_for = ViewTests.client_for
+
+    def _screen(self, c, slug):
+        return c.get(reverse('backup_monitoring:connection_provider_new', args=[slug]))
+
+    def test_picker_and_each_screen_has_only_its_fields(self):
+        from .provider_screens import BACKUP
+        from django.utils.html import escape
+        c = self.client_for(self.staff_a)
+        body = c.get(reverse('backup_monitoring:connection_list')).content.decode()
+        every = {f for s in BACKUP.providers for f in s.fields}
+        for spec in BACKUP.providers:
+            with self.subTest(provider=spec.key):
+                self.assertIn(reverse('backup_monitoring:connection_provider_new', args=[spec.slug]), body)
+                page = self._screen(c, spec.slug).content.decode()
+                self.assertIn(f'Add {escape(spec.label)} connection', page)
+                self.assertIn('type="hidden" name="provider"', page)
+                for field in every:
+                    self.assertEqual(f'name="{field}"' in page, field in spec.fields, field)
+        self.assertEqual(self._screen(c, 'acronis').status_code, 404)
+
+    def test_create_takes_the_source_from_the_url_and_edit_keeps_it(self):
+        c = self.client_for(self.staff_a)
+        r = c.post(reverse('backup_monitoring:connection_provider_new', args=['veeam']), {
+            'name': 'VBR', 'provider': 'pbs', 'organization': self.org_a.pk,
+            'base_url': 'https://vbr.example.com:9419', 'verify_tls': 'on', 'active': 'on',
+            'username': 'viewer', 'password': 'pw-secret-1'})
+        self.assertEqual(r.status_code, 302, getattr(r, 'context', None) and r.context['form'].errors)
+        conn = BackupConnection.objects.get(name='VBR')
+        self.assertEqual(conn.provider, 'veeam')
+        page = c.get(reverse('backup_monitoring:connection_edit', args=[conn.pk])).content.decode()
+        self.assertIn('Edit Veeam Backup &amp; Replication connection', page)
+        self.assertNotIn('pw-secret-1', page)
+        self.assertNotIn('name="api_token"', page)
+
+    def test_push_screen_has_no_server_fields(self):
+        c = self.client_for(self.staff_a)
+        r = c.post(reverse('backup_monitoring:connection_provider_new', args=['kopia']), {
+            'name': 'Kopia box', 'organization': self.org_a.pk, 'active': 'on'})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'data-issued-secret')
+        self.assertNotContains(r, 'name="base_url"')
+
+    def test_missing_credentials_and_old_url(self):
+        c = self.client_for(self.staff_a)
+        r = c.post(reverse('backup_monitoring:connection_provider_new', args=['comet']), {
+            'name': 'C', 'organization': self.org_a.pk, 'base_url': 'https://comet.example.com', 'active': 'on'})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(BackupConnection.objects.filter(name='C').exists())
+        r = c.get(reverse('backup_monitoring:connection_create'))
+        self.assertRedirects(r, reverse('backup_monitoring:connection_list'), fetch_redirect_response=False)
+
+    def test_users_without_manage_are_refused(self):
+        for user in (self.nobody, self.viewer_a):
+            self.assertEqual(self._screen(self.client_for(user), 'pbs').status_code, 403)

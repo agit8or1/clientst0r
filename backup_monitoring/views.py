@@ -202,24 +202,60 @@ def connection_list(request):
     for c in conns:
         f, contact = connection_freshness(c)
         rows.append({'c': c, 'freshness': f, 'age': age_text(contact)})
-    return render(request, 'backup_monitoring/connection_list.html', _ctx(request, rows=rows))
+    from .provider_screens import BACKUP
+    return render(request, 'backup_monitoring/connection_list.html', _ctx(
+        request, rows=rows, category=BACKUP, provider_tiles=BACKUP.tiles([r['c'] for r in rows])))
 
 
 @login_required
 @require_perm_any_org(MANAGE)
-def connection_form(request, pk=None):
+def connection_create(request):
+    """The old generic "New connection" URL: GET opens the source picker (or,
+    with ?provider=, that source's screen); a POST naming a provider is still
+    handled as that source's screen."""
+    from integrations.provider_screens import redirect_to_picker
+    from .provider_screens import BACKUP
+    if request.method != 'POST':
+        return redirect_to_picker(request, BACKUP)
+    spec = BACKUP.get(request.POST.get('provider') or '')
+    if spec is None:
+        messages.error(request, 'Choose a supported backup source.')
+        return redirect('backup_monitoring:connection_list')
+    return connection_form(request, spec=spec)
+
+
+@login_required
+@require_perm_any_org(MANAGE)
+def connection_provider_new(request, provider):
+    """One backup source's own configuration screen (new connection)."""
+    from .provider_screens import BACKUP
+    spec = BACKUP.get(provider)
+    if spec is None:
+        raise Http404('Unknown backup source')
+    return connection_form(request, spec=spec)
+
+
+@login_required
+@require_perm_any_org(MANAGE)
+def connection_form(request, pk=None, spec=None):
+    from .provider_screens import BACKUP
     orgs = allowed_orgs(request.user, MANAGE)
     instance = get_object_or_404(BackupConnection.objects.filter(visible(request.user, MANAGE)), pk=pk) if pk else None
+    if instance is not None:
+        spec = BACKUP.for_connection(instance)
+    if spec is None:   # reached without a source: pick one first
+        return redirect('backup_monitoring:connection_list')
+    screen = BACKUP.screen_context(spec, item=instance)
     if instance and request.method == 'POST' and request.POST.get('regenerate_secret') and instance.is_push:
         instance.issue_ingest_secret()
         instance.save(update_fields=['ingest_secret', 'updated_at'])
         messages.warning(request, 'New signing secret issued. The previous one no longer works.')
         return render(request, 'backup_monitoring/connection_form.html', _ctx(
-            request, form=BackupConnectionForm(instance=instance, orgs=orgs, msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user)), instance=instance,
+            request, form=BackupConnectionForm(instance=instance, orgs=orgs, msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user), provider_spec=spec), instance=instance, **screen,
             issued_secret=instance.issued_ingest_secret,
             ingest_url=request.build_absolute_uri(_ingest_path(instance))))
     if request.method == 'POST':
-        form = BackupConnectionForm(request.POST, instance=instance, orgs=orgs, msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user))
+        form = BackupConnectionForm(request.POST, instance=instance, orgs=orgs, msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user), provider_spec=spec)
         if form.is_valid():
             obj = form.save(commit=False)
             if not instance:
@@ -231,7 +267,7 @@ def connection_form(request, pk=None):
             if secret:
                 messages.success(request, 'Connection saved. Copy the signing secret now; it is not shown again.')
                 return render(request, 'backup_monitoring/connection_form.html', _ctx(
-                    request, form=BackupConnectionForm(instance=obj, orgs=orgs, msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user)), instance=obj,
+                    request, form=BackupConnectionForm(instance=obj, orgs=orgs, msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user), provider_spec=spec), instance=obj, **BACKUP.screen_context(spec, item=obj),
                     issued_secret=secret, ingest_url=request.build_absolute_uri(_ingest_path(obj))))
             messages.success(request, 'Connection saved.')
             return redirect('backup_monitoring:connection_list')
@@ -241,9 +277,9 @@ def connection_form(request, pk=None):
         if not instance and current is not None and orgs.filter(pk=current.pk).exists():
             initial['organization'] = current
         form = BackupConnectionForm(instance=instance, orgs=orgs, initial=initial,
-                                  msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user))
+                                  msp_wide=has_global_reach(request.user, MANAGE), can_allow_private=_can_allow_private(request.user), provider_spec=spec)
     return render(request, 'backup_monitoring/connection_form.html', _ctx(
-        request, form=form, instance=instance,
+        request, form=form, instance=instance, **screen,
         ingest_url=request.build_absolute_uri(_ingest_path(instance)) if instance and instance.is_push else ''))
 
 
