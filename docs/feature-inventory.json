@@ -19373,38 +19373,53 @@
    "title": "Scheduled off-host backups"
   },
   "95.1": {
-   "implementation": "partial",
+   "implementation": "complete",
    "implementation_evidence": [
-    "imports/services/base.py",
-    "imports/rollback.py",
-    "imports/migration/applier.py"
+    "imports/migration/planner.py",
+    "imports/migration/applier.py",
+    "imports/migration/undo.py",
+    "imports/migration/report.py",
+    "imports/migration/safety.py",
+    "imports/rehearsal_views.py"
    ],
-   "implementation_note": "Dry run, mapping, duplicate skip, rollback exist for IT Glue/Hudu/CSV importers; no PSA importers, integrity report not uniform.",
+   "implementation_note": "Plan-based importers (IT Glue, Hudu, ITFlow): plan as dry run, stable-key duplicate matching and idempotent re-runs, per-item savepoints, downloadable error report, reconciliation with time/money totals, rollback limited to batch records keeping later edits; apply and rollback (and legacy rollback) need typed confirmation and a restore-verified backup from the last 24 hours.",
    "phase": "95",
-   "readiness": "not_ready",
-   "readiness_gap": "Not all importers meet guarantees; PSA sources absent.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 95 not started, view later.",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
    "test_evidence": [
-    "imports/tests_importers.py::DryRunWritesNothingTests",
-    "imports/tests_importers.py::RollbackSafetyTests"
+    "imports/tests_psa_migration.py::DryRunTests",
+    "imports/tests_psa_migration.py::ApplyTests",
+    "imports/tests_psa_migration.py::RollbackTests",
+    "imports/tests_psa_migration.py::ReconciliationTests",
+    "imports/tests_psa_migration.py::WizardViewTests",
+    "imports/tests_rehearsal.py::ResumeTests"
    ],
    "testing": "automated",
    "title": "Importer guarantees"
   },
   "95.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code found for this feature.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "imports/migration/sources.py",
+    "imports/migration/itflow.py",
+    "imports/migration/psa_bundle.py",
+    "imports/psa_fixtures.py",
+    "docs/migrating-from-itflow.md"
+   ],
+   "implementation_note": "ITFlow export-bundle importer: locations, contacts, assets, credentials (plain-text export only), documents, contracts (draft), tickets with replies, time and attachments. Invoices and payments are reconciled but not imported (95.8).",
    "phase": "95",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-11-30 code review",
-   "scope": "future",
-   "scope_reason": "Phase 95 not started, view later.",
-   "test_evidence": [],
-   "testing": "none",
+   "readiness_gap": "Tested only against a schema-faithful synthetic export (imports/psa_fixtures.py); the run against a real ITFlow installation is outstanding. Invoices not imported (95.8).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_migration.py::ApplyTests",
+    "imports/tests_psa_migration.py::DryRunTests",
+    "imports/tests_psa_migration.py::BundleReaderTests"
+   ],
+   "testing": "automated",
    "title": "First PSA source"
   },
   "95.3": {
@@ -19420,6 +19435,111 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Further sources"
+  },
+  "95.4": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "imports/migration/mapping.py",
+    "imports/migration/itflow.py",
+    "templates/imports/rehearsal_mapping.html"
+   ],
+   "implementation_note": "Per-plan value mappings (ticket status, priority, category, queue, contract type/status, archived records) with defaults; a change rebuilds the plan from staging (preview); field map shown.",
+   "phase": "95",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_migration.py::WizardViewTests"
+   ],
+   "testing": "automated",
+   "title": "Value and field mapping with defaults and preview"
+  },
+  "95.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "imports/migration/targets.py",
+    "imports/migration/itflow.py"
+   ],
+   "implementation_note": "Ticket, comment, time entry, ticket attachment and contract target specs; historical writes bypass workflows/notifications/SLA; billable time excluded via BillingQueueDecision recorded in the plan.",
+   "phase": "95",
+   "readiness": "not_ready",
+   "readiness_gap": "Shares the 95.2 gap: not yet run against a real ITFlow export.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_migration.py::ApplyTests",
+    "imports/tests_psa_migration.py::RollbackTests"
+   ],
+   "testing": "automated",
+   "title": "Tickets with history"
+  },
+  "95.6": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "imports/migration/verification.py",
+    "templates/imports/rehearsal_verify.html"
+   ],
+   "implementation_note": "Verification page and CSV: per-type counts, time/money totals, spot-check links source ID to new record, not-imported list with reasons.",
+   "phase": "95",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_migration.py::ReconciliationTests",
+    "imports/tests_psa_migration.py::WizardViewTests"
+   ],
+   "testing": "automated",
+   "title": "Verification report"
+  },
+  "95.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "imports/migration/psa_bundle.py",
+    "imports/rehearsal_views.py",
+    "core/media_views.py"
+   ],
+   "implementation_note": "ZIP bundle reader (TSV/CSV/JSON tables, uploads), path and size checks, never served, deleted after staging; superuser-only wizard with audit log.",
+   "phase": "95",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_psa_migration.py::BundleReaderTests",
+    "imports/tests_psa_migration.py::WizardViewTests"
+   ],
+   "testing": "automated",
+   "title": "Export bundle upload"
+  },
+  "95.8": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Invoices and payments are listed as not imported and reconciled in the money totals only.",
+   "phase": "95",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Planned follow-up; needs an owner decision on how imported invoices are kept out of sending, reminders and accounting.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Invoice and payment history"
+  },
+  "95.9": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "One migration per client today.",
+   "phase": "95",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "future",
+   "scope_reason": "Planned follow-up after the first real-instance run.",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Whole-export run"
   },
   "96.1": {
    "implementation": "complete",

@@ -440,9 +440,214 @@ class HuduStager(Stager):
         return item
 
 
+class ITFlowStager(Stager):
+    """Stages ONE client from an uploaded ITFlow export bundle (no network).
+
+    Every row is kept only if its own client column is this client; replies,
+    time and attachments only if their ticket was staged. Credentials keep
+    their values only when the bundle says they are exported in plain text
+    (an ITFlow database dump holds them encrypted with the ITFlow master key,
+    which Clientst0r cannot and should not have)."""
+    source_system = 'itflow'
+
+    def __init__(self, plan, transport=None, bundle=None):
+        self.plan = plan
+        self.job = plan.import_job
+        self.org_sid = str(plan.source_organization_id)
+        self.transport = None
+        self.bundle = bundle
+        self.unavailable = []
+        self.records = {}
+        self.staged_bytes = 0
+        self.heartbeat = lambda message='': None
+
+    def mine(self, row, column):
+        return str(row.get(column) or '').strip() == self.org_sid
+
+    def table(self, name, column=None):
+        if not self.bundle.has(name):
+            return None
+        rows = self.bundle.rows(name)
+        return [r for r in rows if self.mine(r, column)] if column else rows
+
+    def missing(self, name, why):
+        self.gap(name, 'not_in_export', f'the export has no {name} table{why}')
+
+    def stage_file(self, source_type, sid, parent_type, parent_id, file_name, reference, prefer, extra=None):
+        cap = attachment_max_bytes()
+        meta = {'file_name': file_name, 'reference': reference, 'content_type': '', 'size': 0}
+        content, reason = None, ''
+        member, size = self.bundle.upload(reference, prefer)
+        reason = upload_rules.check_name(file_name)
+        if not reason and member is None:
+            reason = 'the file is not in the export (uploads folder missing or incomplete)'
+        elif not reason and size > cap:
+            reason = f'file exceeds the {cap // (1024 * 1024)}MB limit'
+        elif not reason and self.staged_bytes + size > staging_max_bytes():
+            reason = 'staging size limit reached'
+        if not reason:
+            from .psa_bundle import BundleError
+            try:
+                content = self.bundle.read(member, cap)
+            except (BundleError, KeyError, OSError) as exc:
+                reason = str(exc)
+        if not reason:
+            reason = upload_rules.check_file(file_name, content, '', max_bytes=cap)
+        if reason:
+            content = None
+            meta['rejected'] = reason
+            meta['rejected_kind'] = 'invalid'
+        else:
+            self.staged_bytes += len(content)
+            meta.update(size=len(content), content_type=upload_rules.content_type_for(file_name),
+                        sha256=hashlib.sha256(content).hexdigest())
+        raw = {'id': str(sid), '_parent': {'source_type': parent_type, 'source_id': str(parent_id)},
+               '_file': meta}
+        raw.update(extra or {})
+        self.put(source_type, raw, name=file_name, blob=content)
+
+    def fetch(self):
+        from . import itflow as itf
+        from .psa_bundle import open_bundle
+        own_bundle = self.bundle is None
+        if own_bundle:
+            self.bundle = open_bundle(self.plan.source_bundle)
+        try:
+            return self._fetch(itf)
+        finally:
+            if own_bundle:
+                self.bundle.close()
+
+    def _fetch(self, itf):
+        b = self.bundle
+        if not b.has('clients'):
+            from .psa_bundle import BundleError
+            raise BundleError('the export has no clients table')
+        client = next((r for r in b.rows('clients') if str(r.get('client_id')) == self.org_sid), None)
+        if client is None:
+            from .psa_bundle import BundleError
+            raise BundleError(f'client {self.org_sid} is not in the export')
+        plaintext = str((b.manifest or {}).get('credentials', '')).lower() == 'plaintext'
+        users = {str(u.get('user_id')): str(u.get('user_name') or u.get('user_email') or '')
+                 for u in (b.rows('users') if b.has('users') else [])}
+        self.heartbeat('reading the export')
+
+        simple = (('location', 'locations', 'location_client_id', 'location_id', 'location_name'),
+                  ('contact', 'contacts', 'contact_client_id', 'contact_id', 'contact_name'),
+                  ('asset', 'assets', 'asset_client_id', 'asset_id', 'asset_name'),
+                  ('document', 'documents', 'document_client_id', 'document_id', 'document_name'),
+                  ('contract', 'contracts', 'contract_client_id', 'contract_id', 'contract_name'))
+        for stype, table, col, idcol, namecol in simple:
+            rows = self.table(table, col)
+            if rows is None:
+                self.missing(table, '')
+                continue
+            for r in rows:
+                raw = dict(r, id=str(r.get(idcol)))
+                self.put(stype, raw, name=r.get(namecol))
+
+        creds = self.table('credentials', 'credential_client_id')
+        if creds is None:
+            self.missing('credentials', '')
+        for r in creds or []:
+            secrets = {}
+            if plaintext:
+                if r.get('credential_password') not in (None, ''):
+                    secrets['password'] = str(r['credential_password'])
+                if r.get('credential_otp_secret') not in (None, ''):
+                    secrets['otp_secret'] = str(r['credential_otp_secret'])
+            raw = {k: v for k, v in r.items() if k not in ('credential_password', 'credential_otp_secret')}
+            raw['id'] = str(r.get('credential_id'))
+            if not plaintext and r.get('credential_password') not in (None, ''):
+                raw['_value_unreadable'] = ('the password is encrypted in this export; export credentials '
+                                            'in plain text (see the migration guide) to import them')
+            self.put('credential', raw, secrets, name=r.get('credential_name'))
+
+        statuses = dict(itf.ITFLOW_BUILTIN_STATUSES)
+        if b.has('ticket_statuses'):
+            statuses.update({str(s.get('ticket_status_id')): str(s.get('ticket_status_name') or '')
+                             for s in b.rows('ticket_statuses')})
+        tickets = self.table('tickets', 'ticket_client_id')
+        if tickets is None:
+            self.missing('tickets', '')
+        billable = {}
+        for r in tickets or []:
+            raw = dict(r, id=str(r.get('ticket_id')))
+            st = str(r.get('ticket_status') or '')
+            raw['_status_name'] = statuses.get(st, st)
+            billable[raw['id']] = str(r.get('ticket_billable')) in ('1', 'True', 'true')
+            self.put('ticket', raw, name=f"{r.get('ticket_prefix') or ''}{r.get('ticket_number') or ''} "
+                                         f"{r.get('ticket_subject') or ''}")
+
+        replies = self.table('ticket_replies')
+        if replies is None and tickets:
+            self.missing('ticket_replies', ' (ticket comments and time are not in it)')
+        internal_replies = set()
+        for r in replies or []:
+            tid = str(r.get('ticket_reply_ticket_id') or '')
+            if tid not in billable:
+                continue
+            raw = dict(r, id=str(r.get('ticket_reply_id')))
+            raw['_by_name'] = users.get(str(r.get('ticket_reply_by') or ''), '') \
+                if str(r.get('ticket_reply_type') or '').lower() != 'client' else ''
+            if str(r.get('ticket_reply_type') or '').lower() == 'internal':
+                internal_replies.add(raw['id'])
+            self.put('ticket_reply', raw, name=f'reply {raw["id"]}')
+            if itf.worked_seconds(r.get('ticket_reply_time_worked')) > 0:
+                t = dict(raw, _ticket_billable=billable[tid])
+                self.put('ticket_time', t, name=f'time on reply {raw["id"]}')
+
+        atts = self.table('ticket_attachments')
+        for r in atts or []:
+            tid = str(r.get('ticket_attachment_ticket_id') or '')
+            if tid not in billable:
+                continue
+            reply = itf._id(r.get('ticket_attachment_reply_id'))
+            self.heartbeat(f"reading attachment {r.get('ticket_attachment_name')}")
+            self.stage_file('ticket_attachment', r.get('ticket_attachment_id'), 'ticket', tid,
+                            str(r.get('ticket_attachment_name') or f"attachment-{r.get('ticket_attachment_id')}"),
+                            str(r.get('ticket_attachment_reference_name') or ''), (f'tickets/{tid}/',),
+                            {'_reply_id': reply, '_internal': reply in internal_replies})
+
+        files = self.table('files', 'file_client_id')
+        for r in files or []:
+            tid = itf._id(r.get('file_ticket_id'))
+            if tid and tid in billable:
+                # Newer ITFlow versions keep ticket attachments in files.
+                self.stage_file('ticket_attachment', f"file-{r.get('file_id')}", 'ticket', tid,
+                                str(r.get('file_name') or f"file-{r.get('file_id')}"),
+                                str(r.get('file_reference_name') or ''),
+                                (f'clients/{self.org_sid}/', f'tickets/{tid}/'))
+                continue
+            raw = dict(r, id=str(r.get('file_id')))
+            self.put('file', raw, name=r.get('file_name'))
+
+        invoices = self.table('invoices', 'invoice_client_id')
+        if invoices:
+            payments = {}
+            for p in (b.rows('payments') if b.has('payments') else []):
+                payments.setdefault(str(p.get('payment_invoice_id') or ''), []).append(
+                    {k: p.get(k) for k in ('payment_id', 'payment_date', 'payment_amount',
+                                           'payment_currency_code', 'payment_method')})
+            for r in invoices:
+                raw = dict(r, id=str(r.get('invoice_id')))
+                raw['_payments'] = payments.get(raw['id'], [])
+                self.put('invoice', raw, name=f"{r.get('invoice_prefix') or ''}{r.get('invoice_number') or ''}")
+        return client.get('client_name') or f'Client {self.org_sid}'
+
+    def stage(self):
+        plan = super().stage()
+        # The bundle may hold credentials: once its records are staged
+        # (secrets encrypted in the staging) the upload itself goes.
+        plan.delete_bundle()
+        return plan
+
+
 def stager_for(plan, transport=None):
     if plan.source_system == 'itglue':
         return ITGlueStager(plan, transport)
     if plan.source_system == 'hudu':
         return HuduStager(plan, transport)
-    raise ValueError('rehearsals support IT Glue and Hudu only')
+    if plan.source_system == 'itflow':
+        return ITFlowStager(plan)
+    raise ValueError('rehearsals support IT Glue, Hudu and ITFlow only')

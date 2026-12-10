@@ -212,11 +212,20 @@ def import_rollback(request, pk):
             messages.error(request, 'Cannot rollback this import.')
         return redirect('imports:import_detail', pk=job.pk)
 
+    if job.rehearsal_plan is not None:
+        # Rehearsal / PSA migration jobs roll back from their plan, behind the
+        # same confirmation and backup check.
+        return redirect('imports:rehearsal_rollback', pk=job.rehearsal_plan.pk)
+
     # Get statistics for confirmation
     mapping_count = job.mappings.count()
     org_count = job.organization_mappings.count()
+    from .migration import safety
+    error = ''
 
     if request.method == 'POST':
+        ok, error, backup = safety.check('rollback', request.POST)
+    if request.method == 'POST' and ok:
         try:
             # Perform rollback (atomic; partial outcomes are reported)
             stats = job.rollback(request.user)
@@ -242,7 +251,10 @@ def import_rollback(request, pk):
         'job': job,
         'mapping_count': mapping_count,
         'org_count': org_count,
-    })
+        'backup': safety.recent_verified_backup(),
+        'word': safety.CONFIRM_WORDS['rollback'],
+        'error': error,
+    }, status=400 if error else 200)
 
 
 @login_required

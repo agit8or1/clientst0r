@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Verify migration #{{ plan.pk }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+            <h1><i class="fas fa-clipboard-check" aria-hidden="true"></i> Verify what came over</h1>
+            <nav aria-label="breadcrumb"><ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_list' %}">Migrations</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_detail' plan.pk %}">#{{ plan.pk }}</a></li>
+                <li class="breadcrumb-item active">Verify</li>
+            </ol></nav>
+            <p class="mb-0">{{ job.get_source_type_display }} {{ plan.source_account }} &mdash; {{ plan.source_organization_name|default:plan.source_organization_id }} &rarr; <strong>{{ job.target_organization.name }}</strong> &middot; status {{ plan.get_status_display }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_verify' plan.pk %}?format=csv">Not imported (CSV)</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_report' plan.pk %}?format=errors.csv">Error report (CSV)</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'imports:rehearsal_report' plan.pk %}?format=json">Full report (JSON)</a>
+        </div>
+    </div>
+
+    {% if data.complete %}
+    <div class="alert alert-success" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> Every record that should have come over is in Clientst0r. Spot-check the samples below against the source before you retire it.</div>
+    {% else %}
+    <div class="alert alert-warning" role="status"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Not everything is in Clientst0r yet: check the counts and the list of records not imported.</div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="h6 mb-0">Counts per type</h2></div>
+        <div class="card-body table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th scope="col">Type</th><th scope="col" class="text-end">In the export</th><th scope="col" class="text-end">Imported</th><th scope="col" class="text-end">of which matched existing</th><th scope="col" class="text-end">Already imported</th><th scope="col" class="text-end">Skipped</th><th scope="col" class="text-end">Failed</th><th scope="col" class="text-end">Could not import</th><th scope="col" class="text-end">Found in Clientst0r now</th><th scope="col">Check</th></tr></thead>
+                <tbody>
+                {% for r in data.rows %}
+                <tr><td>{{ r.label }}</td><td class="text-end">{{ r.source }}</td><td class="text-end">{{ r.imported }}</td><td class="text-end">{{ r.matched }}</td><td class="text-end">{{ r.already }}</td><td class="text-end">{{ r.skipped }}</td>
+                    <td class="text-end">{% if r.failed %}<strong class="text-danger">{{ r.failed }}</strong>{% else %}0{% endif %}</td><td class="text-end">{{ r.unavailable }}</td><td class="text-end">{{ r.in_clientst0r }}</td>
+                    <td>{% if r.complete %}<span class="badge bg-success">complete</span>{% else %}<span class="badge bg-warning text-dark">check</span>{% endif %}</td></tr>
+                {% endfor %}
+                <tr class="table-light"><th scope="row">Total</th><th class="text-end">{{ data.totals.source }}</th><th class="text-end">{{ data.totals.imported }}</th><th></th><th></th><th class="text-end">{{ data.totals.skipped }}</th><th class="text-end">{{ data.totals.failed }}</th><th class="text-end">{{ data.totals.unavailable }}</th><th class="text-end">{{ data.totals.in_clientst0r }}</th><th></th></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if data.measures %}
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="h6 mb-0">Time and money totals</h2></div>
+        <div class="card-body table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th scope="col">Type</th><th scope="col">Measure</th><th scope="col" class="text-end">In the export</th><th scope="col" class="text-end">Imported</th><th scope="col" class="text-end">Skipped</th><th scope="col" class="text-end">Failed</th><th scope="col" class="text-end">Could not import</th><th scope="col" class="text-end">In Clientst0r now</th></tr></thead>
+                <tbody>
+                {% for m in data.measures %}
+                <tr><td>{{ m.kind }}</td><td>{{ m.metric }}</td><td class="text-end">{{ m.source }}</td><td class="text-end">{{ m.applied }}</td><td class="text-end">{{ m.skipped }}</td><td class="text-end">{{ m.failed }}</td><td class="text-end">{{ m.unavailable }}</td><td class="text-end">{{ m.in_clientst0r }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="h6 mb-0">Spot checks: source record &rarr; new record</h2></div>
+        <div class="card-body">
+            {% for group in data.spot_checks %}
+            <h3 class="h6 mt-2">{{ group.label }}</h3>
+            <ul class="small">
+                {% for rec in group.records %}
+                <li><code>{{ rec.source_type }} {{ rec.source_id }}</code> {{ rec.name }} &rarr;
+                    {% if rec.url %}<a href="{{ rec.url }}">{{ rec.target_model }} #{{ rec.target_id }} {{ rec.target_label }}</a>{% else %}{{ rec.target_model }} #{{ rec.target_id }} {{ rec.target_label }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+            {% empty %}
+            <p class="text-muted mb-0">Nothing imported yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="h6 mb-0">Not imported ({{ data.not_imported|length }})</h2></div>
+        <div class="card-body table-responsive">
+            {% if page.object_list %}
+            <table class="table table-sm mb-2">
+                <thead><tr><th scope="col">Source record</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Why</th></tr></thead>
+                <tbody>
+                {% for m in page.object_list %}
+                <tr><td><code>{{ m.source_type }} {{ m.source_id }}</code></td><td>{{ m.name }}</td><td>{{ m.kind }}</td><td class="small">{% if m.outcome == 'failed' %}<strong>Failed:</strong> {% endif %}{{ m.reason }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% if page.has_other_pages %}
+            <nav aria-label="Not imported pages"><ul class="pagination pagination-sm mb-0">
+                {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Previous</a></li>{% endif %}
+                <li class="page-item disabled"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+                {% if page.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Next</a></li>{% endif %}
+            </ul></nav>
+            {% endif %}
+            {% else %}
+            <p class="text-muted mb-0">Everything in the export was imported or was already there.</p>
+            {% endif %}
+            {% if data.unavailable_endpoints %}
+            <h3 class="h6 mt-3">Missing from the export</h3>
+            <ul class="small mb-0">{% for e in data.unavailable_endpoints %}<li><strong>{{ e.source_type }}</strong>: {{ e.reason }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

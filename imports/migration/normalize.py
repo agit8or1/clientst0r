@@ -17,7 +17,9 @@ from dataclasses import dataclass, field
 from .redact import CONFIDENTIAL_FIELD_TYPES
 
 KINDS = ('location', 'contact', 'network', 'asset', 'ip_address', 'password',
-         'document', 'process', 'website', 'relation', 'attachment')
+         'document', 'process', 'website', 'relation', 'attachment',
+         # PSA sources (Phase 95): tickets before what hangs off them.
+         'contract', 'ticket', 'ticket_comment', 'time_entry', 'ticket_attachment', 'invoice')
 
 # Order in which kinds are applied: what others link to goes first.
 APPLY_ORDER = {k: i for i, k in enumerate(KINDS)}
@@ -636,4 +638,7 @@ def canonical_for(source_system, source_type, raw, secrets, overrides=None):
         return itglue_canonical(source_type, raw, secrets or {}, overrides)
     if source_system == 'hudu':
         return hudu_canonical(source_type, raw, secrets or {}, overrides)
+    if source_system == 'itflow':
+        from .itflow import itflow_canonical
+        return itflow_canonical(source_type, raw, secrets or {}, overrides)
     raise ValueError(f'unknown source system {source_system}')

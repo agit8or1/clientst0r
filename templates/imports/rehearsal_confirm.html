@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{% if action == 'apply' %}Apply{% else %}Roll back{% endif %} migration #{{ plan.pk }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1><i class="fas {% if action == 'apply' %}fa-play{% else %}fa-undo{% endif %}" aria-hidden="true"></i>
+        {% if action == 'apply' %}Apply reviewed plan{% else %}Roll back{% endif %}</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_list' %}">Migrations</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_detail' plan.pk %}">#{{ plan.pk }}</a></li>
+        <li class="breadcrumb-item active">{% if action == 'apply' %}Apply{% else %}Roll back{% endif %}</li>
+    </ol></nav>
+    <div class="card mb-3" style="max-width: 860px;">
+        <div class="card-body">
+            <p><strong>{{ job.get_source_type_display }}</strong> {{ plan.source_account }} &mdash;
+                {{ plan.source_organization_name|default:plan.source_organization_id }} &rarr; customer <strong>{{ job.target_organization.name }}</strong></p>
+            {% if action == 'apply' %}
+            <p>Writes exactly the reviewed plan (plan {{ plan.reviewed_plan_hash|slice:":12" }}).
+               {% if summary %}<strong>{{ summary.totals.transfer }}</strong> record(s) will be written or matched; {{ summary.totals.skip }} skipped.{% endif %}
+               Records that fail are listed in the error report; the rest of the batch continues.</p>
+            {% else %}
+            <p>Removes only the records this migration created and restores fields it changed. Records that existed before the migration are never deleted.
+               Records edited after the import, or that other data now uses, are kept and listed in the import log.</p>
+            {% if kept_preview %}
+            <div class="alert alert-warning">
+                <strong>These records were changed after the import and will be kept:</strong>
+                <ul class="mb-0 small">{% for line in kept_preview %}<li>{{ line }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+            {% endif %}
+            <form method="post">{% csrf_token %}
+                {% include "imports/_backup_gate.html" %}
+                <a class="btn btn-secondary" href="{% url 'imports:rehearsal_detail' plan.pk %}">Cancel</a>
+                <button class="btn {% if action == 'apply' %}btn-success{% else %}btn-warning{% endif %}" type="submit">
+                    {% if action == 'apply' %}Apply{% else %}Roll back{% endif %}</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

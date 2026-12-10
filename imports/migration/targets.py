@@ -130,6 +130,20 @@ class Spec:
     def save_new(self, obj, staged, user):
         obj.save()
 
+    def url(self, obj):
+        """Where a spot-check link for an imported record goes ('' if none)."""
+        from django.urls import NoReverseMatch, reverse
+        routes = {'Contact': ('assets:contact_detail', 'pk'), 'Asset': ('assets:asset_detail', 'pk'),
+                  'Location': ('locations:location_detail', 'pk'), 'Password': ('vault:password_detail', 'pk'),
+                  'Document': ('docs:document_detail', 'slug')}
+        route = routes.get(self.model_name)
+        if not route:
+            return ''
+        try:
+            return reverse(route[0], args=[getattr(obj, route[1])])
+        except NoReverseMatch:
+            return ''
+
 
 class LocationSpec(Spec):
     kind, app_label, model_name = 'location', 'locations', 'Location'
@@ -349,7 +363,238 @@ class AttachmentSpec(Spec):
         return self.model(organization=org, uploaded_by=user)
 
 
+# ---------------------------------------------------------------------------
+# PSA records (Phase 95). Historical records: written with bulk_create so the
+# ticket workflows, notifications, routing, SLA clocks, pricing snapshots and
+# prepaid-hour ledger never run for work that already happened elsewhere.
+# ---------------------------------------------------------------------------
+
+def _bulk_save(obj):
+    type(obj).objects.bulk_create([obj])
+    if obj.pk is None:  # backends that do not return ids from bulk inserts
+        obj.pk = type(obj).objects.order_by('-pk').values_list('pk', flat=True).first()
+
+
+def _backdate(obj, field, iso):
+    """Keep the source's creation time (auto_now_add fields ignore a value on insert)."""
+    if not iso:
+        return
+    from django.utils.dateparse import parse_datetime
+    value = parse_datetime(iso)
+    if value is not None:
+        type(obj).objects.filter(pk=obj.pk).update(**{field: value})
+        setattr(obj, field, value)
+
+
+class _LookupMixin:
+    @staticmethod
+    def lookup(model, field, value, fallback_q=None):
+        obj = model.objects.filter(**{field: value}).first()
+        if obj is None and fallback_q is not None:
+            obj = model.objects.filter(fallback_q).order_by('sort_order', 'pk').first() \
+                if hasattr(model, 'sort_order') else model.objects.filter(fallback_q).first()
+        return obj
+
+
+class TicketSpec(Spec, _LookupMixin):
+    kind, app_label, model_name = 'ticket', 'psa', 'Ticket'
+    fields = ('subject', 'description', 'source', 'vendor_ticket_number', 'custom_fields',
+              'resolved_at', 'closed_at', 'first_response_at')
+    editable = ('subject',)
+    fk_roles = {'contact': 'contact_id', 'asset': 'related_asset_id', 'site': 'site_id'}
+    role_kinds = {'contact': {'contact'}, 'asset': {'asset'}, 'site': {'location'}}
+
+    def prepare(self, org, fields, target_pk=None):
+        from django.db.models import Q
+        from psa.models import Queue, TicketPriority, TicketStatus, TicketType
+        out, notes = super().prepare(org, fields)
+        status = self.lookup(TicketStatus, 'slug', fields.get('_status'))
+        priority = self.lookup(TicketPriority, 'code', fields.get('_priority'))
+        ttype = self.lookup(TicketType, 'slug', fields.get('_type'), Q(is_active=True))
+        queue = self.lookup(Queue, 'slug', fields.get('_queue'), Q(is_active=True))
+        missing = [label for label, obj in (('status', status), ('priority', priority),
+                                            ('ticket type', ttype), ('queue', queue)) if obj is None]
+        if missing:
+            out['_unavailable'] = ('no matching ' + ', '.join(missing) + ' in Clientst0r (set it on the '
+                                   'mapping page, or create the PSA defaults first)')
+            return out, notes
+        if ttype.slug != fields.get('_type'):
+            notes.append(f'ticket type "{fields.get("_type")}" (used {ttype.slug})')
+        if queue.slug != fields.get('_queue'):
+            notes.append(f'queue "{fields.get("_queue")}" (used {queue.slug})')
+        out.update(status_id=status.pk, priority_id=priority.pk, ticket_type_id=ttype.pk, queue_id=queue.pk)
+        return out, notes
+
+    def matches(self, org, p):
+        ref = (p.get('custom_fields') or {}).get('source_reference')
+        if not ref:
+            return []
+        return list(self.scoped(org).filter(custom_fields__imported_from='itflow',
+                                            custom_fields__source_reference=ref)[:5])
+
+    def label(self, obj):
+        return f'{obj.ticket_number} {obj.subject}'
+
+    def save_new(self, obj, staged, user):
+        from psa.models import Ticket
+        obj.ticket_number = Ticket._generate_ticket_number()
+        _bulk_save(obj)
+
+    def after_create(self, obj, item, canon, plan, user):
+        _backdate(obj, 'created_at', canon.fields.get('_created_at'))
+
+    def url(self, obj):
+        from django.urls import reverse
+        return reverse('psa:ticket_detail', args=[obj.ticket_number])
+
+
+class _TicketChildSpec(Spec):
+    required_roles = ('ticket',)
+    org_lookup = 'ticket__organization'
+    late_match = True
+
+    def new(self, org, user):
+        return self.model()
+
+    def save_new(self, obj, staged, user):
+        _bulk_save(obj)
+
+    def url(self, obj):
+        from django.urls import reverse
+        return reverse('psa:ticket_detail', args=[obj.ticket.ticket_number])
+
+
+class TicketCommentSpec(_TicketChildSpec):
+    kind, app_label, model_name = 'ticket_comment', 'psa', 'TicketComment'
+    fields = ('body', 'is_internal', 'author_name', 'author_email', 'source')
+    editable = ('is_internal',)
+    fk_roles = {'ticket': 'ticket_id'}
+    role_kinds = {'ticket': {'ticket'}}
+
+    def late_matches(self, org, p, resolved, item):
+        _, ticket_id, _ = resolved['ticket']
+        if not ticket_id:
+            return []
+        return list(self.scoped(org).filter(ticket_id=ticket_id, body=p.get('body', ''),
+                                            author_name=p.get('author_name', ''))[:5])
+
+    def label(self, obj):
+        return f'comment #{obj.pk} on {obj.ticket.ticket_number}'
+
+    def after_create(self, obj, item, canon, plan, user):
+        _backdate(obj, 'created_at', canon.fields.get('_created_at'))
+
+
+class TimeEntrySpec(_TicketChildSpec):
+    kind, app_label, model_name = 'time_entry', 'psa', 'TicketTimeEntry'
+    fields = ('started_at', 'ended_at', 'duration_minutes', 'is_billable', 'notes')
+    editable = ('is_billable', 'notes')
+    fk_roles = {'ticket': 'ticket_id'}
+    role_kinds = {'ticket': {'ticket'}}
+
+    def late_matches(self, org, p, resolved, item):
+        _, ticket_id, _ = resolved['ticket']
+        if not ticket_id or not p.get('started_at'):
+            return []
+        return list(self.scoped(org).filter(ticket_id=ticket_id, started_at=p['started_at'],
+                                            duration_minutes=p.get('duration_minutes') or 0)[:5])
+
+    def label(self, obj):
+        return f'{obj.duration_minutes} min on {obj.ticket.ticket_number}'
+
+    def after_create(self, obj, item, canon, plan, user):
+        """Historical time was billed (or not) in the source. It is excluded
+        from billing here so it can never be invoiced a second time; someone
+        with the billing permission can include it again in the Ready for
+        Billing queue. The exclusion is recorded as part of the import, so a
+        rollback removes it with the entry."""
+        from imports.models import PlanChange
+        from psa.models import BillingQueueDecision, Contract
+        if obj.is_billable:
+            d = BillingQueueDecision.objects.create(
+                client_org=plan.organization, ticket_id=obj.ticket_id, source='time', source_id=str(obj.pk),
+                state='excluded', decided_by=user,
+                reason='Imported history: billed (or not) in the source system before the migration.')
+            PlanChange.objects.create(plan=plan, item=item, op='create', target_model='BillingQueueDecision',
+                                      target_id=d.pk, after={'state': 'excluded'})
+        try:
+            Contract.recompute_for_time_entry_scopes([(obj.ticket_id, obj.started_at)])
+        except Exception:  # noqa: BLE001 - derived counter; `psa_recompute_contract_hours` repairs it
+            pass
+
+    def measure(self, proposed):
+        return {'minutes': int(proposed.get('duration_minutes') or 0)}
+
+
+class TicketAttachmentSpec(_TicketChildSpec):
+    kind, app_label, model_name = 'ticket_attachment', 'psa', 'TicketAttachment'
+    fields = ('filename', 'content_type', 'is_internal')
+    editable = ('is_internal',)
+    fk_roles = {'ticket': 'ticket_id', 'comment': 'comment_id'}
+    role_kinds = {'ticket': {'ticket'}, 'comment': {'ticket_comment'}}
+
+    def late_matches(self, org, p, resolved, item):
+        _, ticket_id, _ = resolved['ticket']
+        size = ((item.staged.raw.get('_file') or {}).get('size')) if item.staged_id else 0
+        if not ticket_id:
+            return []
+        return list(self.scoped(org).filter(ticket_id=ticket_id, filename=p.get('filename', ''),
+                                            size_bytes=size or 0)[:5])
+
+    def fill_new(self, obj, item):
+        from django.core.files.base import ContentFile
+        meta = item.staged.raw.get('_file') or {}
+        if not item.staged.blob:
+            raise ValueError('staged file is missing')
+        with item.staged.blob.open('rb') as fh:
+            content = fh.read()
+        obj.size_bytes = len(content)
+        obj.content_type = meta.get('content_type') or 'application/octet-stream'
+        obj.file.save(obj.filename or 'attachment', ContentFile(content), save=False)
+        return ['size_bytes', 'content_type']
+
+    def label(self, obj):
+        return obj.filename
+
+
+class ContractSpec(Spec):
+    kind, app_label, model_name = 'contract', 'psa', 'Contract'
+    fields = ('name', 'contract_type', 'status', 'start_date', 'end_date', 'hourly_rate', 'overage_rate',
+              'total_hours', 'auto_renew', 'notice_period_days', 'payment_terms_days', 'notes')
+    editable = ('name', 'contract_type', 'status')
+    org_lookup = 'client_org'
+
+    def matches(self, org, p):
+        return list(self.scoped(org).filter(name__iexact=p.get('name', ''))[:5])
+
+    def new(self, org, user):
+        # Never active: activation needs an e-signature and starts billing.
+        return self.model(organization=org, client_org=org, billing_frequency='none')
+
+    def save_new(self, obj, staged, user):
+        if obj.status == 'active':
+            raise ValueError('an imported contract cannot start active')
+        _bulk_save(obj)  # no prepaid ledger until someone activates it
+
+    def url(self, obj):
+        from django.urls import reverse
+        return reverse('psa:contract_detail', args=[obj.pk])
+
+    def measure(self, proposed):
+        from decimal import Decimal
+        return {'hourly_rate': Decimal(str(proposed.get('hourly_rate') or '0'))}
+
+
+class InvoiceRecordSpec(Spec):
+    """Invoices are reconciled, not imported (see itflow.py): every item is
+    'unavailable' with the reason; the amounts reach the money totals."""
+    kind, app_label, model_name = 'invoice', 'psa', 'Invoice'
+    fields = ()
+    org_lookup = 'client_org'
+
+
 SPECS = {s.kind: s for s in (LocationSpec(), ContactSpec(), AssetSpec(), NetworkSpec(), IPAddressSpec(),
                              PasswordSpec(), DocumentSpec(), ProcessSpec(), WebsiteSpec(), RelationSpec(),
-                             AttachmentSpec())}
+                             AttachmentSpec(), ContractSpec(), TicketSpec(), TicketCommentSpec(),
+                             TimeEntrySpec(), TicketAttachmentSpec(), InvoiceRecordSpec())}
 MODEL_TO_KIND = {s.model_name: s.kind for s in SPECS.values()}

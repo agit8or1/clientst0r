@@ -142,6 +142,11 @@ def _classify(plan, item, staged):
     proposed, notes = spec.prepare(plan.organization, canon.fields,
                                    target_pk=target.pk if target is not None and kind == canon.kind else None)
     item.skipped_fields += [f'{n} (not set)' for n in notes]
+    if proposed.get('_unavailable'):
+        item.category, item.default_action = 'unavailable', 'skip'
+        item.reason = proposed['_unavailable']
+        item.proposed = display_proposed(proposed, {})
+        return
     if proposed.get('_vlan_missing'):
         item.links.append({'role': 'vlan', 'source_type': 'vlan', 'source_id': proposed['_vlan_missing'],
                            'status': 'broken',
@@ -162,7 +167,7 @@ def _classify(plan, item, staged):
         item.reason = 'previously imported record no longer exists'
         return
     # Natural-key matches that need resolved links are evaluated in refresh_links.
-    if canon.kind in ('ip_address', 'relation', 'attachment'):
+    if canon.kind in ('ip_address', 'relation', 'attachment') or getattr(spec, 'late_match', False):
         item.category, item.default_action = 'create', 'create'
         return
     matches = spec.matches(plan.organization, proposed)
@@ -306,6 +311,8 @@ def _late_match(plan, item, spec, resolved):
         size = ((item.staged.raw.get('_file') or {}).get('size')) if item.staged_id else 0
         matches = spec.matches(plan.organization, item.proposed, parent=(pk_kind, pid), size=size) \
             if pid else []
+    elif hasattr(spec, 'late_matches'):
+        matches = spec.late_matches(plan.organization, item.proposed, resolved, item)
     else:
         return
     _apply_matches(item, spec, matches)
@@ -385,6 +392,9 @@ def set_type_override(plan, group, source_value, target_kind):
     allowed = {'hudu_layouts': ('asset', 'contact', 'location', 'skip'),
                'itglue_flexible_types': FLEXIBLE_KINDS,
                'hudu_procedures': PROCEDURE_KINDS}
+    if group.startswith('itflow_'):
+        from .mapping import choices_for
+        allowed[group] = tuple(v for v, _ in choices_for(group))
     if group not in allowed or target_kind not in allowed[group]:
         raise PlanError('unsupported type mapping')
     if plan.status not in plan.EDITABLE_STATUSES:
@@ -483,6 +493,9 @@ def source_view(item):
                                  for k, v in raw['attributes'].items()}
         if raw.get('description'):
             raw['description'] = '[hidden]'
+        for key in ('credential_note', 'credential_description'):
+            if raw.get(key):
+                raw[key] = '[hidden]'
     return raw
 
 

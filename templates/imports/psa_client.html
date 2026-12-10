@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Choose the client - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1><i class="fas fa-file-import" aria-hidden="true"></i> Choose the client</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_list' %}">Migrations</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'imports:rehearsal_detail' plan.pk %}">#{{ plan.pk }}</a></li>
+        <li class="breadcrumb-item active">Client</li>
+    </ol></nav>
+    <ol class="list-inline small text-muted mb-3" aria-label="Steps">
+        <li class="list-inline-item">1. Upload the export</li>
+        <li class="list-inline-item"><strong>2. Choose the client</strong></li>
+        <li class="list-inline-item">3. Map values and review the plan</li>
+        <li class="list-inline-item">4. Apply</li>
+        <li class="list-inline-item">5. Verify</li>
+    </ol>
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post">{% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label" for="source_client">Client in the export</label>
+                            <select class="form-select" name="source_client" id="source_client" required>
+                                <option value="">Choose&hellip;</option>
+                                {% for cid, name, archived in clients %}<option value="{{ cid }}">{{ name }} (ID {{ cid }}){% if archived %} - archived{% endif %}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="target_organization">Clientst0r customer</label>
+                            <select class="form-select" name="target_organization" id="target_organization" required>
+                                <option value="">Choose&hellip;</option>
+                                {% for org in orgs %}<option value="{{ org.pk }}">{{ org.name }}</option>{% endfor %}
+                            </select>
+                            <div class="form-text">Create the customer first if it does not exist yet. Existing records of the customer are matched, never deleted.</div>
+                        </div>
+                        {% if error %}<div class="text-danger small mb-2" role="alert">{{ error }}</div>{% endif %}
+                        <button class="btn btn-primary" type="submit">Read the export and build the plan</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header"><h2 class="h6 mb-0">In this export</h2></div>
+                <div class="card-body">
+                    <p class="small mb-2">{{ plan.source_bundle_name }} &middot; sha256 <code>{{ plan.source_bundle_sha256|slice:":12" }}</code></p>
+                    <table class="table table-sm mb-2"><tbody>
+                        {% for table, n in counts.items %}<tr><td>{{ table }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}
+                    </tbody></table>
+                    {% if credentials_plaintext %}
+                    <p class="small mb-0">Credentials are exported in plain text: their values are imported into the vault (encrypted) and the upload is deleted once it has been read.</p>
+                    {% else %}
+                    <p class="small mb-0">Credentials in this export are encrypted by the source; they are listed as not imported with the reason.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
