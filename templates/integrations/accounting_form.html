@@ -1,92 +1,102 @@
 {% extends "base.html" %}
-{% block title %}{% if item %}Edit{% else %}Add{% endif %} Accounting Connection{% endblock %}
+{% load static %}
+{% block title %}{% if item %}Edit{% else %}Add{% endif %} {{ provider.label }} connection{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
-<h1 class="mb-4">{% if item %}Edit Accounting Connection{% else %}Add Accounting Connection{% endif %}</h1>
+{% include "integrations/_provider_header.html" %}
 
-<form method="post" class="card">
+<form method="post" class="card" data-provider="{{ provider.key }}">
     {% csrf_token %}
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-6">
-                <label class="form-label">Name</label>
-                <input type="text" name="name" class="form-control" required value="{{ item.name|default:'' }}">
+                <label class="form-label" for="name">Name</label>
+                <input type="text" id="name" name="name" class="form-control" required maxlength="255" value="{{ item.name|default:'' }}">
             </div>
             <div class="col-md-6">
-                <label class="form-label">Provider</label>
-                <select name="provider_type" class="form-select" required {% if item %}disabled{% endif %}>
-                    {% for code, label in provider_types %}
-                    <option value="{{ code }}" {% if item.provider_type == code %}selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-                {% if item %}<input type="hidden" name="provider_type" value="{{ item.provider_type }}">{% endif %}
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Owner</label>
-                <select name="organization" class="form-select">
+                <label class="form-label" for="organization">Owner</label>
+                <select id="organization" name="organization" class="form-select">
                     <option value="" {% if item and not item.organization_id %}selected{% endif %}>Platform (the MSP)</option>
                     {% for org in organizations %}
                     <option value="{{ org.pk }}" {% if item.organization_id == org.pk %}selected{% endif %}>{{ org.name }}</option>
                     {% endfor %}
                 </select>
             </div>
+            {% if 'default_tax_rate' in provider.fields %}
             <div class="col-md-3">
-                <label class="form-label">Default tax rate</label>
-                <input type="number" step="0.0001" name="default_tax_rate" class="form-control" value="{{ item.default_tax_rate|default:0 }}">
+                <label class="form-label" for="default_tax_rate">Default tax rate</label>
+                <input type="number" step="0.0001" id="default_tax_rate" name="default_tax_rate" class="form-control" value="{{ item.default_tax_rate|default:0 }}">
             </div>
+            {% endif %}
             <div class="col-md-3 form-check ms-3 mt-4">
                 <input type="checkbox" id="is_active" name="is_active" class="form-check-input" {% if not item or item.is_active %}checked{% endif %}>
                 <label class="form-check-label" for="is_active">Active</label>
             </div>
 
-            <div class="col-12"><hr><h5>Posting</h5>
-                <p class="text-muted small mb-2">Where invoice lines and payments land in the accounting system.</p>
+            {% if 'client_id' in provider.fields %}
+            <div class="col-12"><hr><h2 class="h5">{{ provider.label }} app credentials</h2>
+                <p class="text-muted small mb-2">{% if provider.auth == 'oauth2' %}After saving, click <strong>Connect</strong> on the connection to sign in to {{ provider.label }}.{% endif %} Secrets are write-only: leave a field blank to keep the stored value.</p>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="default_item_id">Default item id (QuickBooks Online)</label>
-                <input type="text" id="default_item_id" name="default_item_id" class="form-control" value="{{ item.default_item_id|default:'' }}">
+                <label class="form-label" for="client_id">{{ field_labels.client_id }}</label>
+                <input type="text" id="client_id" name="client_id" class="form-control" autocomplete="off"
+                       {% if not item %}required{% endif %}
+                       placeholder="{% if has_secret.client_id %}(unchanged){% elif item %}(not set){% endif %}">
+                {% if provider.help.client_id %}<div class="form-text">{{ provider.help.client_id }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="client_secret">{{ field_labels.client_secret }}</label>
+                <input type="password" id="client_secret" name="client_secret" class="form-control" autocomplete="new-password"
+                       {% if not item %}required{% endif %}
+                       placeholder="{% if has_secret.client_secret %}(unchanged){% elif item %}(not set){% endif %}">
+            </div>
+            {% endif %}
+
+            {% if 'payment_account_code' in provider.fields or 'default_item_id' in provider.fields %}
+            <div class="col-12"><hr><h2 class="h5">Posting</h2>
+                <p class="text-muted small mb-2">Where invoice lines and payments land in {{ provider.label }}.</p>
+            </div>
+            {% endif %}
+            {% if 'default_item_id' in provider.fields %}
+            <div class="col-md-6">
+                <label class="form-label" for="default_item_id">Default item id</label>
+                <input type="text" id="default_item_id" name="default_item_id" class="form-control" maxlength="120" value="{{ item.default_item_id|default:'' }}">
                 <div class="form-text">Item used for invoice lines whose GL code has no mapping below. Leave blank to refuse such lines instead.</div>
             </div>
+            {% endif %}
+            {% if 'payment_account_code' in provider.fields %}
             <div class="col-md-6">
-                <label class="form-label" for="payment_account_code">Payment bank account (Xero code / QuickBooks Online account id)</label>
-                <input type="text" id="payment_account_code" name="payment_account_code" class="form-control" value="{{ item.payment_account_code|default:'' }}">
-                <div class="form-text">Xero: bank account payments and refunds are recorded against. QuickBooks Online: account refunds are paid from (with the default item). Nothing is posted that needs it until it is set.</div>
+                <label class="form-label" for="payment_account_code">{{ field_labels.payment_account_code }}</label>
+                <input type="text" id="payment_account_code" name="payment_account_code" class="form-control" maxlength="40" value="{{ item.payment_account_code|default:'' }}">
+                {% if provider.help.payment_account_code %}<div class="form-text">{{ provider.help.payment_account_code }}</div>{% endif %}
             </div>
+            {% endif %}
+            {% if 'item_mappings' in provider.fields %}
             <div class="col-12">
-                <label class="form-label" for="item_mappings">GL code to item mappings (QuickBooks Online)</label>
+                <label class="form-label" for="item_mappings">GL code to item mappings</label>
                 <textarea id="item_mappings" name="item_mappings" rows="4" class="form-control font-monospace" placeholder="4100 = 12">{{ item_mappings_text }}</textarea>
-                <div class="form-text">One per line: <code>GL code = QuickBooks Item id</code>. The Item's income account decides where the revenue lands.</div>
+                <div class="form-text">One per line: <code>GL code = {{ provider.label }} Item id</code>. The Item's income account decides where the revenue lands.</div>
             </div>
+            {% endif %}
 
-            <div class="col-12"><hr><h5>OAuth credentials</h5>
-                <p class="text-muted small mb-2">Paste the client_id + client_secret from your provider portal. After saving, click <strong>Connect</strong> to start the OAuth flow.</p>
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Client ID</label>
-                <input type="text" name="client_id" class="form-control" autocomplete="off"
-                       placeholder="{% if item %}(unchanged){% endif %}">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Client Secret</label>
-                <input type="password" name="client_secret" class="form-control" autocomplete="new-password"
-                       placeholder="{% if item %}(unchanged){% endif %}">
-            </div>
-
+            {% if 'sync_enabled' in provider.fields %}
             <div class="col-12 form-check ms-3 mt-3">
                 <input type="checkbox" id="sync_enabled" name="sync_enabled" class="form-check-input" {% if item.sync_enabled %}checked{% endif %}>
                 <label class="form-check-label" for="sync_enabled">
-                    Allow live invoice push (default OFF — connect to sandbox first)
+                    Allow live invoice push (default OFF — connect to a sandbox first)
                 </label>
             </div>
+            {% endif %}
 
-            <div class="col-12"><hr><h5>Webhooks</h5>
-                <p class="text-muted small mb-2">Optional. With webhooks, changes made in the accounting system (invoices voided or paid there) arrive within minutes instead of at the next hourly sync. Every delivery is checked against the key's HMAC-SHA256 signature; unsigned or wrongly signed posts are refused.</p>
+            {% if 'webhook_key' in provider.fields %}
+            <div class="col-12"><hr><h2 class="h5">Webhooks</h2>
+                <p class="text-muted small mb-2">Optional. With webhooks, changes made in {{ provider.label }} (invoices voided or paid there) arrive within minutes instead of at the next hourly sync. Every delivery is checked against the key's HMAC-SHA256 signature; unsigned or wrongly signed posts are refused.</p>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="webhook_key">Webhook verifier token (QuickBooks Online) / webhooks key (Xero)</label>
+                <label class="form-label" for="webhook_key">{{ field_labels.webhook_key }}</label>
                 <input type="password" id="webhook_key" name="webhook_key" class="form-control" autocomplete="new-password"
                        placeholder="{% if has_webhook_key %}(set — leave blank to keep){% else %}(not set){% endif %}">
+                {% if provider.help.webhook_key %}<div class="form-text">{{ provider.help.webhook_key }}</div>{% endif %}
                 {% if has_webhook_key %}
                 <div class="form-check mt-1">
                     <input type="checkbox" id="clear_webhook_key" name="clear_webhook_key" class="form-check-input">
@@ -96,21 +106,16 @@
             </div>
             {% if webhook_url %}
             <div class="col-md-6">
-                <label class="form-label" for="webhook_url">Webhook URL (enter it in the provider's developer portal)</label>
+                <label class="form-label" for="webhook_url">Webhook URL (enter it in the {{ provider.label }} developer portal)</label>
                 <input type="text" id="webhook_url" class="form-control font-monospace" readonly value="{{ webhook_url }}">
             </div>
+            {% else %}
+            <div class="col-md-6"><p class="form-text mt-4">The webhook URL is shown here once the connection is saved.</p></div>
             {% endif %}
-
-            {% if item %}
-            <div class="col-12">
-                <label class="form-label">Redirect URI (set this in your provider's OAuth app config)</label>
-                <input type="text" class="form-control font-monospace" readonly
-                       value="{{ request.scheme }}://{{ request.get_host }}/integrations/accounting/oauth/callback/">
-            </div>
             {% endif %}
         </div>
     </div>
-    <div class="card-footer">
+    <div class="card-footer d-flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary">Save</button>
         <a href="{% url 'integrations:accounting_list' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>

@@ -1,4 +1,6 @@
 from django import forms
+
+from integrations.forms import ProviderScreenMixin
 from .models import (
     SecurityAlertRule,
     SecurityVendorConnection,
@@ -16,7 +18,9 @@ _NUMBER = {'class': 'form-control', 'inputmode': 'numeric'}
 _URL = {'class': 'form-control', 'inputmode': 'url'}
 
 
-class SecurityVendorConnectionForm(forms.ModelForm):
+class SecurityVendorConnectionForm(ProviderScreenMixin, forms.ModelForm):
+    provider_field = 'provider'
+
     class Meta:
         model = SecurityVendorConnection
         fields = [
@@ -41,6 +45,7 @@ class SecurityVendorConnectionForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        spec, args, kwargs = self._pop_provider_spec(args, kwargs)
         super().__init__(*args, **kwargs)
         # Say which vendors only receive alerts by webhook, so the list never
         # implies an API integration that does not exist.
@@ -48,6 +53,12 @@ class SecurityVendorConnectionForm(forms.ModelForm):
         self.fields['provider'].choices = [
             (v, label if not v or polls_api(v) else f'{label} — webhook only (no API integration yet)')
             for v, label in self.fields['provider'].choices]
+        # One vendor's own screen (owner request 2026-12-09): the category
+        # follows the vendor and API fields appear only with a working adapter.
+        self._apply_provider_spec(spec)
+        if spec is not None:
+            from .provider_screens import COMMON
+            self.restrict_to_provider(COMMON)
 
 
 class SecurityAlertRuleForm(forms.ModelForm):

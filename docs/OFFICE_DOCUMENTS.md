@@ -453,7 +453,7 @@ handler.
 <!-- guide-figure: guide-x1-office-settings -->
 ![Administration, Integrations, Office Documents: editor instances, managed local editor, policy and quarantine](images/guides/guide-x1-office-settings.png "Administration, Integrations, Office Documents.")
 
-1. Editor instances: the ONLYOFFICE or Collabora servers files open in. Add one, or start with Install guidance.
+1. Editor instances: the ONLYOFFICE or Collabora servers files open in. Each editor has its own tile and setup screen; start with Install guidance.
 2. A checklist and the installer commands for a same-server, separate-server or existing-service setup. Nothing runs from the page.
 3. Which providers are enabled, the default instance, and session and retention limits.
 4. Quarantine: saves the application refused to make current, kept for an administrator.

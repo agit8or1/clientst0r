@@ -1,43 +1,27 @@
 {% extends "base.html" %}
-{% block title %}{% if instance %}Edit{% else %}New{% endif %} Vendor Connection{% endblock %}
+{% load static %}
+{% block title %}{% if instance %}Edit{% else %}Add{% endif %} {{ provider.label }} connection{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
 
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{% url 'security_alerts:alert_list' %}">Security</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'security_alerts:connection_list' %}">Vendor Connections</a></li>
-        <li class="breadcrumb-item active">{% if instance %}{{ instance.name }}{% else %}New connection{% endif %}</li>
-    </ol>
-</nav>
+{% include "integrations/_provider_header.html" %}
 
 {% include 'includes/org_selector_warning.html' %}
 
 <div class="row">
     <div class="col-lg-10 offset-lg-1">
 
-        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <h2 class="mb-0">
-                <i class="fas fa-plug me-2"></i>
-                {% if instance %}Edit{% else %}New{% endif %} Vendor Connection
-            </h2>
-            <a href="{% url 'security_alerts:connection_list' %}" class="btn btn-sm btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i>Back to list
-            </a>
-        </div>
-
-        <p class="text-muted">
-            Connect Clientst0r to a security vendor (EDR / AV / Firewall) so its alerts flow into the unified triage
-            queue. Connections can be MSP-wide or scoped to one client org. Credentials are encrypted at rest.
-        </p>
+        {% if not provider.test_connection %}
         <div class="alert alert-light border small" data-vendor-webhook-only>
-            Alerts arrive through this connection's signed webhook, posted as JSON with <code>external_id</code>,
-            <code>title</code>, <code>severity</code>, <code>description</code> and <code>asset_hint</code> (from the
-            vendor's notification rules or a relay). Vendors marked <em>webhook only</em> have no API integration
-            yet, so Clientst0r cannot test or poll them.
+            {{ provider.label }} is webhook only: Clientst0r has no API integration for it yet, so there is nothing to
+            test or poll. Alerts arrive through this connection's signed webhook as JSON with <code>external_id</code>,
+            <code>title</code>, <code>severity</code>, <code>description</code> and <code>asset_hint</code>.
         </div>
+        {% endif %}
 
         <form method="post" novalidate{% if instance.pk %} action="{% url 'security_alerts:connection_edit' instance.pk %}"{% endif %}>
             {% csrf_token %}
+            {{ form.provider }}
 
             {% if form.non_field_errors %}
             <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
@@ -63,22 +47,10 @@
                             {% if form.client_org.errors %}<div class="invalid-feedback d-block">{{ form.client_org.errors|join:", " }}</div>{% endif %}
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.provider.id_for_label }}" class="form-label">Provider <span class="text-danger">*</span></label>
-                            {{ form.provider }}
-                            {% if form.provider.errors %}<div class="invalid-feedback d-block">{{ form.provider.errors|join:", " }}</div>{% endif %}
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="{{ form.category.id_for_label }}" class="form-label">Category <span class="text-danger">*</span></label>
-                            {{ form.category }}
-                            <div class="form-text">EDR / AV / Firewall — drives where alerts surface on the dashboard.</div>
-                            {% if form.category.errors %}<div class="invalid-feedback d-block">{{ form.category.errors|join:", " }}</div>{% endif %}
-                        </div>
-                    </div>
                 </div>
             </div>
 
+            {% if 'base_url' in provider.fields %}
             {# ─── Endpoint + credentials ──────────────────────────── #}
             <div class="card mb-3">
                 <div class="card-header">
@@ -100,19 +72,23 @@
                 </div>
             </div>
 
-            {# ─── Polling + activity ──────────────────────────────── #}
+            {% endif %}
+
+            {# ─── Activity (+ polling when the vendor has an API adapter) ─ #}
             <div class="card mb-3">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-sync me-2"></i>Polling &amp; activity</h5>
+                    <h5 class="mb-0"><i class="fas fa-sync me-2"></i>Activity</h5>
                 </div>
                 <div class="card-body">
                     <div class="row">
+                        {% if 'poll_interval_minutes' in provider.fields %}
                         <div class="col-md-4 mb-3">
                             <label for="{{ form.poll_interval_minutes.id_for_label }}" class="form-label">Poll interval (minutes)</label>
                             {{ form.poll_interval_minutes }}
                             <div class="form-text">Default 5. Webhook providers can be set higher to save API quota.</div>
                             {% if form.poll_interval_minutes.errors %}<div class="invalid-feedback d-block">{{ form.poll_interval_minutes.errors|join:", " }}</div>{% endif %}
                         </div>
+                        {% endif %}
                         <div class="col-md-4 mb-3">
                             <label class="form-label d-block">Active</label>
                             <div class="form-check form-switch">
@@ -121,6 +97,7 @@
                             </div>
                             <div class="form-text">Off ⇒ poller skips this connection and webhooks return 403.</div>
                         </div>
+                        {% if 'sync_enabled' in provider.fields %}
                         <div class="col-md-4 mb-3">
                             <label class="form-label d-block">Sync</label>
                             <div class="form-check form-switch">
@@ -129,6 +106,7 @@
                             </div>
                             <div class="form-text">Disable to receive only via webhook (no scheduled poll).</div>
                         </div>
+                        {% endif %}
                         <div class="col-md-4 mb-3">
                             <label class="form-label d-block">Webhook signature</label>
                             <div class="form-check form-switch">

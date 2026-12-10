@@ -55,8 +55,11 @@ def settings_index(request):
         return redirect('office:settings')
     instances = EditorInstance.objects.annotate(
         live_sessions=Count('sessions', filter=Q(sessions__state__in=EditSession.LIVE_STATES)))
+    from .provider_screens import OFFICE
     return render(request, 'office/settings/index.html', {
         'form': form, 'instances': instances, 'providers': all_providers(),
+        'category': OFFICE,
+        'provider_tiles': OFFICE.tiles([i for i in instances if i.mode != 'managed_local']),
         'quarantine_count': QuarantinedSave.objects.count(),
         'managed_service': ManagedOfficeService.get(),
         'active_page': 'office_documents',
@@ -66,16 +69,55 @@ def settings_index(request):
 @login_required
 @superuser_required
 @require_http_methods(['GET', 'POST'])
+def instance_new(request):
+    """The old generic "Add instance" URL: GET opens the editor picker on the
+    settings page (or, with ?provider=, that editor's screen); a POST naming a
+    provider is still handled as that editor's screen."""
+    from integrations.provider_screens import redirect_to_picker
+    from .provider_screens import OFFICE
+    if request.method != 'POST':
+        return redirect_to_picker(request, OFFICE)
+    spec = OFFICE.get(request.POST.get('provider') or '')
+    if spec is None:
+        messages.error(request, 'Choose an editor.')
+        return redirect('office:settings')
+    return _instance_form(request, None, spec)
+
+
+@login_required
+@superuser_required
+@require_http_methods(['GET', 'POST'])
+def instance_provider_new(request, provider):
+    """One editor's own configuration screen (new instance)."""
+    from .provider_screens import OFFICE
+    spec = OFFICE.get(provider)
+    if spec is None:
+        raise Http404('Unknown editor')
+    return _instance_form(request, None, spec)
+
+
+@login_required
+@superuser_required
+@require_http_methods(['GET', 'POST'])
 def instance_edit(request, pk=None):
+    if pk is None:
+        return instance_new(request)
+    return _instance_form(request, pk, None)
+
+
+def _instance_form(request, pk, spec):
+    from .provider_screens import OFFICE
     instance = get_object_or_404(EditorInstance, pk=pk) if pk else None
     if instance is not None and instance.mode == 'managed_local':
         messages.info(request, 'This editor is managed by clientst0r: its addresses and secret come '
                                'from the server configuration.')
         return redirect('office:managed')
+    if instance is not None:
+        spec = OFFICE.for_connection(instance)
     before = {f: getattr(instance, f) for f in _INSTANCE_AUDIT_FIELDS} if instance else {}
     old_secret = instance.shared_secret if instance else ''
     old_ca = instance.ca_bundle if instance else ''
-    form = EditorInstanceForm(request.POST or None, instance=instance)
+    form = EditorInstanceForm(request.POST or None, instance=instance, provider_spec=spec)
     if request.method == 'POST' and form.is_valid():
         obj = form.save(commit=False)
         if not obj.pk:
@@ -103,6 +145,7 @@ def instance_edit(request, pk=None):
         return redirect('office:instance_diagnostics', pk=obj.pk)
     return render(request, 'office/settings/instance_form.html', {
         'form': form, 'instance': instance, 'active_page': 'office_documents',
+        **OFFICE.screen_context(spec, item=instance),
     })
 
 

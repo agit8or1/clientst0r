@@ -295,21 +295,62 @@ def connection_list(request):
     conns = SecurityVendorConnection.objects.filter(organization__in=orgs).select_related(
         'organization', 'client_org',
     )
+    from .provider_screens import SECURITY
+    can_manage = user_has_perm(request.user, 'security_alerts_manage_connections')
     return render(request, 'security_alerts/connection_list.html', {
         'connections': conns,
-        'can_manage': user_has_perm(request.user, 'security_alerts_manage_connections'),
+        'can_manage': can_manage,
+        'category': SECURITY,
+        'provider_tiles': SECURITY.tiles(list(conns)) if can_manage else [],
     })
 
 
 @login_required
 @require_perm('security_alerts_manage_connections')
+def connection_create(request):
+    """The old generic "New Connection" URL: GET opens the vendor picker (or,
+    with ?provider=, that vendor's screen); a POST naming a provider is still
+    handled as that vendor's screen."""
+    from integrations.provider_screens import redirect_to_picker
+    from .provider_screens import SECURITY
+    if request.method != 'POST':
+        return redirect_to_picker(request, SECURITY)
+    spec = SECURITY.get(request.POST.get('provider') or '')
+    if spec is None:
+        messages.error(request, 'Choose a security vendor.')
+        return redirect('security_alerts:connection_list')
+    return _connection_form(request, None, spec)
+
+
+@login_required
+@require_perm('security_alerts_manage_connections')
+def connection_provider_new(request, provider):
+    """One vendor's own configuration screen (new connection)."""
+    from .provider_screens import SECURITY
+    spec = SECURITY.get(provider)
+    if spec is None:
+        raise Http404('Unknown security vendor')
+    return _connection_form(request, None, spec)
+
+
+@login_required
+@require_perm('security_alerts_manage_connections')
 def connection_form(request, pk=None):
+    if pk is None:
+        return connection_create(request)
+    return _connection_form(request, pk, None)
+
+
+def _connection_form(request, pk, spec):
+    from .provider_screens import SECURITY, VENDOR_CATEGORY
     orgs = _user_orgs(request.user, 'security_alerts_manage_connections')
     instance = None
     if pk is not None:
         instance = get_object_or_404(
             SecurityVendorConnection, pk=pk, organization__in=orgs,
         )
+        spec = SECURITY.for_connection(instance)
+    screen = SECURITY.screen_context(spec, item=instance)
     if request.method == 'POST' and instance and request.POST.get('regenerate_webhook'):
         # Token is stored hashed and the secret encrypted, so the only way
         # to hand them out again is to mint new ones.
@@ -317,33 +358,34 @@ def connection_form(request, pk=None):
         instance.save(update_fields=['webhook_token_hash', 'webhook_secret', 'updated_at'])
         messages.warning(request, 'New webhook URL and secret issued. The previous ones no longer work.')
         return render(request, 'security_alerts/connection_form.html', {
-            'form': SecurityVendorConnectionForm(instance=instance), 'instance': instance,
+            'form': SecurityVendorConnectionForm(instance=instance, provider_spec=spec), 'instance': instance,
             'issued_webhook_token': instance.issued_webhook_token,
-            'issued_webhook_secret': instance.issued_webhook_secret,
+            'issued_webhook_secret': instance.issued_webhook_secret, **screen,
         })
     if request.method == 'POST':
-        form = SecurityVendorConnectionForm(request.POST, instance=instance)
+        form = SecurityVendorConnectionForm(request.POST, instance=instance, provider_spec=spec)
         if form.is_valid():
             obj = form.save(commit=False)
             if not instance:
                 obj.organization = _owner_org(request.user, orgs)
                 obj.created_by = request.user
+                obj.category = VENDOR_CATEGORY.get(obj.provider, obj.category or 'edr')
             obj.save()
             issued = getattr(obj, 'issued_webhook_token', None)
             if issued:
                 # Shown in this response only — never stored in the session.
                 messages.success(request, 'Connection saved. Copy the webhook URL and secret now; they are not shown again.')
                 return render(request, 'security_alerts/connection_form.html', {
-                    'form': SecurityVendorConnectionForm(instance=obj), 'instance': obj,
+                    'form': SecurityVendorConnectionForm(instance=obj, provider_spec=spec), 'instance': obj,
                     'issued_webhook_token': issued,
-                    'issued_webhook_secret': obj.issued_webhook_secret,
+                    'issued_webhook_secret': obj.issued_webhook_secret, **screen,
                 })
             messages.success(request, 'Connection saved.')
             return redirect('security_alerts:connection_list')
     else:
-        form = SecurityVendorConnectionForm(instance=instance)
+        form = SecurityVendorConnectionForm(instance=instance, provider_spec=spec)
     return render(request, 'security_alerts/connection_form.html', {
-        'form': form, 'instance': instance,
+        'form': form, 'instance': instance, **screen,
     })
 
 

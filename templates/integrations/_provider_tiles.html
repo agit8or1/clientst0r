@@ -1,0 +1,41 @@
+{% comment %}
+A category's provider picker: one tile per provider, its connections under it,
+"Add" opening that provider's own configuration screen.
+Context: category, provider_tiles (category.tiles(...)).
+{% endcomment %}
+<section class="provider-picker mb-4" aria-labelledby="provider-picker-{{ category.key }}">
+    <h2 class="h5 mb-2" id="provider-picker-{{ category.key }}">{{ category.label }} providers</h2>
+    {% if category.intro %}<p class="provider-picker-intro mb-3">{{ category.intro }}</p>{% endif %}
+    <ul class="provider-tile-grid list-unstyled mb-0">
+        {% for t in provider_tiles %}
+        <li class="provider-tile" data-provider="{{ t.spec.key }}">
+            <div class="provider-tile-head">
+                <span class="provider-tile-icon" aria-hidden="true"><i class="fas {{ t.spec.icon }}"></i></span>
+                <div class="provider-tile-name">
+                    <h3 class="h6 mb-0">{{ t.spec.label }}</h3>
+                    <span class="provider-tile-auth">{{ t.spec.auth_label }}</span>
+                </div>
+            </div>
+            {% if t.spec.summary %}<p class="provider-tile-summary">{{ t.spec.summary }}</p>{% endif %}
+            {% if t.connections %}
+            <ul class="provider-tile-conns list-unstyled">
+                {% for c in t.connections %}
+                <li>{% if c.edit_url %}<a href="{{ c.edit_url }}">{{ c.obj.name }}</a>{% else %}{{ c.obj.name }}{% endif %}
+                    {% if c.inactive %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="provider-tile-empty">Not configured</p>
+            {% endif %}
+            {% if t.add_url %}
+            <a href="{{ t.add_url }}" class="btn btn-sm btn-outline-primary provider-tile-add">
+                <i class="fas fa-plus" aria-hidden="true"></i> Add<span class="visually-hidden"> {{ t.spec.label }} connection</span>
+            </a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% if category.unavailable %}
+    <p class="provider-picker-planned small mt-2 mb-0">Not supported yet: {% for s in category.unavailable %}{{ s.label }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    {% endif %}
+</section>

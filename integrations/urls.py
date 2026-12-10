@@ -11,6 +11,8 @@ app_name = 'integrations'
 urlpatterns = [
     path('', views.integration_list, name='integration_list'),
     path('create/', views.integration_create, name='integration_create'),
+    path('psa/new/', views.psa_new, name='psa_new'),
+    path('psa/<slug:provider>/new/', views.psa_provider_new, name='psa_provider_new'),
     path('<int:pk>/', views.integration_detail, name='integration_detail'),
     path('<int:pk>/edit/', views.integration_edit, name='integration_edit'),
     path('<int:pk>/delete/', views.integration_delete, name='integration_delete'),
@@ -32,6 +34,8 @@ urlpatterns = [
 
     # RMM Views
     path('rmm/create/', views.rmm_create, name='rmm_create'),
+    path('rmm/new/', views.rmm_new, name='rmm_new'),
+    path('rmm/<slug:provider>/new/', views.rmm_provider_new, name='rmm_provider_new'),
     path('rmm/rem0te/setup/', rem0te_views.rem0te_setup, name='rem0te_setup'),
     path('rmm/rem0te/setup/identity/', rem0te_views.rem0te_setup_identity, name='rem0te_setup_identity'),
     path('rmm/rem0te/setup/<int:pk>/test/', rem0te_views.rem0te_setup_test, name='rem0te_setup_test'),
@@ -132,10 +136,12 @@ urlpatterns = [
     path('distributors/', views.distributor_list, name='distributor_list'),
     # 73.5: warranty lookups (single credential store).
     path('warranty/', views.warranty_list, name='warranty_list'),
+    path('warranty/<slug:provider>/new/', views.warranty_provider_new, name='warranty_provider_new'),
     path('warranty/<int:pk>/edit/', views.warranty_edit, name='warranty_edit'),
     path('warranty/<int:pk>/delete/', views.warranty_delete, name='warranty_delete'),
     path('warranty/<int:pk>/test/', views.warranty_test, name='warranty_test'),
     path('distributors/create/', views.distributor_create, name='distributor_create'),
+    path('distributors/<slug:provider>/new/', views.distributor_provider_new, name='distributor_provider_new'),
     path('distributors/<int:pk>/edit/', views.distributor_edit, name='distributor_edit'),
     path('distributors/<int:pk>/delete/', views.distributor_delete, name='distributor_delete'),
     path('distributors/<int:pk>/test/', views.distributor_test, name='distributor_test'),
@@ -150,6 +156,7 @@ urlpatterns = [
     # Accounting (Workstream 5 — billing handoff)
     path('accounting/', views.accounting_list, name='accounting_list'),
     path('accounting/create/', views.accounting_create, name='accounting_create'),
+    path('accounting/<slug:provider>/new/', views.accounting_provider_new, name='accounting_provider_new'),
     path('accounting/<int:pk>/edit/', views.accounting_edit, name='accounting_edit'),
     path('accounting/<int:pk>/delete/', views.accounting_delete, name='accounting_delete'),
     path('accounting/<int:pk>/test/', views.accounting_test, name='accounting_test'),

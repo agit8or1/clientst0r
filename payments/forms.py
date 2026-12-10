@@ -4,8 +4,10 @@ from decimal import Decimal
 
 from django import forms
 
+from integrations.forms import ProviderScreenMixin
 
-class ConnectionForm(forms.Form):
+
+class ConnectionForm(ProviderScreenMixin, forms.Form):
     """A payment connection plus its sealed credentials and gateway settings.
     Secret fields are write-only: left blank, the stored value is kept."""
     name = forms.CharField(max_length=200)
@@ -30,6 +32,15 @@ class ConnectionForm(forms.Form):
     autopay_max_attempts = forms.IntegerField(min_value=1, max_value=10, initial=3)
     autopay_retry_days = forms.RegexField(regex=r'^\s*\d+(\s*,\s*\d+)*\s*$', initial='3,5,7', max_length=60)
     failure_notify_email = forms.CharField(required=False, max_length=500)
+
+    def __init__(self, *args, **kwargs):
+        spec, args, kwargs = self._pop_provider_spec(args, kwargs)
+        super().__init__(*args, **kwargs)
+        # One gateway's own screen (owner request 2026-12-09): only its inputs.
+        self._apply_provider_spec(spec)
+        if spec is not None:
+            from .provider_screens import COMMON
+            self.restrict_to_provider(COMMON)
 
 
 class RefundForm(forms.Form):

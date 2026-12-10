@@ -348,14 +348,60 @@ def _owner_choices_for(request, org):
 @login_required
 @integration_access('admin')
 def integration_create(request):
+    """The old generic "Add PSA" URL. GET opens the PSA provider picker (or,
+    with ?provider=, that provider's screen); a POST naming a provider_type is
+    still handled as that provider's screen."""
+    from .provider_catalog import PSA
+    from .provider_screens import redirect_to_picker
+    if request.method != 'POST':
+        return redirect_to_picker(request, PSA)
+    spec = PSA.get(request.POST.get('provider_type') or '')
+    if spec is None:
+        messages.error(request, 'Unsupported PSA provider.')
+        return redirect('integrations:psa_new')
+    return _psa_create(request, spec)
+
+
+def _provider_picker(request, category, model):
+    """A category's provider picker page for categories without a list page
+    of their own (PSA, RMM): the connections this request may see, under
+    their provider's tile."""
+    rows = list(connection_queryset(request, model, 'read').order_by('name'))
+    return render(request, 'integrations/provider_picker.html', {
+        'category': category,
+        'provider_tiles': category.tiles(rows),
+    })
+
+
+@login_required
+@integration_access('admin')
+def psa_new(request):
+    """Add a PSA connection: pick the PSA, then its own screen."""
+    from .provider_catalog import PSA
+    return _provider_picker(request, PSA, PSAConnection)
+
+
+@login_required
+@integration_access('admin')
+def psa_provider_new(request, provider):
+    """One PSA provider's own configuration screen (new connection)."""
+    from .provider_catalog import PSA
+    spec = PSA.get(provider)
+    if spec is None:
+        raise Http404('Unknown PSA provider')
+    return _psa_create(request, spec)
+
+
+def _psa_create(request, spec):
     """Create a PSA connection: inside a customer, that customer's own; in
     global view (platform administrators), platform-owned by default or one
     chosen customer's."""
+    from .provider_catalog import PSA
     org = get_request_organization(request)
     choices = _owner_choices_for(request, org)
 
     if request.method == 'POST':
-        form = PSAConnectionForm(request.POST, organization=org, owner_choices=choices)
+        form = PSAConnectionForm(request.POST, organization=org, owner_choices=choices, provider_spec=spec)
         if form.is_valid():
             try:
                 connection = form.save()
@@ -364,12 +410,10 @@ def integration_create(request):
             except EncryptionError as e:
                 _encryption_error_message(request, e)
     else:
-        form = PSAConnectionForm(organization=org, owner_choices=choices)
+        form = PSAConnectionForm(organization=org, owner_choices=choices, provider_spec=spec)
 
-    return render(request, 'integrations/integration_form.html', {
-        'form': form,
-        'action': 'Create',
-    })
+    return render(request, 'integrations/integration_form.html', PSA.screen_context(
+        spec, form=form, action='Create', item=None))
 
 
 @login_required
@@ -393,11 +437,13 @@ def integration_detail(request, pk):
 @integration_access('admin')
 def integration_edit(request, pk):
     """Edit PSA connection."""
+    from .provider_catalog import PSA
     org = get_request_organization(request)
     connection = get_connection_or_404(request, PSAConnection, pk, 'admin')
+    spec = PSA.for_connection(connection)
 
     if request.method == 'POST':
-        form = PSAConnectionForm(request.POST, instance=connection, organization=org)
+        form = PSAConnectionForm(request.POST, instance=connection, organization=org, provider_spec=spec)
         if form.is_valid():
             try:
                 connection = form.save()
@@ -424,13 +470,10 @@ def integration_edit(request, pk):
                 else:
                     messages.error(request, f"Encryption error: {error_msg}")
     else:
-        form = PSAConnectionForm(instance=connection, organization=org)
+        form = PSAConnectionForm(instance=connection, organization=org, provider_spec=spec)
 
-    return render(request, 'integrations/integration_form.html', {
-        'form': form,
-        'connection': connection,
-        'action': 'Edit',
-    })
+    return render(request, 'integrations/integration_form.html', PSA.screen_context(
+        spec, form=form, connection=connection, item=connection, action='Edit'))
 
 
 @login_required
@@ -657,12 +700,49 @@ def psa_ticket_detail(request, pk):
 @rmm_staff_only
 @integration_access('admin')
 def rmm_create(request):
+    """The old generic "Add RMM" URL. GET opens the RMM provider picker (or,
+    with ?provider=, that provider's screen); a POST naming a provider_type is
+    still handled as that provider's screen."""
+    from .provider_catalog import RMM
+    from .provider_screens import redirect_to_picker
+    if request.method != 'POST':
+        return redirect_to_picker(request, RMM)
+    spec = RMM.get(request.POST.get('provider_type') or '')
+    if spec is None:
+        messages.error(request, 'Unsupported RMM provider.')
+        return redirect('integrations:rmm_new')
+    return _rmm_create(request, spec)
+
+
+@login_required
+@rmm_staff_only
+@integration_access('admin')
+def rmm_new(request):
+    """Add an RMM connection: pick the RMM, then its own screen."""
+    from .provider_catalog import RMM
+    return _provider_picker(request, RMM, RMMConnection)
+
+
+@login_required
+@rmm_staff_only
+@integration_access('admin')
+def rmm_provider_new(request, provider):
+    """One RMM provider's own configuration screen (new connection)."""
+    from .provider_catalog import RMM
+    spec = RMM.get(provider)
+    if spec is None:
+        raise Http404('Unknown RMM provider')
+    return _rmm_create(request, spec)
+
+
+def _rmm_create(request, spec):
     """Create new RMM connection."""
+    from .provider_catalog import RMM
     org = get_request_organization(request)
     choices = _owner_choices_for(request, org)
 
     if request.method == 'POST':
-        form = RMMConnectionForm(request.POST, organization=org, owner_choices=choices)
+        form = RMMConnectionForm(request.POST, organization=org, owner_choices=choices, provider_spec=spec)
         if form.is_valid():
             try:
                 connection = form.save()
@@ -706,12 +786,10 @@ def rmm_create(request):
                 else:
                     messages.error(request, f"Encryption error: {error_msg}")
     else:
-        form = RMMConnectionForm(organization=org, owner_choices=choices)
+        form = RMMConnectionForm(organization=org, owner_choices=choices, provider_spec=spec)
 
-    return render(request, 'integrations/rmm_form.html', {
-        'form': form,
-        'action': 'Create',
-    })
+    return render(request, 'integrations/rmm_form.html', RMM.screen_context(
+        spec, form=form, action='Create', item=None))
 
 
 @login_required
@@ -833,13 +911,15 @@ def rmm_rem0te_identity(request, pk):
 @login_required
 @integration_access('admin')
 def rmm_edit(request, pk):
-    """Edit RMM connection."""
+    """Edit RMM connection (its provider's own screen)."""
+    from .provider_catalog import RMM
     org = get_request_organization(request)
     connection = get_connection_or_404(request, RMMConnection, pk, 'admin')
+    spec = RMM.for_connection(connection)
 
     if request.method == 'POST':
         was_active = connection.is_active
-        form = RMMConnectionForm(request.POST, instance=connection, organization=org)
+        form = RMMConnectionForm(request.POST, instance=connection, organization=org, provider_spec=spec)
         if form.is_valid():
             try:
                 connection = form.save()
@@ -871,13 +951,10 @@ def rmm_edit(request, pk):
                 else:
                     messages.error(request, f"Encryption error: {error_msg}")
     else:
-        form = RMMConnectionForm(instance=connection, organization=org)
+        form = RMMConnectionForm(instance=connection, organization=org, provider_spec=spec)
 
-    return render(request, 'integrations/rmm_form.html', {
-        'form': form,
-        'connection': connection,
-        'action': 'Edit',
-    })
+    return render(request, 'integrations/rmm_form.html', RMM.screen_context(
+        spec, form=form, connection=connection, item=connection, action='Edit'))
 
 
 def _audit_rmm(request, connection, action, description, extra=None):
@@ -3746,14 +3823,41 @@ def m365_sync(request, pk):
 @user_passes_test(lambda u: u.is_superuser or u.is_staff)
 def distributor_list(request):
     from .models import DistributorConnection
-    rows = DistributorConnection.objects.select_related('organization').order_by('name')
-    return render(request, 'integrations/distributor_list.html', {'connections': rows})
+    from .provider_catalog import DISTRIBUTORS
+    rows = list(DistributorConnection.objects.select_related('organization').order_by('name'))
+    return render(request, 'integrations/distributor_list.html', {
+        'connections': rows,
+        'category': DISTRIBUTORS,
+        'provider_tiles': DISTRIBUTORS.tiles(rows),
+    })
 
 
 @login_required
 @user_passes_test(lambda u: u.is_superuser or u.is_staff)
 def distributor_create(request):
-    return _distributor_form(request, pk=None)
+    """The old generic "Add" URL: GET opens the provider picker (or the
+    ?provider= screen); a POST naming a provider_type is still handled as that
+    provider's screen."""
+    from .provider_catalog import DISTRIBUTORS
+    from .provider_screens import redirect_to_picker
+    if request.method != 'POST':
+        return redirect_to_picker(request, DISTRIBUTORS)
+    spec = DISTRIBUTORS.get(request.POST.get('provider_type') or '')
+    if spec is None:
+        messages.error(request, 'Unsupported distributor provider.')
+        return redirect('integrations:distributor_list')
+    return _distributor_form(request, pk=None, spec=spec)
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+def distributor_provider_new(request, provider):
+    """One distributor's own configuration screen (new connection)."""
+    from .provider_catalog import DISTRIBUTORS
+    spec = DISTRIBUTORS.get(provider)
+    if spec is None:
+        raise Http404('Unknown distributor')
+    return _distributor_form(request, pk=None, spec=spec)
 
 
 @login_required
@@ -3762,27 +3866,53 @@ def distributor_edit(request, pk):
     return _distributor_form(request, pk=pk)
 
 
-def _distributor_form(request, pk):
+def _distributor_form(request, pk, spec=None):
+    """The configuration screen of one distributor. The provider comes from
+    the URL (new) or the stored connection (edit); only the fields that
+    provider uses are read and saved."""
     from .models import DistributorConnection
     from core.models import Organization
-    from .providers.distributors import PROVIDER_REGISTRY
+    from .provider_catalog import DISTRIBUTORS
 
     item = get_object_or_404(DistributorConnection, pk=pk) if pk else None
+    if item is not None:
+        spec = DISTRIBUTORS.for_connection(item)
+    provider_type = spec.key
+
+    def _stored():
+        if item is None:
+            return {}
+        creds = item.get_credentials() or {}
+        out = {k: bool(creds.get(k)) for k in ('client_id', 'client_secret', 'customer_number')}
+        out['webhook_secret'] = bool(item.encrypted_webhook_secret)
+        return out
+
+    def _render(**extra):
+        creds = (item.get_credentials() or {}) if item is not None and item.pk else {}
+        return render(request, 'integrations/distributor_form.html', DISTRIBUTORS.screen_context(
+            spec, item=item, has_secret=_stored() if item is not None and item.pk else {},
+            country=creds.get('country', ''),
+            organizations=Organization.objects.filter(is_active=True).order_by('name'), **extra))
 
     if request.method == 'POST':
-        org_id = request.POST.get('organization') or ''
-        provider_type = request.POST.get('provider_type') or ''
-        name = (request.POST.get('name') or '').strip()
-        base_url = (request.POST.get('base_url') or '').strip()
-        client_id = (request.POST.get('client_id') or '').strip()
-        client_secret = (request.POST.get('client_secret') or '').strip()
-        customer_number = (request.POST.get('customer_number') or '').strip()
-        webhook_secret = (request.POST.get('webhook_secret') or '').strip()
-        is_active = request.POST.get('is_active') == 'on'
-        sync_enabled = request.POST.get('sync_enabled') == 'on'
+        post = request.POST
+        org_id = post.get('organization') or ''
+        name = (post.get('name') or '').strip()
+        base_url = (post.get('base_url') or '').strip()
+        client_id = (post.get('client_id') or '').strip()
+        client_secret = (post.get('client_secret') or '').strip()
+        customer_number = (post.get('customer_number') or '').strip()
+        country = (post.get('country') or '').strip().upper()
+        webhook_secret = (post.get('webhook_secret') or '').strip()
+        is_active = post.get('is_active') == 'on'
+        sync_enabled = post.get('sync_enabled') == 'on'
 
-        if provider_type not in PROVIDER_REGISTRY:
-            messages.error(request, 'Unsupported distributor provider.')
+        missing = DISTRIBUTORS.missing_required(spec, post, creating=item is None, stored=_stored())
+        if missing:
+            messages.error(request, f'{spec.label}: required: ' + ', '.join(missing) + '.')
+            return redirect(request.path)
+        if spec.uses('country') and country and not (len(country) == 2 and country.isalpha()):
+            messages.error(request, 'Country code: use the two-letter code (for example US).')
             return redirect(request.path)
 
         # Blank owner = platform-owned (data is assigned by mapping). Moving
@@ -3804,9 +3934,9 @@ def _distributor_form(request, pk):
             item = DistributorConnection(organization=org, provider_type=provider_type, name=name)
         else:
             item.organization = org
-            item.provider_type = provider_type
             item.name = name
-        item.base_url = base_url
+        if spec.uses('base_url'):
+            item.base_url = base_url
         item.is_active = is_active
         item.sync_enabled = sync_enabled
 
@@ -3816,17 +3946,22 @@ def _distributor_form(request, pk):
             creds['client_id'] = client_id
         if client_secret:
             creds['client_secret'] = client_secret
-        if customer_number:
+        if customer_number and spec.uses('customer_number'):
             creds['customer_number'] = customer_number
+        if spec.uses('country'):
+            if country:
+                creds['country'] = country
+            else:
+                creds.pop('country', None)
         if creds:
             item.set_credentials(creds)
 
-        if webhook_secret:
+        if webhook_secret and spec.uses('webhook_secret'):
             item.set_webhook_secret(webhook_secret)
 
         # The URL token is stored hashed, so it can only be shown when it is
         # minted: on create, or when the admin asks for a new one.
-        if request.POST.get('regenerate_webhook_token') == 'on':
+        if post.get('regenerate_webhook_token') == 'on':
             item.issue_webhook_token()
 
         item.save()
@@ -3844,21 +3979,11 @@ def _distributor_form(request, pk):
             # Render instead of redirecting so the new URL is shown exactly
             # once and never round-trips through the session store.
             messages.success(request, f'Saved "{item.name}". Copy the webhook URL now — it is not shown again.')
-            return render(request, 'integrations/distributor_form.html', {
-                'item': item,
-                'issued_webhook_token': issued,
-                'organizations': Organization.objects.filter(is_active=True).order_by('name'),
-                'provider_types': DistributorConnection.PROVIDER_TYPES,
-            })
+            return _render(issued_webhook_token=issued)
         messages.success(request, f'Saved "{item.name}".')
         return redirect('integrations:distributor_list')
 
-    from core.models import Organization
-    return render(request, 'integrations/distributor_form.html', {
-        'item': item,
-        'organizations': Organization.objects.filter(is_active=True).order_by('name'),
-        'provider_types': DistributorConnection.PROVIDER_TYPES,
-    })
+    return _render()
 
 
 @login_required
@@ -4057,15 +4182,41 @@ import secrets as _secrets
 @login_required
 @user_passes_test(lambda u: u.is_superuser or u.is_staff)
 def accounting_list(request):
-    rows = DistributorConnection.objects.none()  # placeholder; using AccountingConnection below
-    rows = AccountingConnection.objects.select_related('organization').order_by('name')
-    return render(request, 'integrations/accounting_list.html', {'connections': rows})
+    from .provider_catalog import ACCOUNTING
+    rows = list(AccountingConnection.objects.select_related('organization').order_by('name'))
+    return render(request, 'integrations/accounting_list.html', {
+        'connections': rows,
+        'category': ACCOUNTING,
+        'provider_tiles': ACCOUNTING.tiles(rows),
+    })
 
 
 @login_required
 @user_passes_test(lambda u: u.is_superuser or u.is_staff)
 def accounting_create(request):
-    return _accounting_form(request, pk=None)
+    """The old generic "Add" URL. GET opens the provider picker (or, with
+    ?provider=, that provider's screen); a POST naming a provider_type is
+    still accepted and handled as that provider's screen."""
+    from .provider_catalog import ACCOUNTING
+    from .provider_screens import redirect_to_picker
+    if request.method != 'POST':
+        return redirect_to_picker(request, ACCOUNTING)
+    spec = ACCOUNTING.get(request.POST.get('provider_type') or '')
+    if spec is None:
+        messages.error(request, 'Unsupported accounting provider.')
+        return redirect('integrations:accounting_list')
+    return _accounting_form(request, pk=None, spec=spec)
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+def accounting_provider_new(request, provider):
+    """One accounting provider's own configuration screen (new connection)."""
+    from .provider_catalog import ACCOUNTING
+    spec = ACCOUNTING.get(provider)
+    if spec is None:
+        raise Http404('Unknown accounting provider')
+    return _accounting_form(request, pk=None, spec=spec)
 
 
 @login_required
@@ -4107,24 +4258,37 @@ def _save_item_mappings(connection, rows):
             defaults={'provider_item_id': item_id})
 
 
-def _accounting_form(request, pk):
+def _accounting_form(request, pk, spec=None):
+    """The configuration screen of one accounting provider.
+
+    The provider comes from the URL (new) or the stored connection (edit),
+    never from the posted form, and only the fields that provider uses are
+    read and saved: a field that is not on its screen keeps its value.
+    """
     from core.models import Organization
-    from .providers.accounting import PROVIDER_REGISTRY
+    from .provider_catalog import ACCOUNTING
 
     item = get_object_or_404(AccountingConnection, pk=pk) if pk else None
+    if item is not None:
+        spec = ACCOUNTING.for_connection(item)
+    provider_type = spec.key
 
     if request.method == 'POST':
-        org_id = request.POST.get('organization') or ''
-        provider_type = request.POST.get('provider_type') or ''
-        name = (request.POST.get('name') or '').strip()
-        client_id = (request.POST.get('client_id') or '').strip()
-        client_secret = (request.POST.get('client_secret') or '').strip()
-        is_active = request.POST.get('is_active') == 'on'
-        sync_enabled = request.POST.get('sync_enabled') == 'on'
+        post = request.POST
+        org_id = post.get('organization') or ''
+        name = (post.get('name') or '').strip()
+        client_id = (post.get('client_id') or '').strip()
+        client_secret = (post.get('client_secret') or '').strip()
+        is_active = post.get('is_active') == 'on'
+        sync_enabled = post.get('sync_enabled') == 'on'
 
-        if provider_type not in PROVIDER_REGISTRY:
-            messages.error(request, 'Unsupported accounting provider.')
+        stored = (item.get_credentials() or {}) if item is not None else {}
+        missing = ACCOUNTING.missing_required(spec, post, creating=item is None,
+                                              stored={k: bool(stored.get(k)) for k in spec.secrets})
+        if missing:
+            messages.error(request, f'{spec.label}: required: ' + ', '.join(missing) + '.')
             return redirect(request.path)
+
         # Blank owner = platform-owned (data is assigned by mapping). Moving
         # an existing connection between a customer and the platform goes
         # through "Make platform-owned", which keeps assigned data in place.
@@ -4144,23 +4308,26 @@ def _accounting_form(request, pk):
             item = AccountingConnection(organization=org, provider_type=provider_type, name=name)
         else:
             item.organization = org
-            item.provider_type = provider_type
             item.name = name
         item.is_active = is_active
         item.sync_enabled = sync_enabled
-        try:
-            item.default_tax_rate = request.POST.get('default_tax_rate') or 0
-        except (TypeError, ValueError):
-            item.default_tax_rate = 0
+        if spec.uses('default_tax_rate'):
+            try:
+                item.default_tax_rate = post.get('default_tax_rate') or 0
+            except (TypeError, ValueError):
+                item.default_tax_rate = 0
         # Posting targets (71.2 / 71.3 / 71.6). These were posted by the form
         # but, through a merge slip, read by the distributor form instead.
-        item.default_item_id = (request.POST.get('default_item_id') or '').strip()[:120]
-        item.payment_account_code = (request.POST.get('payment_account_code') or '').strip()[:40]
-        mapping_lines, mapping_errors = _parse_item_mappings(
-            request.POST.get('item_mappings') or '')
-        if mapping_errors:
-            messages.error(request, 'Item mappings not saved: ' + '; '.join(mapping_errors))
-            return redirect(request.path)
+        if spec.uses('default_item_id'):
+            item.default_item_id = (post.get('default_item_id') or '').strip()[:120]
+        if spec.uses('payment_account_code'):
+            item.payment_account_code = (post.get('payment_account_code') or '').strip()[:40]
+        mapping_lines = None
+        if spec.uses('item_mappings'):
+            mapping_lines, mapping_errors = _parse_item_mappings(post.get('item_mappings') or '')
+            if mapping_errors:
+                messages.error(request, 'Item mappings not saved: ' + '; '.join(mapping_errors))
+                return redirect(request.path)
 
         creds = item.get_credentials() or {}
         if client_id:
@@ -4169,14 +4336,16 @@ def _accounting_form(request, pk):
             creds['client_secret'] = client_secret
         # 71.7: the provider's webhook verifier token / webhooks key. Kept
         # encrypted with the other credentials; blank keeps the stored one.
-        webhook_key = (request.POST.get('webhook_key') or '').strip()
-        if webhook_key:
-            creds['webhook_key'] = webhook_key[:200]
-        if request.POST.get('clear_webhook_key') == 'on':
-            creds.pop('webhook_key', None)
+        if spec.uses('webhook_key'):
+            webhook_key = (post.get('webhook_key') or '').strip()
+            if webhook_key:
+                creds['webhook_key'] = webhook_key[:200]
+            if post.get('clear_webhook_key') == 'on':
+                creds.pop('webhook_key', None)
         item.set_credentials(creds)
         item.save()
-        _save_item_mappings(item, mapping_lines)
+        if mapping_lines is not None:
+            _save_item_mappings(item, mapping_lines)
 
         from audit.models import AuditLog
         AuditLog.log(
@@ -4184,31 +4353,38 @@ def _accounting_form(request, pk):
             organization=org,
             object_type='integrations.AccountingConnection', object_id=item.pk,
             object_repr=item.name,
-            description=f'{"Updated" if pk else "Created"} accounting connection {item.name}',
+            description=f'{"Updated" if pk else "Created"} accounting connection {item.name} ({spec.label})',
             path=request.path,
         )
-        messages.success(request, f'Saved "{item.name}". Click Connect to start the OAuth flow.')
+        if spec.auth == 'oauth2':
+            messages.success(request, f'Saved "{item.name}". Click Connect to start the OAuth flow.')
+        else:
+            messages.success(request, f'Saved "{item.name}".')
         return redirect('integrations:accounting_list')
 
     mappings_text = ''
-    if item is not None:
+    if item is not None and spec.uses('item_mappings'):
         mappings_text = '\n'.join(
             f'{m.gl_account_code} = {m.provider_item_id}'
             for m in item.item_mappings.all())
     webhook_url = ''
     has_webhook_key = False
-    if item is not None and item.provider_type in ('quickbooks_online', 'xero'):
+    if item is not None and spec.uses('webhook_key') and item.provider_type in ('quickbooks_online', 'xero'):
         webhook_url = request.build_absolute_uri(
             reverse('integrations:accounting_webhook', args=[item.provider_type, item.pk]))
         has_webhook_key = bool((item.get_credentials() or {}).get('webhook_key'))
-    return render(request, 'integrations/accounting_form.html', {
-        'item': item,
-        'webhook_url': webhook_url,
-        'has_webhook_key': has_webhook_key,
-        'item_mappings_text': mappings_text,
-        'organizations': Organization.objects.filter(is_active=True).order_by('name'),
-        'provider_types': AccountingConnection.PROVIDER_TYPES,
-    })
+    stored = (item.get_credentials() or {}) if item is not None else {}
+    return render(request, 'integrations/accounting_form.html', ACCOUNTING.screen_context(
+        spec,
+        item=item,
+        webhook_url=webhook_url,
+        has_webhook_key=has_webhook_key,
+        has_secret={k: bool(stored.get(k)) for k in spec.secrets},
+        item_mappings_text=mappings_text,
+        organizations=Organization.objects.filter(is_active=True).order_by('name'),
+        redirect_uri=(request.build_absolute_uri(reverse('integrations:accounting_oauth_callback'))
+                      if spec.auth == 'oauth2' else ''),
+    ))
 
 
 @login_required
@@ -4495,40 +4671,68 @@ def _audit_warranty(request, conn, description):
 @login_required
 @user_passes_test(_warranty_staff)
 def warranty_list(request):
-    from core.models import Organization
     from .models import WarrantyConnection
+    from .provider_catalog import WARRANTY
     if request.method == 'POST':
+        # The old inline "Add" form; still accepted, handled as the posted
+        # vendor's screen.
         return _warranty_save(request, None)
+    rows = list(WarrantyConnection.objects.select_related('organization').order_by('provider_type', 'name'))
     return render(request, 'integrations/warranty_list.html', {
-        'connections': WarrantyConnection.objects.select_related('organization').order_by('provider_type', 'name'),
-        'provider_types': WarrantyConnection.PROVIDER_TYPES,
-        'organizations': Organization.objects.filter(is_active=True).order_by('name'),
-        'fields': WARRANTY_FIELDS,
+        'connections': rows,
+        'category': WARRANTY,
+        'provider_tiles': WARRANTY.tiles(rows),
     })
+
+
+@login_required
+@user_passes_test(_warranty_staff)
+def warranty_provider_new(request, provider):
+    """One warranty vendor's own configuration screen (new connection)."""
+    from core.models import Organization
+    from .provider_catalog import WARRANTY
+    spec = WARRANTY.get(provider)
+    if spec is None:
+        raise Http404('Unknown warranty vendor')
+    if request.method == 'POST':
+        return _warranty_save(request, None, spec=spec)
+    return render(request, 'integrations/warranty_form.html', WARRANTY.screen_context(
+        spec, conn=None, item=None, fields=WARRANTY_FIELDS.get(spec.key, ()), stored=[],
+        organizations=Organization.objects.filter(is_active=True).order_by('name')))
 
 
 @login_required
 @user_passes_test(_warranty_staff)
 def warranty_edit(request, pk):
     from .models import WarrantyConnection
+    from .provider_catalog import WARRANTY
     conn = get_object_or_404(WarrantyConnection, pk=pk)
     if request.method == 'POST':
         return _warranty_save(request, conn)
-    return render(request, 'integrations/warranty_form.html', {
-        'conn': conn, 'fields': WARRANTY_FIELDS.get(conn.provider_type, ()),
-        'stored': sorted(k for k, v in conn.get_credentials().items() if v),
-    })
+    return render(request, 'integrations/warranty_form.html', WARRANTY.screen_context(
+        WARRANTY.for_connection(conn), conn=conn, item=conn,
+        fields=WARRANTY_FIELDS.get(conn.provider_type, ()),
+        stored=sorted(k for k, v in conn.get_credentials().items() if v)))
 
 
-def _warranty_save(request, conn):
+def _warranty_save(request, conn, spec=None):
     from core.models import Organization
     from .models import WarrantyConnection
+    from .provider_catalog import WARRANTY
     created = conn is None
     if created:
-        provider = request.POST.get('provider_type') or ''
-        if provider not in dict(WarrantyConnection.PROVIDER_TYPES):
+        # The provider comes from the vendor's screen URL; the old inline
+        # form (POST to the list) still names it in provider_type.
+        if spec is None:
+            spec = WARRANTY.get(request.POST.get('provider_type') or '')
+        if spec is None or spec.key not in dict(WarrantyConnection.PROVIDER_TYPES):
             messages.error(request, 'Choose a vendor.')
             return redirect('integrations:warranty_list')
+        provider = spec.key
+        missing = WARRANTY.missing_required(spec, request.POST, creating=True)
+        if missing:
+            messages.error(request, f'{spec.label}: required: ' + ', '.join(missing) + '.')
+            return redirect(request.path)
         org = None
         org_id = (request.POST.get('organization') or '').strip()
         if org_id:

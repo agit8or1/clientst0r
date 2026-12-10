@@ -101,14 +101,14 @@
     </div>
     {% if can_add %}
     <div class="btn-group flex-wrap" role="group" aria-label="Add integration">
-        <a href="{% url 'integrations:integration_create' %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> PSA</a>
-        <a href="{% url 'integrations:rmm_create' %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> RMM</a>
+        <a href="{% url 'integrations:psa_new' %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> PSA</a>
+        <a href="{% url 'integrations:rmm_new' %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> RMM</a>
         {% url 'integrations:unifi_create' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> UniFi</a>{% endif %}
         {% url 'integrations:m365_create' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> M365</a>{% endif %}
         {% url 'integrations:omada_create' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> Omada</a>{% endif %}
         {% url 'integrations:grandstream_create' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> Grandstream</a>{% endif %}
-        {% url 'integrations:distributor_create' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> Distributor</a>{% endif %}
-        {% url 'integrations:accounting_create' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> Accounting</a>{% endif %}
+        {% url 'integrations:distributor_list' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> Distributor</a>{% endif %}
+        {% url 'integrations:accounting_list' as u %}{% if u %}<a href="{{ u }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> Accounting</a>{% endif %}
     </div>
     {% endif %}
 </div>

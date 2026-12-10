@@ -877,11 +877,16 @@ class ConnectionFormTests(TestCase):
 
     def test_posting_fields_and_webhook_key_are_saved(self):
         org = Organization.objects.create(name='FormMSP', slug='form-msp')
-        conn = AccountingConnection.objects.create(organization=org, provider_type='xero', name='X')
+        # QuickBooks Online uses all three posting targets (Xero has no default
+        # item or item mappings, so its own screen does not show them). The
+        # app credentials are required, so the connection already has them.
+        conn = AccountingConnection.objects.create(organization=org, provider_type='quickbooks_online', name='X')
+        conn.set_credentials({'client_id': 'cid', 'client_secret': 'csecret'})
+        conn.save()
         admin = User.objects.create_superuser('form-admin', 'f@example.com', 'pw')
         self.client.force_login(admin)
         r = self.client.post(f'/integrations/accounting/{conn.pk}/edit/', {
-            'organization': org.pk, 'provider_type': 'xero', 'name': 'X', 'is_active': 'on',
+            'organization': org.pk, 'provider_type': 'quickbooks_online', 'name': 'X', 'is_active': 'on',
             'default_item_id': '12', 'payment_account_code': '090', 'item_mappings': '4100 = 12',
             'webhook_key': 'whk-1',
         })
@@ -892,5 +897,5 @@ class ConnectionFormTests(TestCase):
         self.assertEqual(conn.get_credentials()['webhook_key'], 'whk-1')
         self.assertNotIn('whk-1', conn.encrypted_credentials)
         page = self.client.get(f'/integrations/accounting/{conn.pk}/edit/')
-        self.assertContains(page, f'/integrations/accounting/webhooks/xero/{conn.pk}/')
+        self.assertContains(page, f'/integrations/accounting/webhooks/quickbooks_online/{conn.pk}/')
         self.assertNotContains(page, 'whk-1')

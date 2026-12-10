@@ -1,9 +1,12 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Backup Connections{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
 <h2 class="mb-3"><i class="fas fa-database me-2"></i>Backup Monitoring</h2>
 {% include "backup_monitoring/_nav.html" with bm_tab="connections" %}
-<div class="mb-2 text-end"><a class="btn btn-sm btn-primary" href="{% url 'backup_monitoring:connection_create' %}">New connection</a></div>
+{% include "integrations/_provider_tiles.html" %}
+<h3 class="h5 mb-2">All backup connections</h3>
 <div class="card"><div class="card-body p-0"><table class="table table-sm mb-0 small align-middle"><thead class="table-light"><tr><th>Name</th><th>Provider</th><th>Owner</th><th>Customer</th><th>Last contact</th><th>Status</th><th></th></tr></thead><tbody>
 {% for r in rows %}<tr><td><strong>{{ r.c.name }}</strong>{% if not r.c.active %} <span class="badge bg-secondary">Off</span>{% endif %}</td>
 <td>{{ r.c.get_provider_display }}{% if r.c.capabilities.version %}<div class="text-muted">v{{ r.c.capabilities.version }}</div>{% endif %}

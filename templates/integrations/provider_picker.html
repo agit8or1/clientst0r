@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Add {{ category.label }} connection{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'integrations:integration_list' %}">Integrations</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Add {{ category.label }} connection</li>
+    </ol>
+</nav>
+<h1 class="mb-3"><i class="fas {{ category.icon }}" aria-hidden="true"></i> Add {{ category.label }} connection</h1>
+{% include "integrations/_provider_tiles.html" %}
+<a href="{% url 'integrations:integration_list' %}" class="btn btn-outline-secondary">Back to Integrations</a>
+{% endblock %}

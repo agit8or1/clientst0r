@@ -44,7 +44,9 @@ urlpatterns = [
     path('edit/<uuid:session_id>/close/', views.editor_close, name='editor_close'),
 
     path('settings/', views_admin.settings_index, name='settings'),
-    path('settings/instances/new/', views_admin.instance_edit, name='instance_new'),
+    path('settings/instances/new/', views_admin.instance_new, name='instance_new'),
+    path('settings/instances/<slug:provider>/new/', views_admin.instance_provider_new,
+         name='instance_provider_new'),
     path('settings/instances/<int:pk>/', views_admin.instance_edit, name='instance_edit'),
     path('settings/instances/<int:pk>/delete/', views_admin.instance_delete, name='instance_delete'),
     path('settings/instances/<int:pk>/health/', views_admin.instance_health, name='instance_health'),

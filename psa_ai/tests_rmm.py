@@ -237,13 +237,21 @@ class AnyProviderPairingTests(TestCase):
         s = c.session
         s['current_organization_id'] = self.org.pk
         s.save()
-        html = c.get('/integrations/rmm/create/').content.decode()
-        self.assertIn('Ticket integration pairing (ticket-rmm-v1)', html)
-        self.assertIn('must implement the ticket-rmm-v1 contract', html)
-        # Outside every provider's credential section.
-        self.assertIn('id="ticket-rmm-pairing"', html)
-        rem0te_creds = html.split('id="creds-rem0te"', 1)[1].split('id="ticket-rmm-pairing"', 1)[0]
-        self.assertNotIn('ticket_rmm_enabled', rem0te_creds)
+        # Every RMM has its own screen (owner request 2026-12-09); the pairing
+        # section is on each of them, after the provider's credentials.
+        for slug in ('datto-rmm', 'tactical-rmm', 'rem0te'):
+            html = c.get(f'/integrations/rmm/{slug}/new/').content.decode()
+            self.assertIn('Ticket integration pairing (ticket-rmm-v1)', html, slug)
+            self.assertIn('must implement the ticket-rmm-v1 contract', html, slug)
+            self.assertIn('id="ticket-rmm-pairing"', html, slug)
+            pairing = html.split('id="ticket-rmm-pairing"', 1)[1]
+            if slug == 'rem0te':
+                # Rem0te pairs with Ed25519 keys, never shared secrets.
+                self.assertIn('name="rem0te_audience"', pairing)
+                self.assertNotIn('name="ticket_rmm_outbound_secret"', pairing)
+            else:
+                self.assertIn('name="ticket_rmm_outbound_secret"', pairing)
+                self.assertNotIn('name="rem0te_audience"', pairing)
 
     def test_multi_customer_connection_cannot_pair(self):
         form = RMMConnectionForm(data=self._data(customer_scope=RMMConnection.CUSTOMER_SCOPE_MULTI),

@@ -1,17 +1,21 @@
 {% extends "base.html" %}
-{% block title %}{% if instance %}Edit {{ instance.name }}{% else %}Add editor instance{% endif %}{% endblock %}
+{% load static %}
+{% block title %}{% if instance %}Edit {{ instance.name }}{% else %}Add {{ provider.label }} instance{% endif %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
-{% include "office/settings/_layout_start.html" with crumb=instance.name|default:"Add instance" %}
+{% include "office/settings/_layout_start.html" with crumb=instance.name|default:provider.label %}
+{% include "integrations/_provider_header.html" %}
 <div class="row">
   <div class="col-12">
-    <div class="card"><div class="card-header"><h1 class="h5 mb-0">{% if instance %}Edit {{ instance.name }}{% else %}Add editor instance{% endif %}</h1></div>
+    <div class="card" data-provider="{{ provider.key }}">
     <div class="card-body">
       <form method="post" autocomplete="off" novalidate>
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
         <div class="row g-3">
           {% for field in form %}
-          {% if field.name == 'enabled' or field.name == 'shared' %}
+          {% if field.is_hidden %}{{ field }}
+          {% elif field.name == 'enabled' or field.name == 'shared' %}
           <div class="col-sm-6"><div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div></div>
           {% else %}
           <div class="{% if field.name == 'ca_bundle' or field.name == 'organizations' %}col-12{% else %}col-md-6{% endif %}">

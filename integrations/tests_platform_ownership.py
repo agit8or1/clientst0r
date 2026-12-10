@@ -73,8 +73,17 @@ TYPES = [
     ('grandstream', _grandstream, 'grandstream_detail', 'grandstream_edit', 'grandstream_delete',
      'grandstream_sync', 'grandstream_test'),
 ]
-CREATE = {'psa': 'integration_create', 'rmm': 'rmm_create', 'unifi': 'unifi_create', 'm365': 'm365_create',
+# PSA and RMM: each provider has its own screen (owner request 2026-12-09);
+# the provider pickers and one provider screen per category stand in for the
+# old shared create pages.
+CREATE = {'psa': ('psa_provider_new', 'syncro'), 'psa-picker': 'psa_new',
+          'rmm': ('rmm_provider_new', 'tactical-rmm'), 'rmm-picker': 'rmm_new',
+          'unifi': 'unifi_create', 'm365': 'm365_create',
           'omada': 'omada_create', 'grandstream': 'grandstream_create'}
+
+
+def _create_url(spec):
+    return _url(*spec) if isinstance(spec, tuple) else _url(spec)
 
 
 def _url(name, pk=None):
@@ -265,18 +274,19 @@ class PlatformConnectionMatrixTests(_Base):
         c = self.client_for(self.root)
         for key, url_name in CREATE.items():
             with self.subTest(type=key):
-                r = c.get(_url(url_name))
+                r = c.get(_create_url(url_name))
                 self.assertEqual(r.status_code, 200)
                 body = r.content.decode()
                 self.assertNotIn('select an organization first', body.lower())
-                self.assertIn('Platform (the MSP)', body)
+                if not key.endswith('-picker'):
+                    self.assertIn('Platform (the MSP)', body)
 
     def test_create_pages_denied_without_platform_rights(self):
         for user in (self.tech_plain, self.tech_view, self.tech_sync):
             c = self.client_for(user)
             for key, url_name in CREATE.items():
                 with self.subTest(user=user.username, type=key):
-                    self.assertEqual(c.get(_url(url_name)).status_code, 403)
+                    self.assertEqual(c.get(_create_url(url_name)).status_code, 403)
 
     def test_platform_admin_creates_platform_and_customer_connections(self):
         c = self.client_for(self.root)
@@ -380,13 +390,13 @@ class IntegrationListTests(_Base):
         self.assertIn('Platform Desk', body)
         self.assertLess(body.index('Platform Desk'), body.index('Acme Tenant'))
         self.assertIn(reverse('integrations:make_platform_owned', args=['m365', self.acme_m365.pk]), body)
-        self.assertIn(_url('rmm_create'), body)
+        self.assertIn(_url('rmm_new'), body)
 
     def test_view_only_tech_gets_no_make_platform_or_add(self):
         body = self.client_for(self.tech_view).get(_url('integration_list')).content.decode()
         self.assertIn('Platform Desk', body)
         self.assertNotIn('make-platform', body)
-        self.assertNotIn(_url('rmm_create'), body)
+        self.assertNotIn(_url('rmm_new'), body)
 
     def test_tech_without_global_role_sees_no_platform_connection(self):
         body = self.client_for(self.tech_plain).get(_url('integration_list')).content.decode()

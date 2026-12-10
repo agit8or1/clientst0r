@@ -985,3 +985,68 @@ class StripeEncodingTests(TestCase):
         self.assertEqual(stripe_mod.to_minor(Decimal('10.005'), 'usd'), 1001)
         self.assertEqual(stripe_mod.to_minor(Decimal('500'), 'jpy'), 500)
         self.assertEqual(stripe_mod.from_minor(1234, 'usd'), Decimal('12.34'))
+
+
+# ---------------------------------------------------------------------------
+# One configuration screen per gateway (owner request 2026-12-09)
+# ---------------------------------------------------------------------------
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class GatewayProviderScreenTests(PaymentsBase):
+
+    def setUp(self):
+        super().setUp()
+        self.admin = make_staff('pay-screen-admin', manage_payment_providers=True)
+
+    def test_picker_and_screens_show_only_their_fields(self):
+        c = _login(self.admin)
+        body = c.get(reverse('payments:index')).content.decode()
+        for slug in ('stripe', 'gocardless'):
+            self.assertIn(reverse('payments:connection_provider_new', args=[slug]), body)
+        stripe = c.get(reverse('payments:connection_provider_new', args=['stripe'])).content.decode()
+        self.assertIn('Add Stripe connection', stripe)
+        self.assertIn('name="publishable_key"', stripe)
+        self.assertNotIn('name="environment"', stripe)
+        self.assertIn('type="hidden" name="provider_type"', stripe)
+        gc = c.get(reverse('payments:connection_provider_new', args=['gocardless'])).content.decode()
+        self.assertIn('Access token', gc)
+        self.assertIn('name="environment"', gc)
+        self.assertNotIn('name="publishable_key"', gc)
+        self.assertEqual(c.get(reverse('payments:connection_provider_new', args=['paypal'])).status_code, 404)
+
+    def test_create_takes_gateway_from_url_and_edit_keeps_fields(self):
+        c = _login(self.admin)
+        r = c.post(reverse('payments:connection_provider_new', args=['gocardless']), {
+            'name': 'GC', 'provider_type': 'stripe', 'is_active': 'on', 'secret_key': 'gc-token-secret',
+            'environment': 'sandbox', 'publishable_key': 'pk_x', 'autopay_lead_days': '0',
+            'autopay_max_attempts': '3', 'autopay_retry_days': '3,5,7'})
+        self.assertEqual(r.status_code, 302)
+        conn = PaymentConnection.objects.get(name='GC')
+        self.assertEqual(conn.provider_type, 'gocardless')
+        self.assertEqual(conn.base_url, gc_mod.SANDBOX_URL)
+        self.assertNotIn('publishable_key', {k for k, v in conn.get_credentials().items() if v})
+        page = c.get(reverse('payments:connection_edit', args=[conn.pk])).content.decode()
+        self.assertIn('Edit GoCardless connection', page)
+        self.assertNotIn('gc-token-secret', page)
+        # Editing the Stripe connection never touches the GoCardless-only environment.
+        creds = self.stripe.get_credentials()
+        creds['environment'] = 'kept'
+        self.stripe.set_credentials(creds)
+        self.stripe.save()
+        c.post(reverse('payments:connection_edit', args=[self.stripe.pk]), {
+            'name': 'Stripe', 'is_active': 'on', 'environment': 'sandbox', 'autopay_lead_days': '0',
+            'autopay_max_attempts': '3', 'autopay_retry_days': '3'})
+        self.stripe.refresh_from_db()
+        self.assertEqual(self.stripe.get_credentials()['environment'], 'kept')
+        self.assertEqual(self.stripe.provider_type, 'stripe')
+
+    def test_old_url_and_permissions(self):
+        c = _login(self.admin)
+        r = c.get(reverse('payments:connection_create'))
+        self.assertRedirects(r, reverse('payments:index'), fetch_redirect_response=False)
+        tech = make_staff('pay-screen-tech', integrations_configure=True)
+        t = _login(tech)
+        self.assertEqual(t.get(reverse('payments:connection_provider_new', args=['stripe'])).status_code, 403)
+        self.assertEqual(t.get(reverse('payments:connection_create')).status_code, 403)
+        t.post(reverse('payments:connection_provider_new', args=['stripe']), {'name': 'Nope', 'secret_key': 'x'})
+        self.assertFalse(PaymentConnection.objects.filter(name='Nope').exists())

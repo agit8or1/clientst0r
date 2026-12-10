@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Office Documents settings{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
 {% include "office/settings/_layout_start.html" %}
 <div class="row">
@@ -9,11 +11,11 @@
         <h1 class="h5 mb-0"><i class="fas fa-file-word" aria-hidden="true"></i> Editor instances</h1>
         <div class="d-flex gap-2">
           <a href="{% url 'office:install' %}" class="btn btn-sm btn-outline-secondary">Install guidance</a>
-          <a href="{% url 'office:instance_new' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Add instance</a>
         </div>
       </div>
       <div class="card-body">
         <p class="text-muted small">clientst0r stores every Office file and its revisions itself; an editor only edits a working copy and sends saves back. Only platform administrators can see or change endpoints, secrets, CA certificates and installation.</p>
+        {% include "integrations/_provider_tiles.html" %}
         {% if instances %}
         <div class="table-responsive"><table class="table table-sm align-middle">
           <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Mode</th><th scope="col">Health</th><th scope="col">Version</th><th scope="col">Scope</th><th scope="col">Open sessions</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
@@ -33,7 +35,7 @@
             </td>
           </tr>{% endfor %}</tbody>
         </table></div>
-        {% else %}<p class="mb-0">No editor is connected yet. Start with <a href="{% url 'office:install' %}">Install guidance</a>, then <a href="{% url 'office:instance_new' %}">add the instance</a>.</p>{% endif %}
+        {% else %}<p class="mb-0">No editor is connected yet. Start with <a href="{% url 'office:install' %}">Install guidance</a>, then add the instance with the editor's Add button above.</p>{% endif %}
         <p class="small text-muted mb-0">Connectors installed in this version:
           {% for key, p in providers.items %}{{ p.label }}{% if not forloop.last %}, {% endif %}{% endfor %}. A connector that is not complete yet reports "not installed" in its health check and its Edit buttons stay disabled.</p>
       </div>

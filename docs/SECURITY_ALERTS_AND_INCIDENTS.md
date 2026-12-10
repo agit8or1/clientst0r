@@ -47,13 +47,13 @@ Be clear about how they feed Clientst0r, because the provider list is longer tha
 **Security Alerts → Configure → Vendor Connections** (`/security/connections/`).
 
 <!-- guide-figure: guide-sec-connections -->
-![The Vendor Connections list with numbered callouts on New Connection, a webhook-only badge, the client scope, the status and the edit button](images/guides/guide-sec-connections.png "Security Alerts → Vendor Connections.")
+![The Vendor Connections page with numbered callouts on a webhook-only badge, the client scope, the status, the edit button and the vendor tiles](images/guides/guide-sec-connections.png "Security Alerts → Vendor Connections.")
 
-1. Add a connection for a security product.
-2. Webhook only: Clientst0r cannot poll this vendor, so alerts arrive only when the vendor posts them to the connection's webhook.
-3. Client: the customer this connection's alerts are filed under. (MSP-wide) means alerts name no customer.
-4. Status of the last poll. Stays blank for a webhook-only connection.
-5. Edit. The Test and Sync buttons appear only for a vendor Clientst0r can poll.
+1. Webhook only: Clientst0r cannot poll this vendor, so alerts arrive only when the vendor posts them to the connection's webhook.
+2. Client: the customer this connection's alerts are filed under. (MSP-wide) means alerts name no customer.
+3. Status of the last poll. Stays blank for a webhook-only connection.
+4. Edit. The Test and Sync buttons appear only for a vendor Clientst0r can poll.
+5. One tile per security product. Add opens that vendor's own setup screen; its connections are listed on the tile.
 <!-- /guide-figure -->
 
 - A connection belongs to the MSP organization and can be **pinned to one customer**. Alerts through a pinned
