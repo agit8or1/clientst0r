@@ -17,7 +17,9 @@ Each reason reuses an existing predicate; nothing here invents a deadline.
                       .can_approve: never the author)
     approval          a ticket approval this viewer can decide now, or a CAB
                       vote waiting on them (psa.ticket_workspace.approval_rows,
-                      the ticket list's Approvals view)
+                      the ticket list's Approvals view), or a checklist
+                      step waiting for an approval this viewer may give
+                      (service_intelligence.workflows.can_approve_step, 115.21)
     escalated         escalated by the customer (Ticket.escalated_at)
     sla_at_risk       clock running, deadline within core.workspace.SLA_SOON
                       (sla_bucket_qs 'at_risk')
@@ -149,6 +151,32 @@ def _approval_ids(request, tickets_qs):
             if r['ticket'] is not None and (r['can_decide'] or r['kind'] == 'cab')}
 
 
+def _step_approval_ids(request, ticket_pks):
+    """115.21: checklist steps waiting for an approval (requires_approval,
+    not approved, still pending) that this viewer may approve
+    (service_intelligence.workflows.can_approve_step, one check per
+    customer)."""
+    from psa.visibility import is_msp_staff
+    if not is_msp_staff(request.user):
+        return set()
+    from service_intelligence.workflows import can_approve_step
+    from .models import TicketChecklistItem
+    rows = (TicketChecklistItem.objects
+            .filter(ticket__in=ticket_pks, requires_approval=True, approved_at__isnull=True,
+                    status=TicketChecklistItem.STATUS_PENDING, is_completed=False,
+                    na_by_branch=False)
+            .select_related('ticket').order_by('ticket_id', 'pk')[:SOURCE_LIMIT])
+    allowed = {}
+    out = set()
+    for item in rows:
+        org_id = item.ticket.organization_id
+        if org_id not in allowed:
+            allowed[org_id] = can_approve_step(request.user, item.ticket)
+        if allowed[org_id]:
+            out.add(item.ticket_id)
+    return out
+
+
 def _reminder_ids(request, tickets_qs, now):
     from psa.visibility import is_msp_staff
     if not is_msp_staff(request.user):
@@ -167,7 +195,7 @@ def viewer_sources(request, tickets_qs, now=None):
     pks = tickets_qs.values('pk')
     sources = (
         ('held_reply', lambda: _held_ids(request, pks)),
-        ('approval', lambda: _approval_ids(request, tickets_qs)),
+        ('approval', lambda: _approval_ids(request, tickets_qs) | _step_approval_ids(request, pks)),
         ('followup', lambda: _reminder_ids(request, tickets_qs, now)),
     )
     for key, fn in sources:

@@ -37,7 +37,7 @@ component**. Planned work is tracked in the [roadmap](docs/ROADMAP.md).
 | Assets with custom types and fields on the form and API | Available | No bulk edit or per-asset change history |
 | Hardware catalog, panel artwork, ports, cables, racks, labels, diagrams | Available | Documentation only; nothing is read from or pushed to devices |
 | IPAM, VLANs, network config backups over SSH | Available | |
-| Search | Limited | Substring match plus the Ctrl+K Go to palette; no ranking |
+| Search | Limited | Substring match ranked by match quality (exact, starts with, word start, contains) on the search page and the Ctrl+K palette, with saved searches; no full-text index |
 | Office document editing (ONLYOFFICE, Collabora, Microsoft 365) | Limited | Not yet verified against real editor services |
 
 **Through integrations and importers:** IT Glue and Hudu importers (organizations, assets,
@@ -68,14 +68,20 @@ duplicating them. Guides: [IT Glue](docs/importing-from-it-glue.md), [Hudu](docs
 | Tickets, queues, SLAs with pause, time entries, expenses, My Work | Available | SLAs run on calendar time |
 | Email-to-ticket (IMAP, Microsoft 365) | Available | |
 | Service catalog with guided portal requests and approvals | Available | |
-| Problems, changes with CAB, workflow rules, rule-based routing (not AI) | Available | No loop guard between chained workflow rules |
+| Problems, changes with CAB, workflow rules, rule-based routing (not AI) | Available | Chained rules refuse loops; per-rule and per-ticket hourly firing limits with cut-offs on the run log |
 | Projects, dispatch board, scheduling, resourcing | Available | Dispatch drag changes the assignee, not the date |
 | Customer portal | Available | Customers see only tickets you share with them |
+| Needs attention on the dashboard: breached and at-risk SLAs, held replies, approvals, escalations, customer replies, follow-ups | Available | Held replies and checklist approvals show only to people who can decide them |
+| Service Intelligence: reply rules with supervisor hold, response review, checklists with evidence and approvals, branching process flows, closure requirements | Available | Works with AI off. Each ticket shows which reply rules, checklists, closure requirements and SLA targets apply and where each came from |
+| Service Intelligence AI parts (response review and rewrites, suggested solutions, internal notes, proposed workflows, closure review) | Available | OPTIONAL AI, off by default; a person approves anything that reaches a customer |
 
 **Through integrations:** sync of companies, contacts and tickets from ConnectWise Manage,
 Autotask, HaloPSA, Kaseya BMS, Syncro, Freshservice, Zendesk and ITFlow (Available), and RangerMSP
 and Alga PSA (Limited, newly added). Projects, agreements and field mapping are not synced.
 Process runs can post notes to ITFlow, ConnectWise Manage, Syncro, HaloPSA and Autotask tickets.
+Every PSA, RMM, accounting, distributor, warranty, payment, device management, backup, security alert
+and office editor provider has its own configuration screen with its setup steps and, where the
+provider supports it, a connection test.
 
 **Planned:** quote → contract and quote → invoice conversion (Phase 70), alert routing, on-call and
 escalation (Phase 87).
@@ -193,6 +199,13 @@ docker compose up -d
 Or on Ubuntu / Debian: `bash install.sh` (creates `admin` / `ChangeMe123!`; change it at first
 login). Full guides: [README](README.md#quick-start), [INSTALL.md](INSTALL.md),
 [docs/docker.md](docs/docker.md).
+
+After the first sign-in, the Setup Assistant (Administration → General → Setup Assistant) walks
+through the MSP details, administrator security, the first customer, service desk mail and the
+mailboxes that turn e-mail into tickets, a ticket queue, default SLA targets, an accounting connection,
+integrations and a readiness check. Each step shows what already works, what failed with the stored
+error, and a link to fix it; every step except the MSP details, security and the final review can be
+skipped, and nothing it shows makes an outbound call.
 
 ## Learn more
 

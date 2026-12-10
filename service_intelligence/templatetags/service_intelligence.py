@@ -21,8 +21,16 @@ def service_intelligence_panel(context, ticket):
     sections = []
     if _REGISTRY and ticket is not None and request is not None and context.get('is_msp_staff'):
         sections = sections_for(request, ticket)
+    keys = {s.key for s in sections}
     return {
         'ticket': ticket, 'si_sections': sections,
+        # 115.19: quick links to each capability, shown without opening the panel.
+        'si_quick': {
+            'analyze': bool(context.get('si_comm')),
+            'ai_note': 'resolution_note' in keys,
+            'suggestions': 'resolution_suggestions' in keys,
+            'closure': 'quality' in keys,
+        },
         'si_name': branding.NAME, 'si_icon': branding.ICON, 'si_tagline': branding.TAGLINE,
     }
 

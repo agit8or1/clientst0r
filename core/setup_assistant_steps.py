@@ -73,6 +73,13 @@ class SetupStep(Step):
         None when the step has no such state."""
         return None
 
+    def outcomes(self, user=None):
+        """96.8: "Where this stands" — a list of {state ('ok', 'fail',
+        'todo'), title, detail, url, label}: what works, what failed and what
+        the administrator can do next. Read from the database and the stored
+        readiness checks only; never an outbound call."""
+        return []
+
 
 def _bool_post(value):
     return 'on' if value else ''
@@ -524,6 +531,9 @@ class CustomerStep(SetupStep):
     def configured(self, user=None):
         return _customer_qs().exists()
 
+    def outcomes(self, user=None):
+        return _customer_outcomes(user)
+
 
 # ---------------------------------------------------------------------------
 # 6. Service desk mail
@@ -614,6 +624,9 @@ class MailStep(SetupStep):
     def configured(self, user=None):
         ss = _settings()
         return bool(ss.smtp_enabled and ss.smtp_host)
+
+    def outcomes(self, user=None):
+        return _mail_outcomes(user)
 
 
 # ---------------------------------------------------------------------------
@@ -831,6 +844,17 @@ class ReadinessStep(SetupStep):
         checks, _at = readiness.latest()
         return bool(checks) and not readiness.summary(checks)['open']
 
+    def outcomes(self, user=None):
+        from core import readiness
+        checks, at = readiness.latest()
+        if not checks:
+            return [_outcome('todo', 'Not checked yet', 'Continue to run the readiness check now.')]
+        bad = [c for c in checks if not c.get('ok')]
+        out = [_outcome('ok', f'{len(checks) - len(bad)} of {len(checks)} checks pass')]
+        out += [_outcome('fail', c['title'], c.get('detail', ''), c.get('action_url', ''), c.get('action_label', ''))
+                for c in bad]
+        return out
+
 
 # ---------------------------------------------------------------------------
 # 10. Review
@@ -878,9 +902,300 @@ class ReviewStep(SetupStep):
 
 
 # ---------------------------------------------------------------------------
+# 96.8: "Where this stands" — what works, what failed, what to do next
+# ---------------------------------------------------------------------------
 
-STEP_CLASSES = (MspStep, SecurityStep, ModulesStep, TeamStep, CustomerStep, MailStep, RoutingStep,
-                IntegrationsStep, ReadinessStep, ReviewStep)
+def _outcome(state, title, detail='', url='', label=''):
+    return {'state': state, 'title': title, 'detail': detail, 'url': url if state != 'ok' or label else '',
+            'label': label}
+
+
+def _readiness_check(cid):
+    """One stored readiness check (core.readiness.latest(); nothing is run)."""
+    from core import readiness
+    checks, _at = readiness.latest()
+    return next((c for c in checks if c.get('id') == cid), None)
+
+
+def _customer_outcomes(user=None):
+    n = _customer_qs().count()
+    if n:
+        return [_outcome('ok', f'{n} customer{"s" if n != 1 else ""} set up',
+                         'Tickets, documents and contracts belong to a customer.',
+                         _url('accounts:organization_list'), 'Customers')]
+    return [_outcome('todo', 'No customer yet',
+                     'Add the first one below, or import your customers with Data Import.',
+                     _url('imports:import_list'), 'Data Import')]
+
+
+def _mail_outcomes(user=None):
+    ss = _settings()
+    out = []
+    check = _readiness_check('mail')
+    if ss.smtp_enabled and (ss.smtp_host or '').strip():
+        if ss.smtp_from_email:
+            out.append(_outcome('ok', 'Outgoing mail configured',
+                                f'{ss.smtp_host}:{ss.smtp_port}. Send a test below to confirm delivery.'))
+        else:
+            out.append(_outcome('fail', 'Outgoing mail has no From address',
+                                'Replies and notifications need a From address.', _url('core:settings_smtp'),
+                                'E-mail settings'))
+    else:
+        out.append(_outcome('todo', 'Outgoing mail not set up',
+                            (check or {}).get('detail') or 'Notifications and ticket replies are not sent.'))
+    if not ss.psa_enabled:
+        return out
+    from django.apps import apps
+    try:
+        Box = apps.get_model('psa', 'EmailIngestionConfig')
+    except LookupError:
+        return out
+    boxes = list(Box.objects.filter(is_active=True).order_by('name')[:10])
+    if not boxes:
+        out.append(_outcome('todo', 'No mailbox turns e-mail into tickets yet',
+                            'Add one per support address; each has a connection check on its screen.',
+                            _url('psa:email_config_create'), 'Add a mailbox'))
+    for b in boxes:
+        edit = _url('psa:email_config_edit', b.pk)
+        if b.last_error:
+            out.append(_outcome('fail', f'Mailbox "{b.name}": last check failed', b.last_error[:300], edit,
+                                'Fix mailbox'))
+        elif b.last_poll_at:
+            out.append(_outcome('ok', f'Mailbox "{b.name}" is reading mail',
+                                f'Last checked {b.last_poll_at:%d %b %Y %H:%M}'
+                                f'{" (" + b.last_poll_status + ")" if b.last_poll_status else ""}.'))
+        else:
+            out.append(_outcome('todo', f'Mailbox "{b.name}" has not been checked yet',
+                                'The scheduler reads it every few minutes; check the scheduler if this stays.',
+                                edit, 'Open mailbox'))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 96.9 Queue
+# ---------------------------------------------------------------------------
+
+def _psa_model(name):
+    from django.apps import apps
+    try:
+        return apps.get_model('psa', name)
+    except LookupError:
+        return None
+
+
+class QueueForm(StepForm):
+    name = forms.CharField(label='New queue', max_length=100, required=False,
+                           help_text='For example Helpdesk or Projects. Leave empty to keep the queues you have.')
+    description = forms.CharField(label='Description', max_length=500, required=False)
+
+
+class QueueStep(SetupStep):
+    key = 'setup_queue'
+    title = 'Ticket queue'
+    summary = ('The queues tickets land in. A new install has a default set; add the team queue you work from '
+               'or keep the defaults.')
+    icon = 'fa-inbox'
+    form_class = QueueForm
+    body_template = 'core/setup_assistant/steps/queue.html'
+
+    def context(self, session, user=None):
+        Queue = _psa_model('Queue')
+        names = list(Queue.objects.filter(is_active=True).values_list('name', flat=True)[:20]) if Queue else []
+        return {'queues': names}
+
+    def apply(self, session, cleaned, user, request=None):
+        from django.utils.text import slugify
+        Queue = _psa_model('Queue')
+        cleaned['_changed'] = []
+        name = (cleaned.get('name') or '').strip()
+        if Queue is None:
+            raise StepError('The service desk is not installed.')
+        if not name:
+            n = Queue.objects.filter(is_active=True).count()
+            return f'Reviewed: {n} queue(s)' if n else 'No queue added yet'
+        if Queue.objects.filter(name__iexact=name).exists():
+            return f'Queue "{name}" already exists; nothing added'
+        base = slugify(name)[:90] or 'queue'
+        slug, i = base, 2
+        while Queue.objects.filter(slug=slug).exists():
+            slug, i = f'{base}-{i}', i + 1
+        order = (Queue.objects.order_by('-sort_order').values_list('sort_order', flat=True).first() or 0) + 10
+        Queue.objects.create(name=name, slug=slug, description=(cleaned.get('description') or '').strip(),
+                             sort_order=order)
+        cleaned['_changed'] = ['queue']
+        return f'Added queue "{name}"'
+
+    def configured(self, user=None):
+        Queue = _psa_model('Queue')
+        return bool(Queue and Queue.objects.filter(is_active=True).exists())
+
+    def outcomes(self, user=None):
+        if not _on('psa_enabled'):
+            return [_outcome('todo', 'The service desk is switched off',
+                             'Queues, SLAs and mailboxes belong to the service desk; switch it on under Modules.',
+                             _url('core:settings_modules'), 'Modules')]
+        Queue = _psa_model('Queue')
+        n = Queue.objects.filter(is_active=True).count() if Queue else 0
+        if not n:
+            return [_outcome('fail', 'No active queue',
+                             'New tickets need a queue. Add one below.')]
+        out = [_outcome('ok', f'{n} active queue{"s" if n != 1 else ""}')]
+        Box = _psa_model('EmailIngestionConfig')
+        if Box is not None and Box.objects.filter(is_active=True).exists():
+            out.append(_outcome('ok', 'Mailboxes deliver into a queue',
+                                'Each mailbox names its default queue on its screen.'))
+        return out
+
+
+# ---------------------------------------------------------------------------
+# 96.10 SLA defaults
+# ---------------------------------------------------------------------------
+
+def _priorities():
+    P = _psa_model('TicketPriority')
+    return list(P.objects.order_by('sort_order', 'code')) if P else []
+
+
+class SlaForm(StepForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for p in _priorities():
+            for kind, label in (('response', 'first response'), ('resolution', 'resolution')):
+                self.fields[f'{kind}_{p.pk}'] = forms.IntegerField(
+                    label=f'{p.code}: {label} (minutes)', min_value=1, max_value=525600, required=True,
+                    widget=forms.NumberInput(attrs={'class': 'form-control'}))
+
+
+class SlaStep(SetupStep):
+    key = 'setup_sla'
+    title = 'SLA targets'
+    summary = ('How fast you answer and resolve tickets of each priority, unless a customer or contract says '
+               'otherwise. The defaults are a reasonable start.')
+    icon = 'fa-stopwatch'
+    form_class = SlaForm
+    body_template = 'core/setup_assistant/steps/sla.html'
+
+    def initial(self, session):
+        out = {}
+        for p in _priorities():
+            out[f'response_{p.pk}'] = p.response_target_minutes
+            out[f'resolution_{p.pk}'] = p.resolution_target_minutes
+        return out
+
+    def context(self, session, user=None):
+        return {'priorities': [{'code': p.code, 'name': p.name, 'response_field': f'response_{p.pk}',
+                                'resolution_field': f'resolution_{p.pk}'} for p in _priorities()]}
+
+    def apply(self, session, cleaned, user, request=None):
+        from audit.models import AuditLog
+        changed = []
+        for p in _priorities():
+            before = (p.response_target_minutes, p.resolution_target_minutes)
+            after = (cleaned.get(f'response_{p.pk}') or before[0], cleaned.get(f'resolution_{p.pk}') or before[1])
+            if after == before:
+                continue
+            p.response_target_minutes, p.resolution_target_minutes = after
+            p.save(update_fields=['response_target_minutes', 'resolution_target_minutes'])
+            changed.append(p.code)
+            AuditLog.log(user=user, action='update', object_type='ticket_priority', object_id=p.pk,
+                         object_repr=str(p),
+                         description=f'Default SLA targets of {p.code} changed in the Setup Assistant',
+                         extra_data={'before': {'response_minutes': before[0], 'resolution_minutes': before[1]},
+                                     'after': {'response_minutes': after[0], 'resolution_minutes': after[1]}})
+        cleaned['_changed'] = [f'sla {c}' for c in changed]
+        if not changed:
+            return 'Reviewed; nothing changed'
+        return 'Default SLA targets changed for ' + ', '.join(changed)
+
+    def configured(self, user=None):
+        return bool(_priorities())
+
+    def outcomes(self, user=None):
+        if not _on('psa_enabled'):
+            return [_outcome('todo', 'The service desk is switched off', '', _url('core:settings_modules'),
+                             'Modules')]
+        prios = _priorities()
+        if not prios:
+            return [_outcome('fail', 'No priorities exist', 'Tickets cannot get SLA targets without priorities.')]
+        out = []
+        missing = [p.code for p in prios if not (p.response_target_minutes and p.resolution_target_minutes)]
+        if missing:
+            out.append(_outcome('fail', 'Priorities without targets', ', '.join(missing)))
+        else:
+            out.append(_outcome('ok', f'{len(prios)} priorities have default targets'))
+        Contract = _psa_model('Contract')
+        n = Contract.objects.filter(status='active').exclude(sla_matrix={}).count() if Contract else 0
+        out.append(_outcome('ok' if n else 'todo',
+                            f'{n} active contract{"s" if n != 1 else ""} with their own SLA' if n
+                            else 'Contracts can set their own SLA',
+                            'A contract\'s SLA, or a customer\'s override, wins over these defaults.',
+                            _url('psa:contract_list'), 'Contracts'))
+        return out
+
+
+# ---------------------------------------------------------------------------
+# 96.11 Accounting connection (the per-provider screens of 113.14)
+# ---------------------------------------------------------------------------
+
+def _accounting_connections():
+    from django.apps import apps
+    try:
+        Conn = apps.get_model('integrations', 'AccountingConnection')
+    except LookupError:
+        return []
+    return list(Conn.objects.order_by('name'))
+
+
+class AccountingStep(SetupStep):
+    key = 'setup_accounting'
+    title = 'Accounting connection'
+    summary = ('Connect your accounting system so invoices, payments and customers flow into it. Optional: '
+               'billing works without one.')
+    icon = 'fa-calculator'
+    body_template = 'core/setup_assistant/steps/accounting.html'
+
+    def context(self, session, user=None):
+        try:
+            from integrations.provider_catalog import ACCOUNTING
+        except Exception:  # noqa: BLE001
+            return {'tiles': []}
+        return {'tiles': ACCOUNTING.tiles(_accounting_connections(), can_add=True)}
+
+    def apply(self, session, cleaned, user, request=None):
+        cleaned['_changed'] = []
+        n = len(_accounting_connections())
+        return f'Reviewed: {n} accounting connection(s)' if n else 'Reviewed: none configured (optional)'
+
+    def configured(self, user=None):
+        return any(getattr(c, 'is_active', True) for c in _accounting_connections())
+
+    def outcomes(self, user=None):
+        conns = _accounting_connections()
+        if not conns:
+            return [_outcome('todo', 'No accounting system connected',
+                             'Optional. Pick your system below; each has its own setup screen and Test button.')]
+        out = []
+        for c in conns:
+            edit = _url('integrations:accounting_edit', c.pk)
+            name = f'{c.name} ({c.get_provider_type_display()})'
+            if not c.is_active:
+                out.append(_outcome('todo', f'{name} is switched off', '', edit, 'Open'))
+            elif c.last_error:
+                out.append(_outcome('fail', f'{name}: last sync failed', c.last_error[:300], edit, 'Fix connection'))
+            elif c.last_sync_at:
+                out.append(_outcome('ok', f'{name} synced',
+                                    f'Last sync {c.last_sync_at:%d %b %Y %H:%M}'
+                                    f'{" (" + c.last_sync_status + ")" if c.last_sync_status else ""}.'))
+            else:
+                out.append(_outcome('todo', f'{name} has not synced yet',
+                                    'Finish the sign-in (Connect) and run Test on its screen.', edit, 'Open'))
+        return out
+
+
+# ---------------------------------------------------------------------------
+
+STEP_CLASSES = (MspStep, SecurityStep, ModulesStep, TeamStep, CustomerStep, MailStep, QueueStep, SlaStep,
+                RoutingStep, AccountingStep, IntegrationsStep, ReadinessStep, ReviewStep)
 STEP_BY_KEY = {}
 
 

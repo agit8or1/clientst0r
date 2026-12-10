@@ -1,0 +1,17 @@
+{% load i18n %}
+<p class="small text-body-secondary">{% trans "Optional. Invoices, payments and customers are pushed to your accounting system. This step only shows what is set up; it makes no outbound call. Each connection's Test button is on its own screen." %}</p>
+<div class="row g-2">
+{% for t in ctx.tiles %}
+    <div class="col-md-6">
+        <section class="card h-100" aria-labelledby="acct-{{ t.spec.slug }}">
+            <div class="card-body py-2">
+                <h2 class="h6 mb-1" id="acct-{{ t.spec.slug }}"><i class="fas {{ t.spec.icon }}" aria-hidden="true"></i> {{ t.spec.label }}
+                    {% if t.connections %}<span class="badge text-bg-success">{% blocktrans count n=t.connections|length %}{{ n }} connected{% plural %}{{ n }} connected{% endblocktrans %}</span>{% endif %}</h2>
+                {% if t.spec.summary %}<p class="small mb-1">{{ t.spec.summary }}</p>{% endif %}
+                {% for c in t.connections %}<p class="small mb-1"><a href="{{ c.edit_url }}">{{ c.obj.name }}</a>{% if c.inactive %} ({% trans "inactive" %}){% endif %}</p>{% endfor %}
+                {% if t.add_url %}<a class="btn btn-sm btn-outline-primary" href="{{ t.add_url }}">{% if t.connections %}{% trans "Add another" %}{% else %}{% trans "Set up" %}{% endif %}</a>{% endif %}
+            </div>
+        </section>
+    </div>
+{% endfor %}
+</div>

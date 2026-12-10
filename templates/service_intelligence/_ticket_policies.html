@@ -1,0 +1,63 @@
+{% comment %}115.19 / 115.20: "Applies to this ticket" — served by service_intelligence:ticket_policies,
+loaded into the Service Intelligence card after the ticket page. Edit links only for people allowed to edit.{% endcomment %}
+<div class="si-policies row g-2 small" data-si-policies-body>
+    <section class="col-md-6" aria-labelledby="siAppliesReplies">
+        <h3 class="h6 mb-1" id="siAppliesReplies"><i class="fas fa-comments me-1" aria-hidden="true"></i>Reply rules</h3>
+        {% if replies.error %}<p class="text-muted mb-0">Could not read the reply rules.</p>{% else %}
+        {% if replies.hold_rules %}
+        <p class="mb-1"><span class="badge text-bg-warning">Replies can be held</span>
+            {% for r in replies.hold_rules %}{{ r.check }} needs supervisor approval <span class="text-muted">(from {{ r.source }})</span>{% if r.edit_url %} <a href="{{ r.edit_url }}">Edit</a>{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if replies.rules %}
+        <details class="mb-1"><summary>{{ replies.rules|length }} rule{{ replies.rules|length|pluralize }} apply to your replies</summary>
+            <ul class="list-unstyled mb-0 mt-1">
+                {% for r in replies.rules %}<li><span class="badge text-bg-secondary me-1">{{ r.level_label }}</span>{{ r.check }} <span class="text-muted">— {{ r.source }}</span>{% if r.edit_url %} <a href="{{ r.edit_url }}">Edit</a>{% endif %}</li>{% endfor %}
+            </ul>
+        </details>
+        {% else %}<p class="text-muted mb-1">No reply rules apply to your replies on this ticket.</p>{% endif %}
+        {% if replies.held_pending %}
+        <p class="mb-1"><i class="fas fa-hand me-1" aria-hidden="true"></i>
+            {{ replies.held_pending }} held repl{{ replies.held_pending|pluralize:"y,ies" }} waiting for approval{% if replies.held_decidable %} — <a href="{{ replies.held_url }}">{{ replies.held_decidable }} you can decide</a>{% elif replies.held_mine %} — <a href="{{ replies.held_url }}">yours, waiting for an approver</a>{% endif %}</p>
+        {% endif %}
+        <p class="mb-0"><a href="{{ replies.why_url }}">Why these rules?</a>{% if replies.manage_url %} · <a href="{{ replies.manage_url }}">Manage reply rules</a>{% endif %}</p>
+        {% endif %}
+    </section>
+
+    <section class="col-md-6" aria-labelledby="siAppliesChecklist">
+        <h3 class="h6 mb-1" id="siAppliesChecklist"><i class="fas fa-list-check me-1" aria-hidden="true"></i>Checklist and workflow</h3>
+        {% if checklists.error %}<p class="text-muted mb-0">Could not read the checklist.</p>{% else %}
+        {% if checklists.templates %}
+        <ul class="list-unstyled mb-1">
+            {% for t in checklists.templates %}<li>{% if t.template_url %}<a href="{{ t.template_url }}">{{ t.name }}</a>{% else %}{{ t.name }}{% endif %}{% if t.version %} v{{ t.version }}{% endif %} <span class="text-muted">— {{ t.origin }}</span>{% if t.policy_url %} <a href="{{ t.policy_url }}">Edit policy</a>{% endif %}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if checklists.manual_steps %}<p class="mb-1">{{ checklists.manual_steps }} step{{ checklists.manual_steps|pluralize }} added by hand.</p>{% endif %}
+        {% if checklists.progress %}
+        <p class="mb-1">{{ checklists.progress.done }} of {{ checklists.progress.total }} done{% if checklists.progress.blocking %} · <span class="text-danger">{{ checklists.progress.blocking }} required step{{ checklists.progress.blocking|pluralize }} open</span>{% endif %}{% if checklists.has_branches %} · branches{% endif %}{% if checklists.awaiting_approval %} · {{ checklists.awaiting_approval }} waiting for approval{% if checklists.can_approve_steps %} (you can approve){% endif %}{% endif %}</p>
+        {% else %}<p class="text-muted mb-1">No checklist on this ticket. A template can be applied from the checklist page.</p>{% endif %}
+        <p class="mb-0"><a href="{{ checklists.checklist_url }}">Open checklist</a>{% if checklists.has_branches %} · <a href="{{ checklists.flow_url }}">Process flow</a>{% endif %} · <a href="{{ checklists.templates_url }}">Templates</a></p>
+        {% endif %}
+    </section>
+
+    <section class="col-md-6" aria-labelledby="siAppliesClosure">
+        <h3 class="h6 mb-1" id="siAppliesClosure"><i class="fas fa-clipboard-check me-1" aria-hidden="true"></i>Closure requirements</h3>
+        {% if closure.error %}<p class="text-muted mb-0">Could not read the closure requirements.</p>{% else %}
+        {% if closure.requirements %}
+        <ul class="list-unstyled mb-1">
+            {% for r in closure.requirements %}<li>{{ r.title }} <span class="text-muted">— {{ r.source }}</span>{% if r.edit_url %} <a href="{{ r.edit_url }}">Edit</a>{% endif %}</li>{% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-1">No closure requirements apply.</p>{% endif %}
+        <p class="mb-0"><a href="{{ closure.readiness_url }}">Closure readiness</a>{% if closure.manage_url %} · <a href="{{ closure.manage_url }}">Manage requirements</a>{% endif %}</p>
+        {% endif %}
+    </section>
+
+    <section class="col-md-6" aria-labelledby="siAppliesSla">
+        <h3 class="h6 mb-1" id="siAppliesSla"><i class="fas fa-stopwatch me-1" aria-hidden="true"></i>SLA targets{% if sla.priority %} <span class="text-muted fw-normal">({{ sla.priority }})</span>{% endif %}</h3>
+        {% if sla.error %}<p class="text-muted mb-0">Could not read the SLA targets.</p>{% elif sla.note %}<p class="text-muted mb-0">{{ sla.note }}</p>{% else %}
+        <ul class="list-unstyled mb-1">
+            {% for t in sla.targets %}<li>{{ t.label }}: {{ t.value }} <span class="text-muted">— {{ t.source }}</span>{% if t.edit_url %} <a href="{{ t.edit_url }}">Edit</a>{% endif %}</li>{% endfor %}
+        </ul>
+        <p class="text-muted mb-0">Order: customer override, then parent customer, then contract, then the priority default.{% if sla.customer_sla_url %} <a href="{{ sla.customer_sla_url }}">Customer SLA</a>{% endif %}</p>
+        {% endif %}
+    </section>
+</div>

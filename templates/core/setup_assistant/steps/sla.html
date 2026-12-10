@@ -1,0 +1,10 @@
+{% load i18n %}
+<p class="small">{% trans "Default targets per priority, in minutes, for every customer without its own. A customer's override or an active contract's SLA beats these (set on the customer or the contract). Existing tickets keep their due dates." %}</p>
+{% for p in ctx.priorities %}
+<fieldset class="row g-2 mb-1">
+    <legend class="col-12 h6 mb-0 small fw-semibold">{{ p.code }} {{ p.name }}</legend>
+    {% for f in form %}{% if f.name == p.response_field or f.name == p.resolution_field %}<div class="col-sm-6">{% include "core/setup_assistant/_field.html" %}</div>{% endif %}{% endfor %}
+</fieldset>
+{% empty %}
+<p class="text-body-secondary">{% trans "No priorities exist yet. They are created with the service desk's defaults when the service desk is switched on." %}</p>
+{% endfor %}

@@ -1,0 +1,9 @@
+{% load i18n %}
+{% if ctx.queues %}
+<div class="alert alert-light border py-2"><strong>{% blocktrans count n=ctx.queues|length %}{{ n }} queue exists{% plural %}{{ n }} queues exist{% endblocktrans %}:</strong> {{ ctx.queues|join:", " }}. {% trans "Leave the name empty to keep them as they are." %}</div>
+{% endif %}
+<div class="row g-3">
+    <div class="col-md-6">{% with f=form.name %}{% include "core/setup_assistant/_field.html" %}{% endwith %}</div>
+    <div class="col-md-6">{% with f=form.description %}{% include "core/setup_assistant/_field.html" %}{% endwith %}</div>
+</div>
+<p class="small text-body-secondary mb-0">{% trans "A queue groups tickets for one team (for example Helpdesk, Projects or Security). Mailboxes, routing rules and request types send tickets to a queue; technicians filter their ticket list by it." %}</p>

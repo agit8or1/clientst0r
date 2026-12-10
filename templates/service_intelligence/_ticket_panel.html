@@ -11,6 +11,21 @@
             <span class="text-muted small ms-auto">{{ si_sections|length }} section{{ si_sections|length|pluralize }}</span>
         </button>
     </div>
+    {# 115.19: what applies to this ticket and where it came from, plus a link to each capability; loaded after the page. #}
+    <div class="card-body py-2 border-bottom">
+        <nav class="d-flex flex-wrap gap-1 mb-2" aria-label="{{ si_name }} on this ticket">
+            {% if si_quick.analyze %}<a class="btn btn-sm btn-outline-secondary" href="#composerBody" data-si-quick="analyze"><i class="fas fa-magnifying-glass-chart me-1" aria-hidden="true"></i>Analyze reply</a>{% endif %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}"><i class="fas fa-list-check me-1" aria-hidden="true"></i>Checklist</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:ticket_checklist' ticket.ticket_number %}?view=flow"><i class="fas fa-diagram-project me-1" aria-hidden="true"></i>Process flow</a>
+            {% if si_quick.ai_note %}<a class="btn btn-sm btn-outline-secondary" href="#si-section-resolution_note" data-si-open-section><i class="fas fa-note-sticky me-1" aria-hidden="true"></i>AI internal note</a>{% endif %}
+            {% if si_quick.suggestions %}<a class="btn btn-sm btn-outline-secondary" href="#si-section-resolution_suggestions" data-si-open-section><i class="fas fa-lightbulb me-1" aria-hidden="true"></i>Suggested solutions</a>{% endif %}
+            {% if si_quick.closure %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'service_intelligence:quality_ticket' ticket.ticket_number %}"><i class="fas fa-clipboard-check me-1" aria-hidden="true"></i>Closure readiness</a>{% endif %}
+        </nav>
+        <details class="si-policies-wrap" open data-si-policies data-url="{% url 'service_intelligence:ticket_policies' ticket.ticket_number %}">
+            <summary class="small fw-semibold">Applies to this ticket</summary>
+            <div class="mt-2" data-si-policies-target aria-live="polite"><p class="small text-muted mb-0">Loading the rules, checklist, closure requirements and SLA that apply…</p></div>
+        </details>
+    </div>
     <div class="collapse" id="serviceIntelligenceBody">
         <div class="card-body" data-si-panel-body data-url="{% url 'service_intelligence:ticket_panel' ticket.ticket_number %}" aria-live="polite">
             <p class="small text-muted mb-0" data-si-panel-status>Loading {{ si_sections|length }} section{{ si_sections|length|pluralize }}…</p>
