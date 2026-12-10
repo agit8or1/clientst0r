@@ -1107,21 +1107,29 @@ def organization_sla_overrides(request, org_id):
         record_denied(request, 'org_manage_settings', organization=org)
         messages.error(request, "You don't have permission to change this organization's settings.")
         return redirect('accounts:organization_detail', org_id=org.id)
+    # 93.1: the customer's working-hours calendar. Calendars are the MSP's
+    # set-up, so only MSP staff choose one; others see which applies.
+    from psa.sla_calendar_customer import calendar_context, save_customer_calendar
+    cal_ctx = calendar_context(request, org)
     if request.method == 'POST':
         form = OrganizationSLAOverridesForm(request.POST, organization=org)
         if form.is_valid():
             from .sla_overrides import save as save_sla_overrides
-            if save_sla_overrides(org, form.overrides(), request=request):
-                messages.success(request, 'SLA overrides saved. They apply to new tickets and priority changes; '
+            cal_changed = False
+            if cal_ctx['can_choose'] and 'sla_calendar' in request.POST:
+                cal_changed = save_customer_calendar(request, org, request.POST.get('sla_calendar'))
+            if save_sla_overrides(org, form.overrides(), request=request) or cal_changed:
+                messages.success(request, 'SLA settings saved. They apply to new tickets and priority changes; '
                                           'existing tickets keep their current due dates.')
             else:
-                messages.info(request, 'No SLA override changed.')
+                messages.info(request, 'No SLA setting changed.')
             return redirect('accounts:organization_detail', org_id=org.id)
     else:
         form = OrganizationSLAOverridesForm(organization=org)
     return render(request, 'accounts/organization_sla_form.html', {
         'form': form,
         'organization': org,
+        'sla_cal': cal_ctx,
     })
 
 

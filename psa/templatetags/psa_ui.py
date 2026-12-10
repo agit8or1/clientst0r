@@ -118,3 +118,14 @@ def count_for(counts, key):
         return counts.get(key, '')
     except AttributeError:
         return ''
+
+
+@register.filter
+def sla_duration(delta):
+    """'47h 00m', '12m' for working time left (93.2). Hours, not days: a
+    working day is not 24 hours."""
+    from psa.ticket_workspace import hours_delta
+    try:
+        return hours_delta(delta)
+    except Exception:  # noqa: BLE001
+        return ''

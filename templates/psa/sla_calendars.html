@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}SLA calendars - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+{% block content %}
+<div class="row" data-sla-calendars>
+    <div class="col-12">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+            <li class="breadcrumb-item"><a href="{% url 'psa:settings' %}">Service Desk settings</a></li>
+            <li class="breadcrumb-item active" aria-current="page">SLA calendars</li>
+        </ol></nav>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h1 class="h4 mb-0"><i class="fas fa-business-time me-2" aria-hidden="true"></i>SLA calendars</h1>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'psa:sla_recompute' %}"><i class="fas fa-rotate me-1" aria-hidden="true"></i>Recompute due dates</a>
+                <a class="btn btn-primary btn-sm" href="{% url 'psa:sla_calendar_new' %}"><i class="fas fa-plus me-1" aria-hidden="true"></i>New calendar</a>
+            </div>
+        </div>
+        <p class="text-body-secondary">A calendar sets when SLA clocks run: working hours per weekday in one time zone, minus holidays.
+            The calendar of a ticket comes from, most specific first: the active contract's coverage for the ticket's priority,
+            the contract, the customer (or its parent customer), then the install default. With no calendar the clock runs
+            around the clock. Routing's business hours read the same calendar.</p>
+        <p class="small text-body-secondary">Changes apply to new tickets and priority changes. Existing tickets keep their due dates
+            until you <a href="{% url 'psa:sla_recompute' %}">recompute them</a> after a preview.</p>
+        {% if calendars %}
+        <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th scope="col">Calendar</th><th scope="col">Working hours</th><th scope="col">Time zone</th>
+                <th scope="col">Holidays</th><th scope="col">Used by</th></tr></thead>
+            <tbody>
+            {% for c in calendars %}
+            <tr data-calendar="{{ c.pk }}">
+                <td><a href="{% url 'psa:sla_calendar_edit' c.pk %}"><strong>{{ c.name }}</strong></a>
+                    {% if c.is_default %}<span class="badge text-bg-primary ms-1">Install default</span>{% endif %}
+                    {% if c.description %}<div class="small text-body-secondary">{{ c.description }}</div>{% endif %}</td>
+                <td>{{ c.summary }}</td>
+                <td>{{ c.zone_label }}</td>
+                <td>{% if c.always_open %}Ignored{% else %}{{ c.holiday_count }} own{% if c.observe_shared_holidays %} + shared and customer{% endif %}{% endif %}</td>
+                <td class="small">{{ c.usage.contracts }} contract{{ c.usage.contracts|pluralize }}, {{ c.usage.coverages }} priority coverage{{ c.usage.coverages|pluralize }},
+                    {{ c.usage.customers }} customer{{ c.usage.customers|pluralize }}, {{ c.usage.open_tickets }} open ticket{{ c.usage.open_tickets|pluralize }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% if not has_default %}<p class="small text-body-secondary">No install default: tickets without a contract or customer calendar run around the clock.</p>{% endif %}
+        {% else %}
+        {% include "core/_empty_state.html" with compact=True title="No calendars yet. SLA clocks run around the clock until you add one." %}
+        {% endif %}
+        <h2 class="h6 mt-4">Shared holidays</h2>
+        <p class="small text-body-secondary">Install-wide holidays from <a href="{% url 'resourcing:holiday_list' %}">Resourcing → Holidays</a>
+            apply to every calendar that observes shared holidays; a customer's own holidays there apply to that customer's tickets.</p>
+        {% if shared_holidays %}<ul class="small">{% for h in shared_holidays %}<li>{{ h.date }} — {{ h.name }}{% if h.is_recurring_yearly %} (every year){% endif %}</li>{% endfor %}</ul>
+        {% else %}<p class="small text-body-secondary">None.</p>{% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -10,3 +10,5 @@ class PsaConfig(AppConfig):
         from . import signals  # noqa: F401
         from .ticket_filters import connect_signals
         connect_signals()
+        from .sla_calendar import _connect_signals
+        _connect_signals()

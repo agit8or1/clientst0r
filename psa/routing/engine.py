@@ -89,6 +89,17 @@ def _tz(name):
 
 
 def in_business_hours(now: datetime, msp: RoutingSettings, organization=None) -> bool:
+    """Business hours read the SLA calendar that applies to the customer
+    (93.2: contract, customer, install default — psa.sla_calendar). Only when
+    no calendar is set up do the routing settings' own hours apply."""
+    try:
+        from psa.sla_calendar import in_business_hours as calendar_hours
+        answer = calendar_hours(now, organization)
+    except Exception:  # noqa: BLE001 — a calendar problem falls back to the routing hours
+        logger.exception('SLA calendar lookup for routing failed')
+        answer = None
+    if answer is not None:
+        return answer
     local = now.astimezone(_tz(msp.business_timezone))
     days = msp.business_days if isinstance(msp.business_days, list) else [0, 1, 2, 3, 4]
     if local.weekday() not in days:

@@ -53,7 +53,8 @@ for MSP technicians only; anyone else gets the plain list.
 | Approvals | Pending approvals tied to tickets, and change-board (CAB) votes waiting for you. **All approvals** opens the full approvals list. |
 | AI Inbox | OPTIONAL AI, see below. |
 
-*At risk* means the deadline is within the next 2 hours. A ticket whose status pauses the SLA (for
+*At risk* means the deadline is within the next 2 hours of working time on the ticket's SLA calendar (see
+[SLA calendars](#sla-calendars)): on a weekdays-only calendar a deadline at 10:00 on Monday is at risk late on Friday. A ticket whose status pauses the SLA (for
 example waiting on the customer) is *Paused*; a ticket with no deadline is *No SLA*, never given one.
 
 <!-- guide-figure: guide-ticket-unassigned -->
@@ -115,7 +116,8 @@ the customer's own SLA override for that priority first (set in the onboarding w
 a parent customer), then the customer's active contract SLA times, then the priority's targets. This applies to
 every new ticket with a priority, whatever created it (this form, the portal, e-mail, recurring schedules, the
 mobile app, alerts); a deadline the creator already set is kept. Changing the priority works the deadlines out
-again; otherwise stored deadlines are not recalculated. Deadlines count clock time from when the ticket was opened.
+again; otherwise stored deadlines are not recalculated. Deadlines count working time on the ticket's
+[SLA calendar](#sla-calendars) from when the ticket was opened, or clock time when no calendar applies.
 
 When the customer's [support policy](CUSTOMER_360.md#support-policy) has critical technician instructions, or
 allows only authorized requestors, the form shows them as soon as the customer is chosen.
@@ -142,7 +144,11 @@ covers the conversation and the reply composer. The header and side column hold 
 
 - **SLA badge.** *On track*, *warning* (less than a quarter of the resolution time left), *SLA breached*
   (response or resolution), *Paused* or *Resolved*. While a ticket sits in a status that pauses the SLA,
-  the time is not counted: leaving that status moves both deadlines out by the time spent waiting.
+  the time is not counted: leaving that status moves both deadlines out by the working time spent waiting. A
+  resolved ticket's clock is stopped too, so reopening it resumes the clock without charging the time it was resolved.
+- **SLA clock.** The card in the side column names the calendar the deadlines run on, its hours and time zone, where
+  it came from (contract coverage for the priority, contract, customer, parent customer or install default), each
+  deadline and the working time left.
 - **Actions.** *Assign to me*; *Assign to tech* and *Unassign* for people with the assign permission;
   *Change status*; *Close with resolution…* (key `x`). A closed ticket offers *Reopen ticket* instead.
 - **Watch** emails you about new activity on the ticket.
@@ -230,6 +236,31 @@ at all.
 Internal notes and internal attachments are shown to MSP staff whose role includes *See internal ticket notes*
 (`tickets_view_internal`) for the ticket's customer. Every built-in technician, manager and auditor role has it;
 the Sales roles do not.
+
+### SLA calendars
+
+**Service Desk → Settings → SLA calendars** (administrators) decides when SLA clocks run.
+
+![The SLA calendars list with the install default, a weekdays calendar and an around-the-clock calendar](images/sla-calendars/calendars-default-1280.png "Service Desk settings → SLA calendars.")
+
+- A **calendar** has working hours per weekday (a second range per day for a split day; 24:00 ends a day), an IANA
+  time zone (daylight-saving changes are followed: a working day stays the same length on the day the clocks
+  change), and holidays. *Around the clock* counts every minute and ignores holidays.
+- **Holidays.** Install-wide holidays and a customer's own holidays (Resourcing → Holidays) apply to every calendar
+  that observes shared holidays; a calendar can also have holidays of its own, which are not days off for capacity
+  planning.
+- **Which calendar applies**, most specific first: the active contract's coverage for the ticket's priority, the
+  contract's calendar (both on the contract form, MSP staff), the customer's calendar (the customer's SLA page;
+  child customers inherit their parent's), the install default. With none, the clock runs around the clock.
+- **Coverage per priority** on a contract, for example weekdays 8 to 5 for normal work and around the clock for
+  priority 1. A priority change moves the ticket onto the matching coverage, with paused time counted on it.
+- A ticket created outside working hours starts its clock when work starts. Routing's business hours read the same
+  calendar.
+- **Existing tickets keep their deadlines** when calendars change. *Recompute due dates* previews, per customer or for
+  every open ticket, what would change; tick the tickets and the confirmation to apply. Targets already met or missed
+  keep their deadline, and each change is in the audit log.
+
+![A ticket's SLA clock card naming the calendar and where it came from](images/sla-calendars/ticket-default-1280.png "A ticket's SLA clock.")
 
 ### Ticket settings
 

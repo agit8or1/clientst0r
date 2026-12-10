@@ -122,18 +122,10 @@ def _get(ticket, key: str):
 
 
 def _sla_pct_elapsed(ticket) -> float:
-    """How far through the resolution-SLA window the ticket is."""
-    from django.utils import timezone
-    if not getattr(ticket, 'resolution_due_at', None):
-        return 0
-    started = getattr(ticket, 'created_at', None)
-    if started is None:
-        return 0
-    total = (ticket.resolution_due_at - started).total_seconds()
-    if total <= 0:
-        return 100  # already past due
-    elapsed = (timezone.now() - started).total_seconds()
-    return max(0, (elapsed / total) * 100)
+    """How far through the resolution-SLA window the ticket is, in working
+    time on the ticket's SLA calendar (93.2, psa.sla.pct_elapsed)."""
+    from .sla import pct_elapsed
+    return pct_elapsed(ticket)
 
 
 def matches(ticket, condition: Dict[str, Any]) -> bool:

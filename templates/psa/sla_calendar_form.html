@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{% if cal %}{{ cal.name }}{% else %}New calendar{% endif %} - SLA calendars - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+{% block content %}
+<div class="row" data-sla-calendar-form>
+    <div class="col-xl-9">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+            <li class="breadcrumb-item"><a href="{% url 'psa:settings' %}">Service Desk settings</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'psa:sla_calendars' %}">SLA calendars</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{% if cal %}{{ cal.name }}{% else %}New calendar{% endif %}</li>
+        </ol></nav>
+        <h1 class="h4"><i class="fas fa-business-time me-2" aria-hidden="true"></i>{% if cal %}{{ cal.name }}{% else %}New SLA calendar{% endif %}</h1>
+        {% if errors %}<div class="alert alert-danger" role="alert"><ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if usage %}<p class="small text-body-secondary">Used by {{ usage.contracts }} contract{{ usage.contracts|pluralize }},
+            {{ usage.coverages }} priority coverage{{ usage.coverages|pluralize }}, {{ usage.customers }} customer{{ usage.customers|pluralize }}
+            and {{ usage.open_tickets }} open ticket{{ usage.open_tickets|pluralize }}.</p>{% endif %}
+        <form method="post" class="card mb-4">
+            {% csrf_token %}
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="calName">Name</label>
+                        <input class="form-control" id="calName" name="name" maxlength="120" required value="{% if posted %}{{ posted.name }}{% else %}{{ cal.name|default:'' }}{% endif %}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="calZone">Time zone</label>
+                        <input class="form-control" id="calZone" name="time_zone" list="calZones" maxlength="64" aria-describedby="calZoneHelp"
+                               value="{% if posted %}{{ posted.time_zone }}{% else %}{{ cal.time_zone|default:'' }}{% endif %}" placeholder="{{ install_zone }}">
+                        <datalist id="calZones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+                        <div class="form-text" id="calZoneHelp">Blank uses the install time zone ({{ install_zone }}). Daylight-saving changes are followed automatically.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="calDesc">Description</label>
+                        <input class="form-control" id="calDesc" name="description" maxlength="255" value="{% if posted %}{{ posted.description }}{% else %}{{ cal.description|default:'' }}{% endif %}">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="calAlways" name="always_open" {% if posted %}{% if posted.always_open %}checked{% endif %}{% elif cal.always_open %}checked{% endif %}>
+                            <label class="form-check-label" for="calAlways"><strong>Around the clock (24×7)</strong>
+                                <small class="text-body-secondary d-block">Every minute counts and holidays are ignored; the hours below are not used.</small></label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="calShared" name="observe_shared_holidays" {% if posted %}{% if posted.observe_shared_holidays %}checked{% endif %}{% elif not cal or cal.observe_shared_holidays %}checked{% endif %}>
+                            <label class="form-check-label" for="calShared"><strong>Observe shared holidays</strong>
+                                <small class="text-body-secondary d-block">Skip the install-wide holidays ({{ shared_count }} in Resourcing → Holidays) and each customer's own holidays.</small></label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="calDefault" name="is_default" {% if posted %}{% if posted.is_default %}checked{% endif %}{% elif cal.is_default %}checked{% endif %}>
+                            <label class="form-check-label" for="calDefault"><strong>Install default</strong>
+                                <small class="text-body-secondary d-block">Used for tickets whose contract and customer pick no calendar.</small></label>
+                        </div>
+                    </div>
+                </div>
+                <h2 class="h6 mt-4">Working hours</h2>
+                <p class="small text-body-secondary">Times are HH:MM in the calendar's time zone. Leave a day blank when it is not a working day.
+                    Use the second range for a split day (for example 08:00–12:00 and 13:00–17:00); 24:00 ends a day.</p>
+                <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" data-weekly-hours>
+                    <thead><tr><th scope="col">Day</th><th scope="col">From</th><th scope="col">To</th><th scope="col">From</th><th scope="col">To</th></tr></thead>
+                    <tbody>
+                    {% for d in days %}
+                    <tr>
+                        <th scope="row">{{ d.name }}</th>
+                        {% for s in d.slots %}
+                        <td><input class="form-control form-control-sm" type="text" inputmode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="HH:MM" name="{{ s.start_name }}" value="{{ s.start }}" aria-label="{{ d.name }} from{% if not forloop.first %} (second range){% endif %}"></td>
+                        <td><input class="form-control form-control-sm" type="text" inputmode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="HH:MM" name="{{ s.end_name }}" value="{{ s.end }}" aria-label="{{ d.name }} to{% if not forloop.first %} (second range){% endif %}"></td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-end gap-2">
+                <a class="btn btn-secondary" href="{% url 'psa:sla_calendars' %}">Cancel</a>
+                <button class="btn btn-primary" type="submit" name="action" value="save"><i class="fas fa-save me-1" aria-hidden="true"></i>Save calendar</button>
+            </div>
+        </form>
+
+        {% if cal %}
+        <div class="card mb-4" data-calendar-holidays>
+            <div class="card-header"><h2 class="h6 mb-0">Holidays of this calendar only</h2></div>
+            <div class="card-body">
+                <p class="small text-body-secondary">Days the clock does not run on this calendar, on top of the shared holidays it observes. They are not days off for capacity planning.</p>
+                {% if holidays %}
+                <ul class="list-group mb-3">
+                    {% for h in holidays %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>{{ h.date }} — {{ h.name }}{% if h.is_recurring_yearly %} <span class="badge text-bg-secondary">every year</span>{% endif %}</span>
+                        <form method="post" class="m-0">{% csrf_token %}<input type="hidden" name="action" value="delete_holiday"><input type="hidden" name="holiday_id" value="{{ h.pk }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove {{ h.name }}"><i class="fas fa-trash" aria-hidden="true"></i></button></form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                <form method="post" class="row g-2 align-items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_holiday">
+                    <div class="col-sm-5"><label class="form-label small" for="hName">Name</label><input class="form-control form-control-sm" id="hName" name="holiday_name" maxlength="120" required></div>
+                    <div class="col-sm-3"><label class="form-label small" for="hDate">Date</label><input class="form-control form-control-sm" id="hDate" name="holiday_date" type="date" required></div>
+                    <div class="col-sm-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="hYearly" name="holiday_yearly"><label class="form-check-label small" for="hYearly">Every year</label></div></div>
+                    <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Add holiday</button></div>
+                </form>
+            </div>
+        </div>
+        <form method="post" class="mb-4" data-confirm="Delete this calendar? Tickets keep their due dates; contracts and customers using it fall back to the next calendar.">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete_calendar">
+            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="fas fa-trash me-1" aria-hidden="true"></i>Delete calendar</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

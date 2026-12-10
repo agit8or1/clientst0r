@@ -20,16 +20,16 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.0%** | 951 complete, 2 substantial, 1 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.7%** | 950 of 963 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **86.3%** | 831 of 963 features implemented, tested and without a known gap |
+| **Development completion** | **98.9%** | 957 complete, 2 substantial, 1 partial, 0 early, 10 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 956 of 970 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **86.4%** | 838 of 970 features implemented, tested and without a known gap |
 
-963 current features counted; 143 future and 3 withdrawn features are excluded (1109 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+970 current features counted; 141 future and 3 withdrawn features are excluded (1114 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 100.0% | 98.0% | 87.2% |
-| Ticketing | 109 | 99.8% | 100.0% | 89.9% |
+| Ticketing | 116 | 98.9% | 99.1% | 90.5% |
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 181 | 99.9% | 100.0% | 87.3% |
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **49.6%** — 56 of 113 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 28 |
+| 🔵 In progress | 29 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 20 |
+| ⬜ Planned | 19 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -127,7 +127,7 @@ A priority marked `*` is taken from the [stage table](#later) because the phase 
 - 81 — [API access control and network restrictions](#phase-81) (🟡 Partial)
 - 82 — [Shared operational event and alert foundation](#phase-82) (🔵 In progress)
 - 92 — [Verified usage and recurring billing](#phase-92) (⬜ Planned)
-- 93 — [Business-hours SLA calendars](#phase-93) (⬜ Planned)
+- 93 — [Business-hours SLA calendars](#phase-93) (🔵 In progress)
 - 95 — [PSA migration importers](#phase-95) (🔵 In progress)
 
 <!-- /generated:unprioritized -->
@@ -146,8 +146,9 @@ Work being implemented now or approved as the next P0 task.
 |---|---|---|---|---|---|
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
-| 3 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
-| 4 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
+| 3 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | 93.8 at-risk forecast from queue load | — |
+| 4 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
+| 5 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
 
 <!-- /generated:now -->
 
@@ -189,7 +190,7 @@ unchanged. Click a feature for its details.
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Time-based triggers, delays and escalation logic (91.6) |
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | device acceptance of the offline pages, queued replies and field tools on a phone |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
-| 93 | [Business-hours SLA calendars](#phase-93) | — | ⬜ Planned | — | 93.1 calendars |
+| 93 | [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | — | 93.8 at-risk forecast from queue load |
 | 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.16 phone-layout acceptance by field technicians |
 
 <details markdown="1">
@@ -478,7 +479,6 @@ Planned and partly built phases not in NOW or NEXT, by workstream:
 
 <!-- generated:later -->
 
-- **A. Core PSA & Ticketing:** 93 [Business-hours SLA calendars](#phase-93) (—)
 - **B. Billing & Financial Management:** 65 [Contract documents and digital signing](#phase-65) (—), 68 [Commercial price book and service plans](#phase-68) (—), 69 [Labor rate cards and cost rates](#phase-69) (—), 71 [Accounting sync completion](#phase-71) (—), 72 [Payment processing and sales tax](#phase-72) (—), 92 [Verified usage and recurring billing](#phase-92) (—), 104 [Customer approvals, deposits, change orders and portal billing](#phase-104) (P1)
 - **C. Asset Management & Documentation:** 33 [Network Discovery & Auto Documentation](#phase-33) (—), 62 [Pluggable document editors](#phase-62) (—), 73 [Procurement, distributors, licensing and warranty lifecycle](#phase-73) (—), 107 [Documentation search, attachments, sharing and asset history](#phase-107) (P3), 108 [Discovery scope approval and suggested-device staging](#phase-108) (P3)
 - **D. RMM & Platform Integrations:** 56 [Ticket AI Assist and RMM handoff](#phase-56) (—), 82 [Shared operational event and alert foundation](#phase-82) (—), 84 [Security connector framework and vendor integrations](#phase-84) (P3\*), 85 [Operations Center, alert triage and correlation](#phase-85) (P3\*), 86 [SOAR Lite: approval-driven security automation](#phase-86) (P3\*), 87 [Alert routing, on-call and escalation](#phase-87) (P3\*), 88 [Service dependency and impact mapping](#phase-88) (P3\*), 109 [Microsoft 365 administration](#phase-109) (P3)
@@ -3206,18 +3206,26 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 
 <a id="phase-93"></a>
 
-## Phase 93 — Business-hours SLA calendars **(M · PSA)** [planned]
-<!-- phase: ws=A area=ticketing view=later deps="—" next="93.1 calendars" note="Prerequisite of 101" -->
-**Status:** ⬜ Planned · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** —  
-**Next:** 93.1 calendars  
+## Phase 93 — Business-hours SLA calendars **(M · PSA)** [in progress]
+<!-- phase: ws=A area=ticketing view=now deps="—" next="93.8 at-risk forecast from queue load" note="Prerequisite of 101" -->
+**Status:** 🔵 In progress · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** —  
+**Next:** 93.8 at-risk forecast from queue load  
 **Note:** Prerequisite of 101
 
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **93.1 Calendars** *(planned)* — working hours, time zone and holidays per install default, customer and
-  contract, reusing resourcing holidays.
-- **93.2 SLA clocks on calendars** *(planned)* — due dates, pause and resume, and breach flags computed in
+- **93.1 Calendars** *(shipped v3.17.NEXT — SLA calendars under Service Desk settings: working hours per weekday
+  (split days allowed), IANA time zone, around-the-clock option, install default; customers pick one on their SLA page
+  (parent customers inherit) and contracts on the contract form; precedence contract > customer > install default;
+  holidays reuse resourcing holidays — install-wide and customer holidays when the calendar observes them, plus
+  holidays of one calendar only, which are not days off for capacity planning)* — working hours, time zone and
+  holidays per install default, customer and contract, reusing resourcing holidays.
+- **93.2 SLA clocks on calendars** *(shipped v3.17.NEXT — first response and resolution due dates, pause credit,
+  warning/at-risk and breach computed in working time on the calendar stored on the ticket, through daylight-saving
+  changes in both directions, holidays and weekends; routing business hours read the same calendar, with the routing
+  settings' own hours only where no calendar applies; tickets created before calendars, and installs without one,
+  keep around-the-clock due dates)* — due dates, pause and resume, and breach flags computed in
   working time; routing business hours read the same calendar; existing due dates unchanged on upgrade unless
   recomputed explicitly.
 - **93.3 SLA due dates on every ticket creation path** *(shipped v3.17.853)* — every new
@@ -3231,6 +3239,24 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 
 **Added 2026-11-20 (planned):** several coverage schedules per contract (for example 8×5 for normal work and
 24×7 for priority 1), and an at-risk forecast from queue load and remaining working time.
+
+- **93.5 Priority-specific coverage schedules** *(shipped v3.17.NEXT — per-priority coverage on the contract form,
+  for example 8×5 for normal work and 24×7 for priority 1; a priority change moves the ticket onto the new coverage
+  with its pause credit counted on that calendar)* — several coverage schedules per contract.
+- **93.6 Explicit recompute of stored due dates** *(shipped v3.17.NEXT — administrators preview, per customer or for
+  all open tickets, which due dates and calendars would change, then apply to the tickets they select after a
+  confirmation; values are computed again when applied, settled targets keep their deadline, each change is audited)*
+  — existing due dates never move on their own when calendars, holidays or targets change.
+- **93.7 Reopen resumes the clock** *(shipped v3.17.NEXT — a resolved ticket's clock is stopped; reopening resumes it
+  with the resolved period credited in working time, instead of charging it and breaching on reopen; tickets resolved
+  before this release are reopened as before)* — reopening a resolved ticket.
+- **93.8 At-risk forecast from queue load** *(planned)* — predict SLA risk from the assignee's queue and the working
+  time left, beyond the fixed "due within two working hours" window.
+- **93.9 Every SLA surface counts in working time** *(shipped v3.17.NEXT — ticket page SLA clock card showing the
+  calendar, its hours and time zone, where it came from, and working time left; ticket list SLA buckets and time
+  left, Needs attention, the dashboard SLA figures, My Work, the dispatch console's at-risk filter and queue,
+  technician recommendations, the SLA forecast report and workflow / routing "SLA % elapsed" all use the ticket's
+  calendar)* — no surface shows wall-clock risk for a working-hours ticket.
 
 **Sizing:** **M**.
 

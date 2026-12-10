@@ -277,7 +277,7 @@ def week_grid(users, start: date, days: int = 7, *, book=None):
                                            start_date__lte=end, end_date__gte=start)):
         leave.setdefault(lr.user_id, []).append(lr)
     holidays = {}
-    for h in Holiday.objects.filter(organization__isnull=True):
+    for h in Holiday.objects.filter(organization__isnull=True, calendar__isnull=True):
         holidays.setdefault((h.date.month, h.date.day) if h.is_recurring_yearly else h.date, h)
     rows = []
     for u in users:

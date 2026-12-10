@@ -887,7 +887,8 @@ def _sla_panel(request, base_tickets, customer_ids):
         mine_or_unassigned |= Q(assigned_to__isnull=True, organization_id__in=customer_ids)
     qs = annotate_activity(base_tickets.filter(open_q()).filter(mine_or_unassigned)
                            .filter(status__pauses_sla=False))
-    qs = order_by_sla(qs.filter(sla_due_at__isnull=False, sla_due_at__lte=now + SLA_SOON))
+    from psa.sla import soon_q
+    qs = order_by_sla(qs.filter(sla_due_at__isnull=False).filter(soon_q('sla_due_at', now, SLA_SOON)))
     rows = list(qs[:PANEL_LIMIT])
     return {
         'count': qs.count(),

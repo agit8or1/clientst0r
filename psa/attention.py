@@ -370,7 +370,10 @@ def _row(t, keys, now):
     elif due < now:
         deadline, tone = f'{_short(now - due)} overdue', 'danger'
     else:
-        deadline, tone = f'in {_short(due - now)}', 'warning' if (due - now).total_seconds() <= 7200 else 'neutral'
+        # "Soon" is working time on the ticket's SLA calendar (93.2).
+        from core.workspace import SLA_SOON
+        from psa.sla import due_within
+        deadline, tone = f'in {_short(due - now)}', 'warning' if due_within(t, due, now, SLA_SOON) else 'neutral'
     which = ''
     if due is not None:
         which = ('First response' if t.first_response_at is None and t.first_response_due_at is not None

@@ -15,7 +15,7 @@ from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
-from .models import Contract, Ticket, TicketComment, TicketTimeEntry
+from .models import Contract, Ticket, TicketComment, TicketStatus, TicketTimeEntry
 
 
 logger = logging.getLogger('psa.signals')
@@ -93,6 +93,10 @@ def _capture_prior_status(sender, instance, **kwargs):
         }
 
 
+_SLA_PAUSE_FIELDS = ('sla_paused_at', 'sla_paused_minutes', 'sla_pause_log',
+                     'first_response_due_at', 'resolution_due_at')
+
+
 def _sync_sla_state(instance, prior, created):
     """Open or close an SLA pause on a status change, then refresh breach flags.
 
@@ -110,7 +114,28 @@ def _sync_sla_state(instance, prior, created):
             created or prior.get('status_id') != instance.status_id
         )
         if status_changed and instance.status_id:
-            if instance.status.pauses_sla:
+            # 93.2: a resolved (terminal) ticket's clock is stopped as well,
+            # so reopening it resumes the clock with the time it spent
+            # resolved credited, instead of charging that time and breaching
+            # on reopen.
+            prior_terminal = bool(prior.get('status_id')) and TicketStatus.objects.filter(
+                pk=prior.get('status_id'), is_terminal=True).exists()
+            if instance.status.is_terminal or prior_terminal:
+                # Written with update(), not a nested save: other post_save
+                # hooks (routing's reopen trigger, billing review on close)
+                # keep the prior state they captured for this save.
+                before = {f: getattr(instance, f) for f in _SLA_PAUSE_FIELDS}
+                if instance.status.is_terminal or instance.status.pauses_sla:
+                    # Closing, or reopened into a waiting status (the pause
+                    # runs on).
+                    sla.pause_sla(instance, save=False)
+                else:
+                    sla.resume_sla(instance, save=False)
+                changed = {f: getattr(instance, f) for f in _SLA_PAUSE_FIELDS
+                           if getattr(instance, f) != before[f]}
+                if changed:
+                    Ticket.objects.filter(pk=instance.pk).update(**changed)
+            elif instance.status.pauses_sla:
                 sla.pause_sla(instance)
             else:
                 sla.resume_sla(instance)

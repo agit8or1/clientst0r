@@ -156,6 +156,13 @@ class Holiday(models.Model):
         default=False,
         help_text='If true, the date applies every year (only month + day matter).',
     )
+    # Roadmap 93.1: a holiday of one SLA calendar only (not a day off for
+    # capacity planning). NULL = a shared holiday.
+    calendar = models.ForeignKey(
+        'psa.SLACalendar', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='holidays',
+        help_text='Only for this SLA calendar. Blank = shared holiday.',
+    )
     notes = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -175,7 +182,7 @@ class Holiday(models.Model):
         from django.db.models import Q
         qs = cls.objects.filter(
             Q(organization__isnull=True) | Q(organization=organization)
-        )
+        ).filter(calendar__isnull=True)
         # Exact date match
         if qs.filter(date=target_date, is_recurring_yearly=False).exists():
             return True

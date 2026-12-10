@@ -136,7 +136,20 @@
             <div class="col-12">
                 <hr>
                 <h5>SLA matrix</h5>
-                <p class="text-muted small mb-2">Per-priority overrides for this contract. Leave blank to use the priority's default. Times are in minutes from ticket creation.</p>
+                <p class="text-muted small mb-2">Per-priority overrides for this contract. Leave blank to use the priority's default. Times are in minutes of working time on the contract's calendar.</p>
+                {% if is_msp_staff %}
+                <div class="row g-2 mb-2" data-contract-sla-calendar>
+                    <div class="col-md-6">
+                        <label class="form-label" for="contractSlaCalendar">Working-hours calendar</label>
+                        <select class="form-select form-select-sm" id="contractSlaCalendar" name="sla_calendar" aria-describedby="contractSlaCalendarHint">
+                            <option value="">The customer's calendar (else the install default)</option>
+                            {% for c in sla_calendars %}<option value="{{ c.pk }}"{% if item.sla_calendar_id == c.pk %} selected{% endif %}>{{ c.name }} — {{ c.summary }}</option>{% endfor %}
+                        </select>
+                        <div class="form-text" id="contractSlaCalendarHint">Coverage per priority below beats it, for example around the clock for the most urgent priority.{% if not sla_calendars %} No calendars are set up yet{% if request.user.is_superuser %} (<a href="{% url 'psa:sla_calendars' %}">SLA calendars</a>){% endif %}.{% endif %}</div>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="table-responsive">
                 <table class="table table-sm">
                     <thead>
                         <tr>
@@ -145,6 +158,7 @@
                             <th>Override response (min)</th>
                             <th>Default resolution</th>
                             <th>Override resolution (min)</th>
+                            {% if is_msp_staff %}<th>Coverage</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -165,10 +179,19 @@
                                        value="{{ p.override_resolution|default_if_none:'' }}"
                                        data-prio="{{ p.code }}" data-kind="resolution">
                             </td>
+                            {% if is_msp_staff %}
+                            <td>
+                                <select name="sla_{{ p.code }}_calendar" class="form-select form-select-sm" style="min-width: 11rem" aria-label="Coverage for {{ p.code }}">
+                                    <option value="">Contract calendar</option>
+                                    {% for c in sla_calendars %}<option value="{{ c.pk }}"{% if p.coverage_calendar_id == c.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+                                </select>
+                            </td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
             </div>
             {% if item %}
             <div class="col-12">

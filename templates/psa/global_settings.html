@@ -16,6 +16,10 @@
                     These flags apply to <strong>every customer</strong> using the Service Desk. Per-customer opt-outs are listed below — they're rare since customers with an active external PSA connection (ConnectWise / Halo / Autotask / etc.) are auto-opted-out without any manual action.
                 </div>
 
+                <p class="mb-3" data-sla-calendars-link><i class="fas fa-business-time me-1" aria-hidden="true"></i>
+                    <a href="{% url 'psa:sla_calendars' %}"><strong>SLA calendars</strong></a> — working hours, time zones and holidays the SLA clocks
+                    and routing business hours run on, per install, customer, contract and priority.</p>
+
                 <form method="post">
                     {% csrf_token %}
                     {# Enter in a text field submits with the form's first submit button: make that the main save, not "Save follow-up settings". #}
