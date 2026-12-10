@@ -1,0 +1,71 @@
+/* Service desk on the ticket list (113.20 - 113.24): bulk toolbar, split
+   workspace (list left, ticket right) and the "changed meanwhile" notice.
+   Tokens from ui.css; works in every theme. Below 992px the split view is
+   off and the list is the normal list. */
+
+.desk-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2, 8px);
+    margin-bottom: var(--ui-space-2, 8px);
+}
+.desk-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.desk-bulk [hidden] { display: none !important; }
+.desk-check { width: 2.25rem; }
+.bulk-subject { max-width: 22rem; }
+
+.desk-split.is-split {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--ui-space-3, 12px);
+    align-items: start;
+}
+.desk-split.is-split .desk-list .ui-table-wrap { max-height: calc(100vh - 220px); overflow: auto; }
+/* In the split the list keeps its key columns only. */
+.desk-split.is-split .desk-list td.d-lg-table-cell,
+.desk-split.is-split .desk-list th.d-lg-table-cell,
+.desk-split.is-split .desk-list td.d-md-table-cell,
+.desk-split.is-split .desk-list th.d-md-table-cell,
+/* The status and customer are in the pane's header, so the list drops those
+   columns (no sideways scroll); the customer moves under the subject as on phones. */
+.desk-split.is-split .desk-list .tl-col-status,
+.desk-split.is-split .desk-list .tl-col-customer { display: none !important; }
+.desk-split.is-split .desk-list .ticket-subject .ui-org.d-sm-none { display: block !important; }
+.desk-split.is-split tr[data-pane-url] { cursor: pointer; }
+.desk-split.is-split tr.is-selected > td { background: var(--ui-surface-hover); box-shadow: inset 3px 0 0 var(--ui-primary, #0d6efd); }
+.desk-split.is-split tr[data-pane-url]:focus-visible { outline: 2px solid var(--ui-focus, #0d6efd); outline-offset: -2px; }
+
+.desk-pane-wrap {
+    position: sticky; top: var(--ui-space-3, 12px);
+    border: 1px solid var(--ui-border); border-radius: var(--ui-radius, 6px);
+    background: var(--ui-surface);
+    max-height: calc(100vh - 120px); overflow: auto;
+}
+.desk-pane-body:focus { outline: none; }
+.desk-pane { padding: var(--ui-space-3, 12px); display: flex; flex-direction: column; gap: var(--ui-space-2, 8px); }
+.desk-pane__ref { font-size: var(--ui-text-xs, 12px); color: var(--ui-muted); }
+.desk-pane__title { font-size: 1.1rem; font-weight: 600; margin: 2px 0 6px; }
+.desk-pane__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 0; font-size: var(--ui-text-sm, 13px); }
+.desk-pane__facts dt { color: var(--ui-muted); font-weight: 400; font-size: var(--ui-text-xs, 12px); }
+.desk-pane__facts dd { margin: 0; }
+.desk-pane__open { margin-top: 6px; }
+.desk-pane__h { font-size: var(--ui-text-sm, 13px); font-weight: 600; margin: 6px 0 2px; }
+.desk-msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.desk-msg { border-left: 3px solid var(--ui-border); padding: 2px 8px; }
+.desk-msg--internal { border-left-color: var(--ui-warning); }
+.desk-msg--system { opacity: .85; }
+.desk-msg__meta { font-size: var(--ui-text-xs, 12px); color: var(--ui-muted); }
+.desk-msg__body { font-size: var(--ui-text-sm, 13px); white-space: pre-wrap; overflow-wrap: anywhere; }
+.desk-form { border-top: 1px solid var(--ui-border); padding-top: var(--ui-space-2, 8px); }
+.desk-min { width: 6rem; }
+.desk-changes {
+    border: 1px solid var(--ui-warning); border-left-width: 4px;
+    border-radius: var(--ui-radius, 6px);
+    padding: 8px 10px; font-size: var(--ui-text-sm, 13px);
+    background: var(--ui-surface);
+}
+.desk-changes ul { padding-left: 1.1rem; }
+
+@media (max-width: 991.98px) {
+    .desk-pane-wrap { display: none !important; }
+    .desk-split-toggle { display: none !important; }
+}
+.desk-split.is-split .desk-list td .badge { white-space: normal; text-align: left; }

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.0%** | 934 complete, 1 substantial, 0 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.6%** | 931 of 944 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **87.3%** | 824 of 944 features implemented, tested and without a known gap |
+| **Development completion** | **99.0%** | 941 complete, 1 substantial, 0 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 938 of 951 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **86.6%** | 824 of 951 features implemented, tested and without a known gap |
 
-944 current features counted; 143 future and 3 withdrawn features are excluded (1090 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+951 current features counted; 143 future and 3 withdrawn features are excluded (1097 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 191 | 96.9% | 96.9% | 93.7% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 88 | 97.7% | 96.6% | 84.1% |
+| Usability | 95 | 97.9% | 96.8% | 77.9% |
 
 <!-- /generated:progress -->
 
@@ -3908,6 +3908,41 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.17 Vendor follow-up date on tickets** *(planned — found 2026-12-10 building 113.16; conditional on an owner decision)* — a
   "follow up with vendor by" date on a ticket waiting on a vendor, so overdue vendor follow-ups appear in Needs attention
   as their own reason instead of relying on a personal reminder.
+- **113.18 One set of ticket filters everywhere** *(shipped v3.17.NEXT — Batch 3, service desk)* — customer, site, team,
+  access group, owner, status, priority and SLA state (breached, at risk, due today, on track, paused, no SLA) mean the
+  same on the ticket list, in saved and shared queues and on the dispatch console (psa/ticket_filters.py). The console's
+  SLA filter used its own four-hour "at risk" window and a separate "breached" rule; it now reads the list's states,
+  and older "no due date" bookmarks still work. Values may repeat; the list links to the console with the same
+  filters and back. Filters only narrow the viewer's own ticket scope. The console's "SLA at risk" queue tab uses the
+  same two-hour at-risk state as the list (owner decision 2026-12-10: one definition, no separate horizon).
+- **113.19 Shared saved queues** *(shipped v3.17.NEXT — Batch 3)* — a saved ticket view can be shared with every
+  technician or one access group by people who may assign tickets at every customer; others see it next to their own
+  views and on a new Queues page with counts. A shared queue shares filters only: each viewer's rows and counts come
+  from their own customer scope and row rules, so it never shows a ticket they could not otherwise open. Sharing,
+  unsharing and deleting are audited.
+- **113.20 Split workspace on the ticket list** *(shipped v3.17.NEXT — Batch 3)* — list on the left, the selected
+  ticket on the right (facts, latest messages, reply, time entry, status / priority / owner); j/k or arrows move, o
+  opens the full ticket, r replies, t logs time, Esc returns to the list. The filters, the list's scroll position and
+  the selected ticket (in the address) are kept while moving between tickets and on reload. Below 992 px the list
+  works as before and a row opens the full ticket page.
+- **113.21 Reply and time-entry drafts survive switching tickets** *(shipped v3.17.NEXT — Batch 3)* — the reply is
+  the ticket page's existing server-side draft, autosaved from the split view too and mirrored in the browser; the
+  time entry (split view and ticket page) is kept in the browser per user and ticket until the server confirms it was
+  logged. Browser storage failures fall back to the server draft (reply) or the plain form (time).
+- **113.22 Changed-meanwhile check before a reply or change is applied** *(shipped v3.17.NEXT — Batch 3)* — forms
+  carry when the ticket was shown; when someone else replied, noted, or changed status, owner or priority since, the
+  server holds the submit, keeps the draft and lists who changed what and when; the technician chooses send anyway,
+  review the ticket, or keep editing. Enforced on the server for replies and quick changes; clients that send no
+  marker are not checked. The split view also warns while the reply is being written.
+- **113.23 Bulk ticket actions with a preview** *(shipped v3.17.NEXT — Batch 3)* — assign, set status, set priority,
+  close and merge-into from the ticket list (none existed before). A preview lists each selected ticket with the change
+  (from → to) or why it is skipped (outside your access, no permission at that customer, already in that state,
+  closed, close-out requirements, different customer); nothing changes without the confirmation, and a POST without it
+  only gets the preview.
+- **113.24 Per-ticket results of bulk actions** *(shipped v3.17.NEXT — Batch 3)* — after confirming, each ticket is
+  changed through the single-ticket action (same permission checks, close-out rules, system notes and audit entries;
+  the plan is worked out again at that moment) and reported as changed, skipped or failed with the reason, plus one
+  audited summary.
 - **113.31 Dashboard screenshots after Needs attention** *(shipped v3.17.NEXT — Batch 3)* — the administrator,
   technician and phone dashboard views of the screenshot gallery and the "What is Clientst0r" guide figure retaken
   with the Needs attention panel, captions and callouts updated in the manifests.

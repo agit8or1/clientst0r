@@ -2227,6 +2227,61 @@
    "testing": "none",
    "title": "Vendor follow-up date on tickets"
   },
+  "113.18": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/ticket_filters.py",
+    "psa/views.py",
+    "psa/dispatch_board.py",
+    "templates/psa/_ticket_filters.html",
+    "templates/psa/dispatch_board.html",
+    "psa/apps.py"
+   ],
+   "implementation_note": "Batch 3 — psa/ticket_filters.py parses and applies customer, site, team (auth group of the owner), access group, owner, status, priority and SLA state (my_work buckets + due_today); ticket list (_ticket_list_filter), saved queues and the dispatch console (build) use it; console SLA filter and its \"SLA at risk\" queue tab moved from their own 4-hour window to the shared two-hour at-risk state (owner decision 2026-12-10: one definition, no separate horizon); list <-> console links carry the filters.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "The site filter lists sites only after a customer is chosen; not yet run on MariaDB/PostgreSQL or at production ticket volumes. Owner, team and access-group option lists are cached for 60 s per worker (cleared in the saving worker on change).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_service_desk.py::SharedFilterTests",
+    "psa/tests/test_dispatch_console.py::ConsolePageTests"
+   ],
+   "testing": "automated",
+   "title": "One set of ticket filters everywhere",
+   "verification": {
+    "by": "Claude Code (headless Chromium, manual run of scripts/ux/service_desk_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (scripts/ux/service_desk_acceptance.py) at 1280 px and 390 px, Default Blue: split view on, j/k between tickets, reply and time drafts back after switching and after a reload, a colleague's note held the send with who/what/when, Keep editing then Send posted it once, time logged once and its draft cleared; bulk Set priority on 3 tickets: preview changed nothing, confirm reported 3 changed; Queues page, ticket list SLA filter and dispatch SLA filter rendered; at 390 px no split control, no sideways scroll, a row opens the ticket page. 9 pages, 0 layout/contrast/console problems; screenshots in docs/images/service-desk/."
+   }
+  },
+  "113.19": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/models.py",
+    "core/migrations/0140_saved_view_sharing.py",
+    "core/workspace.py",
+    "psa/queues.py",
+    "templates/core/_saved_views.html",
+    "templates/psa/ticket_queues.html"
+   ],
+   "implementation_note": "Batch 3 — SavedView.shared / shared_group; managers (superuser or global tickets_assign) share with everyone or one access group, unshare and delete (audited); the views bar lists shared queues; /psa/queues/ counts each queue through the ticket list filter in the viewer's own scope. Owner decision 2026-12-10: managing shared queues stays limited to people who may assign tickets at every customer (superuser or global tickets_assign).",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "The Queues page counts up to 40 queues with one count query each; no per-queue ordering or pinning; shared queues cannot be a viewer's default view.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_service_desk.py::SharedQueueTests"
+   ],
+   "testing": "automated",
+   "title": "Shared saved queues",
+   "verification": {
+    "by": "Claude Code (headless Chromium, manual run of scripts/ux/service_desk_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (scripts/ux/service_desk_acceptance.py) at 1280 px and 390 px, Default Blue: split view on, j/k between tickets, reply and time drafts back after switching and after a reload, a colleague's note held the send with who/what/when, Keep editing then Send posted it once, time logged once and its draft cleared; bulk Set priority on 3 tickets: preview changed nothing, confirm reported 3 changed; Queues page, ticket list SLA filter and dispatch SLA filter rendered; at 390 px no split control, no sideways scroll, a row opens the ticket page. 9 pages, 0 layout/contrast/console problems; screenshots in docs/images/service-desk/."
+   }
+  },
   "113.2": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -2244,6 +2299,131 @@
    ],
    "testing": "automated",
    "title": "Shared design specification v1.0.0"
+  },
+  "113.20": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/desk_views.py",
+    "templates/psa/_ticket_pane.html",
+    "templates/psa/ticket_list.html",
+    "static/js/service_desk.js",
+    "static/css/service_desk.css"
+   ],
+   "implementation_note": "Batch 3 — split toggle (remembered per browser), list left, psa:ticket_pane right with facts, latest messages, reply, time and status/priority/owner; j/k/arrows, o, r, t, Esc; selected ticket kept in ?t=; off below 992 px.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Keyboard flow checked in headless Chromium only, not with a screen reader; the pane shows the last 6 messages, attachments and the full close-out stay on the ticket page.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_service_desk.py::PaneAndConcurrencyTests"
+   ],
+   "testing": "automated",
+   "title": "Split workspace on the ticket list",
+   "verification": {
+    "by": "Claude Code (headless Chromium, manual run of scripts/ux/service_desk_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (scripts/ux/service_desk_acceptance.py) at 1280 px and 390 px, Default Blue: split view on, j/k between tickets, reply and time drafts back after switching and after a reload, a colleague's note held the send with who/what/when, Keep editing then Send posted it once, time logged once and its draft cleared; bulk Set priority on 3 tickets: preview changed nothing, confirm reported 3 changed; Queues page, ticket list SLA filter and dispatch SLA filter rendered; at 390 px no split control, no sideways scroll, a row opens the ticket page. 9 pages, 0 layout/contrast/console problems; screenshots in docs/images/service-desk/."
+   }
+  },
+  "113.21": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "static/js/service_desk.js",
+    "static/js/time_draft.js",
+    "psa/views.py",
+    "templates/psa/_ticket_time_charges.html"
+   ],
+   "implementation_note": "Batch 3 — reply drafts are the existing server-side TicketDraft, autosaved from the pane and mirrored in localStorage; time entries kept in localStorage per user and ticket (pane and ticket page) until the server confirms; time_entry_manual answers JSON for the pane.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Time-entry drafts live in one browser only (not synced across devices) and are cleared only after a confirmed log; browser storage failures leave the time form without a draft.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_service_desk.py::PaneAndConcurrencyTests"
+   ],
+   "testing": "automated",
+   "title": "Reply and time-entry drafts survive switching tickets",
+   "verification": {
+    "by": "Claude Code (headless Chromium, manual run of scripts/ux/service_desk_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (scripts/ux/service_desk_acceptance.py) at 1280 px and 390 px, Default Blue: split view on, j/k between tickets, reply and time drafts back after switching and after a reload, a colleague's note held the send with who/what/when, Keep editing then Send posted it once, time logged once and its draft cleared; bulk Set priority on 3 tickets: preview changed nothing, confirm reported 3 changed; Queues page, ticket list SLA filter and dispatch SLA filter rendered; at 390 px no split control, no sideways scroll, a row opens the ticket page. 9 pages, 0 layout/contrast/console problems; screenshots in docs/images/service-desk/."
+   }
+  },
+  "113.22": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/desk.py",
+    "psa/desk_views.py",
+    "psa/views.py",
+    "templates/psa/ticket_detail.html",
+    "static/js/service_desk.js"
+   ],
+   "implementation_note": "Batch 3 — seen_rev + last_seen_comment_id markers; psa.desk.changes_since lists others' comments (incl. system notes) and audited ticket updates (who/what/when); ticket_post_comment and ticket_quick_action hold the submit server-side (409 JSON or redirect with the list), draft kept; confirm_stale=1 sends anyway; pane polls ticket_changes while a reply is being written.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Field changes that are not audited and add no comment (e.g. some automation saves) are not detected; clients without markers (API, older pages) are not checked.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_service_desk.py::PaneAndConcurrencyTests"
+   ],
+   "testing": "automated",
+   "title": "Changed-meanwhile check before a reply or change is applied",
+   "verification": {
+    "by": "Claude Code (headless Chromium, manual run of scripts/ux/service_desk_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (scripts/ux/service_desk_acceptance.py) at 1280 px and 390 px, Default Blue: split view on, j/k between tickets, reply and time drafts back after switching and after a reload, a colleague's note held the send with who/what/when, Keep editing then Send posted it once, time logged once and its draft cleared; bulk Set priority on 3 tickets: preview changed nothing, confirm reported 3 changed; Queues page, ticket list SLA filter and dispatch SLA filter rendered; at 390 px no split control, no sideways scroll, a row opens the ticket page. 9 pages, 0 layout/contrast/console problems; screenshots in docs/images/service-desk/."
+   }
+  },
+  "113.23": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/bulk_tickets.py",
+    "templates/psa/ticket_bulk.html",
+    "templates/psa/ticket_list.html",
+    "static/js/ticket_bulk.js"
+   ],
+   "implementation_note": "Batch 3 — assign, set status, set priority, close, merge-into from the ticket list (no bulk ticket actions existed); preview lists change (from -> to) or skip reason per ticket; anything but bulk_step=confirm only previews.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "At most 200 tickets per action (the list shows 200); no bulk reopen or bulk reply.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_service_desk.py::BulkActionTests"
+   ],
+   "testing": "automated",
+   "title": "Bulk ticket actions with a preview",
+   "verification": {
+    "by": "Claude Code (headless Chromium, manual run of scripts/ux/service_desk_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (scripts/ux/service_desk_acceptance.py) at 1280 px and 390 px, Default Blue: split view on, j/k between tickets, reply and time drafts back after switching and after a reload, a colleague's note held the send with who/what/when, Keep editing then Send posted it once, time logged once and its draft cleared; bulk Set priority on 3 tickets: preview changed nothing, confirm reported 3 changed; Queues page, ticket list SLA filter and dispatch SLA filter rendered; at 390 px no split control, no sideways scroll, a row opens the ticket page. 9 pages, 0 layout/contrast/console problems; screenshots in docs/images/service-desk/."
+   }
+  },
+  "113.24": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/bulk_tickets.py",
+    "templates/psa/ticket_bulk.html"
+   ],
+   "implementation_note": "Batch 3 — confirm re-plans, applies each ticket through ticket_quick_action / ticket_merge (same checks, notes, audit), reports changed / skipped / failed with the reason and writes one summary audit entry.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Tickets are applied one by one without an overall transaction (each ticket is all-or-nothing on its own); results are shown once and not stored for later.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_service_desk.py::BulkActionTests"
+   ],
+   "testing": "automated",
+   "title": "Per-ticket results of bulk actions",
+   "verification": {
+    "by": "Claude Code (headless Chromium, manual run of scripts/ux/service_desk_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (scripts/ux/service_desk_acceptance.py) at 1280 px and 390 px, Default Blue: split view on, j/k between tickets, reply and time drafts back after switching and after a reload, a colleague's note held the send with who/what/when, Keep editing then Send posted it once, time logged once and its draft cleared; bulk Set priority on 3 tickets: preview changed nothing, confirm reported 3 changed; Queues page, ticket list SLA filter and dispatch SLA filter rendered; at 390 px no split control, no sideways scroll, a row opens the ticket page. 9 pages, 0 layout/contrast/console problems; screenshots in docs/images/service-desk/."
+   }
   },
   "113.3": {
    "implementation": "complete",

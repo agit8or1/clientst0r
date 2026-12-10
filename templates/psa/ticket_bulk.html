@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ action_label }} · {% if mode == 'results' %}Results{% else %}Preview{% endif %}{% endblock %}
+{% block content %}
+{% comment %}
+Bulk ticket actions (psa/bulk_tickets.py, 113.23 preview / 113.24 results). Preview: what each selected ticket will
+get, or why it is skipped; Confirm posts the same fields with bulk_step=confirm. Results: changed / skipped / failed
+per ticket, with the reason.
+{% endcomment %}
+<div class="ui-page-head">
+    <div class="ui-page-head__main">
+        <h1 class="ui-page-title"><i class="fas fa-list-check" aria-hidden="true"></i> {{ action_label }}: {% if mode == 'results' %}results{% else %}preview{% endif %}</h1>
+        <p class="ui-page-sub" id="bulkSummary" role="status">
+            {% if error %}{{ error }}
+            {% elif mode == 'results' %}{{ changed_count }} changed · {{ skipped_count }} skipped · {{ failed_count }} failed.
+            {% else %}{{ change_count }} ticket{{ change_count|pluralize }} will change{% if skip_count %}, {{ skip_count }} will be skipped{% endif %}. Nothing has changed yet.{% endif %}
+        </p>
+    </div>
+</div>
+
+{% if rows %}
+<div class="card mb-3">
+    <div class="ui-table-wrap">
+        <table class="table table-sm align-middle mb-0" id="bulkRows">
+            <thead><tr>
+                <th scope="col">Ticket</th>
+                <th scope="col" class="d-none d-md-table-cell">Customer</th>
+                <th scope="col">{% if mode == 'results' %}Result{% else %}Will{% endif %}</th>
+                <th scope="col">Details</th>
+            </tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr data-bulk-row="{{ r.number }}" data-outcome="{{ r.outcome }}">
+                <td>{% if r.ticket %}<a href="{% url 'psa:ticket_detail' r.number %}">{{ r.number }}</a><div class="small text-muted text-truncate bulk-subject">{{ r.subject }}</div>{% else %}{{ r.number }}{% endif %}</td>
+                <td class="d-none d-md-table-cell">{{ r.customer|default:"—" }}</td>
+                <td>
+                    {% if r.outcome == 'change' %}<span class="badge text-bg-primary">Change</span>
+                    {% elif r.outcome == 'changed' %}<span class="badge text-bg-success"><i class="fas fa-check" aria-hidden="true"></i> Changed</span>
+                    {% elif r.outcome == 'failed' %}<span class="badge text-bg-danger"><i class="fas fa-xmark" aria-hidden="true"></i> Failed</span>
+                    {% else %}<span class="badge text-bg-secondary">Skipped</span>{% endif %}
+                </td>
+                <td class="small">{{ r.detail }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2">
+    {% if mode == 'preview' and change_count %}
+    <form method="post" action="{% url 'psa:ticket_bulk' %}" class="m-0">
+        {% csrf_token %}
+        {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="bulk_step" value="confirm">
+        <button type="submit" class="btn {% if action == 'close' or action == 'merge' %}btn-danger{% else %}btn-primary{% endif %}" id="bulkConfirm">
+            <i class="fas fa-check" aria-hidden="true"></i> Confirm: {{ action_label|lower }} {{ change_count }} ticket{{ change_count|pluralize }}
+        </button>
+    </form>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ back }}" id="bulkBack">{% if mode == 'results' %}Back to the list{% else %}Cancel{% endif %}</a>
+</div>
+{% endblock %}

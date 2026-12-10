@@ -8,3 +8,5 @@ class PsaConfig(AppConfig):
 
     def ready(self):
         from . import signals  # noqa: F401
+        from .ticket_filters import connect_signals
+        connect_signals()

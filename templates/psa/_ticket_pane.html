@@ -1,0 +1,104 @@
+{% comment %}
+Split workspace pane (113.20, psa/desk_views.py ticket_pane). Every form posts to the ticket page's own endpoints and
+carries the concurrency markers (last_seen_comment_id, seen_rev: 113.22). static/js/service_desk.js submits them with
+fetch, keeps the reply draft (server-side TicketDraft) and the time-entry draft (this browser, per user and ticket),
+and shows what changed when the server holds a submit.
+{% endcomment %}
+<div class="desk-pane" data-desk-pane="{{ ticket.ticket_number }}" data-user="{{ user_id }}"
+     data-last-seen="{{ last_comment_id }}" data-rev="{{ ticket_rev }}"
+     data-changes-url="{% url 'psa:ticket_changes' ticket.ticket_number %}"
+     data-draft-url="{% url 'psa:ticket_draft' ticket.ticket_number %}">
+    <div class="desk-pane__head">
+        <div class="desk-pane__ref"><span class="att-mono">{{ ticket.ticket_number }}</span> · {{ ticket.status.name }}{% if closed %} · closed{% endif %}</div>
+        <h2 class="desk-pane__title" id="desk-pane-title" tabindex="-1">{{ ticket.subject }}</h2>
+        <dl class="desk-pane__facts">
+            <div><dt>Customer</dt><dd>{{ ticket.organization.name }}{% if ticket.site_id %} · {{ ticket.site.name }}{% endif %}</dd></div>
+            <div><dt>Priority</dt><dd>{{ ticket.priority.code }} {{ ticket.priority.name }}</dd></div>
+            <div><dt>Owner</dt><dd>{% if ticket.assigned_to_id %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.get_username }}{% else %}Unassigned{% endif %}</dd></div>
+            <div><dt>Next deadline</dt><dd>{% if ticket.status.pauses_sla %}SLA paused{% elif due %}<time datetime="{{ due|date:'c' }}"{% if overdue %} class="text-danger fw-semibold"{% endif %}>{{ due|date:"j M H:i" }}</time>{% if overdue %} (breached){% endif %}{% else %}No SLA{% endif %}</dd></div>
+        </dl>
+        <div class="desk-pane__open"><a class="btn btn-sm btn-outline-primary" href="{% url 'psa:ticket_detail' ticket.ticket_number %}" data-desk-open>Open full ticket</a></div>
+    </div>
+
+    <div class="desk-changes" data-desk-changes hidden role="alert"></div>
+
+    <h3 class="desk-pane__h">Latest messages</h3>
+    {% if comments %}
+    <ul class="desk-msgs">
+        {% for c in comments %}
+        <li class="desk-msg{% if c.is_internal %} desk-msg--internal{% endif %}{% if c.is_system %} desk-msg--system{% endif %}">
+            <div class="desk-msg__meta">{% if c.author_id %}{{ c.author.get_full_name|default:c.author.get_username }}{% else %}{{ c.author_name|default:c.author_email|default:"Customer" }}{% endif %} · <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M H:i" }}</time>{% if c.is_internal %} · Internal{% endif %}</div>
+            <div class="desk-msg__body">{{ c.body|striptags|truncatechars:500 }}</div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif ticket.description %}
+    <div class="desk-msg__body">{{ ticket.description|truncatechars:600 }}</div>
+    {% else %}
+    <p class="text-muted small">No messages yet.</p>
+    {% endif %}
+
+    {% if can_edit %}
+    <form method="post" action="{% url 'psa:ticket_post_comment' ticket.ticket_number %}" class="desk-form" data-desk-reply>
+        {% csrf_token %}
+        <input type="hidden" name="last_seen_comment_id" value="{{ last_comment_id }}">
+        <input type="hidden" name="seen_rev" value="{{ ticket_rev }}">
+        <label class="desk-pane__h" for="desk-reply-{{ ticket.pk }}">Reply or note</label>
+        <textarea id="desk-reply-{{ ticket.pk }}" name="body" rows="4" class="form-control form-control-sm" data-desk-body
+                  placeholder="Write a reply… (r)">{% if draft %}{{ draft.body }}{% endif %}</textarea>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+            <div class="form-check form-check-inline m-0 small">
+                <input class="form-check-input" type="checkbox" name="is_internal" value="1" id="desk-internal-{{ ticket.pk }}"{% if draft and draft.is_internal %} checked{% endif %} data-desk-internal>
+                <label class="form-check-label" for="desk-internal-{{ ticket.pk }}">Internal note</label>
+            </div>
+            <div class="form-check form-check-inline m-0 small">
+                <input class="form-check-input" type="checkbox" name="send_email" value="1" id="desk-email-{{ ticket.pk }}">
+                <label class="form-check-label" for="desk-email-{{ ticket.pk }}">Email the requester</label>
+            </div>
+            <span class="small text-muted ms-auto" data-desk-draft-state aria-live="polite">{% if draft %}Draft restored{% endif %}</span>
+            <button type="submit" class="btn btn-sm btn-primary">Send</button>
+        </div>
+    </form>
+
+    <form method="post" action="{% url 'psa:time_entry_manual' ticket.ticket_number %}" class="desk-form" data-desk-time>
+        {% csrf_token %}
+        <span class="desk-pane__h d-block">Log time</span>
+        <div class="d-flex flex-wrap gap-1 align-items-end">
+            <div><label class="form-label small mb-0" for="desk-min-{{ ticket.pk }}">Minutes</label>
+                <input type="number" min="1" max="1440" name="minutes" id="desk-min-{{ ticket.pk }}" class="form-control form-control-sm desk-min" data-time-field></div>
+            <div class="flex-grow-1"><label class="form-label small mb-0" for="desk-notes-{{ ticket.pk }}">What was done</label>
+                <input type="text" maxlength="200" name="notes" id="desk-notes-{{ ticket.pk }}" class="form-control form-control-sm" data-time-field></div>
+            <input type="hidden" name="is_billable" value="1">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Log time</button>
+        </div>
+        <div class="small text-muted mt-1" data-desk-time-state aria-live="polite"></div>
+    </form>
+
+    <form method="post" action="{% url 'psa:ticket_quick_action' ticket.ticket_number %}" class="desk-form" data-desk-action>
+        {% csrf_token %}
+        <input type="hidden" name="last_seen_comment_id" value="{{ last_comment_id }}">
+        <input type="hidden" name="seen_rev" value="{{ ticket_rev }}">
+        <span class="desk-pane__h d-block">Change</span>
+        <div class="d-flex flex-wrap gap-1 align-items-end">
+            <div><label class="form-label small mb-0" for="desk-status-{{ ticket.pk }}">Status</label>
+                <select class="form-select form-select-sm" id="desk-status-{{ ticket.pk }}" data-desk-set="set_status" data-desk-field="status">
+                    {% for s in statuses %}<option value="{{ s.pk }}"{% if s.pk == ticket.status_id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+                </select></div>
+            <div><label class="form-label small mb-0" for="desk-priority-{{ ticket.pk }}">Priority</label>
+                <select class="form-select form-select-sm" id="desk-priority-{{ ticket.pk }}" data-desk-set="set_priority" data-desk-field="priority">
+                    {% for p in priorities %}<option value="{{ p.pk }}"{% if p.pk == ticket.priority_id %} selected{% endif %}>{{ p.code }} {{ p.name }}</option>{% endfor %}
+                </select></div>
+            {% if can_assign %}
+            <div><label class="form-label small mb-0" for="desk-owner-{{ ticket.pk }}">Owner</label>
+                <select class="form-select form-select-sm" id="desk-owner-{{ ticket.pk }}" data-desk-set="set_assignee" data-desk-field="assignee_id">
+                    <option value="">Unassigned</option>
+                    {% for u in assignees %}<option value="{{ u.pk }}"{% if u.pk == ticket.assigned_to_id %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+                </select></div>
+            {% endif %}
+        </div>
+        <div class="small text-muted mt-1" data-desk-action-state aria-live="polite">Closing goes through the full ticket's close-out.</div>
+    </form>
+    {% elif closed %}
+    <p class="text-muted small mt-2">This ticket is closed. Open the full ticket to reopen it.</p>
+    {% endif %}
+</div>

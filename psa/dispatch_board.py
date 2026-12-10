@@ -46,7 +46,6 @@ CARD_FIELDS = [
     ('sla', 'SLA deadline'), ('mode', 'Remote or onsite'), ('site', 'Site'),
 ]
 DEFAULT_CARD_FIELDS = ['number', 'subject', 'customer', 'priority', 'time', 'mode']
-SLA_RISK_WINDOW = timedelta(hours=4)
 MAX_CUSTOM_DAYS = 62
 QUEUE_LIMIT = 400
 # Open tickets classified per board render; past this the counts say so.
@@ -174,8 +173,13 @@ def _clean_pref(key, value):
     if key in ('tech', 'team', 'client', 'priority', 'status'):
         items = value if isinstance(value, list) else str(value).split(',')
         return [int(v) for v in items if str(v).isdigit()][:50]
-    if key in ('mode', 'sla'):
-        return value if value in ('', 'remote', 'onsite', 'at_risk', 'breached', 'none') else None
+    if key == 'mode':
+        return value if value in ('', 'remote', 'onsite') else None
+    if key == 'sla':
+        # 113.18: the shared SLA states (psa/ticket_filters.py); "none" from
+        # older bookmarks reads as "no_sla".
+        from psa.ticket_filters import clean_sla
+        return clean_sla(value) if (value == '' or clean_sla(value)) else None
     return None
 
 
@@ -392,13 +396,13 @@ def build(request, prefs, *, can_assign, org=None):
         q = prefs['q']
         tickets = tickets.filter(Q(ticket_number__icontains=q) | Q(subject__icontains=q)
                                  | Q(organization__name__icontains=q))
-    if prefs['sla'] == 'breached':
-        tickets = tickets.filter(Q(sla_breached_resolution=True) | Q(sla_breached_response=True)
-                                 | Q(resolution_due_at__lt=now))
-    elif prefs['sla'] == 'at_risk':
-        tickets = tickets.filter(resolution_due_at__gte=now, resolution_due_at__lte=now + SLA_RISK_WINDOW)
-    elif prefs['sla'] == 'none':
-        tickets = tickets.filter(resolution_due_at__isnull=True, first_response_due_at__isnull=True)
+    if prefs['sla']:
+        # 113.18: the same SLA states as the ticket list and saved queues
+        # (psa/ticket_filters.py over psa.my_work's next-deadline column).
+        from psa.my_work import annotate_activity
+        from psa.ticket_filters import sla_q
+        tickets = tickets.filter(pk__in=annotate_activity(Ticket.objects.all())
+                                 .filter(sla_q(prefs['sla'], now=now)).values('pk'))
 
     # Appointments overlapping the range, on tickets in scope.
     appt_status = [TicketAppointment.STATUS_SCHEDULED]
@@ -432,6 +436,12 @@ def build(request, prefs, *, can_assign, org=None):
 
     # Queue tabs, sorted, with their full sizes.
     in_range_tickets = {a.ticket_id for a in appts if a.status == TicketAppointment.STATUS_SCHEDULED}
+    # "SLA at risk" is the ticket list's at-risk state (psa/ticket_filters.py):
+    # one definition, so the tab and ?sla=at_risk always hold the same tickets.
+    from psa.my_work import annotate_activity
+    from psa.ticket_filters import sla_q
+    at_risk_ids = set(annotate_activity(Ticket.objects.filter(pk__in=[t.pk for t in lite]))
+                      .filter(sla_q('at_risk', now=now)).values_list('pk', flat=True)) if lite else set()
     lite_buckets = {k: [] for k, _ in QUEUE_TABS}
     for t in lite:
         due = _ticket_due(t)
@@ -446,7 +456,7 @@ def build(request, prefs, *, can_assign, org=None):
             lite_buckets['due_today'].append(t)
         elif due and due <= now + timedelta(days=7):
             lite_buckets['upcoming'].append(t)
-        if due and now <= due <= now + SLA_RISK_WINDOW:
+        if t.pk in at_risk_ids:
             lite_buckets['sla_risk'].append(t)
         if upcoming_appts and t.pk not in in_range_tickets:
             lite_buckets['outside'].append(t)

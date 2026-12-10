@@ -232,62 +232,117 @@ def _require_quote_writer(request):
         raise PermissionDenied('Only MSP staff can change quotes.')
 
 
+def _ticket_list_filter(request, GET, view):
+    """Parse the ticket list's URL filters from ``GET`` and apply them to the
+    viewer's scoped tickets (psa.views._scoped_ticket_qs). Shared by the list
+    and the queue counts (psa/queues.py, 113.19), so a queue's count is the
+    number of rows its list shows. Returns a dict with the parsed values,
+    ``qs`` (filtered, unordered) and ``pre_sla`` (before the SLA state)."""
+    from . import ticket_workspace as tw
+    qs = _scoped_ticket_qs(request)
+
+    # Filters
+    queue_id = GET.get('queue') or ''
+    search = (GET.get('q') or '').strip()
+    request_type = GET.get('request_type') or ''
+    type_id = GET.get('type') or ''
+    if not type_id.isdigit():
+        type_id = ''
+    age = GET.get('age') or ''
+    if age not in tw.AGE_FILTERS:
+        age = ''
+    # 113.18: customer, site, team, access group, owner, status, priority and
+    # SLA state are the shared filters (psa/ticket_filters.py), read the same
+    # way by saved queues and the dispatch console. Each may repeat.
+    from . import ticket_filters as tf
+    shared = tf.parse(GET)
+    client_id = str(shared['client'][0]) if shared['client'] else ''
+    status_id = str(shared['status'][0]) if shared['status'] else ''
+    priority_id = str(shared['priority'][0]) if shared['priority'] else ''
+    assigned = shared['assigned']
+    sla = shared['sla']
+    sort = GET.get('sort') or ''
+    if sort not in tw.SORTS:
+        sort = ''
+    # Batch 2: the dashboard's Needs attention panel (psa/attention.py) and
+    # "Due today" open these filters, so each figure equals this list.
+    from . import attention as att
+    attention = GET.get('attention') or ''
+    if attention not in att.REASONS and attention != 'any':
+        attention = ''
+    ascope = GET.get('ascope') or ''
+    if ascope not in att.SCOPES or not attention:
+        ascope = ''
+    due = GET.get('due') or ''
+    if due != 'today':
+        due = ''
+
+    from .my_work import WORK_QUEUES, open_q
+    work_queue = queue_id if queue_id in WORK_QUEUES else ''
+    if not (work_queue or queue_id.isdigit()):
+        queue_id = ''
+    if request_type not in ('', 'any') and not request_type.isdigit():
+        request_type = ''
+    if view == 'unassigned':
+        assigned = 'unassigned'
+        shared['assigned'] = 'unassigned'
+    params = {
+        'queue': queue_id, 'q': search,
+        'request_type': request_type, 'type': type_id, 'age': age,
+    }
+    qs = _filter_ticket_list(request, qs, params, user=request.user)
+    qs = tf.apply(qs, dict(shared, sla=''), request.user)
+    # The workspace views and an SLA filter are about live work: open only.
+    if view in ('unassigned', 'sla', 'escalated') or sla:
+        qs = qs.filter(open_q())
+    if view == 'escalated':
+        qs = qs.filter(escalated_at__isnull=False)
+    pre_sla = qs
+    if sla:
+        qs = qs.filter(tf.sla_q(sla))
+    if due:
+        from .my_work import due_today_q
+        qs = qs.filter(open_q()).filter(due_today_q('sla_due_at'))
+    if attention:
+        qs = att.filter_for_list(request, qs, attention, ascope or 'all')
+
+    return {
+        'qs': qs, 'pre_sla': pre_sla, 'shared': shared, 'client_id': client_id, 'status_id': status_id,
+        'priority_id': priority_id, 'assigned': assigned, 'sla': sla, 'sort': sort, 'attention': attention,
+        'ascope': ascope, 'due': due, 'queue_id': queue_id, 'work_queue': work_queue, 'search': search,
+        'request_type': request_type, 'type_id': type_id, 'age': age, 'att': att,
+    }
+
+
 @login_required
 @require_psa_enabled
 def ticket_list(request):
     """
     Global ticket list with internal filtering. Filters are URL params:
-      ?client=<org_id>&status=<status_id>&priority=<priority_id>
-      &queue=<queue_id>&assigned=<user_id|me|unassigned>&q=<text>
-      &type=<ticket_type_id>&age=<1d|3d|7d|30d>&sla=<bucket>&sort=<key>
+      ?client=<org_id>&site=<id>&team=<group_id>&agroup=<access_group_id>
+      &status=<status_id>&priority=<priority_id>&assigned=<user_id|me|unassigned>
+      &sla=<breached|at_risk|due_today|on_track|paused|no_sla>   (shared filters,
+      psa/ticket_filters.py; each may repeat)
+      &queue=<queue_id>&q=<text>&type=<ticket_type_id>&age=<1d|3d|7d|30d>&sort=<key>
     and ?view= picks a ticket-workspace view (psa/ticket_workspace.py:
     overview, unassigned, sla, escalated, approvals — MSP technicians).
     Unknown values are ignored, so a bookmark never breaks the page.
     """
     from . import ticket_workspace as tw
     from .my_work import SLA_BUCKETS, sla_bucket_qs
-    qs = _scoped_ticket_qs(request)
     view = tw.view_for(request)
+    lf = _ticket_list_filter(request, request.GET, view)
+    qs, shared, att = lf['qs'], lf['shared'], lf['att']
+    client_id, status_id, priority_id = lf['client_id'], lf['status_id'], lf['priority_id']
+    assigned, sla, sort, attention, ascope, due = (lf['assigned'], lf['sla'], lf['sort'], lf['attention'],
+                                                    lf['ascope'], lf['due'])
+    queue_id, work_queue, search = lf['queue_id'], lf['work_queue'], lf['search']
+    request_type, type_id, age = lf['request_type'], lf['type_id'], lf['age']
+    from . import ticket_filters as tf
+    from .my_work import WORK_QUEUES
 
-    # Filters
-    client_id = request.GET.get('client') or ''
-    if not client_id.isdigit():
-        client_id = ''
-    status_id = request.GET.get('status') or ''
-    if not status_id.isdigit():
-        status_id = ''
-    priority_id = request.GET.get('priority') or ''
-    if not priority_id.isdigit():
-        priority_id = ''
-    queue_id = request.GET.get('queue') or ''
-    assigned = request.GET.get('assigned') or ''
-    search = (request.GET.get('q') or '').strip()
-    request_type = request.GET.get('request_type') or ''
-    type_id = request.GET.get('type') or ''
-    if not type_id.isdigit():
-        type_id = ''
-    age = request.GET.get('age') or ''
-    if age not in tw.AGE_FILTERS:
-        age = ''
-    sla = request.GET.get('sla') or ''
-    if sla not in SLA_BUCKETS:
-        sla = ''
-    sort = request.GET.get('sort') or ''
-    if sort not in tw.SORTS:
-        sort = ''
-    # Batch 2: the dashboard's Needs attention panel (psa/attention.py) and
-    # "Due today" open these filters, so each figure equals this list.
-    from . import attention as att
-    attention = request.GET.get('attention') or ''
-    if attention not in att.REASONS and attention != 'any':
-        attention = ''
-    ascope = request.GET.get('ascope') or ''
-    if ascope not in att.SCOPES or not attention:
-        ascope = ''
-    due = request.GET.get('due') or ''
-    if due != 'today':
-        due = ''
-
+    if view in ('overview', 'approvals'):
+        qs = _scoped_ticket_qs(request)
     if view == 'overview':
         return render(request, 'psa/ticket_list.html', {
             'view': view, 'view_label': tw.TICKET_VIEWS[view],
@@ -302,38 +357,12 @@ def ticket_list(request):
             'filter_values': {},
         })
 
-    from .my_work import WORK_QUEUES, open_q
-    work_queue = queue_id if queue_id in WORK_QUEUES else ''
-    if not (work_queue or queue_id.isdigit()):
-        queue_id = ''
-    if request_type not in ('', 'any') and not request_type.isdigit():
-        request_type = ''
-    if view == 'unassigned':
-        assigned = 'unassigned'
-    params = {
-        'client': client_id, 'status': status_id, 'priority': priority_id,
-        'queue': queue_id, 'assigned': assigned, 'q': search,
-        'request_type': request_type, 'type': type_id, 'age': age,
-    }
-    qs = _filter_ticket_list(request, qs, params, user=request.user)
-    # The workspace views and an SLA filter are about live work: open only.
-    if view in ('unassigned', 'sla', 'escalated') or sla:
-        qs = qs.filter(open_q())
-    if view == 'escalated':
-        qs = qs.filter(escalated_at__isnull=False)
     sla_counts = None
     if view == 'sla':
         # Chips above the SLA list: every bucket under the other filters.
         from django.db.models import Count
-        sla_counts = qs.aggregate(**{k: Count('id', filter=q)
-                                     for k, q in sla_bucket_qs('sla_due_at').items()})
-    if sla:
-        qs = qs.filter(sla_bucket_qs('sla_due_at')[sla])
-    if due:
-        from .my_work import due_today_q
-        qs = qs.filter(open_q()).filter(due_today_q('sla_due_at'))
-    if attention:
-        qs = att.filter_for_list(request, qs, attention, ascope or 'all')
+        sla_counts = lf['pre_sla'].aggregate(**{k: Count('id', filter=q)
+                                                for k, q in sla_bucket_qs('sla_due_at').items()})
 
     # Bound the page; full pagination is Phase 2 polish. Work queues and the
     # SLA / unassigned views read soonest-SLA-first, like My Work.
@@ -344,7 +373,7 @@ def ticket_list(request):
                            'escalated_by')
     if not sort:
         sort = ('attention' if attention
-                else 'deadline' if (work_queue or due or view in ('unassigned', 'sla'))
+                else 'deadline' if (work_queue or due or sla or view in ('unassigned', 'sla'))
                 else 'escalated' if view == 'escalated' else 'newest')
     if sort == 'attention':
         qs = qs.order_by(*att.ORDERING)
@@ -371,8 +400,30 @@ def ticket_list(request):
         'q': search, 'request_type': request_type, 'type': type_id, 'age': age,
         'sla': sla, 'sort': request.GET.get('sort') if request.GET.get('sort') in tw.SORTS else '',
         'attention': attention, 'ascope': ascope, 'due': due,
+        'site': str(shared['site'][0]) if shared['site'] else '',
+        'team': str(shared['team'][0]) if shared['team'] else '',
+        'agroup': str(shared['agroup'][0]) if shared['agroup'] else '',
     }
+    filter_choices = tf.choices(request)
+    available_clients = _ticket_list_clients(request)
+    # Every site of every customer would be a long list: sites are offered
+    # once a customer is picked (or when a site is already in the URL).
+    filter_choices['sites'] = tf.site_choices(shared['client']) if staff else []
+    if shared['site'] and not filter_choices['sites']:
+        from locations.models import Location
+        filter_choices['sites'] = list(Location.objects.filter(pk__in=shared['site']).values_list('id', 'name'))
+    from urllib.parse import urlencode as _urlencode
+    from .bulk_tickets import ACTIONS as bulk_actions
     return render(request, 'psa/ticket_list.html', {
+        'filter_choices': filter_choices,
+        'sla_states': tf.SLA_STATES,
+        'shared_filters': shared,
+        'dispatch_query': _urlencode(tf.to_query(shared, keep=('client', 'site', 'team', 'status', 'priority', 'sla'))),
+        'split_enabled': staff,
+        'bulk_enabled': staff and bool(tickets),
+        'bulk_actions': bulk_actions,
+        'closure_categories': Ticket.CLOSURE_CATEGORIES,
+        'list_next': request.get_full_path(),
         'view': view,
         'view_label': tw.TICKET_VIEWS.get(view, ''),
         'is_tech': staff,
@@ -380,7 +431,7 @@ def ticket_list(request):
         'technicians': technicians,
         'any_assign': any(getattr(t, 'can_assign', False) or getattr(t, 'can_take', False)
                           for t in tickets),
-        'available_clients': _ticket_list_clients(request),
+        'available_clients': available_clients,
         'available_statuses': TicketStatus.objects.all(),
         'available_priorities': TicketPriority.objects.all(),
         'available_queues': Queue.objects.filter(is_active=True),
@@ -396,7 +447,8 @@ def ticket_list(request):
         'filter_values': filters,
         'has_filters': any([client_id, status_id, priority_id, queue_id,
                             filters['assigned'], search, request_type, type_id, age, sla,
-                            filters['sort'], attention, due]),
+                            filters['sort'], attention, due, shared['site'], shared['team'],
+                            shared['agroup']]),
         'attention_label': ('Any reason' if attention == 'any' else att.reason_label(attention)),
         'ascope_label': att.SCOPES.get(ascope, ''),
     })
@@ -413,12 +465,8 @@ def _filter_ticket_list(request, qs, p, user):
         qs = qs.filter(service_request_submission__isnull=False)
     elif rt:
         qs = qs.filter(service_request_submission__catalog_item_id=int(rt))
-    if p['client']:
-        qs = qs.filter(organization_id=p['client'])
-    if p['status']:
-        qs = qs.filter(status_id=p['status'])
-    if p['priority']:
-        qs = qs.filter(priority_id=p['priority'])
+    # Customer, status, priority and owner are the shared filters
+    # (psa/ticket_filters.py), applied by the caller.
     if p['type']:
         qs = qs.filter(ticket_type_id=int(p['type']))
     if p['age']:
@@ -432,13 +480,6 @@ def _filter_ticket_list(request, qs, p, user):
         if p['queue']:
             qs = qs.filter(queue_id=p['queue'])
         qs = annotate_activity(qs)
-    assigned = p['assigned']
-    if assigned == 'me':
-        qs = qs.filter(assigned_to=user)
-    elif assigned == 'unassigned':
-        qs = qs.filter(assigned_to__isnull=True)
-    elif assigned.isdigit():
-        qs = qs.filter(assigned_to_id=int(assigned))
     if p['q']:
         qs = qs.filter(Q(ticket_number__icontains=p['q']) | Q(subject__icontains=p['q']))
     return qs
@@ -1682,6 +1723,36 @@ def _scoped_ticket_for_write(request, ticket_number):
 @require_psa_enabled
 @require_http_methods(['POST'])
 def ticket_post_comment(request, ticket_number):
+    """Reply / internal note. HTML callers get the redirect as before; the
+    split workspace (113.20) asks for JSON: {ok, message}, or 409 with
+    {conflict: true, changes: [...]} when others changed the ticket (113.22),
+    or 400 {ok: false, message}."""
+    response = _ticket_post_comment(request, ticket_number)
+    if not _wants_json(request):
+        return response
+    from django.contrib.messages import constants as _mc
+    from .desk import as_json
+    stored = list(messages.get_messages(request))
+    conflict = getattr(request, '_desk_conflict', None)
+    if conflict:
+        return JsonResponse({'ok': False, 'conflict': True, 'changes': as_json(conflict),
+                             'markers': getattr(request, '_desk_markers', {}),
+                             'message': 'Others changed this ticket while you were writing.'}, status=409)
+    errors = [str(m) for m in stored if m.level >= _mc.ERROR]
+    if errors:
+        return JsonResponse({'ok': False, 'message': ' '.join(errors)}, status=400)
+    text = ' '.join(str(m) for m in stored)
+    if any(m.level == _mc.SUCCESS for m in stored):
+        return JsonResponse({'ok': True, 'message': text or 'Posted.'})
+    if any(m.level == _mc.WARNING for m in stored):
+        # e.g. a communication rule wants an acknowledgement: finish it on the
+        # ticket page, where the draft is waiting.
+        return JsonResponse({'ok': False, 'message': text, 'url': getattr(response, 'url', '')}, status=400)
+    # Held for approval by a communication rule (an info message): not lost.
+    return JsonResponse({'ok': True, 'held': True, 'message': text or 'Held for review.'})
+
+
+def _ticket_post_comment(request, ticket_number):
     """Add a reply or internal note.
 
     POST: body, is_internal, send_email, and from the ticket page's composer
@@ -1762,25 +1833,29 @@ def ticket_post_comment(request, ticket_number):
                 return redirect(detail_url + '#composer')
 
     # Optimistic concurrency — don't talk over activity the user hasn't seen.
-    last_seen_raw = (request.POST.get('last_seen_comment_id') or '').strip()
-    confirm_stale = (request.POST.get('confirm_stale') or '') == '1'
-    if last_seen_raw.isdigit() and not confirm_stale:
-        last_seen_id = int(last_seen_raw)
-        newer = (visible_comments(ticket, request.user)
-                 .filter(pk__gt=last_seen_id)
-                 .exclude(author=request.user))
-        newer_count = newer.count()
-        if newer_count:
+    # 113.22: besides new comments, changes others made to the ticket itself
+    # since the form was shown (seen_rev: status, owner, priority, ... from
+    # the audit trail) hold the post too, and the user is told who changed
+    # what and when. The text is kept as the draft either way.
+    from .desk import changes_since, markers_from_post, summary_text
+    last_seen_id, seen_rev, confirm_stale = markers_from_post(request.POST)
+    if (last_seen_id is not None or seen_rev is not None) and not confirm_stale:
+        changes = changes_since(ticket, request.user, last_seen_comment_id=last_seen_id, seen_rev=seen_rev)
+        if changes:
             TicketDraft.objects.update_or_create(
                 user=request.user, ticket=ticket,
                 defaults={'body': body, 'is_internal': is_internal},
             )
+            request._desk_conflict = changes
+            from .desk import fresh_markers
+            request._desk_markers = fresh_markers(ticket, request.user)
+            n = len(changes)
             messages.warning(
                 request,
-                f'{newer_count} new entr{"y" if newer_count == 1 else "ies"} arrived on this '
-                f'ticket while you were writing — your text was NOT posted yet. Review the '
-                f'highlighted activity, then post again to confirm.')
-            qs = f'?stale_since={last_seen_id}'
+                f'{n} new entr{"y" if n == 1 else "ies"} arrived on this ticket while you were writing '
+                f'({summary_text(changes)}). Your text was NOT posted yet and is kept as your draft. '
+                f'Review the ticket, then post again to send it, or keep editing.')
+            qs = f'?stale_since={last_seen_id}' if last_seen_id is not None else '?stale=1'
             if send_email and not is_internal:
                 qs += '&send_email=1'
             return redirect(detail_url + qs + '#composer')
@@ -2393,6 +2468,22 @@ def ticket_quick_action(request, ticket_number):
     """
     _staff_or_403(request)  # technician operation; customers use the portal
     from django.core.exceptions import ValidationError
+    # 113.22: a form that says when it was shown (seen_rev) is held when
+    # others changed the ticket since, unless the user confirmed.
+    from .desk import as_json, changes_since, markers_from_post, summary_text
+    last_seen_id, seen_rev, confirmed = markers_from_post(request.POST)
+    if (seen_rev is not None or last_seen_id is not None) and not confirmed:
+        held_ticket = _scoped_ticket_for_write(request, ticket_number)
+        changes = changes_since(held_ticket, request.user, last_seen_comment_id=last_seen_id, seen_rev=seen_rev)
+        if changes:
+            if _wants_json(request):
+                from .desk import fresh_markers
+                return JsonResponse({'ok': False, 'conflict': True, 'changes': as_json(changes),
+                                     'markers': fresh_markers(held_ticket, request.user),
+                                     'message': 'Others changed this ticket since you opened it.'}, status=409)
+            messages.warning(request, f'Not changed yet: others changed this ticket since you opened it '
+                                      f'({summary_text(changes)}). Review it and try again.')
+            return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket_number}))
     try:
         response = _ticket_quick_action(request, ticket_number)
     except ValidationError as exc:
@@ -3155,6 +3246,8 @@ def time_entry_manual(request, ticket_number):
     except ValueError:
         minutes = 0
     if minutes <= 0 or minutes > 24 * 60:
+        if _wants_json(request):  # split workspace (113.20): the draft stays in the form
+            return JsonResponse({'ok': False, 'message': 'Minutes must be between 1 and 1440.'}, status=400)
         messages.error(request, 'Minutes must be between 1 and 1440.')
         return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
     is_billable = (request.POST.get('is_billable') or '').lower() in ('1', 'true', 'on', 'yes')
@@ -3178,6 +3271,8 @@ def time_entry_manual(request, ticket_number):
         ip_address=_client_ip(request), path=request.path,
         extra_data={'minutes': minutes, 'billable': is_billable},
     )
+    if _wants_json(request):
+        return JsonResponse({'ok': True, 'message': f'Logged {minutes}m.', 'entry': entry.pk})
     messages.success(request, f'Logged {minutes}m.')
     return redirect(reverse('psa:ticket_detail', kwargs={'ticket_number': ticket.ticket_number}))
 
@@ -6279,7 +6374,13 @@ def dispatch_board(request):
     monday = today - timedelta(days=today.weekday())
     filters_active = any(prefs[k] for k in ('tech', 'team', 'client', 'priority', 'status', 'mode', 'sla')) \
         or bool(prefs['q']) or bool(prefs.get('site')) or prefs['hide_idle']
+    from urllib.parse import urlencode as _urlencode
+    from . import ticket_filters as tf
+    list_query = _urlencode(tf.to_query({
+        'client': prefs['client'], 'site': [prefs['site']] if prefs.get('site') else [],
+        'status': prefs['status'], 'priority': prefs['priority'], 'sla': prefs['sla']}))
     ctx = {
+        'sla_states': tf.SLA_STATES, 'list_query': list_query,
         'board': board, 'range': rng, 'prefs': prefs, 'board_tz': timezone.get_current_timezone_name(), 'views': db.VIEWS, 'queue_tabs': [
             {'key': k, 'label': lbl, 'count': board['queue_totals'][k], 'shown': len(queue[k])}
             for k, lbl in db.QUEUE_TABS],
@@ -12540,6 +12641,9 @@ def _ticket_workspace_context(request, ticket, visible_comment_list=None, time_e
         'last_comment_id': last_comment_id,
         'stale_comment_ids': stale_ids,
         'stale_since': stale_since if stale_ids else '',
+        'stale_flag': request.GET.get('stale') == '1',
+        # 113.22: when the page was built; posted back as seen_rev.
+        'ticket_rev': timezone.now().isoformat(),
         'draft': draft,
         'send_email_prefill': request.GET.get('send_email') == '1',
         'presence_others': presence_others,

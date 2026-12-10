@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static psa_ui page_header %}
 {% block title %}Tickets{% if view_label %} · {{ view_label }}{% endif %}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/ticket_workspace.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/ticket_workspace.css' %}">{% if split_enabled %}<link rel="stylesheet" href="{% static 'css/service_desk.css' %}">{% endif %}{% endblock %}
 {% block content %}
 
 {% comment %}
@@ -21,7 +21,7 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
             {% endif %}
 {% end_ph_subtitle %}
         {% if view == 'approvals' %}<a href="{% url 'psa:approval_list' %}" class="btn btn-outline-secondary"><i class="fas fa-list"></i> All approvals</a>{% endif %}
-        {% if view == 'unassigned' and is_tech %}<a href="{% url 'psa:dispatch_board' %}" class="btn btn-outline-secondary"><i class="fas fa-table-list"></i> Dispatch Board</a>{% endif %}
+        {% if is_tech and view != 'overview' and view != 'approvals' %}<a href="{% url 'psa:dispatch_board' %}{% if dispatch_query %}?{{ dispatch_query }}{% endif %}" class="btn btn-outline-secondary" data-open-dispatch title="The dispatch console with the same customer, site, team, status, priority and SLA filters"><i class="fas fa-table-list"></i> Dispatch Board</a>{% endif %}
         <a href="{% url 'psa:my_work' %}" class="btn btn-outline-primary"><i class="fas fa-user-check"></i> My Work</a>
         <a href="{% url 'psa:ticket_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> New ticket</a>
 {% endpage_header %}
@@ -58,7 +58,11 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
     {% if filter_values.assigned == "me" %}<span class="ui-chip">Assigned to me</span>{% endif %}
     {% if filter_values.assigned == "unassigned" %}<span class="ui-chip">Unassigned</span>{% endif %}
     {% for key, label in age_filters.items %}{% if filter_values.age == key %}<span class="ui-chip"><i class="fas fa-clock"></i> {{ label }}</span>{% endif %}{% endfor %}
-    {% for key, label in sla_buckets.items %}{% if filter_values.sla == key %}<span class="ui-chip"><i class="fas fa-stopwatch"></i> SLA: {{ label }}</span>{% endif %}{% endfor %}
+    {% for key, label in sla_states.items %}{% if filter_values.sla == key %}<span class="ui-chip"><i class="fas fa-stopwatch"></i> SLA: {{ label }}</span>{% endif %}{% endfor %}
+    {% for sid, sname in filter_choices.sites %}{% if filter_values.site == sid|stringformat:"s" %}<span class="ui-chip"><i class="fas fa-location-dot"></i> {{ sname }}</span>{% endif %}{% endfor %}
+    {% for gid, gname in filter_choices.teams %}{% if filter_values.team == gid|stringformat:"s" %}<span class="ui-chip"><i class="fas fa-people-group"></i> Team: {{ gname }}</span>{% endif %}{% endfor %}
+    {% for gid, gname in filter_choices.access_groups %}{% if filter_values.agroup == gid|stringformat:"s" %}<span class="ui-chip"><i class="fas fa-user-shield"></i> Access group: {{ gname }}</span>{% endif %}{% endfor %}
+    {% for uid, uname in filter_choices.owners %}{% if filter_values.assigned == uid|stringformat:"s" %}<span class="ui-chip"><i class="fas fa-user"></i> Owner: {{ uname }}</span>{% endif %}{% endfor %}
     {% if filter_values.attention %}<span class="ui-chip"><i class="fas fa-bell"></i> Needs attention: {{ attention_label }}{% if ascope_label %} · {{ ascope_label }}{% endif %}</span>{% endif %}
     {% if filter_values.due == "today" %}<span class="ui-chip"><i class="fas fa-calendar-day"></i> SLA due today</span>{% endif %}
     {% for key, label in sorts.items %}{% if filter_values.sort == key %}<span class="ui-chip"><i class="fas fa-sort"></i> {{ label }}</span>{% endif %}{% endfor %}
@@ -66,6 +70,69 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
 </div>
 {% endif %}
 
+{% if bulk_enabled or split_enabled %}
+{% comment %}
+Bulk actions (113.23/113.24, psa/bulk_tickets.py): the row check boxes belong to this form (form="bulkForm"), which
+always opens a preview first. Split view (113.20, static/js/service_desk.js): list left, ticket right.
+{% endcomment %}
+<div class="desk-toolbar">
+    {% if bulk_enabled %}
+    <form id="bulkForm" method="post" action="{% url 'psa:ticket_bulk' %}" class="desk-bulk" data-desk-bulk>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ list_next }}">
+        <input type="hidden" name="bulk_step" value="preview">
+        <span class="small text-muted" data-bulk-count aria-live="polite">0 selected</span>
+        <label class="visually-hidden" for="bulkAction">Bulk action</label>
+        <select id="bulkAction" name="action" class="form-select form-select-sm w-auto" data-bulk-action>
+            <option value="">Bulk action…</option>
+            {% for key, label in bulk_actions.items %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+        <span data-bulk-for="assign">
+            <label class="visually-hidden" for="bulkAssignee">Assign to</label>
+            <select id="bulkAssignee" name="assignee_id" class="form-select form-select-sm w-auto">
+                <option value="me">Me</option>
+                <option value="unassigned">Nobody (unassign)</option>
+                {% for uid, uname in filter_choices.owners %}<option value="{{ uid }}">{{ uname }}</option>{% endfor %}
+            </select>
+        </span>
+        <span data-bulk-for="status">
+            <label class="visually-hidden" for="bulkStatus">Status</label>
+            <select id="bulkStatus" name="status" class="form-select form-select-sm w-auto">
+                {% for s in available_statuses %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+            </select>
+        </span>
+        <span data-bulk-for="priority">
+            <label class="visually-hidden" for="bulkPriority">Priority</label>
+            <select id="bulkPriority" name="priority" class="form-select form-select-sm w-auto">
+                {% for p in available_priorities %}<option value="{{ p.id }}">{{ p.code }} {{ p.name }}</option>{% endfor %}
+            </select>
+        </span>
+        <span data-bulk-for="close status">
+            <label class="visually-hidden" for="bulkCategory">Closure category</label>
+            <select id="bulkCategory" name="closure_category" class="form-select form-select-sm w-auto">
+                <option value="">Closure category…</option>
+                {% for key, label in closure_categories %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+            <label class="visually-hidden" for="bulkSummary">Resolution summary</label>
+            <input id="bulkSummary" name="resolution_summary" type="text" maxlength="500" class="form-control form-control-sm d-inline-block w-auto" placeholder="Resolution summary">
+        </span>
+        <span data-bulk-for="merge">
+            <label class="visually-hidden" for="bulkTarget">Merge into ticket number</label>
+            <input id="bulkTarget" name="target" type="text" maxlength="32" class="form-control form-control-sm d-inline-block w-auto" placeholder="Merge into ticket #">
+        </span>
+        <button type="submit" class="btn btn-sm btn-outline-primary" data-bulk-preview><i class="fas fa-eye" aria-hidden="true"></i> Preview</button>
+    </form>
+    {% endif %}
+    {% if split_enabled %}
+    <button type="button" class="btn btn-sm btn-outline-secondary ms-auto desk-split-toggle" data-desk-split-toggle aria-pressed="false" title="Ticket beside the list (keys: j/k or arrows move, o opens, r replies, Esc back to the list)">
+        <i class="fas fa-table-columns" aria-hidden="true"></i> Split view
+    </button>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="desk-split" data-desk-split>
+<div class="desk-list">
 <div class="card">
     <div class="card-body p-0">
         {% if tickets %}
@@ -73,11 +140,12 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
+                        {% if bulk_enabled %}<th class="desk-check"><input type="checkbox" class="form-check-input" data-bulk-all aria-label="Select every ticket shown"></th>{% endif %}
                         {# On phones the less-used columns drop out (the client moves under the subject). #}
                         <th>Subject</th>
-                        <th class="d-none d-sm-table-cell">Customer</th>
+                        <th class="d-none d-sm-table-cell tl-col-customer">Customer</th>
                         <th{% if view %} class="d-none d-sm-table-cell"{% endif %}>Priority</th>
-                        <th{% if view %} class="d-none d-md-table-cell"{% endif %}>Status</th>
+                        <th class="tl-col-status{% if view %} d-none d-md-table-cell{% endif %}">Status</th>
                         {% if view == 'unassigned' %}
                         <th class="d-none d-lg-table-cell">Category</th>
                         <th class="d-none d-md-table-cell">Age</th>
@@ -103,25 +171,26 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
                 </thead>
                 <tbody>
                     {% for t in tickets %}
-                    <tr data-ticket="{{ t.ticket_number }}"{% if view == 'unassigned' %} data-assign-row{% endif %}{% if t.sla_bucket %} data-sla="{{ t.sla_bucket }}"{% endif %}>
+                    <tr data-ticket="{{ t.ticket_number }}"{% if split_enabled %} data-pane-url="{% url 'psa:ticket_pane' t.ticket_number %}"{% endif %}{% if view == 'unassigned' %} data-assign-row{% endif %}{% if t.sla_bucket %} data-sla="{{ t.sla_bucket }}"{% endif %}>
                         {% comment %}
                         Subject is the thing a technician scans for, so it is the
                         strongest text in the row and carries the link. The ticket
                         number stays findable underneath in a quieter monospace.
                         {% endcomment %}
+                        {% if bulk_enabled %}<td class="desk-check"><input type="checkbox" class="form-check-input" name="ticket" value="{{ t.ticket_number }}" form="bulkForm" data-bulk-pick aria-label="Select {{ t.ticket_number }}"></td>{% endif %}
                         <td class="ui-wrap ticket-subject">
                             <a class="ui-primary-cell" href="{% url 'psa:ticket_detail' t.ticket_number %}">{{ t.subject }}</a>
                             <div class="ui-ref">{{ t.ticket_number }}</div>
                             <div class="ui-org small d-sm-none">{{ t.organization.name|default:"—" }}</div>
                         </td>
-                        <td class="ui-wrap d-none d-sm-table-cell"><span class="ui-org">{{ t.organization.name|default:"—" }}</span></td>
+                        <td class="ui-wrap d-none d-sm-table-cell tl-col-customer"><span class="ui-org">{{ t.organization.name|default:"—" }}</span></td>
                         {% comment %}
                         Tone comes from the operator's own configuration —
                         priority rank by sort_order, status by is_terminal /
                         pauses_sla — never from parsing the label text.
                         {% endcomment %}
                         <td{% if view %} class="d-none d-sm-table-cell"{% endif %}><span class="ui-badge ui-badge--{{ t.priority|priority_tone }}">{{ t.priority|priority_label }}</span></td>
-                        <td{% if view %} class="d-none d-md-table-cell"{% endif %}><span class="ui-badge ui-badge--{{ t.status|status_tone }}">{{ t.status.name }}</span></td>
+                        <td class="tl-col-status{% if view %} d-none d-md-table-cell{% endif %}"><span class="ui-badge ui-badge--{{ t.status|status_tone }}">{{ t.status.name }}</span></td>
                         {% if view == 'unassigned' %}
                         <td class="d-none d-lg-table-cell">{{ t.ticket_type.name|default:"—" }}</td>
                         <td class="d-none d-md-table-cell"><time datetime="{{ t.created_at|date:'c' }}" title="{{ t.created_at }}">{{ t.created_at|timesince }}</time></td>
@@ -180,6 +249,17 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
         {% endif %}
     </div>
 </div>
+</div>
+{% if split_enabled %}
+<aside class="desk-pane-wrap" data-desk-pane-wrap hidden aria-label="Selected ticket">
+    <div class="desk-pane-body" data-desk-pane-body tabindex="-1">
+        <p class="text-muted small m-3">Pick a ticket on the left (or press j / k).</p>
+    </div>
+</aside>
+{% endif %}
+</div>
+{% if split_enabled %}<script src="{% static 'js/service_desk.js' %}" nonce="{{ csp_nonce }}" defer></script>{% endif %}
+{% if bulk_enabled %}<script src="{% static 'js/ticket_bulk.js' %}" nonce="{{ csp_nonce }}" defer></script>{% endif %}
 {% if any_assign %}{% include "psa/_assign_js.html" %}{% endif %}
 {% endif %}
 {% endblock %}

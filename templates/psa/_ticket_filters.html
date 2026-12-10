@@ -75,6 +75,42 @@ workspace view rides along as a hidden field, so filtering keeps the tab.
             <option value="">Anyone</option>
             <option value="me" {% if filter_values.assigned == "me" %}selected{% endif %}>Me</option>
             <option value="unassigned" {% if filter_values.assigned == "unassigned" %}selected{% endif %}>Unassigned</option>
+            {% for uid, uname in filter_choices.owners %}
+            <option value="{{ uid }}" {% if filter_values.assigned == uid|stringformat:"s" %}selected{% endif %}>{{ uname }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    {% if filter_choices.sites %}
+    <div class="ui-field">
+        <label class="ui-field__label" for="tkSite">Site</label>
+        <select id="tkSite" name="site" class="form-select">
+            <option value="">Any site</option>
+            {% for sid, sname in filter_choices.sites %}
+            <option value="{{ sid }}" {% if filter_values.site == sid|stringformat:"s" %}selected{% endif %}>{{ sname }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    {% if filter_choices.teams %}
+    <div class="ui-field">
+        <label class="ui-field__label" for="tkTeam">Team</label>
+        <select id="tkTeam" name="team" class="form-select">
+            <option value="">Any team</option>
+            {% for gid, gname in filter_choices.teams %}
+            <option value="{{ gid }}" {% if filter_values.team == gid|stringformat:"s" %}selected{% endif %}>{{ gname }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    {% if filter_choices.access_groups %}
+    <div class="ui-field">
+        <label class="ui-field__label" for="tkAgroup">Access group</label>
+        <select id="tkAgroup" name="agroup" class="form-select">
+            <option value="">Any access group</option>
+            {% for gid, gname in filter_choices.access_groups %}
+            <option value="{{ gid }}" {% if filter_values.agroup == gid|stringformat:"s" %}selected{% endif %}>{{ gname }}</option>
+            {% endfor %}
         </select>
     </div>
     {% endif %}
@@ -102,7 +138,7 @@ workspace view rides along as a hidden field, so filtering keeps the tab.
         <label class="ui-field__label" for="tkSla">SLA</label>
         <select id="tkSla" name="sla" class="form-select">
             <option value="">Any SLA state</option>
-            {% for key, label in sla_buckets.items %}
+            {% for key, label in sla_states.items %}
             <option value="{{ key }}" {% if filter_values.sla == key %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>

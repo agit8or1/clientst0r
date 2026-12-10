@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Ticket queues{% endblock %}
+{% block content %}
+{% comment %}
+Ticket queues (113.19, psa/queues.py): the viewer's saved ticket views, shared queues and presets. Each count is
+what the queue's list shows this viewer (their own ticket scope), never what the person who shared it sees.
+{% endcomment %}
+<div class="ui-page-head">
+    <div class="ui-page-head__main">
+        <h1 class="ui-page-title"><i class="fas fa-inbox" aria-hidden="true"></i> Ticket queues</h1>
+        <p class="ui-page-sub">Saved filters for the ticket list. Counts are the tickets you can open; a shared queue shares its filters, never access.</p>
+    </div>
+    <div class="ui-page-head__actions">
+        <a class="btn btn-outline-secondary" href="{% url 'psa:ticket_list' %}"><i class="fas fa-list" aria-hidden="true"></i> Ticket list</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><h2 class="h6 mb-0">My queues</h2></div>
+            <ul class="list-group list-group-flush" id="queuesMine">
+                {% for r in mine %}
+                <li class="list-group-item d-flex align-items-center gap-2">
+                    <a href="{{ r.url }}" class="flex-grow-1">{{ r.name }}</a>
+                    {% if r.shared %}<span class="badge text-bg-light"><i class="fas fa-users" aria-hidden="true"></i> Shared with {{ r.shared_with }}</span>{% endif %}
+                    <span class="badge text-bg-secondary" data-queue-count>{% if r.count is None %}—{% else %}{{ r.count }}{% endif %}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">No saved queues yet. Set filters on the ticket list and use “Save view”.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><h2 class="h6 mb-0">Shared with me</h2></div>
+            <ul class="list-group list-group-flush" id="queuesShared">
+                {% for r in shared %}
+                <li class="list-group-item d-flex align-items-center gap-2">
+                    <a href="{{ r.url }}" class="flex-grow-1">{{ r.name }}</a>
+                    <small class="text-muted">from {{ r.owner }} · {{ r.shared_with }}</small>
+                    <span class="badge text-bg-secondary" data-queue-count>{% if r.count is None %}—{% else %}{{ r.count }}{% endif %}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">No shared queues.{% if can_share %} Save a view on the ticket list and choose who sees it.{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><h2 class="h6 mb-0">Built in</h2></div>
+            <ul class="list-group list-group-flush">
+                {% for r in presets %}
+                <li class="list-group-item d-flex align-items-center gap-2">
+                    <a href="{{ r.url }}" class="flex-grow-1">{{ r.name }}</a>
+                    <span class="badge text-bg-secondary" data-queue-count>{% if r.count is None %}—{% else %}{{ r.count }}{% endif %}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

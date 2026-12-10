@@ -4,6 +4,9 @@ from . import billing_queue_views, dispatch_views, workflow_charge_views, ledger
 from . import request_builder_views as _rb
 from . import field_views
 from . import attention_views as _attention_views
+from . import bulk_tickets as _bulk
+from . import desk_views as _desk
+from . import queues as _queues
 
 app_name = 'psa'
 
@@ -94,6 +97,11 @@ urlpatterns = [
     path('t/<str:ticket_number>/', views.ticket_detail, name='ticket_detail'),
     # Batch 2: read-only preview for the dashboard's Needs attention panel.
     path('t/<str:ticket_number>/preview/', _attention_views.ticket_preview, name='ticket_preview'),
+    # Batch 3 (113.19-113.24): queues with counts, split workspace pane, bulk actions.
+    path('queues/', _queues.ticket_queues, name='ticket_queues'),
+    path('t/<str:ticket_number>/pane/', _desk.ticket_pane, name='ticket_pane'),
+    path('t/<str:ticket_number>/changes/', _desk.ticket_changes, name='ticket_changes'),
+    path('tickets/bulk/', _bulk.ticket_bulk, name='ticket_bulk'),
     # Phase 10.4: per-ticket email conversation panel.
     path('t/<str:ticket_number>/conversation/', views.ticket_conversation,
          name='ticket_conversation'),
