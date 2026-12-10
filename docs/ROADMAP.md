@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.9%** | 932 complete, 2 substantial, 2 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.8%** | 933 of 964 features with test evidence; 3 implemented features awaiting tests |
+| **Development completion** | **97.1%** | 934 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.0%** | 935 of 964 features with test evidence; 3 implemented features awaiting tests |
 | **Production readiness** | **85.3%** | 822 of 964 features implemented, tested and without a known gap |
 
 964 current features counted; 143 future and 3 withdrawn features are excluded (1110 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 223 | 87.8% | 88.3% | 82.1% |
+| Security | 223 | 88.7% | 89.2% | 82.1% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4166,8 +4166,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.56 Signed container images and signature verification for preview-channel updates** *(planned)*
 - **117.57 systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)** *(planned)*
 - **117.58 Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage** *(planned)*
-- **117.17 Rem0te interoperability tests against the latest supported release and main** *(planned)*
-- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(planned)*
+- **117.17 Rem0te interoperability tests against the latest supported release and main** *(shipped v3.17.NEXT — the pin lists the supported contract revisions and the required tested releases (0.68.0 baseline, 0.154.0 latest), and the cross-peer workflow tests both on every change plus Rem0te main daily without blocking; local runs 141/141 on both; verify: first runs in CI, the required-check setting, and the restart scenario's timing margin against 0.68.0)*
+- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(shipped v3.17.NEXT — a switched-off pairing, an inactive connection or the emergency kill switch stops Rem0te traffic both ways; ambiguous or customer-less mappings are refused; the technician's access is re-checked on every retry; one open proposal per computer and action; proposed contract features stay inactive; cross-peer suite passes 141/141 against Rem0te 0.154.0 and 0.68.0 with these changes)*
 - **117.19 Vault encryption, key derivation and key rotation review** *(shipped v3.17.NEXT — reviewed: AES-256-GCM with random nonces, HKDF purpose keys and AAD binding, key from the environment or a key file only, verified rotation command; first-run key creation never replaces a configured key, logs no key material and writes a private `.env`)*
 - **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(shipped v3.17.NEXT — every secret-bearing response is `no-store`; reveal, TOTP and QR are audited and the approval spent in one transaction, nothing shown when the audit fails; optional identity confirmation per access rule (refused on API, extension, mobile and portal); QR on demand and spending the approval; clipboard cleared after 30 s and secrets hidden after 60 s; vault import superuser-only and audited)*
 - **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.NEXT — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*

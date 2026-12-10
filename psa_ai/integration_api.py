@@ -75,9 +75,13 @@ def _rem0te_inference(request):
     data = _json(request)
     if data is None:
         return _rem0te_error('INVALID_REQUEST', 'Expected a JSON object.', 400)
-    conn = inbound.connection_for(verified, str(data.get('organization_id') or ''))
-    if conn is None:
-        return _rem0te_error('FORBIDDEN', 'No Rem0te pairing here serves that organization.', 403)
+    try:
+        conn = inbound.bind(verified, str(data.get('organization_id') or ''), allow_disabled=True)
+    except inbound.InboundRefused as e:
+        logger.warning('Rem0te inference refused: %s', e.reason)
+        if e.code == 'NOT_FOUND':
+            return _rem0te_error('FORBIDDEN', 'No Rem0te pairing here serves that organization.', 403)
+        return _rem0te_error(e.code, 'This pairing does not accept requests now.', e.status)
     try:
         status, body = jobs.handle_inference(conn, data)
     except Exception:
@@ -102,11 +106,20 @@ def _rem0te_events(request):
     data = _json(request)
     if data is None:
         return _rem0te_error('INVALID_REQUEST', 'Expected a JSON object.', 400)
+    # Only the two envelopes revision 2 defines. Proposed bodies (e.g. a
+    # security snapshot or a ticket-create request) are not agreed, so they
+    # are refused here, explicitly, before anything is bound or stored.
+    if not (set(data) == {'event', 'signature'} or set(data) == {'alert_event', 'signature'}):
+        return _rem0te_error('UNSUPPORTED_EVENT', 'This Clientst0r accepts job and alert events only.', 400)
     inner = data.get('event') if 'event' in data else data.get('alert_event')
     org = str((inner or {}).get('organization_id') or '') if isinstance(inner, dict) else ''
-    conn = inbound.connection_for(verified, org)
-    if conn is None:
-        return _rem0te_error('NOT_FOUND', 'No Rem0te pairing here serves that organization.', 404)
+    try:
+        conn = inbound.bind(verified, org)
+    except inbound.InboundRefused as e:
+        logger.warning('Rem0te event refused: %s', e.reason)
+        if e.code == 'NOT_FOUND':
+            return _rem0te_error('NOT_FOUND', 'No Rem0te pairing here serves that organization.', 404)
+        return _rem0te_error(e.code, 'This pairing does not accept events now.', e.status)
     try:
         if 'alert_event' in data:
             status, outcome = alerts.apply_signed_alert_event(conn, data, via='push')

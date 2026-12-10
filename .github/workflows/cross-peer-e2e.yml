@@ -11,44 +11,81 @@ name: cross-peer-e2e
 # agent decision code runs it against a simulated Windows → result note →
 # alert.resolved; (s13) direct mode refuses Clientst0r proposals.
 # scripts/e2e/cross_peer/run.py does the work;
-# this job only provides Postgres, Redis, the pinned Rem0te build and the
-# Python dependencies. All data is synthetic; Clientst0r runs on a throwaway
-# SQLite file.
+# this job only provides Postgres, Redis, the Rem0te build and the Python
+# dependencies. All data is synthetic; Clientst0r runs on a throwaway SQLite
+# file.
 #
-# Rem0te is checked out at the revision Clientst0r's vendored contract is
-# pinned to (integrations/rem0te/contract/PIN.json). Bumping the pin bumps
-# what this job tests. If the Rem0te repository is private, add a read-only
-# token as the REM0TE_READ_TOKEN secret.
+# Test matrix (integrations/rem0te/contract/PIN.json, `tested_releases` and
+# `main_branch`; roadmap 117.17):
+#   baseline  the Rem0te release the vendored contract was copied from
+#             (backward compatibility) — required
+#   latest    the latest supported Rem0te release — required
+#   main      Rem0te's main branch — scheduled and on demand only, reported in
+#             the job summary and artifacts, never blocking
+# The required legs run on every pull request and push to main; when nothing
+# that touches the integration changed, the `changes` gate skips their steps
+# and the legs pass without testing, so "cross-peer (baseline)" and
+# "cross-peer (latest)" can be required checks in branch protection.
+# Bumping `tested_releases` is coordinated through INTEGRATION_COORDINATION.md.
+# If the Rem0te repository is private, add a read-only token as the
+# REM0TE_READ_TOKEN secret.
 
 on:
   pull_request:
-    paths:
-      - 'integrations/rem0te/**'
-      - 'integrations/ticket_rmm.py'
-      - 'integrations/forms.py'
-      - 'psa_ai/**'
-      - 'tech_access/**'
-      - 'scripts/e2e/cross_peer/**'
-      - '.github/workflows/cross-peer-e2e.yml'
   push:
     branches: [ "main" ]
-    paths:
-      - 'integrations/rem0te/**'
-      - 'psa_ai/**'
-      - 'scripts/e2e/cross_peer/**'
+  schedule:
+    - cron: '17 5 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cross-peer-e2e-${{ github.ref }}
+  group: cross-peer-e2e-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Does this change touch the integration?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$EVENT" != "pull_request" ] && [ "$EVENT" != "push" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"; exit 0   # unknown base: run everything
+          fi
+          if git diff --name-only "$BASE" HEAD | grep -Eq '^(integrations/rem0te/|integrations/ticket_rmm\.py|integrations/forms\.py|psa_ai/|tech_access/|rmm_permissions/|psa/support_workflows/|connect/identity\.py|scripts/e2e/cross_peer/|\.github/workflows/cross-peer-e2e\.yml|requirements\.txt)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   cross-peer:
+    needs: changes
+    # Always runs (so the required check names always report); the steps
+    # below are skipped when the change does not touch the integration.
+    name: cross-peer (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The main-branch leg reports but never fails the workflow.
+    continue-on-error: ${{ matrix.target == 'main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["baseline","latest","main"]' || '["baseline","latest"]') }}
     services:
       postgres:
         image: postgres:16
@@ -65,17 +102,36 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
+      RELEVANT: ${{ needs.changes.outputs.relevant }}
       DATABASE_URL: postgresql://rem0te:rem0te@127.0.0.1:5432/rem0te_e2e_scratch?schema=public
       REDIS_URL: redis://127.0.0.1:6379
       REM0TE_SRC: ${{ github.workspace }}/rem0te
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.RELEVANT == 'true'
 
-      - name: Read the pinned Rem0te revision
+      - name: Resolve the Rem0te revision for this leg (PIN.json tested_releases / main_branch)
+        if: env.RELEVANT == 'true'
         id: pin
-        run: echo "sha=$(python3 -c 'import json;print(json.load(open("integrations/rem0te/contract/PIN.json"))["rem0te_sha"])')" >> "$GITHUB_OUTPUT"
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, os
+          pin = json.load(open('integrations/rem0te/contract/PIN.json'))
+          target = os.environ['TARGET']
+          if target == 'main':
+              print('sha=' + pin['main_branch']['ref'])
+              print('version=main')
+          else:
+              rel = next(r for r in pin['tested_releases'] if r['role'] == target)
+              assert rel['rem0te_sha'] == pin['rem0te_sha'] or target != 'baseline', 'baseline must be the vendored rem0te_sha'
+              print('sha=' + rel['rem0te_sha'])
+              print('version=' + rel['rem0te_version'])
+          EOF
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.RELEVANT == 'true'
         with:
           repository: agit8or1/rem0te
           ref: ${{ steps.pin.outputs.sha }}
@@ -83,16 +139,19 @@ jobs:
           token: ${{ secrets.REM0TE_READ_TOKEN || github.token }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.RELEVANT == 'true'
         with:
           package_json_file: rem0te/package.json
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: env.RELEVANT == 'true'
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: rem0te/pnpm-lock.yaml
 
       - name: Build Rem0te
+        if: env.RELEVANT == 'true'
         working-directory: rem0te
         run: |
           pnpm install --frozen-lockfile
@@ -104,11 +163,13 @@ jobs:
       # against a simulated Windows — the binaries Rem0te's own
       # e2e-approved-action suite uses. Test-only; nothing is published.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: env.RELEVANT == 'true'
         with:
           go-version-file: rem0te/tools/windows-installer/go.mod
           cache-dependency-path: rem0te/tools/windows-installer/go.sum
 
       - name: Build Rem0te's release tool and action simulator
+        if: env.RELEVANT == 'true'
         working-directory: rem0te/tools/windows-installer
         run: |
           go build -o "$RUNNER_TEMP/bin/rem0te-release" ./cmd/rem0te-release
@@ -117,28 +178,54 @@ jobs:
           echo "ACTION_SIM=$RUNNER_TEMP/bin/rem0te-action-sim" >> "$GITHUB_ENV"
 
       - name: Migrate and seed Rem0te's scratch database
+        if: env.RELEVANT == 'true'
         working-directory: rem0te
         run: |
           pnpm db:migrate
           pnpm db:seed
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: env.RELEVANT == 'true'
         with:
           python-version: "3.12"
 
       - name: Clientst0r dependencies
+        if: env.RELEVANT == 'true'
         run: |
           python -m venv venv
           venv/bin/pip install --quiet -r requirements.txt
 
       - name: Cross-peer run
+        if: env.RELEVANT == 'true'
         run: bash scripts/e2e/cross_peer/run.sh --work "$RUNNER_TEMP/cross-peer" --cs-port 18431 --rem0te-port 3141 --llm-port 18432
 
+      - name: Report
+        if: always() && env.RELEVANT == 'true'
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ['RUNNER_TEMP']) / 'cross-peer' / 'results.json'
+          t, v = os.environ['TARGET'], os.environ['VERSION']
+          if not p.is_file():
+              print(f'### cross-peer ({t}, Rem0te {v}): no results — the run did not complete')
+          else:
+              d = json.loads(p.read_text())
+              print(f'### cross-peer ({t}, Rem0te {v} @ {d.get("rem0te_sha", "?")[:12]}): '
+                    f'{d["passed"]} passed, {d["failed"]} failed')
+              for r in d['results']:
+                  if not r['ok']:
+                      print(f'- [{r["scenario"]}] {r["name"]}')
+          EOF
+
       - name: Results and logs
-        if: always()
+        if: always() && env.RELEVANT == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cross-peer-e2e
+          name: cross-peer-e2e-${{ matrix.target }}
           path: |
             ${{ runner.temp }}/cross-peer/results.json
             ${{ runner.temp }}/cross-peer/logs/

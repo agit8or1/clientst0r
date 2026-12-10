@@ -73,14 +73,52 @@ def _policy(settings_):
     return base
 
 
-def request(connection, method, path, body=None, query=None, delegation=None) -> Result:
+KILL_SWITCH_TEXT = ('Connected applications are stopped by the emergency kill switch (Administration → Integrations → '
+                    'Connected Applications); nothing was sent to Rem0te.')
+PAIRING_OFF_TEXT = ('This Rem0te pairing is switched off (or its connection is inactive); nothing was sent to Rem0te. '
+                    'Switch the pairing on to resume.')
+
+
+def kill_switch_engaged() -> bool:
+    """The installation-wide emergency kill switch (Agit8or Connect). It
+    stops the Rem0te integration too: an administrator who pulls it expects
+    no peer traffic at all."""
+    from connect.identity import kill_switch_engaged as engaged
+    return engaged()
+
+
+def containment_refusal(connection, s=None, probe=False):
+    """(code, message) when Clientst0r must not talk to this Rem0te now,
+    else None. Operational calls (jobs, proposals, alert reads and links)
+    need a pairing that is switched on, on an active connection; the
+    administrator's own pairing probes (Check pairing, technician probe) may
+    run before the pairing is switched on. Nothing runs under the kill
+    switch."""
+    if kill_switch_engaged():
+        return 'KILL_SWITCH', KILL_SWITCH_TEXT
+    if probe:
+        return None
+    if s is None:
+        from .pairing import settings as rem0te_settings
+        s = rem0te_settings(connection)
+    if not s['enabled']:
+        return 'PAIRING_DISABLED', PAIRING_OFF_TEXT
+    return None
+
+
+def request(connection, method, path, body=None, query=None, delegation=None, probe=False) -> Result:
     """Send one signed request. `path` is under /api/integration/v1.
-    `delegation` = (scope, technician_id, req_sha256 or None)."""
+    `delegation` = (scope, technician_id, req_sha256 or None). `probe` marks
+    the administrator's pairing checks, which may run before the pairing is
+    switched on; everything else needs a switched-on pairing."""
     from .pairing import settings as rem0te_settings, organization_id
     s = rem0te_settings(connection)
     problem = s['incomplete']
     if problem:
         raise NotSent('NOT_CONFIGURED_LOCAL', problem)
+    refusal = containment_refusal(connection, s, probe=probe)
+    if refusal:
+        raise NotSent(*refusal)
     ident = identity.get(create=False)
     missing = identity.configured(ident)
     if missing:

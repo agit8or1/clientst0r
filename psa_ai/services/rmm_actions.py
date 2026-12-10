@@ -514,6 +514,8 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
         except rem0te_schema.SchemaError as e:
             raise ActionRefused(f'This device cannot take a Rem0te action proposal: {e}', 400)
         digest_parts['action'] = rem0te_action['key']
+    if rem0te_action is not None:
+        _refuse_duplicate_proposal(user, target, fill['rem0te_proposal'], key)
     decision = authorize(user, ticket, target, 'fix_high' if risk == 'high' else 'fix_low', request,
                          digest=ev.digest(digest_parts))
     req, replay = _create_and_send(kind='fix_referral', ticket=ticket, target=target, user=user, key=key,
@@ -526,6 +528,31 @@ def refer_fix(user, ticket, device_pk, key, risk='low', title='', description=''
         record_remote_refusal(decision, user, ticket.organization, code=req.remote_status, message=req.error,
                               request=request)
     return req, replay
+
+
+OPEN_PROPOSAL_STATUSES = ('created', 'pending', 'received', 'approved', 'running')
+
+
+def _refuse_duplicate_proposal(user, target, proposal, key):
+    """One open Rem0te proposal per computer and catalog action. A second
+    request for the same action on the same computer (another request key,
+    another technician, a double click, a workflow and a ticket at once) is
+    refused here with a pointer to the open one, instead of relying on the
+    RMM alone to notice. A replay of the same request key is not a
+    duplicate: _create_and_send answers it with the original."""
+    from psa_ai.models import RMMRequest
+    if RMMRequest.objects.filter(actor=user, idempotency_key=key).exists():
+        return
+    action = proposal.get('action') or {}
+    for other in (RMMRequest.objects.filter(connection=target.connection, kind=RMMRequest.KIND_FIX,
+                                            device_external_id=target.device.external_id,
+                                            status__in=OPEN_PROPOSAL_STATUSES)
+                  .select_related('ticket').order_by('created_at')[:50]):
+        sent = (other.payload or {}).get('rem0te_proposal') or {}
+        if sent.get('action') == action:
+            raise ActionRefused(f'This action is already requested for this computer (ticket '
+                                f'{other.ticket.ticket_number}, {other.get_status_display().lower()}). Follow that '
+                                'request instead of sending another.', 409)
 
 
 # --- remote launch -----------------------------------------------------------

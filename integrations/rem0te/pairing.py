@@ -89,6 +89,16 @@ def pin() -> dict:
     return json.loads((schema.CONTRACT_DIR / 'PIN.json').read_text())
 
 
+def tested_releases() -> list:
+    """The Rem0te releases the cross-peer suite must pass against
+    (PIN.json `tested_releases`: the baseline and the latest supported)."""
+    return [r for r in pin().get('tested_releases') or [] if isinstance(r, dict) and r.get('rem0te_version')]
+
+
+def tested_versions() -> list:
+    return sorted(v for v in (version_tuple(r['rem0te_version']) for r in tested_releases()) if v is not None)
+
+
 def _now():
     return datetime.utcnow().replace(microsecond=0).isoformat() + 'Z'
 
@@ -189,6 +199,11 @@ def settings(connection) -> Dict[str, Any]:
     audience = str(m.get(AUDIENCE) or '')
     keys = signing_keys(connection)
     problems = []
+    if connection.organization_id is None:
+        # A Rem0te pairing serves exactly one customer (organization_id is
+        # "org-<customer>"); a platform-owned connection has no customer to
+        # map, so it never sends or accepts anything.
+        problems.append('A Rem0te pairing must belong to one customer; this connection is platform-owned.')
     if m.get(NEEDS_REPAIR):
         problems.append('This pairing was made with shared secrets (HMAC) before Clientst0r spoke Rem0te\'s '
                         'Ed25519 protocol. It must be paired again with Ed25519.')
@@ -398,7 +413,8 @@ def validate_capabilities(doc, connection, ident, meta=None) -> Tuple[str, str, 
                         f'{IMPLEMENTED_REVISION} and uses nothing newer'
                         + (f' (ignored: {", ".join(unknown[:6])})' if unknown else '') + '.')
     version = version_tuple(doc.get('rem0te_version'))
-    tested = version_tuple(pin()['rem0te_version'])
+    tested_range = tested_versions()
+    tested = tested_range[-1] if tested_range else version_tuple(pin()['rem0te_version'])
     if version is None:
         warnings.append(f'Rem0te reports its version as "{client.safe_text(doc.get("rem0te_version"), 40)}"; '
                         f'Clientst0r was tested against {pin()["rem0te_version"]}.')
@@ -406,10 +422,11 @@ def validate_capabilities(doc, connection, ident, meta=None) -> Tuple[str, str, 
         return 'VERSION_INCOMPATIBLE', (f'Rem0te {doc["rem0te_version"]} is older than the oldest revision this '
                                         f'Clientst0r supports ({".".join(map(str, MIN_VERSION))}). Update Rem0te.'), \
             warnings
-    elif version[:2] != tested[:2]:
-        warnings.append(f'Rem0te {doc["rem0te_version"]} is a different release from the one this Clientst0r was '
-                        f'tested against ({pin()["rem0te_version"]}, {pin()["rem0te_sha"][:12]}). The contract '
-                        'check passed; run the cross-peer tests before relying on new behaviour.')
+    elif not any(version[:2] == t[:2] for t in tested_range or [tested]):
+        names = ', '.join(r['rem0te_version'] for r in tested_releases()) or pin()['rem0te_version']
+        warnings.append(f'Rem0te {doc["rem0te_version"]} is a different release from the ones this Clientst0r was '
+                        f'tested against ({names}). The contract check passed; run the cross-peer tests before '
+                        'relying on new behaviour.')
     if doc.get('peer_id') != ident.peer_id:
         return 'PEER_MISMATCH', (f'Rem0te accepted the request as peer "{client.safe_text(doc.get("peer_id"), 64)}", '
                                  f'but Clientst0r is "{ident.peer_id}".'), warnings
@@ -493,7 +510,7 @@ def check(connection) -> dict:
     if missing:
         return done('NOT_CONFIGURED_LOCAL', missing)
     try:
-        r = client.request(connection, 'GET', '/capabilities')
+        r = client.request(connection, 'GET', '/capabilities', probe=True)
     except client.NotSent as e:
         return done('NOT_CONFIGURED_LOCAL', e.message)
     ctx['skew'] = r.clock_skew_s
@@ -537,7 +554,8 @@ def check(connection) -> dict:
         # Alert polling answers 403 for an unmapped organization and is
         # service-level (no technician token): a side-effect-free probe.
         probe = client.request(connection, 'GET', '/alerts/events',
-                               query={'organization_id': organization_id(connection), 'after': 999999999})
+                               query={'organization_id': organization_id(connection), 'after': 999999999},
+                               probe=True)
         if probe.ok:
             doc['org_mapped'] = True
         elif probe.status == 403:
