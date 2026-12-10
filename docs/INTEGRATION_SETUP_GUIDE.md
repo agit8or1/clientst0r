@@ -4,6 +4,24 @@ Complete guide for connecting PSA and RMM platforms to Clientst0r with exact con
 
 ---
 
+## One setup screen per provider
+
+Every integration has its own configuration screen. The page of each category (PSA, RMM, accounting,
+distributors, warranty, payments, device management, backup monitoring, security vendors, Office editors) shows one
+tile per provider with its connections under it; **Add** on a tile opens that provider's screen at
+`<category>/<provider>/new/` (for example `/integrations/accounting/quickbooks-online/new/` or
+`/integrations/rmm/datto-rmm/new/`). The screen shows only the fields that provider uses, how it signs in, where in
+the provider's portal the keys are, its setup steps, its redirect or webhook URL when it has one, and a link to the
+provider's own documentation. Editing a connection opens the same screen for its provider; the provider of an
+existing connection cannot be changed (add a new connection instead).
+
+- Secrets are write-only: an edit screen shows "(unchanged)" or "Stored encrypted — leave blank to keep" and never the
+  value. Leave the field blank to keep it.
+- A field another provider uses is not on the screen and keeps whatever was stored.
+- The old "create" addresses (`/integrations/create/`, `/integrations/rmm/create/`, `/integrations/accounting/create/`,
+  ...) open the category's provider tiles.
+- Providers listed under "Not supported yet" have no implementation and cannot be added.
+
 ## Who owns a connection
 
 Integrations belong to the platform owner (the MSP). Add them from **global
@@ -536,7 +554,7 @@ Menu: **Assets & Network → Device Management**. Clientst0r reads managed-devic
 Microsoft Intune (with Entra ID devices), Jamf Pro, Kandji, Apple Business Manager and Android Enterprise. It is
 read-only: no lock, retire or wipe command is ever sent.
 
-1. **Connections → New connection**: pick the provider and the customer, enter the account reference (Intune
+1. **Connections → Add** on the provider's tile (each provider has its own screen): pick the customer, enter the account reference (Intune
    tenant ID, Kandji subdomain, Android enterprise or project ID, or the Jamf Pro URL) and read-only credentials.
    Saving tests the connection and records the provider version, the permissions the provider reports and
    anything beyond read-only access. Paste a new secret later to rotate it (audited); record its expiry date for

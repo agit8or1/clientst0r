@@ -2125,7 +2125,7 @@
    "title": "Customer deep links in the switcher"
   },
   "113.14": {
-   "implementation": "substantial",
+   "implementation": "complete",
    "implementation_evidence": [
     "integrations/provider_screens.py",
     "integrations/provider_catalog.py",
@@ -2135,13 +2135,14 @@
     "backup_monitoring/provider_screens.py",
     "payments/provider_screens.py",
     "security_alerts/provider_screens.py",
+    "office/provider_screens.py",
     "templates/integrations/_provider_header.html",
     "templates/integrations/_provider_tiles.html"
    ],
-   "implementation_note": "Owner request 2026-12-09. Done so far: accounting, distributors, warranty, PSA and RMM, device management, backup monitoring, payments, security vendors. Still a shared screen: Office editors. Audit: docs/plans/integrations/CONFIGURATION_SCREENS_AUDIT.md.",
+   "implementation_note": "Owner request 2026-12-09. One screen per provider (<category>/<provider>/new/, edit opens the stored provider's screen) for accounting, distributors, warranty, PSA, RMM, MDM, backup monitoring, payments, security vendors and Office editors; provider tiles on each category page; old create URLs open the tiles; fields not on a screen keep stored values. Audit: docs/plans/integrations/CONFIGURATION_SCREENS_AUDIT.md. Tax, SMS and legacy AI settings pages are 113.15.",
    "phase": "113",
    "readiness": "not_ready",
-   "readiness_gap": "Not finished: Office editors still share one screen.",
+   "readiness_gap": "Screens and saving verified with automated tests and a demo acceptance pass only; not yet exercised against real provider accounts (OAuth connect, webhooks).",
    "reviewed": "2026-12-09 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -2154,10 +2155,16 @@
     "mdm/tests.py::ProviderScreenTests",
     "backup_monitoring/tests.py::ProviderScreenTests",
     "payments/tests.py::GatewayProviderScreenTests",
-    "security_alerts/tests.py::VendorProviderScreenTests"
+    "security_alerts/tests.py::VendorProviderScreenTests",
+    "office/tests.py::EditorProviderScreenTests"
    ],
    "testing": "automated",
-   "title": "One configuration screen per integration"
+   "title": "One configuration screen per integration",
+   "verification": {
+    "by": "Claude Code",
+    "date": "2026-12-09",
+    "note": "Demo acceptance pass (scripts/ux/acceptance_lib.py): every category's provider tiles and every provider screen at 390 and 1280 px in Default Blue and Professional Dark: no layout overflow, off-screen controls, console errors or contrast failures."
+   }
   },
   "113.15": {
    "implementation": "not_started",

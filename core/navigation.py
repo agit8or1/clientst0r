@@ -1089,6 +1089,7 @@ SECTIONS = (
         Tab(_('Office Documents'), 'office:settings', 'fa-file-word', gate=_superuser,
             keywords='onlyoffice collabora editor',
             also=('office:install', 'office:managed', 'office:quarantine_list', 'office:instance_new',
+                  'office:instance_provider_new',
                   'office:instance_edit', 'office:instance_delete', 'office:instance_diagnostics',
                   'office:managed_diagnostics', 'office:onlyoffice_browser_probe')),
         Tab(_('Office Documents (organization)'), 'office:org_policy', 'fa-file-word',

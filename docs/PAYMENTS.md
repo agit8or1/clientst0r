@@ -10,17 +10,19 @@ billed twice by two systems.
 The page lists the gateway connections (name, provider, whether collection is live, whether autopay is on) and every payment attempt, which can be filtered by status. It is for MSP staff only. The numbers in the screenshot match the list under it. The screenshot is a capture of the application against a demo database; the demo has no gateway connection, so the connections table does not show.
 
 <!-- guide-figure: guide-x2-payments -->
-![Payments page with numbered callouts on New payment connection, the connections table, the status filter and the payment attempts table](images/guides/guide-x2-payments.png "Business → Money → Payments.")
+![Payments page with numbered callouts on the collection note, the gateway tiles, the status filter and the payment attempts table](images/guides/guide-x2-payments.png "Business → Money → Payments.")
 
-1. New payment connection: add Stripe or GoCardless. Needs the manage_payment_providers permission.
-2. The provider only collects: invoices and their schedule stay in Clientst0r. Connections (none in this demo) are listed below this line.
+1. The provider only collects: invoices and their schedule stay in Clientst0r. Connections (none in this demo) are listed below this line.
+2. Stripe and GoCardless each have their own setup screen: Add on the gateway's tile opens it. Needs the manage_payment_providers permission.
 3. Filter the attempts by status.
 4. Payment attempts: every collection attempt with amount, fee, status and the accounting hand-off state.
 <!-- /guide-figure -->
 
 ## Setup (MSP staff)
 
-**Business → Billing → Payments** (`/payments/`), then **New payment connection**. One install serves one
+**Business → Billing → Payments** (`/payments/`), then **Add** on the Stripe or GoCardless tile: each gateway has
+its own setup screen (`/payments/connections/stripe/new/`, `/payments/connections/gocardless/new/`) with only its
+own fields, where to find its keys and the steps for its webhook. One install serves one
 MSP and every Organization is a customer of it, so gateway connections and
 autopay settings are MSP-wide: always platform-owned (no organization), and
 managing them needs `manage_payment_providers` on the technician's global

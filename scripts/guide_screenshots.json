@@ -3522,13 +3522,9 @@
       "guide": "docs/SECURITY_ALERTS_AND_INCIDENTS.md",
       "route": "/security/connections/",
       "theme": "light",
-      "max_h": 700,
-      "alt": "The Vendor Connections list with numbered callouts on New Connection, a webhook-only badge, the client scope, the status and the edit button",
+      "max_h": 2400,
+      "alt": "The Vendor Connections page with numbered callouts on a webhook-only badge, the client scope, the status, the edit button and the vendor tiles",
       "annotate": [
-        {
-          "selector": "a:has-text(\"New Connection\")",
-          "note": "Add a connection for a security product."
-        },
         {
           "selector": "tbody tr >> nth=0 >> .badge:has-text(\"Webhook only\")",
           "note": "Webhook only: Clientst0r cannot poll this vendor, so alerts arrive only when the vendor posts them to the connection's webhook."
@@ -3544,6 +3540,10 @@
         {
           "selector": "tbody tr >> nth=0 >> td.text-nowrap",
           "note": "Edit. The Test and Sync buttons appear only for a vendor Clientst0r can poll."
+        },
+        {
+          "selector": ".provider-tile-grid",
+          "note": "One tile per security product. Add opens that vendor's own setup screen; its connections are listed on the tile."
         }
       ],
       "caption": "Security Alerts → Vendor Connections."
@@ -6354,7 +6354,7 @@
       "annotate": [
         {
           "selector": "h1:has-text('Editor instances')",
-          "note": "Editor instances: the ONLYOFFICE or Collabora servers files open in. Add one, or start with Install guidance."
+          "note": "Editor instances: the ONLYOFFICE or Collabora servers files open in. Each editor has its own tile and setup screen; start with Install guidance."
         },
         {
           "selector": "a:has-text('Install guidance')",
@@ -6427,15 +6427,15 @@
       "route": "/payments/",
       "theme": "light",
       "max_h": 1400,
-      "alt": "Payments page with numbered callouts on New payment connection, the connections table, the status filter and the payment attempts table",
+      "alt": "Payments page with numbered callouts on the collection note, the gateway tiles, the status filter and the payment attempts table",
       "annotate": [
-        {
-          "selector": "main a:has-text(\"New payment connection\")",
-          "note": "New payment connection: add Stripe or GoCardless. Needs the manage_payment_providers permission."
-        },
         {
           "selector": "p.text-body-secondary",
           "note": "The provider only collects: invoices and their schedule stay in Clientst0r. Connections (none in this demo) are listed below this line."
+        },
+        {
+          "selector": "main .provider-tile-grid",
+          "note": "Stripe and GoCardless each have their own setup screen: Add on the gateway's tile opens it. Needs the manage_payment_providers permission."
         },
         {
           "selector": "select[name=\"status\"]",

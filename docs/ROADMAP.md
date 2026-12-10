@@ -20,7 +20,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.1%** | 921 complete, 2 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Development completion** | **99.1%** | 922 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **98.8%** | 920 of 931 features with test evidence; 3 implemented features awaiting tests |
 | **Production readiness** | **87.8%** | 817 of 931 features implemented, tested and without a known gap |
 
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 191 | 96.9% | 96.9% | 93.2% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 79 | 98.4% | 98.7% | 88.6% |
+| Usability | 79 | 98.7% | 98.7% | 88.6% |
 
 <!-- /generated:progress -->
 
@@ -3868,7 +3868,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   Purple and Sunset (4.07–4.49), and the solid primary button's white text in Dracula (2.41), Gruvbox (2.48), Sunset
   (2.57), Solarized (3.68), Monokai (3.79) and Nord (4.03). These are the themes' own button colours, used on every
   page; each theme's button colours to meet WCAG 2.2 AA, with a test over every theme like the link test.
-- **113.14 One configuration screen per integration** *(partial — owner request 2026-12-09; accounting, distributors, warranty, PSA and RMM, device management, backup monitoring, payments, security vendors shipped v3.17.NEXT; Office editors next; audit in [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* —
+- **113.14 One configuration screen per integration** *(shipped v3.17.NEXT — owner request 2026-12-09; accounting, distributors, warranty, PSA, RMM, device management, backup monitoring, payments, security vendors and Office editors; audit in [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* —
   every integration category page shows one tile per provider with its connections, and Add opens that provider's
   own screen (`<category>/<provider>/new/`); editing opens the same screen. Each screen shows only the provider's
   fields, its sign-in method, where its keys are, setup steps, redirect or webhook URL and documentation link.

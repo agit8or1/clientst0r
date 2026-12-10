@@ -1134,3 +1134,53 @@ class MigrationTests(TestCase):
             call_command('check_secrets_storage', '--schema-only', stdout=out)
         except SystemExit:
             self.fail(out.getvalue())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class EditorProviderScreenTests(OfficeTestBase):
+    """Each editor has its own configuration screen (owner request 2026-12-09)."""
+    login = ViewTests.login
+
+    def _data(self, **over):
+        data = {'name': 'Docs', 'mode': 'separate_server', 'browser_url': 'https://docs.example.org',
+                'callback_base_url': 'https://app.example.org', 'max_file_mb': 50, 'connect_timeout_s': 5,
+                'request_timeout_s': 30, 'conversion_timeout_s': 60, 'shared': 'on'}
+        data.update(over)
+        return data
+
+    def test_picker_and_screens(self):
+        self.login(self.su, self.org)
+        body = self.client.get(reverse('office:settings')).content.decode()
+        for slug in ('onlyoffice', 'collabora'):
+            self.assertIn(reverse('office:instance_provider_new', args=[slug]), body)
+        oo = self.client.get(reverse('office:instance_provider_new', args=['onlyoffice'])).content.decode()
+        self.assertIn('JWT secret', oo)
+        self.assertIn('name="shared_secret"', oo)
+        self.assertIn('type="hidden" name="provider"', oo)
+        co = self.client.get(reverse('office:instance_provider_new', args=['collabora'])).content.decode()
+        self.assertIn('Add Collabora Online instance', co)
+        self.assertNotIn('name="shared_secret"', co)
+
+    def test_create_on_screen_and_validation(self):
+        self.login(self.su, self.org)
+        r = self.client.post(reverse('office:instance_provider_new', args=['onlyoffice']), self._data())
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'ONLYOFFICE needs the JWT secret')
+        r = self.client.post(reverse('office:instance_provider_new', args=['collabora']),
+                             self._data(name='Collab', provider='onlyoffice'))
+        self.assertEqual(r.status_code, 302)
+        inst = EditorInstance.objects.get(name='Collab')
+        self.assertEqual(inst.provider, 'collabora')
+        page = self.client.get(reverse('office:instance_edit', args=[inst.pk])).content.decode()
+        self.assertIn('Collabora Online', page)
+        self.assertNotIn('name="shared_secret"', page)
+
+    def test_old_url_redirects_and_non_superuser_refused(self):
+        self.login(self.su, self.org)
+        r = self.client.get(reverse('office:instance_new'))
+        self.assertRedirects(r, reverse('office:settings'), fetch_redirect_response=False)
+        self.login(self.owner, self.org)
+        r = self.client.get(reverse('office:instance_provider_new', args=['onlyoffice']))
+        self.assertNotEqual(r.status_code, 200)
+        self.client.post(reverse('office:instance_provider_new', args=['collabora']), self._data(name='Nope'))
+        self.assertFalse(EditorInstance.objects.filter(name='Nope').exists())

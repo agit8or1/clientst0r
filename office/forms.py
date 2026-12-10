@@ -2,6 +2,8 @@ from urllib.parse import urlsplit
 
 from django import forms
 
+from integrations.forms import ProviderScreenMixin
+
 from .models import PROVIDER_CHOICES, EditorInstance, OfficeSettings, OrganizationOfficePolicy
 
 _LOOPBACK_HOSTS = ('localhost', '127.0.0.1', '::1')
@@ -45,7 +47,9 @@ def _check_ca_bundle(text):
     return text + '\n'
 
 
-class EditorInstanceForm(forms.ModelForm):
+class EditorInstanceForm(ProviderScreenMixin, forms.ModelForm):
+    provider_field = 'provider'
+
     class Meta:
         model = EditorInstance
         fields = ['provider', 'name', 'mode', 'browser_url', 'internal_url', 'callback_base_url',
@@ -59,6 +63,7 @@ class EditorInstanceForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        spec, args, kwargs = self._pop_provider_spec(args, kwargs)
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
             widget = field.widget
@@ -68,6 +73,7 @@ class EditorInstanceForm(forms.ModelForm):
                 widget.attrs.setdefault('class', 'form-select')
             else:
                 widget.attrs.setdefault('class', 'form-control')
+        self._screen_spec = spec
         # Required for ONLYOFFICE only (JWT); checked in clean() once the
         # provider is known. Collabora shares no secret with clientst0r.
         self.fields['shared_secret'].required = False
@@ -77,6 +83,12 @@ class EditorInstanceForm(forms.ModelForm):
         # office.managed.provision only; it cannot be created or chosen here.
         self.fields['mode'].choices = [c for c in self.fields['mode'].choices
                                        if c[0] in EditorInstance.MANUAL_MODES]
+        # One editor's own screen (owner request 2026-12-09): only its inputs;
+        # Collabora shares no secret, so its screen has no secret field.
+        self._apply_provider_spec(spec)
+        if spec is not None:
+            from .provider_screens import COMMON
+            self.restrict_to_provider(COMMON)
 
     def clean(self):
         data = super().clean()
@@ -91,7 +103,7 @@ class EditorInstanceForm(forms.ModelForm):
             data['ca_bundle'] = _check_ca_bundle(data.get('ca_bundle'))
         except forms.ValidationError as e:
             self.add_error('ca_bundle', e)
-        secret = data.get('shared_secret')
+        secret = data.get('shared_secret') if 'shared_secret' in self.fields else None
         has_stored = bool(self.instance and self.instance.pk and self.instance.shared_secret)
         if data.get('provider') == 'onlyoffice' and not secret and not has_stored:
             self.add_error('shared_secret', 'ONLYOFFICE needs the JWT secret set on the Document Server.')
