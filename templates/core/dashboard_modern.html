@@ -63,8 +63,8 @@
 
     <section class="dash-grid" id="dash-grid" aria-label="Dashboard panels">
         {% for p in grid %}
-        <article class="dash-w" id="dash-w-{{ p.key }}" data-key="{{ p.key }}" data-size="{{ p.size }}"
-                 aria-labelledby="dash-w-{{ p.key }}-title">
+        <article class="dash-w{% if p.widget.pass_params %} dash-w-lead{% endif %}" id="dash-w-{{ p.key }}" data-key="{{ p.key }}" data-size="{{ p.size }}"
+                 {% if p.widget.pass_params %}data-dash-pass="{{ p.widget.pass_params|join:' ' }}" {% endif %}aria-labelledby="dash-w-{{ p.key }}-title">
             <header class="dash-w-head">
                 <h2 class="dash-w-title" id="dash-w-{{ p.key }}-title">
                     <i class="fas {{ p.widget.icon }}" aria-hidden="true"></i> {{ p.widget.label }}
@@ -104,4 +104,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/dashboard_attention.js' %}"></script>
 {% endblock %}

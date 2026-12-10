@@ -28,8 +28,20 @@
         });
     }
 
-    function urlFor(key) {
-        return widgetUrl.replace('WIDGET_KEY', encodeURIComponent(key));
+    function urlFor(key, article) {
+        var u = widgetUrl.replace('WIDGET_KEY', encodeURIComponent(key));
+        // Page parameters a widget reads (the Needs attention scope), carried
+        // over from the address bar; the server validates them again.
+        var pass = article ? (article.getAttribute('data-dash-pass') || '') : '';
+        if (pass) {
+            var here = new URLSearchParams(window.location.search), out = new URLSearchParams();
+            pass.split(/\s+/).forEach(function (name) {
+                if (name && here.get(name)) out.set(name, here.get(name));
+            });
+            var q = out.toString();
+            if (q) u += (u.indexOf('?') < 0 ? '?' : '&') + q;
+        }
+        return u;
     }
 
     // ------------------------------------------------------------------
@@ -96,7 +108,7 @@
         var body = article.querySelector('.dash-w-body');
         if (!key || !body) return Promise.resolve();
         body.setAttribute('aria-busy', 'true');
-        return fetch(urlFor(key), {
+        return fetch(urlFor(key, article), {
             credentials: 'same-origin',
             headers: {'X-Requested-With': 'XMLHttpRequest'}
         }).then(function (resp) {
@@ -112,6 +124,7 @@
             destroyMaps(body);
             body.innerHTML = html;
             initWidget(body);
+            article.dispatchEvent(new CustomEvent('dash:loaded', {bubbles: true}));
         }).catch(function () {
             setState(body, '<i class="fas fa-triangle-exclamation text-danger" aria-hidden="true"></i> ' +
                 'This panel could not be loaded. <button type="button" class="btn btn-link btn-sm p-0" data-dash-retry>Try again</button>');
@@ -136,6 +149,10 @@
             if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
         }).catch(function () { /* keep the old figure */ });
     }
+
+    // Other dashboard scripts (the Needs attention panel) reload a panel
+    // through the same checked endpoint.
+    window.DashWidgets = {reload: loadBody};
 
     document.addEventListener('click', function (e) {
         var retry = e.target.closest('[data-dash-retry]');

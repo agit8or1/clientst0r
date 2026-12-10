@@ -801,7 +801,10 @@ class GlobalViewTests(_Base):
         hidden = set(layout['hidden'])
         shown = [k for k in layout['order'] if k not in hidden]
         self.assertLessEqual(len([k for k in shown if dw.BY_KEY[k].zone == 'kpi']), 7)
-        self.assertLessEqual(sum(dw.BY_KEY[k].size for k in shown if dw.BY_KEY[k].zone == 'grid'), 6)
+        # Batch 2: g_attention takes a full-width row of its own first; the
+        # charts, map and inventory panels below still fit two rows.
+        self.assertLessEqual(sum(dw.BY_KEY[k].size for k in shown
+                                 if dw.BY_KEY[k].zone == 'grid' and k not in dw.LEAD_KEYS), 6)
 
     def test_global_page_query_budget(self):
         self._global(self.root)

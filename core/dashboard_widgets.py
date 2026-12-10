@@ -65,7 +65,10 @@ ALL = PRESET_KEYS
 STAFF = (PRESET_ADMIN, PRESET_MANAGER, PRESET_L3, PRESET_L2, PRESET_L1, PRESET_SALES)
 TECHS = (PRESET_ADMIN, PRESET_MANAGER, PRESET_L3, PRESET_L2, PRESET_L1)
 
-MAX_LAYOUT_KEYS = 64
+# Upper bound on keys kept from a submitted layout list. Must stay above
+# len(KEYS) (65 with the Needs attention panels, v3.17.NEXT) so a full
+# layout is never cut; raised from 64 for that reason.
+MAX_LAYOUT_KEYS = 96
 MAX_QUICK_ACTIONS = 16
 SIZES = (1, 2, 3)
 
@@ -319,8 +322,9 @@ def _kpi(value, label, icon, href='', tone='primary', sub='', sub_tone=''):
 
 
 def build_kpi_tickets(request, org):
-    n = visible_tickets(request, org).exclude(status__is_terminal=True).count()
-    return _kpi(n, 'Open tickets', 'fa-ticket', url('psa:ticket_list', query=f'client={org.pk}'),
+    from psa.my_work import open_q
+    n = visible_tickets(request, org).filter(open_q()).count()
+    return _kpi(n, 'Open tickets', 'fa-ticket', url('psa:ticket_list', query=f'client={org.pk}&queue=open'),
                 tone='danger' if n else 'primary')
 
 
@@ -667,8 +671,9 @@ def _qa_context(request):
 #   SLA at risk  open, clock running, deadline within core.workspace.SLA_SOON
 #   Due today    open, clock running, deadline between now and midnight
 #
-# The ticket list has no SLA filter, so those tiles open `?queue=open` for
-# the customer, which the list orders soonest deadline first.
+# Each tile opens the ticket list filtered to exactly its tickets
+# (?view=sla&sla=..., ?due=today, ?view=escalated, ...), so a figure and the
+# list it opens agree (core/tests/test_dashboard_attention.py).
 
 def gate_staff_tickets(request):
     """Ticket figures that only make sense for MSP technicians (assigned to
@@ -732,16 +737,16 @@ def sla_counts(request, org):
         # The buckets are psa.my_work.sla_bucket_qs, shared with the ticket
         # list's ?sla= filter and its SLA tab.
         from psa.my_work import sla_bucket_qs
+        from psa.my_work import due_today_q
         now, soon, end_today = _sla_window()
         qs = _with_deadline(_open_tickets(request, org))
-        running = ~Q(status__pauses_sla=True)
         b = sla_bucket_qs('dash_due', now)
         return qs.aggregate(
             open=Count('id'),
             paused=Count('id', filter=b['paused']),
             overdue=Count('id', filter=b['breached']),
             at_risk=Count('id', filter=b['at_risk']),
-            due_today=Count('id', filter=running & Q(dash_due__gte=now, dash_due__lte=end_today)),
+            due_today=Count('id', filter=due_today_q('dash_due', now)),
             on_track=Count('id', filter=b['on_track']),
             no_sla=Count('id', filter=b['no_sla']),
         )
@@ -792,7 +797,7 @@ def build_kpi_escalated(request, org):
 
 def build_kpi_due_today(request, org):
     n = sla_counts(request, org)['due_today']
-    return _kpi(n, 'Due today', 'fa-calendar-day', _ticket_list(org, queue='open'),
+    return _kpi(n, 'Due today', 'fa-calendar-day', _ticket_list(org, due='today'),
                 tone='info' if n else 'secondary')
 
 
@@ -804,8 +809,9 @@ def _approval_queues(request):
 def build_kpi_approvals(request, org):
     queues = [q for q in _approval_queues(request) if q['count']]
     n = sum(q['count'] for q in queues)
-    # One waiting queue: open it; several (or none): My Work lists them all.
-    href = queues[0]['url'] if len(queues) == 1 else _ticket_list(org, view='approvals')
+    # One waiting queue: open it; several (or none): My Work's approvals
+    # card lists the same queues with the same counts (_my_work_approvals).
+    href = queues[0]['url'] if len(queues) == 1 else url('psa:my_work') + '#mw-approvals'
     sub = ', '.join(f"{q['count']} {q['label'].lower()}" for q in queues[:2]) if len(queues) > 1 else ''
     return _kpi(n, 'Pending approvals', 'fa-circle-check', href,
                 tone='warning' if n else 'secondary', sub=sub)
@@ -1576,6 +1582,9 @@ class Widget:
     # 'client': only with a customer selected; 'global': only in Global View
     # (no customer selected; core.dashboard_global); 'both'.
     scope: str = 'client'
+    # Page query parameters the lazy fetch carries over (the Needs attention
+    # panel's ?ascope=).
+    pass_params: tuple = ()
 
     def link_url(self, org, fallback=False):
         name = self.link_fallback if fallback else self.link
@@ -1606,6 +1615,13 @@ _KPI_TPL = 'core/dashboard/_kpi.html'
 
 from core import dashboard_global as _dg  # noqa: E402  (its helpers import this module lazily)
 _QUEUE_TPL = 'core/dashboard/_w_ticket_queue.html'
+_ATT_TPL = 'core/dashboard/_w_attention.html'
+
+
+def _build_attention(request, org):
+    from core.dashboard_attention import build
+    return build(request, org)
+
 
 WIDGETS = (
     Widget('security_2fa', 'Two-factor warning', 'fa-shield-alt', gate_2fa_warning,
@@ -1685,6 +1701,12 @@ WIDGETS = (
            build_quick_actions, 'core/dashboard/_w_quick_actions.html', zone='toolbar',
            expandable=False,
            description='Your own shortcut row (the header keeps the main actions).', scope='both'),
+
+    # Needs attention (Batch 2): the working queue, first on every staff
+    # dashboard (core.dashboard_attention).
+    Widget('attention', 'Needs attention', 'fa-bell', gate_staff_tickets, _build_attention,
+           _ATT_TPL, size=3, lazy=True, pass_params=('ascope',),
+           description='Tickets that need someone to act at this customer, most urgent first.'),
 
     # Main and secondary panels.
     Widget('my_queue', 'My ticket queue', 'fa-user-check', gate_staff_tickets, build_my_queue,
@@ -1767,6 +1789,9 @@ WIDGETS = (
            scope='both'),
 
     # Global View: every customer the user reaches (core.dashboard_global).
+    Widget('g_attention', 'Needs attention', 'fa-bell', _dg.gate_g_tickets, _build_attention,
+           _ATT_TPL, size=3, lazy=True, pass_params=('ascope',), scope='global',
+           description='Tickets that need someone to act, across the clients you can reach.'),
     Widget('g_kpi_open', 'Open tickets (all clients)', 'fa-ticket', _dg.gate_g_tickets,
            _dg.build_g_kpi_open, _KPI_TPL, zone='kpi', expandable=False, scope='global',
            description='Open tickets across the clients you can reach.'),
@@ -1831,25 +1856,25 @@ _PRESETS = {
     # Owner / administrator: the service desk figures, the queue, how the
     # team and the SLAs are doing, and the installation's health.
     PRESET_ADMIN: _SERVICE_KPIS + ('kpi_rmm_alerts',) + (
-        'my_queue', 'sla_overview', 'workload', 'tasks', 'system_status'),
+        'attention', 'my_queue', 'sla_overview', 'workload', 'tasks', 'system_status'),
     # Service manager / dispatcher (also Billing / Finance and Auditor, the
     # other oversight roles): unassigned work first, workload, SLA
     # compliance, approvals, trends.
     PRESET_MANAGER: ('kpi_unassigned', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today',
                      'kpi_approvals', 'kpi_my_open', 'kpi_escalated') + (
-        'unassigned_queue', 'workload', 'sla_overview', 'team_utilization', 'billing_summary',
+        'attention', 'unassigned_queue', 'workload', 'sla_overview', 'team_utilization', 'billing_summary',
         'reports'),
     # L3: escalated / advanced work, infrastructure and RMM.
     PRESET_L3: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_rmm_alerts',
                 'kpi_tasks', 'kpi_escalated') + (
-        'my_queue', 'sla_overview', 'rmm_alerts', 'monitors', 'tasks'),
+        'attention', 'my_queue', 'sla_overview', 'rmm_alerts', 'monitors', 'tasks'),
     # L2: own queue, SLA warnings, tasks, RMM alerts.
     PRESET_L2: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_unassigned',
                 'kpi_tasks', 'kpi_escalated') + (
-        'my_queue', 'sla_overview', 'tasks', 'rmm_alerts', 'ticket_recent'),
+        'attention', 'my_queue', 'sla_overview', 'tasks', 'rmm_alerts', 'ticket_recent'),
     # L1: own queue, SLA warnings, tasks, own time.
     PRESET_L1: ('kpi_my_open', 'kpi_sla_risk', 'kpi_overdue', 'kpi_due_today', 'kpi_tasks') + (
-        'my_queue', 'sla_overview', 'tasks', 'ticket_recent', 'my_time'),
+        'attention', 'my_queue', 'sla_overview', 'tasks', 'ticket_recent', 'my_time'),
     # Sales: pipeline, quotes, signatures, renewals, what closed and what
     # was done.
     # (Contracts ending is in the Contract renewals panel; its figure is
@@ -1870,7 +1895,7 @@ _PRESETS = {
 PRESET_GLOBAL = 'global'
 _PRESETS[PRESET_GLOBAL] = ('g_kpi_open', 'g_kpi_unassigned', 'g_kpi_sla_risk', 'g_kpi_breached',
                            'g_kpi_rmm', 'g_kpi_monitors_down', 'g_kpi_clients') + (
-    'g_top_clients', 'g_rmm_alerts', 'g_monitors_down', 'g_audit', 'system_status', 'g_map')
+    'g_attention', 'g_top_clients', 'g_rmm_alerts', 'g_monitors_down', 'g_audit', 'system_status', 'g_map')
 
 # Widgets that are never in a customer's built-in layout, whatever an
 # administrator saves for the customer preset: MSP-only data. Their gates
@@ -1882,7 +1907,7 @@ MSP_ONLY = frozenset({
     'crm_closing', 'my_time', 'rmm_alerts', 'system_status',
     'kpi_quotes_open', 'kpi_quotes_waiting', 'kpi_contracts_signing', 'kpi_contracts_expiring',
     'kpi_crm_won', 'quotes', 'contract_docs', 'contract_renewals', 'crm_won_lost', 'crm_activity',
-    'team_utilization', 'billing_summary', 'reports', 'kpi_ready_to_invoice',
+    'team_utilization', 'billing_summary', 'reports', 'kpi_ready_to_invoice', 'attention',
 }) | frozenset(w.key for w in WIDGETS if w.scope == 'global')
 
 _PRESET_SIZES = {
@@ -2126,13 +2151,7 @@ def effective_layout(request):
         own = getattr(profile, 'dashboard_global_layout', None) if profile is not None else None
         base = preset_layout(PRESET_GLOBAL)
         layout, source = (clean_layout(own)[0], 'personal') if own else (base, 'preset')
-        order = list(layout['order'])
-        for k in base['order']:
-            if k not in order:
-                order.append(k)
-                if k in base['hidden'] and k not in layout['hidden']:
-                    layout['hidden'].append(k)
-        layout['order'] = order
+        layout['order'] = _merge_new_widgets(layout, base)
         return layout, source, PRESET_GLOBAL
     preset = user_preset(request)
     profile = getattr(user, 'profile', None)
@@ -2148,16 +2167,33 @@ def effective_layout(request):
             # A customer default never lists MSP-only panels, whatever was saved.
             layout['hidden'] = list(dict.fromkeys(
                 list(layout['hidden']) + [k for k in layout['order'] if k in MSP_ONLY]))
-    # Widgets added after the layout was saved go to the end, visible as the
-    # preset would have them.
-    order = list(layout['order'])
-    for k in base['order']:
-        if k not in order:
-            order.append(k)
-            if k in base['hidden'] and k not in layout['hidden']:
-                layout['hidden'].append(k)
-    layout['order'] = order
+    layout['order'] = _merge_new_widgets(layout, base)
     return layout, source, preset
+
+
+# Panels that go first, not last, into a layout saved before they existed
+# (Batch 2): the working queue must be the first thing a user sees on the
+# first visit after the upgrade. Once the user saves a layout that lists it,
+# their position wins.
+LEAD_KEYS = ('attention', 'g_attention')
+
+
+def _merge_new_widgets(layout, base):
+    """Widgets added after `layout` was saved go to the end, visible as the
+    preset would have them; a lead panel the preset shows goes first instead.
+    Everything the layout already lists keeps its order, size and visibility."""
+    order = list(layout['order'])
+    lead = []
+    for k in base['order']:
+        if k in order:
+            continue
+        if k in LEAD_KEYS and k not in base['hidden']:
+            lead.append(k)
+            continue
+        order.append(k)
+        if k in base['hidden'] and k not in layout['hidden']:
+            layout['hidden'].append(k)
+    return lead + order
 
 
 @dataclass

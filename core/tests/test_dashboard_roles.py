@@ -182,8 +182,12 @@ class RolePresetTests(_Base):
         for preset in dw.PRESET_KEYS:
             layout = dw.preset_layout(preset)
             hidden = set(layout['hidden'])
+            # Batch 2: the Needs attention panel is a full-width row of its
+            # own above the other panels (the page may scroll below it at
+            # 1366x768; the working queue stays in view). The rest still
+            # fit two rows of the three-column grid.
             cells = sum(layout['sizes'].get(k, dw.BY_KEY[k].size) for k in layout['order']
-                        if k not in hidden and dw.BY_KEY[k].zone == 'grid')
+                        if k not in hidden and dw.BY_KEY[k].zone == 'grid' and k not in dw.LEAD_KEYS)
             kpis = [k for k in layout['order'] if k not in hidden and dw.BY_KEY[k].zone == 'kpi']
             with self.subTest(preset=preset):
                 self.assertLessEqual(cells, 6)

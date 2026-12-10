@@ -453,7 +453,9 @@ class RoleDefaultTests(_Base):
         self.assertEqual(r.status_code, 200, r.content)
         layout, source, preset = dw.effective_layout(_req(self.tech, self.org_a))
         self.assertEqual(source, 'role')
-        self.assertEqual(layout['order'][:2], ['map', 'tasks'])
+        # Needs attention (a lead panel the saved default doesn't list) goes
+        # first; the saved order follows unchanged.
+        self.assertEqual(layout['order'][:3], ['attention', 'map', 'tasks'])
         self.assertIn('schedule', layout['hidden'])
         # A personal layout wins.
         p = UserProfile.objects.get(user=self.tech)
