@@ -1,0 +1,50 @@
+/* One configuration screen per integration provider (owner request 2026-12-09).
+   Semantic tokens from tokens.css only; Bootstrap supplies cards, buttons and forms. */
+.provider-screen-head { display: flex; gap: var(--cs-space-3); align-items: flex-start; margin-bottom: var(--cs-space-4); }
+.provider-screen-icon,
+.provider-tile-icon {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 2.5rem; height: 2.5rem; border-radius: var(--cs-radius-md);
+    background: var(--cs-color-bg-sunken); color: var(--cs-color-accent-text);
+    border: var(--cs-border-width-hairline) solid var(--cs-color-border-subtle);
+    font-size: var(--cs-font-size-lg);
+}
+.provider-screen-title { min-width: 0; }
+.provider-screen-title h1 { font-size: var(--cs-font-size-2xl); overflow-wrap: anywhere; }
+.provider-screen-summary,
+.provider-picker-intro,
+.provider-tile-summary,
+.provider-tile-auth,
+.provider-tile-empty,
+.provider-picker-planned { color: var(--cs-color-text-secondary); }
+.provider-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--cs-space-1) var(--cs-space-3); }
+.provider-facts dt { color: var(--cs-color-text-secondary); font-weight: 600; }
+.provider-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.provider-copy { user-select: all; overflow-wrap: anywhere; }
+.provider-steps { padding-left: var(--cs-space-5); }
+.provider-steps li + li { margin-top: var(--cs-space-1); }
+@media (max-width: 575.98px) {
+    .provider-facts { grid-template-columns: minmax(0, 1fr); }
+    .provider-facts dd { margin-bottom: var(--cs-space-2); }
+}
+
+.provider-tile-grid { display: grid; gap: var(--cs-space-3); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 576px) { .provider-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 992px) { .provider-tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1400px) { .provider-tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.provider-tile {
+    display: flex; flex-direction: column; gap: var(--cs-space-2);
+    padding: var(--cs-space-3); border-radius: var(--cs-radius-lg);
+    background: var(--cs-color-bg-surface); color: var(--cs-color-text-primary);
+    border: var(--cs-border-width-hairline) solid var(--cs-color-border-default);
+    box-shadow: var(--cs-shadow-1);
+}
+.provider-tile-head { display: flex; gap: var(--cs-space-2); align-items: center; }
+.provider-tile-name { min-width: 0; }
+.provider-tile-name h3 { overflow-wrap: anywhere; }
+.provider-tile-auth { display: block; font-size: var(--cs-font-size-sm); }
+.provider-tile-summary, .provider-tile-empty { font-size: var(--cs-font-size-sm); margin: 0; }
+.provider-tile-conns { margin: 0; font-size: var(--cs-font-size-sm); }
+.provider-tile-conns li { overflow-wrap: anywhere; }
+.provider-tile-add { align-self: flex-start; margin-top: auto; }
+.provider-form { max-width: 40rem; }

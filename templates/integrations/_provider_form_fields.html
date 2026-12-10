@@ -1,0 +1,15 @@
+{% comment %}
+The credential inputs of one provider, from a Django form: one input per name in provider.fields.
+Context: form, provider.
+{% endcomment %}
+{% load provider_screens %}
+<div class="row g-3 mb-3">
+{% for name in provider.fields %}{% with field=form|bound_field:name %}{% if field %}
+    <div class="col-md-6">
+        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}{% if name in provider.required %} *{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+    </div>
+{% endif %}{% endwith %}{% endfor %}
+</div>

@@ -1,47 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}{{ action }} RMM Integration - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+{% block title %}{{ action }} {{ provider.label }} connection - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
 
-{% block extra_css %}
-<style>
-    .credential-section {
-        display: none;
-    }
-    .credential-section.active {
-        display: block;
-    }
-    .provider-info {
-        background-color: var(--surface-hover, #f8f9fa);
-        border-left: 4px solid var(--primary-color, #0d6efd);
-        padding: 1rem;
-        margin-bottom: 1rem;
-        border-radius: 0.25rem;
-    }
-    .provider-docs-link {
-        font-size: 0.9rem;
-        color: var(--primary-color, #0d6efd);
-    }
-    .provider-docs-link:hover {
-        color: var(--primary-hover, #0b5ed7);
-    }
-</style>
-{% endblock %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'integrations:integration_list' %}">Integrations</a></li>
-        <li class="breadcrumb-item active">{{ action }} RMM Integration</li>
-    </ol>
-</nav>
+{% include "integrations/_provider_header.html" %}
 
 <div class="row">
-    <div class="col-md-10 offset-md-1">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="mb-0"><i class="fas fa-desktop"></i> {{ action }} RMM Integration</h3>
-            </div>
+    <div class="col-12">
+        <div class="card" data-provider="{{ provider.key }}">
             <div class="card-body">
                 <form method="post" id="rmm-form">
                     {% csrf_token %}
@@ -53,90 +22,10 @@
                     </div>
                     {% endif %}
 
-                    <!-- Provider Type Selection -->
-                    <div class="mb-3">
-                        <label for="{{ form.provider_type.id_for_label }}" class="form-label">RMM Provider *</label>
-                        {{ form.provider_type }}
-                        {% if form.provider_type.errors %}
-                        <div class="invalid-feedback d-block">{{ form.provider_type.errors }}</div>
-                        {% endif %}
-                        <small class="form-text text-muted">Select your RMM platform</small>
-                    </div>
-
-                    <!-- Provider-specific info boxes -->
-                    <div id="info-ninjaone" class="provider-info credential-section">
-                        <h5><i class="fas fa-info-circle"></i> NinjaOne Setup</h5>
-                        <p class="mb-2">To connect to NinjaOne, you'll need:</p>
-                        <ul class="mb-2">
-                            <li><strong>Client ID & Client Secret:</strong> OAuth2 application credentials</li>
-                            <li><strong>Refresh Token:</strong> Long-lived token for authentication</li>
-                            <li><strong>Base URL:</strong> Your NinjaOne instance URL (e.g., https://app.ninjarmm.com)</li>
-                        </ul>
-                        <a href="https://eu.ninjarmm.com/apidocs-beta/" target="_blank" class="provider-docs-link">
-                            <i class="fas fa-external-link-alt"></i> View NinjaOne API Documentation
-                        </a>
-                    </div>
-
-                    <div id="info-datto" class="provider-info credential-section">
-                        <h5><i class="fas fa-info-circle"></i> Datto RMM Setup</h5>
-                        <p class="mb-2">To connect to Datto RMM, you'll need:</p>
-                        <ul class="mb-2">
-                            <li><strong>API Key:</strong> Your Datto RMM API key</li>
-                            <li><strong>API Secret:</strong> Your Datto RMM API secret</li>
-                            <li><strong>Base URL:</strong> Datto RMM API endpoint (e.g., https://concord-api.centrastage.net)</li>
-                        </ul>
-                        <a href="https://help.aem.autotask.com/en/Content/2SETUP/APIv2.htm" target="_blank" class="provider-docs-link">
-                            <i class="fas fa-external-link-alt"></i> View Datto RMM API Documentation
-                        </a>
-                    </div>
-
-                    <div id="info-cw_automate" class="provider-info credential-section">
-                        <h5><i class="fas fa-info-circle"></i> ConnectWise Automate Setup</h5>
-                        <p class="mb-2">To connect to ConnectWise Automate, you'll need:</p>
-                        <ul class="mb-2">
-                            <li><strong>Server URL:</strong> Your Automate server URL</li>
-                            <li><strong>Username:</strong> API user account</li>
-                            <li><strong>Password:</strong> API user password</li>
-                        </ul>
-                        <a href="https://docs.connectwise.com/ConnectWise_Automate/ConnectWise_Automate_Documentation/070/050" target="_blank" class="provider-docs-link">
-                            <i class="fas fa-external-link-alt"></i> View ConnectWise Automate API Documentation
-                        </a>
-                    </div>
-
-                    <div id="info-atera" class="provider-info credential-section">
-                        <h5><i class="fas fa-info-circle"></i> Atera Setup</h5>
-                        <p class="mb-2">To connect to Atera, you'll need:</p>
-                        <ul class="mb-2">
-                            <li><strong>API Key:</strong> Your X-API-KEY from Atera settings</li>
-                            <li><strong>Base URL:</strong> Atera API endpoint (https://app.atera.com/api/v3)</li>
-                        </ul>
-                        <a href="https://support.atera.com/hc/en-us/articles/360011027680-Atera-API-Introduction" target="_blank" class="provider-docs-link">
-                            <i class="fas fa-external-link-alt"></i> View Atera API Documentation
-                        </a>
-                    </div>
-
-                    <div id="info-tactical_rmm" class="provider-info credential-section">
-                        <h5><i class="fas fa-info-circle"></i> Tactical RMM Setup</h5>
-                        <p class="mb-2">To connect to Tactical RMM, you'll need:</p>
-                        <ul class="mb-2">
-                            <li><strong>API Key:</strong> Your Tactical RMM API key (generate in Settings → Global Settings → API Keys)</li>
-                            <li><strong>Base URL:</strong> Your Tactical RMM instance URL (e.g., https://rmm.yourcompany.com)</li>
-                        </ul>
-                        <p class="mb-0"><small>Tactical RMM is an open-source RMM platform. Generate an API key from your admin panel.</small></p>
-                        <a href="https://docs.tacticalrmm.com/api/" target="_blank" class="provider-docs-link">
-                            <i class="fas fa-external-link-alt"></i> View Tactical RMM API Documentation
-                        </a>
-                    </div>
-
-                    <div id="info-rem0te" class="provider-info credential-section">
-                        <h5><i class="fas fa-info-circle"></i> Rem0te Setup</h5>
-                        <p class="mb-2">To connect to Rem0te, you'll need:</p>
-                        <ul class="mb-2">
-                            <li><strong>API Key:</strong> created in Rem0te under Administration → API Keys, for this customer's business, with the <code>computers:read</code> scope</li>
-                            <li><strong>Base URL:</strong> your Rem0te address (e.g., https://remote.example.com)</li>
-                        </ul>
-                        <p class="mb-0"><small>A Rem0te key sees one business only, so this connection always belongs to this organization; customer matching and organization import don't apply. Add one connection per customer. Technicians connect through their own Rem0te sign-in; no remote access credential is stored here.</small></p>
-                    </div>
+                    {{ form.provider_type }}
+                    {% if form.provider_type.errors %}
+                    <div class="alert alert-danger" role="alert">{{ form.provider_type.errors }}</div>
+                    {% endif %}
 
                     <!-- Connection Name -->
                     <div class="mb-3">
@@ -155,7 +44,7 @@
                         {% if form.base_url.errors %}
                         <div class="invalid-feedback d-block">{{ form.base_url.errors }}</div>
                         {% endif %}
-                        <small class="form-text text-muted">Your RMM instance URL</small>
+                        <small class="form-text text-muted">{{ form.base_url.help_text|default:"Your RMM instance URL" }}</small>
                     </div>
 
                     <div class="mb-3">
@@ -164,116 +53,14 @@
                         {% if form.console_base_url.errors %}
                         <div class="invalid-feedback d-block">{{ form.console_base_url.errors }}</div>
                         {% endif %}
-                        <small class="form-text text-muted">Optional. Only needed where the web console isn't served from the API address (Tactical RMM). Used for "Open in …" device links.</small>
+                        <small class="form-text text-muted">{{ form.console_base_url.help_text|default:'Optional. Only needed where the web console is not served from the API address. Used for "Open in" device links.' }}</small>
                     </div>
 
                     <hr class="my-4">
-                    <h4 class="mb-3">API Credentials</h4>
+                    <h2 class="h5 mb-3">{{ provider.label }} credentials</h2>
 
-                    <!-- NinjaOne Credentials -->
-                    <div id="creds-ninjaone" class="credential-section">
-                        <div class="mb-3">
-                            <label for="{{ form.ninja_client_id.id_for_label }}" class="form-label">Client ID *</label>
-                            {{ form.ninja_client_id }}
-                            {% if form.ninja_client_id.errors %}
-                            <div class="invalid-feedback d-block">{{ form.ninja_client_id.errors }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="mb-3">
-                            <label for="{{ form.ninja_client_secret.id_for_label }}" class="form-label">Client Secret *</label>
-                            {{ form.ninja_client_secret }}
-                            {% if form.ninja_client_secret.errors %}
-                            <div class="invalid-feedback d-block">{{ form.ninja_client_secret.errors }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="mb-3">
-                            <label for="{{ form.ninja_refresh_token.id_for_label }}" class="form-label">Refresh Token *</label>
-                            {{ form.ninja_refresh_token }}
-                            {% if form.ninja_refresh_token.errors %}
-                            <div class="invalid-feedback d-block">{{ form.ninja_refresh_token.errors }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Datto RMM Credentials -->
-                    <div id="creds-datto" class="credential-section">
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.datto_api_key.id_for_label }}" class="form-label">API Key *</label>
-                                {{ form.datto_api_key }}
-                                {% if form.datto_api_key.errors %}
-                                <div class="invalid-feedback d-block">{{ form.datto_api_key.errors }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.datto_api_secret.id_for_label }}" class="form-label">API Secret *</label>
-                                {{ form.datto_api_secret }}
-                                {% if form.datto_api_secret.errors %}
-                                <div class="invalid-feedback d-block">{{ form.datto_api_secret.errors }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ConnectWise Automate Credentials -->
-                    <div id="creds-cw_automate" class="credential-section">
-                        <div class="mb-3">
-                            <label for="{{ form.cwa_server.id_for_label }}" class="form-label">Server URL *</label>
-                            {{ form.cwa_server }}
-                            {% if form.cwa_server.errors %}
-                            <div class="invalid-feedback d-block">{{ form.cwa_server.errors }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.cwa_username.id_for_label }}" class="form-label">Username *</label>
-                                {{ form.cwa_username }}
-                                {% if form.cwa_username.errors %}
-                                <div class="invalid-feedback d-block">{{ form.cwa_username.errors }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.cwa_password.id_for_label }}" class="form-label">Password *</label>
-                                {{ form.cwa_password }}
-                                {% if form.cwa_password.errors %}
-                                <div class="invalid-feedback d-block">{{ form.cwa_password.errors }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Atera Credentials -->
-                    <div id="creds-atera" class="credential-section">
-                        <div class="mb-3">
-                            <label for="{{ form.atera_api_key.id_for_label }}" class="form-label">API Key *</label>
-                            {{ form.atera_api_key }}
-                            {% if form.atera_api_key.errors %}
-                            <div class="invalid-feedback d-block">{{ form.atera_api_key.errors }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Tactical RMM Credentials -->
-                    <div id="creds-tactical_rmm" class="credential-section">
-                        <div class="mb-3">
-                            <label for="{{ form.tactical_api_key.id_for_label }}" class="form-label">API Key *</label>
-                            {{ form.tactical_api_key }}
-                            {% if form.tactical_api_key.errors %}
-                            <div class="invalid-feedback d-block">{{ form.tactical_api_key.errors }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Rem0te Credentials -->
-                    <div id="creds-rem0te" class="credential-section">
-                        <div class="mb-3">
-                            <label for="{{ form.rem0te_api_key.id_for_label }}" class="form-label">API Key *</label>
-                            {{ form.rem0te_api_key }}
-                            {% if form.rem0te_api_key.errors %}
-                            <div class="invalid-feedback d-block">{{ form.rem0te_api_key.errors }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
+                    <p class="text-muted small">Secrets are write-only: on an existing connection leave a secret blank to keep the stored value.</p>
+                    {% include "integrations/_provider_form_fields.html" %}
 
                     {# Any provider: shown for every RMM, not only Rem0te. #}
                     <fieldset class="border rounded p-3 mb-3 mt-3" id="ticket-rmm-pairing">
@@ -293,11 +80,13 @@
                             {{ form.ticket_rmm_enabled }}
                             <label class="form-check-label" for="{{ form.ticket_rmm_enabled.id_for_label }}">{{ form.ticket_rmm_enabled.label }}</label>
                         </div>
+                        {% if provider.key == 'rem0te' %}
                         <div class="alert alert-info small py-2 mb-2" data-pairing-mode="ed25519">
                             Rem0te pairs with Ed25519 keys, never shared secrets: enter Rem0te's audience and public
                             signing key here, then add Clientst0r's entry (shown on the connection page) to Rem0te's
                             peers file. Clientst0r's own keys are generated on the connection page.</div>
-                        {% for f in form %}{% if f.name == 'ticket_rmm_url' or f.name == 'ticket_rmm_key_id' or f.name == 'ticket_rmm_outbound_secret' or f.name == 'ticket_rmm_inbound_secret' or f.name == 'ticket_rmm_location' or f.name == 'rem0te_audience' or f.name == 'rem0te_signing_keys' %}
+                        {% endif %}
+                        {% for f in form %}{% if f.name == 'ticket_rmm_url' or f.name == 'ticket_rmm_location' or provider.key != 'rem0te' and f.name == 'ticket_rmm_key_id' or provider.key != 'rem0te' and f.name == 'ticket_rmm_outbound_secret' or provider.key != 'rem0te' and f.name == 'ticket_rmm_inbound_secret' or provider.key == 'rem0te' and f.name == 'rem0te_audience' or provider.key == 'rem0te' and f.name == 'rem0te_signing_keys' %}
                         <div class="mb-2"{% if f.name == 'ticket_rmm_key_id' or f.name == 'ticket_rmm_outbound_secret' or f.name == 'ticket_rmm_inbound_secret' %} data-pairing-mode="hmac"{% elif f.name == 'rem0te_audience' or f.name == 'rem0te_signing_keys' %} data-pairing-mode="ed25519"{% endif %}>
                             <label for="{{ f.id_for_label }}" class="form-label">{{ f.label }}</label>
                             {{ f }}
@@ -308,7 +97,7 @@
                     </fieldset>
 
                     <hr class="my-4">
-                    <h4 class="mb-3">Sync Settings</h4>
+                    <h2 class="h5 mb-3">Sync settings</h2>
 
                     <div class="row mb-3">
                         <div class="col-md-3">
@@ -375,7 +164,7 @@
                     </div>
 
                     <hr class="my-4">
-                    <h4 class="mb-3"><i class="fas fa-building"></i> Organization Import Settings</h4>
+                    <h2 class="h5 mb-3"><i class="fas fa-building" aria-hidden="true"></i> Organization import settings</h2>
                     <p class="text-muted mb-3">Automatically create separate organizations for each RMM site/client</p>
 
                     <div class="mb-3">
@@ -442,48 +231,3 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}
-<script nonce="{{ csp_nonce }}">
-    const providerSelect = document.getElementById('id_rmm_provider_type');
-
-    // Map provider types to their credential/info section IDs
-    const providerMapping = {
-        'ninjaone': 'ninjaone',
-        'datto_rmm': 'datto',
-        'connectwise_automate': 'cw_automate',
-        'atera': 'atera',
-        'tactical_rmm': 'tactical_rmm',
-        'rem0te': 'rem0te'
-    };
-
-    function updateVisibleSections() {
-        const selectedProvider = providerSelect.value;
-        // Rem0te pairs with Ed25519 keys; every other provider with HMAC secrets.
-        document.querySelectorAll('[data-pairing-mode]').forEach(el => {
-            const ed = el.dataset.pairingMode === 'ed25519';
-            el.hidden = ed !== (selectedProvider === 'rem0te');
-        });
-        const mappedProvider = providerMapping[selectedProvider];
-
-        // Hide all credential sections
-        document.querySelectorAll('.credential-section').forEach(section => {
-            section.classList.remove('active');
-        });
-
-        // Show sections for selected provider
-        if (mappedProvider) {
-            const infoSection = document.getElementById(`info-${mappedProvider}`);
-            const credsSection = document.getElementById(`creds-${mappedProvider}`);
-
-            if (infoSection) infoSection.classList.add('active');
-            if (credsSection) credsSection.classList.add('active');
-        }
-    }
-
-    // Initialize on page load
-    updateVisibleSections();
-
-    // Update when provider changes
-    providerSelect.addEventListener('change', updateVisibleSections);
-</script>
-{% endblock %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% load tz %}
+{% load tz static %}
 {% block title %}Warranty Lookups{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0"><i class="fas fa-shield-alt"></i> Warranty lookups</h1>
@@ -10,6 +11,9 @@
 customer's assets; otherwise the platform (MSP-wide) connection for the vendor is used. Lookups run only when
 <em>Warranty checks</em> is switched on in Settings → Modules, or when started from an asset.</p>
 
+{% include "integrations/_provider_tiles.html" %}
+
+<h2 class="h5 mb-2">All warranty connections</h2>
 <div class="card mb-4">
     <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
@@ -37,52 +41,11 @@ customer's assets; otherwise the platform (MSP-wide) connection for the vendor i
             </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-muted">No warranty connections yet.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted">No warranty connections yet. Add one from a vendor above.</td></tr>
         {% endfor %}
         </tbody>
     </table>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header"><strong>Add a warranty connection</strong></div>
-    <div class="card-body">
-        <form method="post" class="row g-3" autocomplete="off">
-            {% csrf_token %}
-            <div class="col-md-4">
-                <label class="form-label" for="w-provider">Vendor</label>
-                <select id="w-provider" name="provider_type" class="form-select" required>
-                    {% for value, label in provider_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-                </select>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="w-name">Name</label>
-                <input id="w-name" type="text" name="name" class="form-control" maxlength="200" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="w-owner">Owner</label>
-                <select id="w-owner" name="organization" class="form-select">
-                    <option value="">Platform (all customers)</option>
-                    {% for o in organizations %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
-                </select>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="w-client-id">Client ID</label>
-                <input id="w-client-id" type="text" name="client_id" class="form-control">
-                <div class="form-text">Dell and HP OAuth client; for Lenovo, the ClientID token.</div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="w-client-secret">Client secret</label>
-                <input id="w-client-secret" type="password" name="client_secret" class="form-control">
-                <div class="form-text">Dell and HP. Stored encrypted; never shown again.</div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="w-api-key">API key</label>
-                <input id="w-api-key" type="password" name="api_key" class="form-control">
-                <div class="form-text">Dell legacy API key (only when no OAuth client is set).</div>
-            </div>
-            <div class="col-12"><button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add connection</button></div>
-        </form>
-    </div>
-</div>
 {% endblock %}

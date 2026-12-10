@@ -742,7 +742,7 @@ def integration_cards():
             'items': [{'name': c.name, 'status': c.last_sync_status or 'not synced yet',
                        'at': c.last_sync_at, 'url': _url('integrations:rmm_detail', c.pk)}
                       for c in qs.order_by('name')[:5]],
-            'setup_url': _url('integrations:rmm_create'),
+            'setup_url': _url('integrations:rmm_new'),
             'extra': [('Set up Rem0te', _url('integrations:rem0te_setup'))],
         })
     PSA = model('integrations', 'PSAConnection')
@@ -757,7 +757,7 @@ def integration_cards():
             'items': [{'name': c.name, 'status': c.last_sync_status or 'not synced yet',
                        'at': c.last_sync_at, 'url': _url('integrations:integration_detail', c.pk)}
                       for c in qs.order_by('name')[:5]],
-            'setup_url': _url('integrations:integration_create'),
+            'setup_url': _url('integrations:psa_new'),
             'extra': [],
         })
     Conn = model('connect', 'Connection')

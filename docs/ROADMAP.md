@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.3%** | 921 complete, 1 substantial, 0 partial, 0 early, 6 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.0%** | 919 of 928 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **88.0%** | 817 of 928 features implemented, tested and without a known gap |
+| **Development completion** | **99.1%** | 921 complete, 1 substantial, 1 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.8%** | 920 of 931 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **87.8%** | 817 of 931 features implemented, tested and without a known gap |
 
-928 current features counted; 142 future and 3 withdrawn features are excluded (1073 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+931 current features counted; 142 future and 3 withdrawn features are excluded (1076 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -34,9 +34,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
 | Security | 191 | 96.9% | 96.9% | 93.2% |
-| Integrations | 84 | 100.0% | 100.0% | 82.1% |
+| Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 77 | 100.0% | 100.0% | 90.9% |
+| Usability | 79 | 98.1% | 98.7% | 88.6% |
 
 <!-- /generated:progress -->
 
@@ -2127,6 +2127,10 @@ approves, executes and verifies.
   Also tracks the Rem0te-side review items SR-28 (R4, pause reason off the wire), SR-29 (R11, inference retry
   budget), SR-30 (mapping uniqueness with revoked rows) and SR-31 (R3, documented technician probe); the
   Clientst0r-side mitigations are in place (see `docs/security/FINDINGS_REGISTER.md`).
+- **63.20 NinjaOne sign-in that works** *(planned — found by the configuration-screen audit 2026-12-09, [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* — the NinjaOne
+  screen stores a client ID, client secret and refresh token, but the provider reads only an access token and nothing
+  exchanges the stored values for one, so a NinjaOne connection cannot sync. Exchange and refresh the token in the
+  provider, then verify against a NinjaOne tenant.
 
 Acceptance: the end-to-end chain alert → ticket → diagnostics → proposal → approval in Rem0te → signed
 result → verified recovery → ticket update runs in the cross-peer suite with both applications' real code.
@@ -3864,6 +3868,17 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   Purple and Sunset (4.07–4.49), and the solid primary button's white text in Dracula (2.41), Gruvbox (2.48), Sunset
   (2.57), Solarized (3.68), Monokai (3.79) and Nord (4.03). These are the themes' own button colours, used on every
   page; each theme's button colours to meet WCAG 2.2 AA, with a test over every theme like the link test.
+- **113.14 One configuration screen per integration** *(partial — owner request 2026-12-09; accounting, distributors, warranty, PSA and RMM shipped v3.17.NEXT; device management, backup monitoring, payments, security vendors, Office editors next; audit in [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* —
+  every integration category page shows one tile per provider with its connections, and Add opens that provider's
+  own screen (`<category>/<provider>/new/`); editing opens the same screen. Each screen shows only the provider's
+  fields, its sign-in method, where its keys are, setup steps, redirect or webhook URL and documentation link.
+  The provider is fixed by the URL or the stored connection; fields not on the screen keep their stored values;
+  secrets stay write-only; every permission, ownership, audit and protected-change check is unchanged; the old
+  create addresses open the provider tiles. Shared framework: `integrations/provider_screens.py`.
+- **113.15 Provider screens for the one-provider settings pages** *(planned — found by the 113.14 audit 2026-12-09)* —
+  tax (Avalara, TaxJar), SMS (Twilio, Plivo, Vonage, Telnyx) and the legacy AI settings page still show every
+  provider's inputs on one page; give each provider its own section or screen with only its fields and help (Telnyx
+  has no account SID).
 
 Acceptance: see [UX_ACCEPTANCE_CRITERIA](ux/UX_ACCEPTANCE_CRITERIA.md). Usability targets are measured, not claimed;
 security steps are counted separately and never removed to save a click.

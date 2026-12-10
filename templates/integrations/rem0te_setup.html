@@ -84,7 +84,7 @@ Rem0te is autoescaped text.
             </div>
         </div>
         {% empty %}
-        <p class="text-muted">No Rem0te connections in this organization. <a href="{% url 'integrations:rmm_create' %}">Add one</a> (provider Rem0te), then come back to test it.</p>
+        <p class="text-muted">No Rem0te connections in this organization. <a href="{% url 'integrations:rmm_provider_new' 'rem0te' %}">Add one</a>, then come back to test it.</p>
         {% endfor %}
     </div>
 </div>

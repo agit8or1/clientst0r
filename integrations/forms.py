@@ -47,6 +47,64 @@ class KeepStoredSecretsMixin:
                 self.errors.pop(name, None)
 
 
+class ProviderScreenMixin:
+    """A form shown on one provider's own configuration screen.
+
+    With ``provider_spec`` (integrations.provider_screens.ProviderSpec) the
+    provider is fixed: a new connection takes it from the screen's URL and an
+    existing one keeps its stored type, whatever the post says. The provider
+    input becomes hidden and the spec's placeholders and help are applied.
+    ``restrict_to_provider(common)`` drops the inputs this provider does not
+    use, so a model field that is not on its screen keeps its stored value.
+    Apps outside integrations use it too (MDM, backup monitoring, ...).
+    """
+    provider_field = 'provider_type'
+
+    def _pop_provider_spec(self, args, kwargs):
+        spec = kwargs.pop('provider_spec', None)
+        if spec is not None:
+            instance = kwargs.get('instance')
+            key = getattr(instance, self.provider_field) if instance is not None and instance.pk else spec.key
+            if args and args[0] is not None:
+                data = args[0].copy()
+                data[self.provider_field] = key
+                args = (data,) + tuple(args[1:])
+            elif kwargs.get('data') is not None:
+                data = kwargs['data'].copy()
+                data[self.provider_field] = key
+                kwargs['data'] = data
+        return spec, args, kwargs
+
+    def _apply_provider_spec(self, spec):
+        self.provider_spec = spec
+        if spec is None or self.provider_field not in self.fields:
+            return
+        field = self.fields[self.provider_field]
+        field.widget = forms.HiddenInput()
+        instance = getattr(self, 'instance', None)
+        field.initial = (getattr(instance, self.provider_field)
+                         if instance is not None and instance.pk else spec.key)
+        for name, text in (spec.placeholders or {}).items():
+            if name in self.fields:
+                self.fields[name].widget.attrs['placeholder'] = text
+        for name, text in (spec.help or {}).items():
+            if name in self.fields:
+                self.fields[name].help_text = text
+        for name, text in (spec.labels or {}).items():
+            if name in self.fields:
+                self.fields[name].label = text
+
+    def restrict_to_provider(self, common):
+        """Keep only `common` fields, the provider field and the spec's fields."""
+        spec = getattr(self, 'provider_spec', None)
+        if spec is None:
+            return
+        keep = set(common) | set(spec.fields) | {self.provider_field}
+        for name in list(self.fields):
+            if name not in keep:
+                del self.fields[name]
+
+
 class OwnerFieldMixin:
     """Owner: Platform / a specific customer.
 
@@ -122,7 +180,7 @@ class OwnerFieldMixin:
         return instance
 
 
-class PSAConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm):
+class PSAConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm):
     SECRET_FIELDS = {
         'cw_private_key': ('connectwise_manage', 'private_key'),
         'at_secret': ('autotask', 'secret'),
@@ -296,9 +354,31 @@ class PSAConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
             'org_name_prefix': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., PSA-'}),
         }
 
+    # Credentials each provider needs (form field names). Fields a provider
+    # never reads (Kaseya api_secret, Syncro subdomain, Freshservice domain,
+    # Zendesk subdomain, RangerMSP account id) are not required and not on
+    # the provider's screen; their stored values are kept (UNUSED_FIELDS).
+    REQUIRED = {
+        'connectwise_manage': ('cw_company_id', 'cw_public_key', 'cw_private_key', 'cw_client_id'),
+        'autotask': ('at_username', 'at_secret', 'at_integration_code'),
+        'halo_psa': ('halo_client_id', 'halo_client_secret'),
+        'kaseya_bms': ('kaseya_api_key',),
+        'syncro': ('syncro_api_key',),
+        'freshservice': ('fresh_api_key',),
+        'zendesk': ('zendesk_email', 'zendesk_api_token'),
+        'itflow': ('itflow_api_key',),
+        'rangermsp': ('ranger_api_key',),
+        'alga_psa': ('alga_api_key', 'alga_tenant_id'),
+    }
+    UNUSED_FIELDS = {
+        'kaseya_api_secret': 'api_secret', 'syncro_subdomain': 'subdomain', 'fresh_domain': 'domain',
+        'zendesk_subdomain': 'subdomain', 'ranger_account_id': 'account_id',
+    }
+
     def __init__(self, *args, **kwargs):
         organization = kwargs.pop('organization', None)
         owner_choices = kwargs.pop('owner_choices', None)
+        spec, args, kwargs = self._pop_provider_spec(args, kwargs)
         super().__init__(*args, **kwargs)
         self._init_owner(organization, owner_choices)
 
@@ -343,6 +423,7 @@ class PSAConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
                 self.fields['alga_tenant_id'].initial = creds.get('tenant_id', '')
 
         self._protect_secret_fields()
+        self._apply_provider_spec(spec)
 
     def clean_base_url(self):
         """Validate and normalize base URL with provider-specific checks."""
@@ -384,52 +465,10 @@ class PSAConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
         self._fill_blank_secrets_from_storage(cleaned_data)
 
         # Validate that required credentials are provided for selected provider
-        if provider_type == 'connectwise_manage':
-            required_fields = ['cw_company_id', 'cw_public_key', 'cw_private_key', 'cw_client_id']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for ConnectWise Manage')
-        elif provider_type == 'autotask':
-            required_fields = ['at_username', 'at_secret', 'at_integration_code']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for Autotask PSA')
-        elif provider_type == 'halo_psa':
-            required_fields = ['halo_client_id', 'halo_client_secret']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for HaloPSA')
-        elif provider_type == 'kaseya_bms':
-            required_fields = ['kaseya_api_key', 'kaseya_api_secret']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for Kaseya BMS')
-        elif provider_type == 'syncro':
-            required_fields = ['syncro_api_key', 'syncro_subdomain']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for Syncro')
-        elif provider_type == 'freshservice':
-            required_fields = ['fresh_api_key', 'fresh_domain']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for Freshservice')
-        elif provider_type == 'zendesk':
-            required_fields = ['zendesk_email', 'zendesk_api_token', 'zendesk_subdomain']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for Zendesk')
-        elif provider_type == 'itflow':
-            if not cleaned_data.get('itflow_api_key'):
-                self.add_error('itflow_api_key', 'This field is required for ITFlow')
-        elif provider_type == 'rangermsp':
-            if not cleaned_data.get('ranger_api_key'):
-                self.add_error('ranger_api_key', 'This field is required for RangerMSP')
-        elif provider_type == 'alga_psa':
-            required_fields = ['alga_api_key', 'alga_tenant_id']
-            for field in required_fields:
-                if not cleaned_data.get(field):
-                    self.add_error(field, 'This field is required for Alga PSA')
+        provider_label = dict(PSAConnection.PROVIDER_TYPES).get(provider_type, provider_type)
+        for field in self.REQUIRED.get(provider_type, ()):
+            if not cleaned_data.get(field):
+                self.add_error(field, f'This field is required for {provider_label}')
 
         return cleaned_data
 
@@ -496,6 +535,14 @@ class PSAConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
                 'tenant_id': self.cleaned_data.get('alga_tenant_id', ''),
             }
 
+        # A value the provider never reads is not on its screen: keep what is
+        # stored rather than blanking it.
+        if self.instance is not None and self.instance.pk:
+            stored = self.instance.get_credentials() or {}
+            for field, key in self.UNUSED_FIELDS.items():
+                if key in credentials and not credentials[key] and stored.get(key):
+                    credentials[key] = stored[key]
+
         connection.set_credentials(credentials)
 
         if commit:
@@ -504,7 +551,7 @@ class PSAConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
         return connection
 
 
-class RMMConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm):
+class RMMConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm):
     """Form for creating/editing RMM connections."""
     SECRET_FIELDS = {
         'ninja_client_secret': ('ninjaone', 'client_secret'),
@@ -657,6 +704,7 @@ class RMMConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
     def __init__(self, *args, **kwargs):
         organization = kwargs.pop('organization', None)
         owner_choices = kwargs.pop('owner_choices', None)
+        spec, args, kwargs = self._pop_provider_spec(args, kwargs)
         super().__init__(*args, **kwargs)
         self._init_owner(organization, owner_choices)
         self.pairing_request = None
@@ -702,6 +750,7 @@ class RMMConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
                 self.fields['rem0te_api_key'].initial = creds.get('api_key', '')
 
         self._protect_secret_fields()
+        self._apply_provider_spec(spec)
 
     def clean(self):
         cleaned_data = super().clean()
@@ -729,7 +778,9 @@ class RMMConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
                 if not cleaned_data.get(field):
                     self.add_error(field, 'This field is required for Datto RMM')
         elif provider_type == 'connectwise_automate':
-            required_fields = ['cwa_server', 'cwa_username', 'cwa_password']
+            # The Automate provider reads the connection's base URL, never a
+            # separate server field: cwa_server is not required (kept if stored).
+            required_fields = ['cwa_username', 'cwa_password']
             for field in required_fields:
                 if not cleaned_data.get(field):
                     self.add_error(field, 'This field is required for ConnectWise Automate')
@@ -835,7 +886,9 @@ class RMMConnectionForm(OwnerFieldMixin, KeepStoredSecretsMixin, forms.ModelForm
             }
         elif provider_type == 'connectwise_automate':
             credentials = {
-                'server': self.cleaned_data.get('cwa_server', ''),
+                'server': (self.cleaned_data.get('cwa_server', '')
+                           or ((self.instance.get_credentials() or {}).get('server', '')
+                               if self.instance is not None and self.instance.pk else '')),
                 'username': self.cleaned_data.get('cwa_username', ''),
                 'password': self.cleaned_data.get('cwa_password', ''),
             }

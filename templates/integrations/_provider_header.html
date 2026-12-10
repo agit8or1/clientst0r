@@ -1,0 +1,40 @@
+{% comment %}
+One provider's configuration screen: heading, auth method and setup help.
+Context: category, provider (integrations.provider_screens), item (the connection or None).
+Optional: redirect_uri (OAuth providers), extra_help (category-specific HTML block is the template's job).
+{% endcomment %}
+<nav aria-label="breadcrumb" class="provider-crumbs">
+    <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{% url category.list_url %}">{{ category.label }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ provider.label }}</li>
+    </ol>
+</nav>
+<div class="provider-screen-head">
+    <span class="provider-screen-icon" aria-hidden="true"><i class="fas {{ provider.icon }}"></i></span>
+    <div class="provider-screen-title">
+        <h1 class="mb-1">{% if item %}Edit {{ provider.label }} connection{% else %}Add {{ provider.label }} connection{% endif %}</h1>
+        {% if provider.summary %}<p class="provider-screen-summary mb-0">{{ provider.summary }}</p>{% endif %}
+    </div>
+</div>
+<section class="provider-setup card mb-3" aria-labelledby="provider-setup-title">
+    <div class="card-body">
+        <h2 class="h6 mb-2" id="provider-setup-title">Setting up {{ provider.label }}</h2>
+        <dl class="provider-facts mb-2">
+            <dt>Sign-in</dt><dd data-auth="{{ provider.auth }}">{{ provider.auth_label }}</dd>
+            {% if provider.key_location %}<dt>Where to find it</dt><dd>{{ provider.key_location }}</dd>{% endif %}
+            {% if redirect_uri %}<dt>Redirect URI</dt><dd><code class="provider-copy">{{ redirect_uri }}</code></dd>{% endif %}
+            {% if provider.webhook %}<dt>Webhooks</dt><dd>{{ provider.webhook }}</dd>{% endif %}
+            {% if provider.test_connection %}<dt>Connection test</dt><dd>Available once the connection is saved.</dd>{% endif %}
+        </dl>
+        {% if provider.steps %}
+        <ol class="provider-steps mb-2">
+            {% for step in provider.steps %}<li>{{ step }}</li>{% endfor %}
+        </ol>
+        {% endif %}
+        {% if provider.docs_url %}
+        <a href="{{ provider.docs_url }}" target="_blank" rel="noopener noreferrer" class="small">
+            <i class="fas fa-book" aria-hidden="true"></i> {{ provider.label }} documentation <span class="visually-hidden">(opens in a new tab)</span>
+        </a>
+        {% endif %}
+    </div>
+</section>

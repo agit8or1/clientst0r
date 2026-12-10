@@ -1,86 +1,103 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}{% if item %}Edit{% else %}Add{% endif %} Distributor Connection{% endblock %}
+{% block title %}{% if item %}Edit{% else %}Add{% endif %} {{ provider.label }} connection{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 
 {% block content %}
-<h1 class="mb-4">{% if item %}Edit Distributor Connection{% else %}Add Distributor Connection{% endif %}</h1>
+{% include "integrations/_provider_header.html" %}
 
-<form method="post" class="card"{% if item.pk %} action="{% url 'integrations:distributor_edit' item.pk %}"{% endif %}>
+<form method="post" class="card" data-provider="{{ provider.key }}"{% if item.pk %} action="{% url 'integrations:distributor_edit' item.pk %}"{% endif %}>
     {% csrf_token %}
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-6">
-                <label class="form-label">Name</label>
-                <input type="text" name="name" class="form-control" required
+                <label class="form-label" for="name">Name</label>
+                <input type="text" id="name" name="name" class="form-control" required maxlength="255"
                        value="{{ item.name|default:'' }}">
             </div>
             <div class="col-md-6">
-                <label class="form-label">Provider</label>
-                <select name="provider_type" class="form-select" required {% if item %}disabled{% endif %}>
-                    {% for code, label in provider_types %}
-                    <option value="{{ code }}" {% if item.provider_type == code %}selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-                {% if item %}<input type="hidden" name="provider_type" value="{{ item.provider_type }}">{% endif %}
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Owner</label>
-                <select name="organization" class="form-select">
+                <label class="form-label" for="organization">Owner</label>
+                <select id="organization" name="organization" class="form-select">
                     <option value="" {% if item and not item.organization_id %}selected{% endif %}>Platform (the MSP)</option>
                     {% for org in organizations %}
                     <option value="{{ org.pk }}" {% if item.organization_id == org.pk %}selected{% endif %}>{{ org.name }}</option>
                     {% endfor %}
                 </select>
             </div>
+            {% if 'base_url' in provider.fields %}
             <div class="col-md-6">
-                <label class="form-label">Base URL</label>
-                <input type="url" name="base_url" class="form-control"
-                       placeholder="leave blank for provider default"
+                <label class="form-label" for="base_url">{{ field_labels.base_url }}</label>
+                <input type="url" id="base_url" name="base_url" class="form-control"
+                       placeholder="{{ provider.placeholders.base_url|default:'leave blank for the provider default' }}"
                        value="{{ item.base_url|default:'' }}">
+                {% if provider.help.base_url %}<div class="form-text">{{ provider.help.base_url }}</div>{% endif %}
+            </div>
+            {% endif %}
+            {% if 'country' in provider.fields %}
+            <div class="col-md-3">
+                <label class="form-label" for="country">{{ field_labels.country }}</label>
+                <input type="text" id="country" name="country" class="form-control text-uppercase" maxlength="2"
+                       pattern="[A-Za-z]{2}" placeholder="US" value="{{ country }}">
+                {% if provider.help.country %}<div class="form-text">{{ provider.help.country }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            <div class="col-12"><hr><h2 class="h5">{{ provider.label }} credentials</h2>
+                <p class="text-muted small mb-2">Secrets are write-only and encrypted at rest: leave a field blank to keep the stored value.</p>
             </div>
 
-            <div class="col-12"><hr><h5>Credentials</h5>
-                <p class="text-muted small mb-2">Leave any field blank to keep the existing value. Secrets are encrypted at rest.</p>
+            {% if 'client_id' in provider.fields %}
+            <div class="col-md-4">
+                <label class="form-label" for="client_id">{{ field_labels.client_id }}</label>
+                <input type="text" id="client_id" name="client_id" class="form-control" autocomplete="off"
+                       {% if not item %}required{% endif %}
+                       placeholder="{% if has_secret.client_id %}(unchanged){% elif item %}(not set){% endif %}">
             </div>
+            {% endif %}
+            {% if 'client_secret' in provider.fields %}
+            <div class="col-md-4">
+                <label class="form-label" for="client_secret">{{ field_labels.client_secret }}</label>
+                <input type="password" id="client_secret" name="client_secret" class="form-control" autocomplete="new-password"
+                       {% if not item %}required{% endif %}
+                       placeholder="{% if has_secret.client_secret %}(unchanged){% elif item %}(not set){% endif %}">
+            </div>
+            {% endif %}
+            {% if 'customer_number' in provider.fields %}
+            <div class="col-md-4">
+                <label class="form-label" for="customer_number">{{ field_labels.customer_number }}</label>
+                <input type="text" id="customer_number" name="customer_number" class="form-control" autocomplete="off"
+                       {% if not item %}required{% endif %}
+                       placeholder="{% if has_secret.customer_number %}(unchanged){% elif item %}(not set){% endif %}">
+            </div>
+            {% endif %}
 
-            <div class="col-md-4">
-                <label class="form-label">Client ID / API Key</label>
-                <input type="text" name="client_id" class="form-control" autocomplete="off"
-                       placeholder="{% if item %}(unchanged){% endif %}">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Client Secret</label>
-                <input type="password" name="client_secret" class="form-control" autocomplete="new-password"
-                       placeholder="{% if item %}(unchanged){% endif %}">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Customer / Reseller Number</label>
-                <input type="text" name="customer_number" class="form-control" autocomplete="off"
-                       placeholder="{% if item %}(unchanged){% endif %}">
-            </div>
-
+            {% if 'webhook_secret' in provider.fields %}
             <div class="col-md-6">
-                <label class="form-label">Webhook Secret (HMAC)</label>
-                <input type="password" name="webhook_secret" class="form-control" autocomplete="new-password"
-                       placeholder="{% if item %}(unchanged){% endif %}">
+                <label class="form-label" for="webhook_secret">{{ field_labels.webhook_secret }}</label>
+                <input type="password" id="webhook_secret" name="webhook_secret" class="form-control" autocomplete="new-password"
+                       placeholder="{% if has_secret.webhook_secret %}(unchanged){% elif item %}(not set){% endif %}">
+                {% if provider.help.webhook_secret %}<div class="form-text">{{ provider.help.webhook_secret }}</div>{% endif %}
             </div>
             {% if issued_webhook_token %}
             <div class="col-md-6">
-                <label class="form-label">Webhook URL</label>
-                <input type="text" class="form-control font-monospace" readonly
+                <label class="form-label" for="issued_webhook_url">Webhook URL</label>
+                <input type="text" id="issued_webhook_url" class="form-control font-monospace" readonly
                        value="/integrations/distributors/webhooks/{{ issued_webhook_token }}/">
-                <div class="form-text text-warning">Copy this now and configure it in your distributor portal. Only a hash of the token is stored, so it cannot be shown again.</div>
+                <div class="form-text text-warning">Copy this now and configure it in the {{ provider.label }} portal. Only a hash of the token is stored, so it cannot be shown again.</div>
             </div>
             {% elif item %}
             <div class="col-md-6">
-                <label class="form-label">Webhook URL</label>
+                <span class="form-label d-block">Webhook URL</span>
                 <div class="form-control-plaintext small text-muted">Configured (the token is stored hashed and cannot be displayed).</div>
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="regenerate_webhook_token" id="regenerate_webhook_token">
                     <label class="form-check-label" for="regenerate_webhook_token">Issue a new webhook URL on save (the current URL stops working)</label>
                 </div>
             </div>
+            {% else %}
+            <div class="col-md-6"><p class="form-text mt-4">The webhook URL is issued when you save and shown once.</p></div>
+            {% endif %}
             {% endif %}
 
             <div class="col-md-6 form-check ms-3 mt-3">
@@ -88,6 +105,7 @@
                        {% if not item or item.is_active %}checked{% endif %}>
                 <label class="form-check-label" for="is_active">Connection is active</label>
             </div>
+            {% if 'sync_enabled' in provider.fields %}
             <div class="col-md-6 form-check ms-3 mt-3">
                 <input class="form-check-input" type="checkbox" name="sync_enabled" id="sync_enabled"
                        {% if item.sync_enabled %}checked{% endif %}>
@@ -95,9 +113,10 @@
                     Allow live order placement (default off — recommended for sandbox first)
                 </label>
             </div>
+            {% endif %}
         </div>
     </div>
-    <div class="card-footer">
+    <div class="card-footer d-flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary">Save</button>
         <a href="{% url 'integrations:distributor_list' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>

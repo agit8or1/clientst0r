@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% load tz integration_health %}
+{% load tz integration_health static %}
 
 {% block title %}Distributor Connections{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -10,11 +11,12 @@
         <a href="{% url 'integrations:distributor_stock_check' %}" class="btn btn-outline-secondary">
             <i class="fas fa-cubes"></i> Stock Check
         </a>
-        <a href="{% url 'integrations:distributor_create' %}" class="btn btn-primary">
-            <i class="fas fa-plus"></i> Add Distributor
-        </a>
     </div>
 </div>
+
+{% include "integrations/_provider_tiles.html" %}
+
+<h2 class="h5 mb-2">All distributor connections</h2>
 
 <div class="card">
     <div class="card-body">
@@ -68,7 +70,7 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="7" class="text-center text-muted">No distributor connections configured. <a href="{% url 'integrations:distributor_create' %}">Add one</a>.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted">No distributor connections configured. Add one from a distributor above.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

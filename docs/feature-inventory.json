@@ -2124,6 +2124,46 @@
    "testing": "none",
    "title": "Customer deep links in the switcher"
   },
+  "113.14": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "integrations/provider_screens.py",
+    "integrations/provider_catalog.py",
+    "integrations/forms.py",
+    "integrations/views.py",
+    "templates/integrations/_provider_header.html",
+    "templates/integrations/_provider_tiles.html"
+   ],
+   "implementation_note": "Owner request 2026-12-09. Done so far: accounting, distributors, warranty, PSA and RMM. Still a shared screen: device management, backup monitoring, payments, security vendors, Office editors. Audit: docs/plans/integrations/CONFIGURATION_SCREENS_AUDIT.md.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Not finished: device management, backup monitoring, payments, security vendors, Office editors still share one screen.",
+   "reviewed": "2026-12-09 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_provider_screens.py::ProviderFrameworkTests",
+    "integrations/tests_provider_screens.py::AccountingProviderScreenTests",
+    "integrations/tests_provider_screens.py::DistributorProviderScreenTests",
+    "integrations/tests_provider_screens.py::PSAProviderScreenTests",
+    "integrations/tests_provider_screens.py::RMMProviderScreenTests",
+    "integrations/tests_provider_screens.py::WarrantyProviderScreenTests"
+   ],
+   "testing": "automated",
+   "title": "One configuration screen per integration"
+  },
+  "113.15": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found by the 113.14 audit 2026-12-09: tax, SMS and the legacy AI settings page show every provider's inputs on one page.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-09 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Provider screens for the one-provider settings pages"
+  },
   "113.2": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -14112,6 +14152,19 @@
    ],
    "testing": "automated",
    "title": "Technician workspace and navigation"
+  },
+  "63.20": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found by the 113.14 audit 2026-12-09: integrations/providers/rmm/ninjaone.py reads only access_token; the form stores client_id, client_secret and refresh_token and nothing exchanges them.",
+   "phase": "63",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented; needs a NinjaOne tenant to verify.",
+   "reviewed": "2026-12-09 audit",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "NinjaOne sign-in that works"
   },
   "63.3": {
    "implementation": "complete",
