@@ -2124,6 +2124,54 @@
    "testing": "none",
    "title": "Customer deep links in the switcher"
   },
+  "113.14": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/attention.py",
+    "psa/attention_views.py",
+    "core/dashboard_attention.py",
+    "core/dashboard_widgets.py",
+    "templates/core/dashboard/_w_attention.html",
+    "templates/psa/_ticket_preview.html",
+    "static/js/dashboard_attention.js",
+    "psa/views.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — first panel on the global and customer dashboards (lazy widget attention / g_attention); one row per ticket with primary reason and secondary icons, deterministic order; Mine/Team/All scope (technicians Mine, dispatchers Team, administrators All); chips and View all open psa:ticket_list?attention=&ascope= with the same predicate and order; Due today KPI now opens ?due=today; keyboard list and ticket preview drawer that restores scope, row and scroll; saved layouts get the panel prepended.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "No vendor follow-up date exists, so follow-ups are only the viewer's due ticket reminders; restoring the panel's own scroll was only exercised with a panel that did not scroll; not yet run on MariaDB/PostgreSQL or with production-sized ticket volumes.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_dashboard_attention.py::AttentionReasonTests",
+    "core/tests/test_dashboard_attention.py::AttentionScopeTests",
+    "core/tests/test_dashboard_attention.py::AttentionCountsMatchListTests",
+    "core/tests/test_dashboard_attention.py::AttentionStatesTests",
+    "core/tests/test_dashboard_attention.py::AttentionLayoutTests",
+    "core/tests/test_dashboard_attention.py::TicketPreviewTests"
+   ],
+   "testing": "automated",
+   "title": "Needs attention on the dashboard",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/attention_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance: 1366x768 first screen for administrator (Global View and customer), dispatcher (Team) and client-scoped technician (Mine) in the default and Professional themes show scope, counts and at least 5 rows without scrolling; 390 px stacked rows with reason and owner; keyboard move/open/preview; preview round trip keeps scope, row and scroll; View all lists exactly the panel total; portal user gets no panel and no preview. 25 pages, 0 problems."
+   }
+  },
+  "113.15": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Not built; overdue follow-ups currently come from the viewer's ticket reminders.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 Batch 2",
+   "scope": "future",
+   "scope_reason": "Conditional on an owner decision whether tickets need a vendor follow-up date (found 2026-12-10 building 113.14).",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Vendor follow-up date on tickets"
+  },
   "113.2": {
    "implementation": "complete",
    "implementation_evidence": [

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.3%** | 921 complete, 1 substantial, 0 partial, 0 early, 6 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **99.0%** | 919 of 928 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **88.0%** | 817 of 928 features implemented, tested and without a known gap |
+| **Development completion** | **99.3%** | 922 complete, 1 substantial, 0 partial, 0 early, 6 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **99.0%** | 920 of 929 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **87.9%** | 817 of 929 features implemented, tested and without a known gap |
 
-928 current features counted; 142 future and 3 withdrawn features are excluded (1073 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+929 current features counted; 143 future and 3 withdrawn features are excluded (1075 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 191 | 96.9% | 96.9% | 93.2% |
 | Integrations | 84 | 100.0% | 100.0% | 82.1% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 77 | 100.0% | 100.0% | 90.9% |
+| Usability | 78 | 100.0% | 100.0% | 89.7% |
 
 <!-- /generated:progress -->
 
@@ -3864,6 +3864,21 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   Purple and Sunset (4.07–4.49), and the solid primary button's white text in Dracula (2.41), Gruvbox (2.48), Sunset
   (2.57), Solarized (3.68), Monokai (3.79) and Nord (4.03). These are the themes' own button colours, used on every
   page; each theme's button colours to meet WCAG 2.2 AA, with a test over every theme like the link test.
+- **113.14 Needs attention on the dashboard** *(shipped v3.17.NEXT — owner request 2026-12-09, Batch 2. The first panel on the
+  Global View and on a selected customer's dashboard: one row per ticket that needs someone to act (SLA breached or
+  at risk, held replies and approvals the viewer can decide, escalations, customer replies, first response,
+  unassigned, critical/high priority with or without an SLA, the viewer's due reminders), its primary reason and the
+  others as indicators, a deterministic order, terminal tickets out and paused SLA clocks respected (psa/attention.py).
+  Technicians see Mine; dispatchers and managers choose Team or All permitted clients. Every action count, "View all"
+  and the Due today, SLA, unassigned, escalated and open figures open the ticket list filtered to exactly their tickets
+  (new `?attention=`, `?ascope=` and `?due=today` filters; Due today used to open every open ticket). Saved layouts
+  keep their arrangement and get the panel first. Keyboard navigation and a ticket preview that keeps the scope,
+  selection and scroll. Verified in headless Chromium at 1366×768 and 390 px (scripts/ux/attention_acceptance.py);
+  "overdue customer/vendor follow-ups" are the viewer's due ticket reminders — there is no vendor follow-up date yet)*
+  — a ranked list of the actual tickets that need attention, ahead of the counts.
+- **113.15 Vendor follow-up date on tickets** *(planned — found 2026-12-10 building 113.14; conditional on an owner decision)* — a
+  "follow up with vendor by" date on a ticket waiting on a vendor, so overdue vendor follow-ups appear in Needs attention
+  as their own reason instead of relying on a personal reminder.
 
 Acceptance: see [UX_ACCEPTANCE_CRITERIA](ux/UX_ACCEPTANCE_CRITERIA.md). Usability targets are measured, not claimed;
 security steps are counted separately and never removed to save a click.

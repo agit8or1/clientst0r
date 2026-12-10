@@ -7,16 +7,28 @@ the application against a demo database; the customers and people in it are inve
 ## The dashboard and navigation
 
 <!-- guide-figure: guide-dashboard -->
-![The dashboard with numbered callouts on the sidebar, Go to, the customer switcher, the ticket queue, Customize and the Clientst0r Docs link](images/guides/guide-dashboard.png "The dashboard, sidebar and top bar.")
+![The dashboard with numbered callouts on the sidebar, Go to, the customer switcher, the Needs attention panel, Customize and the Clientst0r Docs link](images/guides/guide-dashboard.png "The dashboard, sidebar and top bar.")
 
 1. The sidebar: nine work sections. Only the current one is open; type in Jump to to filter every page you may open.
 2. Go to (Ctrl+K): open any page, setting or record by name.
 3. The customer switcher: the customer you are working for. Pages show that customer's records. Superusers can also choose Global View.
-4. Your ticket queue, with SLA due times.
+4. Needs attention: the tickets someone has to act on, most urgent first, with a count per reason. Each count and View all opens the exact list.
 5. Customize: choose and arrange the dashboard panels.
 6. Clientst0r Docs: these guides, searchable, in the app.
 <!-- /guide-figure -->
 
+- **Needs attention.** The first panel on the dashboard (in Global View and for a selected customer) lists
+  the tickets someone has to act on, one row per ticket: its number and subject, customer and site, priority,
+  owner, age, the action needed and the next SLA deadline. The reasons, most urgent first: SLA breached, a held
+  reply or an approval you can decide, a customer escalation, SLA at risk, a customer reply, no first response
+  yet, nobody assigned, critical or high priority (with or without an SLA), and your own reminders that are
+  due. A ticket appears once, under its most urgent reason, with the others as small icons. Closed tickets
+  never appear, and a ticket waiting on the customer or a vendor (SLA paused) appears only for something owed
+  now, such as a customer reply. Technicians see **Mine**; dispatchers and managers can switch to **Team**
+  (themselves, their access groups and unassigned work) or **All**. Each count and **View all** opens the
+  ticket list filtered to exactly those tickets. On the list, ↑ and ↓ move, Enter opens the ticket and P opens
+  a preview beside the dashboard; Esc closes it and you are back on the same row. If you had arranged your
+  dashboard before this panel existed, it is added at the top; move or hide it under **Customize**.
 - **Sections.** The sidebar holds Dashboard, My Work, Service Desk, Clients, Assets & Network, Business,
   Knowledge & Vault, Security & Monitoring and Reports, with Administration at the foot. You see only the
   sections and pages your role allows. Collapse the sidebar to an icon rail with the « button.
