@@ -179,6 +179,23 @@ def sla_bucket_qs(field: str = 'sla_due_at', now=None) -> dict:
     }
 
 
+def end_of_today(now=None):
+    """Midnight tonight (the end of the local day), as an aware datetime."""
+    from datetime import datetime as _dt, time as _time
+    from django.utils import timezone
+    now = now or timezone.now()
+    return timezone.make_aware(_dt.combine(timezone.localtime(now).date(), _time.max))
+
+
+def due_today_q(field: str = 'sla_due_at', now=None) -> Q:
+    """Clock running and the next SLA deadline between now and midnight: the
+    dashboard's "Due today" figure and the ticket list's ``?due=today``."""
+    from django.utils import timezone
+    now = now or timezone.now()
+    return (Q(status__pauses_sla=False)
+            & Q(**{f'{field}__gte': now, f'{field}__lte': end_of_today(now)}))
+
+
 def sla_bucket_of(ticket, now=None) -> str:
     """The bucket of one ticket annotated by annotate_activity() — the same
     rules as sla_bucket_qs(), for labelling rows."""

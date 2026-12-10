@@ -3,6 +3,7 @@ from django.urls import path
 from . import billing_queue_views, dispatch_views, workflow_charge_views, ledger_views, reminders, requester_site_views, ticket_charges_views, views
 from . import request_builder_views as _rb
 from . import field_views
+from . import attention_views as _attention_views
 
 app_name = 'psa'
 
@@ -91,6 +92,8 @@ urlpatterns = [
     path('t/<str:ticket_number>/share/', views.ticket_share, name='ticket_share'),
     path('partners/webhook/<int:share_pk>/', views.ticket_partner_webhook, name='ticket_partner_webhook'),
     path('t/<str:ticket_number>/', views.ticket_detail, name='ticket_detail'),
+    # Batch 2: read-only preview for the dashboard's Needs attention panel.
+    path('t/<str:ticket_number>/preview/', _attention_views.ticket_preview, name='ticket_preview'),
     # Phase 10.4: per-ticket email conversation panel.
     path('t/<str:ticket_number>/conversation/', views.ticket_conversation,
          name='ticket_conversation'),

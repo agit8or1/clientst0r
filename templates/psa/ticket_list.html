@@ -59,6 +59,8 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
     {% if filter_values.assigned == "unassigned" %}<span class="ui-chip">Unassigned</span>{% endif %}
     {% for key, label in age_filters.items %}{% if filter_values.age == key %}<span class="ui-chip"><i class="fas fa-clock"></i> {{ label }}</span>{% endif %}{% endfor %}
     {% for key, label in sla_buckets.items %}{% if filter_values.sla == key %}<span class="ui-chip"><i class="fas fa-stopwatch"></i> SLA: {{ label }}</span>{% endif %}{% endfor %}
+    {% if filter_values.attention %}<span class="ui-chip"><i class="fas fa-bell"></i> Needs attention: {{ attention_label }}{% if ascope_label %} · {{ ascope_label }}{% endif %}</span>{% endif %}
+    {% if filter_values.due == "today" %}<span class="ui-chip"><i class="fas fa-calendar-day"></i> SLA due today</span>{% endif %}
     {% for key, label in sorts.items %}{% if filter_values.sort == key %}<span class="ui-chip"><i class="fas fa-sort"></i> {{ label }}</span>{% endif %}{% endfor %}
     <a href="{% url 'psa:ticket_list' %}{% if view %}?view={{ view }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-times"></i> Clear all</a>
 </div>

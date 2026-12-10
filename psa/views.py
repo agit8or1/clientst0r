@@ -275,6 +275,18 @@ def ticket_list(request):
     sort = request.GET.get('sort') or ''
     if sort not in tw.SORTS:
         sort = ''
+    # Batch 2: the dashboard's Needs attention panel (psa/attention.py) and
+    # "Due today" open these filters, so each figure equals this list.
+    from . import attention as att
+    attention = request.GET.get('attention') or ''
+    if attention not in att.REASONS and attention != 'any':
+        attention = ''
+    ascope = request.GET.get('ascope') or ''
+    if ascope not in att.SCOPES or not attention:
+        ascope = ''
+    due = request.GET.get('due') or ''
+    if due != 'today':
+        due = ''
 
     if view == 'overview':
         return render(request, 'psa/ticket_list.html', {
@@ -317,6 +329,11 @@ def ticket_list(request):
                                      for k, q in sla_bucket_qs('sla_due_at').items()})
     if sla:
         qs = qs.filter(sla_bucket_qs('sla_due_at')[sla])
+    if due:
+        from .my_work import due_today_q
+        qs = qs.filter(open_q()).filter(due_today_q('sla_due_at'))
+    if attention:
+        qs = att.filter_for_list(request, qs, attention, ascope or 'all')
 
     # Bound the page; full pagination is Phase 2 polish. Work queues and the
     # SLA / unassigned views read soonest-SLA-first, like My Work.
@@ -326,9 +343,12 @@ def ticket_list(request):
     qs = qs.select_related('status', 'priority', 'queue', 'organization', 'assigned_to', 'ticket_type',
                            'escalated_by')
     if not sort:
-        sort = ('deadline' if (work_queue or view in ('unassigned', 'sla'))
+        sort = ('attention' if attention
+                else 'deadline' if (work_queue or due or view in ('unassigned', 'sla'))
                 else 'escalated' if view == 'escalated' else 'newest')
-    if sort == 'deadline':
+    if sort == 'attention':
+        qs = qs.order_by(*att.ORDERING)
+    elif sort == 'deadline':
         qs = order_by_sla(qs)
     elif sort == 'age':
         qs = qs.order_by('created_at')
@@ -350,6 +370,7 @@ def ticket_list(request):
         'queue': queue_id, 'assigned': '' if view == 'unassigned' else assigned,
         'q': search, 'request_type': request_type, 'type': type_id, 'age': age,
         'sla': sla, 'sort': request.GET.get('sort') if request.GET.get('sort') in tw.SORTS else '',
+        'attention': attention, 'ascope': ascope, 'due': due,
     }
     return render(request, 'psa/ticket_list.html', {
         'view': view,
@@ -375,7 +396,9 @@ def ticket_list(request):
         'filter_values': filters,
         'has_filters': any([client_id, status_id, priority_id, queue_id,
                             filters['assigned'], search, request_type, type_id, age, sla,
-                            filters['sort']]),
+                            filters['sort'], attention, due]),
+        'attention_label': ('Any reason' if attention == 'any' else att.reason_label(attention)),
+        'ascope_label': att.SCOPES.get(ascope, ''),
     })
 
 

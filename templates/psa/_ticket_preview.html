@@ -1,0 +1,39 @@
+{# Batch 2: ticket preview for the dashboard's Needs attention panel (psa.attention_views.ticket_preview). #}
+<div class="att-pv" data-att-preview="{{ ticket.ticket_number }}">
+    <div class="att-pv-num"><span class="att-mono">{{ ticket.ticket_number }}</span> · {{ ticket.status.name }}</div>
+    <h3 class="att-pv-title" id="att-pv-title">{{ ticket.subject }}</h3>
+    {% if row %}
+    <div class="att-pv-reason">
+        <span class="att-badge att-tone-{{ row.tone }}"><i class="fas {{ row.icon }}" aria-hidden="true"></i> {{ row.action }}</span>
+        {% for s in row.secondary %}<span class="att-chip"><i class="fas {{ s.icon }}" aria-hidden="true"></i> {{ s.label }}</span>{% endfor %}
+    </div>
+    {% else %}
+    <div class="att-pv-reason att-muted">Nothing on this ticket needs attention right now.</div>
+    {% endif %}
+    <dl class="att-pv-facts">
+        <div><dt>Customer</dt><dd>{{ ticket.organization.name }}{% if ticket.site_id %} · {{ ticket.site.name }}{% endif %}</dd></div>
+        <div><dt>Priority</dt><dd>{{ ticket.priority.code }} {{ ticket.priority.name }}</dd></div>
+        <div><dt>Owner</dt><dd>{% if ticket.assigned_to_id %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.get_username }}{% else %}Unassigned{% endif %}</dd></div>
+        <div><dt>Opened</dt><dd><time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|date:"j M Y H:i" }}</time>{% if row %} ({{ row.age }} ago){% endif %}</dd></div>
+        <div><dt>Next deadline</dt><dd>{% if row %}{% if row.deadline_which %}{{ row.deadline_which }} · {% endif %}{{ row.deadline }}{% elif ticket.status.pauses_sla %}SLA paused{% else %}—{% endif %}</dd></div>
+    </dl>
+    {% if ticket.description %}
+    <h4 class="att-pv-h">Description</h4>
+    <div class="att-pv-text">{{ ticket.description|truncatechars:600 }}</div>
+    {% endif %}
+    {% if comments %}
+    <h4 class="att-pv-h">Latest messages</h4>
+    <ul class="att-pv-msgs">
+        {% for c in comments %}
+        <li>
+            <div class="att-pv-meta">{% if c.author_id %}{{ c.author.get_full_name|default:c.author.get_username }}{% else %}{{ c.author_name|default:c.author_email|default:"Customer" }}{% endif %} · <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M H:i" }}</time>{% if c.is_internal %} · <span class="att-chip">Internal note</span>{% endif %}</div>
+            <div class="att-pv-text">{{ c.body|striptags|truncatechars:400 }}</div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% if errors %}<div class="att-pv-warn" role="status"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Some checks could not run, so a reason may be missing.</div>{% endif %}
+    <div class="att-pv-actions">
+        <a class="btn btn-primary btn-sm" href="{% url 'psa:ticket_detail' ticket.ticket_number %}">Open ticket</a>
+    </div>
+</div>
