@@ -74,7 +74,7 @@ jobs:
 
       # pip keeps any installed version that satisfies a requirement, so an
       # existing installation can stay on the lowest version a range allows.
-      # Audit those floors too (v3.17.NEXT).
+      # Audit those floors too (v3.17.888).
       - name: pip-audit of the lowest permitted versions (blocking)
         id: floors
         run: |

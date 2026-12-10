@@ -1,7 +1,7 @@
 # Core Django
-Django>=6.0.11,<6.1  # 6.0.11 (2026-12-02) fixes 7 advisories incl. CVE-2026-132092 (SQL injection) and 6.0.10's MultiPartParser memory exhaustion; a floor below it let installs on 6.0.9/6.0.10 keep them (raised v3.17.NEXT)
+Django>=6.0.11,<6.1  # 6.0.11 (2026-12-02) fixes 7 advisories incl. CVE-2026-132092 (SQL injection) and 6.0.10's MultiPartParser memory exhaustion; a floor below it let installs on 6.0.9/6.0.10 keep them (raised v3.17.888)
 djangorestframework>=3.18.2,<4.0  # 3.18.2+ fixes three advisories against 3.18.0; 3.17.2+ fixed CVE-2026-73228/73229
-django-filter>=25.1,<26  # same range as ==25.* with an auditable floor (v3.17.NEXT)
+django-filter>=25.1,<26  # same range as ==25.* with an auditable floor (v3.17.888)
 
 # Database
 mysqlclient==2.2.*
@@ -66,7 +66,7 @@ idna>=3.15                # via requests
 certifi>=2026.10.18       # via requests — CA bundle refresh
 anyio>=4.14.2             # via anthropic/httpx
 msgpack>=1.2.3            # via cachecontrol (pip-audit)
-filelock>=4.3.0           # via cachecontrol (pip-audit); 30 advisories against 4.2.x up to 4.2.12, fixed in 4.3.0 (raised v3.17.NEXT)
-dnspython>=2.9.2,<3  # one advisory against 2.9.0-2.9.1 (floor raised v3.17.NEXT). Customer 360 (116.9): public DNS discovery — SPF / DKIM / DMARC / MTA-STS / MX / NS / DNSSEC records
+filelock>=4.3.0           # via cachecontrol (pip-audit); 30 advisories against 4.2.x up to 4.2.12, fixed in 4.3.0 (raised v3.17.888)
+dnspython>=2.9.2,<3  # one advisory against 2.9.0-2.9.1 (floor raised v3.17.888). Customer 360 (116.9): public DNS discovery — SPF / DKIM / DMARC / MTA-STS / MX / NS / DNSSEC records
 paramiko>=5.1,<6  # SSH: network device config collection, SFTP off-host backups. 5.x: no SHA-1 ssh-rsa (CVE-2026-44405)
 PyYAML>=6.0,<7  # Phase 55 — reads the devicetype-library catalog (yaml.safe_load only)

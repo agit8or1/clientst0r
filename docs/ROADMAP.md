@@ -22,7 +22,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 |---|---|---|
 | **Development completion** | **99.1%** | 923 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
 | **Testing & validation** | **98.8%** | 921 of 932 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **87.7%** | 817 of 932 features implemented, tested and without a known gap |
+| **Production readiness** | **87.8%** | 818 of 932 features implemented, tested and without a known gap |
 
 932 current features counted; 143 future and 3 withdrawn features are excluded (1078 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 191 | 96.9% | 96.9% | 93.2% |
+| Security | 191 | 96.9% | 96.9% | 93.7% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -3868,7 +3868,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   Purple and Sunset (4.07–4.49), and the solid primary button's white text in Dracula (2.41), Gruvbox (2.48), Sunset
   (2.57), Solarized (3.68), Monokai (3.79) and Nord (4.03). These are the themes' own button colours, used on every
   page; each theme's button colours to meet WCAG 2.2 AA, with a test over every theme like the link test.
-- **113.14 One configuration screen per integration** *(shipped v3.17.NEXT — owner request 2026-12-09; accounting, distributors, warranty, PSA, RMM, device management, backup monitoring, payments, security vendors and Office editors; audit in [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* —
+- **113.14 One configuration screen per integration** *(shipped v3.17.889 — owner request 2026-12-09; accounting, distributors, warranty, PSA, RMM, device management, backup monitoring, payments, security vendors and Office editors; audit in [CONFIGURATION_SCREENS_AUDIT](plans/integrations/CONFIGURATION_SCREENS_AUDIT.md))* —
   every integration category page shows one tile per provider with its connections, and Add opens that provider's
   own screen (`<category>/<provider>/new/`); editing opens the same screen. Each screen shows only the provider's
   fields, its sign-in method, where its keys are, setup steps, redirect or webhook URL and documentation link.
@@ -3879,7 +3879,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   tax (Avalara, TaxJar), SMS (Twilio, Plivo, Vonage, Telnyx) and the legacy AI settings page still show every
   provider's inputs on one page; give each provider its own section or screen with only its fields and help (Telnyx
   has no account SID).
-- **113.16 Needs attention on the dashboard** *(shipped v3.17.NEXT — owner request 2026-12-09, Batch 2. The first panel on the
+- **113.16 Needs attention on the dashboard** *(shipped v3.17.889 — owner request 2026-12-09, Batch 2. The first panel on the
   Global View and on a selected customer's dashboard: one row per ticket that needs someone to act (SLA breached or
   at risk, held replies and approvals the viewer can decide, escalations, customer replies, first response,
   unassigned, critical/high priority with or without an SLA, the viewer's due reminders), its primary reason and the

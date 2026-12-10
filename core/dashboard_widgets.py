@@ -66,7 +66,7 @@ STAFF = (PRESET_ADMIN, PRESET_MANAGER, PRESET_L3, PRESET_L2, PRESET_L1, PRESET_S
 TECHS = (PRESET_ADMIN, PRESET_MANAGER, PRESET_L3, PRESET_L2, PRESET_L1)
 
 # Upper bound on keys kept from a submitted layout list. Must stay above
-# len(KEYS) (65 with the Needs attention panels, v3.17.NEXT) so a full
+# len(KEYS) (65 with the Needs attention panels, v3.17.889) so a full
 # layout is never cut; raised from 64 for that reason.
 MAX_LAYOUT_KEYS = 96
 MAX_QUICK_ACTIONS = 16

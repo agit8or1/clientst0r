@@ -307,8 +307,8 @@
         "implemented_untested": 0,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 93.2,
-        "ready": 178,
+        "readiness_pct": 93.7,
+        "ready": 179,
         "tested": 185,
         "tested_share_of_implemented_pct": 100.0,
         "testing_pct": 96.9
@@ -390,8 +390,8 @@
         "substantial": 1
       },
       "implemented_untested": 3,
-      "readiness_pct": 87.7,
-      "ready": 817,
+      "readiness_pct": 87.8,
+      "ready": 818,
       "scope": {
         "current": 932,
         "future": 143,
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.888",
+      "last_activity_version": "3.17.889",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1687,7 +1687,7 @@
       "workstream": "C"
     }
   ],
-  "reference_version": "3.17.888",
+  "reference_version": "3.17.889",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

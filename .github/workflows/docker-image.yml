@@ -117,7 +117,7 @@ jobs:
           # to ARM hosts (e.g. Raspberry Pi MSPs):
           #   platforms: linux/amd64,linux/arm64
 
-      # ---- What is really installed in this image (v3.17.NEXT) -------------
+      # ---- What is really installed in this image (v3.17.888) -------------
       # A green audit of requirements.txt shows what CI *would* resolve; this
       # checks, audits and inventories what the image actually contains, and
       # names every report after the commit and the image digest.

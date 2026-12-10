@@ -26,7 +26,7 @@ Audit of commit b67f379fa (read from the code: models, forms, views, templates, 
 | UniFi, Omada, Grandstream, Microsoft 365 | own models | own create/edit views | own templates | No — already one screen each | — | — |
 | SIEM endpoints | `security_alerts.SIEMWebhookEndpoint` | `siem_endpoint_create` | own form | No providers (formats cef/json/syslog) | generated token + HMAC | — |
 
-## After (v3.17.NEXT)
+## After (v3.17.889)
 
 Framework: `integrations/provider_screens.py` (`ProviderSpec`, `ProviderCategory`, `redirect_to_picker`), form mixin
 `integrations.forms.ProviderScreenMixin`, templates `integrations/_provider_header.html`, `_provider_tiles.html`,

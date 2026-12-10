@@ -2143,7 +2143,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Screens and saving verified with automated tests and a demo acceptance pass only; not yet exercised against real provider accounts (OAuth connect, webhooks).",
-   "reviewed": "2026-12-09 v3.17.NEXT",
+   "reviewed": "2026-12-09 v3.17.889",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_provider_screens.py::ProviderFrameworkTests",
@@ -2191,11 +2191,11 @@
     "static/js/dashboard_attention.js",
     "psa/views.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — first panel on the global and customer dashboards (lazy widget attention / g_attention); one row per ticket with primary reason and secondary icons, deterministic order; Mine/Team/All scope (technicians Mine, dispatchers Team, administrators All); chips and View all open psa:ticket_list?attention=&ascope= with the same predicate and order; Due today KPI now opens ?due=today; keyboard list and ticket preview drawer that restores scope, row and scroll; saved layouts get the panel prepended.",
+   "implementation_note": "shipped v3.17.889 — first panel on the global and customer dashboards (lazy widget attention / g_attention); one row per ticket with primary reason and secondary icons, deterministic order; Mine/Team/All scope (technicians Mine, dispatchers Team, administrators All); chips and View all open psa:ticket_list?attention=&ascope= with the same predicate and order; Due today KPI now opens ?due=today; keyboard list and ticket preview drawer that restores scope, row and scroll; saved layouts get the panel prepended.",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "No vendor follow-up date exists, so follow-ups are only the viewer's due ticket reminders; restoring the panel's own scroll was only exercised with a panel that did not scroll; not yet run on MariaDB/PostgreSQL or with production-sized ticket volumes.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.889",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dashboard_attention.py::AttentionReasonTests",
@@ -11415,11 +11415,10 @@
     "scripts/verify_requirements.py",
     "update.sh"
    ],
-   "implementation_note": "Dependency floors in requirements (v3.17.640). v3.17.888: Django>=6.0.11 (6.0.10/6.0.11 security releases), filelock>=4.3.0, dnspython>=2.9.2, python-ldap>=3.4.5, django-filter>=25.1,<26; scripts/verify_requirements.py runs after pip install in deploy/update_instructions.sh (rollback on failure) and update.sh; security.yml audits the lowest permitted versions (scripts/ci/requirement_floors.py) besides the resolved ranges; docker-image.yml checks the image (requirements, Django>=6.0.11), audits its pip freeze and writes a CycloneDX SBOM named after the commit with the image digest, attached to the tag release; BuildKit SBOM/provenance attestations.",
+   "implementation_note": "Dependency floors in requirements (v3.17.640). v3.17.888: Django>=6.0.11 (6.0.10/6.0.11 security releases), filelock>=4.3.0, dnspython>=2.9.2, python-ldap>=3.4.5, django-filter>=25.1,<26; scripts/verify_requirements.py runs after pip install in deploy/update_instructions.sh (rollback on failure) and update.sh; security.yml audits the lowest permitted versions (scripts/ci/requirement_floors.py) besides the resolved ranges; docker-image.yml checks the image (requirements, Django>=6.0.11), audits its pip freeze and writes a CycloneDX SBOM named after the commit with the image digest, attached to the tag release; BuildKit SBOM/provenance attestations. Verified 2026-12-10: the docker-image release checks (installed versions audited inside the image) passed in CI on the v3.17.888 release commit 1fceee6de; production runs Django 6.0.11 and filelock 4.4.1.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "The release-image checks in docker-image.yml have not run yet (they need the next push); installations are fixed only once they apply the release.",
-   "reviewed": "2026-12-09 v3.17.888",
+   "readiness": "ready",
+   "reviewed": "2026-12-10 v3.17.889",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dependency_floor.py::RequirementFloorsTests",

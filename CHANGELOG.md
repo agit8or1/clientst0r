@@ -5,6 +5,42 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.889] - 2026-12-10
+
+### Added
+- **Needs attention on the dashboard (113.16).** The first panel on Global View and on each customer's dashboard
+  lists one row per ticket someone has to act on: SLA breached or at risk, held replies and approvals you can decide,
+  escalations, customer replies, no first response yet, unassigned, critical or high priority with or without an SLA,
+  and your due reminders. Each row shows the action needed, owner, age and next deadline; closed tickets are left out
+  and paused SLA clocks are respected. Technicians see Mine; dispatchers and managers can switch to Team or All
+  permitted clients. Arrow keys / j and k move through the list, Enter opens the ticket and P opens a preview beside
+  the dashboard; closing it returns to the same row and scroll position.
+- Each Needs attention count and **View all** opens the ticket list filtered to exactly those tickets (`?attention=`,
+  `?ascope=`), with the same scope as the panel.
+- **One configuration screen per integration (113.14).** Accounting, distributors, warranty, PSA, RMM, device
+  management, backup monitoring, payments, security vendors and Office editors show one tile per provider with its
+  connections. **Add** opens that provider's own screen with only its fields, how it signs in, where to find its keys,
+  setup steps, its redirect or webhook URL and a link to its documentation.
+- A country field on the Ingram Micro and TD Synnex screens.
+
+### Fixed
+- **Due today** opened every open ticket. It now counts and opens only tickets whose SLA is due today (`?due=today`).
+- The update no longer warns that the gunicorn service differs from the release when only the worker count (set with
+  `clientst0r-root-helper web-workers N`), the Description or comments differ; real changes such as `--timeout` are
+  still reported.
+
+### Changed
+- Dashboards you arranged earlier keep your arrangement, with Needs attention added at the top. Move or hide it under
+  Customize.
+- The old "New connection" addresses open the provider tiles, and a connection's provider can no longer be changed by
+  editing it; edit opens the stored provider's own screen.
+- Fields no provider reads are no longer shown or required (Kaseya BMS secret, Syncro subdomain, Freshservice domain,
+  Zendesk subdomain, ConnectWise Automate server); stored values are kept.
+- The cross-application test expects a Rem0te direct-mode refusal to be recorded as unavailable (not an approver's
+  rejection), matching what Clientst0r does.
+- Planned from the audits: NinjaOne token exchange (63.20), provider screens for the tax, SMS and older AI settings
+  pages (113.15), and a vendor follow-up date on tickets (113.17).
+
 ## [3.17.888] - 2026-12-09
 
 Read **Changed — behaviour you will notice** before applying. Applying this release soon is recommended: it moves
