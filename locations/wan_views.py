@@ -10,6 +10,8 @@ from core.middleware import get_request_organization
 from core.decorators import require_write
 from .models import WAN, Location
 from .forms import WANForm
+from core.tenancy import is_cross_tenant_user
+from .views import _in_reach, _org_locations
 
 
 @login_required
@@ -17,15 +19,13 @@ def wan_list(request, location_id):
     """List all WAN connections for a location."""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
-        location = get_object_or_404(Location, id=location_id)
+        location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
 
@@ -47,16 +47,14 @@ def wan_detail(request, location_id, wan_id):
     """View WAN connection details."""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
-        location = get_object_or_404(Location, id=location_id)
+        location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
         wan = get_object_or_404(WAN, id=wan_id, location=location)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
         wan = get_object_or_404(WAN, id=wan_id, location=location, organization=org)
@@ -81,16 +79,14 @@ def wan_create(request, location_id):
     """Create a new WAN connection for a location."""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
-        location = get_object_or_404(Location, id=location_id)
+        location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
         effective_org = location.organization
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
         effective_org = org
@@ -123,16 +119,14 @@ def wan_edit(request, location_id, wan_id):
     """Edit a WAN connection."""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
-        location = get_object_or_404(Location, id=location_id)
+        location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
         wan = get_object_or_404(WAN, id=wan_id, location=location)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
         wan = get_object_or_404(WAN, id=wan_id, location=location, organization=org)
@@ -161,16 +155,14 @@ def wan_delete(request, location_id, wan_id):
     """Delete a WAN connection."""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
-        location = get_object_or_404(Location, id=location_id)
+        location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
         wan = get_object_or_404(WAN, id=wan_id, location=location)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
         wan = get_object_or_404(WAN, id=wan_id, location=location, organization=org)
@@ -194,16 +186,14 @@ def wan_check_status(request, location_id, wan_id):
     """Manually check WAN status."""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
-        location = get_object_or_404(Location, id=location_id)
+        location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
         wan = get_object_or_404(WAN, id=wan_id, location=location)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
         wan = get_object_or_404(WAN, id=wan_id, location=location, organization=org)

@@ -16,6 +16,7 @@ from .forms import (
     SubnetForm, IPAddressForm
 )
 from assets.models import Asset
+from core.tenancy import is_cross_tenant_user
 
 
 def _global_rows(request, qs, field='organization'):
@@ -49,9 +50,7 @@ def website_monitor_list(request):
     """List all website monitors in current organization or all monitors in global view."""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: show all monitors across all organizations
@@ -1029,9 +1028,7 @@ def wan_monitor_list(request):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: show all monitored WANs across all organizations

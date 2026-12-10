@@ -13,6 +13,7 @@ from monitoring.access import org_flag_required, owner
 from .models import Asset
 from monitoring.models import VLAN
 import json
+from core.tenancy import is_cross_tenant_user
 
 
 @login_required
@@ -21,8 +22,7 @@ def asset_port_config(request, pk):
     """Configure ports for switches, routers, firewalls, patch panels."""
     org = get_request_organization(request)
 
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         asset = get_object_or_404(Asset, pk=pk)

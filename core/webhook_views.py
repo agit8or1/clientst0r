@@ -147,6 +147,7 @@ def webhook_test(request, webhook_id):
 
 
 @login_required
+@require_admin
 def webhook_deliveries(request, webhook_id):
     """View delivery logs for a webhook."""
     org = get_request_organization(request)
@@ -182,6 +183,7 @@ def webhook_deliveries(request, webhook_id):
 
 
 @login_required
+@require_admin
 def webhook_delivery_detail(request, delivery_id):
     """View details of a specific delivery."""
     org = get_request_organization(request)

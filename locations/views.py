@@ -25,6 +25,7 @@ from docs.models import Diagram, DiagramVersion
 from core.middleware import get_request_organization
 from core.decorators import require_write
 import logging
+from core.tenancy import is_cross_tenant_user
 
 logger = logging.getLogger('locations')
 
@@ -38,6 +39,18 @@ def _in_reach(request, qs):
     from core.tenancy import accessible_org_ids
     reach = accessible_org_ids(request)
     return qs if reach is None else qs.filter(organization_id__in=reach)
+
+
+def _org_locations(org):
+    """Locations of the selected customer: owned by it or shared with it.
+
+    With no customer selected (and no Global View) this is empty: filtering
+    on organization=None would match shared locations and every location
+    with no associated customers."""
+    from django.db.models import Q
+    if org is None:
+        return Location.objects.none()
+    return Location.objects.filter(Q(organization=org) | Q(associated_organizations=org))
 
 
 def _require_location_perm(request, organization, *flags):
@@ -139,9 +152,7 @@ def location_detail(request, location_id):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: can access any location
@@ -149,7 +160,7 @@ def location_detail(request, location_id):
     else:
         # Regular view: only locations from current org or shared locations
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
 
@@ -303,9 +314,7 @@ def location_edit(request, location_id):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: can edit any location
@@ -314,7 +323,7 @@ def location_edit(request, location_id):
     else:
         # Regular view: only locations from current org or shared locations
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
         effective_org = org
@@ -355,9 +364,7 @@ def location_delete(request, location_id):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: can delete any location
@@ -397,9 +404,7 @@ def generate_floor_plan(request, location_id):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: can access any location
@@ -407,7 +412,7 @@ def generate_floor_plan(request, location_id):
     else:
         # Regular view: only locations from current org or shared locations
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
 
@@ -624,15 +629,13 @@ def refresh_geocoding(request, location_id):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
 
@@ -674,14 +677,13 @@ def refresh_property_data(request, location_id):
     from django.db.models import Q
 
     org = get_request_organization(request)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
 
@@ -745,14 +747,13 @@ def import_property_from_url(request, location_id):
     from locations.services.property_url_importer import PropertyImportError, get_property_url_importer
 
     org = get_request_organization(request)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)).distinct(),
+            _org_locations(org).distinct(),
             id=location_id
         )
 
@@ -853,14 +854,13 @@ def refresh_satellite_image(request, location_id):
     from django.db.models import Q
 
     org = get_request_organization(request)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         location = get_object_or_404(_in_reach(request, Location.objects.all()), id=location_id)
     else:
         location = get_object_or_404(
-            Location.objects.filter(Q(organization=org) | Q(associated_organizations=org)),
+            _org_locations(org),
             id=location_id
         )
 

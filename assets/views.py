@@ -16,6 +16,7 @@ from .models import Asset, Contact, Relationship, ContactRating, ContactNote
 from .forms import AssetForm, ContactForm
 from .views_custom import can_manage_asset_catalog, require_catalog_manager
 from monitoring.access import org_flag_required, owner
+from core.tenancy import is_cross_tenant_user
 
 
 @login_required
@@ -32,9 +33,7 @@ def asset_list(request):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
     staff_filters = bool(is_msp_staff(request.user))
 
     if in_global_view:
@@ -195,9 +194,7 @@ def asset_detail(request, pk):
     """
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: access asset from any organization
@@ -430,9 +427,7 @@ def contact_list(request):
     """
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: show all contacts across all organizations
@@ -1951,8 +1946,7 @@ def serial_search(request):
     from .models import SerialEvent, RMAReturn
     from . import serial_lifecycle
     org = get_request_organization(request)
-    is_staff = getattr(request, 'is_staff_user', False)
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
     if in_global_view:
         events, assets, rmas = SerialEvent.objects.all(), Asset.objects.all(), RMAReturn.objects.all()
     else:

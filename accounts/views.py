@@ -1416,7 +1416,11 @@ def organization_service_info(request, org_id, service_slug):
 
     # Documents — match by keyword in title or tag name
     doc_q = kw_q(['title', 'tags__name', 'category__name'])
-    documents = Document.objects.filter(organization=org).filter(doc_q).distinct().order_by('title')
+    # Published documents the user may read (internal-only articles hidden
+    # from customer users, drafts left out), as the documentation list shows.
+    from docs.permissions import visible_documents
+    documents = visible_documents(Document.objects.published().filter(organization=org, is_global=False),
+                                  request.user).filter(doc_q).distinct().order_by('title')
 
     # Assets — match by keyword in name, notes, asset_type (CharField), tags
     asset_q = kw_q(['name', 'notes', 'asset_type', 'tags__name'])

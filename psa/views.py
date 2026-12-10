@@ -71,6 +71,7 @@ from .attachment_rules import attachment_problem  # noqa: E402  (SR-06)
 
 from .visibility import (can_see_internal, is_msp_staff, msp_technicians, scope_staff_approvals, visible_attachments,
                          visible_comments)
+from core.tenancy import is_cross_tenant_user
 
 
 def _is_msp_staff(request):
@@ -86,12 +87,15 @@ def _member_org_ids(request):
 
 
 def _customer_orgs(request):
-    """Customers this user may act for: every customer for MSP staff, only
+    """Customers this user may act for: the customers in an MSP staff
+    member's reach (client scope; every customer when unrestricted), only
     their own memberships for customer users."""
     from core.models import Organization
     qs = Organization.objects.all()
     if _is_msp_staff(request):
-        return qs
+        from core.tenancy import accessible_org_ids
+        reach = accessible_org_ids(request)
+        return qs if reach is None else qs.filter(id__in=reach)
     return qs.filter(id__in=_member_org_ids(request))
 
 
@@ -99,7 +103,9 @@ def _for_customer(request, qs):
     """Restrict a queryset of customer-owned records (`organization` FK) to
     the customers this user may act for."""
     if _is_msp_staff(request):
-        return qs
+        from core.tenancy import accessible_org_ids
+        reach = accessible_org_ids(request)
+        return qs if reach is None else qs.filter(organization_id__in=reach)
     return qs.filter(organization_id__in=_member_org_ids(request))
 
 
@@ -851,7 +857,7 @@ def _visible_project_or_none(request, raw):
     org = get_request_organization(request)
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         return None
     return qs.filter(pk=int(raw)).first()
 
@@ -3463,7 +3469,7 @@ def project_list(request):
     qs = Project.objects.select_related('client_org', 'owner')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     status = request.GET.get('status')
     if status in {'planning', 'active', 'on_hold', 'completed', 'cancelled'}:
@@ -3648,7 +3654,7 @@ def recurring_list(request):
     qs = RecurringTicketSchedule.objects.select_related('queue', 'priority', 'ticket_type', 'assigned_to')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     return render(request, 'psa/recurring_list.html', {
         'schedules': qs.order_by('next_run_at')[:200],
@@ -4059,7 +4065,7 @@ def approval_list(request):
     qs = PSAApproval.objects.select_related('requested_by', 'decided_by', 'related_ticket')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):  # else branch scopes staff
         qs = qs.none()
     else:
         qs = scope_staff_approvals(qs, request.user)
@@ -4175,7 +4181,7 @@ def contract_list(request):
     qs = Contract.objects.select_related('client_org')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     return render(request, 'psa/contract_list.html', {
         'contracts': qs.order_by('-start_date')[:200],
@@ -4484,7 +4490,7 @@ def contract_detail(request, pk):
     qs = Contract.objects.select_related('client_org', 'organization', 'parent_contract')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     item = get_object_or_404(qs, pk=pk)
 
@@ -4525,7 +4531,7 @@ def email_config_list(request):
     qs = EmailIngestionConfig.objects.select_related('default_queue', 'default_priority', 'default_type')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     # Mailbox connections are integration settings.
     qs = filter_by_org_perm(qs, request.user, 'integrations_view')
@@ -4817,7 +4823,7 @@ def quote_list(request):
     qs = Quote.objects.select_related('client_org', 'created_by', 'signature')
     if org is not None:
         qs = _quote_scope(request, qs)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):  # else branch scopes staff
         qs = qs.none()
     else:
         qs = _quotes_viewable(request, qs)
@@ -6362,7 +6368,7 @@ def invoice_list(request):
     qs = Invoice.objects.select_related('client_org', 'created_by')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     # Same rule as the invoice page: only invoices whose billed customer (or
     # booking customer) the user holds billing_view_invoices for, and for a
@@ -8311,7 +8317,7 @@ def requisition_list(request):
     qs = PurchaseRequisition.objects.select_related('client_org', 'requested_by', 'approver')
     if org is not None:
         qs = _quote_scope(request, qs)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     status = request.GET.get('status')
     if status in {c[0] for c in PurchaseRequisition.STATUS_CHOICES}:
@@ -8624,7 +8630,7 @@ def po_list(request):
     qs = PurchaseOrder.objects.select_related('client_org', 'created_by')
     if org is not None:
         qs = qs.filter(organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     status = request.GET.get('status')
     if status in {c[0] for c in PurchaseOrder.STATUS_CHOICES}:
@@ -9087,7 +9093,7 @@ def back_order_list(request):
     qs = POBackOrder.objects.select_related('po', 'po_line', 'po__client_org', 'po__organization')
     if org is not None:
         qs = qs.filter(po__organization=org)
-    elif not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
+    elif not is_cross_tenant_user(request):  # Global View: every-customer reach only
         qs = qs.none()
     if status != 'all':
         qs = qs.filter(status=status)

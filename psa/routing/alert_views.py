@@ -17,7 +17,7 @@ from .models import (
     ASSIGN_CHOICES, ASSIGN_TECHNICIAN, MAINT_AFTER_CHOICES, RECOVERY_CHOICES, AlertMaintenanceWindow,
     AlertPolicyRule, AlertPolicySettings, AlertTicketLink,
 )
-from .permissions import PERM_MANAGE, require_routing_perm
+from .permissions import PERM_MANAGE, require_routing_org, require_routing_perm
 from .views import _audit, _dt, _int
 
 CATEGORY_KEYS = {k for k, _ in ALERT_CATEGORY_CHOICES}
@@ -50,6 +50,17 @@ def _fk(model, raw, **extra):
     return model.objects.filter(pk=pk, **extra).first() if pk else None
 
 
+def _in_reach(request, qs, field='organization'):
+    """Rows of customers where the user may manage routing, plus MSP-wide rows
+    (no customer). Technicians with a narrowed client scope see only theirs."""
+    from django.db.models import Q
+    from accounts.permission_utils import orgs_with_perm
+    allowed = None if request.user.is_superuser else orgs_with_perm(request.user, PERM_MANAGE)
+    if allowed is None:
+        return qs
+    return qs.filter(Q(**{f'{field}__isnull': True}) | Q(**{f'{field}_id__in': allowed}))
+
+
 @login_required
 @require_psa_enabled
 @require_routing_perm(PERM_MANAGE)
@@ -77,8 +88,10 @@ def alerts(request):
     ctx = _lookups()
     ctx.update({
         'settings': s,
-        'rules': AlertPolicyRule.objects.select_related('organization', 'queue', 'ticket_priority', 'assign_user'),
-        'recent': AlertTicketLink.objects.select_related('organization', 'ticket', 'connection')[:50],
+        'rules': _in_reach(request, AlertPolicyRule.objects.select_related(
+            'organization', 'queue', 'ticket_priority', 'assign_user')),
+        'recent': _in_reach(request, AlertTicketLink.objects.select_related(
+            'organization', 'ticket', 'connection'))[:50],
     })
     return render(request, 'ticket_routing/alerts.html', ctx)
 
@@ -91,7 +104,9 @@ def alert_rule_form(request, pk=None):
     from core.models import Organization
     from psa.models import Queue, TicketPriority, TicketType
     from psa.visibility import msp_technicians
-    rule = get_object_or_404(AlertPolicyRule, pk=pk) if pk else AlertPolicyRule()
+    rule = get_object_or_404(_in_reach(request, AlertPolicyRule.objects.all()), pk=pk) if pk else AlertPolicyRule()
+    if rule.organization_id:
+        require_routing_org(request.user, rule.organization_id, PERM_MANAGE)
     if request.method == 'POST':
         if request.POST.get('delete') and rule.pk:
             _audit(request, 'delete', 'ticket_routing.AlertPolicyRule', rule.pk, rule.name,
@@ -102,6 +117,8 @@ def alert_rule_form(request, pk=None):
         p = request.POST
         rule.name = (p.get('name') or '').strip()[:200] or 'Alert rule'
         rule.organization = _fk(Organization, p.get('organization'))
+        if rule.organization is not None:
+            require_routing_org(request.user, rule.organization, PERM_MANAGE)
         rule.priority = _int(p.get('priority'), 100, 0, 100000)
         rule.is_active = p.get('is_active') == 'on'
         rule.conditions = {
@@ -144,7 +161,8 @@ def alert_maintenance(request):
     from core.models import Organization
     if request.method == 'POST':
         if request.POST.get('cancel'):
-            w = AlertMaintenanceWindow.objects.filter(pk=_int(request.POST.get('cancel'), 0, 0, 10 ** 12)).first()
+            w = _in_reach(request, AlertMaintenanceWindow.objects.filter(
+                pk=_int(request.POST.get('cancel'), 0, 0, 10 ** 12))).first()
             if w is not None:
                 w.is_cancelled = True
                 w.save(update_fields=['is_cancelled'])
@@ -156,6 +174,7 @@ def alert_maintenance(request):
         if org is None or starts is None or ends is None or ends <= starts:
             messages.error(request, 'Pick a customer and a start before the end.')
             return redirect('ticket_routing:alert_maintenance')
+        require_routing_org(request.user, org, PERM_MANAGE)
         w = AlertMaintenanceWindow.objects.create(
             organization=org, site_name=(request.POST.get('site_name') or '').strip()[:255],
             categories=_pick(request.POST, 'categories', CATEGORY_KEYS), starts_at=starts, ends_at=ends,
@@ -168,6 +187,7 @@ def alert_maintenance(request):
         messages.success(request, 'Maintenance window added.')
         return redirect('ticket_routing:alert_maintenance')
     ctx = _lookups()
-    ctx.update({'windows': AlertMaintenanceWindow.objects.filter(ends_at__gt=timezone.now() - timedelta(days=7))
-                .select_related('organization', 'device'), 'now': timezone.now()})
+    ctx.update({'windows': _in_reach(request, AlertMaintenanceWindow.objects.filter(
+                    ends_at__gt=timezone.now() - timedelta(days=7)).select_related('organization', 'device')),
+                'now': timezone.now()})
     return render(request, 'ticket_routing/alert_maintenance.html', ctx)

@@ -240,6 +240,18 @@ class DocumentViewSet(OrganizationScopedViewSet):
             return qs
         return qs.filter(live | Q(organization_id__in=set(editable) | set(publishable)))
 
+    def _require_kb_rights(self, document, action):
+        """Global KB articles follow the KB rules of the web app
+        (docs.permissions: kb_edit_articles / kb_publish_articles; delete by
+        superusers only), not the docs_* flags of the customer that holds them."""
+        if not getattr(document, 'is_global', False):
+            return
+        from docs import permissions as doc_perms
+        check = {'edit': doc_perms.can_edit, 'publish': doc_perms.can_publish,
+                 'delete': doc_perms.can_delete}[action]
+        if not check(self.request.user, document):
+            raise PermissionDenied(f'You may not {action} global knowledge base articles.')
+
     def _require_source_access(self, document):
         from docs.permissions import may_see_full_source
         if not may_see_full_source(self.request.user, document):
@@ -264,6 +276,10 @@ class DocumentViewSet(OrganizationScopedViewSet):
 
     def perform_update(self, serializer):
         self._require_source_access(serializer.instance)
+        self._require_kb_rights(serializer.instance, 'edit')
+        if 'is_published' in serializer.validated_data and \
+                serializer.validated_data['is_published'] != serializer.instance.is_published:
+            self._require_kb_rights(serializer.instance, 'publish')
         if serializer.instance.requires_approval and not serializer.instance.is_template:
             # As on the web (docs.permissions.apply_publish_rules): every edit
             # of an approval-gated document takes it offline into a draft.
@@ -272,10 +288,16 @@ class DocumentViewSet(OrganizationScopedViewSet):
             self._require_publish_if_changed(serializer, serializer.instance.is_published)
         super().perform_update(serializer)
 
+    def perform_destroy(self, instance):
+        self._require_kb_rights(instance, 'delete')
+        super().perform_destroy(instance)
+
     @action(detail=True, methods=['post'])
     def publish(self, request, pk=None):
         """Publish a document."""
         document = self.get_object()
+        self._require_source_access(document)
+        self._require_kb_rights(document, 'publish')
         self.require_perm(document.organization, 'docs_publish', 'publish documents')
         document.is_published = True
         document.save()
@@ -285,6 +307,8 @@ class DocumentViewSet(OrganizationScopedViewSet):
     def archive(self, request, pk=None):
         """Archive a document."""
         document = self.get_object()
+        self._require_source_access(document)
+        self._require_kb_rights(document, 'edit')
         self.require_perm(document.organization, 'docs_edit', 'archive documents')
         document.is_archived = True
         document.save()
