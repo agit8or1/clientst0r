@@ -1,6 +1,6 @@
 # Clientst0r — screenshot gallery
 
-125 views of the running application — 68 in the light theme (Default Blue), 57 in Professional Dark, the default theme. Every one is a capture of Clientst0r against an isolated demo database; no mockups, no composites.
+140 views of the running application — 78 in the light theme (Default Blue), 62 in Professional Dark, the default theme. Every one is a capture of Clientst0r against an isolated demo database; no mockups, no composites.
 
 All organizations, people, hostnames, addresses and credentials below are invented. Domains use the reserved `.example` TLD and addresses are RFC 1918. Nothing is masked after the fact because nothing needed masking — the application never renders a secret into a list, a ticket or a report.
 
@@ -15,6 +15,8 @@ All organizations, people, hostnames, addresses and credentials below are invent
 - [Visual insights and monitoring](#visual-insights-and-monitoring) — 19 views
 - [Hardware and cabling](#hardware-and-cabling) — 16 views
 - [Everyday workflows](#everyday-workflows) — 22 views
+- [Service Intelligence](#service-intelligence) — 12 views
+- [Customer 360](#customer-360) — 3 views
 - [Tickets and the paired RMM](#tickets-and-the-paired-rmm) — 6 views
 - [Management and configuration](#management-and-configuration) — 10 views
 - [Access and administration](#access-and-administration) — 14 views
@@ -627,6 +629,138 @@ Recurring incidents get a problem record of their own, from investigating to kno
 [![Ticket page in light theme with status Waiting on Client and a follow-up card showing the next follow-up and close dates with a pause button](images/github/ticket-followup-light.png)](images/github/ticket-followup-light.png)
 
 The ticket shows when the next follow-up and the automatic close are due, and staff can pause follow-up on this ticket. A customer reply restarts the clock.
+
+---
+
+## Service Intelligence
+
+Reply checks against the customer's rules and preferences, branching checklists, closure requirements, quality reporting and the OPTIONAL AI notes a technician reviews (AI text shown here is a labelled demo fixture).
+
+### Automatic AI internal note awaiting review
+
+**Professional Dark theme**
+
+[![The AI internal note section of the Service Intelligence panel in the Professional Dark theme on a ticket where internet works but the shared drives do not open: labelled AI-generated, unverified, ticket created, Demo fixture (no model called); a summary, findings marked Fact and Assumption, a suspected DNS cause marked Hypothesis, a proposed resolution, next steps, impact, risks, rollback and verification, with Accept as internal note and Dismiss. The AI text is a demo fixture.](images/github/si-ai-note-dark.png)](images/github/si-ai-note-dark.png)
+
+OPTIONAL AI. Written when the ticket was created, with the assigned technician's access, and shown only in the technician panel as AI-generated and unverified until someone accepts or dismisses it. Each finding is marked Fact (cited), Assumption or Hypothesis. The AI text is a demo fixture: the demo runs the real pipeline with the model call replaced by a fixed answer, labelled "Demo fixture (no model called)".
+
+### Suggested solutions on a ticket
+
+**Light theme**
+
+[![Suggested solutions in the light theme for the shared drives ticket: likely causes (DNS from DHCP, several users affected) and alternative causes (Kerberos time skew, SMB service down, a VPN DNS setting) with likelihood and basis, a diagnostic sequence with read-only commands such as ipconfig /all, nslookup and Test-NetConnection, labelled text only and not run. The AI text is a demo fixture.](images/github/si-suggestions-light.png)](images/github/si-suggestions-light.png)
+
+OPTIONAL AI, on request: likely and alternative causes, a read-only diagnostic sequence with commands shown as text (never run), questions for the customer, missing information, required permissions, escalation, rollback, verification and a matching earlier ticket. The AI text is a demo fixture: the demo runs the real pipeline with the model call replaced by a fixed answer, labelled "Demo fixture (no model called)".
+
+### An accepted AI note in the conversation
+
+**Light theme**
+
+[![A ticket conversation in the light theme: the customer's request about the warehouse copier, an amber internal note headed AI-generated, reviewed by Jordan Reyes, with a summary, findings, suspected cause and next steps, and the technician's public reply. The AI text is a demo fixture.](images/github/si-ai-note-accepted-light.png)](images/github/si-ai-note-accepted-light.png)
+
+Accepting an AI note adds it to the ticket as an internal, staff-only note headed "AI-generated — reviewed by" the technician who accepted it. The public reply to the customer is separate. The AI text is a demo fixture: the demo runs the real pipeline with the model call replaced by a fixed answer, labelled "Demo fixture (no model called)".
+
+### The same ticket in the customer portal
+
+**Light theme**
+
+[![Customer portal page in the light theme for the copier ticket: the progress bar, the customer's request and the technician's reply, with no internal or AI-generated note](images/github/si-portal-unaffected-light.png)](images/github/si-portal-unaffected-light.png)
+
+The customer sees the request and the technician's public reply. The accepted AI note, like every internal note, does not appear.
+
+### Checking a reply before it is sent
+
+**Light theme**
+
+[![The public reply composer in the light theme on a Northwind Logistics ticket: preferences Technical, Short and Step by step from Dana Whitfield and the customer, a draft asking for a password ASAP to check the SSID settings, and the findings: asking for a password (require correction), the acronyms ASAP and SSID not explained, and no next step](images/github/si-response-review-light.png)](images/github/si-response-review-light.png)
+
+The customer's and the contact's communication preferences sit above the editor. Check reply runs the reply rules and the built-in review (no AI): here a request for a password, unexplained acronyms and no next step. The strictest finding decides whether the reply can be sent.
+
+### Customer and contact communication preferences
+
+**Light theme**
+
+[![Communication preference form for Dana Whitfield at Northwind Logistics in the light theme: technical level Technical, length no preference, format Step by step, language notes, and the list of contacts with Dana marked as having her own preference](images/github/si-comm-preferences-light.png)](images/github/si-comm-preferences-light.png)
+
+Technical level, length, format and notes for a customer and for one contact. The contact's fields override the customer's, and the result is shown beside the reply editor on every ticket.
+
+### Checklist process flow with IF/THEN branches
+
+**Professional Dark theme**
+
+[![Process flow of a ticket checklist in the Professional Dark theme: confirm which device, ping the device from the switch marked pass, the pass branch with check the address reservation and update the print server port, the fail branch marked not applicable, and print a test page with the customer](images/github/si-process-flow-dark.png)](images/github/si-process-flow-dark.png)
+
+The ticket's checklist drawn as a flow: steps done, a pass/fail decision, the branch that was taken and the one that was not. Required steps hold the close until they are done.
+
+### Versioned checklist template
+
+**Light theme**
+
+[![Checklist template Network device unreachable version 1 in the light theme, approved and offered on tickets, with seven steps, required markers, after-step dependencies and the if-passed and if-failed branches, and the version history](images/github/si-template-light.png)](images/github/si-template-light.png)
+
+An approved, versioned template with required steps, dependencies and a pass/fail branch. A change is a new version that needs approval; tickets keep the version they started with.
+
+### Closure readiness
+
+**Light theme**
+
+[![Closure readiness for a Northwind Logistics ticket in the light theme: requirements for resolution documented, customer notified, time entries and required checklist steps, each with its source rule and whether it is met](images/github/si-closure-light.png)](images/github/si-closure-light.png)
+
+Which closure requirements apply to this ticket, where each comes from, and which are not met yet. The ticket cannot be closed until they are, unless someone allowed to override gives a reason, which is audited.
+
+### Communication quality report
+
+**Professional Dark theme**
+
+[![Communication quality report in the Professional Dark theme for the last 30 days: replies analyzed, average score, reply-rule checks with findings and coaching opportunities, recurring concerns, rows per technician and per customer](images/github/si-quality-report-dark.png)](images/github/si-quality-report-dark.png)
+
+Recorded reply checks and reviews for a period: recurring concerns, scores by technician and customer, rules triggered and what happened, and coaching opportunities. The page says these are coaching input, not a basis for discipline. No AI is needed; an AI summary is optional.
+
+### Service Intelligence settings and AI switches
+
+**Light theme**
+
+[![Service Intelligence settings in the light theme: the capabilities, the Configure links, the AI assistance switches, the request and token limits, the retention period and the customer exclusions](images/github/si-settings-light.png)](images/github/si-settings-light.png)
+
+The six capabilities, the configuration pages, one switch per OPTIONAL AI feature (all off by default), limits per user and per installation, the retention period and customers excluded from AI.
+
+### Onsite visit sheet on a phone
+
+**Professional Dark theme**
+
+[![An onsite visit sheet at 390 pixels wide in the Professional Dark theme: arrival time, site and contact, access requirements, tools and parts, and the visit steps grouped before, on site and after the visit](images/github/si-visit-phone-dark.png)](images/github/si-visit-phone-dark.png)
+
+Where and when, the site contact, access, tools and parts, then the steps before the visit, on site and after. Step changes made without a connection wait on the phone and are sent when it returns.
+
+---
+
+## Customer 360
+
+One customer's whole technology environment: profile, support policy, domains, security, backup and lifecycle.
+
+### Customer 360 profile
+
+**Professional Dark theme**
+
+[![Customer 360 for Northwind Logistics in the Professional Dark theme: the customer header with quick actions, the tab row, and the profile tab with business details, contact roles and responsibilities and the record verification status](images/github/c360-profile-dark.png)](images/github/c360-profile-dark.png)
+
+The customer page as an IT profile: business details, contact roles and responsibilities, record verification, and tabs for the support policy, sites, domains, vendors, cloud, phones, security, backup, standards and lifecycle.
+
+### Domain, DNS and certificates
+
+**Light theme**
+
+[![Customer 360 domain page in the light theme for a Northwind Logistics domain: registrar, renewal date, and discovered DNS records and certificate details with their source and observation dates](images/github/c360-domains-light.png)](images/github/c360-domains-light.png)
+
+A domain's registrar and expiry with what opt-in discovery found: DNS records, mail settings and the TLS certificate, each with its source and when it was seen.
+
+### Backup coverage and disaster recovery
+
+**Light theme**
+
+[![Customer 360 Backup and DR tab in the light theme for Northwind Logistics: backup coverage per system, the disaster recovery plan with recovery objectives and the latest restore test](images/github/c360-backup-light.png)](images/github/c360-backup-light.png)
+
+What is backed up and how, the disaster recovery plan with its recovery objectives, and when a restore was last tested.
 
 ---
 

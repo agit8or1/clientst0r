@@ -1,0 +1,88 @@
+[
+ {
+  "kind": "card",
+  "title": "Private AI technician assistance",
+  "subtitle": "OPTIONAL AI, off by default. The AI text in this demo is a labelled fixture; no model was called.",
+  "url": "github.com/agit8or1/clientst0r",
+  "secs": 3.0
+ },
+ {
+  "route": "/psa/t/PSA-2026-000041/",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>A new ticket, assigned to a technician:</b> the automatic internal note waits in the technician panel, labelled AI-generated and unverified. (Demo fixture: no model called.)",
+  "caption_text": "A new ticket, assigned to a technician: the automatic internal note waits in the technician panel, labelled AI-generated and unverified. (Demo fixture: no model called.)",
+  "theme": "dark",
+  "actions": [
+   {
+    "click": "#serviceIntelligencePanel [data-bs-target=\"#serviceIntelligenceBody\"]",
+    "wait_ms": 2500
+   },
+   {
+    "wait_for": "[data-si-resolution=\"internal_note\"] [data-si-unverified]"
+   },
+   {
+    "scroll_to": "[data-si-resolution=\"internal_note\"]",
+    "wait_ms": 900
+   }
+  ],
+  "poster_frame": true
+ },
+ {
+  "route": "/psa/t/PSA-2026-000041/",
+  "org": "client",
+  "hold": 5.5,
+  "caption_html": "<b>Suggested solutions, on request:</b> likely causes, a read-only diagnostic sequence (shown as text, never run), questions for the customer. (Demo fixture: no model called.)",
+  "caption_text": "Suggested solutions, on request: likely causes, a read-only diagnostic sequence (shown as text, never run), questions for the customer. (Demo fixture: no model called.)",
+  "theme": "dark",
+  "actions": [
+   {
+    "click": "#serviceIntelligencePanel [data-bs-target=\"#serviceIntelligenceBody\"]",
+    "wait_ms": 2500
+   },
+   {
+    "wait_for": "[data-si-resolution=\"suggestions\"] [data-si-unverified]"
+   },
+   {
+    "scroll_to": "[data-si-resolution=\"suggestions\"]",
+    "wait_ms": 900
+   }
+  ]
+ },
+ {
+  "route": "/psa/t/PSA-2026-000042/",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>Accepted by the technician:</b> the note joins the ticket as an internal, staff-only note marked AI-generated and reviewed by them.",
+  "caption_text": "Accepted by the technician: the note joins the ticket as an internal, staff-only note marked AI-generated and reviewed by them.",
+  "theme": "light",
+  "actions": [
+   {
+    "scroll_to": "#conversation",
+    "wait_ms": 900
+   }
+  ]
+ },
+ {
+  "route": "/portal/t/PSA-2026-000042/",
+  "org": "dana",
+  "hold": 4.5,
+  "caption_html": "<b>The customer portal:</b> Dana sees her request and the public reply; the AI note, like every internal note, is not there.",
+  "caption_text": "The customer portal: Dana sees her request and the public reply; the AI note, like every internal note, is not there.",
+  "user": "demo.dwhitfield",
+  "org_name": "Northwind Logistics"
+ },
+ {
+  "route": "/service-intelligence/settings/",
+  "org": "msp",
+  "hold": 5.0,
+  "caption_html": "<b>Your switches:</b> every AI part is off by default, with limits per user and per day, retention and customers excluded from AI.",
+  "caption_text": "Your switches: every AI part is off by default, with limits per user and per day, retention and customers excluded from AI.",
+  "actions": [
+   {
+    "scroll_to": "text=AI assistance",
+    "wait_ms": 900
+   }
+  ]
+ }
+]

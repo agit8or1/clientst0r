@@ -1,7 +1,8 @@
 """Build docs/images/github/social-preview.png (1280x640, GitHub's size).
 
-The wordmark, a one-line pitch, and two of the gallery screenshots (the
-ticket page and the switch panel). Rebuild it after recapturing those two:
+The wordmark, the positioning line, and two real gallery screenshots (the
+dashboard in Professional Dark and the rack elevation drawn from the
+hardware catalog artwork). Rebuild it after recapturing those two:
 
     /usr/bin/python3 scripts/demo/build_social_preview.py
 
@@ -15,38 +16,37 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 IMG = ROOT / 'docs' / 'images' / 'github'
 OUT = IMG / 'social-preview.png'
-BACK = IMG / 'ticket-detail-light.png'
-FRONT = IMG / 'hardware-device-light.png'
+BACK = IMG / 'client-dashboard-dark.png'
+FRONT = IMG / 'rack-elevation-dark.png'
 LOGO = ROOT / 'static' / 'images' / 'favicon.svg'
 
 HTML = """<!doctype html><html><head><meta charset="utf-8"><style>
 html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
-body { font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif; color: #e6edf7;
-       background: radial-gradient(circle at 0% 100%, #16305a 0, transparent 45%),
-                   linear-gradient(135deg, #0b1220 0%, #0f1b30 60%, #0b1220 100%); }
-.left { position: absolute; left: 72px; top: 104px; width: 540px; }
-.brand { display: flex; align-items: center; gap: 18px; }
-.brand img { width: 74px; height: 74px; }
-.name { font-size: 40px; font-weight: 700; letter-spacing: .5px; }
+body { font-family: "Inter", "DejaVu Sans", "Segoe UI", Arial, sans-serif; color: #e6edf3; background: #0d1117; }
+.left { position: absolute; left: 64px; top: 92px; width: 520px; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand img { width: 64px; height: 64px; }
+.name { font-size: 38px; font-weight: 700; letter-spacing: -.5px; }
 .name b { color: #3b82f6; }
-.tag { font-size: 13px; letter-spacing: 2px; color: #93a4bd; margin-top: 2px; }
-h1 { font-size: 42px; line-height: 1.1; margin: 40px 0 22px; font-weight: 700; }
-p { font-size: 21px; line-height: 1.45; color: #aab8cc; margin: 0 0 24px; }
-.pills span { display: inline-block; font-size: 16px; padding: 6px 12px; margin-right: 6px;
-              border: 1px solid #2c4366; border-radius: 999px; background: #13233d; color: #cfe0f7; }
-.shot { position: absolute; border-radius: 10px; overflow: hidden;
-        box-shadow: 0 18px 50px rgba(0,0,0,.55); background: #fff; }
+.tag { font-size: 12.5px; letter-spacing: 1.8px; color: #8b98a9; margin-top: 2px; }
+h1 { font-size: 40px; line-height: 1.12; margin: 44px 0 20px; font-weight: 700; letter-spacing: -.4px; }
+p { font-size: 20px; line-height: 1.45; color: #a9b4c2; margin: 0 0 30px; }
+.facts { font-size: 16px; color: #c9d4e2; border-top: 1px solid #263244; padding-top: 18px; }
+.facts span + span::before { content: "\\00B7"; margin: 0 10px; color: #56657a; }
+.shot { position: absolute; border-radius: 8px; overflow: hidden; border: 1px solid #263244;
+        box-shadow: 0 16px 40px rgba(0,0,0,.5); background: #0d1117; }
 .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
-.back { left: 640px; top: 70px; width: 680px; height: 420px; }
-.front { left: 770px; top: 300px; width: 560px; height: 300px; }
+.back { left: 620px; top: 64px; width: 700px; height: 430px; }
+.front { left: 860px; top: 300px; width: 380px; height: 300px; }
+.front img { width: 160%; height: auto; margin-left: -50%; margin-top: -9%; }
 </style></head><body>
 <div class="left">
   <div class="brand"><img src="LOGO" alt="">
-    <div><div class="name">ClientSt<b>0</b>r</div><div class="tag">SELF-HOSTED IT DOCS &amp; SERVICE DESK</div></div></div>
-  <h1>IT documentation and service desk for MSPs, self-hosted.</h1>
-  <p>Client workspaces, runbooks, an encrypted vault, ticketing with SLAs and billing &mdash;
-     and the physical network, drawn.</p>
-  <div class="pills"><span>Multi-tenant</span><span>Open source</span><span>Docker or one-line install</span></div>
+    <div><div class="name">ClientSt<b>0</b>r</div><div class="tag">SELF-HOSTED MSP OPERATIONS PLATFORM</div></div></div>
+  <h1>The MSP operations platform you actually own.</h1>
+  <p>PSA, IT documentation, credentials, infrastructure, Service Intelligence and business operations in one
+     application on your server.</p>
+  <div class="facts"><span>Open source (MIT)</span><span>Self-hosted</span><span>Unlimited technicians</span></div>
 </div>
 <div class="shot back"><img src="BACK" alt=""></div>
 <div class="shot front"><img src="FRONT" alt=""></div>

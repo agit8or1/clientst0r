@@ -1,0 +1,47 @@
+[
+ {
+  "kind": "card",
+  "title": "Access, dispatch and billing",
+  "subtitle": "Who may do what at each customer, who does the work, and what it bills. Synthetic demo data.",
+  "url": "github.com/agit8or1/clientst0r",
+  "secs": 3.0
+ },
+ {
+  "route": "/settings/security/technician-access/",
+  "org": "msp",
+  "hold": 5.5,
+  "caption_html": "<b>Technician access per customer:</b> L1, L2 and L3 presets with expiry. Widening access is a protected change.",
+  "caption_text": "Technician access per customer: L1, L2 and L3 presets with expiry. Widening access is a protected change.",
+  "theme": "light",
+  "poster_frame": true
+ },
+ {
+  "route": "/settings/security/technician-access/superusers/",
+  "org": "msp",
+  "hold": 4.5,
+  "caption_html": "<b>A second administrator approves</b> protected changes such as a new superuser; until then nothing changes.",
+  "caption_text": "A second administrator approves protected changes such as a new superuser; until then nothing changes."
+ },
+ {
+  "route": "/psa/dispatch/",
+  "org": "client",
+  "hold": 5.5,
+  "caption_html": "<b>The dispatch console:</b> technicians against the week, drag-and-drop scheduling, and SLA risk flagged.",
+  "caption_text": "The dispatch console: technicians against the week, drag-and-drop scheduling, and SLA risk flagged.",
+  "theme": "dark"
+ },
+ {
+  "route": "/psa/billing-review/",
+  "org": "msp",
+  "hold": 5.5,
+  "caption_html": "<b>Billing review:</b> what each ticket would invoice, with lines held or excluded before a draft is made. Nothing is sent.",
+  "caption_text": "Billing review: what each ticket would invoice, with lines held or excluded before a draft is made. Nothing is sent."
+ },
+ {
+  "route": "/reports/business-overview/",
+  "org": "msp",
+  "hold": 4.5,
+  "caption_html": "<b>Business Overview:</b> MRR, ARR, margin and renewals, each card naming its data source.",
+  "caption_text": "Business Overview: MRR, ARR, margin and renewals, each card naming its data source."
+ }
+]
