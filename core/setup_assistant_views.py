@@ -99,6 +99,19 @@ def setup_assistant_action(request):
     return redirect('core:setup_assistant')
 
 
+def _outcomes(step, user):
+    """96.8: the step's "Where this stands" rows; a failing step shows none."""
+    fn = getattr(step, 'outcomes', None)
+    if fn is None:
+        return []
+    try:
+        return fn(user) or []
+    except Exception:  # noqa: BLE001 — never take the step page down
+        import logging
+        logging.getLogger('core.setup_assistant').exception('outcomes of %s failed', step.key)
+        return []
+
+
 def _step_page(request, session, step, form, status=200):
     rows = _rows(session, step.key)
     row = next(r for r in rows if r['step'].key == step.key)
@@ -109,6 +122,7 @@ def _step_page(request, session, step, form, status=200):
         'progress': _progress(rows), 'ctx': ctx, 'previous': previous, 'next': nxt,
         'denial': engine.step_denial(session, step, request.user),
         'configured': step.configured(request.user),
+        'outcomes': _outcomes(step, request.user),
         'path': sa.session_path(session),
         'current_tab': 'setup_assistant',
     }, status=status)

@@ -105,6 +105,31 @@ ticket is not shown.
 
 Dispatch board cards also show a ticket's checklist progress (for example `3/7`).
 
+### Quick links and "Applies to this ticket"
+
+Above the panel's sections, always visible without opening it, the card holds a row of quick links — **Analyze
+reply** (jumps to the reply box with its *Analyze response* button), **Checklist**, **Process flow**, **Closure
+readiness**, and, when the AI switches allow them, **AI internal note** and **Suggested solutions** (they open the
+panel at that section) — and **Applies to this ticket**, loaded right after the page:
+
+| Part | What it says | Edit link for |
+|---|---|---|
+| Reply rules | Which reply rules apply to *your* replies here, which of them hold a reply for supervisor approval ("Replies can be held"), and where each came from (installation, queue, category, priority, role, technician, customer or contact); held replies on this ticket and how many you can decide | Superusers (rule edit, Manage reply rules) |
+| Checklist and workflow | Each checklist template on the ticket with its version and how it got there — *Customer support policy (ticket type … / queue … / every ticket)* or *Added on this ticket* — steps added by hand, progress, branches and steps waiting for an approval | People who may edit the customer's support policy (Edit policy) |
+| Closure requirements | Each requirement that applies and the scope that decided it (installation-wide, customer, queue, ticket category, priority; mandatory marked) | People who may manage closure requirements |
+| SLA targets | The first-response and resolution targets of the ticket's priority and where each comes from: the customer's own override, a parent customer's override, the active contract, or the priority default | People who may change that customer's settings (customer SLA); superusers (priority default) |
+
+Everyone else gets the read-only explanation (*Why these rules?*, the template, the closure readiness page). This
+part is not AI; it works with AI switched off.
+On a phone the *Applies to this ticket* strip starts closed; tap it to open.
+
+![Applies to this ticket on a desktop: the customer's reply rule that holds replies for approval, the checklist progress and the step waiting for approval, the closure requirement and the SLA targets with their sources](images/service-intelligence/flow-1-applies-1280.png "Applies to this ticket")
+
+The whole technician flow — reply checked, edited and held; the approver finding it under Needs attention and
+approving it; checklist evidence and an approved step; the handoff summary; closeout refused until the root cause
+is written, then closed — was run in a browser at desktop and phone width on a demo copy
+(`scripts/ux/si_flow_acceptance.py`); the screenshots of each step are in `docs/images/service-intelligence/`.
+
 ## Communication Intelligence
 
 Reply rules check a technician's **public** replies to a customer before they are posted. Internal notes are never
@@ -227,6 +252,10 @@ on the settings page). A reply held by a
 author's reply, and e-mailed if the author asked for that) or **rejects** it with a reason the author can read. The
 author can **withdraw** it; its text comes back as their draft. Approvers are superusers and technicians who may
 work other technicians' tickets at that customer — never the reply's own author. Every decision is audited.
+
+Held replies also appear under **Needs attention** on the dashboard (reason *Held reply*), but only for people who
+can decide them — never for the author. Checklist steps waiting for an approval appear there as *Approval* for
+people who may approve steps at that customer.
 
 ## Workflow Intelligence: checklists, templates and process flows
 

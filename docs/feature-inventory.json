@@ -19945,6 +19945,262 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "115.19": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/service_intelligence/_ticket_panel.html",
+    "service_intelligence/templatetags/service_intelligence.py",
+    "static/js/service_intelligence/panel.js"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — quick links on the ticket card (Analyze reply, Checklist, Process flow, Closure readiness; AI internal note and Suggested solutions only when their sections are visible).",
+   "phase": "115",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "service_intelligence/tests/test_ticket_policies.py::AppliesToTicketTests"
+   ],
+   "testing": "automated",
+   "title": "Service Intelligence reachable from the ticket",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_flow_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8137) at 1280 and 390 px: Applies to this ticket shows the customer rule that holds replies, its source and the closure requirement; a reply is checked, edited and posted and is held; the approver sees it under Needs attention (Held reply) and approves it; the approval step is listed under Needs attention (Approval), approved, and completed after evidence on the other step; handoff summary; reassignment to a second technician; close refused until the root cause is recorded, then closed. 26 of 26 flow steps passed; 24 pages checked (layout, console errors, WCAG AA contrast) with 0 problems."
+   }
+  },
+  "115.20": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "service_intelligence/ticket_policies.py",
+    "service_intelligence/views.py",
+    "templates/service_intelligence/_ticket_policies.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — service_intelligence:ticket_policies fragment loaded after the ticket page: reply rules with holds and sources, held replies, checklist templates with origin (support policy or ticket), closure requirements with scope, SLA targets with source; edit links gated by the edit pages' own permission helpers.",
+   "phase": "115",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "service_intelligence/tests/test_ticket_policies.py::AppliesToTicketTests"
+   ],
+   "testing": "automated",
+   "title": "What applies to this ticket and where it came from",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_flow_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8137) at 1280 and 390 px: Applies to this ticket shows the customer rule that holds replies, its source and the closure requirement; a reply is checked, edited and posted and is held; the approver sees it under Needs attention (Held reply) and approves it; the approval step is listed under Needs attention (Approval), approved, and completed after evidence on the other step; handoff summary; reassignment to a second technician; close refused until the root cause is recorded, then closed. 26 of 26 flow steps passed; 24 pages checked (layout, console errors, WCAG AA contrast) with 0 problems."
+   }
+  },
+  "115.21": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/attention.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — held replies were already covered (approvers only, never the author); checklist steps waiting for approval added to the Approval reason for people who may approve steps (can_approve_step).",
+   "phase": "115",
+   "readiness": "not_ready",
+   "readiness_gap": "Not yet run on MariaDB/PostgreSQL or with production-sized ticket volumes (as 113.16).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "service_intelligence/tests/test_ticket_policies.py::AttentionServiceIntelligenceHoldTests"
+   ],
+   "testing": "automated",
+   "title": "Service Intelligence holds in Needs attention",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_flow_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8137) at 1280 and 390 px: Applies to this ticket shows the customer rule that holds replies, its source and the closure requirement; a reply is checked, edited and posted and is held; the approver sees it under Needs attention (Held reply) and approves it; the approval step is listed under Needs attention (Approval), approved, and completed after evidence on the other step; handoff summary; reassignment to a second technician; close refused until the root cause is recorded, then closed. 26 of 26 flow steps passed; 24 pages checked (layout, console errors, WCAG AA contrast) with 0 problems."
+   }
+  },
+  "115.22": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ux/si_flow_acceptance.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — scripted end-to-end flow (reply edit and hold, approval, checklist evidence and step approval, handoff, closeout) at 1280 and 390 px on a demo copy.",
+   "phase": "115",
+   "readiness": "not_ready",
+   "readiness_gap": "Acceptance by field technicians on their own phones is tracked by 115.16.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "manual",
+   "title": "Technician flow verified in a browser, desktop and phone",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/si_flow_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance (127.0.0.1:8137) at 1280 and 390 px: Applies to this ticket shows the customer rule that holds replies, its source and the closure requirement; a reply is checked, edited and posted and is held; the approver sees it under Needs attention (Held reply) and approves it; the approval step is listed under Needs attention (Approval), approved, and completed after evidence on the other step; handoff summary; reassignment to a second technician; close refused until the root cause is recorded, then closed. 26 of 26 flow steps passed; 24 pages checked (layout, console errors, WCAG AA contrast) with 0 problems."
+   }
+  },
+  "96.8": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/setup_assistant_steps.py",
+    "core/setup_assistant_views.py",
+    "templates/core/setup_assistant/_outcomes.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — SetupStep.outcomes(): works / failed / next with fix links for customer, mail and mailboxes, queue, SLA, accounting and readiness; read-only, no outbound call.",
+   "phase": "96",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
+   ],
+   "testing": "automated",
+   "title": "Where each setup step stands",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/setup_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance at 1280 and 390 px: First customer, Service desk mail, Ticket queue, SLA targets, Accounting connection and Backups and health each show Where this stands; the accounting step shows the provider tiles. 12 pages checked with 0 problems. The demo copy has no mailbox, so a failed mailbox was only checked by the unit test."
+   }
+  },
+  "96.9": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/setup_assistant_steps.py",
+    "templates/core/setup_assistant/steps/queue.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — QueueStep lists active queues and adds one with a unique slug; basic path.",
+   "phase": "96",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
+   ],
+   "testing": "automated",
+   "title": "Ticket queue step",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/setup_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance at 1280 and 390 px: First customer, Service desk mail, Ticket queue, SLA targets, Accounting connection and Backups and health each show Where this stands; the accounting step shows the provider tiles. 12 pages checked with 0 problems. The demo copy has no mailbox, so a failed mailbox was only checked by the unit test."
+   }
+  },
+  "96.10": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/setup_assistant_steps.py",
+    "templates/core/setup_assistant/steps/sla.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — SlaStep edits TicketPriority default targets with a before/after audit entry; unchanged form writes nothing.",
+   "phase": "96",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
+   ],
+   "testing": "automated",
+   "title": "SLA targets step",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/setup_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance at 1280 and 390 px: First customer, Service desk mail, Ticket queue, SLA targets, Accounting connection and Backups and health each show Where this stands; the accounting step shows the provider tiles. 12 pages checked with 0 problems. The demo copy has no mailbox, so a failed mailbox was only checked by the unit test."
+   }
+  },
+  "96.11": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/setup_assistant_steps.py",
+    "templates/core/setup_assistant/steps/accounting.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — AccountingStep shows integrations.provider_catalog.ACCOUNTING tiles (per-provider screens) and each connection's last sync and error.",
+   "phase": "96",
+   "readiness": "not_ready",
+   "readiness_gap": "Connection health is what the stored sync and poll results say; nothing is tested live from the assistant.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
+   ],
+   "testing": "automated",
+   "title": "Accounting connection step",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/setup_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance at 1280 and 390 px: First customer, Service desk mail, Ticket queue, SLA targets, Accounting connection and Backups and health each show Where this stands; the accounting step shows the provider tiles. 12 pages checked with 0 problems. The demo copy has no mailbox, so a failed mailbox was only checked by the unit test."
+   }
+  },
+  "96.12": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/setup_assistant_steps.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — the mail step lists each active EmailIngestionConfig with last check, last error and a fix link.",
+   "phase": "96",
+   "readiness": "not_ready",
+   "readiness_gap": "Connection health is what the stored sync and poll results say; nothing is tested live from the assistant.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
+   ],
+   "testing": "automated",
+   "title": "Mailbox intake status",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/setup_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance at 1280 and 390 px: First customer, Service desk mail, Ticket queue, SLA targets, Accounting connection and Backups and health each show Where this stands; the accounting step shows the provider tiles. 12 pages checked with 0 problems. The demo copy has no mailbox, so a failed mailbox was only checked by the unit test."
+   }
+  },
+  "113.31": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/images/github/dashboard-admin-dark.png",
+    "docs/images/github/dashboard-technician-light.png",
+    "docs/images/github/phone-dashboard-dark.png",
+    "docs/images/guides/guide-x1-what-dashboard.png",
+    "scripts/screenshot_manifest.json",
+    "scripts/guide_screenshots.json"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — retaken against a demo copy; captions, alt text and callouts updated; gallery and guide blocks regenerated.",
+   "phase": "113",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_screenshot_manifest.py::ScreenshotManifestHeadingTests",
+    "core/tests/test_guides.py::GuideRegistryTests"
+   ],
+   "testing": "automated",
+   "title": "Dashboard screenshots after Needs attention"
+  },
+  "113.32": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "COMPARISON.md"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — ranked search, workflow rule loop refusal and firing limits, Service Intelligence, Needs attention and per-provider integration screens stated as shipped.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "A documentation page; no automated check compares its statements with the code.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Comparison page reconciled"
+  },
+  "113.33": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found 2026-12-10 (Batch 3).",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Setup controls in context, not in daily navigation"
   }
  },
  "schema": 1

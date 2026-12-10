@@ -134,17 +134,17 @@ Open a client and it becomes your current client and a workspace: quick actions 
 
 **Professional Dark theme**
 
-[![Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: New Ticket, Log Time, Add Client, Create Project and Dispatch Board, seven KPI tiles, a My ticket queue panel, an SLA overview, technician workload bars, upcoming tasks and a system status panel](images/github/dashboard-admin-dark.png)](images/github/dashboard-admin-dark.png)
+[![Dashboard in the Professional Dark theme for an administrator with Ridgeline Dental Group selected: New Ticket, Log Time, Add Client, Create Project and Dispatch Board, seven KPI tiles, the Needs attention panel with a count per reason, a My ticket queue panel, an SLA overview, technician workload bars, upcoming tasks and a system status panel](images/github/dashboard-admin-dark.png)](images/github/dashboard-admin-dark.png)
 
-An administrator's default layout: New Ticket, Log Time, Add Client, Create Project and Dispatch Board in the header, a KPI row (my open tickets, SLA at risk, overdue, unassigned, pending approvals, due today, RMM alerts), then the ticket queue, SLA overview, technician workload, tasks and system status. Every widget checks its own permission on the server.
+An administrator's default layout: New Ticket, Log Time, Add Client, Create Project and Dispatch Board in the header, a KPI row (my open tickets, SLA at risk, overdue, unassigned, pending approvals, due today, RMM alerts), then Needs attention (the tickets someone has to act on, most urgent first), the ticket queue, SLA overview, technician workload, tasks and system status. Every widget checks its own permission on the server.
 
 ### Dashboard: technician layout
 
 **Light theme**
 
-[![Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: KPI tiles for my open tickets, SLA at risk, overdue, due today, unassigned and my open tasks, then My ticket queue, SLA overview, upcoming tasks, RMM alerts and recently updated tickets](images/github/dashboard-technician-light.png)](images/github/dashboard-technician-light.png)
+[![Dashboard in light theme for technician Priya Patel with Harbor Point Credit Union selected: KPI tiles for my open tickets, SLA at risk, overdue, due today, unassigned and my open tasks, then Needs attention, My ticket queue, SLA overview, upcoming tasks, RMM alerts and recently updated tickets](images/github/dashboard-technician-light.png)](images/github/dashboard-technician-light.png)
 
-A technician's default layout follows the role: their own queue and SLA warnings first, then tasks, RMM alerts and recently updated tickets. Anyone can rearrange, resize or hide panels; administrators can save a role's default.
+A technician's default layout follows the role: Needs attention with their own tickets, their queue and SLA warnings first, then tasks, RMM alerts and recently updated tickets. Anyone can rearrange, resize or hide panels; administrators can save a role's default.
 
 ### Client workspace: Tickets tab
 

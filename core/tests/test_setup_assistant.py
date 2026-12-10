@@ -457,3 +457,103 @@ def _security_defaults():
             data[k] = str(v['value'])
     return data
 
+
+
+# ---------------------------------------------------------------------------
+# 96.8 – 96.12: queue, SLA and accounting steps; "Where this stands" per step
+# ---------------------------------------------------------------------------
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ServiceSetupStepTests(_Base):
+    def setUp(self):
+        super().setUp()
+        from psa.tests._base import _enable_psa_global
+        _enable_psa_global()
+        self.c = _client(self.admin)
+        self.session = self.start(self.c, 'basic')
+
+    def test_new_steps_are_on_the_basic_path_in_order(self):
+        from core import setup_assistant_steps as steps
+        keys = [s.key for s in sa.visible_steps(self.session)] if hasattr(sa, 'visible_steps') else \
+            [s.key for s in steps.ordered() if s.basic]
+        for key in ('setup_customer', 'setup_mail', 'setup_queue', 'setup_sla', 'setup_accounting'):
+            self.assertIn(key, keys)
+        self.assertLess(keys.index('setup_customer'), keys.index('setup_mail'))
+        self.assertLess(keys.index('setup_mail'), keys.index('setup_queue'))
+        self.assertLess(keys.index('setup_queue'), keys.index('setup_sla'))
+        self.assertLess(keys.index('setup_sla'), keys.index('setup_accounting'))
+
+    def test_queue_step_adds_a_queue_once(self):
+        from psa.models import Queue
+        page = self.c.get(_step_url('setup_queue'))
+        self.assertContains(page, 'Where this stands')
+        r = self.c.post(_step_url('setup_queue'), {'action': 'save', 'name': 'Projects Desk',
+                                                   'description': 'Project work'})
+        self.assertEqual(r.status_code, 302)
+        q = Queue.objects.get(name='Projects Desk')
+        self.assertEqual(q.slug, 'projects-desk')
+        self.c.post(_step_url('setup_queue'), {'action': 'save', 'name': 'projects desk'})
+        self.assertEqual(Queue.objects.filter(name__iexact='projects desk').count(), 1)
+        self.assertContains(self.c.get(_step_url('setup_queue')), 'active queue')
+
+    def test_sla_step_changes_priority_defaults_with_audit(self):
+        from psa.models import TicketPriority
+        p, _ = TicketPriority.objects.get_or_create(code='PX1', defaults={'name': 'Test', 'sort_order': 99})
+        data = {'action': 'save'}
+        for prio in TicketPriority.objects.all():
+            data[f'response_{prio.pk}'] = str(prio.response_target_minutes)
+            data[f'resolution_{prio.pk}'] = str(prio.resolution_target_minutes)
+        data[f'response_{p.pk}'] = '30'
+        data[f'resolution_{p.pk}'] = '480'
+        r = self.c.post(_step_url('setup_sla'), data)
+        self.assertEqual(r.status_code, 302)
+        p.refresh_from_db()
+        self.assertEqual((p.response_target_minutes, p.resolution_target_minutes), (30, 480))
+        self.assertTrue(AuditLog.objects.filter(object_type='ticket_priority', object_id=p.pk).exists())
+        # Unchanged form: nothing written.
+        n = AuditLog.objects.filter(object_type='ticket_priority').count()
+        data[f'response_{p.pk}'] = '30'
+        self.c.post(_step_url('setup_sla'), data)
+        self.assertEqual(AuditLog.objects.filter(object_type='ticket_priority').count(), n)
+
+    def test_mail_step_reports_failed_mailbox_with_next_step(self):
+        from psa.models import EmailIngestionConfig
+        org = Organization.objects.create(name='Mail Co', slug='mail-co')
+        from psa.models import Queue, TicketPriority, TicketType
+        q, _ = Queue.objects.get_or_create(slug='mail-q', defaults={'name': 'Mail Q'})
+        pr, _ = TicketPriority.objects.get_or_create(code='PM3', defaults={'name': 'Mail', 'sort_order': 98})
+        ty, _ = TicketType.objects.get_or_create(slug='mail-t', defaults={'name': 'Mail T'})
+        box = EmailIngestionConfig.objects.create(organization=org, name='Support inbox', imap_host='imap.example.com',
+                                                  default_queue=q, default_priority=pr, default_type=ty,
+                                                  last_error='Authentication failed')
+        page = self.c.get(_step_url('setup_mail'))
+        self.assertContains(page, 'Support inbox')
+        self.assertContains(page, 'Authentication failed')
+        self.assertContains(page, reverse('psa:email_config_edit', args=[box.pk]))
+        self.assertContains(page, 'data-outcome="fail"')
+
+    def test_accounting_step_lists_providers_and_connection_state(self):
+        page = self.c.get(_step_url('setup_accounting'))
+        self.assertContains(page, 'QuickBooks Online')
+        self.assertContains(page, reverse('integrations:accounting_provider_new', args=['quickbooks-online']))
+        self.assertContains(page, 'No accounting system connected')
+        from integrations.models import AccountingConnection
+        org = Organization.objects.create(name='Books Co', slug='books-co')
+        conn = AccountingConnection.objects.create(organization=org, provider_type='xero', name='Our Xero',
+                                                   last_error='Token expired')
+        page = self.c.get(_step_url('setup_accounting'))
+        self.assertContains(page, 'Our Xero')
+        self.assertContains(page, 'Token expired')
+        self.assertContains(page, reverse('integrations:accounting_edit', args=[conn.pk]))
+        r = self.c.post(_step_url('setup_accounting'), {'action': 'save'})
+        self.assertEqual(r.status_code, 302)
+
+    def test_outcomes_failure_never_breaks_the_step(self):
+        with mock.patch('core.setup_assistant_steps.QueueStep.outcomes', side_effect=RuntimeError('boom')):
+            self.assertEqual(self.c.get(_step_url('setup_queue')).status_code, 200)
+
+    def test_non_admin_cannot_open_new_steps(self):
+        user = User.objects.create_user('plain', 'p@example.com', PASSWORD)
+        c = _client(user)
+        for key in ('setup_queue', 'setup_sla', 'setup_accounting'):
+            self.assertEqual(c.get(_step_url(key)).status_code, 403, key)

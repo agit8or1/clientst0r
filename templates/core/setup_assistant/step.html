@@ -52,6 +52,7 @@ No inline scripts or on* handlers (CSP).
                     <div class="alert alert-info py-2" role="status">{% trans "Already configured. The form shows the current values; nothing changes unless you edit it and save." %}</div>
                     {% endif %}
                     {% if denial %}<div class="alert alert-warning" role="alert">{{ denial }}</div>{% endif %}
+                    {% include "core/setup_assistant/_outcomes.html" %}
 
                     <form method="post" novalidate{% if step.key == 'setup_msp' %} enctype="multipart/form-data"{% endif %} aria-describedby="stepTitle">
                         {% csrf_token %}

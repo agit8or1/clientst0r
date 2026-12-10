@@ -20,23 +20,23 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **99.1%** | 923 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 921 of 932 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **87.8%** | 818 of 932 features implemented, tested and without a known gap |
+| **Development completion** | **99.0%** | 934 complete, 1 substantial, 0 partial, 0 early, 9 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.6%** | 931 of 944 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **87.3%** | 824 of 944 features implemented, tested and without a known gap |
 
-932 current features counted; 143 future and 3 withdrawn features are excluded (1078 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+944 current features counted; 143 future and 3 withdrawn features are excluded (1090 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 100.0% | 98.0% | 87.2% |
-| Ticketing | 105 | 99.8% | 100.0% | 91.4% |
+| Ticketing | 109 | 99.8% | 100.0% | 89.9% |
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
 | Security | 191 | 96.9% | 96.9% | 93.7% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 80 | 98.8% | 98.8% | 87.5% |
+| Usability | 88 | 97.7% | 96.6% | 84.1% |
 
 <!-- /generated:progress -->
 
@@ -3305,6 +3305,18 @@ existing settings; it is not a second settings system. Spec:
   modules and current navigation; completion, dismissal and replay per user; no new UI framework.
 - **96.7 Contextual help** *(planned)* — help links from the relevant screens and a rewritten getting-started
   guide.
+- **96.8 Where each setup step stands** *(shipped v3.17.NEXT — Batch 3)* — every Setup Assistant step can show what
+  works, what failed and what to do next, from the database and the stored readiness checks only (no outbound call):
+  customers, outgoing mail and each mailbox, queues, SLA defaults and contracts, accounting connections, readiness.
+- **96.9 Ticket queue step** *(shipped v3.17.NEXT — Batch 3)* — lists the active queues and adds one (unique name and
+  slug); basic path.
+- **96.10 SLA targets step** *(shipped v3.17.NEXT — Batch 3)* — default first-response and resolution targets per
+  priority, written to the priorities with a before/after audit entry; an unchanged form writes nothing; contracts and
+  customer overrides still win.
+- **96.11 Accounting connection step** *(shipped v3.17.NEXT — Batch 3)* — the accounting providers as tiles opening
+  their own configuration screens (113.14), with each connection's last sync, its last error and a fix link; optional.
+- **96.12 Mailbox intake status** *(shipped v3.17.NEXT — Batch 3)* — the mail step lists each mailbox that turns e-mail
+  into tickets with its last check, the last error when it failed and a link to fix it, or a link to add the first one.
 
 Dependencies: Phases 59 (preflight), 64 (roles), 67 (navigation). Acceptance: fresh installs (script and
 Docker) are offered the wizard after 2FA enrolment and upgraded installs are not; every step saves through the
@@ -3894,6 +3906,15 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.17 Vendor follow-up date on tickets** *(planned — found 2026-12-10 building 113.16; conditional on an owner decision)* — a
   "follow up with vendor by" date on a ticket waiting on a vendor, so overdue vendor follow-ups appear in Needs attention
   as their own reason instead of relying on a personal reminder.
+- **113.31 Dashboard screenshots after Needs attention** *(shipped v3.17.NEXT — Batch 3)* — the administrator,
+  technician and phone dashboard views of the screenshot gallery and the "What is Clientst0r" guide figure retaken
+  with the Needs attention panel, captions and callouts updated in the manifests.
+- **113.32 Comparison page reconciled** *(shipped v3.17.NEXT — Batch 3)* — COMPARISON.md states what ships: ranked
+  search (match quality, not full text), loop refusal and firing limits on workflow rules, Service Intelligence with
+  its OPTIONAL AI parts, Needs attention, and one configuration screen per integration provider.
+- **113.33 Setup controls in context, not in daily navigation** *(planned — found 2026-12-10, Batch 3)* — review which
+  sidebar entries are setup pages used rarely (rule, template and policy administration) and reach them from the
+  screens they affect (as 115.20 does for a ticket's rules), keeping the navigation tests and tab budgets.
 
 Acceptance: see [UX_ACCEPTANCE_CRITERIA](ux/UX_ACCEPTANCE_CRITERIA.md). Usability targets are measured, not claimed;
 security steps are counted separately and never removed to save a click.
@@ -4055,6 +4076,27 @@ parallel engines. Full requirements, the reuse map and open decisions:
   feature list, guides, screenshots and release notes describe each component once it ships (never before).
 
 - **115.18 Automatic closes checked against closure requirements** *(shipped v3.17.850)* — tickets closed by automation (stale-ticket auto-close, rules and integrations) are checked against the 115.11 closure requirements the way manual closes are, or are explicitly exempted with an audit entry. Every automatic close path runs `psa.closeout.automatic_close_problems` before changing anything: the customer follow-up auto-close, monitoring alert recovery ("close if sole") and Connect incident recovery. With unmet requirements the ticket stays open, the blocked close is recorded once in the audit log and as an internal note naming the requirements (the follow-up closes on a later run once they are met or overridden); with no requirements configured nothing changes. Audit 2026-12-04: workflow rules and support workflows have no close action, the email poller and portal replies only move tickets back to the technician, recurring tickets only create, a partner's terminal status on a shared ticket only leaves a note, and PSA sync mirrors external tickets into its own records, never into Clientst0r tickets, so no exemption was needed. A list of open tickets whose automatic close was blocked (Service Intelligence → Quality → Blocked automatic closes, tickets in the viewer's scope, current closure cycle) *(shipped v3.17.872)*.
+- **115.19 Service Intelligence reachable from the ticket** *(shipped v3.17.NEXT — Batch 3)* — a row of quick links
+  on the ticket's Service Intelligence card, visible without opening the panel: Analyze reply (to the reply box),
+  Checklist, Process flow, Closure readiness, and — only when the AI switches and the customer allow them, **OPTIONAL
+  AI** gated by `psa_ai_enabled` — AI internal note and Suggested solutions, which open the panel at that section.
+- **115.20 What applies to this ticket and where it came from** *(shipped v3.17.NEXT — Batch 3)* — "Applies to this
+  ticket", loaded after the ticket page (no extra queries on the page itself): the reply rules for the viewer's replies
+  with the ones that hold a reply for supervisor approval and their source (installation, queue, category, priority,
+  role, technician, customer, contact), held replies and how many the viewer can decide; each checklist template with
+  its version and origin (the customer's support policy for a ticket type or queue, or added on the ticket), progress,
+  branches and steps waiting for approval; each closure requirement with the scope that decided it; the SLA targets of
+  the ticket's priority with their source (customer or parent-customer override, active contract, priority default).
+  Edit links only for people allowed to edit that setting; works with AI off; closed by default on phones.
+- **115.21 Service Intelligence holds in Needs attention** *(shipped v3.17.NEXT — Batch 3)* — audit 2026-12-10: held
+  replies were already a Needs attention reason for people who can approve them (never the author); the gap was
+  checklist steps waiting for an approval, now part of the Approval reason for people who may approve steps at that
+  customer (`psa_manage_workflow_rules`), with the count equal to the list it opens.
+- **115.22 Technician flow verified in a browser, desktop and phone** *(shipped v3.17.NEXT — Batch 3;
+  `scripts/ux/si_flow_acceptance.py`)* — on a demo copy at 1280 and 390 px: reply checked, edited and held; the
+  approver finds it under Needs attention and approves it; checklist evidence and an approved step; handoff summary and
+  reassignment to a second technician; closeout refused until the root cause is recorded, then closed. Field
+  technicians' own phone acceptance stays with 115.16.
 </details>
 
 ---

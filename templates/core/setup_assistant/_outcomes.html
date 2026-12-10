@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}96.8: where this step stands — what works, what failed, and what to do next.
+`outcomes` is a list of {state ('ok'|'fail'|'todo'), title, detail, url, label} from SetupStep.outcomes().{% endcomment %}
+{% if outcomes %}
+<section class="card mb-3" aria-labelledby="stepOutcomes">
+    <div class="card-body py-2">
+        <h2 class="h6 mb-2" id="stepOutcomes">{% trans "Where this stands" %}</h2>
+        <ul class="list-unstyled mb-0">
+            {% for o in outcomes %}
+            <li class="d-flex flex-wrap gap-2 align-items-start{% if not forloop.last %} mb-2{% endif %}" data-outcome="{{ o.state }}">
+                <span aria-hidden="true">{% if o.state == 'ok' %}<i class="fas fa-check text-success"></i>{% elif o.state == 'fail' %}<i class="fas fa-circle-exclamation text-danger"></i>{% else %}<i class="fas fa-arrow-right text-body-secondary"></i>{% endif %}</span>
+                <span class="me-auto"><strong>{{ o.title }}</strong><span class="visually-hidden"> — {% if o.state == 'ok' %}{% trans "works" %}{% elif o.state == 'fail' %}{% trans "failed" %}{% else %}{% trans "next step" %}{% endif %}</span>{% if o.detail %}<span class="d-block small text-body-secondary">{{ o.detail }}</span>{% endif %}</span>
+                {% if o.url %}<a class="btn btn-sm btn-outline-secondary" href="{{ o.url }}">{{ o.label }}</a>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}

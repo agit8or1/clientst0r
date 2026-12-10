@@ -6188,7 +6188,7 @@
       "route": "/core/dashboard/",
       "theme": "light",
       "max_h": 1000,
-      "alt": "The dashboard with callouts on the sidebar sections, the client switcher, the ticket queue and the Clientst0r Docs link",
+      "alt": "The dashboard with callouts on the sidebar sections, the client switcher, the Needs attention panel, the ticket queue and the Clientst0r Docs link",
       "annotate": [
         {
           "selector": "#appNavList",
@@ -6197,6 +6197,10 @@
         {
           "selector": "#orgDropdown",
           "note": "The client switcher. Every customer is an organization; pages show the selected customer's records."
+        },
+        {
+          "selector": "#dash-w-attention",
+          "note": "Needs attention: the tickets someone has to act on (SLA breaches, held replies, approvals, customer replies), most urgent first."
         },
         {
           "selector": "#dash-w-my_queue",

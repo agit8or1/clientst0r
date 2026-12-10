@@ -12,6 +12,7 @@ app_name = 'service_intelligence'
 urlpatterns = [
     path('settings/', views.settings_view, name='settings'),
     path('ticket/<str:ticket_number>/panel/', views.ticket_panel, name='ticket_panel'),  # 115.15
+    path('ticket/<str:ticket_number>/applies/', views.ticket_policies, name='ticket_policies'),  # 115.19
     path('', include('service_intelligence.workflows_urls')),  # 115.7 / 115.8 Workflow Intelligence
     # Communication Intelligence (115.1 / 115.3)
     path('communication/rules/', comm_views.rules, name='communication_rules'),

@@ -123,3 +123,25 @@ def ticket_panel(request, ticket_number):
                       build_context(request, ticket, page))
     response['Cache-Control'] = 'no-store'
     return response
+
+
+@login_required
+@require_GET
+def ticket_policies(request, ticket_number):
+    """115.19 / 115.20: the "Applies to this ticket" strip — reply rules and
+    holds, checklists and process flows, closure requirements and SLA
+    targets, each with where it came from. Loaded after the ticket page;
+    MSP staff only; the ticket is looked up within the user's scope."""
+    from django.http import Http404
+    from django.shortcuts import get_object_or_404
+    from psa.views import _scoped_ticket_qs
+    from psa.visibility import is_msp_staff
+    from service_intelligence import ticket_policies
+    if not is_msp_staff(request.user):
+        raise Http404
+    ticket = get_object_or_404(_scoped_ticket_qs(request).select_related('organization', 'priority'),
+                               ticket_number=ticket_number)
+    response = render(request, 'service_intelligence/_ticket_policies.html',
+                      ticket_policies.summary(request, ticket))
+    response['Cache-Control'] = 'no-store'
+    return response
