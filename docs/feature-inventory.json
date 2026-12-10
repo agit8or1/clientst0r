@@ -2245,6 +2245,139 @@
    "testing": "automated",
    "title": "Shared design specification v1.0.0"
   },
+  "113.25": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/search_aliases.py",
+    "core/search_views.py",
+    "core/search_ranking.py",
+    "core/palette.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — one symmetric alias list; ticket short forms (#123, T-123, ticket 123, 123) list the ticket first; customers by initials; assets by host name, IP, MAC, tag, serial; alias matches rank after exact ones.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Alias list is a fixed English list in code (no per-install editing); not yet run on MariaDB/PostgreSQL.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_search_fulltext.py::AliasListTests",
+    "core/tests/test_search_fulltext.py::MatchingAndRankingTests"
+   ],
+   "testing": "automated",
+   "title": "Search aliases",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/search_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance: folder path Network/Firewalls/Site A finds the nested document and shows the path; body words find a document with the words highlighted and its related asset, ticket and Customer 360 link; alias fw finds the firewall; #N lists that ticket first; the Ctrl+K palette shows snippet, folder and related; 390 px without sideways scroll; a portal user is sent to the portal and the palette endpoint returns nothing from another customer. 6 flows, 0 problems; screenshots in docs/images/search/."
+   }
+  },
+  "113.26": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/search_fulltext.py",
+    "core/apps.py",
+    "core/management/commands/rebuild_search_index.py",
+    "core/search_views.py",
+    "core/palette.py",
+    "templates/core/search_results.html",
+    "templates/core/_search_extras.html",
+    "static/js/command_palette.js"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — SQLite FTS5 external-content indexes on documents, tickets and assets kept by triggers and re-created after migrate; word-by-word icontains fallback elsewhere; every word (or alias) in any order; snippets with highlighted words on the search page and in the palette.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Fallback path (no FTS5) is tested by forcing it on SQLite, not on MariaDB/PostgreSQL; body-only matches are ordered by title rather than relevance (113.30).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_search_fulltext.py::FullTextIndexTests",
+    "core/tests/test_search_fulltext.py::MatchingAndRankingTests"
+   ],
+   "testing": "automated",
+   "title": "Full-text matching",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/search_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance: folder path Network/Firewalls/Site A finds the nested document and shows the path; body words find a document with the words highlighted and its related asset, ticket and Customer 360 link; alias fw finds the firewall; #N lists that ticket first; the Ctrl+K palette shows snippet, folder and related; 390 px without sideways scroll; a portal user is sent to the portal and the palette endpoint returns nothing from another customer. 6 flows, 0 problems; screenshots in docs/images/search/."
+   }
+  },
+  "113.27": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/search_folders.py",
+    "core/search_views.py",
+    "core/palette.py",
+    "templates/core/_search_extras.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — documents and KB articles found by name, folder name and slash path (full or tail, last part may be the title); results show the folder path.",
+   "phase": "113",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_search_fulltext.py::FolderTests"
+   ],
+   "testing": "automated",
+   "title": "Nested-folder search",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/search_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance: folder path Network/Firewalls/Site A finds the nested document and shows the path; body words find a document with the words highlighted and its related asset, ticket and Customer 360 link; alias fw finds the firewall; #N lists that ticket first; the Ctrl+K palette shows snippet, folder and related; 390 px without sideways scroll; a portal user is sent to the portal and the palette endpoint returns nothing from another customer. 6 flows, 0 problems; screenshots in docs/images/search/."
+   }
+  },
+  "113.28": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/search_related.py",
+    "core/search_views.py",
+    "core/palette.py",
+    "templates/core/_search_extras.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — assets list tickets and linked documents, documents list assets and citing tickets, tickets list device and documentation, plus Customer 360 for staff; each related record re-scoped; fixed queries per group.",
+   "phase": "113",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_search_fulltext.py::RelatedRecordTests"
+   ],
+   "testing": "automated",
+   "title": "Related records in search results",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/search_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance: folder path Network/Firewalls/Site A finds the nested document and shows the path; body words find a document with the words highlighted and its related asset, ticket and Customer 360 link; alias fw finds the firewall; #N lists that ticket first; the Ctrl+K palette shows snippet, folder and related; 390 px without sideways scroll; a portal user is sent to the portal and the palette endpoint returns nothing from another customer. 6 flows, 0 problems; screenshots in docs/images/search/."
+   }
+  },
+  "113.29": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/search_views.py",
+    "core/search_related.py",
+    "core/palette.py",
+    "docs/kb_visibility.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — results, counts, snippets and related records come from the source scoping; internal-only blocks never match for customers; no vault snippets; no Customer 360 links for customer users.",
+   "phase": "113",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_search_fulltext.py::PermissionTests",
+    "core/tests/test_search_fulltext.py::RelatedRecordTests",
+    "core/tests/test_search_fulltext.py::FolderTests"
+   ],
+   "testing": "automated",
+   "title": "Search permissions for results, counts and snippets",
+   "verification": {
+    "by": "Claude Code (headless Chromium, scripts/ux/search_acceptance.py)",
+    "date": "2026-12-10",
+    "note": "Private copy of the demo instance: folder path Network/Firewalls/Site A finds the nested document and shows the path; body words find a document with the words highlighted and its related asset, ticket and Customer 360 link; alias fw finds the firewall; #N lists that ticket first; the Ctrl+K palette shows snippet, folder and related; 390 px without sideways scroll; a portal user is sent to the portal and the palette endpoint returns nothing from another customer. 6 flows, 0 problems; screenshots in docs/images/search/."
+   }
+  },
   "113.3": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -2262,6 +2395,23 @@
    ],
    "testing": "automated",
    "title": "Standalone requirements and cross-application contract"
+  },
+  "113.30": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "core/tests/test_search_fulltext.py"
+   ],
+   "implementation_note": "partial — query count independent of rows with ceilings and a generous time limit, tested; relevance scoring of body-only matches, a full-text index for MariaDB/PostgreSQL and timing on production-sized data are not built.",
+   "phase": "113",
+   "readiness": "not_ready",
+   "readiness_gap": "Relevance ordering of body-only matches, MariaDB/PostgreSQL full-text index and production-sized timing not done.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_search_fulltext.py::SearchBudgetTests"
+   ],
+   "testing": "automated",
+   "title": "Search speed and relevance at scale"
   },
   "113.4": {
    "implementation": "complete",

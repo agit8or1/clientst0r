@@ -39,6 +39,21 @@ RANK_FIELDS = {
 }
 
 
+def initials(name):
+    """'Acme Widget Co' -> 'awc' (113.25: customer short names)."""
+    import re
+    return ''.join(w[0] for w in re.findall(r'[^\W_]+', (name or '').casefold()))
+
+
+def short_name_ids(orgs, query):
+    """Customers in `orgs` whose initials are the query ("awc" finds Acme
+    Widget Co). Only for a short query of letters and digits."""
+    q = (query or '').strip().casefold()
+    if not (2 <= len(q) <= 6 and q.isalnum()):
+        return []
+    return [pk for pk, name in orgs.values_list('pk', 'name') if initials(name) == q]
+
+
 def _search_rate(group, request):
     return SEARCH_RATE
 
@@ -90,19 +105,152 @@ class SearchScope:
         """
         return filter_by_org_perm(self.scoped(model), self.user, perm)
 
-    @staticmethod
-    def _text(qs, query, fields):
+    @classmethod
+    def _text(cls, qs, query, fields, fts=None, alias_fields=()):
         if query is None:
             return qs
+        return qs.filter(cls._text_q(query, fields, fts, alias_fields))
+
+    @staticmethod
+    def _text_q(query, fields, fts=None, alias_fields=()):
+        """Rows matching `query`: the whole query inside one of `fields` (as
+        before), an alias of the whole query inside one of `alias_fields`,
+        or — with `fts` — every word of the query (or one of its aliases)
+        somewhere in the record (core.search_fulltext)."""
         cond = Q()
         for f in fields:
             cond |= Q(**{f'{f}__icontains': query})
+        if alias_fields:
+            from core.search_aliases import whole_query_aliases
+            from core.search_fulltext import alias_q
+            for a in whole_query_aliases(query):
+                for f in alias_fields:
+                    cond |= alias_q(f, a)
+        if fts:
+            from core.search_fulltext import words_q
+            wq = words_q(fts, query, fields)
+            if wq is not None:
+                cond |= wq
+        return cond
+
+    # Asset fields a search matches (113.25: hostnames, IP and MAC addresses).
+    ASSET_FIELDS = ('name', 'asset_tag', 'serial_number', 'hostname', 'ip_address', 'mac_address',
+                    'manufacturer', 'model', 'notes')
+
+    def assets(self, query, fields=ASSET_FIELDS):
+        return self._text(self.permitted(Asset, 'assets_view'), query, fields, fts='assets',
+                          alias_fields=('name',)).select_related('organization')
+
+    # -- folders, snippets (113.26 / 113.27) -------------------------------
+
+    @property
+    def folders(self):
+        if getattr(self, '_folders', None) is None:
+            from core.search_folders import FolderTree
+            self._folders = FolderTree()
+        return self._folders
+
+    def folder_path(self, doc):
+        return self.folders.path(doc.category_id) if getattr(doc, 'category_id', None) else ''
+
+    @property
+    def customer_reader(self):
+        if getattr(self, '_customer_reader', None) is None:
+            from docs.permissions import is_customer_user
+            self._customer_reader = bool(is_customer_user(self.user))
+        return self._customer_reader
+
+    @staticmethod
+    def rank_query(query):
+        """What titles are ranked against: the last part of a folder path."""
+        from core.search_folders import split_path
+        parts = split_path(query)
+        return parts[-1] if parts else query
+
+    def _doc_text_q(self, qs, query, fields):
+        """Text match for documents: the whole query in `fields`, every word
+        anywhere in title or body, or the folder (path) it sits in. A
+        customer user matches only the copy they would receive: words inside
+        internal-only blocks never make a document match."""
+        from core.search_folders import folder_q
+        fq, _title = folder_q(self.folders, query)
+        if not self.customer_reader:
+            cond = self._text_q(query, fields, fts='documents', alias_fields=('title',))
+            return qs.filter(cond | fq) if fq is not None else qs.filter(cond)
+        from docs.kb_visibility import (INTERNAL_CLASS, TEXT_RECHECK_LIMIT, client_text,
+                                        has_internal_blocks, text_search_q)
+        from core.search_aliases import word_variants
+        from core.search_fulltext import words_q
+        cond = text_search_q(qs, query, customer_copy=True, fields=fields)
+        for f in ('title',):
+            if f in fields:
+                from core.search_aliases import whole_query_aliases
+                from core.search_fulltext import alias_q
+                for a in whole_query_aliases(query):
+                    cond |= alias_q('title', a)
+        wq = words_q('documents', query, ('title', 'body'))
+        if wq is not None:
+            marker = Q(body__icontains=INTERNAL_CLASS) | Q(body__icontains=':::')
+            cond |= wq & ~marker
+            variants = word_variants(query)
+            ok = []
+            for doc in (qs.model._default_manager.filter(pk__in=qs.filter(wq & marker).values('pk'))
+                        .only('pk', 'body', 'content_type', 'title')[:TEXT_RECHECK_LIMIT]):
+                if not has_internal_blocks(doc):
+                    ok.append(doc.pk)
+                    continue
+                text = (doc.title + ' ' + client_text(doc)).casefold()
+                if all(any(v in text for v in alts) for alts in variants):
+                    ok.append(doc.pk)
+            if ok:
+                cond |= Q(pk__in=ok)
+        if fq is not None:
+            cond |= fq
         return qs.filter(cond)
 
-    def assets(self, query, fields=('name', 'asset_tag', 'serial_number', 'manufacturer',
-                                    'model', 'notes')):
-        return self._text(self.permitted(Asset, 'assets_view'), query, fields
-                          ).select_related('organization')
+    def doc_snippet(self, doc, query):
+        """Matched words from the body a reader may see, or []. Customer users
+        get the customer copy (no internal-only blocks)."""
+        from core.search_fulltext import snippet
+        from core.search_aliases import words
+        title = (doc.title or '').casefold()
+        if all(w in title for w in words(self.rank_query(query))):
+            return []
+        if self.customer_reader:
+            from docs.kb_visibility import client_text
+            return snippet(client_text(doc), query)
+        return snippet(doc.body, query)
+
+    @staticmethod
+    def ticket_snippet(ticket, query):
+        from core.search_fulltext import snippet
+        from core.search_aliases import words
+        subject = (ticket.subject or '').casefold()
+        if all(w in subject for w in words(query)):
+            return []
+        return snippet(ticket.description, query)
+
+    ASSET_LABELS = (('hostname', 'Hostname'), ('ip_address', 'IP'), ('serial_number', 'Serial'),
+                    ('asset_tag', 'Tag'), ('mac_address', 'MAC'), ('model', 'Model'),
+                    ('manufacturer', 'Manufacturer'))
+
+    @classmethod
+    def asset_match(cls, asset, query):
+        """'Serial: ABC123' for the first field other than the name that holds
+        the query, or a snippet of the notes, or ''."""
+        from core.search_fulltext import snippet, snippet_text
+        from core.search_aliases import words
+        q = (query or '').strip().casefold()
+        ws = words(query)
+        name = (asset.name or '').casefold()
+        if q and (q in name or all(w in name for w in ws)):
+            return ''
+        for field, label in cls.ASSET_LABELS:
+            val = str(getattr(asset, field, '') or '')
+            low = val.casefold()
+            if val and (q in low or any(w in low for w in ws)):
+                return f'{label}: {val}'
+        return snippet_text(snippet(asset.notes, query))
 
     def contacts(self, query):
         # They live under /assets/contacts/ — assets_view.
@@ -115,16 +263,15 @@ class SearchScope:
         live: published, not a pending draft, not archived. A customer user
         additionally sees only what the document list shows them
         (docs.permissions.visible_documents: no internal-only articles)."""
-        from docs.permissions import is_customer_user, visible_documents
+        from docs.permissions import visible_documents
         qs = visible_documents(self.permitted(Document, 'docs_view').published().filter(
             is_global=False), self.user)
-        if query is not None and is_customer_user(self.user):
-            # A customer matches the body they would receive: internal-only
-            # blocks are not part of it (docs.kb_visibility.text_search_q).
-            from docs.kb_visibility import text_search_q
-            return qs.filter(text_search_q(qs, query, customer_copy=True, fields=fields)
-                             ).select_related('organization')
-        return self._text(qs, query, fields).select_related('organization')
+        if query is None:
+            return qs.select_related('organization')
+        # 113.26/113.27: words anywhere in title or body, folder paths. A
+        # customer matches the body they would receive: internal-only blocks
+        # are not part of it (docs.kb_visibility.text_search_q).
+        return self._doc_text_q(qs, query, fields).select_related('organization')
 
     def global_kb(self, query, fields=('title', 'body')):
         """Global KB. Not org-scoped by definition — a global article belongs
@@ -137,12 +284,16 @@ class SearchScope:
         if not getattr(SystemSetting.get_settings_for_request(), 'global_kb_enabled', True):
             # Module switched off: its pages are gone, so are its titles.
             return None
-        return self._text(Document.objects.published().filter(is_global=True), query, fields)
+        qs = Document.objects.published().filter(is_global=True)
+        if query is None:
+            return qs
+        return self._doc_text_q(qs, query, fields)
 
     def passwords(self, query):
         """Title, username, URL and notes only — never the secret."""
         return self._text(self.permitted(Password, 'vault_view').filter(is_personal=False), query,
-                          ('title', 'username', 'url', 'notes')).select_related('organization')
+                          ('title', 'username', 'url', 'notes'), alias_fields=('title',)
+                          ).select_related('organization')
 
     def _psa_rows(self, model):
         """PSA companies / contacts, scoped by their own organization the way
@@ -188,11 +339,24 @@ class SearchScope:
                 .select_related('role_template')))
         if query is None:
             return tickets
-        return tickets.filter(
-            Q(ticket_number__icontains=query) | Q(subject__icontains=query)
-        ).annotate(_exact=Case(When(ticket_number__iexact=query, then=Value(0)),
-                               default=Value(1), output_field=IntegerField())
-                   ).order_by('_exact', '-created_at')
+        # 113.25: "#123", "T-123", "ticket 123" and "123" find PSA-YYYY-000123.
+        # 113.26: every word of the subject or description, in any order.
+        from core.search_aliases import ticket_number_suffix
+        from core.search_fulltext import words_q
+        from core.search_ranking import rank_expression
+        cond = Q(ticket_number__icontains=query) | Q(subject__icontains=query)
+        number = Q(ticket_number__iexact=query)
+        suffix = ticket_number_suffix(query)
+        if suffix:
+            number |= Q(ticket_number__endswith=suffix)
+            cond |= Q(ticket_number__endswith=suffix)
+        wq = words_q('tickets', query, ('subject', 'description'))
+        if wq is not None:
+            cond |= wq
+        return tickets.filter(cond).annotate(
+            _exact=Case(When(number, then=Value(0)), default=Value(1), output_field=IntegerField()),
+            _subject_rank=rank_expression('subject', query),
+        ).order_by('_exact', '_subject_rank', '-created_at')
 
     def rmm_devices(self, query):
         """RMM devices (MSP staff): the same customer scoping as assets,
@@ -211,8 +375,8 @@ class SearchScope:
         from integrations.rmm_visibility import scope_devices
         qs = scope_devices(filter_by_org_perm(self.permitted(RMMDevice, 'assets_view'), self.user,
                                               'integrations_view'), self.user)
-        return self._text(qs, query, ('device_name', 'hostname', 'serial_number', 'ip_address')
-                          ).select_related('organization')
+        return self._text(qs, query, ('device_name', 'hostname', 'serial_number', 'ip_address'),
+                          alias_fields=('device_name',)).select_related('organization')
 
     def clients(self, query):
         """Clients the technician may switch to (the client switcher's rule).
@@ -221,7 +385,42 @@ class SearchScope:
         if not self.staff_user:
             return None
         from core.client_switcher import authorized_organizations
-        return self._text(authorized_organizations(self.request), query, ('name',)).order_by('name')
+        orgs = authorized_organizations(self.request)
+        if query is None:
+            return orgs.order_by('name')
+        cond = self._text_q(query, ('name', 'slug'))
+        short = short_name_ids(orgs, query)
+        if short:
+            cond |= Q(pk__in=short)
+        return orgs.filter(cond).order_by('name')
+
+
+def decorate(scope, query, results):
+    """Snippets, folder paths and related records for the rows shown
+    (113.26–113.28). Everything is derived from rows already scoped for this
+    user, and related records are scoped again (core.search_related). Vault
+    entries get none of it: no snippet can ever carry a secret."""
+    from core import search_related
+    for key in ('documents', 'global_kb'):
+        for d in results[key]:
+            d.search_snippet = scope.doc_snippet(d, query)
+            d.folder_path = scope.folder_path(d)
+    for t in results['tickets']:
+        t.search_snippet = scope.ticket_snippet(t, query)
+    for a in results['assets']:
+        a.search_match = scope.asset_match(a, query)
+    for key, build in (('assets', search_related.for_assets), ('documents', search_related.for_documents),
+                       ('tickets', search_related.for_tickets)):
+        rows = results[key]
+        if not rows:
+            continue
+        try:
+            related = build(scope, rows)
+        except Exception:
+            logger.debug('related records for %s skipped', key, exc_info=True)
+            related = {}
+        for r in rows:
+            r.search_related = related.get(r.pk, [])
 
 
 @login_required
@@ -288,7 +487,8 @@ def global_search(request):
             return
         if key in RANK_FIELDS:
             field, then = RANK_FIELDS[key]
-            qs = ranked(qs, query, field, then=then)
+            rq = scope.rank_query(query) if key in ('documents', 'global_kb') else query
+            qs = ranked(qs, rq, field, then=then)
         results['counts'][key] = qs.count()
         results[key] = list(qs[:RESULT_LIMIT])
 
@@ -318,6 +518,8 @@ def global_search(request):
         except Exception:
             logger.debug('RMM device search skipped', exc_info=True)
         take('clients', scope.clients(query))
+
+        decorate(scope, query, results)
 
         # Real total across categories, not the sum of the sliced lists.
         results['total_count'] = sum(results['counts'].values())

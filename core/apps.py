@@ -33,3 +33,17 @@ class CoreConfig(AppConfig):
         from core import setup_assistant, setup_assistant_steps
         setup_assistant_steps.register()
         user_logged_in.connect(setup_assistant.note_sign_in, dispatch_uid='core.setup_assistant_due')
+        # 113.26: full-text search indexes (SQLite FTS5). After every migrate,
+        # because altering a table on SQLite rebuilds it and drops its triggers.
+        from django.db.models.signals import post_migrate
+        post_migrate.connect(_ensure_search_indexes, sender=self, dispatch_uid='core.search_fts')
+
+
+def _ensure_search_indexes(sender, using='default', verbosity=0, **kwargs):
+    import logging
+    try:
+        from core.search_fulltext import ensure_indexes
+        ensure_indexes(using=using, verbosity=verbosity)
+    except Exception:
+        # Search falls back to word-by-word matching; never fail a migrate.
+        logging.getLogger('core').exception('search index setup failed')

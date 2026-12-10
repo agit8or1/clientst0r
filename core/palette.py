@@ -33,6 +33,8 @@ from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from core import search_related as related
+from core.search_fulltext import snippet_text
 from core.search_ranking import ranked
 
 logger = logging.getLogger('core')
@@ -395,6 +397,26 @@ def _report_item(r):
 # Search (server side of the palette)
 # ---------------------------------------------------------------------------
 
+def _with_extras(pal, rows, items, snip, related_for):
+    """Adds `snippet` (the matched text, plain) and `related` (labels of
+    related records, each re-scoped and passing the page gate) to palette
+    items (113.26 / 113.28). Never for vault entries — they are not searched."""
+    rel = {}
+    if related_for is not None and rows:
+        try:
+            rel = related_for(pal.scope, rows)
+        except Exception:
+            logger.debug('palette related records skipped', exc_info=True)
+    for row, item in zip(rows, items):
+        text = snip(row) if snip else ''
+        if text:
+            item['snippet'] = text[:200]
+        links = [r for r in rel.get(row.pk, []) if pal.allows(r['href'])]
+        if links:
+            item['related'] = [{'label': r['label'], 'type': r['type']} for r in links[:4]]
+    return items
+
+
 def search(pal, query):
     """Grouped results for `query`: ``[{key, label, icon, items}]``. Every
     group goes through its list page's scoping and its section gate; at most
@@ -429,13 +451,19 @@ def search(pal, query):
         if not pal.flag('psa_enabled') or not pal.allows(_rev('psa:ticket_list')):
             return []
         qs = scope.tickets(query)
-        return [] if qs is None else [_ticket_item(t) for t in qs[:PER_GROUP]]
+        if qs is None:
+            return []
+        rows = list(qs[:PER_GROUP])
+        return _with_extras(pal, rows, [_ticket_item(t) for t in rows],
+                            lambda t: snippet_text(scope.ticket_snippet(t, query)), related.for_tickets)
 
     def devices():
         out = []
         if pal.allows(_rev('assets:asset_list')):
-            qs = scope.assets(query, fields=('name', 'asset_tag', 'serial_number', 'hostname'))
-            out += [_asset_item(a) for a in ranked(qs, query, 'name')[:PER_GROUP]]
+            qs = scope.assets(query)
+            rows = list(ranked(qs, query, 'name')[:PER_GROUP])
+            out += _with_extras(pal, rows, [_asset_item(a) for a in rows],
+                                lambda a: scope.asset_match(a, query), related.for_assets)
         if pal.allows(_rev('integrations:rmm_devices')):
             qs = scope.rmm_devices(query)
             if qs is not None:
@@ -452,14 +480,33 @@ def search(pal, query):
     def documents():
         if not pal.allows(_rev('docs:document_list')):
             return []
-        qs = scope.documents(query, fields=('title',))
-        return [_doc_item(d) for d in ranked(qs, query, 'title')[:PER_GROUP]]
+        # 113.26/113.27: words in the body too, folder paths; the folder is
+        # shown next to the customer.
+        qs = scope.documents(query)
+        rows = list(ranked(qs, scope.rank_query(query), 'title')[:PER_GROUP])
+        items = []
+        for d in rows:
+            item = _doc_item(d)
+            path = scope.folder_path(d)
+            if path:
+                item['detail'] = ' · '.join(b for b in (item['detail'], path) if b)
+            items.append(item)
+        return _with_extras(pal, rows, items, lambda d: snippet_text(scope.doc_snippet(d, query)),
+                            related.for_documents)
 
     def kb():
         if not pal.flag('global_kb_enabled', True) or not pal.allows(_rev('docs:global_kb_list')):
             return []
-        qs = scope.global_kb(query, fields=('title',))
-        return [] if qs is None else [_kb_item(d) for d in ranked(qs, query, 'title')[:PER_GROUP]]
+        qs = scope.global_kb(query)
+        if qs is None:
+            return []
+        rows = list(ranked(qs, scope.rank_query(query), 'title')[:PER_GROUP])
+        items = []
+        for d in rows:
+            item = _kb_item(d)
+            item['detail'] = scope.folder_path(d)
+            items.append(item)
+        return _with_extras(pal, rows, items, lambda d: snippet_text(scope.doc_snippet(d, query)), None)
 
     def reports():
         qs = report_templates_qs(pal)

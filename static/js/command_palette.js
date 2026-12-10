@@ -128,6 +128,20 @@
             d.textContent = detail;
             text.appendChild(d);
         }
+        // 113.26 / 113.28: the matched text and related records (labels only;
+        // the record page links them).
+        if (item.snippet) {
+            var sn = doc.createElement('span');
+            sn.className = 'cmdk__opt-snippet';
+            sn.textContent = item.snippet;
+            text.appendChild(sn);
+        }
+        if (item.related && item.related.length) {
+            var rl = doc.createElement('span');
+            rl.className = 'cmdk__opt-related';
+            rl.textContent = item.related.map(function (r) { return r.type + ': ' + r.label; }).join(' · ');
+            text.appendChild(rl);
+        }
         a.appendChild(text);
         if (item.type) {
             var k = doc.createElement('span');
@@ -368,6 +382,20 @@
             d.className = 'quick-menu__detail';
             d.textContent = detail;
             text.appendChild(d);
+        }
+        // 113.26 / 113.28: the matched text and related records (labels only;
+        // the record page links them).
+        if (item.snippet) {
+            var sn = doc.createElement('span');
+            sn.className = 'cmdk__opt-snippet';
+            sn.textContent = item.snippet;
+            text.appendChild(sn);
+        }
+        if (item.related && item.related.length) {
+            var rl = doc.createElement('span');
+            rl.className = 'cmdk__opt-related';
+            rl.textContent = item.related.map(function (r) { return r.type + ': ' + r.label; }).join(' · ');
+            text.appendChild(rl);
         }
         a.appendChild(text);
         li.appendChild(a);

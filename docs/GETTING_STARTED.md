@@ -43,6 +43,32 @@ the application against a demo database; the customers and people in it are inve
   To bring back its count cards, open **Customize** and show Passwords, Assets, Documents and Monitors
   (plus Schedule, Tasks, Monitors and the map), or ask an administrator to save that as your role's default.
 
+## Searching
+
+Type in Go to (Ctrl+K) or the search box in the top bar, or open **Search** for every match grouped by type.
+
+- **Every word counts.** A search matches records that contain all the words you type, in any order and
+  anywhere in the record: document and knowledge-base text, ticket subjects and descriptions, and asset
+  names, host names, serial numbers, IP and MAC addresses, models and notes. Words also match as the start of
+  a longer word (`fire` finds *firewall*). Exact names still come first: a document called exactly what you
+  typed is listed before one that only mentions it.
+- **Abbreviations.** Common short forms find the long ones and the other way round: `pw` finds *password* and
+  *credential*, `fw` *firewall*, `dc` *domain controller*, `ad` *Active Directory*, `ap` *access point*,
+  `o365` *Microsoft 365*, `mfa` *2FA* and more.
+- **Ticket numbers.** `#123`, `T-123`, `ticket 123` or just `123` open ticket PSA-*year*-000123 first.
+- **Customers** are found by name or by their initials (`awc` for *Acme Widget Co*).
+- **Folders.** A document is found by its own name, by the name of the folder it is in, or by a folder path
+  typed with slashes — `Network/Firewalls/Site A`, or just its end (`Firewalls/site a`). The last part can also
+  be the document's title inside those folders (`Firewalls/runbook`). Results show the folder path.
+- **What a result shows.** The matched text with your words highlighted, which field matched (for example
+  *Serial: SN123*), and related records: the tickets on an asset, the documents linked to it, the assets a
+  document describes, the tickets that cite it, a ticket's device and documentation, and the customer's
+  Customer 360 page.
+- **Only what you may open.** Results, counts, highlighted text and related records follow the same rules as
+  the pages they link to: your customers, your role and access groups, the customer portal's rules for
+  customer users (text in internal-only blocks never matches for them), and the vault's secrecy — search
+  never shows a password or a highlighted line from a vault entry, and Go to does not search the vault at all.
+
 ## Choosing the customer you work for
 
 Most pages show the records of one customer at a time: the one in the customer switcher. Pick another

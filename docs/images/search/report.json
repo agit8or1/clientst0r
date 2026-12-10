@@ -1,0 +1,34 @@
+{
+ "pages": {},
+ "flows": {
+  "folder path finds nested document and shows the path": {
+   "ok": true,
+   "problems": []
+  },
+  "body words, highlight and related records": {
+   "ok": true,
+   "problems": []
+  },
+  "alias and ticket number": {
+   "ok": true,
+   "problems": []
+  },
+  "palette snippet, folder and related": {
+   "ok": true,
+   "problems": []
+  },
+  "phone 390 px": {
+   "ok": true,
+   "problems": []
+  },
+  "portal user: no other customer result, count or snippet": {
+   "ok": true,
+   "problems": []
+  }
+ },
+ "missing": [],
+ "flows_notes": {
+  "portal_landing": "http://127.0.0.1:8197/portal/",
+  "palette_status": 200
+ }
+}

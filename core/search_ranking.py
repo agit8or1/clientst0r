@@ -12,6 +12,11 @@ the query:
   3  the query appears anywhere in the field
   4  the row matched on another field only (serial number, body, e-mail ...)
 
+113.25: an alias of the whole query (core.search_aliases: "fw" for
+"firewall") ranks like a near match — its exact name in tier 1, a name or
+word starting with it in tier 2, anywhere in tier 3 — after the query's own
+exact match.
+
 Ties keep the group's previous order (`then`), so equally good matches still
 read alphabetically or newest first, as before.
 """
@@ -31,25 +36,42 @@ def _word_start_q(field, query):
     return q
 
 
-def rank_expression(field, query):
-    return Case(
+def rank_expression(field, query, aliases=None):
+    if aliases is None:
+        from core.search_aliases import whole_query_aliases
+        aliases = whole_query_aliases(query)
+    whens = [
         When(**{f'{field}__iexact': query}, then=Value(0)),
         When(**{f'{field}__istartswith': query}, then=Value(1)),
         When(_word_start_q(field, query), then=Value(2)),
         When(**{f'{field}__icontains': query}, then=Value(3)),
-        default=Value(4),
-        output_field=IntegerField(),
-    )
+    ]
+    alias_exact = Q()
+    alias_start = Q()
+    alias_any = Q()
+    for a in aliases:
+        alias_exact |= Q(**{f'{field}__iexact': a})
+        alias_start |= Q(**{f'{field}__istartswith': a}) | _word_start_q(field, a)
+        if len(a) >= 4:
+            alias_any |= Q(**{f'{field}__icontains': a})
+    if aliases:
+        if not alias_any:
+            alias_any = Q(pk__in=[])
+        # Ordered after the query's own exact match; When is first-match.
+        whens.insert(1, When(alias_exact, then=Value(1)))
+        whens.insert(3, When(alias_start, then=Value(2)))
+        whens.append(When(alias_any, then=Value(3)))
+    return Case(*whens, default=Value(4), output_field=IntegerField())
 
 
-def ranked(qs, query, field, then=None):
+def ranked(qs, query, field, then=None, aliases=None):
     """`qs` ordered best match first on `field`, then by `then` (default:
     `field`). An empty query leaves `qs` as it is."""
     query = (query or '').strip()
     if qs is None or not query:
         return qs
     order = tuple(then) if then else (field,)
-    return qs.annotate(**{RANK_FIELD: rank_expression(field, query)}).order_by(RANK_FIELD, *order)
+    return qs.annotate(**{RANK_FIELD: rank_expression(field, query, aliases)}).order_by(RANK_FIELD, *order)
 
 
 def rank_key(text, query):
