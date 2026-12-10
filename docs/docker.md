@@ -324,7 +324,7 @@ missing".** That's the `:?` enforcement in `docker-compose.yml`. Copy
 
 **Healthcheck stuck at `starting`.** The app runs
 migrations + collectstatic on the first boot, and the healthcheck allows a
-15-minute start period before failures count. Watch the logs:
+30-minute start period before failures count. Watch the logs:
 `docker compose logs -f app`. If it stays unhealthy after that,
 something's wrong — usually a missing env var.
 

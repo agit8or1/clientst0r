@@ -124,7 +124,8 @@ services:
       # The entrypoint takes a verified backup and runs every migration before
       # gunicorn starts; a fresh database takes several minutes. Failed probes
       # in this window don't count, and the first good one marks it healthy.
-      start_period: 15m
+      # 30 minutes: a fresh MariaDB migrate on a slow host took over 15 (v3.17.889 CI).
+      start_period: 30m
 
   # ────────────────────────────────────────────────────────────────────
   # Scheduler — runs every periodic job (recurring tickets and invoices,
