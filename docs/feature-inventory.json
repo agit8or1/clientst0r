@@ -2124,7 +2124,7 @@
    "testing": "none",
    "title": "Customer deep links in the switcher"
   },
-  "113.14": {
+  "113.16": {
    "implementation": "complete",
    "implementation_evidence": [
     "psa/attention.py",
@@ -2158,7 +2158,7 @@
     "note": "Private copy of the demo instance: 1366x768 first screen for administrator (Global View and customer), dispatcher (Team) and client-scoped technician (Mine) in the default and Professional themes show scope, counts and at least 5 rows without scrolling; 390 px stacked rows with reason and owner; keyboard move/open/preview; preview round trip keeps scope, row and scroll; View all lists exactly the panel total; portal user gets no panel and no preview. 25 pages, 0 problems."
    }
   },
-  "113.15": {
+  "113.17": {
    "implementation": "not_started",
    "implementation_evidence": [],
    "implementation_note": "Not built; overdue follow-ups currently come from the viewer's ticket reminders.",
@@ -2167,7 +2167,7 @@
    "readiness_gap": "Not implemented.",
    "reviewed": "2026-12-10 Batch 2",
    "scope": "future",
-   "scope_reason": "Conditional on an owner decision whether tickets need a vendor follow-up date (found 2026-12-10 building 113.14).",
+   "scope_reason": "Conditional on an owner decision whether tickets need a vendor follow-up date (found 2026-12-10 building 113.16).",
    "test_evidence": [],
    "testing": "none",
    "title": "Vendor follow-up date on tickets"

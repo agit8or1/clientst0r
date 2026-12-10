@@ -1,4 +1,4 @@
-"""Needs attention acceptance pass (Batch 2, roadmap 113.14).
+"""Needs attention acceptance pass (Batch 2, roadmap 113.16).
 
 Drives the dashboard's Needs attention panel in headless Chromium against an
 isolated demo instance (never a deployment), with the checks of

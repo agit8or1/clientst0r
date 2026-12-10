@@ -3864,7 +3864,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   Purple and Sunset (4.07–4.49), and the solid primary button's white text in Dracula (2.41), Gruvbox (2.48), Sunset
   (2.57), Solarized (3.68), Monokai (3.79) and Nord (4.03). These are the themes' own button colours, used on every
   page; each theme's button colours to meet WCAG 2.2 AA, with a test over every theme like the link test.
-- **113.14 Needs attention on the dashboard** *(shipped v3.17.NEXT — owner request 2026-12-09, Batch 2. The first panel on the
+- **113.16 Needs attention on the dashboard** *(shipped v3.17.NEXT — owner request 2026-12-09, Batch 2. The first panel on the
   Global View and on a selected customer's dashboard: one row per ticket that needs someone to act (SLA breached or
   at risk, held replies and approvals the viewer can decide, escalations, customer replies, first response,
   unassigned, critical/high priority with or without an SLA, the viewer's due reminders), its primary reason and the
@@ -3876,7 +3876,7 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   selection and scroll. Verified in headless Chromium at 1366×768 and 390 px (scripts/ux/attention_acceptance.py);
   "overdue customer/vendor follow-ups" are the viewer's due ticket reminders — there is no vendor follow-up date yet)*
   — a ranked list of the actual tickets that need attention, ahead of the counts.
-- **113.15 Vendor follow-up date on tickets** *(planned — found 2026-12-10 building 113.14; conditional on an owner decision)* — a
+- **113.17 Vendor follow-up date on tickets** *(planned — found 2026-12-10 building 113.16; conditional on an owner decision)* — a
   "follow up with vendor by" date on a ticket waiting on a vendor, so overdue vendor follow-ups appear in Needs attention
   as their own reason instead of relying on a personal reminder.
 
