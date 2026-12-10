@@ -20181,42 +20181,93 @@
    "title": "Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals"
   },
   "117.19": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/encryption.py",
+    "vault/encryption_v2.py",
+    "vault/secret_fields.py",
+    "core/management/commands/rotate_encryption_key.py",
+    "vault/master_key_setup.py",
+    "core/settings_views.py"
+   ],
+   "implementation_note": "Reviewed 2026-12-10: AEAD (AES-256-GCM, random 96-bit nonces), HKDF-SHA256 purpose keys, AAD binding, legacy Fernet read path; key from APP_MASTER_KEY or APP_MASTER_KEY_FILE (production refuses to start without it); rotate_encryption_key re-encrypts envelope, hex-envelope and v2 row columns in one verified transaction. Fixed: the demo-data import could replace a configured key it misjudged as invalid and logged key prefixes; vault/master_key_setup.py never replaces a configured key, creates .env 0600 and logs no key material.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_disclosure_security.py::MasterKeySetupTests",
+    "core/tests/test_secret_rotation.py::RotateEncryptionKeyTests",
+    "vault/tests_secrets_at_rest.py::EnvelopeTests"
+   ],
+   "testing": "automated",
    "title": "Vault encryption, key derivation and key rotation review"
   },
   "117.20": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/disclosure.py",
+    "vault/views.py",
+    "vault/extension_views.py",
+    "vault/permissions.py",
+    "vault/access_rules.py",
+    "vault/migrations/0017_vaultaccessrule_require_reauth.py",
+    "api/views.py",
+    "api_mobile/views_vault.py",
+    "portal/views.py",
+    "templates/vault/password_detail.html"
+   ],
+   "implementation_note": "Every response carrying a vault secret is Cache-Control: no-store (web, extension, REST, mobile, portal, TOTP, QR, personal vault). Web/extension/REST reveals, TOTP codes and QR seeds write the audit row (and spend the single-use approval) in one transaction before the secret leaves; an audit failure returns 503 with no secret and keeps the approval (local fail-closed writer vault.disclosure._write_audit, to be swapped for the central durable-audit helper of 117.10 on merge). VaultAccessRule.require_reauth asks for a fresh password (+ authenticator) confirmation via /vault/confirm-identity/; bearer channels are refused. QR shown on demand and spends the approval; clipboard cleared after 30 s, revealed secrets hidden after 60 s and on page hide; vault import superuser-only and audited.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "The confirmation dialog, QR on demand and no-store reveal were checked in a headless browser (scripts/ux/vault_disclosure_acceptance.py, 24/24, 2026-12-10) but clipboard clearing has no automated check; the mobile app and browser extension show only the server's refusal for entries that require identity confirmation.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_disclosure_security.py::NoStoreHeadersTests",
+    "vault/tests_disclosure_security.py::AuditFailureBlocksRevealTests",
+    "vault/tests_disclosure_security.py::StepUpRuleTests",
+    "vault/tests_disclosure_security.py::QRSeedUsesApprovalTests",
+    "vault/tests_disclosure_security.py::VaultImportRestrictionTests"
+   ],
+   "testing": "automated",
    "title": "Credential disclosure: permission, step-up, cache headers, clipboard and durable audit"
   },
   "117.21": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/secret_scrub.py",
+    "psa_ai/services/policy_call.py",
+    "psa_ai/services/evidence.py",
+    "psa_ai/services/troubleshoot.py",
+    "psa_ai/services/gateway.py",
+    "psa_ai/services/action_applier.py",
+    "psa_ai/services/action_generator.py",
+    "docs/services/ai_guard.py",
+    "docs/services/ai_documentation_generator.py",
+    "locations/services/property_url_importer.py",
+    "locations/views.py",
+    "integrations/rem0te/jobs.py",
+    "customer360/intelligence.py",
+    "core/ai_abuse_control.py"
+   ],
+   "implementation_note": "Audit of every AI path (policy stack via psa_ai gateway; install-wide documentation stack). Fixed: vault secrets of the customer scrubbed from policy-stack requests, stored analysis evidence and troubleshoot observations; documentation/asset AI follows ai_excluded/local_only and refuses text with credentials or stored vault secrets, with an untrusted-content rule; property URL import checks psa_ai_enabled, delimits the fetched page and validates the answer against a strict schema, and is under AI abuse control; start_workflow scoped to the ticket's customer or global templates (it also used a non-existent field); action risk set server-side; dispatch re-checks analysis/compare switches; Rem0te endpoint segments and Customer 360 facts redacted. Model output is never applied without a human (existing approve-and-apply), retention exists (history_retention_days).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Not verified against live AI providers; document import review still replaces the document body (117.65); high-impact suggested actions need one approver (117.66); the install-wide documentation provider has no per-customer budget.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa_ai/tests_ai_security.py::SecretScrubTests",
+    "psa_ai/tests_ai_security.py::DocumentationAIGuardTests",
+    "psa_ai/tests_ai_security.py::PropertyImportValidationTests",
+    "psa_ai/tests_ai_security.py::ModelOutputNeverActsTests",
+    "psa_ai/tests_ai_security.py::AnalysisSwitchedOffWhileQueuedTests",
+    "psa_ai/tests_ai_security.py::Rem0teSegmentRedactionTests",
+    "psa_ai/tests_ai_security.py::Customer360FactsRedactionTests"
+   ],
+   "testing": "automated",
    "title": "OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution"
   },
   "117.22": {
@@ -20270,6 +20321,32 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Security report, SECURITY.md and architecture documentation"
+  },
+  "117.65": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the 2026-12-10 AI security review (117.21).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "OPTIONAL AI: document import review saves a draft to accept instead of replacing the document"
+  },
+  "117.66": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the 2026-12-10 AI security review (117.21).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)"
   }
  },
  "schema": 1

@@ -1044,8 +1044,9 @@ def vault_reveal(request, pk):
         return JsonResponse({'error': 'This reveal could not be recorded, so it was not shown. '
                                       'Try again shortly.'}, status=503)
     consume_approval(pwd, request.user)
-    return JsonResponse({'password': plaintext, 'title': pwd.title,
-                         'username': pwd.username})
+    from vault.disclosure import no_store
+    return no_store(JsonResponse({'password': plaintext, 'title': pwd.title,
+                                  'username': pwd.username}))
 
 
 # --- Org Admin management UI -----------------------------------------------

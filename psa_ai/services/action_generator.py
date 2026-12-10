@@ -33,6 +33,15 @@ PROMPTS_DIR = Path(__file__).resolve().parent.parent / 'prompts'
 SYSTEM_PROMPT_PATH = PROMPTS_DIR / 'system_action.md'
 
 
+def _risk_level(action_type, model_value):
+    """Server-side risk (117.21): high-impact action types are always 'high';
+    for the rest the model may only choose among the known levels."""
+    from .action_applier import HIGH_RISK
+    if action_type in HIGH_RISK:
+        return 'high'
+    return model_value if model_value in ('low', 'medium', 'high') else 'medium'
+
+
 def _prompt_version():
     """File name + content hash of the system prompt (services/prompt_versions.py)."""
     from .prompt_versions import prompt_version
@@ -187,7 +196,7 @@ def generate_actions_for_ticket(ticket, *, user, request_path: str = ''):
             native_ticket=ticket if ticket.__class__.__name__ == 'Ticket' else None,
             psa_ticket=ticket if ticket.__class__.__name__ == 'PSATicket' else None,
             kind='action',
-            risk_level=a.get('risk_level', 'medium'),
+            risk_level=_risk_level(action_type, a.get('risk_level')),
             review_state=review_state,
             model_name=model,
             confidence=Decimal(str(top_conf)),

@@ -750,6 +750,16 @@ class VaultAccessRule(models.Model):
         help_text='IANA timezone name for the time window.',
     )
 
+    # Step-up (117.20): when this rule allows access, the person must also
+    # have confirmed their identity (password + authenticator code, or
+    # password + passkey) within the last few minutes. Channels without a
+    # browser session (API keys, browser extension, mobile app, portal
+    # without confirmation) are refused for such entries.
+    require_reauth = models.BooleanField(
+        default=False,
+        help_text='Require a fresh password (and authenticator) confirmation before a secret is shown.',
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(

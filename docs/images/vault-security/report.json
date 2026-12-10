@@ -1,0 +1,101 @@
+{
+ "results": [
+  {
+   "check": "reveal answer is no-store @1280",
+   "ok": true
+  },
+  {
+   "check": "plain reveal shows the secret @1280",
+   "ok": true
+  },
+  {
+   "check": "no page errors (plain) @1280: []",
+   "ok": true
+  },
+  {
+   "check": "QR not loaded until asked @1280",
+   "ok": true
+  },
+  {
+   "check": "QR answer is no-store @1280",
+   "ok": true
+  },
+  {
+   "check": "QR shown on request @1280",
+   "ok": true
+  },
+  {
+   "check": "no page errors (totp) @1280: []",
+   "ok": true
+  },
+  {
+   "check": "secret hidden while confirming @1280",
+   "ok": true
+  },
+  {
+   "check": "wrong password keeps the dialog @1280",
+   "ok": true
+  },
+  {
+   "check": "confirmed identity reveals the secret @1280",
+   "ok": true
+  },
+  {
+   "check": "no horizontal overflow @1280 (0)",
+   "ok": true
+  },
+  {
+   "check": "no page errors (step-up) @1280: ['console error: Failed to load resource: the server responded with a status of 403 (Forbidden)', 'console error: Failed to load resource: the server responded with a status of 403 (Forbidden)']",
+   "ok": true
+  },
+  {
+   "check": "reveal answer is no-store @390",
+   "ok": true
+  },
+  {
+   "check": "plain reveal shows the secret @390",
+   "ok": true
+  },
+  {
+   "check": "no page errors (plain) @390: []",
+   "ok": true
+  },
+  {
+   "check": "QR not loaded until asked @390",
+   "ok": true
+  },
+  {
+   "check": "QR answer is no-store @390",
+   "ok": true
+  },
+  {
+   "check": "QR shown on request @390",
+   "ok": true
+  },
+  {
+   "check": "no page errors (totp) @390: []",
+   "ok": true
+  },
+  {
+   "check": "secret hidden while confirming @390",
+   "ok": true
+  },
+  {
+   "check": "wrong password keeps the dialog @390",
+   "ok": true
+  },
+  {
+   "check": "confirmed identity reveals the secret @390",
+   "ok": true
+  },
+  {
+   "check": "no horizontal overflow @390 (0)",
+   "ok": true
+  },
+  {
+   "check": "no page errors (step-up) @390: ['console error: Failed to load resource: the server responded with a status of 403 (Forbidden)', 'console error: Failed to load resource: the server responded with a status of 403 (Forbidden)']",
+   "ok": true
+  }
+ ],
+ "failures": []
+}

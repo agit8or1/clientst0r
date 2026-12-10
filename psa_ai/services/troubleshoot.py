@@ -216,8 +216,10 @@ class _Masker:
     """Applies the sharing rules to every string: contact names and network
     identifiers are replaced before the text is redacted and stored."""
 
-    def __init__(self, rules, names=(), hosts=()):
+    def __init__(self, rules, names=(), hosts=(), secrets=()):
         self.rules = rules
+        # Stored vault secrets of the customer, removed first (117.21).
+        self.secrets = list(secrets or ())
         self.names = sorted({n.strip() for n in names if n and len(n.strip()) >= 3}, key=len, reverse=True)
         self.hosts = sorted({h.strip() for h in hosts if h and len(h.strip()) >= 3}, key=len, reverse=True)
         self.counts: Dict[str, int] = {}
@@ -230,6 +232,9 @@ class _Masker:
 
     def __call__(self, text, max_chars=1500, redactions=None):
         text = str(text or '')
+        if self.secrets:
+            from .secret_scrub import scrub
+            text = scrub(text, self.secrets, self.counts)
         if not self.rules.contact_data:
             for name in self.names:
                 text = self._sub(re.compile(r'(?<!\w)' + re.escape(name) + r'(?!\w)', re.I), '[contact]', text,
@@ -438,7 +443,8 @@ def build_observations(user, *, ticket=None, device=None, policy=None) -> dict:
             hosts.append(d.linked_asset.hostname)
     if ticket is not None and ticket.related_asset_id:
         hosts.append(ticket.related_asset.hostname)
-    mask = _Masker(rules, _contact_names(ticket), hosts)
+    from .secret_scrub import org_secrets
+    mask = _Masker(rules, _contact_names(ticket), hosts, secrets=org_secrets(org))
     redactions: Dict[str, int] = {}
     items: List[dict] = []
     withheld: List[str] = []

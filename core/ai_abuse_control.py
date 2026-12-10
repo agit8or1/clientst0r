@@ -23,6 +23,7 @@ AI_ENDPOINT_NAMES = frozenset({
     'docs:ai_validate',
     'docs:ai_review_import',
     'locations:generate_floor_plan',
+    'locations:import_property_from_url',
     'psa_ai:generate_reply',
     'psa_ai:generate_actions',
     'psa_ai:generate_triage',

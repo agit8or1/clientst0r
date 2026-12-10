@@ -995,7 +995,7 @@ def _asset_ai_doc_inner(request, pk):
     except Exception as e:
         _rmm_log.warning(f'asset_ai_doc: software fetch failed for asset {pk}: {e}')
 
-    generator = AIDocumentationGenerator()
+    generator = AIDocumentationGenerator(organization=asset.organization)
     result = generator.generate_asset_documentation(asset_data, template_type, user_notes)
 
     if not result.get('success'):

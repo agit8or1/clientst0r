@@ -20,8 +20,9 @@ from core.client_ip import get_client_ip
 from assets.models import Asset, Contact
 from docs.models import Document
 from vault.models import Password
+from vault.disclosure import DisclosureAuditError, disclose, no_store, record_disclosure
 from vault.permissions import (
-    RevealDenied, can_access_password, consume_approval, gate_reveal,
+    RevealDenied, can_access_password, gate_reveal,
 )
 from core.models import Tag, Organization
 
@@ -346,6 +347,8 @@ class PasswordViewSet(OrganizationScopedViewSet):
         body = {'error': denial.detail}
         if denial.requires_approval:
             body['requires_approval'] = True
+        if getattr(denial, 'step_up_required', False):
+            body['step_up_required'] = True
         return Response(body, status=denial.status)
 
     def _require_key(self, perm, what):
@@ -398,6 +401,17 @@ class PasswordViewSet(OrganizationScopedViewSet):
         # may belong to a different client than the request's primary org.
         org = instance.organization
 
+        serializer = self.get_serializer(instance)
+        data = serializer.data
+        if revealing:
+            # Durable audit + approval use, atomically, before the secret
+            # leaves (117.20); no audit row, no secret.
+            try:
+                disclose(request, instance, channel='api', field='password',
+                         description=f"Password '{instance.title}' revealed via API")
+            except DisclosureAuditError as e:
+                return no_store(Response({'error': str(e)}, status=503))
+            return no_store(Response(data))
         # Log access
         AuditLog.objects.create(
             organization=org,
@@ -410,11 +424,6 @@ class PasswordViewSet(OrganizationScopedViewSet):
             ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
         )
-
-        serializer = self.get_serializer(instance)
-        data = serializer.data
-        if revealing:
-            consume_approval(instance, request.user)
         return Response(data)
 
     @action(detail=True, methods=['post'])
@@ -433,25 +442,18 @@ class PasswordViewSet(OrganizationScopedViewSet):
         except RevealDenied as denial:
             return self._denied(password, denial, 'reveal')
 
-        # Log password reveal
-        AuditLog.objects.create(
-            organization=org,
-            user=request.user,
-            action='reveal',
-            object_type='password',
-            object_id=password.id,
-            object_repr=password.title,
-            description=f"Password '{password.title}' revealed via API",
-            ip_address=get_client_ip(request),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
-        )
-
         plaintext = password.get_password()
-        consume_approval(password, request.user)
         body = {'password': plaintext}
         if password.license_key:
             body['license_key'] = password.license_key
-        return Response(body)
+        # Durable audit + approval use, atomically, before the secret
+        # leaves (117.20); no audit row, no secret.
+        try:
+            disclose(request, password, channel='api', field='password',
+                     description=f"Password '{password.title}' revealed via API")
+        except DisclosureAuditError as e:
+            return no_store(Response({'error': str(e)}, status=503))
+        return no_store(Response(body))
 
     @action(detail=True, methods=['get'])
     def otp(self, request, pk=None):
@@ -481,20 +483,12 @@ class PasswordViewSet(OrganizationScopedViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        org = password.organization
-        AuditLog.objects.create(
-            organization=org,
-            user=request.user,
-            action='read',
-            object_type='password',
-            object_id=password.id,
-            object_repr=password.title,
-            description=f"OTP generated for '{password.title}' via API",
-            ip_address=get_client_ip(request),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
-        )
-
-        return Response({'otp': otp_code})
+        try:
+            record_disclosure(request, password, action='read', channel='api', field='totp_code',
+                              description=f"OTP generated for '{password.title}' via API")
+        except DisclosureAuditError as e:
+            return no_store(Response({'error': str(e)}, status=503))
+        return no_store(Response({'otp': otp_code}))
 
 
 class TagViewSet(OrganizationScopedViewSet):

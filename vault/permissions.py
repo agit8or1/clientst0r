@@ -26,11 +26,12 @@ def can_access_password(user, password, permission='vault_view_password'):
 class RevealDenied(Exception):
     """A plaintext reveal was refused. `status` is the HTTP status to answer with."""
 
-    def __init__(self, status, detail, requires_approval=False):
+    def __init__(self, status, detail, requires_approval=False, step_up_required=False):
         super().__init__(detail)
         self.status = status
         self.detail = detail
         self.requires_approval = requires_approval
+        self.step_up_required = step_up_required
 
 
 def _usable_approval(password, user):
@@ -81,6 +82,17 @@ def _gate_approval_and_rules(request, password):
         raise RevealDenied(503, 'Vault access policy is temporarily unavailable')
     if not decision.get('allowed', False):
         raise RevealDenied(403, decision.get('reason') or 'Access denied')
+    check_step_up(request, decision)
+
+
+def check_step_up(request, decision):
+    """Raise RevealDenied when an access rule asks for a fresh re-authentication
+    the request does not have (117.20). Bearer channels never have one."""
+    if not decision.get('step_up'):
+        return
+    from .disclosure import step_up_denial_message, step_up_satisfied
+    if not step_up_satisfied(request):
+        raise RevealDenied(403, step_up_denial_message(request), step_up_required=True)
 
 
 def consume_approval(password, user):
