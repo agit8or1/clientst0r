@@ -55,7 +55,7 @@
                         <label class="form-label small" for="df-mode">Remote or onsite</label>
                         <select id="df-mode" name="mode" class="form-select form-select-sm"><option value="">Both</option><option value="remote"{% if prefs.mode == 'remote' %} selected{% endif %}>Remote</option><option value="onsite"{% if prefs.mode == 'onsite' %} selected{% endif %}>Onsite</option></select>
                         <label class="form-label small mt-2" for="df-sla">SLA</label>
-                        <select id="df-sla" name="sla" class="form-select form-select-sm"><option value="">Any</option><option value="at_risk"{% if prefs.sla == 'at_risk' %} selected{% endif %}>At risk (4 hours)</option><option value="breached"{% if prefs.sla == 'breached' %} selected{% endif %}>Breached or overdue</option><option value="none"{% if prefs.sla == 'none' %} selected{% endif %}>No due date</option></select>
+                        <select id="df-sla" name="sla" class="form-select form-select-sm"><option value="">Any</option>{% for key, label in sla_states.items %}<option value="{{ key }}"{% if prefs.sla == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
                     </div>
                     <div class="col-6"><label class="form-label small" for="df-group">Group technicians</label><select id="df-group" name="group" class="form-select form-select-sm"><option value="">No grouping</option><option value="team"{% if prefs.group == 'team' %} selected{% endif %}>By team</option></select></div>
                     <div class="col-6 small">
@@ -69,7 +69,9 @@
                         <div class="d-flex flex-wrap gap-2 small">{% for k, lbl in card_fields %}<div class="form-check form-check-inline m-0"><input class="form-check-input" type="checkbox" id="dff-{{ k }}" value="{{ k }}" data-field-choice{% if k in prefs.fields %} checked{% endif %}><label class="form-check-label" for="dff-{{ k }}">{{ lbl }}</label></div>{% endfor %}</div>
                     </div>
                 </div>
-                <div class="d-flex gap-2 mt-3"><button class="btn btn-sm btn-primary">Apply</button><a class="btn btn-sm btn-outline-secondary" href="?reset=1">Reset all</a></div>
+                <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-sm btn-primary">Apply</button><a class="btn btn-sm btn-outline-secondary" href="?reset=1">Reset all</a>
+                    {# 113.18: the same customer, site, status, priority and SLA filters on the ticket list. #}
+                    <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'psa:ticket_list' %}{% if list_query %}?{{ list_query }}{% endif %}" data-dispatch-as-list><i class="fas fa-list" aria-hidden="true"></i> Open these tickets as a list</a></div>
             </form>
         </div>
         <form method="get" class="d-inline" data-autosubmit>

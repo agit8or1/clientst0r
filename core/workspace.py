@@ -447,7 +447,11 @@ def context_return(request):
 SAVED_VIEW_LISTS = {
     'tickets': {
         'view': 'psa:ticket_list', 'label': 'tickets',
-        'params': ('client', 'status', 'priority', 'queue', 'assigned', 'q'),
+        # 113.18/113.19: every ticket-list filter, so a saved or shared queue
+        # reopens exactly the list it was saved from (psa/ticket_filters.py).
+        'params': ('client', 'site', 'team', 'agroup', 'status', 'priority', 'queue', 'assigned', 'sla',
+                   'due', 'type', 'age', 'request_type', 'attention', 'ascope', 'q', 'sort'),
+        'shareable': True,
         'presets': (
             ('My open tickets', 'assigned=me&queue=open'),
             ('Unassigned', 'assigned=unassigned&queue=open'),
@@ -564,6 +568,30 @@ def _may_use_list(request, spec):
     return False
 
 
+def may_manage_shared(user) -> bool:
+    """Who saves, changes and removes shared queues (113.19): MSP staff who
+    may assign tickets at every customer (superusers, a global role with
+    tickets_assign). Sharing a queue shares a filter, never access."""
+    if not _is_staff(user):
+        return False
+    if user.is_superuser:
+        return True
+    from accounts.permission_utils import orgs_with_perm
+    return orgs_with_perm(user, 'tickets_assign') is None
+
+
+def shared_views_for(user, list_key):
+    """Shared views on `list_key` this user may see (not their own): MSP
+    staff only; group-restricted ones only for that access group's members."""
+    from core.models import SavedView
+    if not _is_staff(user) or not SAVED_VIEW_LISTS.get(list_key, {}).get('shareable'):
+        return SavedView.objects.none()
+    return (SavedView.objects.filter(list_key=list_key, shared=True)
+            .exclude(user=user)
+            .filter(Q(shared_group__isnull=True) | Q(shared_group__members=user))
+            .select_related('user', 'shared_group').distinct().order_by('name'))
+
+
 def saved_view_bar(request):
     """Context for the saved-views bar on a registered list, or None."""
     match = getattr(request, 'resolver_match', None)
@@ -577,9 +605,28 @@ def saved_view_bar(request):
     current = clean_query(key, request.META.get('QUERY_STRING', ''))
     base = request.path
     views = []
-    for v in SavedView.objects.filter(user=request.user, list_key=key):
+    # Own views and the shared ones this user may see, in one query (113.19).
+    visible = Q(user=request.user)
+    if spec.get('shareable') and _is_staff(request.user):
+        visible |= Q(shared=True) & (Q(shared_group__isnull=True) | Q(shared_group__members=request.user))
+    rows = list(SavedView.objects.filter(list_key=key).filter(visible)
+                .select_related('shared_group', 'user').distinct().order_by('name'))
+    for v in rows:
+        if v.user_id != request.user.pk:
+            continue
         views.append({'id': v.pk, 'name': v.name, 'url': f'{base}?{v.query}' if v.query else f'{base}?{NO_DEFAULT_PARAM}=all',
-                      'active': v.query == current, 'is_default': v.is_default})
+                      'active': v.query == current, 'is_default': v.is_default, 'mine': True,
+                      'shared': v.shared, 'shared_with': (v.shared_group.name if v.shared_group_id else 'everyone')
+                      if v.shared else ''})
+    manager = bool(spec.get('shareable')) and may_manage_shared(request.user)
+    shared_views = []
+    for v in rows:
+        if v.user_id == request.user.pk:
+            continue
+        shared_views.append({'id': v.pk, 'name': v.name, 'url': f'{base}?{v.query}' if v.query else f'{base}?{NO_DEFAULT_PARAM}=all',
+                             'active': v.query == current, 'shared': True, 'mine': False,
+                             'shared_with': v.shared_group.name if v.shared_group_id else 'everyone',
+                             'owner': v.user.get_full_name() or v.user.username})
     preset_specs = tuple(spec['presets'])
     if spec.get('staff_presets') and _is_staff(request.user):
         # The staff presets are the RMM filters: only while an RMM is connected.
@@ -588,7 +635,18 @@ def saved_view_bar(request):
             preset_specs += tuple(spec['staff_presets'])
     presets = [{'name': n, 'url': f'{base}?{q}', 'active': q == current} for n, q in preset_specs
                if not any(v['name'] == n for v in views)]
+    share_groups = []
+    if manager:
+        from psa.ticket_filters import access_group_choices
+        share_groups = access_group_choices()[:100]
+    queues_url = ''
+    if spec.get('shareable'):
+        queues_url = _url('psa:ticket_queues')
     return {
+        'shared_views': shared_views,
+        'can_share': manager,
+        'share_groups': share_groups,
+        'queues_url': queues_url,
         'empty_hint': not views,
         'list_key': key,
         'label': spec['label'],
@@ -628,14 +686,83 @@ def saved_view_save(request):
     if existing.count() >= MAX_SAVED_VIEWS and not existing.filter(name=name).exists():
         messages.error(request, f'You already have {MAX_SAVED_VIEWS} saved views here. Delete one first.')
         return _back_to_list(request, key, query)
+    sharing = _sharing_from_post(request, key)
+    if sharing is False:
+        return _back_to_list(request, key, query)
     view, _created = SavedView.objects.update_or_create(
-        user=request.user, list_key=key, name=name, defaults={'query': query})
+        user=request.user, list_key=key, name=name,
+        defaults={'query': query, 'shared': sharing is not None,
+                  'shared_group': sharing if sharing not in (None, 'all') else None})
+    if sharing is not None:
+        _audit_share(request, view, 'shared')
     if request.POST.get('is_default') and not SAVED_VIEW_LISTS[key].get('no_default'):
         existing.exclude(pk=view.pk).update(is_default=False)
         view.is_default = True
         view.save(update_fields=['is_default', 'updated_at'])
     messages.success(request, f'Saved view "{name}".')
     return _back_to_list(request, key, query)
+
+
+def _sharing_from_post(request, key):
+    """None (personal), 'all', a TechnicianGroup, or False after an error
+    message. Only managers may share (checked here, server-side)."""
+    raw = (request.POST.get('share') or '').strip()
+    if not raw:
+        return None
+    if not SAVED_VIEW_LISTS[key].get('shareable') or not may_manage_shared(request.user):
+        messages.error(request, 'Only people who manage shared queues can share a view. Nothing was saved.')
+        return False
+    if raw == 'all':
+        return 'all'
+    from tech_access.models import TechnicianGroup
+    group = TechnicianGroup.objects.filter(pk=int(raw) if raw.isdigit() else 0).first()
+    if group is None:
+        messages.error(request, 'That access group does not exist. Nothing was saved.')
+        return False
+    return group
+
+
+def _audit_share(request, view, what):
+    try:
+        from audit.models import AuditLog
+        AuditLog.log(user=request.user, action='update', object_type='core.SavedView', object_id=view.pk,
+                     object_repr=view.name,
+                     description=f'Queue "{view.name}" {what}'
+                                 + (f' with {view.shared_group.name}' if view.shared_group_id else
+                                    ' with every technician' if view.shared else ''),
+                     extra_data={'list': view.list_key, 'query': view.query, 'shared': view.shared,
+                                 'group': view.shared_group_id})
+    except Exception:  # noqa: BLE001 — the audit trail never blocks the change
+        logger.exception('auditing a shared queue failed')
+
+
+@login_required
+@require_POST
+def saved_view_share(request, pk):
+    """Share, re-scope or stop sharing a view (113.19). Managers only; a
+    manager may also stop sharing another manager's queue."""
+    from core.models import SavedView
+    if not may_manage_shared(request.user):
+        raise Http404
+    view = SavedView.objects.filter(pk=pk).filter(Q(user=request.user) | Q(shared=True)).first()
+    if view is None or not SAVED_VIEW_LISTS.get(view.list_key, {}).get('shareable'):
+        raise Http404
+    if request.POST.get('share') in (None, '', 'none'):
+        view.shared, view.shared_group = False, None
+        view.save(update_fields=['shared', 'shared_group', 'updated_at'])
+        _audit_share(request, view, 'no longer shared')
+        messages.success(request, f'"{view.name}" is no longer shared.')
+        return _back_to_list(request, view.list_key, view.query)
+    sharing = _sharing_from_post(request, view.list_key)
+    if sharing in (None, False):
+        return _back_to_list(request, view.list_key, view.query)
+    view.shared = True
+    view.shared_group = sharing if sharing != 'all' else None
+    view.save(update_fields=['shared', 'shared_group', 'updated_at'])
+    _audit_share(request, view, 'shared')
+    messages.success(request, f'"{view.name}" is shared with '
+                              f'{view.shared_group.name if view.shared_group_id else "every technician"}.')
+    return _back_to_list(request, view.list_key, view.query)
 
 
 @login_required
@@ -662,6 +789,11 @@ def saved_view_default(request, pk):
 def saved_view_delete(request, pk):
     from core.models import SavedView
     view = SavedView.objects.filter(user=request.user, pk=pk).first()
+    if view is None and may_manage_shared(request.user):
+        # 113.19: managers may remove any shared queue.
+        view = SavedView.objects.filter(pk=pk, shared=True).first()
+        if view is not None:
+            _audit_share(request, view, 'deleted')
     if view is None:
         raise Http404
     key, name = view.list_key, view.name

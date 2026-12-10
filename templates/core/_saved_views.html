@@ -3,7 +3,7 @@ The saved-views strip on registered dense lists (core.workspace SAVED_VIEW_LISTS
 page frame row next to the breadcrumb trail. Needs `svb` (saved_view_bar). Hidden when empty.
 {% endcomment %}
 {# Hidden when there is nothing to show: no saved views, no presets and no filters to save (113.8). #}
-{% if svb and svb.views or svb and svb.presets or svb and svb.can_save %}
+{% if svb and svb.views or svb and svb.presets or svb and svb.can_save or svb and svb.shared_views %}
 <div class="saved-views" id="savedViews" data-list="{{ svb.list_key }}">
     <div class="d-flex flex-wrap align-items-center gap-2">
         <span class="small text-muted me-1"{% if svb.empty_hint and not svb.current_query %} title="{% trans 'No saved views yet: set the filters you use most, then save them here to reach them in one click.' %}"{% endif %}><i class="fas fa-bookmark" aria-hidden="true"></i> {% trans "Views" %}</span>
@@ -11,7 +11,7 @@ page frame row next to the breadcrumb trail. Needs `svb` (saved_view_bar). Hidde
         {% for v in svb.views %}
         <span class="btn-group btn-group-sm saved-views__item" role="group">
             <a class="btn {% if v.active %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{{ v.url }}"{% if v.active %} aria-current="true"{% endif %}>
-                {% if v.is_default %}<i class="fas fa-star" aria-hidden="true" title="{% trans 'Opens by default' %}"></i><span class="visually-hidden">{% trans "(default)" %}</span> {% endif %}{{ v.name }}
+                {% if v.is_default %}<i class="fas fa-star" aria-hidden="true" title="{% trans 'Opens by default' %}"></i><span class="visually-hidden">{% trans "(default)" %}</span> {% endif %}{% if v.shared %}<i class="fas fa-users" aria-hidden="true" title="{% blocktrans with who=v.shared_with %}Shared with {{ who }}{% endblocktrans %}"></i><span class="visually-hidden">{% blocktrans with who=v.shared_with %}(shared with {{ who }}){% endblocktrans %}</span> {% endif %}{{ v.name }}
             </a>
             <button type="button" class="btn {% if v.active %}btn-primary{% else %}btn-outline-primary{% endif %} dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% blocktrans with name=v.name %}Options for {{ name }}{% endblocktrans %}"></button>
             <ul class="dropdown-menu">
@@ -20,6 +20,16 @@ page frame row next to the breadcrumb trail. Needs `svb` (saved_view_bar). Hidde
                         <button type="submit" class="dropdown-item">{% if v.is_default %}{% trans "Stop opening by default" %}{% else %}{% trans "Open by default" %}{% endif %}</button>
                     </form>
                 </li>{% endif %}
+                {% if svb.can_share %}
+                <li><h6 class="dropdown-header">{% if v.shared %}{% blocktrans with who=v.shared_with %}Shared with {{ who }}{% endblocktrans %}{% else %}{% trans "Share this queue" %}{% endif %}</h6></li>
+                <li>
+                    <form method="post" action="{% url 'core:saved_view_share' v.id %}" class="m-0" data-share-form>{% csrf_token %}<input type="hidden" name="next" value="{{ svb.next }}">
+                        <button type="submit" name="share" value="all" class="dropdown-item">{% trans "Share with every technician" %}</button>
+                        {% for gid, gname in svb.share_groups %}<button type="submit" name="share" value="{{ gid }}" class="dropdown-item">{% blocktrans with g=gname %}Share with {{ g }}{% endblocktrans %}</button>{% endfor %}
+                        {% if v.shared %}<button type="submit" name="share" value="none" class="dropdown-item">{% trans "Stop sharing" %}</button>{% endif %}
+                    </form>
+                </li>
+                {% endif %}
                 <li>
                     <form method="post" action="{% url 'core:saved_view_delete' v.id %}" class="m-0" data-confirm="{% blocktrans with name=v.name what=svb.label %}Delete the saved view “{{ name }}”? The {{ what }} themselves are not affected.{% endblocktrans %}">{% csrf_token %}<input type="hidden" name="next" value="{{ svb.all_url }}">
                         <button type="submit" class="dropdown-item text-danger">{% trans "Delete view" %}</button>
@@ -28,6 +38,21 @@ page frame row next to the breadcrumb trail. Needs `svb` (saved_view_bar). Hidde
             </ul>
         </span>
         {% endfor %}
+        {% for v in svb.shared_views %}
+        <span class="btn-group btn-group-sm saved-views__item" role="group">
+            <a class="btn {% if v.active %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{{ v.url }}"{% if v.active %} aria-current="true"{% endif %} title="{% blocktrans with who=v.shared_with owner=v.owner %}Shared queue from {{ owner }} (shared with {{ who }}). You see only the tickets you can open.{% endblocktrans %}" data-shared-queue>
+                <i class="fas fa-users" aria-hidden="true"></i><span class="visually-hidden">{% trans "(shared)" %}</span> {{ v.name }}
+            </a>
+            {% if svb.can_share %}
+            <button type="button" class="btn {% if v.active %}btn-primary{% else %}btn-outline-primary{% endif %} dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% blocktrans with name=v.name %}Options for {{ name }}{% endblocktrans %}"></button>
+            <ul class="dropdown-menu">
+                <li><form method="post" action="{% url 'core:saved_view_share' v.id %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ svb.next }}"><button type="submit" name="share" value="none" class="dropdown-item">{% trans "Stop sharing" %}</button></form></li>
+                <li><form method="post" action="{% url 'core:saved_view_delete' v.id %}" class="m-0" data-confirm="{% blocktrans with name=v.name %}Delete the shared queue “{{ name }}” for everyone?{% endblocktrans %}">{% csrf_token %}<input type="hidden" name="next" value="{{ svb.all_url }}"><button type="submit" class="dropdown-item text-danger">{% trans "Delete queue" %}</button></form></li>
+            </ul>
+            {% endif %}
+        </span>
+        {% endfor %}
+        {% if svb.queues_url %}<a class="btn btn-sm btn-link" href="{{ svb.queues_url }}" data-queues-link>{% trans "All queues" %}</a>{% endif %}
         {% for p in svb.presets %}
         <a class="btn btn-sm {% if p.active %}btn-info{% else %}btn-outline-info{% endif %}" href="{{ p.url }}"{% if p.active %} aria-current="true"{% endif %}>{{ p.name }}</a>
         {% endfor %}
@@ -39,6 +64,14 @@ page frame row next to the breadcrumb trail. Needs `svb` (saved_view_bar). Hidde
             <input type="hidden" name="next" value="{{ svb.next }}">
             <label class="visually-hidden" for="savedViewName">{% trans "Name for this view" %}</label>
             <input type="text" class="form-control form-control-sm" id="savedViewName" name="name" maxlength="60" required placeholder="{% trans 'Name these filters…' %}">
+            {% if svb.can_share %}
+            <label class="visually-hidden" for="savedViewShare">{% trans "Who sees this queue" %}</label>
+            <select class="form-select form-select-sm w-auto" name="share" id="savedViewShare">
+                <option value="">{% trans "Only me" %}</option>
+                <option value="all">{% trans "Every technician" %}</option>
+                {% for gid, gname in svb.share_groups %}<option value="{{ gid }}">{{ gname }}</option>{% endfor %}
+            </select>
+            {% endif %}
             {% if svb.can_default %}<div class="form-check form-check-inline small mb-0 ms-1">
                 <input class="form-check-input" type="checkbox" name="is_default" value="1" id="savedViewDefault">
                 <label class="form-check-label" for="savedViewDefault">{% trans "Default" %}</label>

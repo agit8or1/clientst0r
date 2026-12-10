@@ -230,6 +230,13 @@
                newest activity id so a stale reply is held for confirmation.{% endcomment %}
             {% if not is_closed %}
             <div class="card-body border-top" id="composer">
+                {% if stale_flag and not stale_since %}
+                <div class="alert alert-danger py-2" role="alert" data-stale-changes>
+                    <i class="fas fa-triangle-exclamation me-1"></i>
+                    The ticket changed while you were writing (see the message above). Your text below was <strong>not posted</strong> —
+                    re-read, adjust if needed, then post again to send it.
+                </div>
+                {% endif %}
                 {% if stale_since %}
                 <div class="alert alert-danger py-2" role="alert">
                     <i class="fas fa-triangle-exclamation me-1"></i>
@@ -244,6 +251,7 @@
                       data-offline-url="{% url 'psa:ticket_offline_comment' ticket.ticket_number %}" data-offline-ticket="{{ ticket.ticket_number }}"{% endif %}>
                     {% csrf_token %}
                     <input type="hidden" name="last_seen_comment_id" value="{{ last_comment_id }}">
+                    {% if is_msp_staff %}<input type="hidden" name="seen_rev" value="{{ ticket_rev }}">{% endif %}
                     <input type="hidden" name="is_internal" id="composerIsInternal" value="{% if draft.is_internal %}1{% else %}0{% endif %}">
                     <input type="hidden" name="parent_id" id="composerParentId" value="">
                     <input type="hidden" name="ai_draft" id="composerAiDraft" value="">

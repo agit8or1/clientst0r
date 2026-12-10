@@ -1,4 +1,4 @@
-{# Phase 101.5-101.7: Time & Charges, Items and the billing summary. MSP staff only (the view sends none of this to anyone else). Amounts come from psa.billing.ticket_charges.ticket_estimate, i.e. the lines "Invoice this ticket" would create. Cost and margin are only in the data when show_costs. #}
+{% load static %}{# Phase 101.5-101.7: Time & Charges, Items and the billing summary. MSP staff only (the view sends none of this to anyone else). Amounts come from psa.billing.ticket_charges.ticket_estimate, i.e. the lines "Invoice this ticket" would create. Cost and margin are only in the data when show_costs. #}
 {% with est=charges %}
 <div class="card mt-3" id="time-charges">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-1">
@@ -15,7 +15,7 @@
             <input type="text" name="notes" class="form-control form-control-sm" style="max-width:260px;" placeholder="Notes (optional)" aria-label="Timer notes" maxlength="200">
             <button type="submit" class="btn btn-sm btn-outline-success ms-auto"><i class="fas fa-stop me-1" aria-hidden="true"></i>Stop &amp; log</button>
         </form>
-        <form method="post" action="{% url 'psa:time_entry_manual' ticket.ticket_number %}" class="row g-1 align-items-end" id="timeEntryForm">
+        <form method="post" action="{% url 'psa:time_entry_manual' ticket.ticket_number %}" class="row g-1 align-items-end" id="timeEntryForm" data-time-draft="{{ request.user.pk }}:{{ ticket.ticket_number }}">
             {% csrf_token %}
             <div class="col-6 col-md-2">
                 <label class="form-label small mb-0" for="timeManualMinutes">Minutes</label>
@@ -398,3 +398,5 @@
     });
 })();
 </script>
+{# 113.21: the manual time entry is kept as a draft in this browser until the server logged it (static/js/time_draft.js). #}
+<script src="{% static 'js/time_draft.js' %}" nonce="{{ csp_nonce }}" defer></script>

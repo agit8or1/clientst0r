@@ -174,8 +174,13 @@ def _clean_pref(key, value):
     if key in ('tech', 'team', 'client', 'priority', 'status'):
         items = value if isinstance(value, list) else str(value).split(',')
         return [int(v) for v in items if str(v).isdigit()][:50]
-    if key in ('mode', 'sla'):
-        return value if value in ('', 'remote', 'onsite', 'at_risk', 'breached', 'none') else None
+    if key == 'mode':
+        return value if value in ('', 'remote', 'onsite') else None
+    if key == 'sla':
+        # 113.18: the shared SLA states (psa/ticket_filters.py); "none" from
+        # older bookmarks reads as "no_sla".
+        from psa.ticket_filters import clean_sla
+        return clean_sla(value) if (value == '' or clean_sla(value)) else None
     return None
 
 
@@ -392,13 +397,13 @@ def build(request, prefs, *, can_assign, org=None):
         q = prefs['q']
         tickets = tickets.filter(Q(ticket_number__icontains=q) | Q(subject__icontains=q)
                                  | Q(organization__name__icontains=q))
-    if prefs['sla'] == 'breached':
-        tickets = tickets.filter(Q(sla_breached_resolution=True) | Q(sla_breached_response=True)
-                                 | Q(resolution_due_at__lt=now))
-    elif prefs['sla'] == 'at_risk':
-        tickets = tickets.filter(resolution_due_at__gte=now, resolution_due_at__lte=now + SLA_RISK_WINDOW)
-    elif prefs['sla'] == 'none':
-        tickets = tickets.filter(resolution_due_at__isnull=True, first_response_due_at__isnull=True)
+    if prefs['sla']:
+        # 113.18: the same SLA states as the ticket list and saved queues
+        # (psa/ticket_filters.py over psa.my_work's next-deadline column).
+        from psa.my_work import annotate_activity
+        from psa.ticket_filters import sla_q
+        tickets = tickets.filter(pk__in=annotate_activity(Ticket.objects.all())
+                                 .filter(sla_q(prefs['sla'], now=now)).values('pk'))
 
     # Appointments overlapping the range, on tickets in scope.
     appt_status = [TicketAppointment.STATUS_SCHEDULED]

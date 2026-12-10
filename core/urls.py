@@ -49,6 +49,7 @@ urlpatterns = [
     path('views/save/', workspace.saved_view_save, name='saved_view_save'),
     path('views/<int:pk>/default/', workspace.saved_view_default, name='saved_view_default'),
     path('views/<int:pk>/delete/', workspace.saved_view_delete, name='saved_view_delete'),
+    path('views/<int:pk>/share/', workspace.saved_view_share, name='saved_view_share'),
     path('recent-devices.json', workspace.recent_devices_json, name='recent_devices_json'),
     # Customer operations: SLA risks, uptime, renewals, overdue invoices,
     # aging assets for one customer (core/customer_ops.py).

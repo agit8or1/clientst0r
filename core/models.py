@@ -3393,6 +3393,15 @@ class SavedView(models.Model):
     name = models.CharField(max_length=60)
     query = models.CharField(max_length=1000, blank=True)
     is_default = models.BooleanField(default=False)
+    # 113.19: a shared queue. Saved by someone allowed to manage shared
+    # queues (core.workspace.may_manage_shared); visible to the access group
+    # below, or to every MSP technician when it is empty. Sharing shares the
+    # filters only: each viewer's rows and counts come from their own scope.
+    shared = models.BooleanField(default=False)
+    shared_group = models.ForeignKey(
+        'tech_access.TechnicianGroup', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='shared_views',
+        help_text='Shared with this access group only; empty = every technician with ticket access.')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
