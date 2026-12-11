@@ -56,8 +56,9 @@ class TargetRule:
 
 
 def _rule_for_key(key) -> Optional[TargetRule]:
-    """Registered verifiable records (customer360.verification) and vendor
-    accounts (not verifiable, but documentation with their own rule)."""
+    """Registered verifiable records (customer360.verification), vendor
+    accounts included since 116.41; the explicit vendor rule below stays as a
+    fallback when the registration is not loaded."""
     from .verification import registration_by_key
     reg = registration_by_key(key)
     if reg is not None:
@@ -108,6 +109,8 @@ def target_url(proposal_or_key, obj=None):
     if key == 'customer360.customervendoraccount':
         from . import vendor_accounts as va
         return va.detail_path(obj)
+    if key == 'customer360.customerdomain':
+        return reverse('customer360:domain_detail', args=[obj.pk])
     if key == 'customer360.businessapplication':
         return reverse('customer360:app_detail', args=[obj.service.organization_id, obj.pk])
     if key == 'customer360.cloudservice':
@@ -126,8 +129,8 @@ def pending_link(request, obj):
     """{'count', 'url'} for a record's pending proposals when the viewer may
     read the customer's proposals and there are any; None otherwise. One query
     (the count) for a staff viewer of a customer record; none for anyone else.
-    Used on pages outside Customer 360's verification badge (vendor accounts,
-    documents)."""
+    Used on pages outside Customer 360's verification badge (documents;
+    vendor accounts carry the badge since 116.41)."""
     org = getattr(obj, 'organization', None) if getattr(obj, 'organization_id', None) else None
     if org is None or getattr(obj, 'is_global', False) or not access.can_view(request, org):
         return None

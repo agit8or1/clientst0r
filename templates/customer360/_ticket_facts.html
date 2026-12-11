@@ -46,12 +46,21 @@ None and left out. Each value carries its source and freshness; stale values are
 </div>
 {% endif %}{% endwith %}
 
+{% with vn=f.vendors %}{% if vn %}
+<div class="mb-2" data-c360-group="vendors">
+    <div class="fw-semibold">Vendor accounts</div>
+    {% for r in vn.rows %}{% with a=r.account %}<div data-vendor-account="{{ a.pk }}"><a href="{{ r.url }}">{{ a.vendor.name }}</a>{% if a.account_number %} · {{ a.account_number }}{% endif %}{% if a.support_phone %} · <a href="tel:{{ a.support_phone }}">{{ a.support_phone }}</a>{% endif %} {% include "customer360/_fact_fresh.html" with x=r.fresh %}</div>{% endwith %}
+    {% empty %}<div class="text-muted">Not collected.{% if vn.add_url %} <a href="{{ vn.add_url }}">Add a vendor account</a>{% endif %}</div>{% endfor %}
+    {% if vn.more %}<a href="{{ vn.list_url }}">All vendor accounts</a>{% endif %}
+</div>
+{% endif %}{% endwith %}
+
 {% with rn=f.renewals %}{% if rn %}
 <div class="mb-2" data-c360-group="renewals">
     <div class="fw-semibold">Renewals in the next 120 days</div>
     {% for i in rn.rows %}<div><a href="{{ i.url }}">{{ i.what }}</a> · {{ i.date|date:"Y-m-d" }}
         {% if i.past %}<span class="ui-badge ui-badge--danger">Past due</span>{% elif i.days <= 30 %}<span class="ui-badge ui-badge--warn">in {{ i.days }} day{{ i.days|pluralize }}</span>{% endif %}
-        {% if i.auto_renew %}<span class="text-muted">auto-renew</span>{% endif %} <span class="text-muted">({{ i.source|lower }})</span></div>
+        {% if i.auto_renew %}<span class="text-muted">auto-renew</span>{% endif %} {% if i.fresh %}{% include "customer360/_fact_fresh.html" with x=i.fresh %}{% else %}<span class="text-muted">({{ i.source|lower }})</span>{% endif %}</div>
     {% empty %}<div class="text-muted">None recorded in the next 120 days.</div>{% endfor %}
 </div>
 {% endif %}{% endwith %}

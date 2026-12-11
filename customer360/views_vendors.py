@@ -13,10 +13,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from customer360 import doc_proposals
 from customer360 import vendor_accounts as va
 from customer360.forms_vendors import CustomerVendorAccountForm
 from customer360.models import CustomerVendorAccount
+from customer360.verification import verification_for, verifications_for
 
 AUDITED_FIELDS = ('vendor_id', 'account_number', 'is_active', 'billing_responsibility', 'contract_start',
                   'contract_end', 'auto_renew', 'renewal_notice_days', 'credential_id', 'portal_url')
@@ -48,10 +48,14 @@ def vendor_account_list(request, org_id):
           .select_related('vendor').order_by('vendor__name', 'account_number'))
     if category:
         qs = qs.filter(vendor__category=category)
+    accounts = list(qs)
+    verifs = verifications_for(accounts)   # 116.41, one query
+    for a in accounts:
+        a.verification = verifs.get(a.pk)
     from assets.models import Vendor
     return render(request, 'customer360/vendor_account_list.html', {
         'organization': org,
-        'accounts': qs,
+        'accounts': accounts,
         'show_archived': show_archived,
         'category': category,
         'categories': Vendor.CATEGORY_CHOICES,
@@ -73,7 +77,7 @@ def vendor_account_detail(request, org_id, pk):
         'linked_assets': account.assets.all(),
         'linked_services': account.services.all(),
         'wan_links': account.wan_links.select_related('location').filter(organization=org),
-        'pending_proposals': doc_proposals.pending_link(request, account),
+        'verification': verification_for(account), 'next': request.get_full_path(),
         'can_edit': va.can_edit(request, org),
         'today': timezone.localdate(),
     })

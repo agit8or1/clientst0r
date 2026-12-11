@@ -3,9 +3,9 @@
 A compact "Customer 360" card under the ticket's Site card: the facts a
 technician most often needs while working a ticket — domains (registrar, DNS,
 website and e-mail host), hosting, the customer's name and key contacts,
-upcoming renewals, backup coverage and the Microsoft Secure Score — each with
-where it came from, when it was last verified or synced and whether that is
-still fresh. A value whose verification lapsed or whose sync is old is marked
+vendor accounts, upcoming renewals, backup coverage and the Microsoft Secure
+Score — each with where it came from, when it was last verified or synced and
+whether that is still fresh. A value whose verification lapsed or whose sync is old is marked
 Stale, never shown as current.
 
 Loaded after the ticket page (customer360:ticket_facts, fetched by
@@ -26,6 +26,7 @@ from django.utils import timezone
 from . import access
 
 DOMAIN_LIMIT = 3
+VENDOR_LIMIT = 3
 CONTACT_LIMIT = 4
 RENEWAL_LIMIT = 5
 RENEWAL_WINDOW = timedelta(days=120)
@@ -86,16 +87,18 @@ def _domains(request, org, now):
     if not domain_access.can_view(request, org):
         return None
     from .models import CustomerDomain
+    from .verification import verifications_for
     rows = list(CustomerDomain.objects.filter(organization=org, is_archived=False, internal_name=False)
                 .order_by('name')[:DOMAIN_LIMIT + 1])
+    infos = verifications_for(rows[:DOMAIN_LIMIT]) if rows else {}
     out = {'rows': [], 'more': len(rows) > DOMAIN_LIMIT,
            'list_url': reverse('customer360:domain_list', args=[org.pk]),
            'add_url': reverse('customer360:domain_create', args=[org.pk])
            if domain_access.can_edit(request, org) else ''}
     for d in rows[:DOMAIN_LIMIT]:
-        documented = Freshness(source='Documented', at=None,
-                               note=f'last edited {timezone.localtime(d.updated_at):%Y-%m-%d}'
-                               if getattr(d, 'updated_at', None) else 'never verified')
+        # 116.41: the documented values carry the domain's verification (Verified,
+        # Stale when the frequency lapsed, Not verified with the last edit date).
+        documented = from_verification(infos.get(d.pk), documented_at=getattr(d, 'updated_at', None))
         discovered = None
         if d.discovery_enabled:
             if d.last_discovery_ok_at:
@@ -136,6 +139,27 @@ def _hosting(request, org):
     }
 
 
+def _vendors(request, org):
+    """The customer's active vendor accounts with their support line and
+    verification (116.41)."""
+    from . import vendor_accounts as va
+    if not va.can_view(request, org):
+        return None
+    from .models import CustomerVendorAccount
+    from .verification import verifications_for
+    rows = list(CustomerVendorAccount.objects.filter(organization=org, archived=False, is_active=True)
+                .select_related('vendor').order_by('vendor__name', 'pk')[:VENDOR_LIMIT + 1])
+    infos = verifications_for(rows[:VENDOR_LIMIT]) if rows else {}
+    return {
+        'rows': [{'account': a, 'url': va.detail_path(a),
+                  'fresh': from_verification(infos.get(a.pk), documented_at=a.updated_at)}
+                 for a in rows[:VENDOR_LIMIT]],
+        'more': len(rows) > VENDOR_LIMIT,
+        'list_url': reverse('customer360:vendor_account_list', args=[org.pk]),
+        'add_url': reverse('customer360:vendor_account_create', args=[org.pk]) if va.can_edit(request, org) else '',
+    }
+
+
 def _brand(request, org):
     """Name as the customer uses it and the contacts to call."""
     from .models import ContactRole, CustomerProfile
@@ -163,27 +187,40 @@ def _renewals(request, org, today):
     already past), from domains, hosting and vendor accounts."""
     from . import domain_access
     from . import vendor_accounts as va
+    from .verification import verifications_for
     horizon = today + RENEWAL_WINDOW
     items = []
     if domain_access.can_view(request, org):
         from .models import CustomerDomain, HostingService
-        for d in CustomerDomain.objects.filter(organization=org, is_archived=False, expires_on__isnull=False,
-                                               expires_on__lte=horizon).order_by('expires_on')[:RENEWAL_LIMIT]:
+        domains = list(CustomerDomain.objects.filter(organization=org, is_archived=False, expires_on__isnull=False,
+                                                     expires_on__lte=horizon).order_by('expires_on')[:RENEWAL_LIMIT])
+        # A documented date carries its record's verification (116.41).
+        dinfos = verifications_for(domains) if domains else {}
+        for d in domains:
+            discovered = d.discovery_enabled and d.last_discovery_ok_at
             items.append({'what': f'Domain {d.name}', 'date': d.expires_on, 'auto_renew': d.auto_renew,
                           'url': reverse('customer360:domain_detail', args=[d.pk]),
-                          'source': 'Discovered (RDAP)' if d.discovery_enabled and d.last_discovery_ok_at
-                          else 'Documented'})
-        for s in HostingService.objects.filter(organization=org, is_archived=False, renewal_date__isnull=False,
-                                               renewal_date__lte=horizon).order_by('renewal_date')[:RENEWAL_LIMIT]:
+                          'source': 'Discovered (RDAP)' if discovered else 'Documented',
+                          'fresh': None if discovered
+                          else from_verification(dinfos.get(d.pk), documented_at=d.updated_at)})
+        services = list(HostingService.objects.filter(organization=org, is_archived=False, renewal_date__isnull=False,
+                                                      renewal_date__lte=horizon)
+                        .order_by('renewal_date')[:RENEWAL_LIMIT])
+        sinfos = verifications_for(services) if services else {}
+        for s in services:
             items.append({'what': f'Hosting {s.name}', 'date': s.renewal_date, 'auto_renew': s.auto_renew,
-                          'url': reverse('customer360:hosting_detail', args=[s.pk]), 'source': 'Documented'})
+                          'url': reverse('customer360:hosting_detail', args=[s.pk]), 'source': 'Documented',
+                          'fresh': from_verification(sinfos.get(s.pk), documented_at=s.updated_at)})
     if va.can_view(request, org):
         from .models import CustomerVendorAccount
-        for a in (CustomerVendorAccount.objects.filter(organization=org, archived=False, contract_end__isnull=False,
-                                                       contract_end__lte=horizon)
-                  .select_related('vendor').order_by('contract_end')[:RENEWAL_LIMIT]):
+        accounts = list(CustomerVendorAccount.objects.filter(organization=org, archived=False,
+                                                             contract_end__isnull=False, contract_end__lte=horizon)
+                        .select_related('vendor').order_by('contract_end')[:RENEWAL_LIMIT])
+        ainfos = verifications_for(accounts) if accounts else {}
+        for a in accounts:
             items.append({'what': f'{a.vendor.name} contract', 'date': a.contract_end, 'auto_renew': None,
-                          'url': va.detail_path(a), 'source': 'Documented'})
+                          'url': va.detail_path(a), 'source': 'Documented',
+                          'fresh': from_verification(ainfos.get(a.pk), documented_at=a.updated_at)})
     if not items and not (domain_access.can_view(request, org) or va.can_view(request, org)):
         return None
     items.sort(key=lambda i: i['date'])
@@ -258,6 +295,7 @@ def build(request, ticket, now=None):
         'domains': _domains(request, org, now),
         'hosting': _hosting(request, org),
         'brand': _brand(request, org),
+        'vendors': _vendors(request, org),
         'renewals': _renewals(request, org, today),
         'backup': _backup(request, org),
         'secure_score': _secure_score(request, org, now),

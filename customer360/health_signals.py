@@ -526,7 +526,8 @@ def _state_refs(states):
 
 @signal('documentation', 'verification_coverage', 'Verified records', weight=1,
         description='Share of the Customer 360 records (profile, contact roles, facilities, infrastructure, '
-                    'cloud services, security controls, backup and DR plans) that a person has verified. '
+                    'cloud services, domains, vendor accounts, security controls, backup and DR plans) that a '
+                    'person has verified. '
                     'Records marked not applicable are left out; unknown, pending and missing count as not '
                     'verified.')
 def verification_coverage(ctx: Context):

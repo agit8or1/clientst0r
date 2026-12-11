@@ -19,6 +19,7 @@ from customer360 import domain_findings as dfind
 from customer360.domain_access import can_edit, domain_or_404, org_or_404
 from customer360.models import CustomerDomain, DomainObservation
 from customer360.models.domains import normalise_nameservers
+from customer360.verification import verification_for, verifications_for
 
 CHECK_NOW_COOLDOWN = 60
 EXPIRY_SOON_DAYS = 30  # fallback when the install's warning windows cannot be read
@@ -203,11 +204,13 @@ def domain_list(request, org_id):
                 slot['ok'] = obs
     rows = []
     dom_days, cert_days = expiry_windows()
+    verifs = verifications_for(domains)   # 116.41, one query
     for d in domains:
         obs_map = obs_by_domain.get(d.pk, {})
         exp, src = dfind.effective_domain_expiry(d, obs_map)
         cert, csrc, _ = dfind.effective_cert_expiry(d, obs_map)
-        rows.append({'domain': d, 'domain_badge': badge(exp, src, dom_days), 'cert_badge': badge(cert, csrc, cert_days)})
+        rows.append({'domain': d, 'domain_badge': badge(exp, src, dom_days), 'cert_badge': badge(cert, csrc, cert_days),
+                     'verification': verifs.get(d.pk)})
     return render(request, 'customer360/domain_list.html', {
         'org': org, 'rows': rows, 'show_archived': show_archived, 'can_edit': can_edit(request, org),
         'archived_count': CustomerDomain.objects.filter(organization=org, is_archived=True).count(),
@@ -309,6 +312,7 @@ def domain_detail(request, pk):
         'sources': _source_rows(obs_map),
         'dns_ok': dns_slot.get('ok'),
         'credential': credential, 'credential_hidden': bool(domain.credential_id and credential is None),
+        'verification': verification_for(domain), 'next': request.get_full_path(),
     })
 
 
