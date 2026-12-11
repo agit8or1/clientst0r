@@ -262,8 +262,11 @@ class SnykRemediationVersionTests(TestCase):
     def test_reported_fix_version_is_installed(self):
         self._scan()
         done = subprocess.CompletedProcess([], 0, 'ok', '')
+        # Installed version older than the reported fix, so the upgrade-only
+        # rule (117.14) allows it.
         with mock.patch('subprocess.run', return_value=done) as run, \
-                mock.patch('os.path.exists', return_value=True):
+                mock.patch('os.path.exists', return_value=True), \
+                mock.patch('importlib.metadata.version', return_value='10.0.0'):
             r = self.client.post(reverse('core:apply_snyk_remediation'),
                                  {'package': 'pillow', 'version': '12.1.1'})
         self.assertTrue(r.json()['success'])
