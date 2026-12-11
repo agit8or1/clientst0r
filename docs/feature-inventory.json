@@ -4754,6 +4754,55 @@
    "testing": "none",
    "title": "Security regression suite across roles, customers, subsidiaries, API identities and revoked users"
   },
+  "117.75": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/customer_deletion.py",
+    "core/apps.py",
+    "core/admin.py",
+    "accounts/views.py",
+    "templates/accounts/organization_confirm_delete.html",
+    "integrations/models.py",
+    "integrations/management/commands/cleanup_imported_orgs.py",
+    "imports/rollback.py",
+    "audit/models.py",
+    "audit/migrations/0005_auditlog_org_kept_on_customer_delete.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: Invoice, Payment, PaymentAttempt, PrepaidPosting and Charge cascade from the customer, so a customer delete removed finalized billing records; AuditLog.organization was SET_NULL, which rewrote sealed entries and broke audit chain verification. core.customer_deletion lists finalized records (non-draft invoices, payments, open or settled payment attempts, prepaid postings, credits and invoiced charges); a pre_delete receiver refuses any Organization delete holding them (one transaction, nothing removed), and the Delete page, merge, admin (delete page and bulk action), RMM/PSA connection removal, cleanup_imported_orgs (even --force) and import rollback check first and explain. AuditLog.organization is now DO_NOTHING without a DB constraint (state-preserving table rebuild on SQLite), so entries keep the customer id.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_customer_deletion.py::GuardTests",
+    "core/tests/test_customer_deletion.py::DeletePageTests",
+    "core/tests/test_customer_deletion.py::MergeTests",
+    "core/tests/test_customer_deletion.py::AdminTests",
+    "core/tests/test_customer_deletion.py::IntegrationCleanupTests",
+    "core/tests/test_customer_deletion.py::AuditTrailTests",
+    "core/tests/test_customer_deletion.py::ImportRollbackTests"
+   ],
+   "testing": "automated",
+   "title": "Customer deletion keeps finalized financial and audit records"
+  },
+  "117.76": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/help_views.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: the vault help page claimed a zero-knowledge architecture, organization-level master passwords, password-reuse detection, breach notifications, pronounceable/passphrase generation, LastPass/1Password import and encrypted export; none exist. Rewritten to what vault/ implements (AES-256-GCM, HKDF purpose keys from APP_MASTER_KEY, server-side decryption, View passwords permission and access rules, reveal approval and break-glass, audited reveals, rotate_encryption_key, HIBP k-anonymity with daily scan and Breached badge, strength rating, CSV and Bitwarden import). user-guide/password-vault.md and docs/PASSWORD_VAULT.md already matched.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_vault_help_accuracy.py::VaultHelpAccuracyTests"
+   ],
+   "testing": "automated",
+   "title": "Vault help text matches the implementation"
+  },
   "117.8": {
    "implementation": "complete",
    "implementation_evidence": [

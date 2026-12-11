@@ -39,7 +39,12 @@ class AuditLog(models.Model):
     description = models.TextField(blank=True)
 
     # Where
-    organization = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True, related_name='audit_logs')
+    # Roadmap 117.75: deleting a customer leaves its entries untouched, with
+    # the customer's id still recorded (no database constraint, no SET NULL):
+    # the entries are sealed into the hash chain below, and rewriting their
+    # organization would make the chain report them as altered.
+    organization = models.ForeignKey(Organization, on_delete=models.DO_NOTHING, db_constraint=False,
+                                     null=True, blank=True, related_name='audit_logs')
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(blank=True)
     path = models.CharField(max_length=500, blank=True)

@@ -12,6 +12,28 @@
                 </h4>
             </div>
             <div class="card-body">
+                {% if financial_records %}
+                <div class="alert alert-warning" id="financialRecordsBlock" role="alert">
+                    <h5><i class="fas fa-file-invoice-dollar"></i> This customer cannot be deleted</h5>
+                    <p>
+                        <strong>{{ organization.name }}</strong> has finalized billing records:
+                        {% for label, count in financial_records %}{{ count }} {{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+                        Deleting the customer would remove them, so it is not allowed.
+                    </p>
+                    <p class="mb-0">
+                        Deactivate the customer instead: edit it and clear <strong>Active</strong>.
+                        Its billing history and audit trail are kept.
+                    </p>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{% url 'accounts:organization_detail' organization.id %}" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                    <a href="{% url 'accounts:organization_edit' organization.id %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-edit"></i> Edit customer
+                    </a>
+                </div>
+                {% else %}
                 <div class="alert alert-danger">
                     <h5><i class="fas fa-exclamation-circle"></i> WARNING: This action cannot be undone!</h5>
                     <p class="mb-0">
@@ -69,7 +91,6 @@
                     <ul class="mb-0">
                         <li>All relationships and connections</li>
                         <li>All tags and categories</li>
-                        <li>All audit logs for this customer</li>
                         <li>All attachments and files</li>
                         <li>All monitoring configurations</li>
                         <li>All integrations and sync settings</li>
@@ -90,7 +111,7 @@
 
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle"></i> <strong>Tip:</strong> Consider exporting critical data before deletion.
-                    Once deleted, this data cannot be recovered.
+                    Once deleted, this data cannot be recovered. Audit log entries are kept.
                 </div>
 
                 <form method="post" id="deleteForm">
@@ -111,6 +132,7 @@
                         </button>
                     </div>
                 </form>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -118,6 +140,7 @@
 {% endblock %}
 
 {% block extra_js %}
+{% if not financial_records %}
 <script nonce="{{ csp_nonce }}">
 // Enable delete button only when checkbox is checked
 document.getElementById('confirmDelete').addEventListener('change', function() {
@@ -131,4 +154,5 @@ document.getElementById('deleteForm').addEventListener('submit', function(e) {
     }
 });
 </script>
+{% endif %}
 {% endblock %}

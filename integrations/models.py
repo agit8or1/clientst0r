@@ -10,6 +10,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from core.models import Organization, BaseModel
 from core.utils import OrganizationManager
+from core.customer_deletion import finalized_financial_records
 from vault.secret_fields import EncryptedTextField, SealedTextField, hash_token
 
 
@@ -150,7 +151,8 @@ class PSAConnection(ConnectionOwnership, BaseModel):
             has_other_data = (org.passwords.exists() or org.assets.exists() or org.documents.exists()
                               or org.processes.exists() or org.contacts.exists()
                               or org.website_monitors.exists())
-            if not has_other_data:
+            # Roadmap 117.75: never one holding finalized billing records.
+            if not has_other_data and not finalized_financial_records(org):
                 imported_orgs.add(org)
 
         # Log the cleanup
@@ -484,7 +486,8 @@ class RMMConnection(ConnectionOwnership, BaseModel):
                 org.website_monitors.exists() or
                 org.native_psa_tickets.exists()
             )
-            if not has_other_data:
+            # Roadmap 117.75: never one holding finalized billing records.
+            if not has_other_data and not finalized_financial_records(org):
                 out.append(org)
         return out
 

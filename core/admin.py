@@ -15,6 +15,19 @@ class OrganizationAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('name',)}
     readonly_fields = ['created_at', 'updated_at']
 
+    def get_deleted_objects(self, objs, request):
+        """Roadmap 117.75: a customer holding finalized financial records is
+        listed as protected, so the admin delete page and the bulk delete
+        action refuse it (deactivate it instead)."""
+        from core.customer_deletion import finalized_financial_records, refusal_message
+        deleted, model_count, perms_needed, protected = super().get_deleted_objects(objs, request)
+        protected = list(protected)
+        for obj in objs:
+            records = finalized_financial_records(obj)
+            if records:
+                protected.append(refusal_message(obj, records))
+        return deleted, model_count, perms_needed, protected
+
     def delete_model(self, request, obj):
         """Override delete to show warning with data counts."""
         # Count related data

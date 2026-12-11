@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.1%** | 934 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.0%** | 935 of 964 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.3%** | 822 of 964 features implemented, tested and without a known gap |
+| **Development completion** | **97.2%** | 936 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.0%** | 937 of 966 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.3%** | 824 of 966 features implemented, tested and without a known gap |
 
-964 current features counted; 143 future and 3 withdrawn features are excluded (1110 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+966 current features counted; 143 future and 3 withdrawn features are excluded (1112 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 223 | 88.7% | 89.2% | 82.1% |
+| Security | 225 | 88.8% | 89.3% | 82.2% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4176,6 +4176,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(planned)*
 - **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
 - **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*
+- **117.75 Customer deletion keeps finalized financial and audit records** *(shipped v3.17.NEXT — a customer with sent, paid or void invoices, payments, online payment attempts, prepaid-hours ledger entries, credits or invoiced charges cannot be deleted by any path (Delete page, merge, admin and its bulk action, integration removal, `cleanup_imported_orgs` even with `--force`, import rollback, any other delete); the page explains why and points to deactivating the customer; drafts still go with it; audit entries of a deleted customer are kept unchanged, so the audit chain still verifies)*
+- **117.76 Vault help text matches the implementation** *(shipped v3.17.NEXT — the Password Vault help page now describes server-side AES-256-GCM encryption with HKDF purpose keys from the install master key (not zero-knowledge), reveal approval and break-glass, audited reveals and key rotation; claims of per-customer master passwords, reuse detection, breach notifications, passphrase generation, direct LastPass/1Password import and vault export were removed)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
 
 **Sizing:** **XL**.

@@ -1140,14 +1140,28 @@ def organization_delete(request, org_id):
         messages.error(request, 'Only an owner of this organization can delete it.')
         return redirect('accounts:organization_detail', org_id=org.id)
 
+    # Roadmap 117.75: finalized invoices, payments, credits and ledger entries
+    # are never deleted with the customer; it is deactivated instead.
+    from django.db import transaction
+    from core.customer_deletion import CustomerHasFinancialRecords, finalized_financial_records, refusal_message
+    financial_records = finalized_financial_records(org)
+
     if request.method == 'POST':
+        if financial_records:
+            messages.error(request, refusal_message(org, financial_records))
+            return redirect('accounts:organization_detail', org_id=org.id)
         org_name = org.name
 
         # Check if this is the user's current organization
         current_org_id = request.session.get('organization_id')
 
         # Delete the organization (cascade will handle related data)
-        org.delete()
+        try:
+            with transaction.atomic():
+                org.delete()
+        except CustomerHasFinancialRecords as exc:
+            messages.error(request, str(exc.args[0]))
+            return redirect('accounts:organization_detail', org_id=org.id)
 
         # Clear session if this was the current org
         if current_org_id == org_id:
@@ -1175,6 +1189,7 @@ def organization_delete(request, org_id):
     return render(request, 'accounts/organization_confirm_delete.html', {
         'organization': org,
         'data_counts': data_counts,
+        'financial_records': financial_records,
     })
 
 
@@ -2066,7 +2081,18 @@ def organization_merge(request):
             if not source_orgs.exists():
                 messages.error(request, 'No valid source organizations selected.')
                 return redirect('accounts:organization_merge')
-            
+
+            # Roadmap 117.75: merging deletes each source customer, and its
+            # invoices, payments and ledger entries are not moved, so a source
+            # holding finalized financial records is refused (nothing merged).
+            from core.customer_deletion import finalized_financial_records, refusal_message
+            for source_org in source_orgs:
+                records = finalized_financial_records(source_org)
+                if records:
+                    messages.error(request, refusal_message(source_org, records)
+                                   + ' Nothing was merged.')
+                    return redirect('accounts:organization_merge')
+
             # Perform merge in transaction
             with transaction.atomic():
                 merge_stats = {
