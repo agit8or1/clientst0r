@@ -28,6 +28,7 @@ from .ownership import (OwnershipError, can_manage_platform, can_sync_platform, 
                         connection_queryset, get_connection_or_404, integration_access, make_platform_owned,
                         owner_choices)
 import logging
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('integrations')
 
@@ -963,7 +964,7 @@ def _audit_rmm(request, connection, action, description, extra=None):
     try:
         AuditLog.log(user=request.user, action=action, organization=connection.organization,
                      object_type='rmm_connection', object_id=connection.pk, object_repr=connection.name[:255],
-                     description=description[:1000], ip_address=request.META.get('REMOTE_ADDR') or None,
+                     description=description[:1000], ip_address=get_client_ip(request) or None,
                      path=request.path, extra_data=dict({'provider_type': connection.provider_type}, **(extra or {})))
     except Exception:  # pragma: no cover - the audit trail never blocks the change itself
         logger.exception('audit log for RMM connection %s failed', connection.pk)
@@ -2245,7 +2246,7 @@ def _save_site_org_map(request, connection, cleaned, rejected, object_type, labe
                      object_type=object_type, object_id=connection.pk,
                      object_repr=str(connection)[:255],
                      description=f'{label} site → customer mapping changed',
-                     ip_address=request.META.get('REMOTE_ADDR') or None, path=request.path,
+                     ip_address=get_client_ip(request) or None, path=request.path,
                      extra_data={'before': before, 'after': cleaned, 'rejected': rejected})
     except Exception:
         logger.exception('could not audit %s site mapping change', label)

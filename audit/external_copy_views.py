@@ -19,6 +19,7 @@ from django_ratelimit.decorators import ratelimit
 
 from . import shipping
 from .models import AuditChainState, AuditLog, AuditShipTarget
+from core.client_ip import get_client_ip
 
 
 def _superuser(u):
@@ -28,7 +29,7 @@ def _superuser(u):
 def _audit(request, verb, target, text, **extra):
     AuditLog.log(user=request.user, action=verb, object_type='audit_ship_target', object_id=target.pk,
                  object_repr=target.name[:255], description=text,
-                 ip_address=request.META.get('REMOTE_ADDR'), path=request.path,
+                 ip_address=get_client_ip(request), path=request.path,
                  extra_data={'event': 'audit_copy_' + extra.pop('event'), 'kind': target.kind,
                              'destination': target.destination, **extra})
 

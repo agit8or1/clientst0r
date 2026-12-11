@@ -68,6 +68,13 @@ def roadmap(request):
     except OSError:
         raw = '# Roadmap\n\nThe roadmap file could not be loaded.'
     html = markdown(raw, extensions=['extra', 'tables', 'sane_lists', 'toc'])
+    # Remote badge images (the GitHub release badge) are shown as their text:
+    # the page loads nothing from other hosts, and the Content Security
+    # Policy allows images from this server only (117.74).
+    def _badge_text(match):
+        alt = _re.search(r'\balt="([^"]*)"', match.group(0))
+        return alt.group(1) if alt else ''  # already HTML-escaped by markdown
+    html = _re.sub(r'<img\b[^>]*\bsrc="https?://[^"]*"[^>]*>', _badge_text, html)
 
     # Tag each Phase H2 with its status so CSS can style + so the
     # toggle JS can hide shipped ones.

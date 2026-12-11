@@ -42,6 +42,7 @@ from django.db.models import Q
 from accounts.models import AzureADLinkRequest, UserProfile
 from audit.models import AuditLog
 from core.models import SystemSetting
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('accounts')
 User = get_user_model()
@@ -282,7 +283,7 @@ def verify_id_token(id_token, config, flow_nonce):
 # --- matching an identity to an account ------------------------------------
 
 def _ip(request):
-    return request.META.get('REMOTE_ADDR') if request is not None else None
+    return get_client_ip(request) if request is not None else None
 
 
 def _security_event(event, description, user=None, identity=None, request=None, **extra):

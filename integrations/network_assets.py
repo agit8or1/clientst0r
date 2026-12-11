@@ -34,6 +34,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import health
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('integrations')
 
@@ -635,7 +636,7 @@ def apply_unifi_corrections(connection, finding_ids, *, user, request=None) -> d
 
     ip, path, ua = None, '', ''
     if request is not None:
-        ip = request.META.get('REMOTE_ADDR') or None
+        ip = get_client_ip(request) or None
         path = request.path
         ua = request.META.get('HTTP_USER_AGENT', '')[:500]
 

@@ -1340,3 +1340,28 @@ main .about-title {
 .hover-scale:hover, main .card.hover-scale:hover { transform: scale(1.02); }
 .hover-scale-lg { transition: transform .15s ease; }
 .hover-scale-lg:hover, main .card.hover-scale-lg:hover { transform: scale(1.05); }
+
+
+/* Base layout pieces that used to carry style="" attributes (117.74: fewer
+   inline styles under the Content Security Policy). Scripts still show and
+   hide them through element.style, which the policy allows. */
+.is-hidden-initially { display: none; }
+.pwa-install-banner {
+    display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--cs-color-accent-solid); color: var(--cs-color-accent-on-solid);
+    padding: 15px 25px; border-radius: 10px; box-shadow: var(--cs-shadow-2);
+    z-index: 9999; max-width: 90%; text-align: center;
+}
+.pwa-install-banner__title { margin: 0 0 10px 0; font-weight: bold; }
+.pwa-install-banner__text { margin: 0 0 15px 0; font-size: 0.9em; }
+.pwa-install-banner__install,
+.pwa-install-banner__dismiss { padding: 8px 20px; border-radius: 5px; cursor: pointer; }
+.pwa-install-banner__install {
+    background: var(--cs-color-accent-on-solid); color: var(--cs-color-accent-solid);
+    border: none; font-weight: bold; margin-right: 10px;
+}
+.pwa-install-banner__dismiss {
+    background: transparent; color: var(--cs-color-accent-on-solid); border: 1px solid currentColor;
+}
+.nav-clock { font-size: 0.8rem; font-variant-numeric: tabular-nums; letter-spacing: 0.05em; cursor: default; }
+.nav-signout-button { border: none; background: none; width: 100%; text-align: left; cursor: pointer; }

@@ -363,6 +363,8 @@ Known gaps, stated plainly:
   set.
 - **Content Security Policy is enforced by default** (v3.17.NEXT). `CSP_REPORT_ONLY=True`
   switches to report-only as a temporary fallback; violations go to the `security.csp` log.
+  Images load only from this server and the dashboard map tiles; add other image hosts with
+  `CSP_IMG_SRC_EXTRA`. Inline styles are still allowed (inline scripts are not).
 - **AI gateway isolation needs setup.** By default (`AI_GATEWAY_MODE=in_process`)
   the web app opens provider keys itself. Worker mode keeps them away from
   the vault key.

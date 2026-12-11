@@ -19,6 +19,7 @@ from core.mailer import brand_name, default_from_email, get_smtp_connection
 
 from . import audience
 from .models import PulseCheck, PulseResponse, PulseSend, default_expiry
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('pulse')
 
@@ -181,7 +182,7 @@ def send_reminders(send, *, by=None, allowed=None, connection=None, request=None
                  object_repr=send.pulse_check.name[:255],
                  description=f'Sent {reminded} pulse check reminder(s) for "{send.pulse_check.name}"'
                              + (f'; {failed} failed' if failed else ''),
-                 ip_address=request.META.get('REMOTE_ADDR') if request else None,
+                 ip_address=get_client_ip(request) if request else None,
                  extra_data={'event': 'pulse_reminders', 'send': send.pk, 'reminded': reminded,
                              'failed': failed})
     return reminded, failed

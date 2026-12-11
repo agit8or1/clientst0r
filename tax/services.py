@@ -32,6 +32,7 @@ from django.utils import timezone
 from .models import (
     CustomerTaxExemption, LineTaxCategory, ManualTaxRate, TaxCalculation, TaxCategory, TaxSettings,
 )
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('tax')
 
@@ -647,7 +648,7 @@ def apply_manual_override(document, user, amount, reason, request=None) -> TaxCa
         object_repr=document_number(document),
         description=(f'Manual tax override on {document_number(document)}: tax set to {amount} '
                      f'(reason: {reason[:300]}); tax calculation #{calc.pk}'),
-        ip_address=(request.META.get('REMOTE_ADDR') if request is not None else None),
+        ip_address=(get_client_ip(request) if request is not None else None),
         path=getattr(request, 'path', '') if request is not None else '',
     )
     return calc

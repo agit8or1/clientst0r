@@ -3,6 +3,7 @@ Audit admin configuration
 """
 from django.contrib import admin
 from .models import AuditLog
+from core.client_ip import get_client_ip
 
 
 @admin.register(AuditLog)
@@ -30,7 +31,7 @@ class AuditLogAdmin(admin.ModelAdmin):
         # Deleting audit entries is itself recorded (v3.17.652).
         AuditLog.log(user=request.user, action='delete', object_type='audit_log',
                      description=f'Deleted {count} audit log entries in Django admin',
-                     ip_address=request.META.get('REMOTE_ADDR'),
+                     ip_address=get_client_ip(request),
                      extra_data={'event': 'audit_log_admin_delete', 'deleted': count})
 
     def delete_model(self, request, obj):

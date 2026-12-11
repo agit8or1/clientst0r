@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.conf import settings
 from django.utils import translation
 from django_otp import user_has_device
+from core.client_ip import get_client_ip
 
 
 class SessionIdleTimeoutMiddleware:
@@ -237,7 +238,7 @@ class Enforce2FAMiddleware:
                                      'Microsoft sign-in accepted as 2FA: '
                                      + ('Microsoft confirmed MFA' if request.session.get('azure_ad_mfa')
                                         else 'AZURE_SSO_TRUSTED_AS_2FA is set')),
-                        ip_address=request.META.get('REMOTE_ADDR'),
+                        ip_address=get_client_ip(request),
                         user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
                     )
                     request.session['azure_2fa_bypass_logged'] = True

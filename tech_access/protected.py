@@ -38,6 +38,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import ProtectedChange, ProtectionSettings
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('tech_access')
 
@@ -247,7 +248,7 @@ def _audit(user, change, verb, request=None):
     from audit.models import AuditLog
     AuditLog.log(user=user, action='update', object_type='protected_change', object_id=change.pk,
                  object_repr=change.summary[:255], description=f'Protected change {verb}: {change.summary}',
-                 ip_address=(request.META.get('REMOTE_ADDR') if request else None),
+                 ip_address=(get_client_ip(request) if request else None),
                  path=(request.path if request else ''),
                  extra_data={'kind': change.kind, 'widening': change.widening, 'status': change.status,
                              'requested_by': change.requested_by.get_username() if change.requested_by else '',

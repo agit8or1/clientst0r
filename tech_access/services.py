@@ -12,7 +12,7 @@ from datetime import timedelta
 from typing import Dict, List, Optional
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -218,8 +218,20 @@ def revoke(assignment, by):
 
 
 def clone_preset(preset, name, by):
-    clone = AccessPreset.objects.create(name=name[:100], level=preset.level, description=preset.description,
-                                        capabilities=preset.caps(), based_on=preset)
+    """Copy `preset` under a new name. Raises ValueError (shown to the user)
+    when the name is empty or another preset already has it."""
+    name = (name or '').strip()[:100]
+    if not name:
+        raise ValueError('Give the new preset a name.')
+    if AccessPreset.objects.filter(name__iexact=name).exists():
+        raise ValueError(f'A preset named "{name}" already exists. Choose another name.')
+    try:
+        with transaction.atomic():
+            clone = AccessPreset.objects.create(name=name, level=preset.level, description=preset.description,
+                                                capabilities=preset.caps(), based_on=preset)
+    except IntegrityError:
+        # A preset with the same name was created at the same moment.
+        raise ValueError(f'A preset named "{name}" already exists. Choose another name.') from None
     _audit(by, 'create', 'tech_access_preset', clone.pk, f'Cloned preset {preset.name} as {clone.name}')
     return clone
 

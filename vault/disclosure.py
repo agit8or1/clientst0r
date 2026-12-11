@@ -42,6 +42,14 @@ STEP_UP_SESSIONLESS_MESSAGE = ('An access rule for this entry requires confirmin
 
 class DisclosureAuditError(Exception):
     """The audit record for a disclosure could not be written."""
+    status = 503
+
+
+class ApprovalAlreadyUsedError(DisclosureAuditError):
+    """The single-use approval was spent by a concurrent reveal (117.72);
+    nothing is disclosed and no reveal is recorded."""
+    status = 403
+    requires_approval = True
 
 
 def no_store(response):
@@ -113,15 +121,22 @@ def disclose(request, password, *, description, channel, field='password',
     """Audit the disclosure and spend the single-use approval, atomically.
 
     Raises DisclosureAuditError (nothing consumed) when the audit row cannot
-    be written. Call it after the secret has been decrypted (so a decrypt
-    failure is not recorded as a reveal) and before it is returned.
+    be written, and ApprovalAlreadyUsedError (status 403) when the entry
+    needs a single-use approval and a concurrent reveal already spent it.
+    Call it after the secret has been decrypted (so a decrypt failure is
+    not recorded as a reveal) and before it is returned.
     """
-    from .permissions import consume_approval
-    with transaction.atomic():
-        record_disclosure(request, password, action=action, description=description,
-                          channel=channel, field=field, extra=extra)
-        if consume:
-            consume_approval(password, request.user)
+    from .permissions import ApprovalAlreadyUsed, consume_approval
+    try:
+        with transaction.atomic():
+            # The approval is claimed first with one conditional UPDATE, so a
+            # concurrent reveal that lost the race writes no audit row (117.72).
+            if consume:
+                consume_approval(password, request.user)
+            record_disclosure(request, password, action=action, description=description,
+                              channel=channel, field=field, extra=extra)
+    except ApprovalAlreadyUsed as exc:
+        raise ApprovalAlreadyUsedError(exc.detail) from exc
 
 
 # --- step-up (fresh re-authentication) ---------------------------------------

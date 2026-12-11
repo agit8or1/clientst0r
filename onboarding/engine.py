@@ -16,6 +16,7 @@ from django.utils import timezone
 from . import access, registry
 from .models import OnboardingSession as S, OnboardingStepState as St
 from .registry import StepError
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('onboarding')
 
@@ -273,7 +274,7 @@ def _audit(session, user, action, description, step, request=None):
             user=user, username=getattr(user, 'username', '') or '', action=action,
             object_type='OnboardingSession', object_id=session.pk, object_repr=session.display_title[:255],
             description=description[:2000], organization=session.client or session.organization,
-            ip_address=(request.META.get('REMOTE_ADDR') or None) if request is not None else None,
+            ip_address=(get_client_ip(request) or None) if request is not None else None,
             path=request.path if request is not None else '',
             extra_data={'session': session.pk, 'kind': session.kind, 'step': getattr(step, 'key', ''),
                         'tenant': session.organization_id, 'client': session.client_id})

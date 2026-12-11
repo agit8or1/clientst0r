@@ -21,6 +21,7 @@ from . import services
 from .models import (
     CustomerTaxExemption, LineTaxCategory, ManualTaxRate, TaxCalculation, TaxCategory, TaxSettings,
 )
+from core.client_ip import get_client_ip
 
 PERM = 'manage_tax_settings'
 
@@ -50,7 +51,7 @@ def _scoped(qs, org=None):
 def _audit(request, org, obj_type, obj, description, action='update'):
     AuditLog.log(user=request.user, action=action, organization=org, object_type=obj_type,
                  object_id=getattr(obj, 'pk', None), object_repr=str(obj)[:200], description=description[:1000],
-                 ip_address=request.META.get('REMOTE_ADDR'), path=request.path)
+                 ip_address=get_client_ip(request), path=request.path)
 
 
 def _decimal(value, default=None):

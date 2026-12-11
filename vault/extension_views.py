@@ -549,7 +549,7 @@ def reveal(request, pk):
                  description=f'vault_extension_reveal — {password.title}',
                  extra={'event': 'vault_extension_reveal'})
     except DisclosureAuditError as e:
-        return no_store(JsonResponse({'error': str(e)}, status=503))
+        return no_store(JsonResponse({'error': str(e)}, status=e.status))
 
     return no_store(JsonResponse({'password': plaintext}))
 

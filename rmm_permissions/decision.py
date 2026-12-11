@@ -71,6 +71,14 @@ _TA_BLOCK_SOURCES = {'Containment', 'Explicit deny', 'Customer restriction', 'In
                      'Mandatory safeguard'}
 
 
+def _client_ip(request):
+    """The client address behind a trusted proxy (not the proxy's own)."""
+    if request is None or not hasattr(request, 'META'):
+        return None
+    from core.client_ip import get_client_ip
+    return get_client_ip(request) or None
+
+
 class RMMPermissionDenied(Exception):
     def __init__(self, decision):
         super().__init__(decision.reason)
@@ -476,7 +484,7 @@ def _audit(user, organization, decision, request=None, verb=None):
                  organization=organization, object_type='rmm_permission',
                  object_repr=f'{decision.action} {outcome}'[:255],
                  description=f'RMM action “{decision.action}” {outcome}: {decision.reason}'[:1000],
-                 ip_address=meta.get('REMOTE_ADDR') or None, user_agent=(meta.get('HTTP_USER_AGENT') or '')[:255],
+                 ip_address=_client_ip(request), user_agent=(meta.get('HTTP_USER_AGENT') or '')[:255],
                  path=getattr(request, 'path', '') or '',
                  extra_data={k: v for k, v in decision.as_dict().items() if k != 'steps'}
                  | {'steps': [f'{s.layer}:{s.effect}:{s.detail}'[:300] for s in decision.steps]},

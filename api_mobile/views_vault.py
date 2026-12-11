@@ -39,8 +39,13 @@ from vault.permissions import can_access_password
 
 from .scoping import accessible_org_ids, perm_org_ids
 from .throttles import MobileVaultRevealRateThrottle
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger(__name__)
+
+
+class _ApprovalSpent(Exception):
+    """The single-use approval was spent by a concurrent reveal (117.72)."""
 
 
 def _visible_passwords(user):
@@ -200,7 +205,7 @@ def _audit_vault_mutation(request, password, *, action: str, description: str):
             object_type='password', object_id=password.pk,
             object_repr=password.title,
             description=description,
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
             user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:255],
             extra_data={'channel': 'mobile'},
         )
@@ -338,7 +343,7 @@ def vault_reveal_view(request, pk: int):
         return Response({'detail': 'Password reveal permission required'},
                         status=status.HTTP_403_FORBIDDEN)
 
-    ip = request.META.get('REMOTE_ADDR')
+    ip = get_client_ip(request)
     ua = (request.META.get('HTTP_USER_AGENT') or '')[:255]
 
     # === Approval gate (Phase 37 / v3.17.241) ===
@@ -434,38 +439,33 @@ def vault_reveal_view(request, pk: int):
         return Response({'detail': 'Failed to decrypt password.'},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    # The audit entry is written before the secret leaves; if it can't be,
-    # nothing is revealed (v3.17.660 — it used to be skipped silently).
+    # The single-use approval is claimed with one conditional UPDATE, in
+    # the same transaction as the audit entry (117.72): a concurrent reveal
+    # that lost the race is refused. The audit entry is written before the
+    # secret leaves; if it can't be, nothing is revealed and the approval
+    # is kept (v3.17.660).
+    from django.db import transaction
+    from vault.permissions import claim_approval
     try:
-        AuditLog.objects.create(
-            organization=password.organization,
-            user=request.user, username=request.user.username,
-            action='reveal',
-            object_type='password', object_id=password.pk,
-            object_repr=password.title,
-            description=f"Password '{password.title}' revealed via mobile",
-            ip_address=ip, user_agent=ua,
-            extra_data={'channel': 'mobile'},
-        )
+        with transaction.atomic():
+            if not claim_approval(password, request.user):
+                raise _ApprovalSpent()
+            AuditLog.objects.create(
+                organization=password.organization,
+                user=request.user, username=request.user.username,
+                action='reveal',
+                object_type='password', object_id=password.pk,
+                object_repr=password.title,
+                description=f"Password '{password.title}' revealed via mobile",
+                ip_address=ip, user_agent=ua,
+                extra_data={'channel': 'mobile'},
+            )
+    except _ApprovalSpent:
+        return Response({'detail': 'This credential requires approval before reveal.',
+                         'requires_approval': True}, status=status.HTTP_403_FORBIDDEN)
     except Exception:
         logger.exception('Mobile reveal: audit entry for %s could not be written; not revealing', password.pk)
         return Response({'detail': 'This reveal could not be recorded, so it was not shown. Try again shortly.'},
                         status=status.HTTP_503_SERVICE_UNAVAILABLE)
-
-    if getattr(password, 'requires_reveal_approval', False):
-        try:
-            from vault.models import VaultRevealRequest
-            approval = (VaultRevealRequest.objects
-                        .filter(password=password, requester=request.user,
-                                status='approved', revealed_at__isnull=True)
-                        .order_by('-decided_at').first())
-            if approval is not None:
-                approval.mark_revealed()
-        except Exception:
-            # A single-use approval that couldn't be marked used would stay
-            # reusable: don't reveal (v3.17.660).
-            logger.exception('Mobile reveal: approval for %s could not be marked used', password.pk)
-            return Response({'detail': 'This reveal could not be completed. Try again shortly.'},
-                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
     return no_store(Response({'secret': plaintext}, status=status.HTTP_200_OK))

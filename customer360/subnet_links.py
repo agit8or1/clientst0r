@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 from django.db.models import Q
+from core.client_ip import get_client_ip
 
 REASON_MATCH = 'match'
 REASON_LINKED = 'already_linked'
@@ -104,7 +105,7 @@ def apply(subnets, user=None, request=None):
                 object_type='subnet', object_id=p.subnet.pk, object_repr=str(p.subnet)[:255],
                 description=f'Subnet {p.subnet.network} linked to site {p.location.name} '
                             f'(location text "{p.subnet.location}")',
-                ip_address=(request.META.get('REMOTE_ADDR') or None) if request else None,
+                ip_address=(get_client_ip(request) or None) if request else None,
                 user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:500] if request else '',
                 path=request.path[:500] if request else '',
                 extra_data={'site_id': p.location.pk, 'matched_text': p.subnet.location},

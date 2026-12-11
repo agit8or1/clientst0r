@@ -16,6 +16,7 @@ from .azure_auth import (
     resolve_sso_user, verify_id_token,
 )
 import logging
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('accounts')
 
@@ -70,7 +71,7 @@ def azure_link_start(request):
     if error:
         AuditLog.log(user=request.user, action='login_failed', success=False,
                      description='Re-authentication to link Microsoft sign-in failed',
-                     ip_address=request.META.get('REMOTE_ADDR'),
+                     ip_address=get_client_ip(request),
                      extra_data={'event': 'azure_sso_link_reauth_failed'})
         messages.error(request, error)
         return redirect('accounts:profile')
@@ -166,7 +167,7 @@ def azure_callback(request):
         identity = verify_id_token(token_response.get('id_token'), config, flow.get('nonce'))
     except AzureIdentityError as e:
         AuditLog.log(user=None, action='login_failed', success=False,
-                     description='Microsoft ID token rejected', ip_address=request.META.get('REMOTE_ADDR'),
+                     description='Microsoft ID token rejected', ip_address=get_client_ip(request),
                      extra_data={'event': 'azure_sso_token_rejected', 'code': e.code, 'detail': e.detail[:300]})
         logger.warning(f"Azure AD ID token rejected ({e.code}): {e.detail}")
         messages.error(request, MESSAGES.get(e.code, MESSAGES['invalid_token']))
@@ -186,7 +187,7 @@ def azure_callback(request):
     login(request, user, backend='accounts.azure_auth.AzureADBackend')
     AuditLog.objects.create(
         action='login', user=user, username=user.username,
-        description='User logged in via Azure AD', ip_address=request.META.get('REMOTE_ADDR'),
+        description='User logged in via Azure AD', ip_address=get_client_ip(request),
         extra_data={'auth_source': 'azure_ad', 'tid': identity.tid, 'oid': identity.oid},
     )
 
@@ -233,7 +234,7 @@ def azure_link_request_decide(request, user_id, request_id):
             AzureADLinkRequest.objects.filter(pk=link_request.pk).update(
                 status='rejected', decided_at=timezone.now(), decided_by=request.user)
             AuditLog.log(user=request.user, action='update', object_type='User', object_id=target.pk,
-                         object_repr=str(target), ip_address=request.META.get('REMOTE_ADDR'),
+                         object_repr=str(target), ip_address=get_client_ip(request),
                          description='Microsoft sign-in link request rejected',
                          extra_data={'event': 'azure_sso_link_rejected', 'request_id': link_request.pk})
         messages.success(request, 'Link request rejected.')
@@ -347,14 +348,14 @@ def azure_verify(request):
                 AuditLog.log(user=request.user, action='login', description=(
                     'Microsoft sign-in completed with the Clientst0r authenticator '
                     '(Microsoft did not confirm MFA)'),
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     extra_data={'event': 'azure_sso_2fa_verified'})
                 return redirect(_safe_next(request))
             failures = request.session.get('azure_verify_failures', 0) + 1
             request.session['azure_verify_failures'] = failures
             AuditLog.log(user=request.user, action='login_failed', success=False,
                          description=f'Wrong authenticator code after Microsoft sign-in ({failures})',
-                         ip_address=request.META.get('REMOTE_ADDR'),
+                         ip_address=get_client_ip(request),
                          extra_data={'event': 'azure_sso_2fa_failed', 'failures': failures})
             if failures >= SSO_VERIFY_MAX_FAILURES:
                 logout(request)

@@ -46,6 +46,7 @@ from functools import wraps
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from core.client_ip import get_client_ip
 
 
 # ---------------------------------------------------------------------------
@@ -348,7 +349,7 @@ def make_platform_owned(connection, user=None, *, request=None):
             object_repr=str(getattr(connection, 'name', connection))[:255],
             description=(f'Made {summary["type"]} connection "{connection.name}" platform-owned '
                          f'(was owned by {previous.name}); assigned data kept its customers'),
-            ip_address=(request.META.get('REMOTE_ADDR') or None) if request is not None else None,
+            ip_address=(get_client_ip(request) or None) if request is not None else None,
             path=request.path if request is not None else '',
             extra_data=summary)
     return summary

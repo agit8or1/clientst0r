@@ -19,6 +19,7 @@ from audit.models import AuditLog
 
 from .custom_types import builtin_type_codes
 from .models import Asset, AssetCustomField, AssetType
+from core.client_ip import get_client_ip
 
 
 def can_manage_asset_catalog(user):
@@ -48,7 +49,7 @@ def _audit(request, action, obj, description):
     AuditLog.log(
         user=request.user, action=action, object_type=obj.__class__.__name__,
         object_id=obj.pk, object_repr=str(obj), description=description,
-        ip_address=request.META.get('REMOTE_ADDR'),
+        ip_address=get_client_ip(request),
         user_agent=request.META.get('HTTP_USER_AGENT', ''), path=request.path,
     )
 

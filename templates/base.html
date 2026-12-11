@@ -55,11 +55,11 @@
     <script nonce="{{ csp_nonce }}">(function(){try{var w=window.innerWidth,p=null,d='{% if user.is_authenticated %}{{ role_ui_defaults.sidebar_mode|escapejs }}{% endif %}';try{p=window.localStorage.getItem('appnav.rail');}catch(e){}if(p===null&&d)p=d==='rail'?'1':'0';if(w>=768&&(p==='1'||(p!=='0'&&w<1200)))document.body.classList.add('appnav-rail');}catch(e){}})();</script>
     {% endif %}
     <!-- PWA Install Banner -->
-    <div id="pwa-install-banner" style="display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #58a6ff; color: white; padding: 15px 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 9999; max-width: 90%; text-align: center;">
-        <p style="margin: 0 0 10px 0; font-weight: bold;">📱 Install Clientst0r</p>
-        <p style="margin: 0 0 15px 0; font-size: 0.9em;">Add to your home screen for quick access!</p>
-        <button id="pwa-install-button" style="background: white; color: #58a6ff; border: none; padding: 8px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-right: 10px;">Install</button>
-        <button id="pwa-dismiss-button" style="background: transparent; color: white; border: 1px solid white; padding: 8px 20px; border-radius: 5px; cursor: pointer;">Not Now</button>
+    <div id="pwa-install-banner" class="pwa-install-banner">
+        <p class="pwa-install-banner__title">📱 Install Clientst0r</p>
+        <p class="pwa-install-banner__text">Add to your home screen for quick access!</p>
+        <button id="pwa-install-button" class="pwa-install-banner__install">Install</button>
+        <button id="pwa-dismiss-button" class="pwa-install-banner__dismiss">Not Now</button>
     </div>
 
     <a href="#main-content" class="skip-to-main">Skip to main content</a>
@@ -165,7 +165,7 @@
                     {% endif %}
                     <!-- Live Clock (wide screens) -->
                     <li class="nav-item topbar-clock d-none d-xxl-flex align-items-center px-2">
-                        <span id="nav-clock" class="text-white-50" style="font-size: 0.8rem; font-variant-numeric: tabular-nums; letter-spacing: 0.05em; cursor: default;" data-bs-toggle="tooltip" data-bs-placement="bottom" title=""></span>
+                        <span id="nav-clock" class="text-white-50 nav-clock" data-bs-toggle="tooltip" data-bs-placement="bottom" title=""></span>
                     </li>
                     {% include "core/_client_switcher.html" %}
                     <li class="nav-item dropdown">
@@ -198,9 +198,9 @@
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <form method="post" action="{% url 'logout' %}" style="margin: 0;" data-offline-signout>
+                                <form method="post" action="{% url 'logout' %}" class="m-0" data-offline-signout>
                                     {% csrf_token %}
-                                    <button type="submit" class="dropdown-item" style="border: none; background: none; width: 100%; text-align: left; cursor: pointer;" data-bs-toggle="tooltip" data-bs-placement="left" title="{% trans 'Sign out of your account' %}">
+                                    <button type="submit" class="dropdown-item nav-signout-button" data-bs-toggle="tooltip" data-bs-placement="left" title="{% trans 'Sign out of your account' %}">
                                         <i class="fas fa-sign-out-alt fa-fw" aria-hidden="true"></i> {% trans "Sign Out" %}
                                     </button>
                                 </form>
@@ -481,7 +481,7 @@
                             <i class="fas fa-exclamation-triangle"></i> <strong>Note:</strong> You'll need a GitHub account to submit the bug report. If you don't have one, you can <a href="https://github.com/signup" target="_blank" class="alert-link">create a free account</a>.
                         </div>
 
-                        <div id="bugReportAlert" class="alert" style="display: none;" role="alert"></div>
+                        <div id="bugReportAlert" class="alert is-hidden-initially" role="alert"></div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

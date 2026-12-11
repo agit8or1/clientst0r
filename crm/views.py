@@ -41,6 +41,7 @@ from core.models import Organization
 
 from .forms import CampaignForm, LeadForm, OpportunityForm
 from .models import Campaign, Commission, CommissionRule, Lead, Opportunity, SalesActivity
+from core.client_ip import get_client_ip
 
 
 # ---------------------------------------------------------------------------
@@ -70,7 +71,7 @@ def _audit(request, *, action, obj, description, extra=None):
         object_id=obj.pk,
         object_repr=str(obj),
         description=description,
-        ip_address=request.META.get('REMOTE_ADDR'),
+        ip_address=get_client_ip(request),
         user_agent=request.META.get('HTTP_USER_AGENT', ''),
         path=request.path,
         extra_data=extra or {},

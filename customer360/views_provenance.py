@@ -19,6 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 from . import infra_sync, intelligence, provenance, sites
 from .models import FieldProvenance as FP
 from .models import IntelligenceRun, IntelligenceSetting
+from core.client_ip import get_client_ip
 
 LIST_LIMIT = 300
 
@@ -91,7 +92,7 @@ def fill_from_integrations(request, org_id):
     AuditLog.log(user=request.user, action='update', organization=org, object_type='c360_infrastructure',
                  object_id=org.pk, object_repr=org.name[:255],
                  description='Infrastructure filled from integrations', extra_data=stats,
-                 ip_address=request.META.get('REMOTE_ADDR') or None, path=request.path[:500])
+                 ip_address=get_client_ip(request) or None, path=request.path[:500])
     messages.success(request, (
         f'From integrations: {stats["placed"]} asset placement(s), {stats["directories"]} new directory '
         f'environment(s), {stats["dhcp_scopes"]} new DHCP scope(s), {stats["vpns"]} new VPN connection(s). '
@@ -195,6 +196,6 @@ def intelligence_toggle(request, org_id):
     AuditLog.log(user=request.user, action='update', organization=None, object_type='c360_intelligence_setting',
                  object_id=1, object_repr='Customer intelligence',
                  description=f'Customer intelligence (OPTIONAL AI) switched {"on" if setting.enabled else "off"}',
-                 ip_address=request.META.get('REMOTE_ADDR') or None, path=request.path[:500])
+                 ip_address=get_client_ip(request) or None, path=request.path[:500])
     messages.success(request, f'Customer intelligence switched {"on" if setting.enabled else "off"}.')
     return redirect('customer360:intelligence', org_id=org.pk)

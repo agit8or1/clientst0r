@@ -4943,56 +4943,167 @@
    "title": "Ignore forwarded scheme headers from untrusted peers by default (STRICT_PROXY_HEADERS on)"
   },
   "117.71": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned: integration_detail, settings_ai, settings_sms, settings_snyk and settings_kb_import put server or remote error text into innerHTML; mitigated by the enforced CSP (117.22).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/core/settings_ai.html",
+    "templates/core/settings_sms.html",
+    "templates/core/settings_snyk.html",
+    "templates/core/settings_kb_import.html",
+    "templates/integrations/integration_detail.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — every server/remote value put into innerHTML on these pages goes through a local _e() HTML escaper.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_web_followup_117.py::SettingsPageEscapingTests"
+   ],
+   "testing": "automated",
    "title": "Settings and integration pages show server error text as text, not markup"
   },
   "117.72": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned: vault/permissions.py marks a single-use approval revealed after the reveal; parallel requests by the same user can reveal more than once.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/permissions.py",
+    "vault/disclosure.py",
+    "portal/views.py",
+    "api_mobile/views_vault.py",
+    "api/views.py",
+    "vault/views.py",
+    "vault/extension_views.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — claim_approval spends one approval with a conditional UPDATE (approved, not revealed, not expired) inside the audit transaction; disclose raises ApprovalAlreadyUsedError (403) when nothing is left to claim; portal and mobile reveals use the same claim.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_reveal_race_117.py::ApprovalClaimTests",
+    "vault/tests_reveal_race_117.py::InterleavedDisclosureTests",
+    "vault/tests_reveal_race_117.py::RevealViewRaceTests"
+   ],
+   "testing": "automated",
    "title": "Single-use vault reveal approvals consumed atomically before the secret is returned"
   },
   "117.73": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned: api_mobile/auth_utils.py keeps MFA step tokens in the per-process default cache, so the second step fails when it reaches another worker.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api_mobile/auth_utils.py",
+    "core/proxy_headers.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — MFA challenge tokens in shared_counter_cache() (the ratelimit FileBasedCache, in-process fallback); consumption wins only when its delete removed the entry.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_web_followup_117.py::MobileMfaTokenCacheTests"
+   ],
+   "testing": "automated",
    "title": "Mobile sign-in second-factor tokens kept in the shared cache across workers"
   },
   "117.74": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the 117.23 scan: the enforced policy still allows inline styles and images from any https: source and reports with report-uri only; move inline styles to classes or hashes, limit img-src to the hosts in use and add report-to.",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "config/settings.py",
+    "core/csp_middleware.py",
+    "templates/base.html",
+    "static/css/ui.css",
+    ".env.example",
+    "core/views.py"
+   ],
+   "implementation_note": "partial v3.17.NEXT — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "readiness_gap": "style-src still allows 'unsafe-inline'.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_web_followup_117.py::CspPolicyTests",
+    "core/tests/test_web_followup_117.py::RoadmapPageImageTests"
+   ],
+   "testing": "automated",
    "title": "Content Security Policy without inline styles, with a narrowed image source list and report-to"
+  },
+  "117.85": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "assets/views.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — network_scan_upload/preview need assets_create+assets_edit in the selected customer (org_flag_required) and a customer within reach; the pending import carries its customer id and preview/apply ignore another customer's.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_web_followup_117.py::NetworkScanUploadPermissionTests",
+    "assets/tests_web_security_117.py::ScanUploadLimitTests"
+   ],
+   "testing": "automated",
+   "title": "Network scan upload requires asset create/edit rights in a customer within reach; preview and apply use only the scan uploaded for that customer"
+  },
+  "117.86": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "audit/guard.py",
+    "core/client_ip.py",
+    "vault/views.py",
+    "accounts/oauth_views.py",
+    "customer360/policies.py",
+    "rmm_permissions/decision.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — every AuditLog ip_address taken from REMOTE_ADDR (45 modules) now uses core.client_ip.get_client_ip (trusted-proxy walk); the lockout page looks up the address axes records.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_web_followup_117.py::AuditClientAddressTests"
+   ],
+   "testing": "automated",
+   "title": "Audit entries record the client address behind trusted proxies, not the proxy's"
+  },
+  "117.87": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "hardware/templates/hardware/model_add.html",
+    "hardware/views_catalog.py",
+    "tech_access/services.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — model_add uses firstof (no VariableDoesNotExist without a source model) and ignores non-numeric ids; clone_preset refuses empty or duplicate names with a ValueError shown as a message.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_web_followup_117.py::DastFunctionalFixTests"
+   ],
+   "testing": "automated",
+   "title": "Catalog model add page and duplicate technician preset names no longer cause server errors"
+  },
+  "117.88": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "config/settings.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — under manage.py test (same argv detection as the rate-limit cache) the file and vault_file handlers become NullHandler unless ITDOCS_LOG_DIR is set.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_web_followup_117.py::TestRunLoggingTests"
+   ],
+   "testing": "automated",
+   "title": "Test runs do not write to the deployment's log files"
   },
   "117.8": {
    "implementation": "complete",

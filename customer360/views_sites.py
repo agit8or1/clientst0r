@@ -16,6 +16,7 @@ from customer360 import verification as V
 from customer360.forms_sites import (DHCPScopeForm, DirectoryEnvironmentForm, HAGroupForm, LocationFacilityForm,
                                      VPNConnectionForm)
 from customer360.models import DHCPScope, DirectoryEnvironment, HAGroup, LocationFacility, VPNConnection
+from core.client_ip import get_client_ip
 
 # kind (URL) -> (model, form, label, audit object_type)
 RECORD_KINDS = {
@@ -37,7 +38,7 @@ def _audit(request, action, org, object_type, obj, description, extra=None):
     AuditLog.log(
         user=request.user, action=action, organization=org, object_type=object_type, object_id=obj.pk,
         object_repr=str(obj)[:255], description=description,
-        ip_address=request.META.get('REMOTE_ADDR') or None,
+        ip_address=get_client_ip(request) or None,
         user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:500], path=request.path[:500],
         extra_data=extra or {})
 

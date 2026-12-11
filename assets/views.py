@@ -1446,11 +1446,36 @@ def network_scanner_download(request):
                         content_type='text/x-python')
 
 
+def _scan_org_in_scope(request, org):
+    """The selected customer is one this user may reach (customer scope)."""
+    from core.tenancy import accessible_org_ids
+    if org is None:
+        return False
+    for perm in ('assets_create', 'assets_edit'):
+        reach = accessible_org_ids(request, perm)
+        if reach is None or org.pk in reach:
+            return True
+    return False
+
+
+def _pending_scan_for(request, org):
+    """The pending scan import, only when it was uploaded for `org`."""
+    scan_import = request.session.get('pending_scan_import')
+    if scan_import and scan_import.get('organization_id') != org.pk:
+        return None
+    return scan_import
+
+
 @login_required
 @require_organization_context
+@org_flag_required(('assets_create', 'assets_edit'), json=True)
 def network_scan_upload(request):
     """
     Handle network scan file upload and show preview.
+
+    Needs the same asset permissions as applying the import, in the selected
+    customer, and that customer must be within the user's reach: the
+    upload is matched against the customer's existing assets.
     """
     import json
     from django.http import JsonResponse
@@ -1459,6 +1484,9 @@ def network_scan_upload(request):
 
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    if not _scan_org_in_scope(request, org):
+        return JsonResponse({'error': 'Not found.'}, status=404)
 
     if 'scan_file' not in request.FILES:
         return JsonResponse({'error': 'No file uploaded'}, status=400)
@@ -1493,6 +1521,7 @@ def network_scan_upload(request):
 
         # Store in session for confirmation
         request.session['pending_scan_import'] = {
+            'organization_id': org.pk,
             'scan_date': scan_data.get('scan_date'),
             'device_count': len(devices),
             'devices': matched_devices,
@@ -1513,13 +1542,14 @@ def network_scan_upload(request):
 
 @login_required
 @require_organization_context
+@org_flag_required(('assets_create', 'assets_edit'))
 def network_scan_preview(request):
     """
     Preview network scan import before applying.
     """
     org = get_request_organization(request)
 
-    scan_import = request.session.get('pending_scan_import')
+    scan_import = _pending_scan_for(request, org)
     if not scan_import:
         messages.error(request, "No pending scan import found.")
         return redirect('assets:network_scan_import')
@@ -1562,7 +1592,7 @@ def network_scan_apply(request):
     if request.method != 'POST':
         return redirect('assets:network_scan_preview')
 
-    scan_import = request.session.get('pending_scan_import')
+    scan_import = _pending_scan_for(request, org)
     if not scan_import:
         messages.error(request, "No pending scan import found.")
         return redirect('assets:network_scan_import')
