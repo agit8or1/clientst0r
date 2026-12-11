@@ -28,11 +28,11 @@ jobs:
           STRICT: ${{ inputs.strict }}
           REBUILD: ${{ inputs.rebuild_gallery }}
         run: |
-          args=""
-          [ "$STRICT" = "true" ] && args="$args --strict"
-          [ "$REBUILD" = "true" ] && args="$args --rebuild-gallery"
+          args=()
+          [ "$STRICT" = "true" ] && args+=(--strict)
+          [ "$REBUILD" = "true" ] && args+=(--rebuild-gallery)
           set +e
-          python scripts/docs_check.py --output docs-check-report.md $args
+          python scripts/docs_check.py --output docs-check-report.md "${args[@]}"
           status=$?
           cat docs-check-report.md >> "$GITHUB_STEP_SUMMARY"
           exit $status

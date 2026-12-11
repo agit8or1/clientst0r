@@ -47,6 +47,13 @@ def main():
         stale = current != text
         if stale:
             print('authz inventory is stale: run python3 scripts/security/authz_inventory.py', file=sys.stderr)
+            import difflib
+            diff = list(difflib.unified_diff(current.splitlines(), text.splitlines(),
+                                             'committed', 'generated', n=0, lineterm=''))
+            for line in diff[:40]:
+                print(line[:300], file=sys.stderr)
+            if len(diff) > 40:
+                print(f'... {len(diff) - 40} more diff lines', file=sys.stderr)
         if failures:
             print(f'{len(failures)} endpoint(s) without a recognised authorization requirement', file=sys.stderr)
         if inv['unused_allowlist_entries']:

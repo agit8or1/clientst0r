@@ -176,9 +176,11 @@ jobs:
             ref="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}"
             docker pull "$ref"
           fi
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          echo "digest=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
-          echo "stem=clientst0r-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          {
+            echo "ref=$ref"
+            echo "digest=${{ steps.build.outputs.digest }}"
+            echo "stem=clientst0r-${GITHUB_SHA}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Installed packages satisfy requirements.txt (blocking)
         run: |

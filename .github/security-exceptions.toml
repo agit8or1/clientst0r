@@ -946,3 +946,39 @@ count = 1
 reason = "argv list without a shell; superuser only; name and version validated against the latest scan's published fix list."
 owner = "security maintainers"
 expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/search_fulltext.py"
+count = 5
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "bandit"
+rule = "B611"
+path = "core/search_fulltext.py"
+count = 1
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/search_fulltext.py"
+count = 6
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "ruff"
+rule = "S611"
+path = "core/search_fulltext.py"
+count = 1
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+owner = "security maintainers"
+expires = 2027-06-11

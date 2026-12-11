@@ -169,7 +169,7 @@ jobs:
         run: |
           if grep -q '^REQUIRE_2FA=' .env; then sed -i 's/^REQUIRE_2FA=.*/REQUIRE_2FA=True/' .env; else echo 'REQUIRE_2FA=True' >> .env; fi
           sudo systemctl restart clientst0r-gunicorn.service
-          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8000/health/ && break; sleep 2; done
+          for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:8000/health/ && break; sleep 2; done
       - name: Migrations clean
         run: |
           venv/bin/python manage.py migrate --check
@@ -222,7 +222,7 @@ jobs:
         run: |
           venv/bin/python manage.py upgrade_backup --reason ci | tee "$RUNNER_TEMP/backup.log"
           grep -q 'Backup verified (restore-test)' "$RUNNER_TEMP/backup.log"
-          d=$(ls -d backups/upgrades/snapshot-* | tail -1)
+          d=$(find backups/upgrades -maxdepth 1 -type d -name 'snapshot-*' | sort | tail -1)
           test "$(stat -c %a "$d")" = 700
           for f in "$d"/*; do test "$(stat -c %a "$f")" = 600; done
       - name: install.sh upgrade option (verified pipeline; nothing newer on Stable is fine)

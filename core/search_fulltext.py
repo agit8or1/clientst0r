@@ -36,6 +36,7 @@ import html as _html
 import logging
 import re
 
+from django.core.exceptions import ImproperlyConfigured
 from django.db import connections
 from django.db.models import Q
 from django.db.models.expressions import RawSQL
@@ -51,6 +52,14 @@ INDEXES = {
     'assets': ('search_fts_assets', 'assets',
                ('name', 'hostname', 'serial_number', 'asset_tag', 'manufacturer', 'model', 'notes')),
 }
+
+# Every name above is interpolated into SQL as an identifier (FTS5 table,
+# source table, columns, trigger names); only search words are bound as
+# parameters. Refuse anything that is not a plain identifier.
+_IDENTIFIER = re.compile(r'^[a-z_][a-z0-9_]*$')
+for _fts, _table, _cols in INDEXES.values():
+    if not all(_IDENTIFIER.match(n) for n in (_fts, _table, *_cols)):
+        raise ImproperlyConfigured(f'search_fulltext: not a plain SQL identifier in {_fts!r}')
 
 _available: dict[str, bool] = {}
 

@@ -201,14 +201,14 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          ARGS="--config p/owasp-top-ten --config p/python --metrics=off --timeout 600 --json-output=semgrep.json --sarif-output=semgrep.sarif"
+          ARGS=(--config p/owasp-top-ten --config p/python --metrics=off --timeout 600 --json-output=semgrep.json --sarif-output=semgrep.sarif)
           set +e
           if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
              && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            /tmp/semgrep/bin/semgrep $ARGS --baseline-commit "$BASE" .
+            /tmp/semgrep/bin/semgrep "${ARGS[@]}" --baseline-commit "$BASE" .
           else
             echo "::warning::No baseline commit available; scanning the full tree."
-            /tmp/semgrep/bin/semgrep $ARGS .
+            /tmp/semgrep/bin/semgrep "${ARGS[@]}" .
           fi
           code=$?
           set -e
