@@ -1551,7 +1551,7 @@ reconciling every historical review against the code):**
   assets, documents; vault off by default) on top of its organization reach and level; existing keys keep their
   current behaviour until edited. Test: a key with tickets read only is refused on vault, invoice and asset
   writes.
-- **51.86 Total deadline for guarded outbound reads (CR-M2 residual)** *(shipped v3.17.891 — `core/safe_http`
+- **51.86 Total deadline for guarded outbound reads (CR-M2 residual)** *(shipped v3.17.NEXT — `core/safe_http`
   enforces the total deadline at the socket: every socket a guarded connection opens or reuses is shut down when the
   wall-clock deadline passes, so `fetch_public_url` stops a dripping server at `total_timeout` (redirects included);
   `guard_session(..., total_timeout=N)` gives any guarded session the same bound and raises a `requests.Timeout`
@@ -1559,7 +1559,7 @@ reconciling every historical review against the code):**
   total deadline only between body chunks, so a server that drips bytes inside one chunk could hold a worker past
   the deadline; apply the wall-clock deadline used by the Connect transport to every guarded request. Test: a
   dripping local server is cut off at the deadline.
-- **51.87 Throttles on network discovery collector endpoints (SR-12 residual)** *(shipped v3.17.891 — per real
+- **51.87 Throttles on network discovery collector endpoints (SR-12 residual)** *(shipped v3.17.NEXT — per real
   client address and per hashed collector key on both endpoints, counted before the key is looked up or the body
   parsed (a key sent in the body is counted once parsed); over the limit returns 429 with Retry-After and records
   no check-in, scan hand-over or import)* — per-address and
