@@ -11,12 +11,15 @@ Who holds what, at one organization:
   * Django superusers: everything (platform administration).
   * MSP staff (profile user type Staff): their *global* role template, at
     every client inside their client scope (UserProfile.client_scope; 'all'
-    unless an administrator narrowed it). Memberships do not add to a global
-    role. Staff without a global role: a permission any of their memberships
-    grants holds at every client in scope, except vault permissions, which
-    stay per membership (legacy_staff_holds; each such account is listed for
-    review by accounts 0046). user_has_org_perm, user_has_perm and
-    orgs_with_perm all follow this one rule.
+    unless an administrator narrowed it) and with the profile's record
+    scope. Memberships do not add to a global role. Staff WITHOUT a global
+    role hold only what each membership grants, at that membership's
+    customer (and its subsidiaries) inside their client scope - exactly like
+    a customer user; they reach no other client. Since v3.17.NEXT (117.1,
+    117.3) a membership no longer applies at every client and a staff account
+    with no role, membership or access group holds and reaches nothing
+    (accounts.authz_review lists the accounts this changed and restores
+    access explicitly).
   * Everyone else (customer users): the membership at that organization, or
     at a parent organization (a parent's members see its subsidiaries). A
     membership's additional roles add to its primary role.
@@ -27,6 +30,14 @@ Who holds what, at one organization:
   * Staff-only permissions (permission_registry.STAFF_ONLY_KEYS: internal
     notes, CRM, financial reports, AI...) are never effective for a customer
     user, whatever their role says.
+  * Nobody else holds anything: no grant, no access (deny by default). The
+    Django `is_staff` flag alone grants no customer data.
+
+Record scope: org-level answers (orgs_with_perm, filter_by_org_perm,
+has_perm_for_org) count only grants that cover every record of a customer
+(record scope "organization"). A grant limited to assigned / own records
+is applied by accounts.scope (scoped_queryset, can_access_object), never
+widened to the whole customer by an org-level filter.
 
 Helpers:
 
@@ -35,12 +46,12 @@ Helpers:
                                        selected organization.
   user_has_perm(user, perm)            capability check for a page or action
                                        with no record yet. Inside a request
-                                       a customer user is checked at the
-                                       organization they have selected (never
-                                       "any of their memberships"); MSP staff
-                                       by their global role.
-  user_has_perm_any_org(user, perm)    the old "any active membership"
-                                       answer. Only for surfaces that are
+                                       everyone but a superuser is checked
+                                       at the organization they have
+                                       selected (never "any of their
+                                       grants").
+  user_has_perm_any_org(user, perm)    "some single grant holds it
+                                       somewhere". Only for surfaces that are
                                        themselves cross-organization and
                                        gated elsewhere (e.g. a staff-only
                                        report that is then filtered with
@@ -58,6 +69,7 @@ from __future__ import annotations
 from functools import wraps
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 
 from . import authz_cache
 from .permission_registry import STAFF_ONLY_KEYS
@@ -111,8 +123,23 @@ def staff_client_org_ids(user):
     show rows the group's role does not grant. Group customers are added only
     per permission: client_org_ids_for_perm, orgs_with_perm,
     core.tenancy.scope_to_request(..., perm=...). For "which customers may
-    this person select" (navigation) use navigable_org_ids."""
-    return direct_client_org_ids(user)
+    this person select" (navigation) use navigable_org_ids.
+
+    None (every customer) only for superusers and MSP staff whose global role
+    has client scope 'all'. Staff without a global role: their memberships'
+    customers (117.1). Anyone else (customer users, Django `is_staff`
+    accounts that are not User Type Staff): their memberships' customers -
+    never every customer (117.3)."""
+    if user is None or not getattr(user, 'is_authenticated', False):
+        return set()
+    if getattr(user, 'is_superuser', False):
+        return None
+    if _profile_staff(user) is not None:
+        return direct_client_org_ids(user)
+    reach = set()
+    for m in _membership_rows(user):
+        reach |= _membership_reach(m)
+    return reach
 
 
 def navigable_org_ids(user):
@@ -130,9 +157,10 @@ def navigable_org_ids(user):
 
 
 def client_org_ids_for_perm(user, perm_name):
-    """Row scope for one permission: the client scope plus the customers where
-    an access group grants `perm_name` (None = all)."""
-    direct = direct_client_org_ids(user)
+    """Row scope for one permission: the staff member's own reach
+    (staff_client_org_ids) plus the customers where an access group grants
+    `perm_name` (None = all)."""
+    direct = staff_client_org_ids(user)
     if direct is None:
         return None
     from . import access_groups
@@ -143,15 +171,42 @@ def client_org_ids_for_perm(user, perm_name):
 
 
 def direct_client_org_ids(user):
-    """Clients an MSP staff member's global role reaches: None (all) or a set.
+    """Clients an MSP staff member reaches on their own: None (all) or a set.
 
-    'assigned' = customers where they hold a live technician access
-    assignment (directly or through a technician group); 'selected' = the
-    profile's scope organizations and their subsidiaries. Superusers and
-    non-staff: None (customers are bounded by memberships elsewhere)."""
+    With a global role: the client scope - 'assigned' = customers where they
+    hold a live technician access assignment (directly or through a
+    technician group); 'selected' = the profile's scope organizations and
+    their subsidiaries. Without a global role (117.1): only the customers of
+    their memberships (and subsidiaries) inside that client scope - never
+    every client. Superusers and non-staff: None (customers are bounded by
+    memberships elsewhere)."""
     if user is None or getattr(user, 'is_superuser', False):
         return None
     profile = _profile_staff(user)
+    if profile is None:
+        return None
+    scope = client_scope_org_ids(user, profile)
+    if profile.get_global_permissions() is not None:
+        return scope
+    reach = set()
+    for m in _membership_rows(user):
+        reach |= _membership_reach(m)
+    return reach if scope is None else reach & set(scope)
+
+
+def _membership_reach(m):
+    from core.utils import descendant_org_ids
+    return authz_cache.memo(('descendants', m.organization_id),
+                            lambda: descendant_org_ids(m.organization_id))
+
+
+def client_scope_org_ids(user, profile=None):
+    """The profile's client scope as stored (None = every client), whatever
+    grants the staff member holds. Bounds every grant of an MSP staff member;
+    grants nothing by itself."""
+    if user is None or getattr(user, 'is_superuser', False):
+        return None
+    profile = profile if profile is not None else _profile_staff(user)
     if profile is None:
         return None
     scope = getattr(profile, 'client_scope', 'all') or 'all'
@@ -213,25 +268,22 @@ def memberships_covering(user, organization):
     return out
 
 
-def legacy_staff_holds(user, perm_name) -> bool:
-    """MSP staff WITHOUT a global role: their memberships together act as the
-    global role - a permission any of their active memberships grants holds
-    at every client inside their client scope. Vault permissions
-    (MEMBERSHIP_SCOPED_PREFIXES) are the exception and stay per membership.
-    Each such account is on the roles review list (accounts 0046): give it a
-    global role.
+ORG_WIDE = 'organization'
 
-    A staff account with neither a global role nor any membership keeps the
-    historical data reach of orgs_with_perm (every client outside the vault)
-    for lists and records, but holds no capability in user_has_org_perm /
-    user_has_perm until it gets a global role or a membership."""
-    return any(getattr(m.get_permissions(), perm_name, False) for m in _membership_rows(user))
+
+def _org_wide(scope_value) -> bool:
+    return (scope_value or ORG_WIDE) == ORG_WIDE
 
 
 # --- the checks -------------------------------------------------------------------
 
 def user_has_org_perm(user, organization, perm_name) -> bool:
-    """May `user` use `perm_name` at `organization` (an Organization or pk)?"""
+    """May `user` use `perm_name` at `organization` (an Organization or pk)?
+
+    A capability at that customer: any one grant that holds the permission
+    and covers the customer, whatever its record scope (a grant limited to
+    own / assigned records still lets the holder act on those records; which
+    records is accounts.scope's answer)."""
     if not _active(user):
         return False
     if user.is_superuser:
@@ -247,19 +299,18 @@ def user_has_org_perm(user, organization, perm_name) -> bool:
 
 
 def _direct_org_perm(user, org_id, perm_name) -> bool:
-    """user_has_org_perm without access groups: global role in client scope,
-    or memberships."""
+    """user_has_org_perm without access groups: the global role inside the
+    client scope, or else the memberships covering the organization."""
     profile = _profile_staff(user)
     if profile is not None:
         if org_id is not None:
-            scope = direct_client_org_ids(user)
+            scope = client_scope_org_ids(user, profile)
             if scope is not None and org_id not in scope:
                 return False
         global_permissions = profile.get_global_permissions()
         if global_permissions is not None:
             return bool(getattr(global_permissions, perm_name, False))
-        if not perm_name.startswith(MEMBERSHIP_SCOPED_PREFIXES):
-            return legacy_staff_holds(user, perm_name)
+        # No global role: each membership at its own customer (below).
     elif perm_name in STAFF_ONLY_KEYS and not is_msp_staff(user):
         return False
     if org_id is None:
@@ -269,35 +320,41 @@ def _direct_org_perm(user, org_id, perm_name) -> bool:
 
 
 def user_has_perm_any_org(user, perm_name, include_groups=True) -> bool:
-    """True if `user` holds `perm_name` on ANY active membership (or their
-    global role, or is a superuser).
+    """True if some single grant of `user` holds `perm_name` somewhere: the
+    global role (MSP staff; memberships do not add to it), a membership
+    (customer users and staff without a global role, inside the client
+    scope), an access group - or the user is a superuser.
 
     Deliberately cross-organization: it says nothing about any particular
     organization. Use it only to decide whether a cross-organization surface
-    is shown at all, and then narrow the rows with `filter_by_org_perm`.
+    is shown at all, and then narrow the rows with `filter_by_org_perm` /
+    accounts.scope.
     """
     if not _active(user):
         return False
     if user.is_superuser:
         return True
     profile = _profile_staff(user)
+    direct = False
     if profile is not None:
         global_permissions = profile.get_global_permissions()
-        if global_permissions is not None and getattr(global_permissions, perm_name, False):
-            return True
-        # A membership still adds to the global role here (psa
-        # test_staff_tech_access: the global role never removes a membership
-        # grant). Surfaces that aggregate every customer must not rely on
-        # this answer: use orgs_with_perm / filter_by_org_perm (global role
-        # authoritative for reach) or reports.access.has_msp_wide_perm.
+        if global_permissions is not None:
+            scope = client_scope_org_ids(user, profile)
+            direct = bool(getattr(global_permissions, perm_name, False)) and (scope is None or bool(scope))
+        else:
+            scope = client_scope_org_ids(user, profile)
+            for m in _membership_rows(user):
+                if scope is not None and not (_membership_reach(m) & set(scope)):
+                    continue
+                if getattr(m.get_permissions(), perm_name, False):
+                    direct = True
+                    break
     elif perm_name in STAFF_ONLY_KEYS and not is_msp_staff(user):
         return False
-    scope = direct_client_org_ids(user) if profile is not None else None
-    for m in _membership_rows(user):
-        if scope is not None and m.organization_id not in scope:
-            continue
-        if getattr(m.get_permissions(), perm_name, False):
-            return True
+    else:
+        direct = any(getattr(m.get_permissions(), perm_name, False) for m in _membership_rows(user))
+    if direct:
+        return True
     if not include_groups:
         return False
     from . import access_groups
@@ -307,40 +364,21 @@ def user_has_perm_any_org(user, perm_name, include_groups=True) -> bool:
 def user_has_perm(user, perm_name) -> bool:
     """Capability check with no particular record.
 
-    MSP staff: their global role plus any of their memberships, as before.
-    Customer users inside a request with an organization selected: that
-    organization - a permission from one customer's membership no longer opens
-    a page while another customer is selected. Outside a request (jobs,
-    shell) customer users fall back to `user_has_perm_any_org`.
+    Inside a request with an organization selected, everyone but a superuser
+    is checked at that organization (user_has_org_perm): a permission from
+    one grant never opens a page while another grant's customer is selected.
+    With no organization selected (Global View, API token requests that
+    authenticate after the middleware, jobs, shell): whether some single
+    grant holds it (`user_has_perm_any_org`).
     """
     if not _active(user):
         return False
     if user.is_superuser:
         return True
-    if is_msp_staff(user):
-        ctx = authz_cache.current_context()
-        if ctx is not None and ctx.organization_id is not None and _groups_widen_reach(user):
-            # Access groups reach customers outside the technician's own
-            # client scope, where their global role does not apply: with a
-            # customer selected, answer for that customer (as for customer
-            # users), so a capability from one grant never opens a page for
-            # another grant's customer.
-            return user_has_org_perm(user, ctx.organization_id, perm_name)
-        return user_has_perm_any_org(user, perm_name)
     ctx = authz_cache.current_context()
     if ctx is not None and ctx.organization_id is not None:
         return user_has_org_perm(user, ctx.organization_id, perm_name)
-    # No organization selected (API token requests authenticate after the
-    # middleware; jobs; shell): the cross-organization answer.
     return user_has_perm_any_org(user, perm_name)
-
-
-def _groups_widen_reach(user) -> bool:
-    direct = direct_client_org_ids(user)
-    if direct is None:
-        return False
-    extra = navigable_org_ids(user)
-    return extra is None or bool(set(extra) - set(direct))
 
 
 def require_perm(perm_name):
@@ -398,23 +436,21 @@ def require_org_perm(perm_name, org_kwarg='org_id', org_getter=None):
     return decorator
 
 
-# Flags that staff without a global role hold only through memberships.
-MEMBERSHIP_SCOPED_PREFIXES = ('vault_',)
-
-
 def orgs_with_perm(user, perm_name):
-    """Customers in which `user` holds `perm_name`.
+    """Customers whose every record `user` may use `perm_name` on.
 
-    Returns None for "every customer" (superusers, and MSP staff whose global
-    role grants it - or, outside the vault, who have no global role and hold
-    it on any membership: accounts.permission_utils.legacy_staff_holds),
-    otherwise a set of organization ids. A membership
-    in a parent customer covers its subsidiaries, matching `user_has_org_perm`.
-    An MSP staff member's client scope bounds all of this.
+    Returns None for "every customer" (superusers; MSP staff whose global
+    role grants it with client scope 'all' and record scope 'organization';
+    an access group covering every customer), otherwise a set of
+    organization ids: the union of the customers of each single grant that
+    holds the permission. A membership in a parent customer covers its
+    subsidiaries, matching `user_has_org_perm`; an MSP staff member's client
+    scope bounds every grant. Staff without a global role reach only their
+    memberships' customers (117.1); with no grant at all, nothing (117.3).
 
-    Vault flags (`vault_*`) are the exception since v3.17.653: staff without a
-    global role reach only the customers their memberships grant, the same
-    rule `user_has_org_perm` already applied to reveals.
+    Only grants with record scope "organization" count: a grant limited to
+    assigned / own records never makes a whole customer's rows visible
+    through an org-level filter (accounts.scope applies those).
     """
     if not _active(user):
         return set()
@@ -434,50 +470,65 @@ def orgs_with_perm(user, perm_name):
     return None if result is None else set(result)
 
 
-def _has_other_sources(user) -> bool:
-    if _membership_rows(user):
-        return True
-    from . import access_groups
-    return bool(access_groups.group_grants(user))
-
-
 def _direct_orgs_with_perm(user, perm_name):
     """orgs_with_perm without access groups."""
     profile = _profile_staff(user)
+    scope = None
     if profile is not None:
-        scope = direct_client_org_ids(user)
+        scope = client_scope_org_ids(user, profile)
         global_permissions = profile.get_global_permissions()
         if global_permissions is not None:
-            if not getattr(global_permissions, perm_name, False):
+            if not getattr(global_permissions, perm_name, False) or not _org_wide(profile.record_scope):
                 return set()
             return None if scope is None else set(scope)
-        if not perm_name.startswith(MEMBERSHIP_SCOPED_PREFIXES):
-            # The historical "no global role, no membership: data reach of
-            # the whole client scope" applies only to accounts with no other
-            # source of access; an access group member gets the group's reach.
-            if _has_other_sources(user) and not legacy_staff_holds(user, perm_name):
-                return set()
-            return None if scope is None else set(scope)
+        # No global role: each membership at its own customer (below).
     elif perm_name in STAFF_ONLY_KEYS and not is_msp_staff(user):
         return set()
-    else:
-        scope = None
-    from core.utils import descendant_org_ids
     allowed = set()
     for membership in _membership_rows(user):
+        if not _org_wide(membership.record_scope):
+            continue
         if getattr(membership.get_permissions(), perm_name, False):
-            allowed |= descendant_org_ids(membership.organization_id)
+            allowed |= _membership_reach(membership)
     if scope is not None:
-        allowed &= scope
+        allowed &= set(scope)
     return allowed
 
 
 def filter_by_org_perm(qs, user, perm_name, field='organization'):
-    """Narrow `qs` to rows whose customer (`field`) the user holds `perm_name` in."""
+    """Narrow `qs` to rows whose customer (`field`) the user holds `perm_name`
+    in org-wide, plus the rows an own / assigned-records grant covers there
+    (created by / assigned to the user; 117.4)."""
     allowed = orgs_with_perm(user, perm_name)
     if allowed is None:
         return qs
-    return qs.filter(**{f'{field}_id__in': allowed})
+    q = Q(**{f'{field}_id__in': allowed})
+    from .scope import grants_for, ORGANIZATION
+    limited = [g for g in grants_for(user, perm_name) if g.record_scope != ORGANIZATION]
+    if limited:
+        from .scope import _record_q, model_record_fields
+        owner_fields, assignee_fields = model_record_fields(qs.model)
+        for g in limited:
+            rq = _record_q(g, user, owner_fields, assignee_fields)
+            if rq is not None:
+                q |= rq if g.org_ids is None else (Q(**{f'{field}_id__in': list(g.org_ids)}) & rq)
+    return qs.filter(q)
+
+
+def can_view_row(user, obj, perm_name, field='organization'):
+    """Object-level `filter_by_org_perm`: the same answer the list gives, so
+    a detail or edit page never opens a row its list hides (117.4)."""
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser:
+        return True
+    allowed = orgs_with_perm(user, perm_name)
+    if allowed is None:
+        return True
+    if getattr(obj, f'{field}_id', None) in allowed:
+        return True
+    model = type(obj)
+    return filter_by_org_perm(model._default_manager.filter(pk=obj.pk), user, perm_name, field).exists()
 
 
 def has_perm_for_org(user, organization, perm_name):
@@ -520,7 +571,7 @@ def explain_access(user, organization, perm_name):
     group_rows = access_groups.sources_at(user, org_id, perm_name)
     profile = _profile_staff(user)
     if profile is not None:
-        scope = direct_client_org_ids(user)
+        scope = client_scope_org_ids(user, profile)
         scope_label = profile.get_client_scope_display()
         in_scope = scope is None or org_id in scope
         if not in_scope:
@@ -532,8 +583,8 @@ def explain_access(user, organization, perm_name):
                             'note': 'MSP staff: the global role decides; memberships do not add to it.'})
             sources.extend(group_rows)
             return {'allowed': allowed, 'sources': sources, 'notes': notes}
-        notes.append('MSP staff without a global role: a permission any of their memberships grants applies at '
-                     'every client in scope; vault permissions stay per membership (listed for review).')
+        notes.append('MSP staff without a global role: each membership applies only at its own customer (and '
+                     'its subsidiaries); no other client is reached.')
     elif perm is not None and perm.staff_only and not is_msp_staff(user):
         notes.append('Staff-only permission: never effective for a customer user.')
     for m in memberships_covering(user, org_id):
@@ -546,27 +597,25 @@ def explain_access(user, organization, perm_name):
                             'scope': m.get_record_scope_display(), 'note': ''})
     sources.extend(group_rows)
     if not sources:
-        notes.append('No membership or access group applies at this organization.')
+        notes.append('No membership or access group applies at this organization: nothing is granted.')
     return {'allowed': allowed, 'sources': sources, 'notes': notes}
 
 
 def staff_holds_everywhere(user, perm_name) -> bool:
     """An MSP-wide capability (one that is not about any single customer:
     payroll, timesheets, fleet, the wallboard, report exports): superusers,
-    and MSP staff whose role grants `perm_name` for every customer
-    (orgs_with_perm is None, which already covers staff without a global role
-    as before). A Django-staff account with no role at all - no global role,
-    no membership, no access group - keeps the access it had before the flag
-    was enforced, the same rule SectionPermissionMiddleware applies (64.8)."""
+    and MSP staff whose grants hold `perm_name` for every customer
+    (orgs_with_perm is None: a global role with client scope 'all', or an
+    access group covering every customer). An account with no such grant
+    holds nothing here (117.3: the former "no role at all keeps everything"
+    rule is gone)."""
     if not _active(user):
         return False
     if user.is_superuser:
         return True
     if not is_msp_staff(user):
         return False
-    if orgs_with_perm(user, perm_name) is None:
-        return True
-    return _profile_staff(user) is None and not _has_other_sources(user)
+    return orgs_with_perm(user, perm_name) is None
 
 
 def can_export_reports(user, organization=None) -> bool:
@@ -581,17 +630,13 @@ def can_export_reports(user, organization=None) -> bool:
 
 
 def staff_holds_at(user, organization, perm_name) -> bool:
-    """`perm_name` for an MSP staff member at one customer (has_perm_for_org),
-    with the same no-role rule as staff_holds_everywhere: a Django-staff
-    account with no global role, membership or access group keeps the access
-    it had before the flag was enforced (64.8). Customer users: False - the
-    caller applies their own rule."""
+    """`perm_name` for an MSP staff member at one customer (has_perm_for_org).
+    Customer users: False - the caller applies their own rule. No grant, no
+    access (117.3)."""
     if not _active(user):
         return False
     if user.is_superuser:
         return True
     if not is_msp_staff(user):
         return False
-    if has_perm_for_org(user, organization, perm_name):
-        return True
-    return _profile_staff(user) is None and not _has_other_sources(user)
+    return has_perm_for_org(user, organization, perm_name)

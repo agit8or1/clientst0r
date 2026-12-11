@@ -289,12 +289,11 @@ class SectionPermissionMiddleware:
 
     The rule, with `allowed = orgs_with_perm(user, flag)`:
       * None (every customer: superusers, MSP staff whose global role grants
-        the flag or who have no global role) — pass;
-      * empty — the user holds the flag nowhere: 403, *unless* they are a
-        customer-side user with no active membership at all. Such a user has
-        no role to consult; they are left to the views' own scoping, which
-        already shows them nothing org-owned (only e.g. KB articles they
-        own), exactly as before this gate existed;
+        the flag for every client, an access group covering every customer)
+        — pass;
+      * empty — the user holds the flag nowhere: 403. Since 117.3 that
+        includes accounts with no role, membership or access group at all
+        (deny by default; they used to be left to the views' own scoping);
       * a customer is selected and isn't in `allowed` — 403;
       * otherwise pass. With no customer selected the views already scope to
         nothing / the selected org, so there is nothing more to gate.
@@ -405,7 +404,7 @@ class SectionPermissionMiddleware:
             self._check_report_export(request, user)
             perm = self._required_perm(request.path)
             if perm is not None:
-                self._check(request, user, perm)
+                self._check(request, user, perm, path=request.path)
         return self.get_response(request)
 
     # Report exports (64.8): a CSV / PDF / spreadsheet rendering of any page
@@ -457,38 +456,64 @@ class SectionPermissionMiddleware:
                 return perm
         return None
 
-    @staticmethod
-    def _has_role_anywhere(user):
-        """True when some role decides this user's access: MSP staff (their
-        global role) or a customer user with an active membership."""
-        profile = getattr(user, 'profile', None)
-        if profile is not None and getattr(profile, 'is_staff_user', lambda: False)():
-            return True
-        return user.memberships.filter(
-            is_active=True, organization__is_active=True).exists()
+    # Pages that apply the record scope of the grant themselves (117.4): a
+    # member limited to their own / assigned records may open these, and
+    # only these, in the section; every other page of the section still
+    # needs the permission for every record of the customer.
+    RECORD_SCOPED_VIEWS = {
+        'assets_view': frozenset({'assets:asset_list', 'assets:asset_detail', 'assets:asset_edit'}),
+        'docs_view': frozenset({'docs:document_list', 'docs:document_detail', 'docs:document_edit'}),
+        'vault_view': frozenset({'vault:password_list', 'vault:password_list_datatables',
+                                 'vault:password_detail', 'vault:password_edit'}),
+    }
 
     @classmethod
-    def denial(cls, request, user, perm):
+    def denial(cls, request, user, perm, path=None):
         """Why `user` may not open the section `perm` governs, or None if
         they may. Shared with the template context (`section_view`) so nav
-        links follow the same rule as the gate."""
+        links follow the same rule as the gate. `path` (the gate passes the
+        request path) limits the record-scoped allowance to the pages that
+        apply record scope; navigation (no path) links the section."""
         from accounts.permission_utils import orgs_with_perm
 
         allowed = orgs_with_perm(user, perm)
         if allowed is None:
             return None
-        if not allowed:
-            if not cls._has_role_anywhere(user):
-                return None
-            return f"Your role does not include the '{perm}' permission."
         org = getattr(request, 'current_organization', None)
-        if org is not None and org.pk not in allowed:
-            return f"Your role does not include the '{perm}' permission for this customer."
-        return None
+        if not allowed:
+            reason = f"Your role does not include the '{perm}' permission."
+        elif org is not None and org.pk not in allowed:
+            reason = f"Your role does not include the '{perm}' permission for this customer."
+        else:
+            return None
+        if cls._record_scoped_ok(user, perm, org, path):
+            return None
+        return reason
 
-    def _check(self, request, user, perm):
+    @classmethod
+    def _record_scoped_ok(cls, user, perm, org, path):
+        views = cls.RECORD_SCOPED_VIEWS.get(perm)
+        if not views:
+            return False
+        if path is not None:
+            from django.urls import Resolver404, resolve
+            try:
+                if resolve(path).view_name not in views:
+                    return False
+            except Resolver404:
+                return False
+        from accounts.scope import reachable_org_ids
+        reach = reachable_org_ids(user, perm)
+        if reach is None:
+            return True
+        return bool(reach) and (org is None or org.pk in reach)
+
+    def _check(self, request, user, perm, path=None):
+        """Raise PermissionDenied when `user` may not open the section.
+        The gate passes the request path; navigation (no path) asks for the
+        section as a whole."""
         from django.core.exceptions import PermissionDenied
 
-        reason = self.denial(request, user, perm)
+        reason = self.denial(request, user, perm, path=path)
         if reason is not None:
             raise PermissionDenied(reason)

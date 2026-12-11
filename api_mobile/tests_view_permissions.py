@@ -235,7 +235,21 @@ class MobileViewPermissionTests(TestCase):
         self.assertEqual(
             self._get(self.user, f'/kb/{self.doc_global.pk}/').status_code, 404)
 
-    def test_msp_staff_without_global_role_sees_global_article(self):
+    def test_msp_staff_with_global_role_sees_global_article(self):
+        from accounts.models import UserProfile, UserType
+        from accounts.testing import technician_role
+        staff = User.objects.create_user('permstaff_g', password='pw')
+        profile, _ = UserProfile.objects.get_or_create(user=staff)
+        profile.user_type = UserType.STAFF
+        profile.global_role_template = technician_role()
+        profile.save()
+        self.assertIn('Doc-Global', self._titles(self._get(staff, '/kb/')))
+        self.assertEqual(
+            self._get(staff, f'/kb/{self.doc_global.pk}/').status_code, 200)
+
+    def test_msp_staff_without_global_role_does_not_see_global_article(self):
+        """117.1: a membership covers its own customer only; the global KB
+        needs every-customer reach, i.e. a global role."""
         from accounts.models import UserProfile, UserType
         staff = User.objects.create_user('permstaff', password='pw')
         Membership.objects.create(user=staff, organization=self.org_a,
@@ -245,9 +259,9 @@ class MobileViewPermissionTests(TestCase):
         profile.user_type = UserType.STAFF
         profile.global_role_template = None
         profile.save()
-        self.assertIn('Doc-Global', self._titles(self._get(staff, '/kb/')))
+        self.assertNotIn('Doc-Global', self._titles(self._get(staff, '/kb/')))
         self.assertEqual(
-            self._get(staff, f'/kb/{self.doc_global.pk}/').status_code, 200)
+            self._get(staff, f'/kb/{self.doc_global.pk}/').status_code, 404)
 
     def test_kb_detail_forbidden_customer_404(self):
         self.assertEqual(self._get(self.user, f'/kb/{self.doc_b.pk}/').status_code, 404)

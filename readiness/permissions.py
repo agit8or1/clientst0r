@@ -26,12 +26,8 @@ def readable_org_ids(user):
     `user` may view."""
     if not user or not user.is_authenticated or not user.is_active:
         return set()
-    profile = getattr(user, 'profile', None)
-    staff_profile = bool(profile is not None and profile.is_staff_user())
-    # Django is_staff without a Staff profile has no global role to consult:
-    # treat as every customer, as MSP staff.
-    if user.is_staff and not user.is_superuser and not staff_profile:
-        return None
+    # No "Django is_staff sees every customer" default (117.3): explicit
+    # grants only.
     return orgs_with_perm(user, 'docs_view')
 
 
@@ -73,14 +69,13 @@ class LinkPerms:
     def __init__(self, user):
         profile = getattr(user, 'profile', None)
         staff_profile = bool(profile is not None and profile.is_staff_user())
-        everything = user.is_staff and not user.is_superuser and not staff_profile
         self._staff = bool(user.is_superuser or user.is_staff or staff_profile)
         perms = set(_KIND_PERMS.values())
         if self._staff:
             perms |= {p for ps in _C360_KIND_PERMS.values() for p in ps}
         self._allowed = {
-            # Vault titles never ride on Django admin status alone (v3.17.653).
-            perm: (None if everything and not perm.startswith('vault_') else orgs_with_perm(user, perm))
+            # Explicit grants only: Django admin status alone reaches nothing (117.3).
+            perm: orgs_with_perm(user, perm)
             for perm in perms
         }
 

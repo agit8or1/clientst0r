@@ -58,12 +58,11 @@ def _is_staff(user) -> bool:
 
 
 def _django_staff_without_role(user) -> bool:
-    """Same rule as psa.views._django_staff_without_role: Django-staff accounts
-    that aren't User Type Staff reach every customer."""
-    if not _active(user) or not user.is_staff or user.is_superuser:
-        return False
-    profile = getattr(user, 'profile', None)
-    return not (profile is not None and profile.is_staff_user())
+    """Retired (117.3, v3.17.NEXT): a Django `is_staff` account that is not
+    User Type Staff no longer reaches every customer by default; it holds
+    what its explicit grants (superuser, memberships) give. Always False;
+    kept so callers need no change."""
+    return False
 
 
 def _org_perm(user, org_id, perm) -> bool:

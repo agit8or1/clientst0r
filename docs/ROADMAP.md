@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.5%** | 923 complete, 1 substantial, 0 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.2%** | 921 of 957 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.5%** | 818 of 957 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 926 complete, 1 substantial, 1 partial, 0 early, 30 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.6%** | 925 of 958 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.6%** | 820 of 958 features implemented, tested and without a known gap |
 
-957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+958 current features counted; 143 future and 3 withdrawn features are excluded (1104 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 216 | 85.6% | 85.6% | 82.9% |
+| Security | 217 | 86.9% | 87.1% | 83.4% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4145,10 +4145,10 @@ Remediation of the security audit of v3.17.889 (commit 41c1bb4e4, 2026-12-10). E
 code before it is fixed; an item is marked shipped only with a regression test, and tested or ready only with evidence.
 Exploitable details are not published here; a summary is in [SECURITY.md](../SECURITY.md).
 
-- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(planned)*
-- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(planned)*
-- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(planned)*
-- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(planned)*
+- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(shipped v3.17.NEXT — permissions come only from an explicitly assigned global role (inside the client scope, with its record scope), each customer membership at its own customer and subsidiaries, or an access group; one grant's permission is never combined with another grant's customers; a membership no longer adds to a global role; with a customer selected, page checks answer for that customer; org-level filters count only grants covering every record; the write / admin / owner decorators decide MSP staff by their grants or a membership at the target customer itself, never one at another customer)*
+- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(shipped v3.17.NEXT — the upgrade grants nothing and records affected accounts for review (accounts 0078); `manage.py authz_impact` read-only impact report (`--summary`, `--json`) with explicit, recorded `--restore` / `--assign-role` / `--revert`; Access Management → Roles → Review → Authorization review lists what each account had and holds now, with confirmed, audited, reversible restores; the last active superuser cannot be deactivated, demoted or deleted from any path)*
+- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(shipped v3.17.NEXT — no global role, membership or access group means no reach and no capability; the Django staff flag alone grants no customer data (PSA, documents, vault, readiness, integrations, decorators, API key owners and API reach); the section gate denies accounts with no grant; core.tenancy and PSA customer lists bound staff by their grants)*
+- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(partial — shipped v3.17.NEXT: object checks use the same per-grant rule as lists (accounts.scope can_access_object / scoped_queryset, core.tenancy with a permission = orgs_with_perm); revoked memberships, removed group members, changed roles and deactivated accounts apply to the next check, also within a request; expired technician assignments are read live; web asset, documentation and vault pages (list, detail and edit) apply the record scope of the grant (own or assigned records only) the same way as the REST API, and list, detail and edit give the same answer; the section gate admits a member limited to own or assigned records to exactly those pages. Known limit: navigation links may lag a time-based expiry by up to 30 s, every page re-checks. Planned: views that still return every row for any MSP staff member (`is_msp_staff` branches outside core.tenancy / orgs_with_perm) and the remaining web pages without record scope (contacts, files, monitoring and others) move to the per-grant helpers, tracked with the authorization inventory)*
 - **117.5 Machine-readable authorization inventory of every endpoint** *(planned)*
 - **117.6 CI check that blocks new endpoints without mandatory authorization** *(planned)*
 - **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(planned)*
@@ -4170,6 +4170,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
 - **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
+- **117.40 The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does** *(planned)*
 
 **Sizing:** **XL**.
 

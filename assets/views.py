@@ -7,7 +7,8 @@ from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.views.decorators.http import require_POST
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
+from accounts.permission_utils import can_view_row, filter_by_org_perm
 from core.middleware import get_request_organization
 from core.decorators import require_write, require_organization_context
 from core.org_handoff import org_handoff
@@ -43,6 +44,8 @@ def asset_list(request):
     else:
         # Organization view: show only assets for current org
         all_assets = Asset.objects.for_organization(org)
+    # The rows the user's grants reach, with their record scope (117.4).
+    all_assets = filter_by_org_perm(all_assets, request.user, 'assets_view')
     assets = all_assets.select_related(
         'organization', 'primary_contact', 'equipment_model__vendor', 'artwork_model', 'hardware',
     ).prefetch_related('tags')
@@ -207,6 +210,8 @@ def asset_detail(request, pk):
         # Organization view: filter by current org
         asset = get_org_object_or_404(Asset, org, pk=pk)
         asset_org = org
+    if not can_view_row(request.user, asset, 'assets_view'):   # same rule as the list (117.4)
+        raise Http404
 
     # Get relationships for this asset's organization
     relationships = list(Relationship.objects.filter(
@@ -388,6 +393,8 @@ def asset_edit(request, pk):
         org = asset.organization
     else:
         asset = get_org_object_or_404(Asset, org, pk=pk)
+    if not can_view_row(request.user, asset, 'assets_view'):   # same rule as the list (117.4)
+        raise Http404
 
     if request.method == 'POST':
         form = AssetForm(request.POST, request.FILES, instance=asset, organization=org)

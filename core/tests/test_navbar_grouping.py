@@ -59,9 +59,11 @@ KNOWLEDGE = ['docs:document_list', 'psa:kb_browse', 'docs:diagram_list', 'docs:d
              'core:secure_note_inbox']
 TOOLS_SU = ['security_alerts:overview', 'events:list', 'events:source_health', 'security_alerts:alert_list', 'security_alerts:incident_list', 'integrations:rmm_alerts',
             'ticket_routing:alerts', 'monitoring:website_monitor_list']
-# A technician with no role: Security Alerts needs security_alerts_view
-# (@require_perm on the page), so it is not drawn.
-TOOLS = ['integrations:rmm_alerts', 'monitoring:website_monitor_list']
+# The technician (accounts.testing.technician_role, an explicit global role
+# since 117.1 - no security module): Security Alerts needs
+# security_alerts_view (@require_perm on the page), so it is not drawn; the
+# alert response-time report follows reports_view_sla, which the role holds.
+TOOLS = ['reports:security_alert_mtta', 'integrations:rmm_alerts', 'monitoring:website_monitor_list']
 REPORTS = ['reports:home']
 # Administration: one link, the settings center.
 SETTINGS_SU = ['core:settings_home']
@@ -274,17 +276,25 @@ class TechnicianSidebarTests(NavbarTestBase):
     def test_groups(self):
         self.assertEqual(list(self.nav), GROUP_ORDER + ['settings'])
         self.assertEqual(self.nav['security'], urls(TOOLS))
-        # Reports Home needs a reports role flag; Software Compliance admits
-        # MSP staff by the legacy rule (require_msp_wide_perm, legacy='staff').
-        self.assertEqual(self.nav['reports'], urls(['reports:software_compliance_report']))
+        # Reports Home needs a reports role flag, which the technician's
+        # explicit role holds (117.1); the reports hub then stands for the
+        # group.
+        self.assertEqual(self.nav['reports'], urls(['reports:home']))
 
     def test_administration_holds_only_what_a_technician_may_open(self):
         # A category is listed only when some page in it passes its check.
         center = self.client.get(reverse('core:settings_home')).content.decode()
+        # Security holds the RMM permissions page, which the technician's
+        # role reaches (rmm policy review); its superuser-only pages stay out.
         self.assertEqual(re.findall(r'class="settings-card" data-settings-group="([^"]+)"', center),
-                         ['settings_general', 'settings_integrations', 'settings_automation'])
-        for name in ('assets:vendor_list', 'office:org_policy', 'psa:workflow_template_list'):
+                         ['settings_general', 'settings_security', 'settings_integrations',
+                          'settings_automation'])
+        for name in ('assets:vendor_list', 'psa:workflow_template_list'):
             self.assertIn(f'href="{reverse(name)}"', center, name)
+        # Office organization policy needs org_manage_settings, which the
+        # technician's role does not hold (117.1: no inherited org-wide
+        # settings right), so it is not offered.
+        self.assertNotIn(f'href="{reverse("office:org_policy")}"', center)
         self.assertEqual(self.nav['settings'], [reverse('core:settings_home')])
         aside = aside_of(self.html)
         for name in ('core:settings_general', 'core:security_dashboard', 'core:snyk_scans',

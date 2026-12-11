@@ -49,9 +49,13 @@ def _user_reach_ids(user) -> list:
     if not user or not user.is_authenticated:
         return []
     if _is_staff_user(user):
-        return list(
-            Organization.objects.filter(is_active=True).values_list('id', flat=True)
-        )
+        # Staff reach comes from explicit grants only (117.1 / 117.3).
+        from accounts.permission_utils import staff_client_org_ids
+        reach = staff_client_org_ids(user)
+        active = Organization.objects.filter(is_active=True)
+        if reach is not None:
+            active = active.filter(pk__in=reach)
+        return list(active.values_list('id', flat=True))
     try:
         return list(
             user.memberships.filter(is_active=True)

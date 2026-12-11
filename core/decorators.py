@@ -61,54 +61,85 @@ def get_user_membership(request, org_id=None):
         return None
 
 
-def _is_msp_tech(user):
-    from accounts.permission_utils import is_msp_staff, staff_client_org_ids
-    return is_msp_staff(user) and staff_client_org_ids(user) is None
-
-
 # Membership.can_write(): any of these create permissions.
 WRITE_PERMS = ('vault_create', 'assets_create', 'docs_create', 'files_upload', 'monitoring_create')
 
 
-def _staff_profile_can_write(request, org_id=None):
-    """MSP technicians (profile type Staff) without the Django staff flag and
-    without a membership in the customer: write access comes from their
-    global role (or, without one, their memberships together), within their
-    customer scope - the rules of accounts.permission_utils. In Global View
-    (no customer selected) they pass when they may write at some customer;
-    the create form then asks for one (require_organization_context), and
-    the view's own permission check runs for the customer picked."""
+ADMIN_PERMS = ('org_manage_settings', 'roles_manage')
+OWNER_PERMS = ('org_manage_members',)
+
+
+def _staff_grant(request, org_id, perms):
+    """MSP staff (User Type Staff or the Django staff flag): whether one of
+    their grants holds one of `perms` at the customer named by the URL or
+    selected - their global role inside the client scope, a membership at
+    that customer (without a global role) or an access group, the rules of
+    accounts.permission_utils (117.1 / 117.3: the Django staff flag itself
+    and a membership at another customer grant nothing). In Global View (no
+    customer selected) whether some grant holds it anywhere; the create form
+    then asks for one (require_organization_context), and the view's own
+    permission check runs for the customer picked. None for non-staff."""
     from accounts.permission_utils import is_msp_staff, user_has_org_perm, user_has_perm_any_org
     user = request.user
     if not is_msp_staff(user):
-        return False
+        return None
     target = org_id if org_id is not None else request.session.get('current_organization_id')
     if target:
-        return any(user_has_org_perm(user, target, p) for p in WRITE_PERMS)
-    return any(user_has_perm_any_org(user, p) for p in WRITE_PERMS)
+        return any(user_has_org_perm(user, target, p) for p in perms)
+    return any(user_has_perm_any_org(user, p) for p in perms)
+
+
+def _staff_profile_can_write(request, org_id=None):
+    return bool(_staff_grant(request, org_id, WRITE_PERMS))
+
+
+def _staff_decision(request, kwargs, perms, message, membership_check=lambda m: False):
+    """Superusers pass (True); MSP staff are decided by their grants (True or
+    PermissionDenied); customer users fall through to their membership
+    (None)."""
+    if request.user.is_superuser:
+        return True
+    decided = _staff_grant(request, kwargs.get('org_id'), perms)
+    if decided is None:
+        return None
+    if decided:
+        return True
+    # These decorators are a coarse gate in front of the views' own
+    # per-permission checks: a membership AT the customer named in the URL
+    # (or selected) still passes them as it always did - never a membership
+    # at another customer (117.1) and never the Django staff flag (117.3).
+    membership = get_user_membership(request, kwargs.get('org_id'))
+    if membership is not None and membership_check(membership):
+        return True
+    org_id = kwargs.get('org_id')
+    if org_id is not None:
+        # A customer named in the URL that the user does not reach at all
+        # is not found (as for a customer user without a membership there).
+        from accounts.permission_utils import staff_client_org_ids
+        reach = staff_client_org_ids(request.user)
+        try:
+            if reach is not None and int(org_id) not in reach:
+                raise Http404
+        except (TypeError, ValueError):
+            raise Http404
+    raise PermissionDenied(message)
 
 
 def require_write(view_func):
     """
     Decorator that checks if user has write permission (Editor or above).
     Read-only users will be denied access.
-    Superusers and staff always have access.
+    Superusers always pass; MSP staff are decided by their grants.
     """
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        # Superusers and staff always have write access
-        if request.user.is_superuser or request.user.is_staff:
+        # Superusers pass; MSP staff need a grant holding a write permission
+        # at this customer (117.3: no Django-staff bypass).
+        if _staff_decision(request, kwargs, WRITE_PERMS, 'Write permission required',
+                           membership_check=lambda m: m.can_write()):
             return view_func(request, *args, **kwargs)
 
         membership = get_user_membership(request, kwargs.get('org_id'))
-
-        if not membership and kwargs.get('org_id') is not None and _is_msp_tech(request.user):
-            # MSP technicians reach every client; their role comes from the
-            # organization they work in (unchanged behaviour).
-            membership = get_user_membership(request)
-
-        if not membership and _staff_profile_can_write(request, kwargs.get('org_id')):
-            return view_func(request, *args, **kwargs)
 
         if not membership:
             if kwargs.get('org_id') is not None:
@@ -130,20 +161,17 @@ def require_admin(view_func):
     """
     Decorator that checks if user has admin permission (Admin or Owner).
     Editors and Read-only users will be denied access.
-    Superusers and staff always have access.
+    Superusers always pass; MSP staff are decided by their grants.
     """
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        # Superusers and staff always have admin access
-        if request.user.is_superuser or request.user.is_staff:
+        # Superusers pass; MSP staff need a grant holding organization
+        # settings / roles management at this customer (117.3).
+        if _staff_decision(request, kwargs, ADMIN_PERMS, 'Admin permission required',
+                           membership_check=lambda m: m.can_admin()):
             return view_func(request, *args, **kwargs)
 
         membership = get_user_membership(request, kwargs.get('org_id'))
-
-        if not membership and kwargs.get('org_id') is not None and _is_msp_tech(request.user):
-            # MSP technicians reach every client; their role comes from the
-            # organization they work in (unchanged behaviour).
-            membership = get_user_membership(request)
 
         if not membership:
             if kwargs.get('org_id') is not None:
@@ -165,20 +193,17 @@ def require_owner(view_func):
     """
     Decorator that checks if user is an owner of the organization.
     Only owners can manage users and critical org settings.
-    Superusers and staff always have access.
+    Superusers always pass; MSP staff are decided by their grants.
     """
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        # Superusers and staff always have owner access
-        if request.user.is_superuser or request.user.is_staff:
+        # Superusers pass; MSP staff need a grant holding member management
+        # at this customer (117.3).
+        if _staff_decision(request, kwargs, OWNER_PERMS, 'Owner permission required',
+                           membership_check=lambda m: m.can_manage_users()):
             return view_func(request, *args, **kwargs)
 
         membership = get_user_membership(request, kwargs.get('org_id'))
-
-        if not membership and kwargs.get('org_id') is not None and _is_msp_tech(request.user):
-            # MSP technicians reach every client; their role comes from the
-            # organization they work in (unchanged behaviour).
-            membership = get_user_membership(request)
 
         if not membership:
             if kwargs.get('org_id') is not None:

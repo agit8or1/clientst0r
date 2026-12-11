@@ -142,7 +142,11 @@ class AgreementUsagePatternTests(TestCase):
         from customer360.models import CustomerProfile
         from reports.agreement_usage import raise_alerts, unread_count
         from reports.models import AgreementUsageAlert, AgreementUsageNotice
-        am = _staff('au_account_manager')
+        # The account manager sees the report through an explicit global
+        # role limited to their customer (117.3: staff without a grant see
+        # no customer).
+        from accounts.testing import technician_role
+        am = _scope(_staff('au_account_manager', technician_role()), self.low_org)
         CustomerProfile.objects.create(organization=self.low_org, account_manager=am)
         first = raise_alerts(self.today)
         self.assertEqual(first['created'], 2)   # low (under) + high (over); mixed has no pattern

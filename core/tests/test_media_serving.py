@@ -58,6 +58,8 @@ class MediaServingTests(TestCase):
 
         cls.staff = User.objects.create_user('media_staff', 's@x.com', 'pw')
         cls.staff.profile.user_type = 'staff'
+        from accounts.testing import full_access_role
+        cls.staff.profile.global_role_template = full_access_role()   # explicit grant (117.1)
         cls.staff.profile.save()
 
         cls.alice = User.objects.create_user('media_alice', 'a@x.com', 'pw')

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm access change - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-user-shield"></i> Confirm access change</h2>
+<div class="card mb-3"><div class="card-body">
+    <p class="mb-2"><strong>Account:</strong> {{ target.username }}</p>
+    {% if action == 'restore' %}
+    <p>Creates a role and an access group named <em>Restored access - {{ target.username }}</em> that give this account
+        the {{ preview.permissions|length }} permission{{ preview.permissions|length|pluralize }} its memberships used to
+        grant at every client in its client scope. Its memberships keep working at their own customers.</p>
+    {% elif action == 'assign' %}
+    <p>Makes the account MSP staff with the global role <strong>{{ role.name }}</strong>
+        ({{ preview.permissions|length }} permission{{ preview.permissions|length|pluralize }}). A global role replaces
+        what memberships grant: memberships do not add to it.</p>
+    {% elif action == 'revert' %}
+    <p>Undoes this restore: {{ restore.get_action_display }}{% if role %} ({{ role.name }}){% endif %}.</p>
+    {% else %}
+    <p>Marks the account as reviewed. Its access stays as it is now (explicit grants only).</p>
+    {% endif %}
+    {% if impact and impact.lost %}
+    <details class="mb-2"><summary>Permissions lost at other customers ({{ impact.lost|length }})</summary>
+        <ul class="small mb-0">{% for x in impact.lost %}<li><code>{{ x.permission }}</code> at {{ x.customers_lost }} customer{{ x.customers_lost|pluralize }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if preview.permissions %}
+    <details><summary>Permissions granted ({{ preview.permissions|length }})</summary>
+        <p class="small mb-0">{% for k in preview.permissions %}<code>{{ k }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    </details>
+    {% endif %}
+</div></div>
+<form method="post" action="{% url 'accounts:authorization_review_action' %}" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+    <input type="hidden" name="action" value="{{ action }}">
+    <input type="hidden" name="confirm" value="1">
+    {% if restore %}<input type="hidden" name="restore" value="{{ restore.pk }}">{% else %}<input type="hidden" name="user" value="{{ target.pk }}">{% endif %}
+    {% if role and action == 'assign' %}<input type="hidden" name="role" value="{{ role.pk }}">
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="limit_to_memberships" value="1" id="limit" {% if limit_to_memberships %}checked{% endif %}>
+        <label class="form-check-label" for="limit">Limit the client scope to the customers of the account's memberships</label></div>{% endif %}
+    <button class="btn btn-primary">Confirm</button>
+    <a class="btn btn-outline-secondary" href="{% url 'accounts:authorization_review' %}">Cancel</a>
+</form>
+{% endblock %}

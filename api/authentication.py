@@ -46,10 +46,12 @@ class APIKeyAuthentication(authentication.BaseAuthentication):
             raise exceptions.AuthenticationFailed('Client certificate required for this API key')
 
         # A customer user's key stops working for a customer they no longer
-        # belong to. MSP staff work across every customer.
+        # belong to. MSP staff are not tied to a membership; their grants
+        # decide (has_perm_for_org below). The Django `is_staff` flag (admin
+        # site access) does not make an account MSP staff (117.3).
         user = api_key.user
         profile = getattr(user, 'profile', None)
-        is_msp_staff = (user.is_superuser or user.is_staff
+        is_msp_staff = (user.is_superuser
                         or (profile is not None and profile.is_staff_user()))
         if (api_key.organization_id and not is_msp_staff
                 and not user.memberships.filter(

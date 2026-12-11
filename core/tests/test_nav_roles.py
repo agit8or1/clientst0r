@@ -138,7 +138,8 @@ class RoleSidebarTests(NavbarTestBase):
     def test_who_gets_administration(self):
         users = self.users()
         expect = {
-            'superuser': 10, 'tech': 3, 'tech_l1': 2, 'sales_rep': 1, 'org_owner': 6,
+            # tech: accounts.testing.technician_role (explicit since 117.1)
+            'superuser': 10, 'tech': 4, 'tech_l1': 2, 'sales_rep': 1, 'org_owner': 6,
         }
         for role, count in expect.items():
             with self.subTest(role=role):

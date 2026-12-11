@@ -10,6 +10,7 @@ from accounts.models import Membership, Role
 from core.models import Organization, SystemSetting
 from psa.models import (Queue, Ticket, TicketPriority, TicketStatus, TicketTimeEntry, TicketType,
                         TimesheetSubmission)
+from accounts.testing import technician_role
 from psa.tests._base import TEST_MIDDLEWARE, _make_msp_tech, _setup_seed
 
 
@@ -20,7 +21,8 @@ class TimesheetBulkPreviewTests(TestCase):
         s = SystemSetting.get_settings(); s.psa_enabled = True; s.save()
         self.org = Organization.objects.create(name='Prev Co', slug='ts-prev-co')
         self.tech = _make_msp_tech(User.objects.create_user('tsprev-tech', password='pw'))
-        self.manager = _make_msp_tech(User.objects.create_user('tsprev-mgr', password='pw', is_staff=True))
+        self.manager = _make_msp_tech(User.objects.create_user('tsprev-mgr', password='pw', is_staff=True),
+                                      global_role=technician_role())  # explicit grant (117.1)
         self.customer = User.objects.create_user('tsprev-cust', password='pw')
         for u in (self.tech, self.manager, self.customer):
             Membership.objects.create(user=u, organization=self.org, role=Role.OWNER, is_active=True)

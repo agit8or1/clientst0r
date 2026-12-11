@@ -19947,55 +19947,111 @@
    "title": "Health alerts"
   },
   "117.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/permission_utils.py",
+    "accounts/scope.py",
+    "core/tenancy.py",
+    "core/decorators.py",
+    "psa/views.py",
+    "core/navigation.py"
+   ],
+   "implementation_note": "Grants are evaluated one at a time: global role inside the client scope with its record scope; without a global role each membership at its own customer and subsidiaries; access groups per group. Memberships never add to a global role; user_has_perm answers at the selected customer; org-level filters count only organization-wide record scope; decorators decide MSP staff by grants at the target customer.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::StaffWithoutGlobalRoleTests",
+    "accounts/tests_authz_explicit_grants.py::StaffWithoutGlobalRoleHttpTests",
+    "accounts/tests_authz_explicit_grants.py::GlobalRoleTests",
+    "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
+    "accounts/tests_roles_access.py::StaffRuleTests",
+    "psa/tests/test_staff_tech_access.py::StaffTechAccessTests"
+   ],
+   "testing": "automated",
    "title": "C01: Permissions from one customer membership no longer apply to other customers"
   },
   "117.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/authz_review.py",
+    "accounts/authz_review_views.py",
+    "accounts/management/commands/authz_impact.py",
+    "accounts/lockout.py",
+    "accounts/migrations/0077_authorization_review.py",
+    "accounts/migrations/0078_authorization_review_items.py"
+   ],
+   "implementation_note": "Upgrade grants nothing and records affected accounts as review items; authz_impact report (read-only) with explicit recorded restore / assign-role / revert; superuser-only Authorization review screen with a confirmation step and audit; last active superuser protected by pre_save / pre_delete signals.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Impact report run against a production copy only; restore flow not yet exercised by an administrator on a real install; browser check pending owner review.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::ImpactAndRestoreTests",
+    "accounts/tests_authz_explicit_grants.py::ReviewScreenTests",
+    "accounts/tests_authz_explicit_grants.py::LockoutTests"
+   ],
+   "testing": "automated",
    "title": "C01: Safe upgrade for existing accounts, authorization review screen and lockout protection"
   },
   "117.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/middleware.py",
+    "accounts/permission_utils.py",
+    "accounts/scope.py",
+    "api/authentication.py",
+    "api/scoping.py",
+    "docs/permissions.py",
+    "integrations/ownership.py",
+    "readiness/permissions.py",
+    "service_intelligence/workflows.py",
+    "vault/views.py"
+   ],
+   "implementation_note": "No grant means no reach and no capability: the no-sources fallback and the Django-staff-without-profile defaults are removed; the section gate denies accounts with no grant; staff_client_org_ids is None only for superusers and global-role staff with client scope all.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::NoGrantTests",
+    "accounts/tests_view_permissions.py::SectionPermissionMiddlewareTests",
+    "accounts/tests_section_flags.py::SectionGateTests",
+    "accounts/tests_enforcement_648.py::InternalNotesTests",
+    "api/tests.py::APIKeyRevocationOnOffboardTests"
+   ],
+   "testing": "automated",
    "title": "C02: Staff without an explicit grant see no customer records (deny by default)"
   },
   "117.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "accounts/scope.py",
+    "core/tenancy.py",
+    "accounts/authz_cache.py",
+    "accounts/signals.py",
+    "accounts/permission_utils.py",
+    "assets/views.py",
+    "docs/views.py",
+    "vault/views.py",
+    "accounts/middleware.py"
+   ],
+   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm and web pages other than assets, documents and vault need the authorization inventory to migrate; navigation links may lag a time-based expiry by up to 30 s.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::RevocationTests",
+    "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
+    "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests"
+   ],
+   "testing": "automated",
    "title": "Record checks match list checks; revoked and expired access ends immediately"
   },
   "117.5": {
@@ -20270,6 +20326,19 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Security report, SECURITY.md and architecture documentation"
+  },
+  "117.40": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found during 117.3 (2026-12-10): psa.visibility.is_msp_staff / msp_staff_q still count the Django admin-site flag; customer reach no longer follows from it, the internal-content classification does.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does"
   }
  },
  "schema": 1

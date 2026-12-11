@@ -2710,6 +2710,10 @@ class RoleReviewItem(models.Model):
         ('builtin_customized', 'Built-in role customized; newer definition not applied'),
         ('superuser_membership', 'Superuser with organization memberships'),
         ('inactive_user_owner', 'Inactive user is an organization owner'),
+        ('authz_staff_memberships', 'MSP staff without a global role: memberships no longer apply at every client'),
+        ('authz_staff_no_sources', 'MSP staff with no role, membership or access group: no longer reaches every client'),
+        ('authz_django_staff', 'Django staff account without a staff profile: no longer reaches every customer'),
+        ('authz_restricted_scope', 'Assigned / own record scope: no longer widened to the whole customer'),
         ('other', 'Other'),
     ]
     OPEN, RESOLVED, DISMISSED = 'open', 'resolved', 'dismissed'
@@ -2736,6 +2740,52 @@ class RoleReviewItem(models.Model):
 
     def __str__(self):
         return f'{self.get_reason_display()}: {self.detail[:60]}'
+
+
+class AuthorizationRestore(models.Model):
+    """One explicit grant an administrator created on the Authorization review
+    screen or with `manage.py authz_impact --restore` for an account whose
+    access changed when inherited / implicit access was removed (117.1,
+    117.3; accounts.authz_review).
+
+    Durable record of who restored what for whom (the role audit trail
+    carries the same event); `--revert` / the review screen undoes exactly
+    what is recorded here, never anything given by hand."""
+    RESTORE_PREVIOUS = 'restore_previous'
+    ASSIGN_GLOBAL_ROLE = 'assign_global_role'
+    MAKE_STAFF = 'make_staff'
+    ACTIONS = [
+        (RESTORE_PREVIOUS, 'Restored the previous reach as an explicit access group'),
+        (ASSIGN_GLOBAL_ROLE, 'Assigned a global role'),
+        (MAKE_STAFF, 'Made the account MSP staff with a global role'),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    action = models.CharField(max_length=30, choices=ACTIONS)
+    role_template = models.ForeignKey('RoleTemplate', on_delete=models.SET_NULL, null=True, blank=True,
+                                      related_name='+')
+    created_role = models.BooleanField(default=False, help_text='The role template was created by the restore.')
+    access_group_id = models.IntegerField(null=True, blank=True,
+                                          help_text='tech_access.TechnicianGroup created by the restore.')
+    previous_global_role = models.ForeignKey('RoleTemplate', on_delete=models.SET_NULL, null=True, blank=True,
+                                             related_name='+')
+    previous_user_type = models.CharField(max_length=20, blank=True, default='')
+    previous_client_scope = models.CharField(max_length=20, blank=True, default='')
+    previous_scope_org_ids = models.JSONField(null=True, blank=True)
+    permissions = models.JSONField(default=list, blank=True, help_text='Permission keys the restore granted.')
+    organization_ids = models.JSONField(null=True, blank=True,
+                                        help_text='Customers the grant covers; null = every customer.')
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    source = models.CharField(max_length=40, default='review_screen')
+    created_at = models.DateTimeField(auto_now_add=True)
+    reverted_at = models.DateTimeField(null=True, blank=True)
+    reverted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        db_table = 'accounts_authorization_restores'
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'{self.user_id}: {self.action}'
 
 
 class PortalAccessGrant(models.Model):

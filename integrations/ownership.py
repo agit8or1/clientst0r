@@ -113,11 +113,8 @@ def _org_flag_allowed(user, org, flag):
         return False
     if user.is_superuser:
         return True
-    profile = getattr(user, 'profile', None)
-    if user.is_staff and not (profile is not None and profile.is_staff_user()):
-        # Django staff accounts without a staff profile have no global role
-        # to consult; require_admin / require_write always passed them.
-        return True
+    # A Django staff account without a staff profile is judged by its
+    # explicit grants like everyone else (117.3).
     from accounts.permission_utils import has_perm_for_org
     return has_perm_for_org(user, org, flag)
 

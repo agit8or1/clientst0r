@@ -15,13 +15,11 @@ KB_PERMS = {'edit': 'kb_edit_articles', 'publish': 'kb_publish_articles'}
 
 
 def _django_staff_without_role(user):
-    """Django `is_staff` users who are not profile-type staff have no global
-    role template to consult; like MSP staff with no global role, they have
-    always had full reach (`require_write` passes them everywhere)."""
-    if not user.is_staff:
-        return False
-    profile = getattr(user, 'profile', None)
-    return not (profile is not None and profile.is_staff_user())
+    """Retired (117.3, v3.17.NEXT): a Django `is_staff` account that is not
+    User Type Staff no longer reaches every customer by default; it holds
+    what its explicit grants (superuser, memberships) give. Always False;
+    kept so callers need no change."""
+    return False
 
 
 def _kb_perm(user, perm):

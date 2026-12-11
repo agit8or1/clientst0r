@@ -1861,7 +1861,12 @@ def user_edit(request, user_id):
                     else:
                         form.cleaned_data['global_role_template'] = old_role
             if not form.errors:
-                user = form.save()
+                from .lockout import LastAdministratorError
+                try:
+                    user = form.save()
+                except LastAdministratorError as exc:
+                    form.add_error(None, exc.messages[0])
+            if not form.errors:
                 messages.success(request, f"User '{user.username}' updated successfully.")
                 if grant:
                     messages.warning(request, _SUPERUSER_PENDING)
@@ -2026,7 +2031,12 @@ def user_delete(request, user_id):
         username = user.username
         # Deactivate instead of delete to preserve data integrity
         user.is_active = False
-        user.save()
+        from .lockout import LastAdministratorError
+        try:
+            user.save()
+        except LastAdministratorError as exc:
+            messages.error(request, exc.messages[0])
+            return redirect('accounts:user_detail', user_id=user.id)
         messages.success(request, f"User '{username}' has been deactivated.")
         return redirect('accounts:user_list')
 

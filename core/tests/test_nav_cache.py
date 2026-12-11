@@ -46,9 +46,19 @@ class NavCacheTests(NavbarTestBase):
 
     # -- users -------------------------------------------------------------
 
+    def explicit_technician(self):
+        """The navbar technician with its role assigned on purpose, so an
+        access group added later adds to it (117.1) rather than replacing
+        the fixture default."""
+        from accounts.testing import technician_role
+        u = self.make_technician()
+        u.profile.global_role_template = technician_role()
+        u.profile.save()
+        return u
+
     def group_tech(self):
         from tech_access.models import TechnicianGroup
-        u = self.make_technician()
+        u = self.explicit_technician()
         group = TechnicianGroup.objects.get(seed_key='l1_tech')
         group.members.add(u)
         return u
@@ -89,6 +99,8 @@ class NavCacheTests(NavbarTestBase):
         users['group_tech'] = self.group_tech()
         users['tech'] = User.objects.create_user('nav_cache_tech', 'tc@x.com', 'pw')
         users['tech'].profile.user_type = 'staff'
+        from accounts.testing import full_access_role
+        users['tech'].profile.global_role_template = full_access_role()   # explicit grant (117.1)
         users['tech'].profile.save()
         pages = [reverse('core:dashboard'), reverse('vault:password_list'),
                  reverse('psa:ticket_list') + '?view=sla', reverse('core:settings_home'),
@@ -120,7 +132,7 @@ class NavCacheTests(NavbarTestBase):
 
     def test_access_group_change_shows_on_the_next_render(self):
         from tech_access.models import TechnicianGroup
-        tech = self.make_technician()
+        tech = self.explicit_technician()
         self.login(tech)
         before = self.links()
         self.assertEqual(before, self.links())  # kept
@@ -132,7 +144,7 @@ class NavCacheTests(NavbarTestBase):
         self.assertEqual(self.links(), before)
 
     def test_role_change_shows_on_the_next_render(self):
-        tech = self.make_technician()
+        tech = self.explicit_technician()
         self.login(tech)
         before = self.links()
         tech.profile.global_role_template = RoleTemplate.objects.get(
@@ -144,7 +156,7 @@ class NavCacheTests(NavbarTestBase):
 
     def test_change_from_another_worker_shows_through_the_shared_generation(self):
         from tech_access.models import TechnicianGroup
-        tech = self.make_technician()
+        tech = self.explicit_technician()
         admins = TechnicianGroup.objects.get(seed_key='administrators')
         admins.members.add(tech)
         self.login(tech)
@@ -159,7 +171,7 @@ class NavCacheTests(NavbarTestBase):
 
     def test_entries_expire(self):
         from tech_access.models import TechnicianGroup
-        tech = self.make_technician()
+        tech = self.explicit_technician()
         admins = TechnicianGroup.objects.get(seed_key='administrators')
         admins.members.add(tech)
         self.login(tech)
