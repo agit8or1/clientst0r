@@ -36,6 +36,8 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
           echo "DB_ENGINE=sqlite3" >> "$GITHUB_ENV"
+          # Settings create the log directory at import with DEBUG off; keep it in the runner temp.
+          echo "ITDOCS_LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
       - name: Inventory is current and has no UNKNOWN or unreviewed public endpoint
         run: venv/bin/python scripts/security/authz_inventory.py --check
       - name: Gate and anonymous probe tests

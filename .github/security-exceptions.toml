@@ -34,6 +34,14 @@ mitigation = "Editor HTML is never trusted: contracts/sanitize.py and the docume
 owner = "security maintainers"
 expires = 2027-03-10
 
+[[exception]]
+id = "CVE-2025-47273"
+package = "setuptools"
+reason = "Reported from pip's own SBOM (pip/_vendor/bom.cdx.json lists setuptools 70.3.0 because pip vendors pkg_resources). The image's installed setuptools is 84.2.1; pip's vendored copy has no setuptools.package_index, the module the advisory concerns."
+mitigation = "No setuptools 70.3.0 code that the advisory affects is present in the image; the entry lapses when pip updates its vendored pkg_resources."
+owner = "security maintainers"
+expires = 2027-03-11
+
 # ---- Reviewed scanner findings (2026-12-10 full-tree triage, roadmap 117.13/117.14) ----
 
 [[finding]]

@@ -80,3 +80,7 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Offline code-review analysis image (not part of the application; DS-0002 is
+# registered for the repository scan in .github/security-exceptions.toml).
+.oss-scanner/
