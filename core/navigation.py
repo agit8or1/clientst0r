@@ -299,7 +299,7 @@ def _check_integrations(u, ctx):
     117.44: not the Django admin-site flag); customer users are not offered it."""
     from types import SimpleNamespace
     from accounts.middleware import SectionPermissionMiddleware
-    from integrations.ownership import _org_flag_allowed, can_view_platform
+    from integrations.ownership import _org_flag_allowed, can_open_global_integrations
     if not (u.is_superuser or _is_msp_staff(u)):
         return False
     org = _current_org(ctx)
@@ -307,7 +307,9 @@ def _check_integrations(u, ctx):
                                           'integrations_view') is not None:
         return False
     if org is None:
-        return can_view_platform(u)
+        # 51.91: platform staff, or a narrowed technician whose global role
+        # reaches some customers' own connections (ownership.platform_scope).
+        return can_open_global_integrations(u)
     return _org_flag_allowed(u, org, 'integrations_view')
 
 

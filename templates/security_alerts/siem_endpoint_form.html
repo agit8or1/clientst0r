@@ -37,6 +37,14 @@
                             <label for="{{ form.client_org.id_for_label }}" class="form-label">Client organization</label>
                             {{ form.client_org }}
                         </div>
+                        {% if form.owner %}
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.owner.id_for_label }}" class="form-label">Owner</label>
+                            {{ form.owner }}
+                            <div class="form-text">{{ form.owner.help_text }}</div>
+                            {% if form.owner.errors %}<div class="invalid-feedback d-block">{{ form.owner.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        {% endif %}
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">

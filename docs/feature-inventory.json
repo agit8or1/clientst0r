@@ -14849,16 +14849,31 @@
    "title": "RMM data follows one customer and device rule everywhere"
   },
   "51.91": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned follow-ups from the December 2026 tenant-scoping audit (platform connections in Global View, security alert customer field, pickers).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/ownership.py",
+    "integrations/views.py",
+    "security_alerts/views.py",
+    "security_alerts/overview.py",
+    "security_alerts/forms.py",
+    "customer360/access.py",
+    "reports/widget_sources.py",
+    "api_mobile/views_dashboard.py"
+   ],
+   "implementation_note": "Platform rights need the integrations flag at every customer; narrowed technicians reach only their customers' own connections in global view (read/sync); security alerts and incidents scoped by client_org else owner; scoped customer/owner pickers; Integrations picker by navigable_org_ids; Customer 360 no longer opened by a membership outside client scope; RMM-projected delayed events by the viewer's RMM rule. Details in docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-09 code audit",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 code review",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_platform_scope_51_91.py::PlatformScopeTests",
+    "security_alerts/tests_customer_scope.py::AlertAndIncidentCustomerScopeTests",
+    "security_alerts/tests_customer_scope.py::ConfigRowsAndPickerTests",
+    "customer360/tests/test_access_scope_51_91.py::MembershipOutsideScopeTests",
+    "reports/tests_widget_rmm_scope_51_91.py::DelayedEventsRMMScopeTests"
+   ],
+   "testing": "automated",
    "title": "Remaining tenant-scoping gaps from the December 2026 audit"
   },
   "52.20": {

@@ -19,7 +19,53 @@ _URL = {'class': 'form-control', 'inputmode': 'url'}
 _DATE = forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d')
 
 
-class SecurityVendorConnectionForm(ProviderScreenMixin, forms.ModelForm):
+class CustomerScopeMixin:
+    """Customer and owner pickers limited to the customers the user may act
+    for (51.91). Before, the customer picker listed every customer and a new
+    record's owner was the first organization row when the user had no
+    membership.
+
+    `orgs` (an Organization queryset, the user's reach for the action) narrows
+    the customer field(s); a new record also gets an `owner` field (the MSP
+    tenant that owns it, which rules and alerts are matched by), defaulting
+    to `owner_default`. An existing record keeps its owner and its current
+    customer stays selectable."""
+    customer_fields = ('client_org',)
+    OWNER_HELP = ('The tenant that owns this record; alerts it receives and the rules that match them '
+                  'belong to this tenant.')
+
+    def _scope_customers(self, orgs, owner_default=None):
+        self.owner_required = False
+        if orgs is None:
+            return
+        from django.db.models import Q
+        for name in self.customer_fields:
+            field = self.fields.get(name)
+            if field is None:
+                continue
+            current = getattr(self.instance, f'{name}_id', None) if self.instance.pk else None
+            keep = Q(pk__in=orgs.values('pk'))
+            if current:
+                keep |= Q(pk=current)
+            field.queryset = field.queryset.model._default_manager.filter(keep).order_by('name')
+        if not self.instance.pk:
+            self.owner_required = True
+            self._owner_default = owner_default
+            self.fields['owner'] = forms.ModelChoiceField(
+                label='Owner', queryset=orgs.order_by('name'), required=False,
+                initial=owner_default.pk if owner_default is not None else None,
+                help_text=self.OWNER_HELP, widget=forms.Select(attrs=_SELECT))
+
+    def clean_owner(self):
+        """Blank means the offered default (the user's own membership, or the
+        only customer they reach); with no default the user has to choose."""
+        owner = self.cleaned_data.get('owner') or getattr(self, '_owner_default', None)
+        if owner is None:
+            raise forms.ValidationError('Choose the tenant that owns this record.')
+        return owner
+
+
+class SecurityVendorConnectionForm(CustomerScopeMixin, ProviderScreenMixin, forms.ModelForm):
     provider_field = 'provider'
 
     class Meta:
@@ -46,7 +92,7 @@ class SecurityVendorConnectionForm(ProviderScreenMixin, forms.ModelForm):
                 'placeholder': 'Internal notes — e.g. who set this up, ticket links, vendor portal account.'}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, orgs=None, owner_default=None, **kwargs):
         spec, args, kwargs = self._pop_provider_spec(args, kwargs)
         super().__init__(*args, **kwargs)
         # Say which vendors only receive alerts by webhook, so the list never
@@ -61,9 +107,13 @@ class SecurityVendorConnectionForm(ProviderScreenMixin, forms.ModelForm):
         if spec is not None:
             from .provider_screens import COMMON
             self.restrict_to_provider(COMMON)
+        # After the provider screen trims fields, so the owner picker stays.
+        self._scope_customers(orgs, owner_default)
 
 
-class SecurityAlertRuleForm(forms.ModelForm):
+class SecurityAlertRuleForm(CustomerScopeMixin, forms.ModelForm):
+    customer_fields = ('match_client_org',)
+
     class Meta:
         model = SecurityAlertRule
         fields = [
@@ -96,8 +146,12 @@ class SecurityAlertRuleForm(forms.ModelForm):
                 'placeholder': 'Why this rule exists; who owns it.'}),
         }
 
+    def __init__(self, *args, orgs=None, owner_default=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._scope_customers(orgs, owner_default)
 
-class SIEMWebhookEndpointForm(forms.ModelForm):
+
+class SIEMWebhookEndpointForm(CustomerScopeMixin, forms.ModelForm):
     """Phase 23 v3.17.337 — generic SIEM/Syslog/CEF inbound endpoint."""
 
     class Meta:
@@ -118,3 +172,7 @@ class SIEMWebhookEndpointForm(forms.ModelForm):
             'notes': forms.Textarea(attrs={**_TEXT, 'rows': 3,
                 'placeholder': 'Source SIEM, who configured it, intended use case.'}),
         }
+
+    def __init__(self, *args, orgs=None, owner_default=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._scope_customers(orgs, owner_default)

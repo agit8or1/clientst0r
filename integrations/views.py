@@ -114,7 +114,9 @@ def integration_list(request):
         if org is not None:
             health_qs = health_qs.filter(organization=org)
         elif not platform_viewer:
-            health_qs = health_qs.none()
+            # 51.91: a narrowed technician's customers only (platform_scope).
+            from .ownership import platform_scope
+            health_qs = health_qs.filter(organization_id__in=platform_scope(request.user, 'read') or ())
         for h in health_qs:
             health_rows[(h.content_type_id, h.object_id)] = h
     except Exception:
@@ -252,7 +254,14 @@ def integration_list(request):
         from core.models import Organization
         from psa.visibility import is_msp_staff
         if request.user.is_superuser or is_msp_staff(request.user):
-            pick_orgs = list(Organization.objects.filter(is_active=True).order_by('name'))
+            # 51.91: only the customers this technician may select
+            # (client scope plus access groups), as the customer switcher.
+            from accounts.permission_utils import navigable_org_ids
+            reach = None if request.user.is_superuser else navigable_org_ids(request.user)
+            pick_qs = Organization.objects.filter(is_active=True)
+            if reach is not None:
+                pick_qs = pick_qs.filter(pk__in=reach)
+            pick_orgs = list(pick_qs.order_by('name'))
         else:
             pick_orgs = [m.organization for m in request.user.memberships.filter(
                 is_active=True, organization__is_active=True).select_related('organization')]

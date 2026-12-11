@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.0%** | 1032 complete, 4 substantial, 7 partial, 0 early, 39 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.9%** | 1038 of 1082 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **82.2%** | 889 of 1082 features implemented, tested and without a known gap |
+| **Development completion** | **96.1%** | 1033 complete, 4 substantial, 7 partial, 0 early, 38 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.0%** | 1039 of 1082 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **82.3%** | 890 of 1082 features implemented, tested and without a known gap |
 
 1082 current features counted; 146 future and 3 withdrawn features are excluded (1231 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 287 | 86.2% | 86.8% | 76.3% |
+| Security | 287 | 86.6% | 87.1% | 76.7% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1587,7 +1587,7 @@ reconciling every historical review against the code):**
   `security_tests/test_vault_and_proxy.py` error against the current permission code and CI does not run them;
   move the mobile reveal fail-closed checks into Django tests and run them in CI, or retire the file.
 - **51.90 RMM data follows one customer and device rule everywhere** *(shipped v3.17.888 — `integrations/rmm_visibility.py` scopes devices, alerts, software, device maps and every count built from them before counting: the device lists, alert and software pages, device detail and console link, both device maps (the global one returned every customer's device locations to any staff member), the connection page and ownership review, the global and customer dashboard widgets, search and the command palette, recent devices, My Work panels, the client workspace RMM tab, asset list RMM columns and filters, the asset and ticket RMM summaries, the Device Workspace and its events, customer operations (customer users with `integrations_view` got alert texts), the software compliance report, the MDM device report and CSV, RMM-sourced events and the RMM health-score signals; effective customer reach (`integrations_view` grants or a live technician-access assignment), parent/child customers, explicit denies and deny overrides (a deny at a parent now also covers its subsidiaries, in the decision engine too), containment, single-customer connections and unresolved ownership, re-read on every request; the generate-profile document no longer copies RMM data for users who can't see it; compliance evidence packs follow the staff member's client scope. Audit: `docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`)* — customer and device permissions applied before rows, summaries or counts are returned, with a tenant-scoping matrix test.
-- **51.91 Remaining tenant-scoping gaps from the December 2026 audit** *(planned)* — platform connections in Global
+- **51.91 Remaining tenant-scoping gaps from the December 2026 audit** *(shipped v3.17.NEXT — platform rights (platform-owned connections, unassigned data, mappings, owner choices) need the integrations flag to reach every customer; a technician limited to some customers opens in Global View, for view and sync only, the connections owned by those customers (`integrations.ownership.platform_scope`); security alerts, incidents, Threat Overview, the Security Overview, the security report widgets and the mobile dashboard follow the alert's customer (`client_org`, else the owner); vendor connections, SIEM endpoints and rules pinned to a customer need that customer in reach; customer and owner pickers list only customers in reach and the owner is chosen, never the first organization row; the Integrations page customer picker lists the customers the technician may select; decision: a membership outside a technician's client scope no longer opens Customer 360; report "delayed events" rows from RMM alerts follow the viewer's RMM rule)* — platform connections in Global
   View (Microsoft 365 tenant data and other connection pages) for technicians limited to some customers; security
   alerts, incidents and the Security Overview scoped by the alert's customer (`client_org`, else the owner) instead of
   the owning tenant; owner and customer pickers for new security connections; the Global View customer picker on the

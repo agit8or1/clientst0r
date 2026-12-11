@@ -39,6 +39,48 @@ from .models import (
 )
 
 
+def _reach(user, perm=None):
+    """Customer ids whose security data the user may see (None = every
+    customer); with `perm`, also where that action flag is held."""
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(user, 'security_alerts_view')
+    if perm:
+        # Action views: the action flag must be held in the record's own
+        # customer. `require_perm` only asks "anywhere", so before v3.17.619
+        # a flag from one membership (e.g. acknowledge at customer A)
+        # applied to every customer the user could view.
+        acting = orgs_with_perm(user, perm)
+        if allowed is None:
+            allowed = acting
+        elif acting is not None:
+            allowed = set(allowed) & set(acting)
+    return allowed
+
+
+def _by_customer(qs, user, perm=None, prefix=''):
+    """Alerts and incidents by their customer: `client_org`, else the owning
+    tenant (`organization`) — the rule executive/metrics, health_score and
+    security_alerts/related use (51.91). Before, they were filtered on the
+    owning tenant only, so a technician whose scope held the MSP's own
+    tenant saw every customer's alerts on its connections."""
+    from executive.metrics import limit_customer_or_owner
+    return limit_customer_or_owner(qs, _reach(user, perm), customer=f'{prefix}client_org',
+                                   owner=f'{prefix}organization')
+
+
+def _config_rows(qs, user, perm=None, customer='client_org'):
+    """Vendor connections, SIEM endpoints and alert rules: owned by a
+    customer in reach and, when pinned to a customer (`client_org`, a rule's
+    `match_client_org`), that customer in reach too (51.91)."""
+    from django.db.models import Q
+    ids = _reach(user, perm)
+    if ids is None:
+        return qs
+    ids = list(ids)
+    return qs.filter(organization_id__in=ids).filter(
+        Q(**{f'{customer}__isnull': True}) | Q(**{f'{customer}_id__in': ids}))
+
+
 def _user_orgs(user, perm=None):
     """Orgs whose security data the user may see.
 
@@ -49,31 +91,24 @@ def _user_orgs(user, perm=None):
     raw memberships, so a technician with a global role and no membership
     saw no alerts at all.
     """
-    from accounts.permission_utils import orgs_with_perm
     from core.models import Organization
-    allowed = orgs_with_perm(user, 'security_alerts_view')
-    if perm:
-        # Action views: the action flag must be held in the record's own
-        # customer. `require_perm` only asks "anywhere", so before this
-        # release a flag from one membership (e.g. acknowledge at customer
-        # A) applied to every customer the user could view.
-        acting = orgs_with_perm(user, perm)
-        if allowed is None:
-            allowed = acting
-        elif acting is not None:
-            allowed = set(allowed) & set(acting)
+    allowed = _reach(user, perm)
     if allowed is None:
         return Organization.objects.all()
     return Organization.objects.filter(pk__in=allowed)
 
 
 def _owner_org(user, orgs):
-    """Customer a new connection / rule / endpoint belongs to: the user's
-    first membership when they may act there, else the first allowed one."""
+    """Default owner offered for a new connection / rule / endpoint: the
+    user's first membership when they may act there, else the only allowed
+    customer. None when that leaves a choice: the form then asks (51.91;
+    before, the first organization row was taken, so a technician without a
+    membership filed MSP-wide connections under an arbitrary customer)."""
     primary = _primary_org(user)
     if primary is not None and orgs.filter(pk=primary.pk).exists():
         return primary
-    return orgs.first()
+    first_two = list(orgs.order_by('pk')[:2])
+    return first_two[0] if len(first_two) == 1 else None
 
 
 def _primary_org(user):
@@ -95,8 +130,7 @@ def _safe_date(value, parse_date):
 @login_required
 @require_perm('security_alerts_view')
 def alert_list(request):
-    orgs = _user_orgs(request.user)
-    qs = SecurityAlert.objects.filter(organization__in=orgs).select_related(
+    qs = _by_customer(SecurityAlert.objects.all(), request.user).select_related(
         'connection', 'client_org', 'organization', 'auto_ticket',
     )
 
@@ -119,7 +153,8 @@ def alert_list(request):
     # Malformed filter values are ignored instead of failing the page.
     from django.utils.dateparse import parse_date
     if client and client.isdigit():
-        qs = qs.filter(client_org_id=client)
+        from executive.metrics import limit_customer_or_owner
+        qs = limit_customer_or_owner(qs, {int(client)})
     start_date = _safe_date(start, parse_date)
     end_date = _safe_date(end, parse_date)
     if start_date:
@@ -134,7 +169,7 @@ def alert_list(request):
         'severity_choices': SecurityAlert.SEVERITY_CHOICES,
         'status_choices': SecurityAlert.STATUS_CHOICES,
         'provider_choices': SecurityVendorConnection.PROVIDER_CHOICES,
-        'clients': orgs,
+        'clients': _user_orgs(request.user),
         'filters': {
             'severity': severity or '', 'status': status or '',
             'vendor': vendor or '', 'client': client or '',
@@ -150,13 +185,12 @@ def alert_list(request):
 @login_required
 @require_perm('security_alerts_view')
 def alert_detail(request, pk):
-    orgs = _user_orgs(request.user)
     alert = get_object_or_404(
-        SecurityAlert.objects.select_related(
+        _by_customer(SecurityAlert.objects.all(), request.user).select_related(
             'connection', 'client_org', 'organization',
             'acknowledged_by', 'auto_ticket',
         ),
-        pk=pk, organization__in=orgs,
+        pk=pk,
     )
     pretty_payload = json.dumps(alert.raw_payload or {}, indent=2, sort_keys=True)
     from .related import related_devices
@@ -166,7 +200,7 @@ def alert_detail(request, pk):
         'can_acknowledge': user_has_perm(request.user, 'security_alerts_acknowledge'),
         # Workflow: alert -> incident -> device -> RMM. Incidents in the
         # customers this user may view, as on the incident list.
-        'incidents': alert.incidents.filter(organization__in=orgs).order_by('-opened_at')[:10],
+        'incidents': _by_customer(alert.incidents.all(), request.user).order_by('-opened_at')[:10],
         'related': related_devices(request, alert),
     })
 
@@ -176,10 +210,10 @@ def alert_detail(request, pk):
 @require_POST
 def alert_decide(request, pk):
     """Acknowledge / dismiss / resolve / convert to ticket."""
-    orgs = _user_orgs(request.user, 'security_alerts_acknowledge')
     alert = get_object_or_404(
-        SecurityAlert.objects.select_related('connection'),
-        pk=pk, organization__in=orgs,
+        _by_customer(SecurityAlert.objects.all(), request.user, 'security_alerts_acknowledge')
+        .select_related('connection'),
+        pk=pk,
     )
     decision = (request.POST.get('decision') or '').lower()
     now = timezone.now()
@@ -256,10 +290,9 @@ _BULK_FROM = {
 @require_perm('security_alerts_acknowledge')
 @require_POST
 def alert_bulk_decide(request):
-    orgs = _user_orgs(request.user, 'security_alerts_acknowledge')
     decision = (request.POST.get('decision') or '').lower()
     ids = request.POST.getlist('alert_ids')
-    qs = SecurityAlert.objects.filter(pk__in=ids, organization__in=orgs)
+    qs = _by_customer(SecurityAlert.objects.filter(pk__in=ids), request.user, 'security_alerts_acknowledge')
     now = timezone.now()
     n = 0
     from core.bulk_preview import render_preview, wants_preview
@@ -302,8 +335,7 @@ def alert_bulk_decide(request):
 @login_required
 @require_perm('security_alerts_view')
 def connection_list(request):
-    orgs = _user_orgs(request.user)
-    conns = SecurityVendorConnection.objects.filter(organization__in=orgs).select_related(
+    conns = _config_rows(SecurityVendorConnection.objects.all(), request.user).select_related(
         'organization', 'client_org',
     )
     from .provider_screens import SECURITY
@@ -355,10 +387,12 @@ def connection_form(request, pk=None):
 def _connection_form(request, pk, spec):
     from .provider_screens import SECURITY, VENDOR_CATEGORY
     orgs = _user_orgs(request.user, 'security_alerts_manage_connections')
+    _scope_kw = {'orgs': orgs, 'owner_default': _owner_org(request.user, orgs)}
     instance = None
     if pk is not None:
         instance = get_object_or_404(
-            SecurityVendorConnection, pk=pk, organization__in=orgs,
+            _config_rows(SecurityVendorConnection.objects.all(), request.user,
+                         'security_alerts_manage_connections'), pk=pk,
         )
         spec = SECURITY.for_connection(instance)
     screen = SECURITY.screen_context(spec, item=instance)
@@ -369,17 +403,17 @@ def _connection_form(request, pk, spec):
         instance.save(update_fields=['webhook_token_hash', 'webhook_secret', 'updated_at'])
         messages.warning(request, 'New webhook URL and secret issued. The previous ones no longer work.')
         return render(request, 'security_alerts/connection_form.html', {
-            'form': SecurityVendorConnectionForm(instance=instance, provider_spec=spec), 'instance': instance,
+            'form': SecurityVendorConnectionForm(instance=instance, provider_spec=spec, **_scope_kw), 'instance': instance,
             'issued_webhook_token': instance.issued_webhook_token,
             'issued_webhook_secret': instance.issued_webhook_secret, **screen,
         })
     if request.method == 'POST':
         old_cutover = instance.signature_required_from if instance else None
-        form = SecurityVendorConnectionForm(request.POST, instance=instance, provider_spec=spec)
+        form = SecurityVendorConnectionForm(request.POST, instance=instance, provider_spec=spec, **_scope_kw)
         if form.is_valid():
             obj = form.save(commit=False)
             if not instance:
-                obj.organization = _owner_org(request.user, orgs)
+                obj.organization = form.cleaned_data['owner']
                 obj.created_by = request.user
                 obj.category = VENDOR_CATEGORY.get(obj.provider, obj.category or 'edr')
             obj.save()
@@ -390,14 +424,14 @@ def _connection_form(request, pk, spec):
                 # Shown in this response only — never stored in the session.
                 messages.success(request, 'Connection saved. Copy the webhook URL and secret now; they are not shown again.')
                 return render(request, 'security_alerts/connection_form.html', {
-                    'form': SecurityVendorConnectionForm(instance=obj, provider_spec=spec), 'instance': obj,
+                    'form': SecurityVendorConnectionForm(instance=obj, provider_spec=spec, **_scope_kw), 'instance': obj,
                     'issued_webhook_token': issued,
                     'issued_webhook_secret': obj.issued_webhook_secret, **screen,
                 })
             messages.success(request, 'Connection saved.')
             return redirect('security_alerts:connection_list')
     else:
-        form = SecurityVendorConnectionForm(instance=instance, provider_spec=spec)
+        form = SecurityVendorConnectionForm(instance=instance, provider_spec=spec, **_scope_kw)
     return render(request, 'security_alerts/connection_form.html', {
         'form': form, 'instance': instance, **screen,
     })
@@ -407,8 +441,8 @@ def _connection_form(request, pk, spec):
 @require_perm('security_alerts_manage_connections')
 @require_POST
 def connection_test(request, pk):
-    orgs = _user_orgs(request.user, 'security_alerts_manage_connections')
-    conn = get_object_or_404(SecurityVendorConnection, pk=pk, organization__in=orgs)
+    conn = get_object_or_404(_config_rows(SecurityVendorConnection.objects.all(), request.user,
+                                          'security_alerts_manage_connections'), pk=pk)
     from .capabilities import api_adapter, not_implemented_message
     adapter = api_adapter(conn.provider)
     if not adapter:
@@ -425,8 +459,8 @@ def connection_test(request, pk):
 @require_perm('security_alerts_manage_connections')
 @require_POST
 def connection_sync(request, pk):
-    orgs = _user_orgs(request.user, 'security_alerts_manage_connections')
-    conn = get_object_or_404(SecurityVendorConnection, pk=pk, organization__in=orgs)
+    conn = get_object_or_404(_config_rows(SecurityVendorConnection.objects.all(), request.user,
+                                          'security_alerts_manage_connections'), pk=pk)
     from .capabilities import api_adapter, not_implemented_message
     adapter = api_adapter(conn.provider)
     if not adapter:
@@ -447,8 +481,7 @@ def connection_sync(request, pk):
 @login_required
 @require_perm('security_alerts_view')
 def rule_list(request):
-    orgs = _user_orgs(request.user)
-    rules = SecurityAlertRule.objects.filter(organization__in=orgs)
+    rules = _config_rows(SecurityAlertRule.objects.all(), request.user, customer='match_client_org')
     return render(request, 'security_alerts/rule_list.html', {
         'rules': rules,
         'can_manage': user_has_perm(request.user, 'security_alerts_create_rules'),
@@ -459,20 +492,23 @@ def rule_list(request):
 @require_perm('security_alerts_create_rules')
 def rule_form(request, pk=None):
     orgs = _user_orgs(request.user, 'security_alerts_create_rules')
+    _scope_kw = {'orgs': orgs, 'owner_default': _owner_org(request.user, orgs)}
     instance = None
     if pk is not None:
-        instance = get_object_or_404(SecurityAlertRule, pk=pk, organization__in=orgs)
+        instance = get_object_or_404(_config_rows(SecurityAlertRule.objects.all(), request.user,
+                                                  'security_alerts_create_rules', customer='match_client_org'),
+                                     pk=pk)
     if request.method == 'POST':
-        form = SecurityAlertRuleForm(request.POST, instance=instance)
+        form = SecurityAlertRuleForm(request.POST, instance=instance, **_scope_kw)
         if form.is_valid():
             obj = form.save(commit=False)
             if not instance:
-                obj.organization = _owner_org(request.user, orgs)
+                obj.organization = form.cleaned_data['owner']
             obj.save()
             messages.success(request, 'Rule saved.')
             return redirect('security_alerts:rule_list')
     else:
-        form = SecurityAlertRuleForm(instance=instance)
+        form = SecurityAlertRuleForm(instance=instance, **_scope_kw)
     return render(request, 'security_alerts/rule_form.html', {
         'form': form, 'instance': instance,
     })
@@ -601,10 +637,7 @@ def _vendor_ingest(conn, request, body):
 @login_required
 @require_perm('security_alerts_view')
 def siem_endpoint_list(request):
-    orgs = _user_orgs(request.user)
-    endpoints = SIEMWebhookEndpoint.objects.filter(
-        organization__in=orgs,
-    ).select_related('organization', 'client_org')
+    endpoints = _config_rows(SIEMWebhookEndpoint.objects.all(), request.user).select_related('organization', 'client_org')
     return render(request, 'security_alerts/siem_endpoint_list.html', {
         'endpoints': endpoints,
         'can_manage': user_has_perm(request.user, 'security_alerts_manage_connections'),
@@ -615,10 +648,12 @@ def siem_endpoint_list(request):
 @require_perm('security_alerts_manage_connections')
 def siem_endpoint_form(request, pk=None):
     orgs = _user_orgs(request.user, 'security_alerts_manage_connections')
+    _scope_kw = {'orgs': orgs, 'owner_default': _owner_org(request.user, orgs)}
     instance = None
     if pk is not None:
         instance = get_object_or_404(
-            SIEMWebhookEndpoint, pk=pk, organization__in=orgs,
+            _config_rows(SIEMWebhookEndpoint.objects.all(), request.user,
+                         'security_alerts_manage_connections'), pk=pk,
         )
     if request.method == 'POST' and instance and request.POST.get('regenerate_webhook'):
         instance.issue_webhook_credentials()
@@ -635,17 +670,17 @@ def siem_endpoint_form(request, pk=None):
         )
         messages.warning(request, 'New webhook URL and HMAC secret issued. The previous ones no longer work.')
         return render(request, 'security_alerts/siem_endpoint_form.html', {
-            'form': SIEMWebhookEndpointForm(instance=instance), 'instance': instance,
+            'form': SIEMWebhookEndpointForm(instance=instance, **_scope_kw), 'instance': instance,
             'issued_token': instance.issued_token,
             'issued_hmac_secret': instance.issued_hmac_secret,
         })
     if request.method == 'POST':
         old_cutover = instance.signature_required_from if instance else None
-        form = SIEMWebhookEndpointForm(request.POST, instance=instance)
+        form = SIEMWebhookEndpointForm(request.POST, instance=instance, **_scope_kw)
         if form.is_valid():
             obj = form.save(commit=False)
             if not instance:
-                obj.organization = _owner_org(request.user, orgs)
+                obj.organization = form.cleaned_data['owner']
                 obj.created_by = request.user
             obj.save()
             from .signature_cutover import audit_cutover_change
@@ -664,14 +699,14 @@ def siem_endpoint_form(request, pk=None):
             if issued:
                 messages.success(request, 'SIEM webhook endpoint saved. Copy the URL and HMAC secret now; they are not shown again.')
                 return render(request, 'security_alerts/siem_endpoint_form.html', {
-                    'form': SIEMWebhookEndpointForm(instance=obj), 'instance': obj,
+                    'form': SIEMWebhookEndpointForm(instance=obj, **_scope_kw), 'instance': obj,
                     'issued_token': issued,
                     'issued_hmac_secret': obj.issued_hmac_secret,
                 })
             messages.success(request, 'SIEM webhook endpoint saved.')
             return redirect('security_alerts:siem_endpoint_list')
     else:
-        form = SIEMWebhookEndpointForm(instance=instance)
+        form = SIEMWebhookEndpointForm(instance=instance, **_scope_kw)
     return render(request, 'security_alerts/siem_endpoint_form.html', {
         'form': form, 'instance': instance,
     })
@@ -765,10 +800,7 @@ def _siem_ingest(endpoint, body):
 @login_required
 @require_perm('security_alerts_view')
 def incident_list(request):
-    orgs = _user_orgs(request.user)
-    qs = SecurityIncident.objects.filter(
-        organization__in=orgs,
-    ).select_related('client_org', 'organization', 'assigned_to')
+    qs = _by_customer(SecurityIncident.objects.all(), request.user).select_related('client_org', 'organization', 'assigned_to')
 
     severity = request.GET.get('severity')
     status = request.GET.get('status')
@@ -789,12 +821,11 @@ def incident_list(request):
 @login_required
 @require_perm('security_alerts_view')
 def incident_detail(request, pk):
-    orgs = _user_orgs(request.user)
     incident = get_object_or_404(
-        SecurityIncident.objects.select_related(
+        _by_customer(SecurityIncident.objects.all(), request.user).select_related(
             'organization', 'client_org', 'assigned_to', 'created_by',
         ),
-        pk=pk, organization__in=orgs,
+        pk=pk,
     )
     from .related import related_devices
     from .models import find_matching_playbook
@@ -815,9 +846,8 @@ def incident_detail(request, pk):
 @require_POST
 def incident_decide(request, pk):
     """Status transitions + add note. POST decision=acknowledge|investigate|contain|resolve|close|note."""
-    orgs = _user_orgs(request.user, 'security_alerts_acknowledge')
     incident = get_object_or_404(
-        SecurityIncident, pk=pk, organization__in=orgs,
+        _by_customer(SecurityIncident.objects.all(), request.user, 'security_alerts_acknowledge'), pk=pk,
     )
     decision = (request.POST.get('decision') or '').lower()
     note = (request.POST.get('note') or '').strip()
@@ -866,9 +896,8 @@ def incident_run_playbook(request, pk):
     timeline event of the run."""
     from .models import execute_playbook, playbook_matches
 
-    orgs = _user_orgs(request.user, 'security_alerts_acknowledge')
     incident = get_object_or_404(
-        SecurityIncident, pk=pk, organization__in=orgs,
+        _by_customer(SecurityIncident.objects.all(), request.user, 'security_alerts_acknowledge'), pk=pk,
     )
     try:
         playbook_pk = int(request.POST.get('playbook') or 0)
@@ -909,9 +938,8 @@ def incident_ai_summarize(request, pk):
     """
     from .ai_summarizer import summarize_incident
 
-    orgs = _user_orgs(request.user, 'security_alerts_acknowledge')
     incident = get_object_or_404(
-        SecurityIncident, pk=pk, organization__in=orgs,
+        _by_customer(SecurityIncident.objects.all(), request.user, 'security_alerts_acknowledge'), pk=pk,
     )
     result = summarize_incident(incident, requested_by=request.user)
     if not result['enabled']:
@@ -942,16 +970,15 @@ def threat_overview(request):
 
     # Open alert counts per severity.
     open_alert_counts = {
-        sev: SecurityAlert.objects.filter(
-            organization__in=orgs, status__in=['new', 'acknowledged'],
+        sev: _by_customer(SecurityAlert.objects.all(), request.user).filter(
+            status__in=['new', 'acknowledged'],
             severity=sev,
         ).count()
         for sev, _ in SecurityAlert.SEVERITY_CHOICES
     }
 
     # Open incident counts per severity + total.
-    open_incidents_qs = SecurityIncident.objects.filter(
-        organization__in=orgs,
+    open_incidents_qs = _by_customer(SecurityIncident.objects.all(), request.user).filter(
         status__in=['open', 'investigating', 'contained'],
     )
     open_incident_counts = {
@@ -972,7 +999,7 @@ def threat_overview(request):
     recent_playbook_events = SecurityIncidentEvent.objects.filter(
         kind='playbook_action',
         occurred_at__gte=cutoff,
-        incident__organization__in=orgs,
+        incident__in=_by_customer(SecurityIncident.objects.all(), request.user),
     ).select_related('incident').order_by('-occurred_at')[:20]
 
     # Configured playbooks count.
@@ -984,11 +1011,11 @@ def threat_overview(request):
     now = timezone.now()
     week_a_start = now - timedelta(days=7)
     week_b_start = now - timedelta(days=14)
-    week_a_count = SecurityAlert.objects.filter(
-        organization__in=orgs, seen_at__gte=week_a_start,
+    week_a_count = _by_customer(SecurityAlert.objects.all(), request.user).filter(
+        seen_at__gte=week_a_start,
     ).count()
-    week_b_count = SecurityAlert.objects.filter(
-        organization__in=orgs, seen_at__gte=week_b_start, seen_at__lt=week_a_start,
+    week_b_count = _by_customer(SecurityAlert.objects.all(), request.user).filter(
+        seen_at__gte=week_b_start, seen_at__lt=week_a_start,
     ).count()
     if week_b_count > 0:
         wow_pct = round(((week_a_count - week_b_count) / week_b_count) * 100, 1)
