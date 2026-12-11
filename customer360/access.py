@@ -2,10 +2,15 @@
 
 * Customer 360 is for MSP staff only (psa.visibility.is_msp_staff). Customer
   users never see it: views answer 404, sections are hidden.
-* Seeing a customer's records follows the customer page's own rule
-  (accounts.views.organization_detail): the customer is inside the user's
-  reach (core.tenancy.accessible_org_ids — client scope, access groups not
-  included) or the user holds an active membership there.
+* Seeing a customer's records needs the customer inside the user's reach
+  (core.tenancy.accessible_org_ids — client scope, access groups not
+  included). Since 51.91 a membership outside a technician's client scope
+  no longer opens Customer 360: memberships do not add to a global role
+  (117.1), a staff member without one already reaches their memberships'
+  customers inside the client scope, and the client workspace shows its
+  data tabs only for customers the technician may switch to. The customer
+  page itself (accounts.views.organization_detail) still shows the bare
+  record to such a member.
 * Changing records needs an existing role permission at that customer
   (``assets_edit`` by default: Customer 360 records are customer
   documentation, like assets and contacts), evaluated for that customer by
@@ -59,10 +64,7 @@ def _can_view(request, org):
         return True
     from core.tenancy import accessible_org_ids
     allowed = accessible_org_ids(request)
-    if allowed is None or org.pk in allowed:
-        return True
-    from accounts.models import Membership
-    return Membership.objects.filter(user=user, organization=org, is_active=True).exists()
+    return allowed is None or org.pk in allowed
 
 
 def can_edit(request, org, perm: str = DEFAULT_EDIT_PERM) -> bool:

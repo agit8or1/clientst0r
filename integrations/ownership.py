@@ -19,6 +19,17 @@ selected) and only by platform administrators:
 * view (list, detail pages, review queues of unassigned data): the above, or
   an MSP technician whose global role grants ``integrations_view``.
 
+Platform rights also need every customer (51.91): the flag must reach every
+customer (``orgs_with_perm`` returns "all") — a technician whose client
+scope is narrowed, or whose global role is limited to assigned / own
+records, is not platform staff, because platform connections, unassigned
+data and the site/customer mappings span every customer. Such a technician
+whose global role grants ``integrations_view`` / ``integrations_sync`` still
+opens, in global view, the connections *owned by* the customers that flag
+reaches (``platform_scope``) — read and sync only; never a platform-owned
+connection, never another customer's, and creating, editing or deleting
+stays inside the customer.
+
 An MSP technician without a global role does not get platform rights here:
 platform connections carry credentials that reach every customer, so the
 capability has to be granted explicitly. Customer users (user type
@@ -71,18 +82,65 @@ def _global_flag(user, flag):
     return holds_msp_wide(user, flag)
 
 
+def _every_customer(user, flag):
+    """The flag reaches every customer (51.91): client scope 'all' and record
+    scope 'organization', or an access group covering every customer."""
+    from accounts.permission_utils import orgs_with_perm
+    return orgs_with_perm(user, flag) is None
+
+
+def _platform_flag(user, flag):
+    return _active(user) and _global_flag(user, flag) and _every_customer(user, flag)
+
+
 def can_manage_platform(user):
     if not _active(user):
         return False
-    return bool(user.is_superuser or _global_flag(user, 'integrations_configure'))
+    return bool(user.is_superuser or _platform_flag(user, 'integrations_configure'))
 
 
 def can_sync_platform(user):
-    return can_manage_platform(user) or (_active(user) and _global_flag(user, 'integrations_sync'))
+    return can_manage_platform(user) or _platform_flag(user, 'integrations_sync')
 
 
 def can_view_platform(user):
-    return can_sync_platform(user) or (_active(user) and _global_flag(user, 'integrations_view'))
+    return can_sync_platform(user) or _platform_flag(user, 'integrations_view')
+
+
+# Flags that admit each level (a higher flag admits the lower levels).
+LEVEL_FLAGS = {
+    'admin': ('integrations_configure',),
+    'write': ('integrations_configure', 'integrations_sync'),
+    'read': ('integrations_configure', 'integrations_sync', 'integrations_view'),
+}
+
+
+def platform_scope(user, level='read'):
+    """Which connections global view reaches at `level` (51.91).
+
+    None: every connection (platform staff, `platform_allowed`). Otherwise
+    the set of customers whose *own* connections a technician with a
+    narrowed client scope may open there: the customers where a flag of
+    their global role admitting `level` reaches (`orgs_with_perm`). Empty for
+    'admin' (creating, editing and deleting a customer's connection happens
+    inside that customer) and for everyone without such a global role."""
+    if platform_allowed(user, level):
+        return None
+    if level == 'admin' or not _active(user):
+        return set()
+    from accounts.permission_utils import orgs_with_perm
+    ids = set()
+    for flag in LEVEL_FLAGS[level]:
+        if _global_flag(user, flag):
+            ids |= set(orgs_with_perm(user, flag) or ())
+    return ids
+
+
+def can_open_global_integrations(user, level='read'):
+    """Global view integration pages open at all: platform staff, or a
+    narrowed technician with customers in `platform_scope`."""
+    scope = platform_scope(user, level)
+    return scope is None or bool(scope)
 
 
 PLATFORM_CHECKS = {
@@ -136,7 +194,7 @@ def integration_access(level):
         def wrapper(request, *args, **kwargs):
             org = getattr(request, 'current_organization', None)
             if org is None:
-                if not platform_allowed(request.user, level):
+                if not can_open_global_integrations(request.user, level):
                     raise PermissionDenied(_DENIED[level])
                 return view_func(request, *args, **kwargs)
             if org_flag and not _org_flag_allowed(request.user, org, org_flag):
@@ -156,16 +214,21 @@ def connection_queryset(request, model, level='read'):
 
     Inside a customer: that customer's own connections (and its
     descendants'), never a platform one. In global view: every connection for
-    platform staff allowed at `level`, otherwise none.
+    platform staff allowed at `level`; for a technician with a narrowed
+    client scope, only the connections owned by customers in
+    `platform_scope` (51.91); otherwise none.
     """
     from core.utils import descendant_org_ids
     org = getattr(request, 'current_organization', None)
     qs = model._default_manager.all()
     if org is not None:
         return qs.filter(organization_id__in=descendant_org_ids(org))
-    if not platform_allowed(request.user, level):
+    scope = platform_scope(request.user, level)
+    if scope is None:
+        return qs
+    if not scope:
         return qs.none()
-    return qs
+    return qs.filter(organization_id__in=scope)
 
 
 def get_connection_or_404(request, model, pk, level='read'):

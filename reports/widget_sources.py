@@ -168,6 +168,34 @@ def _scoped_rows(rows, params, key='client_id'):
     return [r for r in rows if r.get(key) in allowed]
 
 
+def _alerts_scoped(qs, params):
+    """Security alerts by their customer (`client_org`, else the owning
+    tenant), as the alert list (51.91)."""
+    from executive.metrics import limit_customer_or_owner
+    return limit_customer_or_owner(qs, _org_ids(params))
+
+
+def _rmm_events_scoped(qs, params):
+    """Operational events projected from RMM alerts follow the viewer's RMM
+    rule (integrations.rmm_visibility), as events.views.scoped_events does
+    (51.91): the event carries the device name and the alert text. A render
+    without a viewing user and without every client sees none of them."""
+    from django.db.models import Q
+    from events.models import SOURCE_RMM
+    user_id = (params or {}).get('user_id')
+    if user_id is None:
+        return qs if _org_ids(params) is None else qs.exclude(source=SOURCE_RMM)
+    from django.contrib.auth import get_user_model
+    from integrations.rmm_visibility import ACTION_VIEW_ALERTS, rmm_scope
+    user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
+    if user is None:
+        return qs.exclude(source=SOURCE_RMM)
+    scope = rmm_scope(user, ACTION_VIEW_ALERTS)
+    if scope.is_global:
+        return qs
+    return qs.filter(~Q(source=SOURCE_RMM) | scope.org_q('organization'))
+
+
 def _restricted(message):
     """The payload a widget renders when the viewer may not see its data.
 
@@ -543,7 +571,7 @@ def security_alerts_24h(params):
         from security_alerts.models import SecurityAlert
         cutoff = timezone.now() - timedelta(hours=24)
         rows = []
-        alerts = _scoped(SecurityAlert.objects.all(), params)
+        alerts = _alerts_scoped(SecurityAlert.objects.all(), params)
         for sev in ['critical', 'high', 'medium', 'low', 'info']:
             n = alerts.filter(severity=sev, status='new', seen_at__gte=cutoff).count()
             if n:
@@ -560,7 +588,7 @@ def security_alerts_open_critical(params):
         from datetime import timedelta
         from django.utils import timezone
         cat = (params or {}).get('category') or 'critical_high'
-        qs = _scoped(SecurityAlert.objects.all(), params)
+        qs = _alerts_scoped(SecurityAlert.objects.all(), params)
         label = 'Open critical / high security alerts'
         if cat == 'critical_high':
             qs = qs.filter(severity__in=['critical', 'high'], status='new')
@@ -620,6 +648,7 @@ def monitoring_coverage(params):
         qs = OperationalEvent.objects.filter(delivered_late=True, first_seen_at__gte=now - timedelta(days=7))
         if allowed is not None:
             qs = qs.filter(organization_id__in=allowed)
+        qs = _rmm_events_scoped(qs, params)
         icon = coverage.coverage_display(coverage.RECOVERED_LATE).icon
         rich = [[{'text': e.title[:80]}, {'text': e.organization.name if e.organization_id else 'MSP-wide'},
                  {'text': e.get_severity_display()},
@@ -825,7 +854,7 @@ def alerts_by_severity(params):
     try:
         from security_alerts.models import SecurityAlert
         rows = []
-        alerts = _scoped(SecurityAlert.objects.all(), params)
+        alerts = _alerts_scoped(SecurityAlert.objects.all(), params)
         for sev in ['critical', 'high', 'medium', 'low', 'info']:
             n = alerts.filter(severity=sev, status='new').count()
             rows.append([sev.upper(), str(n)])

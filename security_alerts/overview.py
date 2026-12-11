@@ -5,7 +5,9 @@ already show. Each widget follows the page its numbers come from:
 
 * Security Alerts / Incidents: the alert and incident lists
   (``require_perm('security_alerts_view')``, every customer the role reaches
-  through ``views._user_orgs``; the current client does not narrow them).
+  through ``views._reach``, alerts and incidents by their customer —
+  ``client_org``, else the owning tenant (51.91); the current client does not
+  narrow them).
 * RMM Security: the RMM alerts page (MSP staff, the /integrations/ section
   permission, the selected client and the clients below it; nothing in
   global view, exactly as that page).
@@ -114,6 +116,28 @@ def _health(conns, now):
 # Widgets
 # ---------------------------------------------------------------------------
 
+def _ids(orgs):
+    """`orgs` (Organizations or ids; None = every customer) as ids."""
+    return None if orgs is None else [getattr(o, 'pk', o) for o in orgs]
+
+
+def _by_customer(qs, orgs):
+    """Alerts / incidents whose customer (`client_org`, else the owner) is in
+    `orgs` (51.91)."""
+    from executive.metrics import limit_customer_or_owner
+    return limit_customer_or_owner(qs, _ids(orgs))
+
+
+def _owned(qs, orgs, customer='client_org'):
+    """Connections / endpoints / policies owned in `orgs` and, when pinned
+    to a customer, that customer in `orgs` too (51.91)."""
+    ids = _ids(orgs)
+    if ids is None:
+        return qs
+    return qs.filter(organization_id__in=ids).filter(
+        Q(**{f'{customer}__isnull': True}) | Q(**{f'{customer}_id__in': ids}))
+
+
 def _collection_health(orgs, now, link):
     """Whether the alert sources are verified to be collecting (monitoring
     health contract, roadmap 82.9): a zero next to an unverified source is
@@ -121,7 +145,11 @@ def _collection_health(orgs, now, link):
     from events import source_health as sh
     from events.source_health_store import summary_for
     try:
-        ids = {o.pk for o in orgs}
+        if orgs is None:
+            from core.models import Organization
+            ids = set(Organization.objects.values_list('pk', flat=True))
+        else:
+            ids = set(_ids(orgs))
         summary = summary_for(ids, kinds=('security', 'push'), now=now)
     except Exception:
         return None
@@ -132,7 +160,7 @@ def _collection_health(orgs, now, link):
 def _alerts_widget(orgs, link, now):
     from .models import SecurityAlert, SecurityVendorConnection, SIEMWebhookEndpoint
 
-    alerts = SecurityAlert.objects.filter(organization__in=orgs)
+    alerts = _by_customer(SecurityAlert.objects.all(), orgs)
     c = alerts.aggregate(
         total=Count('id'),
         active=Count('id', filter=Q(status__in=OPEN_ALERT)),
@@ -142,10 +170,10 @@ def _alerts_widget(orgs, link, now):
         device=Count('id', filter=Q(status__in=OPEN_ALERT) & ~Q(asset_hint='')),
         last_24h=Count('id', filter=Q(seen_at__gte=now - timedelta(hours=24))),
     )
-    vendors = list(SecurityVendorConnection.objects.filter(organization__in=orgs)
+    vendors = list(_owned(SecurityVendorConnection.objects.all(), orgs)
                    .only('name', 'is_active', 'sync_enabled', 'last_sync_at',
                          'last_sync_status', 'last_error').order_by('name')[:50])
-    siem = SIEMWebhookEndpoint.objects.filter(organization__in=orgs).aggregate(
+    siem = _owned(SIEMWebhookEndpoint.objects.all(), orgs).aggregate(
         total=Count('id'), active=Count('id', filter=Q(is_active=True)))
     configured = bool(vendors or siem['total'] or c['total'])
     base = link('security_alerts:alert_list')
@@ -162,10 +190,10 @@ def _alerts_widget(orgs, link, now):
         return [name if d is None else f'{name} (signatures required from {_date_format(d, "j M Y")})'
                 for name, d in qs.filter(not_cut_over).order_by('name')
                 .values_list('name', 'signature_required_from')[:20]]
-    unsigned = (_unsigned(SecurityVendorConnection.objects.filter(organization__in=orgs, is_active=True,
-                                                                  require_signature=False))
-                + _unsigned(SIEMWebhookEndpoint.objects.filter(organization__in=orgs, is_active=True,
-                                                               require_hmac=False)))
+    unsigned = (_unsigned(_owned(SecurityVendorConnection.objects.all(), orgs).filter(
+                    is_active=True, require_signature=False))
+                + _unsigned(_owned(SIEMWebhookEndpoint.objects.all(), orgs).filter(
+                    is_active=True, require_hmac=False)))
     return {
         'state': '' if configured else NOT_CONFIGURED,
         'counts': c,
@@ -188,7 +216,7 @@ def _alerts_widget(orgs, link, now):
 def _incidents_widget(orgs, link, now, alerts_configured):
     from .models import SecurityIncident, SecurityIncidentSLAPolicy
 
-    incidents = SecurityIncident.objects.filter(organization__in=orgs)
+    incidents = _by_customer(SecurityIncident.objects.all(), orgs)
     open_qs = incidents.filter(status__in=OPEN_INCIDENT)
     agg = {f'sev_{s}': Count('id', filter=Q(severity=s)) for s in SEVERITIES}
     agg.update(
@@ -205,7 +233,7 @@ def _incidents_widget(orgs, link, now, alerts_configured):
     # Incidents carry no escalation field; the escalation signal that exists
     # is the SLA-breach timeline event (models.evaluate_incident_breaches),
     # and only where an SLA policy is set up.
-    has_policy = SecurityIncidentSLAPolicy.objects.filter(organization__in=orgs, is_active=True).exists()
+    has_policy = _owned(SecurityIncidentSLAPolicy.objects.all(), orgs).filter(is_active=True).exists()
     breached = (open_qs.filter(events__kind='sla_breach').values('pk').distinct().count()
                 if has_policy else None)
     responders = list(
@@ -369,7 +397,7 @@ def _response_widget(request, orgs, link, now):
     # alerts seen in the window), behind the report's own permission.
     report_url = link('reports:security_alert_mtta')
     if has_msp_wide_perm(request.user, 'reports_view_sla'):
-        rows = list(SecurityAlert.objects.filter(organization__in=orgs, seen_at__gte=since)
+        rows = list(_by_customer(SecurityAlert.objects.all(), orgs).filter(seen_at__gte=since)
                     .values_list('seen_at', 'acknowledged_at', 'resolved_at'))
         out['alert'] = {
             'count': len(rows),
@@ -379,7 +407,7 @@ def _response_widget(request, orgs, link, now):
             'report_url': report_url,
         }
 
-    inc = list(SecurityIncident.objects.filter(organization__in=orgs, opened_at__gte=since)
+    inc = list(_by_customer(SecurityIncident.objects.all(), orgs).filter(opened_at__gte=since)
                .values_list('opened_at', 'acknowledged_at', 'resolved_at'))
     out['incident'] = {
         'count': len(inc),
@@ -387,7 +415,7 @@ def _response_widget(request, orgs, link, now):
         'ttr': fmt_minutes(_minutes(r - o for o, _a, r in inc if r)),
     }
 
-    opened = list(SecurityIncident.objects.filter(organization__in=orgs, status__in=OPEN_INCIDENT)
+    opened = list(_by_customer(SecurityIncident.objects.all(), orgs).filter(status__in=OPEN_INCIDENT)
                   .values_list('opened_at', flat=True))
     ages = [now - o for o in opened]
     out['aging'] = {
@@ -403,7 +431,7 @@ def _response_widget(request, orgs, link, now):
     start = (now - timedelta(days=TREND_DAYS - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
     local = timezone.localtime
     days = {}
-    for seen in (SecurityAlert.objects.filter(organization__in=orgs, seen_at__gte=start)
+    for seen in (_by_customer(SecurityAlert.objects.all(), orgs).filter(seen_at__gte=start)
                  .values_list('seen_at', flat=True)):
         d = local(seen).date()
         days[d] = days.get(d, 0) + 1
@@ -430,10 +458,10 @@ def _response_widget(request, orgs, link, now):
 
 
 def build_overview(request):
-    from .views import _user_orgs
+    from .views import _reach
     now = timezone.now()
     link = _Links(request)
-    orgs = _user_orgs(request.user)
+    orgs = _reach(request.user)  # None = every customer
     alerts = _alerts_widget(orgs, link, now)
     from core.middleware import get_request_organization
     return {

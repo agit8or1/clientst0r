@@ -46,6 +46,14 @@
                             <div class="form-text">Leave blank for an MSP-wide connection (alerts from any tenant).</div>
                             {% if form.client_org.errors %}<div class="invalid-feedback d-block">{{ form.client_org.errors|join:", " }}</div>{% endif %}
                         </div>
+                        {% if form.owner %}
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.owner.id_for_label }}" class="form-label">Owner</label>
+                            {{ form.owner }}
+                            <div class="form-text">{{ form.owner.help_text }}</div>
+                            {% if form.owner.errors %}<div class="invalid-feedback d-block">{{ form.owner.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

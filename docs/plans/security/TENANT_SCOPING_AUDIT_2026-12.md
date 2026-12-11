@@ -1,6 +1,6 @@
 # Tenant-scoping audit — RMM data and related surfaces (December 2026)
 
-Roadmap: Phase 51, item 51.90 (shipped v3.17.888) and 51.91 (planned follow-ups).
+Roadmap: Phase 51, item 51.90 (shipped v3.17.888) and 51.91 (follow-ups, shipped v3.17.NEXT — see the 51.91 section).
 
 ## Source of the findings
 
@@ -80,8 +80,8 @@ ownership hidden, **R** revocation on next request. ✓ honoured, ✗ not honour
 | 31 | Customer health score RMM signals (`health_score`) | ✗ — — ✗ ✗ ✗ ✓ | Alerts counted by the alert row's stored customer; device names shown to staff without RMM access | Fixed (device customer; signals hidden without RMM access, old snapshots recognised by key) |
 | 32 | Customer 360 infrastructure sync / observed security (`customer360/infra_sync.py`, `security_observed.py`) | — ✓ — — — ✓ — | Background jobs per customer, by device customer, resolved only; display follows Customer 360 permissions | OK (reviewed) |
 | 33 | Application switcher RMM facts (`core/app_switcher._rmm_facts`) | — — — — — ✓ — | Connection → customers mapping, no device rows | OK (reviewed) |
-| 34 | `rmm_organization_mapping` (connection admin) | — — — — — — — | RMM client/site names and per-site counts, `integrations_configure` (admin) on the connection; in Global View the platform rule of A2 applies | Left as is (connection administration); covered by 51.91 / A2 |
-| 35 | Report widget "delayed events" (`reports/widget_sources.py`) | ✗ | Report-level customer scope, not the viewer's RMM rule | Listed in 51.91 |
+| 34 | `rmm_organization_mapping` (connection admin) | — — — — — — — | RMM client/site names and per-site counts, `integrations_configure` (admin) on the connection; in Global View the platform rule of A2 applies | Platform administrators only since 51.91 (A2: a narrowed technician is not a platform administrator) |
+| 35 | Report widget "delayed events" (`reports/widget_sources.py`) | ✗ | Report-level customer scope, not the viewer's RMM rule | **Fixed 51.91** (`_rmm_events_scoped`: RMM-projected events by the viewer's `rmm_scope`, as `events.views.scoped_events`) |
 | 36 | REST API (`api/`) | — | No RMM device/alert/software endpoint exists | n/a |
 
 ## Other areas reviewed for the same class of problem
@@ -93,12 +93,12 @@ decides by customer reach (client scope / memberships / access groups) — those
 | # | Severity | Area / location | Finding | Status |
 |---|---|---|---|---|
 | A1 | High | Compliance evidence packs, checklists, report PDF, enrolment, re-certification (`compliance/views.py` `_user_can_access_pack`, used by every view) | Any MSP staff member passed for any `org_id` in the URL (view, edit, export ZIP/PDF), whatever their client scope; `/compliance/` is not a gated section | **Fixed**: staff reach only the customers of their client scope (`staff_client_org_ids`); test `compliance/tests.py::EvidencePackTests` |
-| A2 | High | Platform connections in Global View (`integrations/ownership.py` `can_view_platform` / `connection_queryset`): Microsoft 365 detail (tenant users, licenses, mailboxes, roles), and PSA/RMM/UniFi/Omada/Grandstream connection pages | Platform access comes from the global role flag alone; a technician limited to some customers whose role holds `integrations_view` sees (and with sync/configure, changes) every customer's own connections in Global View. Restricted technicians normally land inside a customer (no Global View), which limits but does not close this | **Planned 51.91** (needs a decision: require full client scope for platform access, or filter by `orgs_with_perm`) |
-| A3 | High | Security alerts, incidents, threat overview, Security Overview widgets, mobile dashboard (`security_alerts/views.py` `_user_orgs` → `filter(organization__in=…)`, `security_alerts/overview.py`, `api_mobile/views_dashboard.py`) | Scoped on `organization` (the MSP tenant that owns the connection) instead of the customer (`client_org`, else `organization`, the rule `executive/metrics.py`, `health_score` and `security_alerts/related.py` use) | **Planned 51.91** (different model and field; needs the "client_org, else owner" rule applied in one helper and data tests) |
-| A4 | Medium | `security_alerts/views.py` `_owner_org` and forms | A new vendor connection / rule / SIEM endpoint created by a staff member without a membership is owned by the first organization row; the customer picker lists every customer | **Planned 51.91** |
-| A5 | Low | `integrations/views.integration_list` Global View picker | Lists every active customer name to any staff member | **Planned 51.91** (`navigable_org_ids`) |
-| A6 | Low | Licensing Pax8 sync (`licensing/sync.py` `_pax8_map`) | An unmapped company is attributed to the customer with exactly the same name (unique, recorded) | Accepted for now; listed in 51.91 |
-| A7 | Info | Customer 360 (`customer360/access.py` `_can_view`) | Client scope **or** any membership (membership outside the client scope still grants view), same as the customer page | Documented behaviour; listed in 51.91 for a decision |
+| A2 | High | Platform connections in Global View (`integrations/ownership.py` `can_view_platform` / `connection_queryset`): Microsoft 365 detail (tenant users, licenses, mailboxes, roles), and PSA/RMM/UniFi/Omada/Grandstream connection pages | Platform access comes from the global role flag alone; a technician limited to some customers whose role holds `integrations_view` sees (and with sync/configure, changes) every customer's own connections in Global View. Restricted technicians normally land inside a customer (no Global View), which limits but does not close this | **Fixed 51.91** (both: platform rights need every customer; a narrowed technician opens only connections owned by customers their flag reaches — see below) |
+| A3 | High | Security alerts, incidents, threat overview, Security Overview widgets, mobile dashboard (`security_alerts/views.py` `_user_orgs` → `filter(organization__in=…)`, `security_alerts/overview.py`, `api_mobile/views_dashboard.py`) | Scoped on `organization` (the MSP tenant that owns the connection) instead of the customer (`client_org`, else `organization`, the rule `executive/metrics.py`, `health_score` and `security_alerts/related.py` use) | **Fixed 51.91** (`executive.metrics.limit_customer_or_owner` in `views._by_customer`, `overview._by_customer`, report widgets and the mobile dashboard) |
+| A4 | Medium | `security_alerts/views.py` `_owner_org` and forms | A new vendor connection / rule / SIEM endpoint created by a staff member without a membership is owned by the first organization row; the customer picker lists every customer | **Fixed 51.91** (`forms.CustomerScopeMixin`: customer and owner pickers limited to the reach for the action; the owner is chosen, defaulting to the user's membership or the only customer in reach, never guessed) |
+| A5 | Low | `integrations/views.integration_list` Global View picker | Lists every active customer name to any staff member | **Fixed 51.91** (`navigable_org_ids`, as the customer switcher) |
+| A6 | Low | Licensing Pax8 sync (`licensing/sync.py` `_pax8_map`) | An unmapped company is attributed to the customer with exactly the same name (unique, recorded) | Accepted for now (name match is exact, unique and recorded); not part of 51.91 |
+| A7 | Info | Customer 360 (`customer360/access.py` `_can_view`) | Client scope **or** any membership (membership outside the client scope still grants view), same as the customer page | **Decided 51.91: stricter** — see below |
 | A8 | Info | `api/scoping.py` `_user_reach_ids` | Staff reach every customer regardless of client scope; every consumer in these areas adds `filter_by_org_perm`, so nothing leaks today | Note for new API views |
 
 Checked and found consistent with the rule (scoping call): Microsoft 365 documents (`integrations/m365docs/access.py`,
@@ -108,6 +108,51 @@ rows only with global reach), backups (`backup_monitoring/access.py` on `orgs_wi
 global reach, customer report CSV/PDF through `allowed_orgs`), Customer 360 views, export and API (`access.get_org_or_404`,
 `filter_by_org_perm`), vendor accounts (`customer360/vendor_accounts.visible_org_ids`), licensing (`licensing/access.py`,
 `orgs_with_perm('assets_view')`, CSV through the same rows), distributors and accounting (platform administrators only).
+
+## 51.91 follow-ups (shipped v3.17.NEXT)
+
+**A2 — platform connections.** `integrations/ownership.py`: `can_view_platform` / `can_sync_platform` /
+`can_manage_platform` now also need the flag to reach every customer (`orgs_with_perm(user, flag) is None`: client
+scope "all", record scope "organization", or an access group covering every customer). That one change closes every
+platform-wide surface for a narrowed technician: platform-owned connections, unassigned data and review queues, the
+site → customer mapping (it lists every customer), "Make platform-owned", owner choices and the failing-sync count.
+Customer-owned connections stay reachable in global view through `platform_scope(user, level)` — the customers where
+a global-role flag admitting the level (view/sync/configure) reaches — for read and sync only; `integration_access`
+and `connection_queryset` apply it, so a technician limited to customer A opens A's Microsoft 365 tenant page and
+never B's. Creating, editing and deleting a customer's connection happens inside that customer. Superusers and
+technicians who reach every customer see no change. In practice a client-scoped technician is placed inside a
+customer by `CurrentOrganizationMiddleware` (no Global View), so `platform_scope` matters where a request still runs
+without a customer: a technician with no customer in reach, or one whose global role is limited to assigned / own
+records (that one is no longer platform staff either: connections have no assignee). Test:
+`integrations/tests_platform_scope_51_91.py`.
+
+**A3 — security alerts by customer.** Alerts and incidents are visible where their customer (`client_org`, else
+the owning tenant) is in reach: lists, details, triage actions, bulk actions, the alert's incident list, Threat
+Overview, the Security Overview widgets, the report widgets (`security_alerts_24h`, `security_alerts_open_critical`,
+`alerts_by_severity`) and the mobile dashboard. Vendor connections, SIEM endpoints, alert rules and SLA policies stay
+owned by their tenant and, when pinned to a customer, need that customer in reach too. Note: a technician limited to
+customer A now sees A's alerts that arrive on the MSP's own connection (before: none), and a technician limited to the
+MSP tenant no longer sees every customer's alerts on it. Test: `security_alerts/tests_customer_scope.py`.
+
+**A4 — pickers.** The customer picker (`client_org`, a rule's `match_client_org`) lists only customers in reach for
+the action (an existing record's current customer stays selectable); a new record gets an Owner picker over the same
+customers, defaulting to the user's membership there or the only customer in reach. Without a default the form asks
+instead of taking the first organization row.
+
+**A5 — Integrations page picker.** Global-view picker lists `navigable_org_ids` (client scope plus access groups),
+the same list as the customer switcher.
+
+**A7 — decision: a membership outside a technician's client scope does not open Customer 360.** Chosen as the
+stricter behaviour consistent with the other workspaces: memberships do not add to a global role (117.1);
+`orgs_with_perm` / `accessible_org_ids` (the Customer 360 views' own row rule) already exclude it; the client
+workspace shows data tabs only for customers the technician may switch to (`authorized_organizations`, the client
+scope plus access groups). A staff member without a global role keeps their memberships' customers inside the
+client scope (`staff_client_org_ids`). The customer page (`accounts.views.organization_detail`) still shows the bare
+record to such a member — no data tabs. Test: `customer360/tests/test_access_scope_51_91.py`.
+
+**#35 — report widget delayed events.** RMM-projected operational events follow the viewer's RMM rule
+(`rmm_scope(user, alert.view)`); a render without a viewing user and without every client shows none of them.
+Test: `reports/tests_widget_rmm_scope_51_91.py`.
 
 ## Tests
 

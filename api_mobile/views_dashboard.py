@@ -125,17 +125,20 @@ def dashboard_view(request):
         if not feature_on('security_alerts_enabled'):
             raise LookupError('security alerts module off')
         from security_alerts.models import SecurityAlert  # noqa: WPS433
-        from accounts.permission_utils import filter_by_org_perm
         from psa.visibility import is_msp_staff
         # /security/ is MSP-staff only; the mobile block follows the same
         # rule and the security_alerts_view flag per customer.
-        open_alerts = SecurityAlert.objects.filter(
-            organization_id__in=org_ids, status='open',
-        )
+        # By the alert's customer (client_org, else the owning tenant),
+        # as the alert list does (51.91).
+        from accounts.permission_utils import orgs_with_perm
+        from executive.metrics import limit_customer_or_owner
+        open_alerts = SecurityAlert.objects.filter(status='open')
         if not is_msp_staff(request.user):
             open_alerts = open_alerts.none()
         else:
-            open_alerts = filter_by_org_perm(open_alerts, request.user, 'security_alerts_view')
+            open_alerts = limit_customer_or_owner(
+                limit_customer_or_owner(open_alerts, org_ids),
+                orgs_with_perm(request.user, 'security_alerts_view'))
         security['open_alert_count'] = open_alerts.count()
         for sev in ('critical', 'high', 'medium', 'low'):
             security[f'{sev}_alert_count'] = open_alerts.filter(severity=sev).count()
