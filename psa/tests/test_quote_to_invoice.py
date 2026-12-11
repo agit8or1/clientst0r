@@ -118,7 +118,7 @@ class QuoteToInvoiceTests(TestCase):
 
     def test_view_needs_billing_permission(self):
         plain = User.objects.create_user('q2i-plain', 'p@msp.test', 'pw')
-        _make_msp_tech(plain)
+        _make_msp_tech(plain, explicit_role=False)   # no billing grant
         r = self.client_for(plain).post(f'/psa/quotes/{self.q.pk}/invoice/', {'line': [self.laptop.pk]})
         self.assertIn(r.status_code, (302, 403))
         self.assertFalse(Invoice.objects.exists())

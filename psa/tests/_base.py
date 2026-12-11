@@ -44,13 +44,21 @@ def _enable_psa_for(org):
     return cps
 
 
-def _make_msp_tech(user):
+def _make_msp_tech(user, global_role=None, explicit_role=True):
     """Mark `user` as MSP staff (a technician, profile user_type=Staff).
 
     Users who only hold customer memberships are customer users and get the
     portal ticket rule (psa/visibility.py): only `client_can_view` tickets, no
     internal comments. Tests whose acting user plays a technician — assigning,
     replying, internal notes, time, closing, merging — must mark them staff.
+
+    A technician needs an explicit grant (117.1 / 117.3). `global_role` is
+    assigned when given. Otherwise a technician without a role or a
+    membership gets accounts.testing.implicit_technician_role(), which is
+    taken off again when the test then gives it a customer membership or an
+    access-group place (that membership or group is then meant to decide, as
+    it did when memberships reached every customer). `explicit_role=False`
+    gives no default role at all.
     """
     from accounts.models import UserProfile, UserType
     # Update the profile cached on `user` (the post_save signal attaches it),
@@ -61,6 +69,12 @@ def _make_msp_tech(user):
     except UserProfile.DoesNotExist:
         profile = UserProfile.objects.create(user=user)
     profile.user_type = UserType.STAFF
+    if global_role is not None and profile.global_role_template_id is None:
+        profile.global_role_template = global_role
+    elif (explicit_role and profile.global_role_template_id is None
+            and not user.memberships.filter(is_active=True).exists()):
+        from accounts.testing import implicit_technician_role
+        profile.global_role_template = implicit_technician_role()
     profile.save()
     return user
 

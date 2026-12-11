@@ -197,6 +197,13 @@ _TEST_MIDDLEWARE = [
 ]
 
 
+def _explicit_tech(user):
+    """An MSP technician with an explicit global role: a user with no grant
+    at all opens no section since 117.3 (deny by default)."""
+    from psa.tests._base import _make_msp_tech
+    return _make_msp_tech(user)
+
+
 @override_settings(MIDDLEWARE=_TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
 class KBReviewQueueTests(TestCase):
 
@@ -204,7 +211,7 @@ class KBReviewQueueTests(TestCase):
     def setUpTestData(cls):
         from core.models import Organization
         cls.org = Organization.objects.create(name='KBReviewCo', slug='kb-rev-co')
-        cls.owner = User.objects.create_user('kb-owner', 'kbo@x.com', 'pw')
+        cls.owner = _explicit_tech(User.objects.create_user('kb-owner', 'kbo@x.com', 'pw'))
         cls.staff = User.objects.create_user('kb-staff', 'kbs@x.com', 'pw',
                                               is_staff=True, is_superuser=True)
         # An article owned by `owner`, last reviewed 200 days ago — overdue.
@@ -301,7 +308,14 @@ class KBApprovalQueueTests(TestCase):
         cls.org = Organization.objects.create(name='ApprovalCo', slug='kb-app-co')
         cls.staff = User.objects.create_user('kb-app-staff', 'kas@x.com', 'pw',
                                               is_staff=True, is_superuser=True)
-        cls.owner = User.objects.create_user('kb-app-owner', 'kao@x.com', 'pw')
+        # An author: a technician whose explicit role writes but does not
+        # publish documentation (117.3: no grant, no section at all).
+        from accounts.models import RoleTemplate
+        from psa.tests._base import _make_msp_tech
+        cls.owner = _make_msp_tech(
+            User.objects.create_user('kb-app-owner', 'kao@x.com', 'pw'),
+            global_role=RoleTemplate.objects.create(name='KB author', docs_view=True, docs_create=True,
+                                                    docs_edit=True, docs_publish=False))
         cls.draft = Document.objects.create(
             organization=cls.org, title='Draft article', body='New content',
             is_published=False, is_draft=True, owner=cls.owner,

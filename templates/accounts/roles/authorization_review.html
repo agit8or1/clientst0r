@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Authorization review - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-user-shield"></i> Authorization review</h2>
+<p class="text-muted">Permissions now come only from explicitly assigned global roles, customer memberships and access
+    groups, each with its own customers and record scope. The accounts below had access through rules that no longer
+    apply. Nothing here changes unless you confirm an action; every action is recorded and can be reverted. Same report:
+    <code>manage.py authz_impact</code>.</p>
+
+<div class="row g-2 mb-3" aria-label="Summary">
+    <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Affected accounts</div><div class="fs-4" data-testid="affected">{{ summary.affected_accounts }}</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Losing customers</div><div class="fs-4">{{ summary.accounts_losing_customers }}</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Restorable</div><div class="fs-4">{{ summary.restorable_accounts }}</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Active superusers</div><div class="fs-4">{{ summary.active_superusers }}</div></div></div></div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <thead><tr><th>Account</th><th>What changed</th><th>Had</th><th>Holds now</th><th>Review</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+        <td><a href="{% url 'accounts:user_detail' r.user_id %}">{{ r.username }}</a></td>
+        <td class="small">{{ r.category_label }}{% if r.restricted %}<div class="text-muted">Record scope: {{ r.restricted|join:"; " }}</div>{% endif %}</td>
+        <td class="small">{% if r.had_permissions %}{{ r.had_permissions }} permission{{ r.had_permissions|pluralize }} at {% else %}Records of {% endif %}{{ r.had_scope }}</td>
+        <td class="small">{{ r.now_permissions }} permission{{ r.now_permissions|pluralize }}; {{ r.now_customers }} customer{{ r.now_customers|pluralize }}{% if r.lost_permissions %}<div class="text-danger">{{ r.lost_permissions }} permission{{ r.lost_permissions|pluralize }} lost at other customers</div>{% endif %}</td>
+        <td><span class="badge {% if r.review_status == 'open' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ r.review_status|title }}</span></td>
+        <td>
+            <div class="d-flex flex-wrap gap-1">
+            {% if r.restorable %}
+            <form method="post" action="{% url 'accounts:authorization_review_action' %}">{% csrf_token %}
+                <input type="hidden" name="user" value="{{ r.user_id }}"><input type="hidden" name="action" value="restore">
+                <button class="btn btn-sm btn-outline-primary">Restore previous access…</button></form>
+            {% endif %}
+            <form method="post" action="{% url 'accounts:authorization_review_action' %}" class="d-flex gap-1">{% csrf_token %}
+                <input type="hidden" name="user" value="{{ r.user_id }}"><input type="hidden" name="action" value="assign">
+                <label class="visually-hidden" for="role-{{ r.user_id }}">Global role for {{ r.username }}</label>
+                <select id="role-{{ r.user_id }}" name="role" class="form-select form-select-sm" required>
+                    <option value="">Global role…</option>
+                    {% for role in roles %}<option value="{{ role.pk }}">{{ role.name }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-primary">Assign…</button></form>
+            {% if r.review_status == 'open' %}
+            <form method="post" action="{% url 'accounts:authorization_review_action' %}">{% csrf_token %}
+                <input type="hidden" name="user" value="{{ r.user_id }}"><input type="hidden" name="action" value="reviewed">
+                <button class="btn btn-sm btn-outline-secondary">Accept new access…</button></form>
+            {% endif %}
+            </div>
+        </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-muted text-center py-3">No account relied on inherited or implicit access.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<h3 class="h5 mt-4">Recorded restores</h3>
+<div class="table-responsive">
+<table class="table table-sm">
+    <thead><tr><th>When</th><th>Account</th><th>What</th><th>Role</th><th>By</th><th></th></tr></thead>
+    <tbody>
+    {% for x in restores %}
+    <tr>
+        <td class="small">{{ x.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ x.user.username }}</td>
+        <td class="small">{{ x.get_action_display }}{% if x.reverted_at %} <span class="badge bg-secondary">Reverted</span>{% endif %}</td>
+        <td class="small">{{ x.role_template.name|default:"—" }}</td>
+        <td class="small">{{ x.actor.username|default:x.source }}</td>
+        <td>{% if not x.reverted_at %}<form method="post" action="{% url 'accounts:authorization_review_action' %}">{% csrf_token %}
+            <input type="hidden" name="restore" value="{{ x.pk }}"><input type="hidden" name="action" value="revert">
+            <button class="btn btn-sm btn-outline-danger">Revert…</button></form>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="text-muted text-center py-3">None yet.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

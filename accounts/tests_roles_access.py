@@ -877,23 +877,26 @@ class StaffRuleTests(TestCase):
         # Row reach comes from the global role only ...
         self.assertEqual(orgs_with_perm(staff, 'reports_view_financial'), set())
         self.assertFalse(user_has_org_perm(staff, self.b, 'reports_view_financial'))
-        # ... while the capability check keeps the membership grant (unchanged).
-        self.assertTrue(user_has_perm_any_org(staff, 'reports_view_financial'))
+        # ... and the capability check agrees: a membership does not add to a
+        # global role (117.1).
+        self.assertFalse(user_has_perm_any_org(staff, 'reports_view_financial'))
 
     def test_staff_without_global_role_one_rule(self):
+        """117.1 / 117.3: without a global role each membership applies only
+        at its own customer; without any grant nothing applies."""
         from accounts.scope import reachable_org_ids
         staff = make_user('rc_st_legacy', staff=True)
         member(staff, self.a, 'editor')
         for perm in ('docs_edit', 'org_manage_settings'):
             held = bool(getattr(Membership(role='editor')._primary_permissions(), perm, False))
             self.assertEqual(user_has_perm(staff, perm), held, perm)
-            self.assertEqual(user_has_org_perm(staff, self.b, perm), held, perm)
-            self.assertEqual(orgs_with_perm(staff, perm) is None, held, perm)
-            self.assertEqual(reachable_org_ids(staff, perm) is None, held, perm)
-        # Neither a global role nor a membership: list reach as before
-        # (orgs_with_perm), no capability.
+            self.assertEqual(user_has_org_perm(staff, self.a, perm), held, perm)
+            self.assertFalse(user_has_org_perm(staff, self.b, perm), perm)
+            self.assertEqual(orgs_with_perm(staff, perm), {self.a.pk} if held else set(), perm)
+            self.assertEqual(reachable_org_ids(staff, perm), {self.a.pk} if held else set(), perm)
+        # Neither a global role nor a membership: no reach, no capability.
         bare = make_user('rc_st_bare', staff=True)
-        self.assertIsNone(orgs_with_perm(bare, 'docs_view'))
+        self.assertEqual(orgs_with_perm(bare, 'docs_view'), set())
         self.assertFalse(user_has_org_perm(bare, self.a, 'docs_view'))
         self.assertEqual(orgs_with_perm(bare, 'vault_view'), set())
         # Vault permissions stay per membership.

@@ -450,9 +450,18 @@ class APIKeyRevocationOnOffboardTests(TestCase):
         from accounts.models import UserType
         tech = User.objects.create_user('key-tech', password='pw', email='kt@x.com')
         tech.profile.user_type = UserType.STAFF
+        from accounts.testing import full_access_role
+        tech.profile.global_role_template = full_access_role()   # explicit grant (117.1)
         tech.profile.save()
         resp = self._get(self._key_for(tech))
         self.assertNotEqual(resp.status_code, 401)
+
+    def test_django_staff_flag_is_not_msp_staff(self):
+        """117.3: the Django `is_staff` flag (admin-site access) is not a
+        grant; a key for a customer its owner holds nothing at is refused."""
+        admin_site_user = User.objects.create_user('key-djstaff', password='pw', email='kd@x.com',
+                                                   is_staff=True)
+        self.assertEqual(self._get(self._key_for(admin_site_user)).status_code, 401)
 
 
 class GraphQLExpiryLocalDayTests(TestCase):

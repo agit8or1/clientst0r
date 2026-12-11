@@ -39,6 +39,11 @@ User = get_user_model()
 # (several technicians, tickets with work, assets, agreements with approved
 # time), and lowered the ticket page after the per-request memo of the
 # technician-access rows (tech_access/request_cache.py).
+# 117.1 (v3.17.NEXT): the technician column is measured for a technician
+# with an explicit global role (every permission, every customer) instead of
+# the role-less technician whose memberships used to act everywhere; the
+# role's row is read and its wider features drawn (+1 to +4 per page, a
+# constant: QueriesDoNotGrowWithRowsTests still holds).
 BUDGETS = {
     # 113.7 (2026-12-08): every ceiling lowered after the page-frame pass —
     # the settings row read once per request (core.portal_surface hands it to
@@ -52,7 +57,7 @@ BUDGETS = {
     'psa:ticket_list': (24, 28),                  # 26/33 -> 22/26
     'core:dashboard': (22, 28),                   # 23/31 -> 20/26
     'assets:asset_list': (22, 26),                # 24/31 -> 20/24
-    'docs:document_list': (17, 19),               # 19/24 -> 15/17
+    'docs:document_list': (17, 20),               # 19/24 -> 15/17; 117.1 tech +1
     'integrations:integration_list': (28, 30),    # 29/33 -> 26/28
     # 116.20 (v3.17.871): +1 for the technician — the ticket's roadmap items
     # ("From the technology roadmap" link, customer360_roadmap.roadmap_origin).
@@ -64,15 +69,15 @@ BUDGETS = {
     # (the prepaid plan now reads its contract once per page).
     # 51.90 (v3.17.888): +1 — the RMM summary checks containment, explicit
     # denies and deny overrides (integrations.rmm_visibility), one query.
-    'psa:ticket_detail': (99, 101),
+    'psa:ticket_detail': (99, 103),               # 117.1 tech +2
     'psa:billing_review': (21, 33),               # 23/38 -> 19/31
     'connect:index': (20, None),                  # 21 -> 18
     'vault:password_list': (12, 15),              # 14/20 -> 10/13
     'core:settings_home': (12, 14),               # 13/17 -> 10/12
-    'psa:my_work': (58, 57),                      # 60/62 -> 56/55
+    'psa:my_work': (58, 60),                      # 60/62 -> 56/55; 117.1 tech +3
     # 116.23: +2 fixed lookups (memoized per request) — the customer's profile
     # template (which tabs stay under More) and the custom sections that apply.
-    'accounts:organization_detail': (65, 64),     # 65/67 -> 61/60, +2 (116.23)
+    'accounts:organization_detail': (65, 68),     # 65/67 -> 61/60, +2 (116.23); 117.1 tech +4
     # Phase 114 (v3.17.830): +3 fixed lookups — priority and status lists for the
     # filters, and the customers' sites for the scheduling dialog. Still
     # independent of technicians and appointments (NewBudgetPagesScaleTests,
@@ -90,9 +95,9 @@ BUDGETS = {
     # (navigation.request_context), the user's favorites and recent rows in
     # one query (core.palette.stored_rows), record pages read once per kind
     # (Palette.prefetch_records) and recent clients named from those rows.
-    'core:palette_home': (10, 10),
+    'core:palette_home': (10, 11),                # 117.1 tech +1
     'core:palette_home#starred': (8, 8),          # 7/7
-    'core:search': (33, 35),                      # 34/38 -> 31/33
+    'core:search': (33, 37),                      # 34/38 -> 31/33; 117.1 tech +2
 }
 
 
@@ -166,7 +171,12 @@ class PageBudgetBase(TestCase):
 
     def technician(self, username='budget_tech', orgs=None):
         from psa.tests._base import _make_msp_tech
-        user = _make_msp_tech(User.objects.create_user(username, f'{username}@x.com', 'pw'))
+        # Since 117.1 the technician's reach comes from an explicit global
+        # role (every permission, every customer); the Admin memberships no
+        # longer add to it, so the page cost must not depend on them.
+        from accounts.testing import every_permission_role
+        user = _make_msp_tech(User.objects.create_user(username, f'{username}@x.com', 'pw'),
+                              global_role=every_permission_role())
         for org in (self.orgs if orgs is None else orgs):
             Membership.objects.create(user=user, organization=org, role='admin')
         return user

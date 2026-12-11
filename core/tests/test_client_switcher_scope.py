@@ -26,7 +26,11 @@ class ClientSwitcherScopeTests(TestCase):
         cls.c = Organization.objects.create(name='Scope C', slug='swscope-c')
         cls.all_ids = set(Organization.objects.filter(is_active=True).values_list('pk', flat=True))
 
-        cls.scoped = _make_msp_tech(User.objects.create_user('swscope-tech', 't@x.test', 'pw'))
+        # A technician whose explicit global role (117.1) is bounded by the
+        # client scope: the scope, not the membership, decides the customers.
+        from accounts.testing import technician_role
+        cls.scoped = _make_msp_tech(User.objects.create_user('swscope-tech', 't@x.test', 'pw'),
+                                    global_role=technician_role())
         profile = cls.scoped.profile
         profile.client_scope = 'selected'
         profile.save()

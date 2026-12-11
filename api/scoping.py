@@ -109,11 +109,10 @@ def _key_reach_ids(api_key, user) -> list:
         ids = _user_reach_ids(user)
     else:
         return []
-    from accounts.permission_utils import orgs_with_perm
-    allowed = orgs_with_perm(user, 'api_access')
-    if allowed is not None:
-        allowed = set(allowed)
-        ids = [i for i in ids if i in allowed]
+    # `api_access` is a capability at each customer (a grant limited to own /
+    # assigned records still holds it; the views apply that record scope).
+    from accounts.permission_utils import user_has_org_perm
+    ids = [i for i in ids if user_has_org_perm(user, i, 'api_access')]
     if not ids:
         return []
     return list(Organization.objects.filter(id__in=ids, is_active=True).values_list('id', flat=True))

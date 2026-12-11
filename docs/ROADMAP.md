@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.2%** | 944 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.0%** | 945 of 974 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.1%** | 829 of 974 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 947 complete, 2 substantial, 3 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 949 of 976 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.1%** | 831 of 976 features implemented, tested and without a known gap |
 
-974 current features counted; 143 future and 3 withdrawn features are excluded (1120 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+976 current features counted; 143 future and 3 withdrawn features are excluded (1122 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 233 | 89.2% | 89.7% | 81.5% |
+| Security | 235 | 89.9% | 90.6% | 81.7% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4145,13 +4145,13 @@ Remediation of the security audit of v3.17.889 (commit 41c1bb4e4, 2026-12-10). E
 code before it is fixed; an item is marked shipped only with a regression test, and tested or ready only with evidence.
 Exploitable details are not published here; a summary is in [SECURITY.md](../SECURITY.md).
 
-- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(planned)*
-- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(planned)*
-- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(planned)*
-- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(planned)*
+- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(shipped v3.17.NEXT — permissions come only from an explicitly assigned global role (inside the client scope, with its record scope), each customer membership at its own customer and subsidiaries, or an access group; one grant's permission is never combined with another grant's customers; a membership no longer adds to a global role; with a customer selected, page checks answer for that customer; org-level filters count only grants covering every record; the write / admin / owner decorators decide MSP staff by their grants or a membership at the target customer itself, never one at another customer)*
+- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(shipped v3.17.NEXT — the upgrade grants nothing and records affected accounts for review (accounts 0078); `manage.py authz_impact` read-only impact report (`--summary`, `--json`) with explicit, recorded `--restore` / `--assign-role` / `--revert`; Access Management → Roles → Review → Authorization review lists what each account had and holds now, with confirmed, audited, reversible restores; the last active superuser cannot be deactivated, demoted or deleted from any path)*
+- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(shipped v3.17.NEXT — no global role, membership or access group means no reach and no capability; the Django staff flag alone grants no customer data (PSA, documents, vault, readiness, integrations, decorators, API key owners and API reach); the section gate denies accounts with no grant; core.tenancy and PSA customer lists bound staff by their grants)*
+- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(partial — shipped v3.17.NEXT: object checks use the same per-grant rule as lists (accounts.scope can_access_object / scoped_queryset, core.tenancy with a permission = orgs_with_perm); revoked memberships, removed group members, changed roles and deactivated accounts apply to the next check, also within a request; expired technician assignments are read live; web asset, documentation and vault pages (list, detail and edit) apply the record scope of the grant (own or assigned records only) the same way as the REST API, and list, detail and edit give the same answer; the section gate admits a member limited to own or assigned records to exactly those pages. API keys of such members keep API access and reach only those records. Known limit: navigation links may lag a time-based expiry by up to 30 s, every page re-checks. Planned: views that still return every row for any MSP staff member (`is_msp_staff` branches outside core.tenancy / orgs_with_perm) and the remaining web pages without record scope (contacts, files, monitoring and others) move to the per-grant helpers, tracked with the authorization inventory)*
 - **117.5 Machine-readable authorization inventory of every endpoint** *(shipped v3.17.NEXT — `docs/security/authz-inventory.json` from `scripts/security/authz_inventory.py`: every route with methods, authentication, permissions, customer boundary, record check and classification; GraphQL fields, background tasks and AI workflows; reviewed public-endpoint list with reason and owner)*
 - **117.6 CI check that blocks new endpoints without mandatory authorization** *(shipped v3.17.NEXT — `core.tests.security.test_authz_inventory` fails on an endpoint without recognized authorization, an unreviewed public endpoint or a stale inventory, and requests every protected endpoint without credentials)*
-- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(shipped v3.17.NEXT — `core/tests/security/`: role matrix over list, detail, search, count, export and write on web, REST, GraphQL, mobile and portal, plus access removed between two requests; two cases wait for 117.1 / 117.3 and are marked expected failures)*
+- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(shipped v3.17.NEXT — `core/tests/security/`: role matrix over list, detail, search, count, export and write on web, REST, GraphQL, mobile and portal, plus access removed between two requests; the two cases that waited for 117.1 / 117.3 pass since they landed)*
 - **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(shipped v3.17.NEXT — one validation path for every endpoint that accepts a key, including inbound leads; unknown level or scope refused; multi-customer reach limited to the owner's client scope and customers where they hold API access; record scope applied to keys; Read-Only keys refused on every write; keys never use a person's reveal approval)*
 - **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(shipped v3.17.NEXT — a key switched off by an administrator or offboarding stays off for its owner, a rotated key cannot be switched back on, every key change is audited first; keys masked in log lines)*
 - **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(partial — shipped v3.17.NEXT for API writes, API credential reveals and one-time codes, API key changes, audit export and clean-up: written first, refused with 503 when the audit log is unavailable; reads continue and failures are reported by log, administrator e-mail, system warning and a catch-up entry; correlation id on every entry; the remaining web operations are 117.50)*
@@ -4182,6 +4182,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(planned)*
 - **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(planned)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
+- **117.40 The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does** *(planned)*
+- **117.41 Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope** *(planned)*
 - **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.NEXT)*
 - **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.NEXT)*
 - **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.NEXT)*

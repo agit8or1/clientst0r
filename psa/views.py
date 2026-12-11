@@ -86,6 +86,15 @@ def _member_org_ids(request):
     )
 
 
+def _staff_reach(request):
+    """MSP staff reach (None = every customer): superusers and technicians
+    whose global role covers every client; otherwise only the customers
+    their grants reach (client scope, or memberships without a global role;
+    117.1 / 117.3)."""
+    from accounts.permission_utils import staff_client_org_ids
+    return staff_client_org_ids(request.user)
+
+
 def _customer_orgs(request):
     """Customers this user may act for: the customers in an MSP staff
     member's reach (client scope; every customer when unrestricted), only
@@ -174,23 +183,18 @@ def _scoped_ticket_qs(request):
 
 
 def _org_perm(request, org, flag):
-    """`flag` on this customer (`org` instance, id or None for global view).
-    Superusers, and MSP staff without a global role, keep every customer."""
+    """`flag` on this customer (`org` instance, id or None for global view):
+    a grant holding it there (superusers hold every customer)."""
     from accounts.permission_utils import has_perm_for_org
     return _django_staff_without_role(request.user) or has_perm_for_org(request.user, org, flag)
 
 
 def _django_staff_without_role(user):
-    """Django-staff accounts (is_staff) that aren't User Type Staff.
-
-    The PSA treats them as MSP staff (psa.visibility.is_msp_staff), but the
-    role helpers only know User Type Staff, so they'd be judged by whatever
-    customer membership they happen to hold. Give them what User Type Staff
-    without a global role gets: every customer. (HELPER_ISSUES.md)"""
-    if not user.is_authenticated or not user.is_active or not user.is_staff or user.is_superuser:
-        return False
-    profile = getattr(user, 'profile', None)
-    return not (profile is not None and profile.is_staff_user())
+    """Retired (117.3, v3.17.NEXT): a Django `is_staff` account that is not
+    User Type Staff no longer reaches every customer by default; it holds
+    what its explicit grants (superuser, memberships) give. Always False;
+    kept so callers need no change."""
+    return False
 
 
 def _require_org_perm(request, org, flag):
@@ -6414,10 +6418,14 @@ def invoice_list(request):
 
 def _invoices_for_customer(request, qs):
     """Customer users reach only invoices billed to their own customers,
-    whatever customer (or Global View) the session is on. MSP staff are
-    unaffected."""
+    whatever customer (or Global View) the session is on. MSP staff
+    are bounded by their reach (117.1)."""
     if _is_msp_staff(request):
-        return qs
+        reach = _staff_reach(request)
+        if reach is None:
+            return qs
+        from django.db.models import Q
+        return qs.filter(Q(client_org_id__in=reach) | Q(organization_id__in=reach))
     return qs.filter(client_org_id__in=_member_org_ids(request))
 
 

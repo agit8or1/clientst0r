@@ -7,7 +7,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.utils.text import slugify
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
+from accounts.permission_utils import can_view_row, filter_by_org_perm
 from django.views.decorators.http import require_http_methods
 from core.middleware import get_request_organization
 from core.decorators import require_write, require_admin, require_organization_context
@@ -147,6 +148,8 @@ def document_list(request):
 
     # Customer users never list internal-only documentation.
     documents = visible_documents(documents, request.user)
+    # The rows the user's grants reach, with their record scope (117.4).
+    documents = filter_by_org_perm(documents, request.user, 'docs_view')
 
     # Filter by category
     category_id = request.GET.get('category')
@@ -279,6 +282,8 @@ def document_detail(request, slug):
     else:
         # Organization view: filter by current org
         document = get_org_object_or_404(Document, org, slug=slug)
+    if not document.is_global and not can_view_row(request.user, document, 'docs_view'):
+        raise Http404   # same rule as the list (117.4)
     _require_customer_visible(request, document)
     _require_live_or_editor(request, document)
 
@@ -546,9 +551,10 @@ def document_edit(request, slug):
             messages.info(request, f"Editing document from organization: {org.name if org else 'Global KB'}")
         else:
             # Regular user can't access documents outside their org
-            from django.http import Http404
             raise Http404("No Document matches the given query.")
 
+    if not document.is_global and not can_view_row(request.user, document, 'docs_view'):
+        raise Http404   # same rule as the list (117.4)
     _require_full_source(request, document)
     if not can_edit(request.user, document):
         raise PermissionDenied("Your role does not include the 'docs_edit' permission for this customer.")

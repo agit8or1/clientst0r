@@ -114,7 +114,7 @@ class QuoteToContractTests(TestCase):
                              fetch_redirect_response=False)
 
     def test_view_needs_billing_permission(self):
-        plain = _make_msp_tech(User.objects.create_user('q2c-plain', 'p@msp.test', 'pw'))
+        plain = _make_msp_tech(User.objects.create_user('q2c-plain', 'p@msp.test', 'pw'), explicit_role=False)
         r = self.client_for(plain).post(f'/psa/quotes/{self.q.pk}/contract/',
                                         {'line': [self.seats.pk], 'start_date': '2027-01-01'})
         self.assertIn(r.status_code, (302, 403))

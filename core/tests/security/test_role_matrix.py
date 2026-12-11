@@ -12,11 +12,10 @@ technician whose only assignment has expired, technician reaching Bravo only
 through an access group, superuser, API key (single customer and expired),
 and a user suspended between two requests.
 
-Tests that need the central authorization rework (117.1 / 117.3) are marked
-expectedFailure with that reason; they turn into passes when it lands.
+PendingCentralAuthorizationTests cover the central authorization rework
+(117.1 / 117.3); they were expected failures until it landed.
 """
 import json
-import unittest
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -308,7 +307,6 @@ class ConcurrentRevocationTests(_Matrix):
 class PendingCentralAuthorizationTests(_Matrix):
     """Rules that the central authorization rework (117.1 / 117.3) settles."""
 
-    @unittest.expectedFailure  # 117.1/117.3: legacy staff without a global role keep every-customer reach
     def test_legacy_staff_without_global_role_limited_to_memberships(self):
         from accounts.models import Membership
         u = staff('rm_legacy', None)
@@ -316,7 +314,6 @@ class PendingCentralAuthorizationTests(_Matrix):
         r = self.login(u, None).get(reverse('assets:asset_list'))
         self.assertNotIn(b'qzx-bravo-fw', r.content if r.status_code == 200 else b'')
 
-    @unittest.expectedFailure  # 117.1/117.3: bare staff (no role, no membership, no group) are not deny-by-default
     def test_bare_staff_without_grants_sees_nothing(self):
         u = staff('rm_bare', None)
         r = self.login(u, None).get(reverse('assets:asset_list'))

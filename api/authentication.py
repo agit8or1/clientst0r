@@ -74,10 +74,12 @@ def validate_key(request, plaintext_key):
         raise exceptions.AuthenticationFailed('Client certificate required for this API key')
 
     # A customer user's key stops working for a customer they no longer
-    # belong to. MSP staff work across every customer.
+    # belong to. MSP staff are not tied to a membership; their grants decide.
     user = api_key.user
     profile = getattr(user, 'profile', None)
-    is_msp_staff = (user.is_superuser or user.is_staff
+    # The Django `is_staff` flag (admin site access) does not make an
+    # account MSP staff (117.3).
+    is_msp_staff = (user.is_superuser
                     or (profile is not None and profile.is_staff_user()))
     if (not is_msp_staff
             and not user.memberships.filter(
@@ -88,10 +90,13 @@ def validate_key(request, plaintext_key):
     # the owner must still hold `api_access` in the key's customer now:
     # removing the flag from a role (or demoting the owner) ends their
     # keys on the next request.
-    from accounts.permission_utils import has_perm_for_org
+    # `api_access` is a capability at the key's customer: a grant limited to
+    # own / assigned records still holds it, and the rows the key reaches
+    # are limited by that record scope in the API views (117.4 / 117.8).
+    from accounts.permission_utils import user_has_org_perm
     if not api_key.organization.is_active:
         raise exceptions.AuthenticationFailed('Invalid API key')
-    if not has_perm_for_org(user, api_key.organization_id, 'api_access'):
+    if not user_has_org_perm(user, api_key.organization_id, 'api_access'):
         raise exceptions.AuthenticationFailed('Invalid API key')
 
     # Network rules for this key and its customer (Phase 81). Global,

@@ -185,7 +185,14 @@ class WarrantyViewTests(TestCase):
     def setUp(self):
         self.org = Organization.objects.create(name='W', slug='w')
         self.other = Organization.objects.create(name='O', slug='o')
-        self.admin = User.objects.create_user('wadmin', 'a@x.com', 'pw', is_staff=True)
+        # An MSP administrator: User Type Staff with an explicit global role
+        # that configures integrations (the Django staff flag alone is no
+        # grant since 117.3).
+        from accounts.models import RoleTemplate
+        self.admin = _make_msp_tech(User.objects.create_user('wadmin', 'a@x.com', 'pw', is_staff=True),
+                                    global_role=RoleTemplate.objects.create(
+                                        name='Warranty admin', integrations_configure=True,
+                                        integrations_view=True))
         self.plain = _make_msp_tech(User.objects.create_user('wplain', 'p@x.com', 'pw'))
 
     def test_staff_create_test_edit_delete(self):

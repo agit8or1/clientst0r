@@ -25,6 +25,9 @@ def _staff(user, scope_orgs=None):
     except UserProfile.DoesNotExist:
         profile = UserProfile.objects.create(user=user)
     profile.user_type = UserType.STAFF
+    if profile.global_role_template_id is None:
+        from accounts.testing import full_access_role   # explicit grant (117.1)
+        profile.global_role_template = full_access_role()
     if scope_orgs is not None:
         profile.client_scope = 'selected'
     profile.save()

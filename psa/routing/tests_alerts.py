@@ -606,7 +606,7 @@ class PagesTests(AlertBase):
                                                               'priority': '10', 'is_active': 'on'})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(AlertPolicyRule.objects.get().conditions['categories'], ['disk'])
-        tech = _make_msp_tech(User.objects.create_user('plain', 'p@x.test', 'pw'))
+        tech = _make_msp_tech(User.objects.create_user('plain', 'p@x.test', 'pw'), explicit_role=False)
         c2 = Client()
         c2.force_login(tech)
         s = c2.session

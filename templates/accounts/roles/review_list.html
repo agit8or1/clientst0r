@@ -7,6 +7,8 @@
 <p class="text-muted">Found by the roles &amp; access migration and by reseeding. Each row is a to-do: listing it
     changed nothing, and marking it resolved changes nothing either — change the membership, role or profile
     itself. Same list: <code>manage.py roles_migration_report</code>.</p>
+<p><a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:authorization_review' %}"><i class="fas fa-user-shield"></i> Authorization review</a>
+    <span class="small text-muted">accounts whose access changed when inherited and implicit access was removed, with explicit restores.</span></p>
 
 <ul class="nav nav-tabs mb-3">
     {% for s, n in counts.items %}

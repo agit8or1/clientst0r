@@ -109,8 +109,14 @@ class GlobalSearchTicketScopeTests(TestCase):
         tech = _staff('authz_s_tech', RoleTemplate.objects.create(name='AuthzNoTickets', tickets_view=False))
         self.assertEqual(self._subjects(tech), set())
 
-    def test_staff_without_global_role_find_every_ticket(self):
+    def test_staff_without_any_grant_find_no_ticket(self):
+        """117.1 / 117.3: no global role, membership or group, no tickets."""
         tech = _staff('authz_s_legacy')
+        self.assertEqual(self._subjects(tech), set())
+
+    def test_staff_with_global_role_find_every_ticket(self):
+        from accounts.testing import full_access_role
+        tech = _staff('authz_s_full', full_access_role())
         self.assertIn('Zebra umbrella outage', self._subjects(tech))
 
 

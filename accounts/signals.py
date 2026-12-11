@@ -11,7 +11,7 @@ Hooked up in AccountsConfig.ready().
 from __future__ import annotations
 
 from django.contrib.auth.models import User
-from django.db.models.signals import m2m_changed, post_delete, post_save, pre_save
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
 from . import authz_cache, role_audit
@@ -182,6 +182,15 @@ def _u_pre(sender, instance, raw=False, **kw):
     if raw:
         return
     instance._authz_before = _load_before(sender, instance, _USER_FIELDS)
+    # Never leave the install without an active superuser (117.4).
+    from .lockout import check_user_change
+    check_user_change(instance, instance._authz_before)
+
+
+@receiver(pre_delete, sender=User)
+def _u_pre_delete(sender, instance, **kw):
+    from .lockout import check_user_delete
+    check_user_delete(instance)
 
 
 @receiver(post_save, sender=User)

@@ -50,7 +50,9 @@ class AlertActionScopeTests(TestCase):
 
     def test_membership_flag_does_not_leak_into_other_customers(self):
         url_b = reverse('security_alerts:alert_decide', args=[self.alert_b.pk])
-        self.assertEqual(self.c.post(url_b, {'decision': 'dismiss'}).status_code, 404)
+        # 117.1: the Editor membership at A no longer adds to the global role,
+        # so the action is refused at the gate (403) before the lookup (404).
+        self.assertIn(self.c.post(url_b, {'decision': 'dismiss'}).status_code, (403, 404))
         self.alert_b.refresh_from_db()
         self.assertNotEqual(self.alert_b.status, 'dismissed')
 
