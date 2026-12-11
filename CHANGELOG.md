@@ -5,6 +5,55 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.891] - 2026-12-11
+
+### Upgrade notes
+- **Dependencies install only from `requirements-lock.txt`** (exact versions with checksums). The first update after this release moves installed packages to the locked versions; all are the same as or newer than what the version ranges already allowed. An install stops when the lock is missing, out of date or a download does not match its checksum, and an in-app update puts the previous release back.
+- **Turning off a module now also stops its background jobs and hides it from the mobile app API and GraphQL.** Check Settings → Modules: anything switched off there stops running in the background as well. Payments, accounting sync and agreement reminders keep running while the Service Desk is off.
+- **The System status page and public status pages now report what was actually checked.** Components and monitors without a recent result show as stale, not checked or unknown instead of running or operational.
+- **Uploaded migration import files are encrypted on disk and cleaned up automatically** (7 days idle by default, `IMPORT_STAGING_RETENTION_DAYS`).
+- **An email subject pattern that can take unbounded time is refused.** A mailbox configuration that already holds one stops polling with a clear message until an administrator corrects it.
+- **The browser extension pairs once per token.** The earlier master-password check is no longer accepted.
+
+### Fixed
+- Vault: decryption and authenticator-code logs no longer record anything derived from a secret (no lengths, characters, encrypted bytes or key labels); only the entry and the type of error are logged. Authenticator setup errors no longer repeat characters of the seed.
+- Browser extension API: the master-password check now uses a verification key the server derives for each user and extension token from the installation key. The extension pairs once per token; the earlier check based on the stored password hash is no longer accepted, and a token that has not paired is refused, never verified.
+- AI settings: the Ollama address is checked by the same outbound rules as other AI connections. Test connection, document AI and receipt reading reach Ollama on the local network or on this server, never a cloud metadata address, and do not follow redirects. An address that is not allowed is not saved.
+- Integration, AI, SMS, Snyk and knowledge-base import settings show server and error messages as plain text.
+- A single-use vault reveal approval can no longer be used twice by two reveals sent at the same moment; the second one is refused (web, API, browser extension, portal and mobile).
+- The mobile app's second sign-in step works whichever application worker answers it: second-factor challenge tokens are kept in the cache all workers share, and each can be used once.
+- Uploading a network scan now needs the right to create and edit assets in the selected customer, and the preview and import only use a scan uploaded for that customer.
+- Audit log entries record the visitor's address behind a trusted proxy instead of the proxy's own address.
+- The Add catalog model page opens again without a source model, and cloning a technician access preset under a name that is already taken shows a message instead of an error page.
+- Running the test suite no longer writes to the server's log files.
+- Turning off the Service Desk module now also stops its background jobs: mailbox polling, outgoing ticket mail, SLA checks, approval escalation, recurring tickets and invoices, late fees, contract renewals, ticket reminders and stock-minimum scans. Each skipped run is logged, nothing is deleted, and the jobs pick up again on the next run after the module is turned back on.
+- The mobile app API now follows Settings → Modules. With the Service Desk off, ticket screens are unavailable and tickets disappear from the dashboard, dispatch board, calendar and agenda; with Scheduling off, scheduled tasks are hidden and can't be created or commented on; with the global knowledge base, Monitoring, Security alerts, Inventory or Vehicles off, their articles, counts and scan results are left out.
+- The GraphQL API now follows Settings → Modules: website monitor, expiration and diagram queries return a "module disabled" error while their module is off, and global knowledge base articles and the matching dashboard counts are left out.
+- The System status page no longer reports components as running or active without checking them. Each component (web application, database, scheduler, website monitoring, external PSA sync, RMM sync, off-host backups) shows its state from its last real result and the time of that result: healthy, degraded, failing, stale, not checked, not configured or off. Scheduled tasks show the same states, so a task that stopped running shows as stale instead of green.
+- Public status pages show a service as "unknown" instead of "operational" when its monitor is switched off, has never been checked, has not been checked recently, or the Monitoring module is off.
+- Pages that send you back to the same page after a form error (PSA settings, the customer portal, reports, AI profiles, routing rules, field operations, technician access, saved views, modules) now use the same-site redirect check everywhere; nothing changes for normal use.
+- The hardware pages' sign-in redirect encodes the return address properly.
+- The role landing page after sign-in is followed only when it is a page on this site.
+- The file upload error for an unknown attachment type no longer repeats the submitted value.
+- Directory Services: the user search base, bind DN and group DNs (and new group mappings) must be valid distinguished names; a value that is not one is reported on the settings page and never sent to the directory.
+- Email ingestion: the subject pattern that links replies to tickets is checked when saved; patterns that can take unbounded time (repeated groups that already repeat, back-references, more than 200 characters) are refused, and only the start of a subject is searched. A configuration that still holds such a pattern stops polling with a clear message until it is corrected.
+- Settings → AI: every value written to the .env file stays on its own line, and a newly created .env file is readable by the application account only.
+- Security scans: a failed Snyk scan shows a short message and logs the details instead of storing the raw error.
+- Website monitoring: the certificate check connects with TLS 1.2 or later.
+- Integration settings: the Syncro address must be a syncromsp.com host; Datto console links and Microsoft 365 SharePoint hosts are derived from the host name only.
+- Faster, linear-time handling of a few text checks (portal phone links, the Agit8or Connect TypeScript SDK's discovery addresses).
+- Remaining code-scanning results from the earlier pass are fixed or recorded with a reason. The full-text search module checks at start-up that the table and column names it builds into its queries are plain identifiers.
+- The upgrade rehearsal in CI accepts the documented refusal to resume a migration that MySQL/MariaDB left half applied, and the Docker image no longer includes the offline code-review image.
+
+### Changed
+- Vault entries that require identity confirmation now return a stable `code` (`step_up_required`, plus `approval_required`, `policy_unavailable`, `reveal_denied` for other refusals) from the REST API, the mobile API, the browser extension API and the web app, with a link path to the entry. The browser extension now says to reveal such an entry in the web app and offers an "Open in web app" link instead of showing "Error". The codes are documented in docs/browser-extension-api.md.
+- Browser extension API: every token-authenticated endpoint was reviewed and is covered by a test that refuses requests carrying only a signed-in browser session.
+- The Content Security Policy only allows images from this server and the dashboard map tiles. Other image hosts can be added with `CSP_IMG_SRC_EXTRA` (HTTPS hosts only). Browsers on HTTPS also get a Reporting API endpoint for policy reports. The in-app roadmap shows the release badge as text instead of loading it from another site.
+- Some page layout styles moved from inline attributes to the stylesheet. Inline styles are still allowed by the policy; scripts remain nonce-only.
+- Uploaded import files and attachments downloaded while staging a migration are now encrypted on disk and stored with owner-only permissions. They are deleted automatically once the import has finished, or after 7 days without activity (set `IMPORT_STAGING_RETENTION_DAYS` to change this) by a new hourly scheduled task, "Import Staging File Cleanup". Imported records are never deleted. A migration rehearsal whose files expire before it is applied has to be fetched again.
+- Application dependencies are installed only from the new hash-locked file requirements-lock.txt (exact versions with checksums) by the installer, the update (in-app and command line), the Docker image and CI. If the file is missing, out of date or a download does not match its checksum, the install stops; an in-app update puts the previous release back. Existing installs move to the locked versions on their next update (all are the same or newer than what the version ranges already allowed).
+- Reviewed code-scanning results that are not problems are recorded with their reasons in the security exceptions register.
+
 ## [3.17.890] - 2026-12-11
 
 This release completes the access-control rework from the 2026-12 security review and adds Service Intelligence on

@@ -121,7 +121,10 @@ class VaultGuideFixTests(TestCase):
         self.c.post(reverse('core:secure_note_create'),
                     {'title': 'For you', 'content': 'wifi key 9999', 'link_only': 'on'})
         self.assertEqual(_form_data(reverse('core:secure_note_create'))['content'], '***REDACTED***')
-        self.assertFalse(AuditLog.objects.filter(extra_data__icontains='9999').exists())
+        # The note's text, not just '9999': random ids and timestamps in other
+        # audit fields can contain those digits by chance.
+        self.assertFalse(AuditLog.objects.filter(extra_data__icontains='wifi key 9999').exists())
+        self.assertFalse(AuditLog.objects.filter(description__icontains='wifi key 9999').exists())
 
     def test_secret_link_path_not_in_audit_log(self):
         note = SecureNote(sender=self.su, title='Link', link_only=True, max_views=3)

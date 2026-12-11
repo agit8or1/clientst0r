@@ -5718,7 +5718,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The Docker build and the CI jobs that use the lock run only after a push (no Docker locally); optional requirements (LDAP, GraphQL) are not hash-locked yet (117.82).",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_dependency_lock.py::LockCheckTests",
@@ -5859,11 +5859,11 @@
     "templates/core/settings_kb_import.html",
     "templates/integrations/integration_detail.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — every server/remote value put into innerHTML on these pages goes through a local _e() HTML escaper.",
+   "implementation_note": "shipped v3.17.891 — every server/remote value put into innerHTML on these pages goes through a local _e() HTML escaper.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::SettingsPageEscapingTests"
@@ -5882,11 +5882,11 @@
     "vault/views.py",
     "vault/extension_views.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — claim_approval spends one approval with a conditional UPDATE (approved, not revealed, not expired) inside the audit transaction; disclose raises ApprovalAlreadyUsedError (403) when nothing is left to claim; portal and mobile reveals use the same claim.",
+   "implementation_note": "shipped v3.17.891 — claim_approval spends one approval with a conditional UPDATE (approved, not revealed, not expired) inside the audit transaction; disclose raises ApprovalAlreadyUsedError (403) when nothing is left to claim; portal and mobile reveals use the same claim.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "vault/tests_reveal_race_117.py::ApprovalClaimTests",
@@ -5902,11 +5902,11 @@
     "api_mobile/auth_utils.py",
     "core/proxy_headers.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — MFA challenge tokens in shared_counter_cache() (the ratelimit FileBasedCache, in-process fallback); consumption wins only when its delete removed the entry.",
+   "implementation_note": "shipped v3.17.891 — MFA challenge tokens in shared_counter_cache() (the ratelimit FileBasedCache, in-process fallback); consumption wins only when its delete removed the entry.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::MobileMfaTokenCacheTests"
@@ -5924,11 +5924,11 @@
     ".env.example",
     "core/views.py"
    ],
-   "implementation_note": "partial v3.17.NEXT — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes).",
+   "implementation_note": "partial v3.17.891 — img-src narrowed from any https: to 'self', data:, blob:, the dashboard tile hosts and CSP_IMG_SRC_EXTRA (https hosts only); production data checked: no stored content links external images. report-to + Reporting-Endpoints next to report-uri on HTTPS. frame-src gets www.google.com only with a Google Maps key. base.html style attributes moved to ui.css classes. Enforced-policy Chromium sweep of staff and portal pages. style-src keeps 'unsafe-inline' (about 105 <style> blocks, some in fetched fragments, and about 950 style attributes).",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "style-src still allows 'unsafe-inline'.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::CspPolicyTests",
@@ -6089,7 +6089,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The GitHub code-scanning alerts close only after the next push is analysed; 117.83 holds the results outside this pass.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_scan_followups.py::MediaPathContainmentTests",
@@ -6128,7 +6128,7 @@
    "implementation_note": "Semgrep open-redirect warnings on the redirect-back-to-this-page pattern: 46 sites in 12 files (plus 4 path-plus-suffix sites in portal and technician access) now use redirect_to_current_path / safe_redirect; behaviour for same-site paths is unchanged. Local CodeQL py/url-redirection: 45 -> 0.",
    "phase": "117",
    "readiness": "ready",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_scan_followups.py::RequestPathRedirectSourceTests",
@@ -6146,7 +6146,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -6159,7 +6159,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -6170,11 +6170,11 @@
    "implementation_evidence": [
     "assets/views.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — network_scan_upload/preview need assets_create+assets_edit in the selected customer (org_flag_required) and a customer within reach; the pending import carries its customer id and preview/apply ignore another customer's.",
+   "implementation_note": "shipped v3.17.891 — network_scan_upload/preview need assets_create+assets_edit in the selected customer (org_flag_required) and a customer within reach; the pending import carries its customer id and preview/apply ignore another customer's.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::NetworkScanUploadPermissionTests",
@@ -6193,11 +6193,11 @@
     "customer360/policies.py",
     "rmm_permissions/decision.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — every AuditLog ip_address taken from REMOTE_ADDR (45 modules) now uses core.client_ip.get_client_ip (trusted-proxy walk); the lockout page looks up the address axes records.",
+   "implementation_note": "shipped v3.17.891 — every AuditLog ip_address taken from REMOTE_ADDR (45 modules) now uses core.client_ip.get_client_ip (trusted-proxy walk); the lockout page looks up the address axes records.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::AuditClientAddressTests"
@@ -6212,11 +6212,11 @@
     "hardware/views_catalog.py",
     "tech_access/services.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — model_add uses firstof (no VariableDoesNotExist without a source model) and ignores non-numeric ids; clone_preset refuses empty or duplicate names with a ValueError shown as a message.",
+   "implementation_note": "shipped v3.17.891 — model_add uses firstof (no VariableDoesNotExist without a source model) and ignores non-numeric ids; clone_preset refuses empty or duplicate names with a ValueError shown as a message.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::DastFunctionalFixTests"
@@ -6229,11 +6229,11 @@
    "implementation_evidence": [
     "config/settings.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — under manage.py test (same argv detection as the rate-limit cache) the file and vault_file handlers become NullHandler unless ITDOCS_LOG_DIR is set.",
+   "implementation_note": "shipped v3.17.891 — under manage.py test (same argv detection as the rate-limit cache) the file and vault_file handlers become NullHandler unless ITDOCS_LOG_DIR is set.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_followup_117.py::TestRunLoggingTests"
@@ -6278,7 +6278,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The shipped extension has no master-password lock yet, so the pairing flow has no client; checked only through API tests.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "vault/tests_fa_vault.py::ExtensionVerificationKeyTests",
@@ -6297,7 +6297,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "vault/tests_fa_vault.py::ExtensionEndpointsRefuseCookieOnlyTests"
@@ -6317,7 +6317,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "vault/tests_fa_vault.py::DecryptLoggingTests"
@@ -6342,7 +6342,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The extension message was not checked in a real browser with the unpacked extension; the mobile app source is not in this repository and still has to read the code.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "vault/tests_fa_vault.py::StepUpRefusalCodeTests"
@@ -6360,7 +6360,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Documentation AI has no per-customer budget or rate limit yet (owner decision); not checked against a real Ollama host.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "docs/tests_ollama_outbound.py::OllamaOutboundPolicyTests",
@@ -6378,11 +6378,11 @@
     "service_intelligence/resolution.py",
     "core/management/commands/run_scheduler.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — 12 PSA job types mapped to psa_enabled in TASK_SWITCHES, procurement purchases also need psa_enabled (TASK_ALSO_REQUIRES); each scheduled PSA command returns with a log line while the module is off; feature_on fails closed for psa_enabled; si_resolution_tick keeps only retention. Billing obligations policy (owner decision 2) not yet chosen; autopay and accounting sync unchanged.",
+   "implementation_note": "shipped v3.17.891 — 12 PSA job types mapped to psa_enabled in TASK_SWITCHES, procurement purchases also need psa_enabled (TASK_ALSO_REQUIRES); each scheduled PSA command returns with a log line while the module is off; feature_on fails closed for psa_enabled; si_resolution_tick keeps only retention. Billing obligations policy (owner decision 2) not yet chosen; autopay and accounting sync unchanged.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_module_off_jobs.py::PsaJobsSkippedWhileModuleOffTests",
@@ -6402,11 +6402,11 @@
     "api_mobile/views_scan.py",
     "api_mobile/views_field_ops.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — mobile ticket routes gated by psa_enabled and task writes by scheduling_enabled (gate_patterns, 404 like web/REST); combined mobile views drop off-module slices; GraphQL monitors/expirations/diagrams raise module_disabled, global KB rows and counts left out. REST /api/ exposes no module-switched resource.",
+   "implementation_note": "shipped v3.17.891 — mobile ticket routes gated by psa_enabled and task writes by scheduling_enabled (gate_patterns, 404 like web/REST); combined mobile views drop off-module slices; GraphQL monitors/expirations/diagrams raise module_disabled, global KB rows and counts left out. REST /api/ exposes no module-switched resource.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "api_mobile/tests_module_switches.py::MobileModuleSwitchTests",
@@ -6424,11 +6424,11 @@
     "imports/models.py",
     "core/models.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — EncryptedStagingStorage (AES-256-GCM, HKDF purpose key, 0700/0600) for ImportJob.source_file and StagedRecord.blob; hourly import_staging_cleanup deletes files of finished imports, idle ones after IMPORT_STAGING_RETENTION_DAYS (7) and unreferenced files; records kept. Files written before this release are read as plaintext until retention removes them.",
+   "implementation_note": "shipped v3.17.891 — EncryptedStagingStorage (AES-256-GCM, HKDF purpose key, 0700/0600) for ImportJob.source_file and StagedRecord.blob; hourly import_staging_cleanup deletes files of finished imports, idle ones after IMPORT_STAGING_RETENTION_DAYS (7) and unreferenced files; records kept. Files written before this release are read as plaintext until retention removes them.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "imports/tests_staging_retention.py::EncryptionAtRestTests",
@@ -6445,11 +6445,11 @@
     "templates/core/system_status.html",
     "statuspage/models.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — components (web, database, scheduler, website monitoring, external PSA sync, RMM sync, off-host backups) and scheduled tasks show healthy only with a result inside its freshness window, else degraded/failing/stale/not checked/not configured/off with the result time; public status pages show unknown for a monitor result that is off, never checked or out of date. A full health center (118.12) remains planned work.",
+   "implementation_note": "shipped v3.17.891 — components (web, database, scheduler, website monitoring, external PSA sync, RMM sync, off-host backups) and scheduled tasks show healthy only with a result inside its freshness window, else degraded/failing/stale/not checked/not configured/off with the result time; public status pages show unknown for a monitor result that is off, never checked or out of date. A full health center (118.12) remains planned work.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.891",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_component_health.py::TaskStateTests",

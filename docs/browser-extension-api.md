@@ -163,7 +163,7 @@ Django staff, or users whose User Type is Staff).
 | `/vault/api/extension/sync/?cursor=&limit=`           | GET    | bearer | `vault_extension_offline_cache`| `vault_extension_sync`      | v3.17.328   |
 | `/vault/api/extension/<pk>/totp/`                     | GET    | bearer | `vault_extension_use`          | `vault_extension_totp`      | v3.17.329   |
 | `/vault/api/extension/<pk>/reveal/`                   | POST   | bearer | `vault_extension_use`          | `vault_extension_reveal`    | v3.17.329   |
-| `/vault/api/extension/verify-master/pair/`            | POST   | bearer | `vault_extension_use`          | `vault_extension_verify_master_pair` | v3.17.NEXT |
+| `/vault/api/extension/verify-master/pair/`            | POST   | bearer | `vault_extension_use`          | `vault_extension_verify_master_pair` | v3.17.891 |
 | `/vault/api/extension/verify-master/nonce/`           | GET    | bearer | `vault_extension_use`          | —                           | v3.17.329   |
 | `/vault/api/extension/verify-master/`                 | POST   | bearer | `vault_extension_use`          | `vault_extension_verify_master` | v3.17.329 |
 | `/vault/api/extension/generate/?length=&symbols=&…`   | GET    | bearer | `vault_extension_use`          | —                           | v3.17.330   |
@@ -357,7 +357,7 @@ password. A second call on the same token answers 409
 `{"code": "already_paired"}` without a key: to pair again, issue a new token
 and revoke the old one.
 
-Since v3.17.NEXT the earlier stub construction (a key derived from the stored
+Since v3.17.891 the earlier stub construction (a key derived from the stored
 password hash) is no longer accepted. A token that has not paired gets 409
 `{"code": "pairing_required", "verified": false}`, never `verified: true`.
 
