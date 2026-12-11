@@ -633,7 +633,9 @@ CSP_POLICY = {
     # embed images from arbitrary hosts.
     'img-src': [_CSP.SELF, 'data:', 'blob:', 'https:'],
     'connect-src': [_CSP.SELF, 'https://api.pwnedpasswords.com', 'https://embed.diagrams.net'],
-    'frame-src': [_CSP.SELF, 'https://embed.diagrams.net'],
+    # www.google.com: the location page's Google Maps embed, only when a
+    # Google Maps key is configured (the enforced policy blocked it otherwise).
+    'frame-src': [_CSP.SELF, 'https://embed.diagrams.net'] + (['https://www.google.com'] if os.getenv('GOOGLE_MAPS_API_KEY', '') else []),
     'worker-src': [_CSP.SELF],
     'manifest-src': [_CSP.SELF],
     'object-src': [_CSP.NONE],
