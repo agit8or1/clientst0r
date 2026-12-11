@@ -53,7 +53,10 @@ def dashboard_view(request):
     # === Tickets ===
     open_tickets = critical_tickets = my_open_tickets = new_tickets = 0
     recent_tickets: list = []
+    from core.feature_gates import feature_on
     try:
+        if not feature_on('psa_enabled'):
+            raise LookupError('service desk module off')
         from psa.models import Ticket  # noqa: WPS433 — soft import: PSA may be uninstalled
         from .views_tickets import _serialize_ticket
         from psa.visibility import customer_visible_tickets
@@ -92,6 +95,8 @@ def dashboard_view(request):
     # Expirations and monitors live under /monitoring/, so `monitoring_view`
     # governs them per customer, as on the web.
     monitoring_org_ids = perm_org_ids(request.user, 'monitoring_view')
+    if not feature_on('monitoring_enabled'):
+        monitoring_org_ids = []
 
     # === Expirations (within next 30 days) ===
     expiring_soon = _safe_count(
@@ -117,6 +122,8 @@ def dashboard_view(request):
         'recent_alerts': [],
     }
     try:
+        if not feature_on('security_alerts_enabled'):
+            raise LookupError('security alerts module off')
         from security_alerts.models import SecurityAlert  # noqa: WPS433
         from accounts.permission_utils import filter_by_org_perm
         from psa.visibility import is_msp_staff
@@ -224,9 +231,10 @@ def organization_detail_view(request, pk: int):
     can_view_assets = pk in perm_org_ids(request.user, 'assets_view')
     asset_count = (_safe_count('assets.models.Asset', organization_id=pk)
                    if can_view_assets else 0)
+    from core.feature_gates import feature_on
     ticket_count = _safe_count(
         'psa.models.Ticket', organization_id=pk, status__is_terminal=False,
-    )
+    ) if feature_on('psa_enabled') else 0
     contact_count = (_safe_count('assets.models.Contact', organization_id=pk)
                      if can_view_assets else 0)
 

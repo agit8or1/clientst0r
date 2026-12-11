@@ -26,6 +26,9 @@ class Command(BaseCommand):
                             help='List what would happen, do nothing')
 
     def handle(self, *args, **opts):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_auto_renew_contracts'):
+            return
         from psa.models import Contract, ContractMeter
         from dateutil.relativedelta import relativedelta
 

@@ -37,7 +37,13 @@ def _kb_queryset(user):
     # Customer users: never internal-only documentation, nor global KB rows
     # through their placeholder organization (docs.permissions).
     from docs.permissions import visible_documents
-    return visible_documents(Document.objects.published().filter(visible), user)
+    qs = visible_documents(Document.objects.published().filter(visible), user)
+    from core.feature_gates import feature_on
+    if not feature_on('global_kb_enabled'):
+        # Global knowledge base module off: its articles are gone from the
+        # web (docs.urls gate_patterns) and so from the app.
+        qs = qs.exclude(is_global=True)
+    return qs
 
 
 def _serialize_kb(doc, *, detail=False, user=None):

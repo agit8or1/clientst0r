@@ -95,6 +95,29 @@ TASK_SWITCHES = {
     'readiness_missing_doc_tickets': 'psa_enabled',
     'accounting_queue': 'psa_enabled',
     'agreement_usage_alerts': 'reports_enabled',
+    # Service desk (PSA): ticket mail in and out, SLA and approval timers,
+    # recurring tickets, reminders, contract billing and renewals. The
+    # commands check the switch too (psa.feature_flags.skip_job_while_psa_off)
+    # for a run started outside the scheduler.
+    'psa_generate_recurring_invoices': 'psa_enabled',
+    'psa_advance_subscription_lifecycle': 'psa_enabled',
+    'psa_auto_renew_contracts': 'psa_enabled',
+    'psa_apply_late_fees': 'psa_enabled',
+    'psa_sla_workflow_tick': 'psa_enabled',
+    'psa_escalate_idle_approvals': 'psa_enabled',
+    'psa_generate_workflow_suggestions': 'psa_enabled',
+    'psa_run_recurring_tickets': 'psa_enabled',
+    'psa_poll_email': 'psa_enabled',
+    'psa_send_outbound': 'psa_enabled',
+    'psa_ticket_reminders': 'psa_enabled',
+    'psa_auto_replenish_suggestions': 'psa_enabled',
+}
+
+# Jobs of a Service desk sub-module that also stop while the Service desk
+# itself is off: on the web those modules live inside it (their pages carry
+# require_psa_enabled as well as their own switch).
+TASK_ALSO_REQUIRES = {
+    'psa_run_recurring_purchases': ('psa_enabled',),
 }
 
 
@@ -107,13 +130,23 @@ def feature_on(field):
     try:
         return bool(getattr(_settings_row(), field, True))
     except Exception:
-        return True
+        # Fail open, except the Service desk, which fails closed like
+        # psa.feature_flags.is_psa_enabled.
+        return field != 'psa_enabled'
+
+
+def task_switches(task_type):
+    """Every module switch a scheduled job needs (empty: core job)."""
+    fields = []
+    if TASK_SWITCHES.get(task_type):
+        fields.append(TASK_SWITCHES[task_type])
+    fields.extend(f for f in TASK_ALSO_REQUIRES.get(task_type, ()) if f not in fields)
+    return tuple(fields)
 
 
 def task_allowed(task_type):
-    """False while the module a scheduled job belongs to is off."""
-    field = TASK_SWITCHES.get(task_type)
-    return field is None or feature_on(field)
+    """False while a module a scheduled job belongs to is off."""
+    return all(feature_on(field) for field in task_switches(task_type))
 
 
 def require_feature(field):

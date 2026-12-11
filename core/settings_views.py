@@ -868,52 +868,29 @@ def system_status(request):
     except Exception as e:
         upload_info['error'] = str(e)
 
-    # Scheduled tasks status
+    # Scheduled tasks status: the state comes from each task's recorded
+    # runs (core.component_health.task_state), never from "enabled".
+    from core import component_health
+    now = timezone.now()
     tasks_status = []
     for task in ScheduledTask.objects.all():
+        state, detail = component_health.task_state(task, now)
+        label, tone = component_health.STATE_LABELS[state]
         tasks_status.append({
             'name': task.get_task_type_display(),
             'enabled': task.enabled,
             'last_run': task.last_run_at,
             'next_run': task.next_run_at,
             'status': task.last_status,
+            'state': state,
+            'state_label': label,
+            'state_tone': tone,
+            'state_detail': detail,
         })
 
-    # Services status (check if processes are running)
-    services_status = {}
-    try:
-        import subprocess
-        # os already imported at module level
-
-        # Check Gunicorn - if we're running this code, gunicorn is running
-        # Also verify with ps command for extra confirmation
-        services_status['gunicorn'] = True  # We're running right now!
-        try:
-            result = subprocess.run(
-                ['ps', 'aux'],
-                capture_output=True, text=True, timeout=5
-            )
-            if 'gunicorn' in result.stdout:
-                services_status['gunicorn'] = True
-        except Exception:
-            pass  # Fallback to True since we're running
-
-        # Check PSA Sync - check if scheduled task exists and is enabled
-        psa_task = ScheduledTask.objects.filter(
-            task_type='psa_sync'
-        ).first()
-        services_status['psa_sync'] = psa_task.enabled if psa_task else False
-
-        # Check Monitor - check if scheduled task exists and is enabled
-        monitor_task = ScheduledTask.objects.filter(
-            task_type='website_monitoring'
-        ).first()
-        services_status['monitor'] = monitor_task.enabled if monitor_task else False
-
-    except Exception as e:
-        services_status['error'] = str(e)
-        # Even if error, we know gunicorn is running if we're executing this code
-        services_status['gunicorn'] = True
+    # Components: a state only from evidence (a check made now or a recorded
+    # result inside its freshness window); see core.component_health.
+    components = component_health.collect(db_info, now)
 
     # Calculate projected capacity
     capacity = {}
@@ -1038,7 +1015,7 @@ def system_status(request):
         'cpu_info': cpu_info,
         'upload_info': upload_info,
         'tasks_status': tasks_status,
-        'services_status': services_status,
+        'components': components,
         'capacity': capacity,
         'current_tab': 'system_status',
     })

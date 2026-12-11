@@ -18,8 +18,22 @@ from rest_framework.response import Response
 
 from django.db.models import Q
 
+from core.feature_gates import feature_on
 from .scoping import accessible_org_ids
 from psa.visibility import customer_visible_tickets, msp_staff_q
+
+
+def _assignments(user):
+    """The caller's scheduled-task assignments; none while the Scheduling
+    module is off (Settings > Modules), as on the web."""
+    from scheduling.models import TaskAssignment
+    qs = TaskAssignment.objects.filter(user=user)
+    return qs if feature_on('scheduling_enabled') else qs.none()
+
+
+def _psa_on():
+    """Tickets are left out while the Service desk module is off."""
+    return feature_on('psa_enabled')
 
 
 def _serialize_assignment(a) -> dict:
@@ -83,14 +97,12 @@ def dispatch_board_view(request):
       - upcoming:   due_date in the future
       - tickets:    open ticket count + top 5 by -updated_at
     """
-    from scheduling.models import TaskAssignment
-
     now = timezone.now()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_end = today_start + timezone.timedelta(days=1)
 
-    qs = (TaskAssignment.objects
-          .filter(user=request.user, task__status__in=['pending', 'in_progress', 'overdue'])
+    qs = (_assignments(request.user)
+          .filter(task__status__in=['pending', 'in_progress', 'overdue'])
           .select_related('task', 'task__organization'))
     overdue, today, upcoming = [], [], []
     for a in qs:
@@ -105,6 +117,8 @@ def dispatch_board_view(request):
     # Tickets the user has open work on
     tickets_data = {'open_count': 0, 'recent': []}
     try:
+        if not _psa_on():
+            raise LookupError('service desk module off')
         from psa.models import Ticket
         from .views_tickets import _serialize_ticket
         org_ids = accessible_org_ids(request.user)
@@ -146,7 +160,6 @@ def dispatch_calendar_view(request):
     """
     from datetime import date, datetime, time as dtime
     from django.utils import timezone
-    from scheduling.models import TaskAssignment
 
     month_raw = (request.query_params.get('month') or '').strip()
     today = timezone.localdate()
@@ -165,9 +178,8 @@ def dispatch_calendar_view(request):
     else:
         end = date(start.year, start.month + 1, 1)
 
-    qs = (TaskAssignment.objects
-          .filter(user=request.user,
-                  task__due_date__gte=timezone.make_aware(datetime.combine(start, dtime.min)),
+    qs = (_assignments(request.user)
+          .filter(task__due_date__gte=timezone.make_aware(datetime.combine(start, dtime.min)),
                   task__due_date__lt=timezone.make_aware(datetime.combine(end, dtime.min)))
           .select_related('task', 'task__organization'))
 
@@ -183,6 +195,8 @@ def dispatch_calendar_view(request):
     # shape; rows carry a `kind='ticket'` discriminator. Skipped silently
     # if PSA isn't installed (matches the dashboard pattern).
     try:
+        if not _psa_on():
+            raise LookupError('service desk module off')
         from psa.models import Ticket
         from django.db.models import Q
         # Restrict to tickets the caller can see: assigned to them
@@ -333,7 +347,6 @@ def dispatch_upcoming_view(request):
     `resolution_due_at`) due that day. `days` is clamped to [1, 14].
     """
     from datetime import date, timedelta, datetime, time as dtime
-    from scheduling.models import TaskAssignment
 
     try:
         n = int(request.query_params.get('days', 7))
@@ -353,9 +366,8 @@ def dispatch_upcoming_view(request):
     by_date = {b['date']: b for b in buckets}
 
     # Tasks
-    task_qs = (TaskAssignment.objects
-               .filter(user=request.user,
-                       task__due_date__gte=timezone.make_aware(datetime.combine(today, dtime.min)),
+    task_qs = (_assignments(request.user)
+               .filter(task__due_date__gte=timezone.make_aware(datetime.combine(today, dtime.min)),
                        task__due_date__lt=timezone.make_aware(datetime.combine(end, dtime.min)))
                .select_related('task', 'task__organization'))
     for a in task_qs:
@@ -365,6 +377,8 @@ def dispatch_upcoming_view(request):
 
     # Tickets
     try:
+        if not _psa_on():
+            raise LookupError('service desk module off')
         from psa.models import Ticket
         from django.db.models import Q
         ticket_qs = (customer_visible_tickets(Ticket.objects.all(), request.user)

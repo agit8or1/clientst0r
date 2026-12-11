@@ -28,6 +28,9 @@ class Command(BaseCommand):
                             help='Cap on tickets evaluated per tick.')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_sla_workflow_tick'):
+            return
         dry = options['dry_run']
         limit = options['limit']
 

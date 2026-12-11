@@ -28,6 +28,9 @@ class Command(BaseCommand):
         parser.add_argument('--dry-run', action='store_true')
 
     def handle(self, *args, **opts):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_auto_replenish_suggestions'):
+            return
         from psa.models import (
             PurchaseRequisition, PurchaseRequisitionLineItem,
         )

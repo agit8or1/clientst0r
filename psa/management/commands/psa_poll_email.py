@@ -330,6 +330,9 @@ class Command(BaseCommand):
         parser.add_argument('--config-id', type=int)
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_poll_email'):
+            return
         qs = EmailIngestionConfig.objects.filter(is_active=True)
         if options.get('config_id'):
             qs = qs.filter(pk=options['config_id'])

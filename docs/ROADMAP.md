@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.2%** | 944 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.0%** | 945 of 974 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.1%** | 829 of 974 features implemented, tested and without a known gap |
+| **Development completion** | **97.2%** | 948 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.0%** | 949 of 978 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.2%** | 833 of 978 features implemented, tested and without a known gap |
 
-974 current features counted; 143 future and 3 withdrawn features are excluded (1120 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+978 current features counted; 143 future and 3 withdrawn features are excluded (1124 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 233 | 89.2% | 89.7% | 81.5% |
+| Security | 237 | 89.3% | 89.9% | 81.9% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4181,6 +4181,10 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.72 Single-use vault reveal approvals consumed atomically before the secret is returned** *(planned)*
 - **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(planned)*
 - **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(planned)*
+- **117.95 Service desk scheduled jobs stop while the Service Desk module is off** *(shipped v3.17.NEXT — the scheduler skips every PSA job type (mail in and out, SLA and approval timers, recurring tickets and invoices, late fees, renewals, reminders, stock scans) without claiming it, and each command started outside the scheduler returns with a log line; procurement jobs need the Service Desk too; automatic AI ticket notes pause while retention continues)*
+- **117.96 GraphQL and the mobile API follow the module switches** *(shipped v3.17.NEXT — mobile ticket endpoints and scheduled-task writes answer 404 like the web and REST; combined mobile views (dashboard, dispatch, calendar, agenda, knowledge base, code scan, active ticket) leave out the parts of a module that is off; GraphQL monitor, expiration and diagram queries fail with module_disabled and global articles and counts are left out)*
+- **117.97 Import staging files encrypted at rest with a retention limit** *(shipped v3.17.NEXT — uploaded import files and staged migration attachments sealed with a purpose key, private permissions; an hourly task deletes them when the import finishes or after IMPORT_STAGING_RETENTION_DAYS (7) idle, plus unreferenced files; imported records are kept)*
+- **117.98 System status and public status pages show only evidence-based states** *(shipped v3.17.NEXT — each component shows its last real result and time (healthy, degraded, failing, stale, not checked, not configured, off), never an assumed running; scheduled tasks use the same states; a public status page shows unknown for a monitor result that is off, never checked or out of date)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
 - **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.NEXT)*
 - **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.NEXT)*

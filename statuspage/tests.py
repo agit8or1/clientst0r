@@ -33,7 +33,8 @@ class StatusPageModelTests(TestCase):
         cls.org = Organization.objects.create(name='StatusCo', slug='status-co')
         cls.monitor = WebsiteMonitor.objects.create(
             organization=cls.org, name='PROD mail relay 10.4.0.7',
-            url='https://mail.internal.example.com', status='active')
+            url='https://mail.internal.example.com', status='active',
+            last_checked_at=timezone.now())
 
     def test_token_is_generated_and_long(self):
         page = StatusPage.objects.create(title='Status')
@@ -80,7 +81,7 @@ class StatusPageModelTests(TestCase):
         page = StatusPage.objects.create()
         up = WebsiteMonitor.objects.create(
             organization=self.org, name='Site', url='https://a.example.com',
-            status='active')
+            status='active', last_checked_at=timezone.now())
         StatusPageService.objects.create(page=page, monitor=up, display_name='Website')
         StatusPageService.objects.create(page=page, monitor=self.monitor, display_name='Mail')
 
@@ -136,7 +137,7 @@ class StatusPagePublicViewTests(TestCase):
             organization=self.org,
             name='PROD mail relay 10.4.0.7',
             url='https://mail.internal.example.com',
-            status='active')
+            status='active', last_checked_at=timezone.now())
         self.page = StatusPage.objects.create(title='PubCo status', is_enabled=True)
         StatusPageService.objects.create(
             page=self.page, monitor=self.monitor,
@@ -900,3 +901,47 @@ class PortalStatusPageTests(TestCase):
         self.page.save(update_fields=['visibility'])
         self.assertEqual(
             Client().get(self.page.get_public_url()).status_code, 200)
+
+
+class StaleResultIsNotPublishedTests(TestCase):
+    """117.98: a monitor result is published only while it is current. A
+    monitor that is off, never checked, checked too long ago, or whose
+    Monitoring module is off shows as unknown, never operational."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.org = Organization.objects.create(name='StaleCo', slug='stale-co')
+        cls.monitor = WebsiteMonitor.objects.create(
+            organization=cls.org, name='Mail', url='https://mail.example.com', status='active',
+            check_interval_minutes=5, last_checked_at=timezone.now())
+        cls.page = StatusPage.objects.create(title='Status')
+        cls.svc = StatusPageService.objects.create(page=cls.page, monitor=cls.monitor,
+                                                   display_name='Mail')
+
+    def _status(self):
+        self.svc.monitor.refresh_from_db()
+        return self.svc.current_status()
+
+    def test_current_result_is_published(self):
+        self.assertEqual(self._status(), 'operational')
+        self.assertEqual(self.page.overall_status(), 'operational')
+
+    def test_old_result_is_unknown(self):
+        WebsiteMonitor.objects.filter(pk=self.monitor.pk).update(
+            last_checked_at=timezone.now() - timedelta(hours=2))
+        self.assertEqual(self._status(), 'unknown')
+        self.assertEqual(self.page.overall_status(), 'unknown')
+
+    def test_never_checked_or_switched_off_is_unknown(self):
+        WebsiteMonitor.objects.filter(pk=self.monitor.pk).update(last_checked_at=None)
+        self.assertEqual(self._status(), 'unknown')
+        WebsiteMonitor.objects.filter(pk=self.monitor.pk).update(
+            last_checked_at=timezone.now(), is_enabled=False)
+        self.assertEqual(self._status(), 'unknown')
+
+    def test_monitoring_module_off_is_unknown(self):
+        from core.models import SystemSetting
+        s = SystemSetting.get_settings()
+        s.monitoring_enabled = False
+        s.save()
+        self.assertEqual(self._status(), 'unknown')

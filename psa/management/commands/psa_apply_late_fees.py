@@ -30,6 +30,9 @@ class Command(BaseCommand):
         parser.add_argument('--dry-run', action='store_true')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_apply_late_fees'):
+            return
         dry = options['dry_run']
         ss = SystemSetting.get_settings()
         from psa.billing.config import OVERRIDABLE, for_invoice

@@ -410,7 +410,8 @@ MODULES = (
         shows=('Apps & Downloads in the account menu', 'Mobile app builds under Settings → Mobile'),
         settings_links=(('Mobile apps', 'core:mobile_apps_admin'),),
         group='Always available',
-        note='No switch: the mobile API is always available to signed-in users.',
+        note='No switch of its own: the mobile API is available to signed-in users, and its tickets, '
+             'dispatch, knowledge base, projects, inventory and other screens follow their modules\' switches.',
     ),
 )
 

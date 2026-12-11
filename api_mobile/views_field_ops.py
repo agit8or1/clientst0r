@@ -433,6 +433,10 @@ def active_ticket_view(request):
     or null if none. Used by the mobile app to pre-fill the ticket
     selector on Clock In.
     """
+    from core.feature_gates import feature_on
+    if not feature_on('psa_enabled'):
+        # Service desk module off: no ticket to pre-fill.
+        return Response({'ticket': None})
     try:
         from psa.models import TicketTimeEntry
     except Exception:
