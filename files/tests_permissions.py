@@ -93,9 +93,21 @@ class FileUploadDeletePermissionTests(TestCase):
         self.assertEqual(self._upload(self.asset_b.pk).status_code, 404)
         self.assertFalse(Attachment.objects.exists())
 
-    def test_staff_without_global_role_can_upload(self):
+    def test_staff_without_any_grant_cannot_upload(self):
+        # 117.3: deny by default - a technician with no global role, membership
+        # or access group holds no permission (they could upload anywhere).
         user = User.objects.create_user('fp_staff', 's@x.test', 'pw')
         user.profile.user_type = UserType.STAFF
+        user.profile.save()
+        self._login(user, self.a)
+        self.assertIn(self._upload(self.asset_a.pk).status_code, (403, 404))
+        self.assertFalse(Attachment.objects.exists())
+
+    def test_staff_with_global_upload_role_can_upload(self):
+        user = User.objects.create_user('fp_staff3', 's3@x.test', 'pw')
+        user.profile.user_type = UserType.STAFF
+        from accounts.testing import every_permission_role
+        user.profile.global_role_template = every_permission_role()
         user.profile.save()
         self._login(user, self.a)
         self.assertEqual(self._upload(self.asset_a.pk).status_code, 201)
@@ -185,7 +197,9 @@ class VehiclePhotoVisibilityTests(TestCase):
         return r, {p.pk for p in r.context['vehicle_photos']}
 
     def test_staff_with_files_view_sees_all_photos(self):
-        _r, seen = self._photos(self._staff('vp_tech'), self.a)
+        # Files permission from an explicit global role (117.3).
+        from accounts.testing import every_permission_role
+        _r, seen = self._photos(self._staff('vp_tech', every_permission_role()), self.a)
         self.assertEqual(seen, {self.photo_a.pk, self.photo_b.pk})
 
     def test_global_role_without_files_view_sees_none(self):

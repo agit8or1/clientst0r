@@ -77,7 +77,7 @@ class SampleLibraryTests(ContractTestCase):
 
     def test_use_this_sample_needs_global_template_rights(self):
         from .base import make_staff
-        tech = make_staff('limited')
+        tech = make_staff('limited', role={})   # a global role without contract template rights
         cl = Client()
         cl.force_login(tech)
         s = cl.session

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.0%** | 998 complete, 3 substantial, 6 partial, 0 early, 27 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.0%** | 1003 of 1034 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **83.6%** | 864 of 1034 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 998 complete, 3 substantial, 6 partial, 0 early, 29 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.8%** | 1003 of 1036 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **83.4%** | 864 of 1036 features implemented, tested and without a known gap |
 
-1034 current features counted; 146 future and 3 withdrawn features are excluded (1183 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1036 current features counted; 146 future and 3 withdrawn features are excluded (1185 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 239 | 90.1% | 90.8% | 82.0% |
+| Security | 241 | 89.3% | 90.0% | 81.3% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -4459,6 +4459,8 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
 - **117.40 The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does** *(planned)*
 - **117.41 Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope** *(planned)*
+- **117.42 PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate** *(planned)*
+- **117.43 Compliance evidence packs require a compliance permission in addition to customer reach** *(planned)*
 - **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.NEXT)*
 - **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.NEXT)*
 - **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.NEXT)*

@@ -1070,7 +1070,11 @@ class InventoryExportTests(RehearsalTestBase):
             profile = tech.profile
         except UserProfile.DoesNotExist:
             profile = UserProfile.objects.create(user=tech)
+        from accounts.testing import technician_role
         profile.user_type = UserType.STAFF
+        # An explicit technician role (no vault permissions); 117.3 - a
+        # technician without any grant reaches no customer at all.
+        profile.global_role_template = technician_role()
         profile.save()
         c = Client()
         c.force_login(tech)

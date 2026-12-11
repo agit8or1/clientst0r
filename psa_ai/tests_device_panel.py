@@ -98,8 +98,9 @@ class MultiDeviceTicketTests(DevicePanelBase):
         html = self.page()
         self.assertNotIn(f'data-rmm-target="{dev_b.pk}"', html)
         # The technician has no access at Beta: its ticket's routes don't exist for them.
-        self.assertEqual(self.post('affected', {'op': 'add', 'asset': self.asset.pk}, ticket=ticket_b).status_code,
-                         302)
+        # (404 since 117.1: a ticket outside the technician's reach is not found.)
+        self.assertIn(self.post('affected', {'op': 'add', 'asset': self.asset.pk}, ticket=ticket_b).status_code,
+                      (302, 404))
         self.assertFalse(TicketAffectedAsset.objects.filter(ticket=ticket_b, asset=self.asset).exists())
 
     def test_portal_user_cannot_change_devices_or_see_the_panel(self):

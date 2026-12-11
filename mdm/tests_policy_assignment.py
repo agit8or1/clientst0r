@@ -34,11 +34,12 @@ def fresh(user):
     return r
 
 
-def l3(name, orgs):
+def l3(name, orgs, tier='l3'):
     """An RMM L3 technician (role template with the MDM manage flags too) with
-    technician access at `orgs`."""
+    technician access at `orgs`. Permissions come from the explicit global
+    role (117.1 / 117.3), so other tiers are built the same way."""
     u = make_tech(name)
-    role = RoleTemplate.objects.get(rmm_tier='l3', organization__isnull=True)
+    role = RoleTemplate.objects.get(rmm_tier=tier, organization__isnull=True)
     if not (role.integrations_view and role.integrations_configure):
         role.integrations_view = role.integrations_configure = True   # test DB only: MDM manage flags
         role.save()
@@ -46,7 +47,7 @@ def l3(name, orgs):
     p.global_role_template = role
     p.save()
     for o in orgs:
-        grant(u, o, 'l3')
+        grant(u, o, tier)
     return u
 
 
@@ -129,8 +130,9 @@ class PolicyAssignmentTests(TestCase):
         self.assertTrue(AuditLog.objects.filter(object_type='rmm_approval').exists())
 
     def test_technician_without_l3_cannot_request(self):
-        l1 = make_tech('pol-l1')
-        grant(l1, self.a, 'l1')
+        # An L1 technician who may manage MDM at this customer: the RMM tier,
+        # not a missing permission, is what refuses the request.
+        l1 = l3('pol-l1', [self.a], tier='l1')
         p = pa.preview(l1, self.a, 'mdm', self.conn, [self.d1.pk], 'assign', 'cfg')
         self.assertFalse(p['decision'].allowed)
         self.assertFalse(p['ok'])

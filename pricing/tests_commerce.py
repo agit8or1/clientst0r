@@ -51,7 +51,10 @@ class CommerceBase(TestCase):
                                            pricing_manage_price_books=True, pricing_manage_service_plans=True,
                                            pricing_view_internal_cost_rates=True, crm_manage_pipeline=True,
                                            billing_send_invoices=True,
-                                           quotes_view=True, quotes_edit=True)  # quote writes need quotes_edit (64.8)
+                                           quotes_view=True, quotes_edit=True,  # quote writes need quotes_edit (64.8)
+                                           # The PSA forms' coarse write gate needs a create permission in
+                                           # the global role; the Django staff flag no longer passes it (117.3).
+                                           docs_create=True)
         no_cost = RoleTemplate.objects.create(name='Pricing no cost', organization=None,
                                               pricing_manage_price_books=True, crm_manage_pipeline=True,
                                               billing_send_invoices=True)

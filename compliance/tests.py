@@ -99,8 +99,10 @@ class EvidencePackTests(TestCase):
         from accounts.models import UserType
         tech = User.objects.create_user('cep-scoped', 't@x.com', 'pw')
         p = tech.profile
+        from accounts.testing import technician_role
         p.user_type = UserType.STAFF
         p.client_scope = 'selected'
+        p.global_role_template = technician_role()  # reach needs an explicit grant (117.3)
         p.save()
         p.scope_organizations.set([self.org_a])
         c = Client()

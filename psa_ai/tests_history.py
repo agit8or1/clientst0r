@@ -355,7 +355,10 @@ class VisibilityTests(HistoryBase):
         c = sign_in(tech_b, self.b)
         r = c.get(f'/psa/ai/assist/{self.ticket.ticket_number}/history/')
         self.assertIn(r.status_code, (403, 404))
-        self.assertNotIn('entries', r.content.decode())
+        # The refusal may be the HTML error page (its navigation has CSS
+        # classes named *entries*); no history payload is returned.
+        self.assertNotIn('"entries"', r.content.decode())
+        self.assertNotIn('AI and automation history', r.content.decode())
         self.assertEqual(history.build(self.ticket, tech_b), {'show': False})
         # PSA lets MSP staff open any ticket page; the history is not on it.
         r = self.page(client=c)

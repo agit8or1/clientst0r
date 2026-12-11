@@ -22194,6 +22194,32 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "117.42": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found in the v3.17.890 release run (2026-12-11): @require_write in front of psa quote_form / invoice_form / contract_form needs one of vault/assets/docs/files/monitoring create in the global role; a finance-only global role is refused before the form's own quotes_edit / billing_send_invoices check. The Django staff flag used to bypass the gate (117.3); no production account is affected (no Django-staff non-superusers).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate"
+  },
+  "117.43": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found in the v3.17.890 release run (2026-12-11): compliance._user_can_access_pack admits any MSP staff member whose grants reach the customer, without a dedicated permission flag.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Compliance evidence packs require a compliance permission in addition to customer reach"
   }
  },
  "schema": 1

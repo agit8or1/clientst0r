@@ -400,9 +400,13 @@ class TimeclockDashboardTests(TestCase):
     """v3.17.413 — staff-only timeclock dashboard + CSV payroll export."""
 
     def setUp(self):
-        self.staff = User.objects.create_user(
+        # MSP staff with an explicit global role holding the payroll view; the
+        # Django staff flag alone grants nothing (117.3).
+        from accounts.testing import every_permission_role
+        from psa.tests._base import _make_msp_tech
+        self.staff = _make_msp_tech(User.objects.create_user(
             username='staff', password='x', is_staff=True,
-        )
+        ), global_role=every_permission_role())
         self.tech = User.objects.create_user(username='tech-d', password='x')
         self.guest = User.objects.create_user(username='guest', password='x')
         self.org = Organization.objects.create(name='Dash Org')
