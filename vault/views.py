@@ -29,6 +29,7 @@ from .disclosure import DisclosureAuditError, disclose, no_store, no_store_view,
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
 from django.conf import settings
+from core.client_ip import get_client_ip
 
 # Initialize logger for this module
 logger = logging.getLogger('vault')
@@ -210,7 +211,7 @@ def password_detail(request, pk):
             ('ALLOWED' if decision['allowed'] else 'DENIED')
             + ' password_detail - ' + decision['reason']
         ),
-        ip_address=request.META.get('REMOTE_ADDR'),
+        ip_address=get_client_ip(request),
         user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
         extra_data={
             'matched_rule_id': decision.get('matched_rule_id'),
@@ -297,7 +298,7 @@ def password_reveal(request, pk):
             username=request.user.username,
             action='password_reveal_rate_limited',
             description=f'Password reveal rate limit exceeded (30/hour)',
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
         )
         return JsonResponse({
@@ -336,7 +337,7 @@ def password_reveal(request, pk):
                     object_type='password', object_id=password.pk,
                     object_repr=password.title,
                     description='Password reveal blocked — no valid approval on file',
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     success=False,
                 )
                 return JsonResponse({
@@ -362,7 +363,7 @@ def password_reveal(request, pk):
                 ('ALLOWED' if decision['allowed'] else 'DENIED')
                 + ' password_reveal - ' + decision['reason']
             ),
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
             extra_data={
                 'matched_rule_id': decision.get('matched_rule_id'),
@@ -406,7 +407,7 @@ def password_reveal(request, pk):
             disclose(request, password, channel='web', field=reveal_field,
                      description=REVEAL_FIELDS[reveal_field].format(title=password.title))
         except DisclosureAuditError as e:
-            return JsonResponse({'error': str(e)}, status=503)
+            return JsonResponse({'error': str(e)}, status=e.status)
         return JsonResponse({reveal_field: plaintext})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
@@ -434,7 +435,7 @@ def confirm_identity(request):
         user=request.user, action='login', organization=None,
         object_type='user', object_id=request.user.pk, object_repr=request.user.username,
         description='Confirmed identity to reveal vault credentials',
-        ip_address=request.META.get('REMOTE_ADDR'),
+        ip_address=get_client_ip(request),
         user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
         extra_data={'event': 'vault_step_up'},
     )
@@ -485,7 +486,7 @@ def password_request_reveal(request, pk):
         object_type='password', object_id=password.pk,
         object_repr=password.title,
         description=f'Reveal approval requested: {justification[:200]}',
-        ip_address=request.META.get('REMOTE_ADDR'),
+        ip_address=get_client_ip(request),
     )
     _notify_admins_of_reveal_request(req)
     return JsonResponse({'ok': True, 'request_id': req.pk, 'status': req.status})
@@ -537,7 +538,7 @@ def password_break_glass(request, pk):
         object_type='password', object_id=password.pk,
         object_repr=password.title,
         description=f'BREAK-GLASS reveal: {justification[:200]}',
-        ip_address=request.META.get('REMOTE_ADDR'),
+        ip_address=get_client_ip(request),
     )
     _notify_admins_of_break_glass(req)
     return JsonResponse({'ok': True, 'request_id': req.pk,
@@ -631,7 +632,7 @@ def vault_reveal_request_decide(request, pk):
             object_type='vault.VaultRevealRequest', object_id=req.pk,
             object_repr=str(req),
             description=f'Approved reveal request for {req.password.title}',
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
         )
     elif decision == 'deny':
         req.deny(user=request.user, notes=notes)
@@ -642,7 +643,7 @@ def vault_reveal_request_decide(request, pk):
             object_type='vault.VaultRevealRequest', object_id=req.pk,
             object_repr=str(req),
             description=f'Denied reveal request for {req.password.title}',
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
         )
     else:
         return answer({'error': 'decision must be approve or deny'}, 400)
@@ -783,7 +784,7 @@ def password_test_breach(request, pk):
                 object_id=password.id,
                 object_repr=password.title,
                 description=f"Password '{password.title}' checked for breaches - {'BREACHED' if is_breached else 'Safe'}",
-                ip_address=request.META.get('REMOTE_ADDR'),
+                ip_address=get_client_ip(request),
                 user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
             )
 
@@ -949,7 +950,7 @@ def password_edit(request, pk):
                         + (f' (changed: {", ".join(form.changed_data)})'
                            if form.changed_data else '')
                     ),
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
                     success=True,
                 )
@@ -963,7 +964,7 @@ def password_edit(request, pk):
                     organization=org, object_type='password',
                     object_id=password.pk, object_repr=password.title,
                     description=f"Password update FAILED — encryption error: {error_msg[:200]}",
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
                     success=False,
                 )
@@ -991,7 +992,7 @@ def password_edit(request, pk):
                     f"Password update FAILED — form validation: "
                     f"{', '.join(form.errors.keys())}"
                 ),
-                ip_address=request.META.get('REMOTE_ADDR'),
+                ip_address=get_client_ip(request),
                 user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
                 success=False,
             )
@@ -1022,7 +1023,7 @@ def password_delete(request, pk):
             organization=org, object_type='password',
             object_id=deleted_pk, object_repr=title,
             description=f"Password '{title}' deleted",
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
             success=True,
         )
@@ -1218,7 +1219,7 @@ def password_qrcode(request, pk):
             disclose(request, password, action='reveal', channel='web', field='totp_seed',
                      description=f"TOTP QR code viewed for '{password.title}'")
         except DisclosureAuditError as e:
-            return HttpResponse(str(e), status=503, content_type='text/plain')
+            return HttpResponse(str(e), status=e.status, content_type='text/plain')
 
         return HttpResponse(buffer.getvalue(), content_type='image/png')
     except (ValueError, AttributeError) as e:
@@ -1374,7 +1375,7 @@ def bitwarden_import(request):
                     description=(f"Vault import: {stats['passwords_created']} created, "
                                  f"{stats['passwords_updated']} updated, "
                                  f"{stats['passwords_skipped']} skipped"),
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
                     extra_data={'event': 'vault_import', 'update_existing': bool(update_existing),
                                 'errors': len(stats['errors'])},
@@ -1699,7 +1700,7 @@ def access_rule_form(request, pk=None):
                         f'{"Updated" if pk else "Created"} access rule '
                         f'(scope={rule.scope}, effect={rule.effect})'
                     ),
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
                 )
                 messages.success(
@@ -1764,7 +1765,7 @@ def access_rule_delete(request, pk):
             object_id=pk,
             object_repr=name,
             description=f'Deleted access rule "{name}"',
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
         )
         messages.success(request, f'Access rule "{name}" deleted.')

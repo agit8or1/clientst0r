@@ -18,13 +18,14 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from . import access, change_requests as cr, data_ops, history, record_types
+from core.client_ip import get_client_ip
 
 
 def _audit(request, action, org, object_type, obj, description, **extra):
     from audit.models import AuditLog
     AuditLog.log(user=request.user, action=action, organization=org, object_type=object_type,
                  object_id=getattr(obj, 'pk', None), object_repr=str(obj)[:255], description=description,
-                 ip_address=request.META.get('REMOTE_ADDR'), path=request.path[:500],
+                 ip_address=get_client_ip(request), path=request.path[:500],
                  extra_data={'event': f'customer360_{object_type}_{action}', **extra})
 
 

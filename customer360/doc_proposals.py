@@ -36,6 +36,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import access
+from core.client_ip import get_client_ip
 
 NEW_DOC_KEY = ''
 NEW_DOC_PERM = 'docs_create'
@@ -198,7 +199,7 @@ def _audit(request, action, proposal, description, **extra):
     from audit.models import AuditLog
     AuditLog.log(user=request.user, action=action, organization=proposal.organization,
                  object_type='documentation_proposal', object_id=proposal.pk, object_repr=str(proposal)[:255],
-                 description=description[:1000], ip_address=request.META.get('REMOTE_ADDR') or None,
+                 description=description[:1000], ip_address=get_client_ip(request) or None,
                  path=(request.path or '')[:500],
                  extra_data={'event': f'customer360_documentation_proposal_{action}',
                              'ticket': proposal.ticket_number, 'target': proposal.target_key or 'new',

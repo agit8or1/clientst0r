@@ -19,6 +19,7 @@ from datetime import datetime, time
 
 from django.http import Http404
 from django.utils import timezone
+from core.client_ip import get_client_ip
 
 VIEW_PERM = 'assets_view'
 EDIT_PERM = 'assets_edit'
@@ -178,7 +179,7 @@ def audit(request, action, account, description, extra=None):
     AuditLog.log(
         user=request.user, action=action, organization=account.organization,
         object_type='customer_vendor_account', object_id=account.pk, object_repr=str(account)[:255],
-        description=description, ip_address=request.META.get('REMOTE_ADDR') or None,
+        description=description, ip_address=get_client_ip(request) or None,
         user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:500], path=request.path[:500],
         extra_data=extra or {},
     )

@@ -23,6 +23,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .workspace_views import _asset
+from core.client_ip import get_client_ip
 
 
 def _back(asset, device=None, ticket=''):
@@ -43,7 +44,7 @@ def _audit(request, asset, device, result):
                  success=result.ok,
                  extra_data={'device': device.pk, 'asset': asset.pk, 'connection': device.connection_id,
                              'outcome': result.outcome},
-                 ip_address=request.META.get('REMOTE_ADDR') or None, path=request.path[:500])
+                 ip_address=get_client_ip(request) or None, path=request.path[:500])
 
 
 @login_required

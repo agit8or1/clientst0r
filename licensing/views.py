@@ -16,6 +16,7 @@ from .alerts import collect_alerts
 from .forms import AssignmentForm, CustomerMapForm, GoogleWorkspaceConnectionForm, SubscriptionForm
 from .models import ExternalCustomerMap, GoogleWorkspaceConnection, LicenseAssignment, LicenseSubscription
 from .sync import sync_all
+from core.client_ip import get_client_ip
 
 
 def _audit(request, action, obj, description, organization=None):
@@ -24,7 +25,7 @@ def _audit(request, action, obj, description, organization=None):
         AuditLog.log(
             user=request.user, action=action, organization=organization,
             object_type=obj._meta.model_name, object_id=obj.pk, object_repr=str(obj)[:255],
-            description=description, ip_address=request.META.get('REMOTE_ADDR'),
+            description=description, ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:500], path=request.path)
     except Exception:  # auditing must never break the action itself
         pass

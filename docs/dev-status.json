@@ -295,23 +295,23 @@
         "testing_pct": 99.5
       },
       {
-        "development_pct": 89.7,
-        "features": 246,
+        "development_pct": 91.4,
+        "features": 250,
         "implementation": {
-          "complete": 218,
+          "complete": 225,
           "early": 0,
-          "not_started": 23,
+          "not_started": 19,
           "partial": 4,
-          "substantial": 1
+          "substantial": 2
         },
         "implemented_untested": 1,
         "key": "security",
         "label": "Security",
-        "readiness_pct": 80.5,
-        "ready": 198,
-        "tested": 222,
-        "tested_share_of_implemented_pct": 99.5,
-        "testing_pct": 90.2
+        "readiness_pct": 82.0,
+        "ready": 205,
+        "tested": 230,
+        "tested_share_of_implemented_pct": 99.6,
+        "testing_pct": 92.0
       },
       {
         "development_pct": 97.7,
@@ -380,27 +380,27 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 96.9,
-      "features": 1041,
+      "development_pct": 97.3,
+      "features": 1045,
       "implementation": {
-        "complete": 1003,
+        "complete": 1010,
         "early": 0,
-        "not_started": 28,
+        "not_started": 24,
         "partial": 7,
-        "substantial": 3
+        "substantial": 4
       },
       "implemented_untested": 5,
-      "readiness_pct": 83.2,
-      "ready": 866,
+      "readiness_pct": 83.5,
+      "ready": 873,
       "scope": {
-        "current": 1041,
+        "current": 1045,
         "future": 146,
         "withdrawn": 3
       },
-      "tested": 1008,
+      "tested": 1016,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 96.8,
-      "total": 1190
+      "testing_pct": 97.2,
+      "total": 1194
     },
     "source": "docs/feature-inventory.json"
   },

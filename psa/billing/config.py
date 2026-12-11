@@ -30,6 +30,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from core.client_ip import get_client_ip
 
 PERM = 'billing_approve_invoices'
 GLOBAL, CUSTOMER, CONTRACT = 'global', 'customer', 'contract'
@@ -410,6 +411,6 @@ def _audit(actor, org, obj_type, obj_id, repr_, description, extra, request=None
     from audit.models import AuditLog
     kw = {}
     if request is not None:
-        kw = {'ip_address': request.META.get('REMOTE_ADDR'), 'path': request.path}
+        kw = {'ip_address': get_client_ip(request), 'path': request.path}
     AuditLog.log(user=actor, action=action, organization=org, object_type=obj_type, object_id=obj_id,
                  object_repr=str(repr_)[:200], description=description[:1000], extra_data=extra, **kw)

@@ -26,6 +26,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 
 from . import access
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('customer360.policies')
 
@@ -39,7 +40,7 @@ def _audit(user, action, org, object_type, obj, description, request=None, **ext
     from audit.models import AuditLog
     ip = path = None
     if request is not None:
-        ip = request.META.get('REMOTE_ADDR') or None
+        ip = get_client_ip(request) or None
         path = (request.path or '')[:500]
     AuditLog.log(user=user, action=action, organization=org, object_type=object_type,
                  object_id=getattr(obj, 'pk', None), object_repr=str(obj)[:255], description=description,

@@ -24,6 +24,7 @@ import django
 import logging
 import re
 from datetime import timedelta
+from core.client_ip import get_client_ip
 
 
 _HEX_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
@@ -745,7 +746,7 @@ def settings_directory_ldap_test(request):
         AuditLog.objects.create(
             user=request.user, username=request.user.username, action='update',
             description='LDAP connection test: ' + ('succeeded' if result['ok'] else 'failed'),
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
         )
     except Exception:
         pass

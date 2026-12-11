@@ -219,6 +219,8 @@
 
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">
+// Server and error text is shown as text, never as markup.
+function _e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 document.getElementById('testConnection').addEventListener('click', async function() {
     const btn = this;
     const url = btn.dataset.url;
@@ -238,12 +240,12 @@ document.getElementById('testConnection').addEventListener('click', async functi
         const data = await response.json();
 
         if (data.success) {
-            resultDiv.innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i> ' + data.message + '</div>';
+            resultDiv.innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i> ' + _e(data.message) + '</div>';
         } else {
-            resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-times-circle"></i> ' + data.message + '</div>';
+            resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-times-circle"></i> ' + _e(data.message) + '</div>';
         }
     } catch (error) {
-        resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> Error: ' + error.message + '</div>';
+        resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> Error: ' + _e(error.message) + '</div>';
     }
 
     btn.disabled = false;
@@ -271,10 +273,10 @@ document.getElementById('syncNow').addEventListener('click', async function() {
         if (data.success) {
             let statsHtml = '<ul class="mb-0">';
             for (const [type, stats] of Object.entries(data.stats)) {
-                statsHtml += '<li>' + type.charAt(0).toUpperCase() + type.slice(1) + ': ';
-                statsHtml += stats.created + ' created, ' + stats.updated + ' updated';
+                statsHtml += '<li>' + _e(type.charAt(0).toUpperCase() + type.slice(1)) + ': ';
+                statsHtml += _e(stats.created) + ' created, ' + _e(stats.updated) + ' updated';
                 if (stats.errors > 0) {
-                    statsHtml += ', <span class="text-danger">' + stats.errors + ' errors</span>';
+                    statsHtml += ', <span class="text-danger">' + _e(stats.errors) + ' errors</span>';
                 }
                 statsHtml += '</li>';
             }
@@ -285,10 +287,10 @@ document.getElementById('syncNow').addEventListener('click', async function() {
             // Reload page after 2 seconds to show new data
             setTimeout(() => location.reload(), 2000);
         } else {
-            resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-times-circle"></i> ' + data.message + '</div>';
+            resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-times-circle"></i> ' + _e(data.message) + '</div>';
         }
     } catch (error) {
-        resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> Error: ' + error.message + '</div>';
+        resultDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> Error: ' + _e(error.message) + '</div>';
     }
 
     btn.disabled = false;

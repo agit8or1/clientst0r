@@ -32,6 +32,7 @@ from .models import (
     BillableTarget, Holiday, LeaveRequest, TechCostRate,
     UserCertification, UserSkill, WorkingHours,
 )
+from core.client_ip import get_client_ip
 
 User = get_user_model()
 
@@ -560,7 +561,7 @@ def leave_approvals(request):
                     object_repr=str(lr),
                     description=f'Leave {new_status} for {lr.user.username} '
                                 f'({lr.start_date} → {lr.end_date})',
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     user_agent=request.META.get('HTTP_USER_AGENT', ''),
                     path=request.path,
                     extra_data={'action': new_status, 'note': note},
@@ -607,7 +608,7 @@ def leave_decide(request, pk):
         object_repr=str(instance),
         description=f'Leave {new_status} for {instance.user.username} '
                     f'({instance.start_date} → {instance.end_date})',
-        ip_address=request.META.get('REMOTE_ADDR'),
+        ip_address=get_client_ip(request),
         user_agent=request.META.get('HTTP_USER_AGENT', ''),
         path=request.path,
         extra_data={'action': new_status, 'note': note},

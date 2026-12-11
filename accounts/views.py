@@ -20,6 +20,7 @@ from audit.models import AuditLog
 from .models import Membership, UserProfile
 from .context_processors import background_is_locked
 from .forms import OrganizationForm, MembershipForm, UserProfileForm, PasswordChangeForm, UserCreateForm, UserEditForm, UserPasswordResetForm
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger('accounts')
 
@@ -719,7 +720,7 @@ def _audit_two_factor(request, event, success=True, reason=''):
             user=request.user, action='update', object_type='user',
             object_id=request.user.pk, object_repr=request.user.username,
             description=descriptions.get(event, event) + (f' ({reason})' if reason else ''),
-            ip_address=request.META.get('REMOTE_ADDR'),
+            ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
             path=request.path, extra_data=extra, success=success,
         )
@@ -2225,7 +2226,7 @@ def organization_merge(request):
                         object_repr=source_org.name,
                         description=f"Merged organization '{source_org.name}' into '{target_org.name}'",
                         organization=target_org,
-                        ip_address=request.META.get('REMOTE_ADDR'),
+                        ip_address=get_client_ip(request),
                         user_agent=request.META.get('HTTP_USER_AGENT', ''),
                         path=request.path
                     )
@@ -2244,7 +2245,7 @@ def organization_merge(request):
                     object_repr=target_org.name,
                     description=f"Merged {len(source_orgs)} organizations into '{target_org.name}': {merge_stats}",
                     organization=target_org,
-                    ip_address=request.META.get('REMOTE_ADDR'),
+                    ip_address=get_client_ip(request),
                     user_agent=request.META.get('HTTP_USER_AGENT', ''),
                     path=request.path
                 )
@@ -2298,7 +2299,9 @@ def lockout(request):
     else:
         cooloff_display = f"{cooloff_minutes} minute{'s' if cooloff_minutes != 1 else ''}"
     failure_limit = security_policy.lockout_failure_limit()
-    ip = request.META.get('REMOTE_ADDR')
+    # The same address django-axes records (AXES_CLIENT_IP_CALLABLE).
+    from core.proxy_headers import client_ip_for_axes
+    ip = client_ip_for_axes(request)
 
     unlock_time = None
     time_remaining = None

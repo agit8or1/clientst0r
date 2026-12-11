@@ -19,6 +19,7 @@ from .forms import ExceptionForm, RequirementFormSet, StandardForm
 from .models import DocumentationStandard, StandardException
 from .permissions import LinkPerms, can_view_org, is_msp_staff, readable_org_ids, require_staff
 from .relationships import REASON_LABELS, deletable, find_broken_relationships
+from core.client_ip import get_client_ip
 
 
 def _audit(request, action, obj, description, organization=None, extra=None):
@@ -27,7 +28,7 @@ def _audit(request, action, obj, description, organization=None, extra=None):
         AuditLog.log(
             user=request.user, action=action, organization=organization,
             object_type=obj._meta.model_name, object_id=obj.pk, object_repr=str(obj)[:255],
-            description=description, ip_address=request.META.get('REMOTE_ADDR'),
+            description=description, ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:500], path=request.path,
             extra_data=extra or {})
     except Exception:  # auditing must never break the action itself

@@ -45,6 +45,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import access
+from core.client_ip import get_client_ip
 
 APPROVAL_OBJECT_TYPE = 'customer360.TechnologyRoadmapItem'
 APPROVAL_KIND = 'change'
@@ -190,7 +191,7 @@ def _audit_target(request, org, object_type, obj, repr_, description, item):
     AuditLog.log(
         user=request.user, action='create', organization=org, object_type=object_type, object_id=obj.pk,
         object_repr=str(repr_)[:255], description=description[:1000],
-        ip_address=request.META.get('REMOTE_ADDR') or None,
+        ip_address=get_client_ip(request) or None,
         user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:500], path=request.path[:500],
         extra_data={'event': 'customer360_roadmap_conversion', 'roadmap_item_id': item.pk})
 

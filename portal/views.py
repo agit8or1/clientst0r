@@ -32,6 +32,7 @@ from psa.models import (
     ClientPSASettings, Queue, Ticket, TicketAttachment,
     TicketComment, TicketPriority, TicketStatus, TicketType,
 )
+from core.client_ip import get_client_ip
 
 logger = logging.getLogger(__name__)
 
@@ -382,7 +383,7 @@ def secure_reply(request, ticket_number):
         return back
     _secure.create_secure_reply(
         ticket=ticket, text=text, via=TicketSecureReply.VIA_PORTAL, author=request.user,
-        author_email=request.user.email or '', ip_address=request.META.get('REMOTE_ADDR'), path=request.path)
+        author_email=request.user.email or '', ip_address=get_client_ip(request), path=request.path)
     messages.success(request, 'Secure reply sent. Only the support team can open it.')
     return back
 
@@ -1029,21 +1030,29 @@ def vault_reveal(request, pk):
     except Exception:
         logger.exception('Portal reveal: could not decrypt password %s', pwd.pk)
         return JsonResponse({'error': 'Could not decrypt this credential.'}, status=500)
+    # The single-use approval is claimed with one conditional UPDATE in the
+    # same transaction as the audit row (117.72): a concurrent reveal that
+    # lost the race gets a refusal, and no audit row means no secret.
+    from django.db import transaction
+    from vault.permissions import ApprovalAlreadyUsed
     try:
-        AuditLog.log(
-            user=request.user, action='reveal',
-            organization=pwd.organization,
-            object_type='vault.Password', object_id=pwd.pk,
-            object_repr=pwd.title,
-            description=f'Portal reveal of {pwd.title} by {request.user.email}',
-            path=request.path,
-            extra_data={'channel': 'portal'},
-        )
+        with transaction.atomic():
+            consume_approval(pwd, request.user)
+            AuditLog.log(
+                user=request.user, action='reveal',
+                organization=pwd.organization,
+                object_type='vault.Password', object_id=pwd.pk,
+                object_repr=pwd.title,
+                description=f'Portal reveal of {pwd.title} by {request.user.email}',
+                path=request.path,
+                extra_data={'channel': 'portal'},
+            )
+    except ApprovalAlreadyUsed as denied:
+        return JsonResponse({'error': denied.detail}, status=denied.status)
     except Exception:
         logger.exception('Portal reveal: audit entry for %s could not be written; not revealing', pwd.pk)
         return JsonResponse({'error': 'This reveal could not be recorded, so it was not shown. '
                                       'Try again shortly.'}, status=503)
-    consume_approval(pwd, request.user)
     from vault.disclosure import no_store
     return no_store(JsonResponse({'password': plaintext, 'title': pwd.title,
                                   'username': pwd.username}))

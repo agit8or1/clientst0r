@@ -43,6 +43,7 @@ from django.db.models import Count
 from django.utils import timezone
 
 from . import access
+from core.client_ip import get_client_ip
 
 KINDS = ('summary', 'onsite', 'gaps', 'lifecycle', 'qbr', 'tickets', 'question')
 TEXT_LIMIT = 600
@@ -304,6 +305,6 @@ def _audit(request, org, item, description):
     from audit.models import AuditLog
     AuditLog.log(user=request.user, action='create', organization=org, object_type='c360_intelligence',
                  object_id=item.pk, object_repr=str(item)[:255], description=description,
-                 ip_address=request.META.get('REMOTE_ADDR') or None,
+                 ip_address=get_client_ip(request) or None,
                  user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:500], path=request.path[:500],
                  extra_data={'kind': item.kind, 'model': item.model_label, 'sections': item.sections})

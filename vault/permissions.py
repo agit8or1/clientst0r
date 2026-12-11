@@ -141,9 +141,49 @@ def check_step_up(request, decision):
         raise RevealDenied(403, step_up_denial_message(request), step_up_required=True)
 
 
+class ApprovalAlreadyUsed(RevealDenied):
+    """The single-use approval this reveal relied on was spent by another
+    request in the meantime (117.72)."""
+
+    def __init__(self):
+        super().__init__(403, 'This credential requires approval before reveal.',
+                         requires_approval=True)
+
+
+def claim_approval(password, user):
+    """Spend one single-use approval for `user` on `password`, atomically.
+
+    The approval is claimed with one conditional UPDATE (still approved,
+    not yet revealed, not expired), so two concurrent reveals cannot both
+    spend the same approval: the second one updates no row. Returns True
+    when an approval was claimed or none is required.
+    """
+    if not password.requires_reveal_approval:
+        return True
+    from django.db.models import Q
+    from django.utils import timezone
+    from .models import VaultRevealRequest
+    now = timezone.now()
+    usable = (VaultRevealRequest.objects
+              .filter(password=password, requester=user, status='approved',
+                      revealed_at__isnull=True)
+              .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now)))
+    for pk in usable.order_by('-decided_at').values_list('pk', flat=True):
+        claimed = (VaultRevealRequest.objects
+                   .filter(pk=pk, status='approved', revealed_at__isnull=True)
+                   .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+                   .update(revealed_at=now))
+        if claimed == 1:
+            return True
+    return False
+
+
 def consume_approval(password, user):
-    """Mark the single-use approval spent after a successful reveal."""
-    if password.requires_reveal_approval:
-        approval = _usable_approval(password, user)
-        if approval is not None:
-            approval.mark_revealed()
+    """Spend the single-use approval for a reveal that is about to be returned.
+
+    Raises ApprovalAlreadyUsed when the entry needs an approval and none is
+    left to claim (a concurrent reveal spent it): the caller must not return
+    the secret. Run it in the same transaction as the reveal's audit row.
+    """
+    if not claim_approval(password, user):
+        raise ApprovalAlreadyUsed()

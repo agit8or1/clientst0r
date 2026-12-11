@@ -32,6 +32,7 @@ from audit.models import AuditLog
 
 from . import offline_pages
 from .models import OfflineDevice, SystemSetting
+from core.client_ip import get_client_ip
 
 
 def _is_superuser(user):
@@ -39,7 +40,7 @@ def _is_superuser(user):
 
 
 def _ip(request):
-    return request.META.get('REMOTE_ADDR')
+    return get_client_ip(request)
 
 
 def _audit(request, action, description, *, object_type='core.SystemSetting', object_id=None, repr_='', extra=None):

@@ -19,6 +19,7 @@ from django.utils import timezone
 
 from . import access
 from . import vendor_accounts as va
+from core.client_ip import get_client_ip
 
 EDIT_PERM = access.DEFAULT_EDIT_PERM
 
@@ -292,7 +293,7 @@ def audit(request, action, org, object_type, obj, description, extra=None):
     AuditLog.log(
         user=request.user, action=action, organization=org, object_type=object_type,
         object_id=obj.pk, object_repr=str(obj)[:255], description=description,
-        ip_address=request.META.get('REMOTE_ADDR') or None,
+        ip_address=get_client_ip(request) or None,
         user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:500], path=request.path[:500],
         extra_data={'event': f'customer360_{object_type}_{action}', **(extra or {})},
     )

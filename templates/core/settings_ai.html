@@ -490,6 +490,8 @@
 </style>
 
 <script nonce="{{ csp_nonce }}">
+// Server and error text is shown as text, never as markup.
+function _e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 // Toggle provider sections based on selection
 function toggleProviderSections() {
     const provider = document.getElementById('llm_provider').value;
@@ -542,16 +544,16 @@ function testAnthropicKey() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
 
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.message)}</div>`;
         }
         resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${error.message}</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
         resultDiv.style.display = 'block';
     });
 }
@@ -589,16 +591,16 @@ function testGoogleMapsKey() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
 
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.message)}</div>`;
         }
         resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${error.message}</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
         resultDiv.style.display = 'block';
     });
 }
@@ -635,16 +637,16 @@ function testMoonshotKey() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
 
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${data.error}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
         }
         resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${error.message}</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
         resultDiv.style.display = 'block';
     });
 }
@@ -682,16 +684,16 @@ function testMinimaxKey() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
 
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${data.error}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
         }
         resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${error.message}</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
         resultDiv.style.display = 'block';
     });
 }
@@ -728,16 +730,16 @@ function testOpenAIKey() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
 
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${data.error}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
         }
         resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${error.message}</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
         resultDiv.style.display = 'block';
     });
 }
@@ -774,16 +776,16 @@ function testMinimaxCodingKey() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
 
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${data.error}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
         }
         resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${error.message}</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
         resultDiv.style.display = 'block';
     });
 }
@@ -819,16 +821,16 @@ function testOllamaConnection() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
 
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${data.message}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${data.error}</div>`;
+            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
         }
         resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${error.message}</div>`;
+        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
         resultDiv.style.display = 'block';
     });
 }

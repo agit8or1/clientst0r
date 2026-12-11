@@ -209,7 +209,7 @@ def model_add(request):
     if request.GET.get('from') and str(request.GET['from']).isdigit():
         src = HardwareModel.objects.filter(pk=request.GET['from']).first()
     req = None
-    if request.GET.get('request'):
+    if request.GET.get('request') and str(request.GET['request']).isdigit():
         req = ModelRequest.objects.filter(pk=request.GET['request']).first()
     if request.method == 'POST':
         P = request.POST
@@ -244,7 +244,8 @@ def model_add(request):
                         description=P.get('description', ''), spec_provenance=P.get('spec_provenance') or 'local',
                         spec_source_url=P.get('spec_source_url', '')[:500], spec_notes=P.get('spec_notes', ''),
                         is_generic=P.get('is_generic') == '1', created_by=request.user)
-                    copy_from = HardwareModel.objects.filter(pk=P.get('copy_from')).first() if P.get('copy_from') else None
+                    copy_from = (HardwareModel.objects.filter(pk=P.get('copy_from')).first()
+                                 if str(P.get('copy_from') or '').isdigit() else None)
                     if copy_from:
                         _copy_components(copy_from, hm)
                     if req:

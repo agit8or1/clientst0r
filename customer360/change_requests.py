@@ -19,6 +19,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import access, history
+from core.client_ip import get_client_ip
 
 APPROVAL_OBJECT_TYPE = 'customer360.PendingChange'
 APPROVAL_KIND = 'change'
@@ -242,5 +243,5 @@ def _audit(request, action, org, obj, description, **extra):
     from audit.models import AuditLog
     AuditLog.log(user=request.user, action=action, organization=org, object_type='change_request',
                  object_id=getattr(obj, 'pk', None), object_repr=str(obj)[:255], description=description,
-                 ip_address=request.META.get('REMOTE_ADDR'), path=request.path[:500],
+                 ip_address=get_client_ip(request), path=request.path[:500],
                  extra_data={'event': f'customer360_change_request_{action}', **extra})

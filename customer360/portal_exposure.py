@@ -39,6 +39,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import access
+from core.client_ip import get_client_ip
 
 SUBMIT_KINDS = ('contact_fix', 'purchasing', 'inventory_fix', 'doc_fix')
 KIND_FLAG = {'contact_fix': 'verify_contacts', 'purchasing': 'purchasing_preferences',
@@ -54,7 +55,7 @@ def _audit(request, action, org, object_type, obj, description, **extra):
     from audit.models import AuditLog
     AuditLog.log(user=request.user, action=action, organization=org, object_type=object_type,
                  object_id=getattr(obj, 'pk', None), object_repr=str(obj)[:255], description=description,
-                 ip_address=request.META.get('REMOTE_ADDR'), path=request.path[:500],
+                 ip_address=get_client_ip(request), path=request.path[:500],
                  extra_data={'event': f'customer360_{object_type}_{action}', **extra})
 
 

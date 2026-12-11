@@ -456,7 +456,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
                 disclose(request, instance, channel='api', field='password',
                          description=f"Password '{instance.title}' revealed via API")
             except DisclosureAuditError as e:
-                return no_store(Response({'error': str(e)}, status=503))
+                return no_store(Response({'error': str(e)}, status=e.status))
             return no_store(Response(data))
         # A metadata read continues when the audit entry cannot be written;
         # the failure is reported (117.10).
@@ -491,7 +491,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
             disclose(request, password, channel='api', field='password',
                      description=f"Password '{password.title}' revealed via API")
         except DisclosureAuditError as e:
-            return no_store(Response({'error': str(e)}, status=503))
+            return no_store(Response({'error': str(e)}, status=e.status))
         return no_store(Response(body))
 
     @action(detail=True, methods=['get'])
@@ -526,7 +526,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
             record_disclosure(request, password, action='read', channel='api', field='totp_code',
                               description=f"OTP generated for '{password.title}' via API")
         except DisclosureAuditError as e:
-            return no_store(Response({'error': str(e)}, status=503))
+            return no_store(Response({'error': str(e)}, status=e.status))
         return no_store(Response({'otp': otp_code}))
 
 

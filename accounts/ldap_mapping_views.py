@@ -11,6 +11,7 @@ from core.models import Organization
 
 from .ldap_mapping import deactivate_for_mapping
 from .models import LDAPGroupMapping, RoleTemplate, normalize_group_dn
+from core.client_ip import get_client_ip
 
 
 def _is_superuser(user):
@@ -22,7 +23,7 @@ def _audit(request, action, mapping, description):
         user=request.user, action=action, organization=mapping.organization,
         object_type='ldap_group_mapping', object_id=mapping.pk,
         object_repr=str(mapping)[:255], description=description,
-        ip_address=request.META.get('REMOTE_ADDR'), path=request.path,
+        ip_address=get_client_ip(request), path=request.path,
         extra_data={'group_dn': mapping.group_dn,
                     'role_template': mapping.role_template.name},
     )

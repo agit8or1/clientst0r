@@ -20,6 +20,8 @@ class ScanUploadLimitTests(TestCase):
     def setUp(self):
         self.org = Organization.objects.create(name='ScanCo', slug='scan-co')
         self.user = User.objects.create_user('scan117', password='x-Password-117')
+        from accounts.models import Membership, Role
+        Membership.objects.create(user=self.user, organization=self.org, role=Role.OWNER, is_active=True)
 
     def _post(self, payload):
         upload = SimpleUploadedFile('scan.json', payload, content_type='application/json')

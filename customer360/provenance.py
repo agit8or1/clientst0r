@@ -32,6 +32,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models.provenance import LOCATION_FIELD, RECORD_FIELD, FieldProvenance as FP
+from core.client_ip import get_client_ip
 
 
 @dataclass(frozen=True)
@@ -282,7 +283,7 @@ def _audit(request, row, description, extra=None):
     from audit.models import AuditLog
     AuditLog.log(user=request.user, action='update', organization=row.organization,
                  object_type='c360_field_provenance', object_id=row.pk, object_repr=str(row)[:255],
-                 description=description, ip_address=request.META.get('REMOTE_ADDR') or None,
+                 description=description, ip_address=get_client_ip(request) or None,
                  user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:500], path=request.path[:500],
                  extra_data={'target': row.target_key, 'target_id': row.target_id, 'field': row.field_name,
                              'source': row.source_ref, **(extra or {})})

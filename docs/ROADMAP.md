@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.9%** | 1003 complete, 3 substantial, 7 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.8%** | 1008 of 1041 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.2%** | 866 of 1041 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1010 complete, 4 substantial, 7 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 1016 of 1045 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.5%** | 873 of 1045 features implemented, tested and without a known gap |
 
-1041 current features counted; 146 future and 3 withdrawn features are excluded (1190 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1045 current features counted; 146 future and 3 withdrawn features are excluded (1194 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 246 | 89.7% | 90.2% | 80.5% |
+| Security | 250 | 91.4% | 92.0% | 82.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -4455,10 +4455,14 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(shipped v3.17.890 — authenticated scans as anonymous, technician, superuser and portal user against an isolated local copy with outbound traffic blocked, before and after the fixes; malformed filter values no longer cause server errors, the Office choice on Add Document keeps its script nonce, vendor edit and analytics event pages fixed; reports kept outside the repository)*
 - **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(shipped v3.17.890 — document HTML limited to the editor's own attributes and the page action dispatcher refuses code evaluation; rack, closet and vehicle pages escape server values; device SSH and IMAP ingestion connect only to allowed addresses; Microsoft 365 report downloads guarded; import size and decompression limits; read-once links and approval decisions claimed atomically; Snyk fixes limited to scanned versions; follow-ups 117.70–117.73)*
 - **117.70 Ignore forwarded scheme headers from untrusted peers by default (STRICT_PROXY_HEADERS on)** *(planned — after one release of warnings so installs can list their proxy)*
-- **117.71 Settings and integration pages show server error text as text, not markup** *(planned)*
-- **117.72 Single-use vault reveal approvals consumed atomically before the secret is returned** *(planned)*
-- **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(planned)*
-- **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(planned)*
+- **117.71 Settings and integration pages show server error text as text, not markup** *(shipped v3.17.NEXT — integration, AI, SMS, Snyk and knowledge-base import settings escape every server and error value before it is shown)*
+- **117.72 Single-use vault reveal approvals consumed atomically before the secret is returned** *(shipped v3.17.NEXT — the approval is claimed with one conditional update in the same transaction as the audit entry on the web, API, extension, portal and mobile reveals; a second reveal racing for the same approval is refused)*
+- **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(shipped v3.17.NEXT — the cross-worker rate-limit cache, with the same in-process fallback; a token can be used once even across workers)*
+- **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(partial — images limited to this server and the dashboard map tiles, other hosts via CSP_IMG_SRC_EXTRA; report-to with Reporting-Endpoints next to report-uri on HTTPS; Google Maps embed allowed only with a key; base layout styles moved to classes; enforced-policy browser sweep clean; inline styles (about 105 style blocks and 950 attributes) still allowed, pending)*
+- **117.85 Network scan upload requires asset create/edit rights in a customer within reach; preview and apply use only the scan uploaded for that customer** *(shipped v3.17.NEXT)*
+- **117.86 Audit entries record the client address behind trusted proxies, not the proxy's** *(shipped v3.17.NEXT)*
+- **117.87 Catalog model add page and duplicate technician preset names no longer cause server errors** *(shipped v3.17.NEXT)*
+- **117.88 Test runs do not write to the deployment's log files** *(shipped v3.17.NEXT)*
 - **117.75 Customer deletion keeps finalized financial and audit records** *(shipped v3.17.890 — a customer with sent, paid or void invoices, payments, online payment attempts, prepaid-hours ledger entries, credits or invoiced charges cannot be deleted by any path (Delete page, merge, admin and its bulk action, integration removal, `cleanup_imported_orgs` even with `--force`, import rollback, any other delete); the page explains why and points to deactivating the customer; drafts still go with it; audit entries of a deleted customer or a hard-deleted user are kept unchanged, so the audit chain still verifies)*
 - **117.76 Vault help text matches the implementation** *(shipped v3.17.890 — the Password Vault help page now describes server-side AES-256-GCM encryption with HKDF purpose keys from the install master key (not zero-knowledge), reveal approval and break-glass, audited reveals and key rotation; claims of per-customer master passwords, reuse detection, breach notifications, passphrase generation, direct LastPass/1Password import and vault export were removed)*
 - **117.77 Removing an integration never deletes customers** *(shipped v3.17.890 — deleting an RMM or PSA connection no longer deletes customers it imported, even ones holding nothing else; their data, tickets, documents, billing and audit records stay, and the delete pages say so; a PSA connection's external-id mappings are unlinked; removing imported-only customers stays available only through `cleanup_imported_orgs`, which keeps the billing guard)*

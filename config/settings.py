@@ -609,6 +609,22 @@ CSP_ENABLED = os.getenv('CSP_ENABLED', 'True').lower() == 'true'
 CSP_REPORT_ONLY = os.getenv('CSP_REPORT_ONLY', 'False').lower() == 'true'
 CSP_REPORT_URI = os.getenv('CSP_REPORT_URI', '/csp-report/')
 
+
+def _csp_hosts(raw):
+    """Parse a comma-separated list of image sources: https://host,
+    https://*.host or https://host:port. Anything else (schemes, paths,
+    keywords, a bare * or https:) is ignored, so the list can only name
+    specific HTTPS hosts."""
+    import re as _re
+    ok = _re.compile(r'^https://(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$')
+    return [h for h in (p.strip().lower().rstrip('/') for p in (raw or '').split(',')) if ok.match(h)]
+
+
+# Map tiles drawn by the dashboard map (static/js/dashboard.js).
+CSP_MAP_TILE_HOSTS = ['https://*.tile.openstreetmap.org', 'https://server.arcgisonline.com']
+# Extra image hosts, e.g. CSP_IMG_SRC_EXTRA=https://images.example.com,https://*.cdn.example.net
+CSP_IMG_SRC_EXTRA = _csp_hosts(os.getenv('CSP_IMG_SRC_EXTRA', ''))
+
 # Browser push for Field Mode (psa/webpush.py, roadmap 21.9). Empty: the
 # install generates and stores its own VAPID key pair on first use.
 WEBPUSH_VAPID_PUBLIC_KEY = os.getenv('WEBPUSH_VAPID_PUBLIC_KEY', '')
@@ -626,12 +642,17 @@ CSP_POLICY = {
     # static/js/csp-events.js (data-action, data-confirm, ...). A test fails
     # if one is added back (core/tests/test_csp.py).
     'script-src-attr': [_CSP.NONE],
-    # ~90 <style> blocks, ~780 style="" attributes and library-injected styles.
+    # 'unsafe-inline' stays for styles (117.74): ~105 <style> blocks (some in
+    # fragments fetched into a page, which a per-request nonce would break)
+    # and ~950 style="" attributes. Scripts allow no inline code at all.
     'style-src': [_CSP.SELF, _CSP.UNSAFE_INLINE],
     'font-src': [_CSP.SELF, 'data:'],
-    # https: — user-authored KB/document content and map tiles (OSM/ArcGIS)
-    # embed images from arbitrary hosts.
-    'img-src': [_CSP.SELF, 'data:', 'blob:', 'https:'],
+    # Images: this server, inline/blob previews and the dashboard map tiles
+    # (OpenStreetMap, Esri imagery). Logos, avatars, asset pictures and
+    # document images are served from this server; other image hosts (for
+    # example pictures linked from KB articles) are added with
+    # CSP_IMG_SRC_EXTRA (117.74, was any https: host).
+    'img-src': [_CSP.SELF, 'data:', 'blob:', *CSP_MAP_TILE_HOSTS, *CSP_IMG_SRC_EXTRA],
     'connect-src': [_CSP.SELF, 'https://api.pwnedpasswords.com', 'https://embed.diagrams.net'],
     # www.google.com: the location page's Google Maps embed, only when a
     # Google Maps key is configured (the enforced policy blocked it otherwise).
@@ -950,8 +971,17 @@ LOGGING = {
     },
 }
 
+# `manage.py test` never writes to the deployment's log files (detected the
+# same way as the rate-limit cache above): the file handlers are dropped and
+# those loggers keep their console handler. Setting ITDOCS_LOG_DIR explicitly
+# keeps file logging, in that directory.
+import sys as _sys_log
+RUNNING_TESTS = len(_sys_log.argv) > 1 and _sys_log.argv[1] == 'test'
+if RUNNING_TESTS and not os.getenv('ITDOCS_LOG_DIR'):
+    for _handler in ('file', 'vault_file'):
+        LOGGING['handlers'][_handler] = {'class': 'logging.NullHandler'}
 # Create log directory if it doesn't exist
-if not DEBUG:
+elif not DEBUG:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 # Office documents (office/, docs/OFFICE_DOCUMENTS.md). Hard ceiling for one
