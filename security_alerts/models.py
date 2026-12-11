@@ -81,6 +81,17 @@ class SecurityVendorConnection(models.Model):
         help_text='Refuse webhook posts without a valid X-Cst0r-Signature. When off, the URL '
                   'token alone is accepted (a signature, if sent, is still checked).')
 
+    # Roadmap 51.88: dated cut-over for connections that still take token-only
+    # posts. Empty (the default, and every connection on upgrade) keeps today's
+    # behaviour; from this date on unsigned posts are refused.
+    signature_required_from = models.DateField(
+        null=True, blank=True,
+        help_text='Refuse unsigned webhook posts from this date on (install time zone). '
+                  'Empty: follows the switch above only.')
+    unsigned_refused_count = models.PositiveIntegerField(default=0,
+        help_text='Unsigned webhook posts refused because a signature is required.')
+    unsigned_refused_at = models.DateTimeField(null=True, blank=True)
+
     # Polling
     poll_interval_minutes = models.PositiveIntegerField(default=5)
     is_active = models.BooleanField(default=True)
@@ -111,6 +122,17 @@ class SecurityVendorConnection(models.Model):
         return f'{self.name} ({self.get_provider_display()})'
 
     WEBHOOK_TOKEN_PURPOSE = 'security_alerts.vendor.webhook'
+
+    @property
+    def signature_enforced(self):
+        """Posts must be signed now (switch on, or cut-over date reached)."""
+        from .signature_cutover import signature_required
+        return signature_required(self.require_signature, self.signature_required_from)
+
+    @property
+    def signature_cutover_state(self):
+        from .signature_cutover import cutover_state
+        return cutover_state(self.require_signature, self.signature_required_from)
 
     @property
     def polls_api(self):
@@ -352,6 +374,17 @@ class SIEMWebhookEndpoint(models.Model):
                   'with HTTP 403. When False, signature is verified IF '
                   'sent but optional.',
     )
+
+    # Roadmap 51.88: dated cut-over for connections that still take token-only
+    # posts. Empty (the default, and every connection on upgrade) keeps today's
+    # behaviour; from this date on unsigned posts are refused.
+    signature_required_from = models.DateField(
+        null=True, blank=True,
+        help_text='Refuse unsigned webhook posts from this date on (install time zone). '
+                  'Empty: follows the switch above only.')
+    unsigned_refused_count = models.PositiveIntegerField(default=0,
+        help_text='Unsigned webhook posts refused because a signature is required.')
+    unsigned_refused_at = models.DateTimeField(null=True, blank=True)
     default_severity = models.CharField(
         max_length=20, choices=SecurityAlert.SEVERITY_CHOICES,
         default='medium',
@@ -383,6 +416,17 @@ class SIEMWebhookEndpoint(models.Model):
         return f'{self.name} ({self.get_expected_format_display()})'
 
     TOKEN_PURPOSE = 'security_alerts.siem.webhook'
+
+    @property
+    def signature_enforced(self):
+        """Posts must be signed now (switch on, or cut-over date reached)."""
+        from .signature_cutover import signature_required
+        return signature_required(self.require_hmac, self.signature_required_from)
+
+    @property
+    def signature_cutover_state(self):
+        from .signature_cutover import cutover_state
+        return cutover_state(self.require_hmac, self.signature_required_from)
 
     @classmethod
     def hash_token(cls, raw):

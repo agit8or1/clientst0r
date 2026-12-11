@@ -374,6 +374,7 @@ def _connection_form(request, pk, spec):
             'issued_webhook_secret': instance.issued_webhook_secret, **screen,
         })
     if request.method == 'POST':
+        old_cutover = instance.signature_required_from if instance else None
         form = SecurityVendorConnectionForm(request.POST, instance=instance, provider_spec=spec)
         if form.is_valid():
             obj = form.save(commit=False)
@@ -382,6 +383,8 @@ def _connection_form(request, pk, spec):
                 obj.created_by = request.user
                 obj.category = VENDOR_CATEGORY.get(obj.provider, obj.category or 'edr')
             obj.save()
+            from .signature_cutover import audit_cutover_change
+            audit_cutover_change(request, obj, old_cutover, obj.signature_required_from)
             issued = getattr(obj, 'issued_webhook_token', None)
             if issued:
                 # Shown in this response only — never stored in the session.
@@ -505,11 +508,15 @@ def webhook_receive(request, token):
         return exc.response()
     material = G.signed_material(ts, body)
     sig_header = request.META.get('HTTP_X_CST0R_SIGNATURE') or ''
-    if sig_header or conn.require_signature or ts is not None:
+    receiver = f'security_vendor:{conn.pk}'
+    required = conn.signature_enforced  # switch on, or cut-over date reached (51.88)
+    if sig_header or required or ts is not None:
         # A timestamp is only meaningful when it is signed.
         if not (conn.webhook_secret and verify_signature(conn.webhook_secret, material, sig_header)):
+            if not sig_header:
+                from .signature_cutover import record_unsigned_refusal
+                record_unsigned_refusal(conn, receiver)
             return HttpResponseForbidden('Invalid or missing signature')
-    receiver = f'security_vendor:{conn.pk}'
     # Per-connection rate limit (82.3): checked after authentication, before
     # the replay claim, so a refused delivery is accepted when retried.
     from events.ingest_limits import allow, throttled_response
@@ -633,6 +640,7 @@ def siem_endpoint_form(request, pk=None):
             'issued_hmac_secret': instance.issued_hmac_secret,
         })
     if request.method == 'POST':
+        old_cutover = instance.signature_required_from if instance else None
         form = SIEMWebhookEndpointForm(request.POST, instance=instance)
         if form.is_valid():
             obj = form.save(commit=False)
@@ -640,6 +648,8 @@ def siem_endpoint_form(request, pk=None):
                 obj.organization = _owner_org(request.user, orgs)
                 obj.created_by = request.user
             obj.save()
+            from .signature_cutover import audit_cutover_change
+            audit_cutover_change(request, obj, old_cutover, obj.signature_required_from)
             from audit.models import AuditLog
             AuditLog.log(
                 user=request.user,
@@ -693,12 +703,16 @@ def siem_webhook_receive(request, token):
         return exc.response()
     material = G.signed_material(ts, body)
     sig_header = request.META.get('HTTP_X_CST0R_SIGNATURE') or ''
-    if endpoint.require_hmac or sig_header or ts is not None:
+    receiver = f'siem:{endpoint.pk}'
+    # Required: switch on, or the cut-over date reached (51.88).
+    if endpoint.signature_enforced or sig_header or ts is not None:
         # Signature required, or present (never accept a bogus one), or a
         # timestamp was sent (only meaningful when signed).
         if not sig_header or not verify_signature(endpoint.hmac_secret, material, sig_header):
+            if not sig_header:
+                from .signature_cutover import record_unsigned_refusal
+                record_unsigned_refusal(endpoint, receiver)
             return HttpResponseForbidden('Invalid or missing signature')
-    receiver = f'siem:{endpoint.pk}'
     from events.ingest_limits import allow, throttled_response
     ok, retry_after = allow(receiver, label=f'SIEM: {endpoint.name}', organization=endpoint.organization)
     if not ok:

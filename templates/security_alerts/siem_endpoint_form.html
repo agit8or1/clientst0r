@@ -53,6 +53,13 @@
                         {{ form.require_hmac }}
                         <label class="form-check-label" for="{{ form.require_hmac.id_for_label }}">Require HMAC signature on every request</label>
                     </div>
+                    <div class="row"><div class="col-md-6 mt-3 mb-2">
+                        <label for="{{ form.signature_required_from.id_for_label }}" class="form-label">Require signatures from</label>
+                        {{ form.signature_required_from }}
+                        <div class="form-text">Optional. When the switch is off, unsigned posts are refused from this date on. Changes are audited.</div>
+                        {% for e in form.signature_required_from.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                    </div></div>
+                    {% if instance %}{% include "security_alerts/_signature_cutover_notice.html" with item=instance %}{% endif %}
                 </div>
             </div>
 

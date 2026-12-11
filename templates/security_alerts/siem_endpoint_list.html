@@ -40,7 +40,7 @@
                     <td>{{ e.get_expected_format_display }}</td>
                     <td>{{ e.client_org.name|default:"(MSP-wide)" }}</td>
                     <td>{% if e.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Off</span>{% endif %}</td>
-                    <td>{% if e.require_hmac %}<span class="badge bg-warning text-dark">Required</span>{% else %}<span class="badge bg-light text-dark border">Optional</span>{% endif %}</td>
+                    <td>{% if e.require_hmac %}<span class="badge bg-warning text-dark">Required</span>{% elif e.signature_cutover_state == 'enforced' %}<span class="badge bg-warning text-dark" title="Required since {{ e.signature_required_from|date:'j M Y' }}">Required</span>{% elif e.signature_cutover_state == 'scheduled' %}<span class="badge bg-light text-dark border" data-signature-cutover="scheduled">Optional until {{ e.signature_required_from|date:"j M Y" }}</span>{% else %}<span class="badge bg-light text-dark border">Optional</span>{% endif %}</td>
                     <td>{{ e.received_count }}</td>
                     <td><span class="text-muted small">{% if e.last_seen_at %}{{ e.last_seen_at|timesince }} ago{% else %}—{% endif %}</span></td>
                     <td><code class="small">/security/siem/webhook/&lt;hidden&gt;/</code></td>

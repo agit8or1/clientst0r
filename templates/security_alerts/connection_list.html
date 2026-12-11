@@ -33,7 +33,7 @@
             <tbody>
             {% for c in connections %}
                 <tr>
-                    <td><strong>{{ c.name }}</strong></td>
+                    <td><strong>{{ c.name }}</strong>{% with st=c.signature_cutover_state %}{% if st == 'scheduled' %} <span class="badge bg-warning text-dark" data-signature-cutover="scheduled" title="Unsigned webhook posts are accepted until this date">Signatures required from {{ c.signature_required_from|date:"j M Y" }}</span>{% elif st == 'none' %} <span class="badge bg-light text-dark border" title="This webhook accepts posts without a signature">Unsigned allowed</span>{% endif %}{% endwith %}</td>
                     <td>{{ c.get_provider_display }}{% if not c.polls_api %} <span class="badge bg-light text-dark border" title="Clientst0r has no API integration for this vendor yet; alerts arrive only through the connection's webhook.">Webhook only</span>{% endif %}</td>
                     <td>{{ c.get_category_display }}</td>
                     <td>{{ c.client_org.name|default:"(MSP-wide)" }}</td>

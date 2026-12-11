@@ -14332,16 +14332,24 @@
    "title": "Throttles on network discovery collector endpoints (SR-12 residual)"
   },
   "51.88": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Unsigned connections are listed on the Security Overview (security_alerts/overview.py); no dated switch to required signatures exists.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "security_alerts/signature_cutover.py",
+    "security_alerts/views.py",
+    "security_alerts/migrations/0012_webhook_signature_cutover.py"
+   ],
+   "implementation_note": "Per vendor connection and SIEM endpoint 'require signatures from' date (empty on upgrade, so behaviour is unchanged until an admin sets it); from that date unsigned posts get the generic 403 and are counted (unsigned_refused_count/at) and logged; set/change/clear audited (webhook_signature_cutover) from the manage-connections forms; warning on the connection and endpoint forms and lists and on the Security Overview. No install-wide default date.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-09 security findings register",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "security_alerts/tests_signature_cutover.py::CutoverReceiverTests",
+    "security_alerts/tests_signature_cutover.py::CutoverAdminTests",
+    "security_alerts/tests_signature_cutover.py::CutoverRuleTests"
+   ],
+   "testing": "automated",
    "title": "Cut-over for unsigned security webhooks (SR-08 residual)"
   },
   "51.89": {

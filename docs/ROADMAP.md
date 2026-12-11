@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1024 complete, 4 substantial, 7 partial, 0 early, 19 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.7%** | 1030 of 1054 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.8%** | 883 of 1054 features implemented, tested and without a known gap |
+| **Development completion** | **97.9%** | 1025 complete, 4 substantial, 7 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1031 of 1054 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.9%** | 884 of 1054 features implemented, tested and without a known gap |
 
 1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 259 | 93.6% | 94.2% | 83.0% |
+| Security | 259 | 94.0% | 94.6% | 83.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -1565,7 +1565,7 @@ reconciling every historical review against the code):**
   no check-in, scan hand-over or import)* — per-address and
   per-key limits on `collector/config/` and `collector/results/`, as the script upload endpoint already has.
   Test: requests over the limit get 429 and change nothing.
-- **51.88 Cut-over for unsigned security webhooks (SR-08 residual)** *(planned)* — vendor and SIEM connections
+- **51.88 Cut-over for unsigned security webhooks (SR-08 residual)** *(shipped v3.17.NEXT — a "Require signatures from" date on each security vendor connection and SIEM endpoint, set by staff who manage connections; empty on upgrade so nothing changes until it is set; before the date token-only posts are still accepted and the connection form, the connection and endpoint lists and the Security Overview warn with the date; from the date unsigned posts are refused with the generic response and counted; setting, changing or clearing the date is audited)* — vendor and SIEM connections
   created before signatures were required still accept token-only posts; offer a dated switch to required
   signatures, warn before the date, audit the change. Test: after the cut-over an unsigned post is refused.
 - **51.89 Offline security tests repaired or retired (REG-01)** *(planned)* — 11 of 16 tests in
