@@ -2422,7 +2422,7 @@
     "tax/templates/tax/provider_settings.html",
     "templates/integrations/_settings_provider_tiles.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — found by the 113.14 audit 2026-12-09. Sales Tax, SMS and AI & LLM show one tile per provider and open its own screen (tax:provider_settings, core:settings_sms_provider, core:settings_ai_provider) built on integrations/provider_screens.py. Storage unchanged (TaxConnection per provider, SystemSetting sms_* fields, .env keys); a screen saves only its own fields; server-side required-field and E.164 checks; secrets write-only; permissions unchanged; old full-form POSTs still accepted.",
+   "implementation_note": "shipped v3.17.892 — found by the 113.14 audit 2026-12-09. Sales Tax, SMS and AI & LLM show one tile per provider and open its own screen (tax:provider_settings, core:settings_sms_provider, core:settings_ai_provider) built on integrations/provider_screens.py. Storage unchanged (TaxConnection per provider, SystemSetting sms_* fields, .env keys); a screen saves only its own fields; server-side required-field and E.164 checks; secrets write-only; permissions unchanged; old full-form POSTs still accepted.",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Verified with automated tests only; not yet exercised against real Avalara, TaxJar, SMS or LLM provider accounts or in a browser acceptance pass.",
@@ -4865,11 +4865,11 @@
     "templates/customer360/domain_detail.html",
     "customer360/templates/customer360/vendor_account_detail.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — CustomerDomain (365 days, monitoring_edit + domain_access.can_edit) and CustomerVendorAccount (180 days, assets_edit + vendor_accounts.can_edit) registered with customer360.verification; Verify badge and status form on their detail pages, verification column on their lists; readiness/health record tabs and proposal target URL; ticket Customer 360 card shows their Verified / Stale / Not verified state (domains, new Vendor accounts group, renewals).",
+   "implementation_note": "shipped v3.17.892 — CustomerDomain (365 days, monitoring_edit + domain_access.can_edit) and CustomerVendorAccount (180 days, assets_edit + vendor_accounts.can_edit) registered with customer360.verification; Verify badge and status form on their detail pages, verification column on their lists; readiness/health record tabs and proposal target URL; ticket Customer 360 card shows their Verified / Stale / Not verified state (domains, new Vendor accounts group, renewals).",
    "phase": "116",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_domain_vendor_verification.py::RegistrationTests",
@@ -5204,7 +5204,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Build dependencies of source builds (python-ldap) are not hash-checked; workflow permission changes take effect only after a push.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
@@ -5548,11 +5548,11 @@
     "docs/views.py",
     "docs/permissions.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — psa.visibility.is_msp_staff and msp_staff_q (used by accounts.permission_utils.is_msp_staff, can_see_internal, docs.permissions.is_customer_user / customer_document_q) count superusers and User Type Staff only; core.media_views.is_msp_staff delegates to it; psa.views._is_msp_staff and docs template editing no longer read the Django flag. Other admin-site flag shortcuts outside internal content are 117.44.",
+   "implementation_note": "shipped v3.17.892 — psa.visibility.is_msp_staff and msp_staff_q (used by accounts.permission_utils.is_msp_staff, can_see_internal, docs.permissions.is_customer_user / customer_document_q) count superusers and User Type Staff only; core.media_views.is_msp_staff delegates to it; psa.views._is_msp_staff and docs template editing no longer read the Django flag. Other admin-site flag shortcuts outside internal content are 117.44.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_authz_117_40_42.py::DjangoStaffFlagIsNotMspStaffTests"
@@ -5581,11 +5581,11 @@
     "core/quick_actions.py",
     "core/authz_inventory/registry.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — core.decorators.require_form_write(*perms): superusers; MSP staff by one of the form's permissions at the selected customer (or a writing membership there); customer users by a writing membership. quote_form: quotes_edit; invoice_form and quote_contract: billing_send_invoices; contract_form: billing_send_invoices or the earlier generic create permissions, re-checked at the contract's organization and client when opened for edit and when saved (_require_contract_writer). Each view keeps its own per-customer check.",
+   "implementation_note": "shipped v3.17.892 — core.decorators.require_form_write(*perms): superusers; MSP staff by one of the form's permissions at the selected customer (or a writing membership there); customer users by a writing membership. quote_form: quotes_edit; invoice_form and quote_contract: billing_send_invoices; contract_form: billing_send_invoices or the earlier generic create permissions, re-checked at the contract's organization and client when opened for edit and when saved (_require_contract_writer). Each view keeps its own per-customer check.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_authz_117_40_42.py::FormOwnPermissionGateTests"
@@ -5603,11 +5603,11 @@
     "accounts/migrations/0079_roletemplate_compliance_evidence.py",
     "accounts/group_features.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — RoleTemplate.compliance_evidence (registry: audit module, export, sensitive, customer-assignable); compliance._user_can_access_pack (also the framework, checklist, report and recertification pages) needs it at the customer on top of client scope (MSP staff) or an Owner / Admin membership (customer users). accounts 0079 grants it to every internal / any-audience role and to customer roles held by Owner / Admin or MSP staff memberships; built-in definitions carry it (seed versions bumped; untouched built-ins moved to the new version by 0079); not grantable through access groups (accounts.group_features.OWN_SCOPE_ONLY_KEYS: packs follow the technician's own client scope); simple roles derive it; superusers unchanged.",
+   "implementation_note": "shipped v3.17.892 — RoleTemplate.compliance_evidence (registry: audit module, export, sensitive, customer-assignable); compliance._user_can_access_pack (also the framework, checklist, report and recertification pages) needs it at the customer on top of client scope (MSP staff) or an Owner / Admin membership (customer users). accounts 0079 grants it to every internal / any-audience role and to customer roles held by Owner / Admin or MSP staff memberships; built-in definitions carry it (seed versions bumped; untouched built-ins moved to the new version by 0079); not grantable through access groups (accounts.group_features.OWN_SCOPE_ONLY_KEYS: packs follow the technician's own client scope); simple roles derive it; superusers unchanged.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "compliance/tests.py::EvidencePackPermissionTests",
@@ -5639,11 +5639,11 @@
     "psa/my_work.py",
     "core/security_views.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — no remaining capability or staff classification reads the Django admin-site flag: write/admin button emulation goes through core.decorators.passes_require_write / passes_require_admin (the decorators' rule); staff classification through psa.visibility.is_msp_staff / msp_staff_q; MSP-wide capabilities through staff_holds_everywhere and integrations.ownership.can_manage_platform. Deliberately unchanged: the firewall bypass_for_staff switch (documented as the admin-site flag), protective refusals (portal invites, customer member pickers, portal add-on backfill) and review/audit/migration tooling that reports the flag.",
+   "implementation_note": "shipped v3.17.892 — no remaining capability or staff classification reads the Django admin-site flag: write/admin button emulation goes through core.decorators.passes_require_write / passes_require_admin (the decorators' rule); staff classification through psa.visibility.is_msp_staff / msp_staff_q; MSP-wide capabilities through staff_holds_everywhere and integrations.ownership.can_manage_platform. Deliberately unchanged: the firewall bypass_for_staff switch (documented as the admin-site flag), protective refusals (portal invites, customer member pickers, portal add-on backfill) and review/audit/migration tooling that reports the flag.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_authz_117_44.py::WriteEmulationTests",
@@ -5862,7 +5862,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "First CI run of the wider sets (runtime against the 90-minute job limit on a hosted runner) still to be observed after a push.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
@@ -21914,11 +21914,11 @@
     "templates/psa/_dispatch_board_body.html",
     "templates/psa/_dispatch_card.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — psa.sla_forecast: per assignee, open running tickets ordered by next deadline; work ahead = sum of expected handling (median logged minutes on tickets resolved in 90 days per priority with >=3 samples, else overall median, else 1 h; memo 10 min); flagged when working time left on the ticket's calendar < work ahead (+ own time for a resolution deadline); only otherwise on-track tickets; unassigned skipped. ?sla=forecast_risk (ticket_filters.sla_q), SLA view chip, row badge with explanation, dispatch 'Forecast at risk' tab + summary. One query per call, no per-ticket queries.",
+   "implementation_note": "shipped v3.17.892 — psa.sla_forecast: per assignee, open running tickets ordered by next deadline; work ahead = sum of expected handling (median logged minutes on tickets resolved in 90 days per priority with >=3 samples, else overall median, else 1 h; memo 10 min); flagged when working time left on the ticket's calendar < work ahead (+ own time for a resolution deadline); only otherwise on-track tickets; unassigned skipped. ?sla=forecast_risk (ticket_filters.sla_q), SLA view chip, row badge with explanation, dispatch 'Forecast at risk' tab + summary. One query per call, no per-ticket queries.",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.892",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_forecast.py::ForecastRuleTests",

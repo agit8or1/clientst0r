@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.888",
+      "last_activity_version": "3.17.892",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1427,7 +1427,7 @@
         "ticketing"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.890",
+      "last_activity_version": "3.17.892",
       "number": "93",
       "title": "Business-hours SLA calendars",
       "workstream": "A"
@@ -1648,7 +1648,7 @@
         "usability"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.890",
+      "last_activity_version": "3.17.892",
       "number": "113",
       "title": "One consistent interface, shared design system and standalone guarantees",
       "workstream": "I"
@@ -1681,7 +1681,7 @@
         "documentation"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.890",
+      "last_activity_version": "3.17.892",
       "number": "116",
       "title": "Customer 360 IT intelligence profile",
       "workstream": "C"
@@ -1692,13 +1692,13 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.891",
+      "last_activity_version": "3.17.892",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.891",
+  "reference_version": "3.17.892",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

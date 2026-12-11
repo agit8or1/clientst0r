@@ -5,6 +5,34 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.892] - 2026-12-11
+
+### Upgrade notes
+- **The Django admin-site flag ("staff status") no longer makes an account MSP staff.** Only superusers and users with User Type Staff are treated as technicians. An account that holds only the admin-site flag now gets the customer rules: no internal notes, internal attachments or internal-only documentation, and none of the staff shortcuts (quick actions, documentation write buttons, readiness reach, the global knowledge base, resourcing, integration, report and task pages). Give such accounts User Type Staff and a role if they should keep working as technicians. Superusers see no change.
+- **Technicians now get some pages through the grants they hold instead of the admin-site flag:** integration settings with `integrations_configure`, global report templates and wallboards with the matching reports grants for every customer, viewing and editing other technicians in Resourcing with `resourcing_view_team` (cancelling their leave with `resourcing_approve_leave`), and Field Operations settings with `org_manage_settings`. Buttons such as New Ticket now appear wherever the action itself already accepted the technician.
+- **Automatic ticket assignment pools now include technicians (User Type Staff),** not only accounts with the admin-site flag.
+- **Compliance evidence packs need the new `compliance_evidence` permission.** The migration grants it to every role that could open packs before, so nobody loses access on upgrade.
+- **Mobile Apps administration and the Python dependency scanner are superuser-only.**
+- **Security webhooks can now be required to be signed.** Each security vendor connection and SIEM endpoint has a "Require signatures from" date. It is empty after the upgrade, so nothing changes until you set it; until the date passes, the connection pages and the Security Overview warn when unsigned posts arrive.
+
+### Added
+- Service desk: **Forecast at risk.** A ticket that is otherwise on track is flagged when the work queued ahead of it for its technician, plus its own expected handling time, is more than the working time left on its SLA calendar. Expected time comes from the median time logged on recently resolved tickets (by priority, 1 hour without history). It shows as an SLA filter and chip in the ticket list, a badge with the reason on SLA rows, and its own tab on the dispatch console. The existing two-hour "at risk" state is unchanged.
+- Domains and vendor accounts can be verified like other customer records: domains every 365 days, vendor accounts every 180 days, with the Verify button and status on their pages and a verification column on their lists. The ticket's customer card shows each domain's and vendor account's verification state, and renewal dates carry their record's badge.
+- Sales tax, SMS and AI & LLM settings show one tile per provider, each opening its own screen with only that provider's fields and help.
+- Security vendor connections and SIEM endpoints: "Require signatures from" date (see Upgrade notes). Setting, changing or clearing it is audited, and unsigned posts after the date are refused and counted.
+
+### Changed
+- PSA quote, invoice and contract forms admit technicians by the form's own permission (quotes by `quotes_edit`, invoices and contracts by `billing_send_invoices`) instead of the generic create permission; a billing contract is also checked at its own customer when it is saved.
+- Optional LDAP and GraphQL dependencies install only from their own hash-locked files (`requirements-optional-lock.txt`, `requirements-graphql-lock.txt`) together with the core lock.
+- Code scanning in CI runs the default, Django, JavaScript and secrets rule sets as well, blocking like the existing ones; every result they raised was reviewed and recorded with the reason it is safe.
+
+### Fixed
+- Guarded outbound requests stop at their total deadline even when a server sends data slowly inside one chunk; outgoing webhooks use a 30-second limit.
+- Network discovery collector endpoints are rate-limited per client address and per collector key, before the key is looked up or the body parsed.
+- Six code-scanning results fixed: the patch-panel preview, SMS credential check and contract editor no longer treat form, server or stored text as markup; the ITFlow request log no longer contains the API key; two version and model patterns no longer backtrack.
+- The old offline security tests now run with the normal test suite (vault reveal permissions, mobile reveal failure handling, proxy address resolution, release 650 checks), and the key ones run in CI.
+- The scale demo data generator keeps its technicians as User Type Staff.
+
 ## [3.17.891] - 2026-12-11
 
 ### Upgrade notes

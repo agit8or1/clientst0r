@@ -1,5 +1,5 @@
-{# One ticket's SLA state (psa.my_work.sla_bucket_of via ticket_workspace.decorate_sla), plus the
-   93.8 queue-load forecast (psa.sla_forecast.decorate) when one applies. #}
+{% comment %}One ticket's SLA state (psa.my_work.sla_bucket_of via ticket_workspace.decorate_sla), plus the
+   93.8 queue-load forecast (psa.sla_forecast.decorate) when one applies.{% endcomment %}
 {% if t.sla_bucket %}
 <span class="ui-badge ui-badge--{{ t.sla_tone }}" title="{% if t.sla_which %}{{ t.sla_which }} deadline{% else %}No SLA deadline on this ticket{% endif %}">{{ t.sla_bucket_label }}</span>
 {% if t.sla_forecast %} <span class="ui-badge ui-badge--warn tw-sla-forecast" title="{{ t.sla_forecast.explanation }}">Forecast at risk</span><div class="tw-sla-forecast-why small text-muted">{{ t.sla_forecast.explanation }}</div>{% endif %}

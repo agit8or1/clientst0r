@@ -28,10 +28,15 @@ class IsolationTests(ContractTestCase):
         self.c_other = self.new_contract(self.other, signers=[{'name': 'O', 'email': 'o@other.test'}])
 
     def _scoped_staff(self, **flags):
-        """Django-staff user without a technician profile: reach comes from
-        memberships, so it can be limited to one customer."""
-        from accounts.models import Membership
-        u = User.objects.create_user('scoped', 's@msp.test', 'pw-Long-enough-123', is_staff=True)
+        """MSP technician (User Type Staff, no global role): reach comes from
+        memberships, so it can be limited to one customer. The Django admin-site
+        flag alone is not MSP staff (117.40/117.44)."""
+        from accounts.models import Membership, UserProfile, UserType
+        u = User.objects.create_user('scoped', 's@msp.test', 'pw-Long-enough-123')
+        prof, _ = UserProfile.objects.get_or_create(user=u)
+        prof.user_type = UserType.STAFF
+        prof.save()
+        u.profile = prof
         role = _role(**{f'contracts_{k}': True for k in flags})
         Membership.objects.create(user=u, organization=self.org, role_template=role, is_active=True)
         return u
