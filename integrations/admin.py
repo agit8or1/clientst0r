@@ -4,7 +4,8 @@ Integrations admin configuration
 from django.contrib import admin
 from .models import (
     PSAConnection, PSACompany, PSAContact, PSATicket, ExternalObjectMap,
-    RMMConnection, RMMDevice, RMMAlert, RMMSoftware
+    RMMConnection, RMMDevice, RMMAlert, RMMSoftware,
+    AccountingAuditLog, InvoicePushAttempt,
 )
 
 
@@ -161,3 +162,34 @@ class RMMSoftwareAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
+
+
+class _ReadOnlyHistoryAdmin(admin.ModelAdmin):
+    """Roadmap 117.78: billing and audit history, shown read-only. Rows whose
+    connection was deleted keep its name and provider."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AccountingAuditLog)
+class AccountingAuditLogAdmin(_ReadOnlyHistoryAdmin):
+    list_display = ['created_at', 'connection_name', 'provider_type', 'action', 'resource_type', 'resource_id',
+                    'success']
+    list_filter = ['provider_type', 'action', 'success']
+    search_fields = ['connection_name', 'resource_id', 'external_id']
+
+
+@admin.register(InvoicePushAttempt)
+class InvoicePushAttemptAdmin(_ReadOnlyHistoryAdmin):
+    list_display = ['requested_at', 'invoice', 'connection_name', 'provider_type', 'state', 'resolution',
+                    'external_id']
+    list_filter = ['provider_type', 'state']
+    search_fields = ['connection_name', 'external_id', 'idempotency_key']
+    raw_id_fields = ['invoice', 'connection', 'requested_by']

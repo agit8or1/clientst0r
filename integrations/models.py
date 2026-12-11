@@ -1514,10 +1514,16 @@ class AccountingAuditLog(BaseModel):
         related_name='accounting_audit_logs',
         null=True, blank=True,
     )
+    # Roadmap 117.78: the row outlives its connection. Deleting the
+    # connection clears the link (SET_NULL); connection_name and
+    # provider_type keep the history readable.
     connection = models.ForeignKey(
-        AccountingConnection, on_delete=models.CASCADE,
+        AccountingConnection, on_delete=models.SET_NULL,
         related_name='audit_logs', null=True, blank=True,
     )
+    connection_name = models.CharField(
+        max_length=200, blank=True, default='',
+        help_text="The accounting connection's name, kept after it is deleted.")
     provider_type = models.CharField(max_length=50)
     action = models.CharField(max_length=40, choices=ACTION_CHOICES)
     resource_type = models.CharField(max_length=40, blank=True,
@@ -1533,6 +1539,11 @@ class AccountingAuditLog(BaseModel):
     response_summary = models.CharField(max_length=500, blank=True)
 
     objects = OrganizationManager()
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.connection_id and not self.connection_name:
+            self.connection_name = (self.connection.name or '')[:200]
+        super().save(*args, **kwargs)
 
     class Meta:
         db_table = 'accounting_audit_logs'
@@ -1682,10 +1693,18 @@ class InvoicePushAttempt(models.Model):
         'psa.Invoice', on_delete=models.CASCADE,
         related_name='push_attempts',
     )
+    # Roadmap 117.78: an attempt is billing history and outlives its
+    # connection (SET_NULL); connection_name and provider_type keep it
+    # readable. Deleting the connection also releases an open attempt's
+    # slot (integrations.signals), since it can no longer be reconciled.
     connection = models.ForeignKey(
-        AccountingConnection, on_delete=models.CASCADE,
+        AccountingConnection, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='push_attempts',
     )
+    connection_name = models.CharField(
+        max_length=200, blank=True, default='',
+        help_text="The accounting connection's name, kept after it is deleted.")
+    provider_type = models.CharField(max_length=50, blank=True, default='')
     idempotency_key = models.CharField(
         max_length=64, db_index=True,
         help_text='Stable per invoice + connection; written into the provider '
@@ -1719,8 +1738,17 @@ class InvoicePushAttempt(models.Model):
             models.Index(fields=['invoice', 'connection', 'state']),
         ]
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.connection_id:
+            if not self.connection_name:
+                self.connection_name = (self.connection.name or '')[:200]
+            if not self.provider_type:
+                self.provider_type = (self.connection.provider_type or '')[:50]
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f'invoice#{self.invoice_id} -> conn#{self.connection_id} [{self.state}]'
+        target = f'conn#{self.connection_id}' if self.connection_id else f'"{self.connection_name}" (deleted)'
+        return f'invoice#{self.invoice_id} -> {target} [{self.state}]'
 
 
 class AccountingSyncJob(models.Model):

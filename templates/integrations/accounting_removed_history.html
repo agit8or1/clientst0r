@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}History of deleted accounting connections{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'integrations:accounting_list' %}">Accounting Connections</a></li>
+        <li class="breadcrumb-item active">History of deleted connections</li>
+    </ol>
+</nav>
+<h1 class="mb-2">History of deleted connections</h1>
+<p class="text-muted">Accounting connections that were deleted keep their audit log and invoice push history. This page is read-only.</p>
+
+<h2 class="h5 mt-4">Invoice push attempts <span class="text-muted small">({{ attempt_total }})</span></h2>
+<div class="card mb-4"><div class="card-body">
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Requested</th><th>Invoice</th><th>Connection</th><th>State</th><th>External ID</th><th>Note</th></tr></thead>
+        <tbody>
+        {% for a in attempts %}
+        <tr data-attempt="{{ a.pk }}">
+            <td class="text-nowrap"><span data-utc="{{ a.requested_at|date:'c' }}">{{ a.requested_at|date:'Y-m-d H:i:s' }}</span></td>
+            <td><a href="{% url 'psa:invoice_detail' a.invoice_id %}">{{ a.invoice.invoice_number|default:a.invoice_id }}</a></td>
+            <td>{{ a.connection_name|default:"(name not recorded)" }}{% if a.provider_type %} <span class="text-muted small">{{ a.provider_type }}</span>{% endif %}</td>
+            <td>{{ a.get_state_display }}</td>
+            <td><code>{{ a.external_id|default:'—' }}</code></td>
+            <td class="small">{{ a.resolution|default:'' }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted">None.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div></div>
+
+<h2 class="h5">Audit log <span class="text-muted small">({{ log_total }})</span></h2>
+<div class="card"><div class="card-body">
+    <table class="table table-sm align-middle">
+        <thead><tr><th>When</th><th>Connection</th><th>Action</th><th>Resource</th><th>Status</th><th>External ID</th><th>Details</th></tr></thead>
+        <tbody>
+        {% for row in page_obj %}
+        <tr data-audit-row="{{ row.pk }}">
+            <td class="text-nowrap"><span data-utc="{{ row.created_at|date:'c' }}">{{ row.created_at|date:'Y-m-d H:i:s' }}</span></td>
+            <td>{{ row.connection_name|default:"(name not recorded)" }} <span class="text-muted small">{{ row.provider_type }}</span></td>
+            <td>{{ row.get_action_display }}</td>
+            <td>{% if row.resource_type %}{{ row.resource_type }}#{{ row.resource_id }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if row.success %}<span class="badge text-bg-success">OK{% if row.http_status %} {{ row.http_status }}{% endif %}</span>{% else %}<span class="badge text-bg-danger">Fail{% if row.http_status %} {{ row.http_status }}{% endif %}</span>{% endif %}</td>
+            <td><code>{{ row.external_id|default:'—' }}</code></td>
+            <td>{% if row.error_message %}<div class="text-danger small">{{ row.error_message }}</div>{% endif %}{% if row.request_summary %}<div class="small"><strong>req:</strong> {{ row.request_summary }}</div>{% endif %}{% if row.response_summary %}<div class="small"><strong>resp:</strong> {{ row.response_summary }}</div>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted">None.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% if page_obj.has_other_pages %}
+<nav class="mt-3"><ul class="pagination pagination-sm">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Prev</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

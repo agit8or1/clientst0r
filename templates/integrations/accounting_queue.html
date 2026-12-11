@@ -130,7 +130,7 @@
 <div class="card mb-3"><div class="card-body">
     <h3 class="h6">Invoice pushes with an unknown outcome</h3>
     {% if report.unknown_pushes %}<ul class="mb-0">{% for a in report.unknown_pushes %}
-        <li><a href="{% url 'psa:invoice_detail' a.invoice_id %}">{{ a.invoice.invoice_number }}</a> → {{ a.connection.name }} — push again: it is checked against the accounting system before anything is created. <span class="text-muted small">{{ a.error|redacted|truncatechars:160 }}</span></li>
+        <li><a href="{% url 'psa:invoice_detail' a.invoice_id %}">{{ a.invoice.invoice_number }}</a> → {% if a.connection_id %}{{ a.connection.name }} — push again: it is checked against the accounting system before anything is created.{% else %}{{ a.connection_name|default:"a deleted connection" }} (connection deleted) — that accounting system may still hold a copy; check it by hand.{% endif %} <span class="text-muted small">{{ a.error|redacted|truncatechars:160 }}</span></li>
     {% endfor %}</ul>{% else %}<p class="text-muted mb-0">None.</p>{% endif %}
 
     <h3 class="h6 mt-3">Several local invoices linked to one provider invoice</h3>

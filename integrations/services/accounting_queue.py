@@ -71,7 +71,7 @@ def connection_for_invoice(invoice):
     from integrations.models import InvoicePushAttempt
     from integrations.ownership import accounting_connection_for
     att = (InvoicePushAttempt.objects
-           .filter(invoice=invoice, state=InvoicePushAttempt.STATE_SUCCEEDED)
+           .filter(invoice=invoice, state=InvoicePushAttempt.STATE_SUCCEEDED, connection__isnull=False)
            .select_related('connection').order_by('-completed_at', '-pk').first())
     if att is not None:
         return att.connection

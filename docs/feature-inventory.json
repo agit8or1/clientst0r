@@ -4825,6 +4825,37 @@
    "testing": "automated",
    "title": "Removing an integration never deletes customers"
   },
+  "117.78": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/models.py",
+    "integrations/signals.py",
+    "integrations/migrations/0048_accounting_history_kept.py",
+    "psa_ai/models.py",
+    "psa_ai/migrations/0013_rem0te_alert_event_kept.py",
+    "integrations/services/invoice_push.py",
+    "integrations/services/accounting_queue.py",
+    "integrations/views.py",
+    "integrations/admin.py",
+    "templates/integrations/accounting_removed_history.html",
+    "templates/integrations/accounting_queue.html",
+    "templates/integrations/accounting_confirm_delete.html",
+    "templates/integrations/accounting_list.html"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: AccountingAuditLog and InvoicePushAttempt (and psa_ai.Rem0teAlertEvent, the signed alert journal kept 'for audit') were ON DELETE CASCADE from their connection, so deleting it erased billing and audit history. Now SET_NULL with connection_name (and provider_type on attempts) written on create and by a pre_delete receiver; migrations add the columns and fill existing rows. A deleted connection's open attempt keeps its state and releases its open_slot (resolution connection_deleted) and is skipped by the push claim and connection_for_invoice, matching the previous effect of the delete. Read-only History of deleted connections page, read-only admin, sync queue names the deleted connection. Reviewed and left cascading (synced mirrors, mappings, credentials, work queues, not billing or audit records): PSACompany/PSAContact/PSATicket; RMMDevice/RMMAlert/RMMSoftware/RMMDeviceSnapshot; M365DocsGrant/M365AllowedLocation/M365EditSession; AccountingCustomerLink/AccountingItemMapping/AccountingSyncJob (outbox; each provider call is also in AccountingAuditLog)/AccountingWebhookEvent; DistributorWebhookEvent; payments GatewaySettings/GatewayCustomer/StoredPaymentMethod/SetupRequest (PaymentAttempt and Refund are PROTECT, GatewayEvent SET_NULL); backup_monitoring, mdm and security_alerts mirrors; connect.* rows (connections are revoked, never deleted in code); OIDC provider rows.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_history_kept.py::AccountingHistoryKeptTests",
+    "integrations/tests_history_kept.py::AccountingHistoryPagesTests",
+    "integrations/tests_history_kept.py::Rem0teAlertEventKeptTests"
+   ],
+   "testing": "automated",
+   "title": "Removing an accounting or other integration keeps its billing and audit history"
+  },
   "117.8": {
    "implementation": "complete",
    "implementation_evidence": [

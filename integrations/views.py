@@ -4184,9 +4184,12 @@ import secrets as _secrets
 @user_passes_test(lambda u: u.is_superuser or u.is_staff)
 def accounting_list(request):
     from .provider_catalog import ACCOUNTING
+    from .models import AccountingAuditLog, InvoicePushAttempt
     rows = list(AccountingConnection.objects.select_related('organization').order_by('name'))
     return render(request, 'integrations/accounting_list.html', {
         'connections': rows,
+        'has_removed_history': (AccountingAuditLog.objects.filter(connection__isnull=True).exists()
+                                or InvoicePushAttempt.objects.filter(connection__isnull=True).exists()),
         'category': ACCOUNTING,
         'provider_tiles': ACCOUNTING.tiles(rows),
     })
@@ -4561,6 +4564,26 @@ def accounting_audit_log(request, pk):
         'page_obj': page_obj,
         'ok_filter': ok_filter,
         'total': qs.count(),
+    })
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+def accounting_removed_history(request):
+    """Roadmap 117.78: the audit log and invoice push attempts of accounting
+    connections that were deleted. They are billing and audit history and are
+    kept, with the connection's name and provider; read-only."""
+    from django.core.paginator import Paginator
+
+    from .models import AccountingAuditLog, InvoicePushAttempt
+    logs = AccountingAuditLog.objects.filter(connection__isnull=True).order_by('-created_at')
+    attempts = (InvoicePushAttempt.objects.filter(connection__isnull=True)
+                .select_related('invoice').order_by('-requested_at'))
+    return render(request, 'integrations/accounting_removed_history.html', {
+        'page_obj': Paginator(logs, 50).get_page(request.GET.get('page')),
+        'log_total': logs.count(),
+        'attempts': attempts[:200],
+        'attempt_total': attempts.count(),
     })
 
 
