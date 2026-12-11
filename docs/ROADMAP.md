@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.4%** | 941 complete, 2 substantial, 2 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 942 of 969 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.2%** | 826 of 969 features implemented, tested and without a known gap |
+| **Development completion** | **97.2%** | 944 complete, 2 substantial, 2 partial, 0 early, 26 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.0%** | 945 of 974 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.1%** | 829 of 974 features implemented, tested and without a known gap |
 
-969 current features counted; 143 future and 3 withdrawn features are excluded (1115 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+974 current features counted; 143 future and 3 withdrawn features are excluded (1120 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 228 | 89.8% | 90.4% | 82.0% |
+| Security | 233 | 89.2% | 89.7% | 81.5% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4173,9 +4173,14 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.NEXT — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*
 - **117.65 OPTIONAL AI: document import review saves a draft to accept instead of replacing the document** *(planned)*
 - **117.66 OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)** *(planned)*
-- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(planned)*
-- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
-- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*
+- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(shipped v3.17.NEXT — Content Security Policy enforced by default (CSP_REPORT_ONLY=True is the fallback); API throttles and sign-in lockouts keyed on the real client address behind trusted proxies; rate-limit and lockout counters shared by all workers (private file cache); forwarded scheme/host headers from untrusted peers logged, ignored with STRICT_PROXY_HEADERS; only https:// form origins when HTTPS is enforced; production settings checked by a test)*
+- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(shipped v3.17.NEXT — authenticated scans as anonymous, technician, superuser and portal user against an isolated local copy with outbound traffic blocked, before and after the fixes; malformed filter values no longer cause server errors, the Office choice on Add Document keeps its script nonce, vendor edit and analytics event pages fixed; reports kept outside the repository)*
+- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(shipped v3.17.NEXT — document HTML limited to the editor's own attributes and the page action dispatcher refuses code evaluation; rack, closet and vehicle pages escape server values; device SSH and IMAP ingestion connect only to allowed addresses; Microsoft 365 report downloads guarded; import size and decompression limits; read-once links and approval decisions claimed atomically; Snyk fixes limited to scanned versions; follow-ups 117.70–117.73)*
+- **117.70 Ignore forwarded scheme headers from untrusted peers by default (STRICT_PROXY_HEADERS on)** *(planned — after one release of warnings so installs can list their proxy)*
+- **117.71 Settings and integration pages show server error text as text, not markup** *(planned)*
+- **117.72 Single-use vault reveal approvals consumed atomically before the secret is returned** *(planned)*
+- **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(planned)*
+- **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(planned)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
 - **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.NEXT)*
 - **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.NEXT)*

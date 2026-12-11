@@ -56,13 +56,34 @@ def _preferred_key_types(transport, pinned_type=''):
     return first + [k for k in available if k not in first]
 
 
-def open_transport(target, *, timeout=30, pinned_type=''):
-    """A started (key-exchanged, not authenticated) Paramiko transport."""
-    import paramiko
+def _connect(host, port, timeout, policy):
+    """Resolve once under ``policy`` and connect to the checked address, so a
+    device address cannot point the server at loopback, cloud metadata or (for
+    network devices) anything but the LAN and the internet."""
+    from core.safe_http import UnsafeURLError, lan_controller_policy, resolve_public_addresses
     try:
-        sock = socket.create_connection((target.host, target.port or 22), timeout=timeout)
+        addresses = resolve_public_addresses(host, port, policy or lan_controller_policy())
+    except UnsafeURLError as exc:
+        raise HostKeyError(f'{host} is not an address this server may connect to.') from exc
     except OSError as exc:
-        raise HostKeyError(f'Could not connect to {target.host}:{target.port or 22}: {exc}') from exc
+        raise HostKeyError(f'{host} could not be resolved.') from exc
+    last = None
+    for address in addresses:
+        try:
+            return socket.create_connection((address, port), timeout=timeout)
+        except OSError as exc:
+            last = exc
+    raise HostKeyError(f'Could not connect to {host}:{port} ({last.__class__.__name__}).') from last
+
+
+def open_transport(target, *, timeout=30, pinned_type='', policy=None):
+    """A started (key-exchanged, not authenticated) Paramiko transport.
+
+    ``policy``: the core.safe_http.OutboundPolicy for the address; default the
+    LAN-controller policy (private networks yes; loopback, link-local and
+    metadata only with ALLOW_PRIVATE_IP_INTEGRATIONS; metadata never)."""
+    import paramiko
+    sock = _connect(target.host, target.port or 22, timeout, policy)
     transport = paramiko.Transport(sock, disabled_algorithms=disabled_algorithms(target))
     transport.banner_timeout = timeout
     try:
@@ -74,7 +95,7 @@ def open_transport(target, *, timeout=30, pinned_type=''):
         if 'key' in str(exc).lower() or 'incompatible' in str(exc).lower():
             hint = (' If this server signs its host key only with SHA-1 "ssh-rsa", Clientst0r no longer accepts it '
                     '(CVE-2026-44405): update its SSH server, or give it an RSA-SHA2, ECDSA or Ed25519 host key.')
-        raise HostKeyError(f'SSH negotiation failed: {exc}.{hint}') from exc
+        raise HostKeyError(f'SSH negotiation failed ({exc.__class__.__name__}).{hint}') from exc
     return transport
 
 

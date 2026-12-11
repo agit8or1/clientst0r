@@ -9,6 +9,8 @@ and the security / backup / Rem0te alert integrations had no deadline and fell
 out of every SLA view and breach report.
 """
 import json
+
+from psa import imap_guard
 from io import StringIO
 from datetime import timedelta
 from types import SimpleNamespace
@@ -126,7 +128,7 @@ class SlaCreationPathTests(TestCase):
         cfg.save()
         raw = _build_raw_email(message_id='<due-1@example.com>', from_addr='ann@due.example',
                                to_addr='help@due.example.com', subject='Mailed in')
-        with mock.patch.object(psa_poll_email.imaplib, 'IMAP4_SSL', lambda *a, **k: _FakeIMAP([(b'1', raw)])):
+        with mock.patch.object(imap_guard, 'open_mailbox', lambda *a, **k: _FakeIMAP([(b'1', raw)])):
             call_command('psa_poll_email', config_id=cfg.pk, verbosity=0)
         t = Ticket.objects.get(source='email')
         self.assertEqual(t.priority, self.p2)

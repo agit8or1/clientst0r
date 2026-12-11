@@ -1118,6 +1118,9 @@
 <script src="{% static 'js/rack_elevation.js' %}"></script>
 
 <script nonce="{{ csp_nonce }}">
+// HTML-escape every server value put into markup (names, notes, ports, ...).
+const _e = v => RackElevation.esc(v);
+const _safeColor = v => (/^#[0-9a-fA-F]{3,8}$|^[a-zA-Z]{1,20}$/.test(String(v || '')) ? v : '#6c757d');
 // Configuration
 const RACK_ID = {{ rack.id }};
 const RACK_UNITS = {{ rack.units }};
@@ -1584,7 +1587,7 @@ function showToast(message, type = 'info') {
     const toastHTML = `
         <div class="toast align-items-center text-white bg-${type} border-0" role="alert">
             <div class="d-flex">
-                <div class="toast-body">${message}</div>
+                <div class="toast-body">${_e(message)}</div>
                 <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
             </div>
         </div>
@@ -1677,16 +1680,16 @@ function renderConnectionsList() {
         const badgeColor = typeColors[conn.connection_type] || 'secondary';
 
         html += '<tr>';
-        html += `<td><span class="badge" style="background-color: ${conn.cable_color};">▊</span> ${conn.from_device_name}</td>`;
-        html += `<td><code>${conn.from_port || '-'}</code></td>`;
+        html += `<td><span class="badge" style="background-color: ${_safeColor(conn.cable_color)};">▊</span> ${_e(conn.from_device_name)}</td>`;
+        html += `<td><code>${_e(conn.from_port || '-')}</code></td>`;
         html += `<td class="text-center"><i class="fas fa-arrow-right"></i></td>`;
-        html += `<td><span class="badge" style="background-color: ${conn.cable_color};">▊</span> ${conn.to_device_name}</td>`;
-        html += `<td><code>${conn.to_port || '-'}</code></td>`;
-        html += `<td><span class="badge bg-${badgeColor}">${conn.connection_type}</span></td>`;
-        html += `<td>${conn.speed || '-'}</td>`;
+        html += `<td><span class="badge" style="background-color: ${_safeColor(conn.cable_color)};">▊</span> ${_e(conn.to_device_name)}</td>`;
+        html += `<td><code>${_e(conn.to_port || '-')}</code></td>`;
+        html += `<td><span class="badge bg-${badgeColor}">${_e(conn.connection_type)}</span></td>`;
+        html += `<td>${_e(conn.speed || '-')}</td>`;
         html += `<td>
             <div class="btn-group btn-group-sm">
-                <button class="btn btn-outline-danger" data-action="deleteConnection" data-args='[${conn.id}]' title="Delete">
+                <button class="btn btn-outline-danger" data-action="deleteConnection" data-args='[${Number(conn.id)}]' title="Delete">
                     <i class="fas fa-trash"></i>
                 </button>
             </div>
@@ -1717,8 +1720,8 @@ function openConnectionModal() {
         toSelect.innerHTML = '<option value="">Select device...</option>';
 
         rackDevices.forEach(device => {
-            fromSelect.innerHTML += `<option value="${device.id}">${device.name} (U${device.start_unit})</option>`;
-            toSelect.innerHTML += `<option value="${device.id}">${device.name} (U${device.start_unit})</option>`;
+            fromSelect.innerHTML += `<option value="${_e(device.id)}">${_e(device.name)} (U${_e(device.start_unit)})</option>`;
+            toSelect.innerHTML += `<option value="${_e(device.id)}">${_e(device.name)} (U${_e(device.start_unit)})</option>`;
         });
     }
 
@@ -1816,16 +1819,16 @@ const _tt = document.getElementById('rack-device-tooltip');
 
 function showRackDeviceTooltip(e, device) {
     const rows = [];
-    if (device.asset_type_display) rows.push(`<span style="color:#94a3b8;font-size:0.75rem;">${device.asset_type_display}</span>`);
-    if (device.ip_address)        rows.push(`<div><span style="color:#94a3b8;">IP&nbsp;</span><strong>${device.ip_address}</strong></div>`);
-    if (device.hostname)          rows.push(`<div><span style="color:#94a3b8;">Host&nbsp;</span>${device.hostname}</div>`);
-    if (device.mac_address)       rows.push(`<div><span style="color:#94a3b8;">MAC&nbsp;</span>${device.mac_address}</div>`);
-    if (device.serial_number)     rows.push(`<div><span style="color:#94a3b8;">S/N&nbsp;</span>${device.serial_number}</div>`);
-    if (device.power_draw_watts)  rows.push(`<div><span style="color:#94a3b8;">Power&nbsp;</span>${device.power_draw_watts}W</div>`);
-    if (device.notes)             rows.push(`<div style="margin-top:4px;color:#cbd5e1;font-style:italic;">${device.notes}</div>`);
+    if (device.asset_type_display) rows.push(`<span style="color:#94a3b8;font-size:0.75rem;">${_e(device.asset_type_display)}</span>`);
+    if (device.ip_address)        rows.push(`<div><span style="color:#94a3b8;">IP&nbsp;</span><strong>${_e(device.ip_address)}</strong></div>`);
+    if (device.hostname)          rows.push(`<div><span style="color:#94a3b8;">Host&nbsp;</span>${_e(device.hostname)}</div>`);
+    if (device.mac_address)       rows.push(`<div><span style="color:#94a3b8;">MAC&nbsp;</span>${_e(device.mac_address)}</div>`);
+    if (device.serial_number)     rows.push(`<div><span style="color:#94a3b8;">S/N&nbsp;</span>${_e(device.serial_number)}</div>`);
+    if (device.power_draw_watts)  rows.push(`<div><span style="color:#94a3b8;">Power&nbsp;</span>${_e(device.power_draw_watts)}W</div>`);
+    if (device.notes)             rows.push(`<div style="margin-top:4px;color:#cbd5e1;font-style:italic;">${_e(device.notes)}</div>`);
     if (!rows.length) return; // nothing useful to show
 
-    _tt.innerHTML = `<div style="font-weight:700;margin-bottom:5px;border-bottom:1px solid #475569;padding-bottom:4px;">${device.name}</div>` + rows.join('');
+    _tt.innerHTML = `<div style="font-weight:700;margin-bottom:5px;border-bottom:1px solid #475569;padding-bottom:4px;">${_e(device.name)}</div>` + rows.join('');
     _tt.style.display = 'block';
     positionTooltip(e);
 }
@@ -1967,14 +1970,14 @@ function loadDevicePorts(deviceId) {
     .then(r => r.json())
     .then(data => {
         if (!data.success) {
-            container.innerHTML = `<div class="alert alert-warning">${data.error || 'Could not load ports'}</div>`;
+            container.innerHTML = `<div class="alert alert-warning">${_e(data.error || 'Could not load ports')}</div>`;
             return;
         }
         _devicePorts = data.ports;
         renderPortsPanel(data.device, data.ports);
     })
     .catch(e => {
-        container.innerHTML = `<div class="alert alert-danger">Failed to load ports: ${e.message}</div>`;
+        container.innerHTML = `<div class="alert alert-danger">Failed to load ports: ${_e(e.message)}</div>`;
     });
 }
 
@@ -1997,18 +2000,18 @@ function renderPortsPanel(deviceInfo, ports) {
         const color = statusColors[port.status] || '#475569';
         const label = String(port.port_number);
         portSquares += `<div class="rack-port-square"
-            data-port="${port.port_number}"
-            title="Port ${port.port_number}${port.description ? ': ' + port.description : ''}"
+            data-port="${_e(port.port_number)}"
+            title="Port ${_e(port.port_number)}${port.description ? ': ' + _e(port.description) : ''}"
             style="background:${color};"
-            data-action="selectPort" data-args='[${port.port_number}]'>
-            ${label}
+            data-action="selectPort" data-args='[${Number(port.port_number)}]'>
+            ${_e(label)}
           </div>`;
     }
 
     container.innerHTML = `
       <div class="rack-port-panel mb-3">
         <div class="rack-port-faceplate">
-          <div class="rack-port-brand">${deviceInfo.asset_name}</div>
+          <div class="rack-port-brand">${_e(deviceInfo.asset_name)}</div>
           <div class="rack-port-grid" id="portSquareGrid">${portSquares}</div>
         </div>
         <div class="rack-port-legend mt-2 d-flex gap-3 flex-wrap">
@@ -2180,17 +2183,17 @@ function loadAssetInfo(assetId, containerId, prefix) {
     .then(data => renderAssetInfoPanel(data, containerId, prefix))
     .catch(e => {
         document.getElementById(containerId).innerHTML =
-            `<div class="alert alert-danger">Failed to load asset info: ${e.message}</div>`;
+            `<div class="alert alert-danger">Failed to load asset info: ${_e(e.message)}</div>`;
     });
 }
 
 function renderAssetInfoPanel(asset, containerId, prefix) {
     const container = document.getElementById(containerId);
-    const esc = v => String(v || '').replace(/"/g, '&quot;');
+    const esc = v => _e(v || '');
     container.innerHTML = `
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <span class="fw-semibold text-truncate me-2">${asset.name || '—'}</span>
-        <a href="/assets/${asset.id}/" target="_blank" class="btn btn-sm btn-outline-secondary flex-shrink-0">
+        <span class="fw-semibold text-truncate me-2">${_e(asset.name || '—')}</span>
+        <a href="/assets/${Number(asset.id)}/" target="_blank" class="btn btn-sm btn-outline-secondary flex-shrink-0">
           <i class="fas fa-external-link-alt me-1"></i>Full Details
         </a>
       </div>
@@ -2228,7 +2231,7 @@ function renderAssetInfoPanel(asset, containerId, prefix) {
         </div>
         <div class="col-md-6">
           <label class="form-label small mb-1">RAM (GB)</label>
-          <input type="number" class="form-control form-control-sm" id="${prefix}RamGb" value="${asset.ram_gb || ''}">
+          <input type="number" class="form-control form-control-sm" id="${prefix}RamGb" value="${_e(asset.ram_gb || '')}">
         </div>
         <div class="col-md-6">
           <label class="form-label small mb-1">Storage</label>
@@ -2237,7 +2240,7 @@ function renderAssetInfoPanel(asset, containerId, prefix) {
       </div>
       <div id="${prefix}SaveError" class="alert alert-danger d-none mb-2"></div>
       <div id="${prefix}SaveSuccess" class="alert alert-success d-none mb-2"></div>
-      <button type="button" class="btn btn-sm btn-primary" id="${prefix}SaveBtn" data-action="saveAssetInfo" data-args='[${asset.id}, ${JSON.stringify(String(prefix))}]'>
+      <button type="button" class="btn btn-sm btn-primary" id="${prefix}SaveBtn" data-action="saveAssetInfo" data-args='[${Number(asset.id)}, ${JSON.stringify(String(prefix))}]'>
         <i class="fas fa-save me-1"></i>Update Asset Info
       </button>`;
 }

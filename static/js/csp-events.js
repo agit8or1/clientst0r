@@ -68,10 +68,18 @@
         });
     }
 
+    // Names that must never be reachable from markup, whatever the page:
+    // code evaluation and prototype walking.
+    var REFUSED_NAMES = /(^|\.)(eval|Function|setTimeout|setInterval|execScript|constructor|__proto__|prototype|document|location|open|fetch|XMLHttpRequest|importScripts|postMessage)(\.|$)/;
+
     function callNamed(el, attr, ev) {
         var name = el.getAttribute(attr);
+        if (name && REFUSED_NAMES.test(name)) {
+            console.error('csp-events: refused "' + name + '" for', el);
+            return;
+        }
         var fn = name && name.split('.').reduce(function (o, k) {
-            return o == null ? undefined : o[k];
+            return o == null || !Object.prototype.hasOwnProperty.call(o, k) ? undefined : o[k];
         }, window);
         if (typeof fn !== 'function') {
             console.error('csp-events: no function "' + name + '" for', el);
@@ -131,7 +139,11 @@
         }
         if ((el = closest(ev, '[data-open-url]'))) {
             ev.preventDefault();
-            window.open(el.getAttribute('data-open-url'), '_blank', 'noopener');
+            // http(s) or a same-origin path only: never javascript:/data: URLs.
+            var openTo = new URL(el.getAttribute('data-open-url') || '', window.location.href);
+            if (openTo.protocol === 'https:' || openTo.protocol === 'http:') {
+                window.open(openTo.href, '_blank', 'noopener');
+            }
         }
         if ((el = closest(ev, '[data-check-all]'))) {
             var on = el.checked;

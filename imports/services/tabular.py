@@ -59,6 +59,24 @@ def _read_csv(file_obj, max_rows=None):
     return headers, rows
 
 
+# A small .xlsx can decompress to gigabytes (shared strings are read whole).
+MAX_SPREADSHEET_BYTES = 25 * 1024 * 1024
+MAX_XLSX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
+MAX_XLSX_MEMBERS = 5000
+
+
+def _check_xlsx_archive(data):
+    import zipfile
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            infos = zf.infolist()
+    except zipfile.BadZipFile as exc:
+        raise TabularError('The file is not a valid .xlsx spreadsheet.') from exc
+    if len(infos) > MAX_XLSX_MEMBERS or \
+            sum(max(i.file_size, 0) for i in infos) > MAX_XLSX_UNCOMPRESSED_BYTES:
+        raise TabularError('The spreadsheet is too large once decompressed.')
+
+
 def _read_excel(file_obj, max_rows=None):
     try:
         from openpyxl import load_workbook
@@ -69,7 +87,10 @@ def _read_excel(file_obj, max_rows=None):
         ) from exc
 
     file_obj.seek(0)
-    data = file_obj.read()
+    data = file_obj.read(MAX_SPREADSHEET_BYTES + 1)
+    if len(data) > MAX_SPREADSHEET_BYTES:
+        raise TabularError(f'The spreadsheet is larger than {MAX_SPREADSHEET_BYTES // (1024 * 1024)} MB.')
+    _check_xlsx_archive(data)
     try:
         # read_only keeps a large sheet from being loaded whole; data_only
         # takes the cached result of a formula rather than "=A1*B1".

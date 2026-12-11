@@ -4143,7 +4143,11 @@ def approval_decide(request, pk):
         # exceptions): quotes_approve_discount for that customer.
         _require_org_perm(request, approval.organization_id, 'quotes_approve_discount')
 
-    approval.decide(user=request.user, approved=(decision == 'approve'), comment=comment)
+    try:
+        approval.decide(user=request.user, approved=(decision == 'approve'), comment=comment)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect('psa:approval_list')
     # Phase 20 v6 (v3.17.274): the model's decide() now writes the
     # AuditLog row; the view just redirects.
     messages.success(request, f'{decision.title()}d.')

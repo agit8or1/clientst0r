@@ -85,6 +85,13 @@ def _primary_org(user):
 # Alert list / detail / triage actions
 # ---------------------------------------------------------------------------
 
+def _safe_date(value, parse_date):
+    try:
+        return parse_date(value or '')
+    except ValueError:
+        return None
+
+
 @login_required
 @require_perm('security_alerts_view')
 def alert_list(request):
@@ -109,12 +116,16 @@ def alert_list(request):
         qs = qs.filter(status=status)
     if vendor:
         qs = qs.filter(connection__provider=vendor)
-    if client:
+    # Malformed filter values are ignored instead of failing the page.
+    from django.utils.dateparse import parse_date
+    if client and client.isdigit():
         qs = qs.filter(client_org_id=client)
-    if start:
-        qs = qs.filter(seen_at__date__gte=start)
-    if end:
-        qs = qs.filter(seen_at__date__lte=end)
+    start_date = _safe_date(start, parse_date)
+    end_date = _safe_date(end, parse_date)
+    if start_date:
+        qs = qs.filter(seen_at__date__gte=start_date)
+    if end_date:
+        qs = qs.filter(seen_at__date__lte=end_date)
 
     alerts = qs.order_by('-seen_at')[:500]
 

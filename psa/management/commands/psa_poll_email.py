@@ -376,10 +376,8 @@ class Command(BaseCommand):
         if not password:
             raise RuntimeError('No password configured')
 
-        if config.use_ssl:
-            mail = imaplib.IMAP4_SSL(config.imap_host, config.imap_port)
-        else:
-            mail = imaplib.IMAP4(config.imap_host, config.imap_port)
+        from psa.imap_guard import open_mailbox
+        mail = open_mailbox(config.imap_host, config.imap_port, config.use_ssl)
         mail.login(config.username, password)
         try:
             mail.select(config.folder)
@@ -388,7 +386,10 @@ class Command(BaseCommand):
                 return 0, 0
             ids = (data[0] or b'').split()
 
-            ticket_pattern = re.compile(config.subject_ticket_pattern)
+            try:
+                ticket_pattern = re.compile(config.subject_ticket_pattern)
+            except re.error as exc:
+                raise RuntimeError('The subject ticket pattern is not a valid regular expression.') from exc
             # Phase 10.3: per-config gating tunables.
             dmarc_strict = bool(getattr(config, 'enforce_dmarc', False))
             spam_threshold = int(getattr(config, 'spam_keyword_threshold', 0) or 0)

@@ -25,6 +25,19 @@ import zipfile
 # flagged in the result so the caller can surface it.
 MAX_EXTRACTED_CHARS = 60000
 
+# Resource limits for one uploaded file (a small, highly compressed file must
+# not be able to exhaust the worker's memory or CPU).
+MAX_IMPORT_FILE_BYTES = 25 * 1024 * 1024
+MAX_DOCX_MEMBERS = 2000
+MAX_DOCX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+MAX_DOCX_XML_BYTES = 40 * 1024 * 1024
+MAX_PDF_PAGES = 1000
+
+
+class ImportLimitError(ValueError):
+    """The file is over one of the import limits. The message is for the user."""
+
+
 # Extensions we know how to turn into editable text.
 SUPPORTED_EXTENSIONS = ('.docx', '.pdf', '.txt', '.md', '.markdown')
 
@@ -57,10 +70,21 @@ def _extract_docx(file_obj) -> str:
     each ``<w:p>`` paragraph and a tab for each ``<w:tab>``.
     """
     with zipfile.ZipFile(file_obj) as zf:
-        with zf.open('word/document.xml') as doc_xml:
-            tree = ET.parse(doc_xml)
+        infos = zf.infolist()
+        if len(infos) > MAX_DOCX_MEMBERS:
+            raise ImportLimitError('The Word document has too many parts to import.')
+        if sum(max(info.file_size, 0) for info in infos) > MAX_DOCX_UNCOMPRESSED_BYTES:
+            raise ImportLimitError('The Word document is too large once decompressed.')
+        info = zf.getinfo('word/document.xml')
+        if info.file_size > MAX_DOCX_XML_BYTES:
+            raise ImportLimitError('The Word document is too large to import.')
+        with zf.open(info) as doc_xml:
+            # The declared size can lie: never read past the limit.
+            data = doc_xml.read(MAX_DOCX_XML_BYTES + 1)
+        if len(data) > MAX_DOCX_XML_BYTES:
+            raise ImportLimitError('The Word document is too large to import.')
+        root = ET.fromstring(data)
 
-    root = tree.getroot()
     paragraphs = []
     for para in root.iter(f'{_W_NS}p'):
         parts = []
@@ -83,9 +107,16 @@ def _extract_pdf(file_obj) -> str:
     file_obj.seek(0)
     data = file_obj.read()
     text_pages = []
+    extracted = 0
     with fitz.open(stream=data, filetype='pdf') as pdf:
-        for page in pdf:
-            text_pages.append(page.get_text('text'))
+        for number, page in enumerate(pdf):
+            if number >= MAX_PDF_PAGES:
+                break
+            text = page.get_text('text')
+            text_pages.append(text)
+            extracted += len(text)
+            if extracted > MAX_EXTRACTED_CHARS * 2:
+                break  # more than the import keeps; stop early
     return '\n\n'.join(text_pages)
 
 
@@ -111,6 +142,11 @@ def extract_document_text(uploaded_file) -> dict:
     except Exception:
         pass
 
+    size = getattr(uploaded_file, 'size', None)
+    if size is not None and size > MAX_IMPORT_FILE_BYTES:
+        return {'success': False,
+                'error': f'The file is larger than {MAX_IMPORT_FILE_BYTES // (1024 * 1024)} MB and was not imported.'}
+
     try:
         if ext == '.docx':
             raw = _extract_docx(uploaded_file)
@@ -120,7 +156,7 @@ def extract_document_text(uploaded_file) -> dict:
             kind = 'pdf'
         elif ext in ('.txt', '.md', '.markdown'):
             uploaded_file.seek(0)
-            raw = uploaded_file.read()
+            raw = uploaded_file.read(MAX_EXTRACTED_CHARS * 4 + 1)
             if isinstance(raw, bytes):
                 raw = raw.decode('utf-8', errors='replace')
             kind = 'text'
@@ -134,6 +170,8 @@ def extract_document_text(uploaded_file) -> dict:
                 'success': False,
                 'error': f'Unsupported file type "{ext or "unknown"}". Supported: DOCX, PDF, TXT, Markdown.',
             }
+    except ImportLimitError as exc:
+        return {'success': False, 'error': str(exc)}
     except ImportError:
         return {
             'success': False,

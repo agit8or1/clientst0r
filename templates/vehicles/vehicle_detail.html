@@ -903,6 +903,8 @@
 <script nonce="{{ csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function() {
     const vehicleId = {{ vehicle.pk }};
+    const _esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => (
+        {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const damagePhotos = JSON.parse(document.getElementById('damage-photos-data').textContent);
     const damageReports = [
         {% for report in damage_reports %}
@@ -977,15 +979,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (d.photoIds && d.photoIds.length > 0) {
                         photoHtml = `<div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;">`;
                         d.photoIds.slice(0, 4).forEach(pid => {
-                            photoHtml += `<img src="/files/serve/${pid}/" style="width:56px;height:42px;object-fit:cover;border-radius:3px;border:1px solid #475569;cursor:pointer;" data-open-url="/files/serve/${pid}/">`;
+                            photoHtml += `<img src="/files/serve/${Number(pid)}/" style="width:56px;height:42px;object-fit:cover;border-radius:3px;border:1px solid #475569;cursor:pointer;" data-open-url="/files/serve/${Number(pid)}/">`;
                         });
                         if (d.photoIds.length > 4) photoHtml += `<span style="font-size:0.7rem;color:#94a3b8;align-self:center;">+${d.photoIds.length - 4} more</span>`;
                         photoHtml += `</div>`;
                     }
                     html += `<div style="margin-bottom:6px;padding:6px 8px;background:#0f172a;border-radius:4px;border-left:3px solid ${color};">
-                        <span style="color:${color};font-weight:600;">${d.severityLabel}</span>
-                        <span style="color:#94a3b8;font-size:0.78rem;margin-left:6px;">${d.date}</span><br>
-                        <span style="color:#cbd5e1;">${d.description}</span>
+                        <span style="color:${color};font-weight:600;">${_esc(d.severityLabel)}</span>
+                        <span style="color:#94a3b8;font-size:0.78rem;margin-left:6px;">${_esc(d.date)}</span><br>
+                        <span style="color:#cbd5e1;">${_esc(d.description)}</span>
                         ${photoHtml}
                         <br><a href="/vehicles/damage/${d.id}/edit/" style="color:#60a5fa;font-size:0.75rem;">Edit report</a>
                     </div>`;
@@ -1044,14 +1046,14 @@ function uploadVehiclePhotos(files) {
                 col.id = 'photo-card-' + p.id;
                 col.innerHTML = `
                   <div class="card h-100" style="background:#1e293b;border:1px solid #334155;">
-                    <a href="${p.url}" target="_blank" class="d-block overflow-hidden" style="height:160px;">
-                      <img src="${p.url}" alt="${p.filename}"
+                    <a href="${_esc(p.url)}" target="_blank" class="d-block overflow-hidden" style="height:160px;">
+                      <img src="${_esc(p.url)}" alt="${_esc(p.filename)}"
                            class="card-img-top hover-scale-lg" style="object-fit:cover;height:160px;width:100%;transition:transform 0.2s;">
                     </a>
                     <div class="card-body p-2">
-                      <p class="card-text text-truncate mb-1" style="color:#e2e8f0;font-size:0.78rem;" title="${p.filename}">${p.filename}</p>
+                      <p class="card-text text-truncate mb-1" style="color:#e2e8f0;font-size:0.78rem;" title="${_esc(p.filename)}">${_esc(p.filename)}</p>
                       <div class="d-flex justify-content-between align-items-center">
-                        <small style="color:#64748b;">${p.file_size_human}</small>
+                        <small style="color:#64748b;">${_esc(p.file_size_human)}</small>
                         <button class="btn btn-outline-danger btn-sm py-0 px-1" style="font-size:0.7rem;" data-action="deleteVehiclePhoto" data-args='[${p.id}]'>
                           <i class="fas fa-trash"></i>
                         </button>

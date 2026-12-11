@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.conf import settings
+import re
 import ipaddress
 import subprocess
 import logging
@@ -307,6 +308,11 @@ def fail2ban_unban_ip(request):
         messages.error(request, 'Invalid IP address format. Enter an IPv4 or IPv6 address.')
         return redirect('core:fail2ban_status')
     ip_address = str(parsed)
+
+    # Jail names are fail2ban section names; nothing else goes to the helper.
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}', jail_name):
+        messages.error(request, 'Invalid jail name.')
+        return redirect('core:fail2ban_status')
 
     # Unban the IP
     success, output, error = run_fail2ban_command(['set', jail_name, 'unbanip', ip_address])

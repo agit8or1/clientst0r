@@ -11,6 +11,7 @@ all four sub-phases:
 Helper classes (`_FakeIMAP`, `_EmailPollerSetup`, `_build_raw_email`)
 are local to this module — they're only used by Phase 10.
 """
+from psa import imap_guard
 from datetime import timedelta
 
 from django.conf import settings as django_settings
@@ -152,13 +153,13 @@ class EmailThreadingByInReplyToTests(TestCase, _EmailPollerSetup):
     def _run_poll_with(self, raw):
         from psa.management.commands import psa_poll_email
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
         return fake
 
     def test_in_reply_to_threads_to_existing_ticket(self):
@@ -210,13 +211,13 @@ class EmailThreadingByReferencesChainTests(TestCase, _EmailPollerSetup):
             body='Tail of the chain.',
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         self.assertEqual(TicketComment.objects.filter(ticket=self.ticket).count(), 1)
         self.assertEqual(Ticket.objects.filter(organization=self.org).count(), 1)
@@ -240,13 +241,13 @@ class EmailThreadingFallbackToSubjectTests(TestCase, _EmailPollerSetup):
             body='Legacy reply with no threading headers.',
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         self.assertEqual(TicketComment.objects.filter(ticket=self.ticket).count(), 1)
 
@@ -282,13 +283,13 @@ class EmailThreadingCrossOrgIsolationTests(TestCase, _EmailPollerSetup):
             body='If isolation is broken this lands on org A.',
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfgB.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         # org A still has exactly the seeded ticket with no new comments.
         from psa.models import TicketComment
@@ -313,13 +314,13 @@ class EmailThreadingNewTicketTests(TestCase, _EmailPollerSetup):
             body='Please send help.',
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         tickets = Ticket.objects.filter(organization=self.org)
         self.assertEqual(tickets.count(), 1)
@@ -484,13 +485,13 @@ class AttachmentIngestTests(TestCase, _EmailPollerSetup):
     def _run_poll(self, raw):
         from psa.management.commands import psa_poll_email
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
     def test_allowlist_hit_creates_ticket_attachment(self):
         from psa.models import TicketAttachment
@@ -597,13 +598,13 @@ class ReplyBodyCleanupTests(TestCase, _EmailPollerSetup):
             body=body,
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         c = TicketComment.objects.get(ticket=self.ticket)
         self.assertEqual(c.body.strip(), 'Yes that worked, thanks.')
@@ -642,13 +643,13 @@ class HtmlBodyStoredSanitizedTests(TestCase, _EmailPollerSetup):
         ))
         raw = msg.as_bytes()
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         em = EmailMessage.objects.get(message_id='<htmlbody@example.com>')
         self.assertNotIn('<script', em.body_html)
@@ -668,13 +669,13 @@ class MalformedMimeTests(TestCase, _EmailPollerSetup):
         # Not actually a valid RFC 822 message — just bytes.
         raw = b'this is not really an email at all'
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         # Either the poller created a "(no subject)" ticket from the garbage
         # or it skipped silently — but it must not have raised.
@@ -822,13 +823,13 @@ class AutoResponderQuarantineIntegrationTests(TestCase, _EmailPollerSetup):
             b'I am away.\r\n'
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         # No ticket created.
         from psa.models import Ticket
@@ -871,13 +872,13 @@ class RoutingRuleIntegrationTests(TestCase, _EmailPollerSetup):
             body='it does not work',
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         # Ticket landed in client_org, NOT the MSP config_org.
         self.assertEqual(Ticket.objects.filter(organization=self.client_org).count(), 1)
@@ -893,13 +894,13 @@ class RoutingRuleIntegrationTests(TestCase, _EmailPollerSetup):
             body='hi',
         )
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             from django.core.management import call_command
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
         self.assertEqual(Ticket.objects.filter(organization=self.msp_org).count(), 1)
         self.assertEqual(Ticket.objects.filter(organization=self.client_org).count(), 0)

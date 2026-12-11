@@ -99,6 +99,23 @@ class DocumentManager(OrganizationManager):
         return self.get_queryset().published()
 
 
+_QUILL_LIST_VALUES = frozenset({'bullet', 'ordered', 'checked', 'unchecked'})
+_QUILL_LANGUAGE_RE = re.compile(r'^[a-z0-9+#-]{1,30}$')
+_QUILL_ROW_RE = re.compile(r'^row-[a-z0-9]{1,16}$')
+
+
+def _quill_data_attr_ok(tag, name, value):
+    """The data-* attributes Quill 2 puts in its HTML, with their values checked."""
+    value = value or ''
+    if name == 'data-list':
+        return tag == 'li' and value in _QUILL_LIST_VALUES
+    if name == 'data-language':
+        return tag in ('pre', 'div', 'code') and bool(_QUILL_LANGUAGE_RE.match(value))
+    if name == 'data-row':
+        return tag in ('td', 'th', 'tr') and bool(_QUILL_ROW_RE.match(value))
+    return False
+
+
 class Document(BaseModel):
     """
     Knowledge base document with HTML or Markdown body, or uploaded file.
@@ -303,9 +320,12 @@ class Document(BaseModel):
                 )
             if name.startswith('aria-'):
                 return True
-            # Allow class, id, and data-* attributes on all tags
+            # data-* only for the few Quill 2 attributes the editor writes.
+            # Other data-* attributes are wired to page behaviour
+            # (static/js/csp-events.js, Bootstrap), so document HTML must
+            # not be able to set them.
             if name.startswith('data-'):
-                return True
+                return _quill_data_attr_ok(tag, name, value)
             allowed = {
                 '*': ['class', 'id'],
                 'img': ['src', 'alt', 'width', 'height', 'loading'],

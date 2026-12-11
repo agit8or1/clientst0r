@@ -149,9 +149,11 @@ def _status():
 @login_required
 @user_passes_test(_admin)
 def profiles(request):
-    edit = AIModelProfile.objects.filter(pk=request.GET.get('edit')).first() if request.GET.get('edit') else None
+    edit_id = request.GET.get('edit', '')
+    edit = AIModelProfile.objects.filter(pk=edit_id).first() if edit_id.isdigit() else None
     if request.method == 'POST' and request.POST.get('action') == 'profile':
-        edit = AIModelProfile.objects.filter(pk=request.POST.get('pk')).first() if request.POST.get('pk') else None
+        pk = request.POST.get('pk', '')
+        edit = AIModelProfile.objects.filter(pk=pk).first() if pk.isdigit() else None
         form = ProfileForm(request.POST, instance=edit)
         if form.is_valid():
             before = edit.base_url if edit else None

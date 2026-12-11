@@ -316,7 +316,7 @@ policy, an enabled model profile and a technician access assignment at that cust
 | Superuser Approval (second administrator approves superuser grants) | Available | Administration → Security → Superuser Approval; 2+ administrators | Off by default | [TECHNICIAN_ACCESS.md](docs/TECHNICIAN_ACCESS.md) |
 | Security Features: per-customer check of which protections are in effect | Available | Administration → Security → Security Features | | [CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md) |
 | Key rotation and secret storage audit (`rotate_encryption_key`, `check_secrets_storage`) | Available | CLI | | [SECURITY.md](SECURITY.md) |
-| Content-Security-Policy with nonces | Limited | `CSP_REPORT_ONLY=False` to enforce | Report-only by default | — |
+| Content-Security-Policy with nonces | Limited | Enforced by default (`CSP_REPORT_ONLY=True` reports only) | Enforced by default | — |
 
 ## 17. API, integrations and administration
 
