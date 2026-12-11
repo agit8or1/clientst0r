@@ -298,7 +298,7 @@ class SharedEventLayer(ETestCase):
                 class R:
                     status_code, text = 200, 'ok'
                 return R()
-        p = mock.patch('core.webhook_sender.guard_session', side_effect=lambda s, pol: Session())
+        p = mock.patch('core.webhook_sender.guard_session', side_effect=lambda s, pol, **kw: Session())
         p.start()
         self.addCleanup(p.stop)
         conn, _ = self.outbound()

@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.2%** | 1017 complete, 4 substantial, 7 partial, 0 early, 25 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1023 of 1053 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.4%** | 878 of 1053 features implemented, tested and without a known gap |
+| **Development completion** | **97.4%** | 1019 complete, 4 substantial, 7 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1025 of 1053 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.6%** | 880 of 1053 features implemented, tested and without a known gap |
 
 1053 current features counted; 146 future and 3 withdrawn features are excluded (1202 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 258 | 91.3% | 91.9% | 81.4% |
+| Security | 258 | 92.1% | 92.6% | 82.2% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -1551,11 +1551,18 @@ reconciling every historical review against the code):**
   assets, documents; vault off by default) on top of its organization reach and level; existing keys keep their
   current behaviour until edited. Test: a key with tickets read only is refused on vault, invoice and asset
   writes.
-- **51.86 Total deadline for guarded outbound reads (CR-M2 residual)** *(planned)* — `core/safe_http` checks its
-  total deadline only between body chunks, so a server that drips bytes inside one chunk can hold a worker past
+- **51.86 Total deadline for guarded outbound reads (CR-M2 residual)** *(shipped v3.17.891 — `core/safe_http`
+  enforces the total deadline at the socket: every socket a guarded connection opens or reuses is shut down when the
+  wall-clock deadline passes, so `fetch_public_url` stops a dripping server at `total_timeout` (redirects included);
+  `guard_session(..., total_timeout=N)` gives any guarded session the same bound and raises a `requests.Timeout`
+  subclass; outgoing webhooks use 30 s; defaults otherwise unchanged)* — `core/safe_http` checked its
+  total deadline only between body chunks, so a server that drips bytes inside one chunk could hold a worker past
   the deadline; apply the wall-clock deadline used by the Connect transport to every guarded request. Test: a
   dripping local server is cut off at the deadline.
-- **51.87 Throttles on network discovery collector endpoints (SR-12 residual)** *(planned)* — per-address and
+- **51.87 Throttles on network discovery collector endpoints (SR-12 residual)** *(shipped v3.17.891 — per real
+  client address and per hashed collector key on both endpoints, counted before the key is looked up or the body
+  parsed (a key sent in the body is counted once parsed); over the limit returns 429 with Retry-After and records
+  no check-in, scan hand-over or import)* — per-address and
   per-key limits on `collector/config/` and `collector/results/`, as the script upload endpoint already has.
   Test: requests over the limit get 429 and change nothing.
 - **51.88 Cut-over for unsigned security webhooks (SR-08 residual)** *(planned)* — vendor and SIEM connections

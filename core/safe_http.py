@@ -33,13 +33,18 @@ Two layers, because either one alone can be bypassed:
 
 `fetch_public_url` follows redirects manually (max `MAX_REDIRECTS`),
 ignores proxies and .netrc, and reads the body in chunks under a byte cap
-and a wall-clock deadline. A guarded session lets requests follow redirects
+and a wall-clock deadline. The deadline is enforced at the socket: every
+socket opened or reused while it runs is shut down when it passes, so a
+server that drips bytes slower than the per-read timeout cannot hold the
+worker past it. `guard_session(..., total_timeout=N)` applies the same
+deadline to every request on a guarded session. A guarded session lets requests follow redirects
 as usual; each hop opens its connection through the guard. A guarded
 session refuses to use a proxy, because the proxy would do the DNS lookup.
 """
 import functools
 import ipaddress
 import socket
+import threading
 import time
 from dataclasses import dataclass
 from typing import Optional
@@ -352,6 +357,101 @@ def resolve_public_addresses(host: str, port: int, policy: OutboundPolicy = PUBL
     return addresses
 
 
+class TotalDeadlineExceeded(requests.Timeout):
+    """A guarded request ran past its total (wall-clock) deadline.
+
+    A requests.Timeout, so existing `except requests.Timeout` and
+    `except requests.RequestException` handlers catch it unchanged.
+    """
+
+
+_active_deadlines = threading.local()
+
+
+def _register_with_active_deadlines(sock):
+    for deadline in getattr(_active_deadlines, 'stack', ()):
+        deadline.register(sock)
+
+
+class _SocketDeadline:
+    """Wall-clock deadline for one guarded request (or one fetch, redirects
+    included). While it is active in this thread, every socket a guarded
+    connection opens or reuses is registered (as a duplicate descriptor, so
+    closing it never touches a reused number); when the deadline passes a
+    timer shuts the sockets down, which interrupts a blocked connect, send
+    or read in the worker. Per-read socket timeouts alone do not bound a
+    server that sends one byte just inside each timeout."""
+
+    def __init__(self, seconds: float):
+        self.seconds = float(seconds)
+        self.ends = time.monotonic() + self.seconds
+        self.expired = False
+        self._socks = []
+        self._lock = threading.Lock()
+        self._done = False
+        self._timer = threading.Timer(max(self.seconds, 0.0), self._fire)
+        self._timer.daemon = True
+
+    def __enter__(self):
+        stack = getattr(_active_deadlines, 'stack', None)
+        if stack is None:
+            stack = _active_deadlines.stack = []
+        stack.append(self)
+        self._timer.start()
+        return self
+
+    def remaining(self) -> float:
+        return self.ends - time.monotonic()
+
+    def passed(self) -> bool:
+        if not self.expired and self.remaining() <= 0:
+            self.expired = True
+        return self.expired
+
+    def register(self, sock):
+        try:
+            dup = sock.dup()
+        except (OSError, AttributeError):
+            return
+        with self._lock:
+            if self._done:
+                dup.close()
+                return
+            self._socks.append(dup)
+            if self.expired:
+                self._shutdown(dup)
+
+    @staticmethod
+    def _shutdown(sock):
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+    def _fire(self):
+        with self._lock:
+            if self._done:
+                return
+            self.expired = True
+            for sock in self._socks:
+                self._shutdown(sock)
+
+    def __exit__(self, *exc):
+        self._timer.cancel()
+        stack = getattr(_active_deadlines, 'stack', [])
+        if self in stack:
+            stack.remove(self)
+        with self._lock:
+            self._done = True
+            socks, self._socks = self._socks, []
+        for sock in socks:
+            try:
+                sock.close()
+            except OSError:
+                pass
+        return False
+
+
 class _GuardedConnectionMixin:
     """Replaces urllib3's resolve-and-connect with a validated one."""
 
@@ -402,7 +502,15 @@ class _GuardedConnectionMixin:
         if policy.pinned is not None and not _in_pinned(peer, policy.pinned):
             sock.close()
             raise DestinationChangedError('Connected peer is outside the approved set', [peer])
+        _register_with_active_deadlines(sock)
         return sock
+
+    def request(self, *args, **kwargs):
+        # A pooled (reused) connection already has its socket: put it under
+        # the deadline of the request now using it.
+        if getattr(self, 'sock', None) is not None:
+            _register_with_active_deadlines(self.sock)
+        return super().request(*args, **kwargs)
 
 
 class _GuardedHTTPConnection(_GuardedConnectionMixin, HTTPConnection):
@@ -446,8 +554,12 @@ def _pool_classes(policy: OutboundPolicy) -> dict:
 class GuardedHTTPAdapter(HTTPAdapter):
     """requests adapter whose every socket goes through the guard."""
 
-    def __init__(self, *args, policy: OutboundPolicy = PUBLIC_WEB, **kwargs):
+    def __init__(self, *args, policy: OutboundPolicy = PUBLIC_WEB, total_timeout: Optional[float] = None,
+                 **kwargs):
         self.policy = policy  # read by init_poolmanager, which super().__init__ calls
+        # Wall-clock bound for each request (connect, send, headers and, for
+        # non-streamed requests, the body). None keeps per-read timeouts only.
+        self.total_timeout = total_timeout
         super().__init__(*args, **kwargs)
 
     def init_poolmanager(self, *args, **kwargs):
@@ -455,6 +567,32 @@ class GuardedHTTPAdapter(HTTPAdapter):
         self.poolmanager.pool_classes_by_scheme = dict(_pool_classes(self.policy))
 
     def send(self, request, *args, **kwargs):
+        if self.total_timeout is None:
+            return self._guarded_send(request, *args, **kwargs)
+        stream = kwargs.get('stream', args[0] if args else False)
+        with _SocketDeadline(self.total_timeout) as deadline:
+            try:
+                response = self._guarded_send(request, *args, **kwargs)
+                if not stream:
+                    response.content  # read the body while the deadline holds
+            except BlockedDestinationError:
+                raise
+            except Exception as e:
+                # A socket shut down by the deadline surfaces as a connection,
+                # protocol or TLS error: report the deadline instead.
+                if deadline.passed():
+                    raise TotalDeadlineExceeded(
+                        f'Request exceeded its total deadline of {self.total_timeout:g} seconds',
+                        request=request) from e
+                raise
+            # A body cut short by the deadline is never a complete answer.
+            if not stream and deadline.passed():
+                response.close()
+                raise TotalDeadlineExceeded(
+                    f'Request exceeded its total deadline of {self.total_timeout:g} seconds', request=request)
+            return response
+
+    def _guarded_send(self, request, *args, **kwargs):
         try:
             return super().send(request, *args, **kwargs)
         except BlockedDestinationError:
@@ -481,12 +619,16 @@ def build_guarded_session() -> requests.Session:
     return session
 
 
-def guard_session(session: requests.Session, policy: OutboundPolicy, max_retries=0) -> requests.Session:
+def guard_session(session: requests.Session, policy: OutboundPolicy, max_retries=0,
+                  total_timeout: Optional[float] = None) -> requests.Session:
     """Route every request on an existing session through the guard. Returns the session.
 
     Headers, cookies, auth and verify settings on the session are untouched.
+    With ``total_timeout`` (seconds) each request is also bounded by a
+    wall-clock deadline and raises TotalDeadlineExceeded (a requests.Timeout)
+    when it passes; streamed bodies are read by the caller, outside it.
     """
-    adapter = GuardedHTTPAdapter(policy=policy, max_retries=max_retries)
+    adapter = GuardedHTTPAdapter(policy=policy, max_retries=max_retries, total_timeout=total_timeout)
     session.mount('http://', adapter)
     session.mount('https://', adapter)
     return session
@@ -525,7 +667,9 @@ def fetch_public_url(
     deadline = time.monotonic() + total_timeout
     current = url
 
-    with build_guarded_session() as session:
+    # The socket-level deadline covers every hop and every read: a server
+    # dripping bytes inside one chunk is cut off when it passes.
+    with _SocketDeadline(total_timeout) as socket_deadline, build_guarded_session() as session:
         for _hop in range(MAX_REDIRECTS + 1):
             current = validate_public_url(current)
             remaining = deadline - time.monotonic()
@@ -540,9 +684,11 @@ def fetch_public_url(
                 )
             except UnsafeURLError:
                 raise
-            except requests.Timeout as e:
-                raise FetchError(f'Timed out: {e}') from e
             except requests.RequestException as e:
+                if socket_deadline.passed():
+                    raise FetchError('Total fetch deadline exceeded') from e
+                if isinstance(e, requests.Timeout):
+                    raise FetchError(f'Timed out: {e}') from e
                 raise FetchError(f'Request failed: {e}') from e
 
             with response:
@@ -560,8 +706,18 @@ def fetch_public_url(
 
                 try:
                     body = _read_capped(response, max_bytes, deadline)
-                except requests.RequestException as e:
-                    raise FetchError(f'Failed reading body: {e}') from e
+                except FetchError:
+                    raise
+                except Exception as e:
+                    if socket_deadline.passed():
+                        raise FetchError('Total fetch deadline exceeded') from e
+                    if isinstance(e, requests.RequestException):
+                        raise FetchError(f'Failed reading body: {e}') from e
+                    raise
+                # A body that ended because the deadline shut the socket is
+                # truncated, never a complete answer.
+                if socket_deadline.passed():
+                    raise FetchError('Total fetch deadline exceeded')
 
                 if b'\x00' in body[:4096]:
                     raise FetchError('Response looks binary')

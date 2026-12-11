@@ -118,7 +118,8 @@ def deliver_webhook(webhook, event_type, payload_data):
         # Webhook URLs are user-supplied: go through the SSRF guard, which
         # refuses internal/metadata addresses (LAN only on explicit opt-in)
         # on every connection, redirects included.
-        session = guard_session(requests.Session(), configured_service_policy())
+        # total_timeout: a receiver that drips its answer is cut off at 30 s.
+        session = guard_session(requests.Session(), configured_service_policy(), total_timeout=30)
         session.trust_env = False
         response = session.post(
             webhook.url,

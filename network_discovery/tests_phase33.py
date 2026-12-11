@@ -42,6 +42,10 @@ class _SiteCase(TestCase):
         self.site, self.key = DiscoverySite.register(
             organization=self.org, location=self.location, name='HQ collector')
         self.client = Client()
+        # Collector endpoints are rate limited (51.87); start every test
+        # with empty counters.
+        from django.core.cache import caches
+        caches['ratelimit'].clear()
 
 
 class DiscoverySiteTests(_SiteCase):
@@ -206,6 +210,86 @@ class CollectorEndpointTests(_SiteCase):
                                 content_type='application/json',
                                 HTTP_X_DISCOVERY_KEY=self.key)
         self.assertEqual(resp.status_code, 400)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class CollectorThrottleTests(_SiteCase):
+    """51.87 (SR-12 residual): per-address and per-key limits on both
+    collector endpoints; a refused request changes nothing."""
+
+    def _rates(self, config=None, results=None):
+        from unittest import mock
+        rates = {
+            'collector_config': config or {'ip': '100/m', 'key': '100/m'},
+            'collector_results': results or {'ip': '100/m', 'key': '100/m'},
+        }
+        p = mock.patch('network_discovery.views.COLLECTOR_RATES', rates)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _config(self, key=None, addr='198.51.100.10'):
+        return self.client.get(CONFIG_URL, HTTP_X_DISCOVERY_KEY=key if key is not None else self.key,
+                               REMOTE_ADDR=addr)
+
+    def _results(self, payload, key=None, addr='198.51.100.10', header=True):
+        extra = {'REMOTE_ADDR': addr}
+        if header:
+            extra['HTTP_X_DISCOVERY_KEY'] = key if key is not None else self.key
+        return self.client.post(RESULTS_URL, data=json.dumps(payload),
+                                content_type='application/json', **extra)
+
+    def test_config_over_the_key_limit_gets_429_and_records_nothing(self):
+        self._rates(config={'ip': '100/m', 'key': '2/m'})
+        self.assertEqual(self._config().status_code, 200)
+        self.assertEqual(self._config(addr='198.51.100.11').status_code, 200)
+        DiscoverySite.objects.filter(pk=self.site.pk).update(last_seen_at=None)
+        self.site.request_scan()
+        # Third call from yet another address: the key's own bucket is full.
+        resp = self._config(addr='198.51.100.12')
+        self.assertEqual(resp.status_code, 429)
+        self.assertEqual(resp['Retry-After'], '60')
+        self.site.refresh_from_db()
+        self.assertIsNone(self.site.last_seen_at)
+        self.assertTrue(self.site.scan_pending)  # not handed over
+
+    def test_config_key_guessing_is_limited_per_address(self):
+        self._rates(config={'ip': '3/m', 'key': '100/m'})
+        for n in range(3):
+            self.assertEqual(self._config(key=f'guess-{n}').status_code, 403)
+        self.assertEqual(self._config(key='guess-final').status_code, 429)
+        # The valid key from the same address is refused too.
+        self.assertEqual(self._config().status_code, 429)
+        # Another address is unaffected.
+        self.assertEqual(self._config(addr='198.51.100.99').status_code, 200)
+
+    def test_results_over_the_key_limit_get_429_and_import_nothing(self):
+        self._rates(results={'ip': '100/m', 'key': '2/m'})
+        payload = {'devices': [{'ip': '10.0.0.5'}]}
+        self.assertEqual(self._results(payload).status_code, 200)
+        self.assertEqual(self._results(payload, addr='198.51.100.11').status_code, 200)
+        imports_before = NetworkDiscoveryImport.objects.count()
+        self.assertEqual(self._results(payload, addr='198.51.100.12').status_code, 429)
+        self.assertEqual(NetworkDiscoveryImport.objects.count(), imports_before)
+
+    def test_results_limited_per_address_before_the_key_is_checked(self):
+        self._rates(results={'ip': '2/m', 'key': '100/m'})
+        self.assertEqual(self._results({'devices': []}, key='bad-1').status_code, 403)
+        self.assertEqual(self._results({'devices': []}, key='bad-2').status_code, 403)
+        self.assertEqual(self._results({'devices': []}).status_code, 429)
+        self.assertEqual(NetworkDiscoveryImport.objects.count(), 0)
+
+    def test_results_key_in_the_body_is_counted_per_key(self):
+        self._rates(results={'ip': '100/m', 'key': '1/m'})
+        payload = {'key': self.key, 'devices': []}
+        self.assertEqual(self._results(payload, header=False).status_code, 200)
+        resp = self._results(payload, header=False, addr='198.51.100.11')
+        self.assertEqual(resp.status_code, 429)
+        self.assertEqual(NetworkDiscoveryImport.objects.count(), 1)
+
+    def test_default_limits_leave_normal_collector_traffic_alone(self):
+        for _ in range(5):
+            self.assertEqual(self._config().status_code, 200)
+        self.assertEqual(self._results({'devices': []}).status_code, 200)
 
 
 class TopologyIngestTests(_SiteCase):

@@ -49,8 +49,12 @@ class WebhookEventTestBase(TestCase):
         settings.webhooks_enabled = True
         settings.save()
         self.session = FakeSession()
-        patcher = mock.patch('core.webhook_sender.guard_session',
-                             side_effect=lambda s, p: self.session)
+        self.guard_kwargs = []
+
+        def _guard(s, p, **kw):
+            self.guard_kwargs.append(kw)
+            return self.session
+        patcher = mock.patch('core.webhook_sender.guard_session', side_effect=_guard)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -94,6 +98,8 @@ class EnvelopeAndScopingTests(WebhookEventTestBase):
         delivery = WebhookDelivery.objects.get(webhook=hook)
         self.assertEqual(delivery.status, WebhookDelivery.STATUS_SUCCESS)
         self.assertEqual(delivery.event_type, 'asset.created')
+        # 51.86: every delivery runs under a 30 s total (wall-clock) deadline.
+        self.assertEqual(self.guard_kwargs[-1], {'total_timeout': 30})
 
     def test_asset_updated_and_deleted(self):
         from assets.models import Asset

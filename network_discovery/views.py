@@ -41,6 +41,16 @@ MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 UPLOAD_RATE_LIMIT = 20
 UPLOAD_RATE_WINDOW_SECONDS = 3600
 
+# Collector endpoints (51.87, SR-12): per client address and per key, counted
+# before the key is looked up, so neither guessing keys nor replaying one key
+# from many addresses goes unbounded. A collector fetches its config about
+# once a minute and pushes results once per scan interval; several collectors
+# may share one public address, hence the higher per-address limits.
+COLLECTOR_RATES = {
+    'collector_config': {'ip': '60/m', 'key': '20/m'},
+    'collector_results': {'ip': '30/m', 'key': '10/m'},
+}
+
 
 def _client_ip(request):
     from core.client_ip import get_client_ip
@@ -455,16 +465,48 @@ def site_revoke(request, org_id, location_id, site_id):
 
 # --- collector-facing endpoints (key-only) ---------------------------------
 
+def _collector_throttled(request, endpoint, raw_key='', check_ip=True):
+    """True when this address or this key has called ``endpoint`` too often.
+
+    Same buckets as core.public_throttle (per real client address, then per
+    hashed credential), with the collector's own rates.
+    """
+    from django_ratelimit.core import is_ratelimited
+
+    from core.public_throttle import METHODS, _token_key
+    rates = COLLECTOR_RATES[endpoint]
+    group = f'network_discovery.{endpoint}'
+    if check_ip and is_ratelimited(request, group=f'{group}.ip', key='ip', rate=rates['ip'],
+                                   method=METHODS, increment=True):
+        return True
+    if raw_key:
+        hashed = _token_key(raw_key)
+        return is_ratelimited(request, group=f'{group}.key', key=lambda g, r: hashed,
+                              rate=rates['key'], method=METHODS, increment=True)
+    return False
+
+
+def _collector_too_many():
+    resp = JsonResponse({'ok': False, 'error': 'too many requests'}, status=429)
+    resp['Retry-After'] = '60'
+    resp['Cache-Control'] = 'no-store'
+    return resp
+
+
+def _collector_key(request, payload=None) -> str:
+    raw = request.headers.get('X-Discovery-Key') or ''
+    if not raw and isinstance(payload, dict):
+        raw = payload.get('key') or ''
+    return raw if isinstance(raw, str) else ''
+
+
 def _collector_site(request, payload=None):
     """The site for the key on this request, or None.
 
     The key is read from a header rather than the body so a config *fetch*,
     which has no body, can carry it the same way a results push does.
     """
-    raw = request.headers.get('X-Discovery-Key') or ''
-    if not raw and isinstance(payload, dict):
-        raw = payload.get('key') or ''
-    return DiscoverySite.find_usable(raw)
+    return DiscoverySite.find_usable(_collector_key(request, payload))
 
 
 @csrf_exempt
@@ -474,6 +516,8 @@ def collector_config(request):
     The only read this credential can perform, and it returns nothing but the
     site's own scan settings — no assets, no credentials, no other site.
     """
+    if _collector_throttled(request, 'collector_config', _collector_key(request)):
+        return _collector_too_many()
     site = _collector_site(request)
     if site is None:
         return JsonResponse({'ok': False, 'error': 'invalid key'}, status=403)
@@ -501,6 +545,11 @@ def collector_results(request):
     path — two importers would drift, and the dedup rules are the part that
     must not.
     """
+    # Counted before the body is parsed or the key looked up; a key sent in
+    # the body instead of the header is counted once the body is parsed.
+    header_key = _collector_key(request)
+    if _collector_throttled(request, 'collector_results', header_key):
+        return _collector_too_many()
     if len(request.body or b'') > MAX_UPLOAD_BYTES:
         return JsonResponse({'ok': False, 'error': 'payload too large'}, status=413)
 
@@ -510,6 +559,9 @@ def collector_results(request):
         return JsonResponse({'ok': False, 'error': 'invalid JSON'}, status=400)
     if not isinstance(payload, dict):
         return JsonResponse({'ok': False, 'error': 'invalid payload'}, status=400)
+    if not header_key and _collector_throttled(request, 'collector_results',
+                                               _collector_key(request, payload), check_ip=False):
+        return _collector_too_many()
 
     site = _collector_site(request, payload)
     if site is None:
