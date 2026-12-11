@@ -948,7 +948,12 @@ def seed_dispatch_schedule():
     TicketAppointment.objects.filter(notes__startswith='[demo]').delete()
     # Two tickets stay off the schedule: one unassigned (the queue) and one
     # assigned with only a due date (a due flag on the board).
-    *tickets, due_only, unassigned = tickets if len(tickets) > 2 else (tickets + [None, None])[:len(tickets)]
+    # With three or fewer open tickets every one stays on the schedule (the
+    # split would leave none to plan).
+    if len(tickets) > 3:
+        *tickets, due_only, unassigned = tickets
+    else:
+        due_only = unassigned = None
     if unassigned is not None:
         TicketAppointment.objects.filter(ticket=unassigned).delete()
         Ticket.objects.filter(pk=unassigned.pk).update(

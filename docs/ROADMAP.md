@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.8%** | 984 complete, 3 substantial, 5 partial, 0 early, 29 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.8%** | 988 of 1021 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **83.6%** | 854 of 1021 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 985 complete, 3 substantial, 5 partial, 0 early, 29 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.8%** | 989 of 1022 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **83.7%** | 855 of 1022 features implemented, tested and without a known gap |
 
-1021 current features counted; 146 future and 3 withdrawn features are excluded (1170 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1022 current features counted; 146 future and 3 withdrawn features are excluded (1171 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 227 | 88.9% | 89.4% | 82.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 101 | 97.5% | 97.0% | 76.2% |
+| Usability | 102 | 97.5% | 97.1% | 76.5% |
 
 <!-- /generated:progress -->
 
@@ -4053,6 +4053,13 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
 - **113.17 Vendor follow-up date on tickets** *(planned — found 2026-12-10 building 113.16; conditional on an owner decision)* — a
   "follow up with vendor by" date on a ticket waiting on a vendor, so overdue vendor follow-ups appear in Needs attention
   as their own reason instead of relying on a personal reminder.
+- **113.36 README and product presentation standard** *(shipped with the README overhaul 2026-12-10, branch
+  dev/readme-overhaul; the release version is added when it is released)* — the README reorganized around the
+  product's differentiators, with the generated status graphic and per-area table kept; a sourced comparison page with review dates; Service Intelligence and Customer 360 gallery
+  sections captured from the demo instance (AI output as a labelled demo fixture, `scripts/demo/seed_ai_fixture.py`);
+  feature demonstrations recorded with `scripts/capture_walkthrough.py --script`; a reusable presentation standard
+  for the related products (`docs/ux/README_DESIGN_GUIDE.md`). Verified by `core.tests.test_doc_integrity`,
+  `scripts/docs_check.py` and renders of the README in light and dark mode at desktop and 390 px width.
 - **113.18 One set of ticket filters everywhere** *(shipped v3.17.NEXT — Batch 3, service desk)* — customer, site, team,
   access group, owner, status, priority and SLA state (breached, at risk, due today, on track, paused, no SLA) mean the
   same on the ticket list, in saved and shared queues and on the dispatch console (psa/ticket_filters.py). The console's

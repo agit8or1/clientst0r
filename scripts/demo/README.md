@@ -204,6 +204,21 @@ checklist, a laptop standard with a conflicting quote and requisition, and a
 technician (demo.cmorgan) whose client scope is two customers. Idempotent,
 demo database only.
 
+`seed_service_quality.py` (after `seed_si.py`) adds closure requirements, a few
+weeks of reply checks and built-in (non-AI) response reviews for the
+communication quality report, and a prepared onsite visit. `seed_ai_fixture.py`
+(last) turns on the Service Intelligence AI switches for Northwind and writes
+the AI outputs shown in the README through the real pipeline with the provider
+call replaced by a fixed answer: every output names itself "Demo fixture (no
+model called)" and no AI provider is contacted. Both are idempotent and refuse
+to run outside the demo database.
+
+The feature demonstrations are recorded from the beat files in
+`feature_videos/`:
+
+    python scripts/capture_walkthrough.py --script scripts/demo/feature_videos/ai-assist.json \
+        --name clientst0r-demo-ai-assist --out _media_out/videos
+
 Every organization, person, hostname, address, IP and credential in it is
 invented. Domains use the reserved `.example` TLD (the sample records from
 `seed_demo_data`, kept in the Beacon tenant, use `.demo`) and addresses are

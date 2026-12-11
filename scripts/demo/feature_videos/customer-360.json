@@ -1,0 +1,53 @@
+[
+ {
+  "kind": "card",
+  "title": "Customer 360",
+  "subtitle": "One customer\u2019s whole technology environment, on one page. Synthetic demo data.",
+  "url": "github.com/agit8or1/clientst0r",
+  "secs": 3.0
+ },
+ {
+  "route": "/accounts/organizations/2/?tab=profile",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>The customer profile:</b> business details, contact roles and responsibilities, and when each record was last verified.",
+  "caption_text": "The customer profile: business details, contact roles and responsibilities, and when each record was last verified.",
+  "theme": "dark",
+  "poster_frame": true
+ },
+ {
+  "route": "/customers/360/2/policy/",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>A versioned support policy:</b> critical instructions and required checklists that reach the customer\u2019s tickets.",
+  "caption_text": "A versioned support policy: critical instructions and required checklists that reach the customer\u2019s tickets."
+ },
+ {
+  "route": "/customers/360/domains/1/",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>Domains and DNS:</b> registrar, expiry, and records and certificates from opt-in discovery, each with its source.",
+  "caption_text": "Domains and DNS: registrar, expiry, and records and certificates from opt-in discovery, each with its source."
+ },
+ {
+  "route": "/accounts/organizations/2/?tab=security",
+  "org": "client",
+  "hold": 4.0,
+  "caption_html": "<b>Security controls,</b> recorded separately from verified compliance.",
+  "caption_text": "Security controls, recorded separately from verified compliance."
+ },
+ {
+  "route": "/accounts/organizations/2/?tab=backup",
+  "org": "client",
+  "hold": 4.0,
+  "caption_html": "<b>Backup coverage and disaster recovery,</b> with the last restore test.",
+  "caption_text": "Backup coverage and disaster recovery, with the last restore test."
+ },
+ {
+  "route": "/accounts/organizations/2/?tab=lifecycle",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>Lifecycle and roadmap:</b> unsupported equipment, planned projects and their budget lines.",
+  "caption_text": "Lifecycle and roadmap: unsupported equipment, planned projects and their budget lines."
+ }
+]

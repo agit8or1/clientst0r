@@ -7,6 +7,57 @@ record of what they should say.
 
 ---
 
+## Proposed 2026-12-10 (README overhaul)
+
+Proposed with the README and product presentation overhaul. Not applied yet: repository settings are changed by a
+maintainer by hand (Settings → General, and the ⚙️ next to "About").
+
+**Description** (239 characters):
+
+> Open-source, self-hosted MSP operations platform with PSA, Service Intelligence, private AI technician assistance, Customer 360, IT documentation, encrypted credentials, network infrastructure mapping and business management. MIT licensed.
+
+Every item maps to shipped code: the PSA and dispatch console (Phase 114), Service Intelligence (Phase 115), private AI technician
+notes (115.5, 115.6; OPTIONAL AI, off by default), Customer 360 (Phase 116), documentation, the AES-256-GCM vault,
+the hardware inventory and IPAM, and billing and Business Overview.
+
+**Website:** keep `https://mspreboot.com` (there is still no dedicated product site and no public demo).
+
+**Topics** (20, GitHub's limit):
+
+```
+msp
+psa
+it-documentation
+service-desk
+helpdesk
+self-hosted
+open-source
+password-vault
+asset-management
+network-documentation
+ipam
+ticketing-system
+ai-assistant
+it-management
+crm
+django
+docker
+multi-tenant
+cable-management
+python
+```
+
+Compared with the 2026-11-07 set: adds `ipam`, `ticketing-system`, `ai-assistant`, `it-management` and `crm`;
+drops `ticketing` (replaced by `ticketing-system`), `knowledge-base`, `ldap`, `sla` and `network-diagram` to stay
+within 20. `ai-assistant` is accurate only because the AI features ship; they remain optional and off by default.
+
+**Social preview:** `docs/images/github/social-preview.png` (1280×640), rebuilt by
+`scripts/demo/build_social_preview.py` from `client-dashboard-dark.png` and `rack-elevation-dark.png`: the wordmark,
+"The MSP operations platform you actually own." and two real screenshots. Upload under **Settings → General → Social
+preview → Edit → Upload an image**.
+
+---
+
 ## Description
 
 Keep it under GitHub's 350-character limit, lead with the positioning sentence, and only
@@ -115,12 +166,12 @@ Existing topics kept as-is: `msp`, `self-hosted`, `it-documentation`, `service-d
   badge shows the newest *published Release*, not the newest tag, so compare it with
   `config/version.py` and cut Releases for recent tags when the two drift apart.
 - **Social preview image** — use `docs/images/github/social-preview.png` (1280×640, the
-  size GitHub wants): the wordmark, a one-line pitch, and the ticket and switch-panel
+  size GitHub wants): the wordmark, a one-line pitch, and the dashboard and rack
   screenshots. GitHub has no API for this, so upload it by hand under **Settings → General
   → Social preview → Edit → Upload an image**. Rebuild it whenever those two screenshots
   change noticeably: `/usr/bin/python3 scripts/demo/build_social_preview.py` (system
-  Python with Playwright) rebuilds it from `ticket-detail-light.png` and
-  `hardware-device-light.png`.
+  Python with Playwright) rebuilds it from `client-dashboard-dark.png` and
+  `rack-elevation-dark.png` (since 2026-12-10).
 
 ## Related links to keep visible
 

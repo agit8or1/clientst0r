@@ -1,0 +1,59 @@
+[
+ {
+  "kind": "card",
+  "title": "Physical infrastructure",
+  "subtitle": "From the rack to the workstation: catalog artwork, ports and cable traces. Synthetic demo data.",
+  "url": "github.com/agit8or1/clientst0r",
+  "secs": 3.0
+ },
+ {
+  "route": "/monitoring/racks/6/",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>A rack elevation drawn from catalog artwork:</b> every device across its real unit span, front and rear.",
+  "caption_text": "A rack elevation drawn from catalog artwork: every device across its real unit span, front and rear.",
+  "theme": "dark",
+  "poster_frame": true
+ },
+ {
+  "route": "/hardware/devices/1/",
+  "org": "xyz",
+  "hold": 4.5,
+  "caption_html": "<b>Open the switch:</b> the same artwork, front and rear, with the VLAN overlay on.",
+  "caption_text": "Open the switch: the same artwork, front and rear, with the VLAN overlay on."
+ },
+ {
+  "route": "/hardware/devices/1/",
+  "org": "xyz",
+  "hold": 5.0,
+  "caption_html": "<b>Click a port to document it:</b> description, VLANs, PoE and the cable to the patch panel.",
+  "caption_text": "Click a port to document it: description, VLANs, PoE and the cable to the patch panel.",
+  "actions": [
+   {
+    "click": ".hw-port[data-name=\"1/e12\"]",
+    "wait_ms": 1500
+   }
+  ]
+ },
+ {
+  "route": "/hardware/devices/2/",
+  "org": "xyz",
+  "hold": 4.5,
+  "caption_html": "<b>The patch panel, front and rear:</b> which ports are patched and which have permanent links behind.",
+  "caption_text": "The patch panel, front and rear: which ports are patched and which have permanent links behind.",
+  "actions": [
+   {
+    "select": "#hw-overlay",
+    "value": "connected",
+    "wait_ms": 900
+   }
+  ]
+ },
+ {
+  "route": "/hardware/ports/12/trace/",
+  "org": "xyz",
+  "hold": 6.0,
+  "caption_html": "<b>Trace the cable:</b> switch port, patch panel, permanent link, wall jack and the workstation at the desk.",
+  "caption_text": "Trace the cable: switch port, patch panel, permanent link, wall jack and the workstation at the desk."
+ }
+]

@@ -43,12 +43,13 @@ Start at the [README](../README.md) for positioning, screenshots and install ste
 * [Feature requests](FEATURE_REQUESTS.md)
 * [GitHub About panel, topics and website](github-about.md)
 * [Producing the screenshots and walkthrough](../scripts/demo/README.md)
+* [README and product presentation standard](ux/README_DESIGN_GUIDE.md) — hero, screenshots, captions, completion tracking, honest status; reusable for the related products
 * [Privacy policy](PRIVACY_POLICY.md)
 
 ## Background reading
 
 * [What is Clientst0r?](what-is-clientst0r.md)
 * [MSP documentation overview](msp-documentation.md)
-* [Comparison notes](../COMPARISON.md)
+* [Comparison](../COMPARISON.md) — named products with sources and a review date, and coverage by tool category
 * [Importing from IT Glue](importing-from-it-glue.md)
 * [Importing from Hudu](importing-from-hudu.md)

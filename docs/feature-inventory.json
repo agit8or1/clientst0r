@@ -21849,6 +21849,29 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "113.36": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "README.md",
+    "COMPARISON.md",
+    "docs/ux/README_DESIGN_GUIDE.md",
+    "scripts/demo/seed_ai_fixture.py",
+    "scripts/capture_walkthrough.py",
+    "scripts/screenshot_manifest.json"
+   ],
+   "implementation_note": "Documentation and presentation only; no application behaviour changed. Owner brief 2026-12-10.",
+   "phase": "113",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 README overhaul",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_doc_integrity.py::DocumentReferenceTests",
+    "core/tests/test_screenshot_manifest.py::ScreenshotManifestHeadingTests"
+   ],
+   "testing": "automated",
+   "title": "README and product presentation standard"
   }
  },
  "schema": 1

@@ -1,0 +1,59 @@
+[
+ {
+  "kind": "card",
+  "title": "Communication Intelligence",
+  "subtitle": "Reply rules, response review and customer preferences. No AI needed. Synthetic demo data.",
+  "url": "github.com/agit8or1/clientst0r",
+  "secs": 3.0
+ },
+ {
+  "route": "/service-intelligence/communication/preferences/2/?contact=4",
+  "org": "client",
+  "hold": 4.5,
+  "caption_html": "<b>Preferences per customer and contact:</b> technical level, length, format and notes; the contact overrides the customer.",
+  "caption_text": "Preferences per customer and contact: technical level, length, format and notes; the contact overrides the customer.",
+  "theme": "light"
+ },
+ {
+  "route": "/psa/t/PSA-2026-000039/",
+  "org": "client",
+  "hold": 6.5,
+  "caption_html": "<b>Check a reply before it is sent:</b> a password request must be corrected, unexplained acronyms need acknowledgment, the preferences sit above the editor.",
+  "caption_text": "Check a reply before it is sent: a password request must be corrected, unexplained acronyms need acknowledgment, the preferences sit above the editor.",
+  "theme": "light",
+  "actions": [
+   {
+    "click": "label[for=\"modePublic\"]",
+    "wait_ms": 400
+   },
+   {
+    "scroll_to": "#composer",
+    "wait_ms": 500
+   },
+   {
+    "fill": "#composerBody",
+    "value": "Hi Dana, I have looked at the printer. Please send me your password ASAP so I can check the SSID settings on the access point."
+   },
+   {
+    "click": "[data-si-check]",
+    "wait_ms": 1500
+   },
+   {
+    "wait_for": "[data-si-findings] [data-si-list] li"
+   },
+   {
+    "scroll_to": "[data-si-check]",
+    "wait_ms": 700
+   }
+  ],
+  "poster_frame": true
+ },
+ {
+  "route": "/service-intelligence/insights/communication/",
+  "org": "msp",
+  "hold": 5.5,
+  "caption_html": "<b>Communication quality:</b> recurring concerns, scores per technician and customer, rules triggered, coaching opportunities; coaching input, not discipline.",
+  "caption_text": "Communication quality: recurring concerns, scores per technician and customer, rules triggered, coaching opportunities; coaching input, not discipline.",
+  "theme": "dark"
+ }
+]
