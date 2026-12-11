@@ -1320,6 +1320,19 @@ def _saved_ai_key(env_name):
     return _read_ai_env().get(env_name, '')
 
 
+def _env_line_value(value) -> str:
+    """A value that stays on its own .env line (no CR, LF or NUL)."""
+    return str(value or '').replace('\r', '').replace('\n', '').replace('\x00', '')
+
+
+def _write_env_lines(env_path, lines):
+    """Write .env; a file created here gets mode 0600."""
+    import os
+    fd = os.open(env_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f:
+        f.writelines(lines)
+
+
 def _submitted_ai_secret(request, field, current):
     """New value of a secret field: cleared, replaced, or kept as saved."""
     if request.POST.get(f'clear_{field}'):
@@ -1412,6 +1425,10 @@ def settings_ai(request):
         }
 
         for key, value in keys_to_update.items():
+            # One line per setting: a line break or NUL in any submitted value
+            # (model names, URLs and IDs too, not only the secrets) would
+            # start another .env line.
+            value = _env_line_value(value)
             found = False
             for i, line in enumerate(lines):
                 if line.strip().startswith(f'{key}='):
@@ -1422,10 +1439,11 @@ def settings_ai(request):
                 # Add new key
                 lines.append(f'{key}={value}\n')
 
-        # Write back to .env (create parent directory if needed)
+        # Write back to .env (create parent directory if needed). A new file
+        # holds API keys, so it is created readable by this account only; an
+        # existing file keeps the permissions it has.
         env_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(env_path, 'w') as f:
-            f.writelines(lines)
+        _write_env_lines(env_path, lines)
 
         # Automatically reload Gunicorn to apply changes (using HUP signal)
         try:

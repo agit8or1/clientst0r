@@ -177,6 +177,8 @@ class WebsiteMonitor(BaseModel):
 
                     # Create SSL context
                     context = ssl.create_default_context()
+                    # Certificate checks only talk TLS 1.2 or later.
+                    context.minimum_version = ssl.TLSVersion.TLSv1_2
 
                     # Get certificate. Connect to a validated address, not
                     # the name, so this second connection can't be rebound.

@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import redirect, render
+from core.safe_redirect import safe_redirect
 
 from . import modules
 from .models import SystemSetting
@@ -43,7 +44,7 @@ def settings_modules(request):
                 request,
                 f'{module.label} is on, but it does little until '
                 f'{", ".join(m.label for m in soft_missing)} is on as well.')
-        return redirect(f"{request.path}#module-{module.key}")
+        return safe_redirect(request, f"{request.path}#module-{module.key}")
 
     return render(request, 'core/settings_modules.html', {
         'groups': modules.describe(settings),

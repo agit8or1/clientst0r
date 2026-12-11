@@ -88,7 +88,9 @@ def tel_href(phone) -> str:
     phone = (phone or '').strip()
     if not phone or not PHONE.match(phone):
         return ''
-    main = re.split(r'(?i)\s*(?:ext\.?|x)\s*', phone)[0]
+    # Everything before the extension marker; spaces are dropped below, so
+    # the split needs no whitespace runs (which backtrack on long inputs).
+    main = re.split(r'(?i)ext|x', phone, maxsplit=1)[0]
     digits = re.sub(r'[^0-9+]', '', main)
     return f'tel:{digits}' if digits.strip('+') else ''
 

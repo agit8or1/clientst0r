@@ -46,6 +46,8 @@ from psa.models import (
 )
 
 
+from psa.subject_pattern import PatternError, compile_pattern, find_ticket_number
+
 logger = logging.getLogger('psa.email_ingest')
 
 
@@ -322,6 +324,14 @@ def _thread_target(msg, organization) -> Ticket | None:
     return None
 
 
+def _ticket_pattern(config):
+    """The configuration's subject pattern, checked (psa.subject_pattern)."""
+    try:
+        return compile_pattern(config.subject_ticket_pattern)
+    except PatternError as exc:
+        raise RuntimeError(str(exc)) from None
+
+
 class Command(BaseCommand):
     help = ('Poll mailboxes (IMAP or Microsoft 365 Graph) for active '
             'EmailIngestionConfig rows and create tickets.')
@@ -386,10 +396,7 @@ class Command(BaseCommand):
                 return 0, 0
             ids = (data[0] or b'').split()
 
-            try:
-                ticket_pattern = re.compile(config.subject_ticket_pattern)
-            except re.error as exc:
-                raise RuntimeError('The subject ticket pattern is not a valid regular expression.') from exc
+            ticket_pattern = _ticket_pattern(config)
             # Phase 10.3: per-config gating tunables.
             dmarc_strict = bool(getattr(config, 'enforce_dmarc', False))
             spam_threshold = int(getattr(config, 'spam_keyword_threshold', 0) or 0)
@@ -446,7 +453,7 @@ class Command(BaseCommand):
         if folder.upper() == 'INBOX':
             folder = 'inbox'  # Graph well-known folder name is lowercase.
 
-        ticket_pattern = re.compile(config.subject_ticket_pattern)
+        ticket_pattern = _ticket_pattern(config)
         dmarc_strict = bool(getattr(config, 'enforce_dmarc', False))
         spam_threshold = int(getattr(config, 'spam_keyword_threshold', 0) or 0)
         created_count = 0
@@ -582,10 +589,10 @@ class Command(BaseCommand):
             # 3. New ticket
             target = _thread_target(msg, target_org)
             if target is None:
-                m = ticket_pattern.search(subject)
-                if m:
+                number = find_ticket_number(ticket_pattern, subject)
+                if number:
                     target = Ticket.objects.filter(
-                        ticket_number=m.group(0),
+                        ticket_number=number,
                         organization=target_org,
                     ).first()
 

@@ -22,6 +22,7 @@ thing answering it is.
 """
 from __future__ import annotations
 
+import os
 import posixpath
 from dataclasses import dataclass
 from pathlib import Path
@@ -384,17 +385,19 @@ def find_owner(name):
 
 def resolve_under_media_root(name):
     """Absolute Path for a stored name, or Http404 if it escapes MEDIA_ROOT."""
-    if not name or '\x00' in name:
+    if not name or not isinstance(name, str) or '\x00' in name:
         raise Http404('File not found')
-    root = Path(settings.MEDIA_ROOT).resolve()
     try:
-        full = (root / name).resolve()
-        full.relative_to(root)
+        root = os.path.realpath(settings.MEDIA_ROOT)
+        full = os.path.realpath(os.path.join(root, name))
     except (ValueError, OSError):
         raise Http404('File not found')
-    if not full.is_file():
+    # Containment after every symlink and '..' is resolved.
+    if not full.startswith(root.rstrip(os.sep) + os.sep):
         raise Http404('File not found')
-    return full
+    if not os.path.isfile(full):
+        raise Http404('File not found')
+    return Path(full)
 
 
 def stream_file(request, full_path, stored_name, download_name=None, *, public=False):

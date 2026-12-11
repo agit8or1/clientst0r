@@ -44,6 +44,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
+from core.safe_redirect import safe_redirect
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -710,7 +711,7 @@ class WorkspaceMiddleware:
         view = SavedView.objects.filter(user=user, list_key=key, is_default=True).first()
         if view is None or not view.query:
             return None
-        return redirect(f'{request.path}?{clean_query(key, view.query)}')
+        return safe_redirect(request, f'{request.path}?{clean_query(key, view.query)}')
 
     @staticmethod
     def _record(request, response):

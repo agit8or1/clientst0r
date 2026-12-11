@@ -35,9 +35,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY requirements.txt /tmp/requirements.txt
-RUN pip install --upgrade pip \
-    && pip install -r /tmp/requirements.txt
+# Dependencies only from the hash lock (roadmap 117.55): exact versions, and
+# pip refuses any file whose sha256 is not in requirements-lock.txt. The check
+# fails the build when the lock is missing or no longer matches requirements.txt.
+COPY requirements.txt requirements-lock.txt /tmp/deps/
+COPY scripts/check_requirements_lock.py /tmp/deps/
+RUN python /tmp/deps/check_requirements_lock.py --lock /tmp/deps/requirements-lock.txt \
+        --requirements /tmp/deps/requirements.txt \
+    && pip install --require-hashes -r /tmp/deps/requirements-lock.txt
 
 
 # ─── Stage 2 — runtime ────────────────────────────────────────────────

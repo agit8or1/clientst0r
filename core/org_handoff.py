@@ -23,6 +23,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect
+from core.safe_redirect import safe_redirect
 
 ORG_PARAM = 'org'
 POST_FIELD = '_org'
@@ -92,7 +93,7 @@ def org_handoff(view):
                     f'now working in {now}. The form has been reopened for the customer it was for.')
                 query = request.GET.copy()
                 query[ORG_PARAM] = str(expected)
-                return redirect(f'{request.path}?{query.urlencode()}')
+                return safe_redirect(request, f'{request.path}?{query.urlencode()}')
             return view(request, *args, **kwargs)
 
         target_id = _as_id(request.GET.get(ORG_PARAM))

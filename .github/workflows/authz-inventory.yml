@@ -27,7 +27,8 @@ jobs:
       - name: Dependencies
         run: |
           python -m venv venv
-          venv/bin/pip install --quiet -r requirements.txt
+          venv/bin/python scripts/check_requirements_lock.py
+          venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt
       - name: Throwaway keys for this run
         run: |
           for name in SECRET_KEY API_KEY_SECRET APP_MASTER_KEY; do

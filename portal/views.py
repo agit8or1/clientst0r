@@ -20,6 +20,7 @@ from django.db.models import Q
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from core.safe_redirect import redirect_to_current_path, safe_redirect
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from django_ratelimit.decorators import ratelimit
@@ -531,7 +532,7 @@ def ticket_create(request):
         description = (request.POST.get('description') or '').strip()[:50000]
         if not subject:
             messages.error(request, 'Subject is required.')
-            return redirect(request.path + '?form=general')
+            return safe_redirect(request, request.path + '?form=general')
         # Site: one of this customer's own active sites, or none (then the
         # usual intake rules in psa.ticket_site fill it when they can).
         raw_site = (request.POST.get('site') or '').strip()
@@ -540,7 +541,7 @@ def ticket_create(request):
             site = next((loc for loc in sites if str(loc.pk) == raw_site), None)
             if site is None:
                 messages.error(request, 'Pick one of your organization\'s sites.')
-                return redirect(request.path + '?form=general')
+                return safe_redirect(request, request.path + '?form=general')
 
         # Use the client's default queue/priority/type — fall back to any.
         queue = Queue.objects.filter(is_active=True).first()
@@ -558,7 +559,7 @@ def ticket_create(request):
             _GeneralFiles(request.FILES))
         if upload_error:
             messages.error(request, upload_error)
-            return redirect(request.path + '?form=general')
+            return safe_redirect(request, request.path + '?form=general')
 
         ticket = Ticket.objects.create(
             organization=m.organization,
@@ -684,7 +685,7 @@ def quote_sign(request, token):
         refusal = _quote_sign_refusal(quote)
         if refusal:
             messages.error(request, refusal)
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         signed_by_name = (request.POST.get('signed_by_name') or '').strip()[:200]
         signed_by_email = (request.POST.get('signed_by_email') or '').strip()[:254]
@@ -693,10 +694,10 @@ def quote_sign(request, token):
 
         if not signed_by_name or not signed_by_email or not signature_data.startswith('data:image/'):
             messages.error(request, 'Please complete the form and draw your signature.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         if len(signature_data) > 200_000:
             messages.error(request, 'Signature image is too large.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         # Bind the signature to the exact revision the customer read: the
         # page carries the content hash it was rendered from, and a quote
@@ -714,7 +715,7 @@ def quote_sign(request, token):
             if (request.POST.get('content_hash') or '') != content_hash:
                 messages.error(request, 'This quote changed while you were reading it. '
                                         'Please review it again before signing.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
             try:
                 pdf = render_quote_pdf(quote)
             except Exception:  # noqa: BLE001 — content.json is the evidence; the PDF is a convenience

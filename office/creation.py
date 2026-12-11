@@ -15,13 +15,17 @@ from . import audit, formats, storage, targets
 
 BLANK_DIR = Path(__file__).resolve().parent / 'templates_files'
 NEW_FORMATS = ('docx', 'xlsx', 'pptx')
+# The blank files are fixed paths chosen by format; nothing from a request is
+# ever part of the path.
+BLANK_FILES = {fmt: BLANK_DIR / f'blank.{fmt}' for fmt in NEW_FORMATS}
 FORMAT_LABELS = {'docx': 'Word document', 'xlsx': 'Excel workbook', 'pptx': 'PowerPoint presentation'}
 
 
 def blank_bytes(fmt) -> bytes:
-    if fmt not in NEW_FORMATS:
+    path = BLANK_FILES.get(fmt)
+    if path is None:
         raise ValueError(f'unsupported format {fmt!r}')
-    return (BLANK_DIR / f'blank.{fmt}').read_bytes()
+    return path.read_bytes()
 
 
 def _perm(user, org, flag):

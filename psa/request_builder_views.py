@@ -26,7 +26,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from audit.models import AuditLog
-from core.safe_redirect import safe_post_next
+from core.safe_redirect import redirect_to_current_path, safe_post_next
 
 from . import request_forms, request_starters
 from .feature_flags import require_psa_enabled
@@ -557,7 +557,7 @@ def ticket_request_answers_edit(request, ticket_number):
         if errors:
             for e in errors:
                 messages.error(request, e)
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         if changes:
             ordered = [f for f in schema if f['key'] in answers or f['type'] == 'heading']
             rows = answers_as_rows(ordered, answers)

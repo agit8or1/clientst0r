@@ -193,7 +193,8 @@ jobs:
         if: env.RELEVANT == 'true'
         run: |
           python -m venv venv
-          venv/bin/pip install --quiet -r requirements.txt
+          venv/bin/python scripts/check_requirements_lock.py
+          venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt
 
       - name: Cross-peer run
         if: env.RELEVANT == 'true'

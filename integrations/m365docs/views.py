@@ -228,7 +228,8 @@ def docs_settings(request, pk):
         messages.error(request, 'The SharePoint host must look like contoso.sharepoint.com.')
         return redirect('integrations:m365docs_settings', pk=conn.pk)
     if host.endswith('-my.sharepoint.com'):
-        host = host.replace('-my.sharepoint.com', '.sharepoint.com')
+        # OneDrive host -> the tenant's SharePoint host (suffix only).
+        host = host[:-len('-my.sharepoint.com')] + '.sharepoint.com'
     if enabled and step != 'confirm':
         # Show exactly what will be requested before anything changes.
         return render(request, 'integrations/m365docs/settings_review.html', {

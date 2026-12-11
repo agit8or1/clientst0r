@@ -94,6 +94,12 @@ jobs:
       - name: Test the audit summarizer
         run: python -m unittest scripts/ci/test_pip_audit_summary.py
 
+      - name: Dependency lock is complete, hashed and current (blocking)
+        # Installs use requirements-lock.txt only (pip --require-hashes); a lock
+        # that is missing, has an entry without hashes, or no longer satisfies
+        # requirements.txt fails here (roadmap 117.55).
+        run: python scripts/check_requirements_lock.py
+
       - name: Install the scanners (hash-pinned, isolated from the app's dependencies)
         run: |
           python -m venv /tmp/scanner

@@ -23,7 +23,7 @@ from django.views.decorators.http import require_http_methods
 from audit.models import AuditLog
 from core.decorators import require_admin, require_write
 from core.permissions_policy import allow_browser_features
-from core.safe_redirect import safe_post_next, safe_referer
+from core.safe_redirect import redirect_to_current_path, safe_post_next, safe_referer
 from core.middleware import get_request_organization
 from core.tenancy import get_scoped_object_or_404, scope_to_request
 from vault.models import Password
@@ -3268,12 +3268,12 @@ def service_catalog_form(request, pk=None):
 
         if not name:
             messages.error(request, 'Name is required.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         from .request_forms import name_taken
         if name_taken(name, getattr(item, 'organization', None),
                       exclude_pk=getattr(item, 'pk', None)):
             messages.error(request, f'Another catalog item is already called "{name}".')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         # Guided service requests: the editor posts the form builder's
         # schema + portal/routing settings. Older posts (no marker) keep
@@ -3282,7 +3282,7 @@ def service_catalog_form(request, pk=None):
         guided, guided_error = catalog_editor.parse_guided_post(request.POST, item)
         if guided_error:
             messages.error(request, guided_error)
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         if guided:
             fields = guided['fields_json']
@@ -3291,17 +3291,17 @@ def service_catalog_form(request, pk=None):
                 fields = _json.loads(fields_raw) if fields_raw else []
             except Exception as e:
                 messages.error(request, f'Fields JSON is not valid: {e}')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
             if not isinstance(fields, list) or any(
                 not isinstance(f, dict) or 'key' not in f or 'label' not in f for f in fields
             ):
                 messages.error(request, 'Fields JSON must be a list of objects with at least "key" and "label".')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
             for f in fields:
                 allowed_types = {'text', 'email', 'date', 'number', 'textarea', 'select', 'checkbox'}
                 if f.get('type', 'text') not in allowed_types:
                     messages.error(request, f'Invalid field type: {f.get("type")!r}. Allowed: {sorted(allowed_types)}')
-                    return redirect(request.path)
+                    return redirect_to_current_path(request)
 
         try:
             queue = queues.filter(pk=request.POST.get('default_queue') or 0).first()
@@ -4637,6 +4637,14 @@ def email_config_form(request, pk=None):
         except ValueError:
             port = 993
 
+        from psa.subject_pattern import DEFAULT_PATTERN, PatternError, check_pattern
+        subject_pattern = (request.POST.get('subject_ticket_pattern') or '').strip() or DEFAULT_PATTERN
+        try:
+            check_pattern(subject_pattern)
+        except PatternError as exc:
+            messages.error(request, str(exc))
+            return _render(selected_org_id=item_org.pk)
+
         try:
             queue = queues.get(pk=request.POST.get('default_queue'))
             priority = priorities.get(pk=request.POST.get('default_priority'))
@@ -4671,7 +4679,7 @@ def email_config_form(request, pk=None):
             if password:
                 item.set_password(password)
         item.folder = (request.POST.get('folder') or 'INBOX').strip()
-        item.subject_ticket_pattern = (request.POST.get('subject_ticket_pattern') or 'PSA-\\d{4}-\\d{6}')[:200]
+        item.subject_ticket_pattern = subject_pattern
         item.is_active = request.POST.get('is_active') == 'on'
         try:
             item.poll_interval_minutes = max(1, int(request.POST.get('poll_interval_minutes') or 5))
@@ -7932,7 +7940,7 @@ def portal_invite(request, org_id):
         full_name = (request.POST.get('full_name') or '').strip()
         if not email or '@' not in email:
             messages.error(request, 'A valid email is required.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         # Ensure the org has portal_enabled — invite is meaningless otherwise.
         settings_row, _ = ClientPSASettings.objects.get_or_create(organization=org)
@@ -7950,7 +7958,7 @@ def portal_invite(request, org_id):
             # never for an MSP account.
             messages.error(request, f'{email} belongs to an MSP staff account and cannot be '
                                     f'invited to a customer portal.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         if existing is None:
             user = User.objects.create(
                 username=email[:150], email=email, first_name=first[:30],
@@ -8003,7 +8011,7 @@ def portal_invite(request, org_id):
             if existing is None:
                 user.delete()
             messages.error(request, verdict.reason)
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         membership, m_created = Membership.objects.get_or_create(
             user=user, organization=org,
             defaults={'role': Role.READONLY, 'is_active': True,
@@ -9944,7 +9952,7 @@ def problem_form(request, pk=None):
 
         if not title:
             messages.error(request, 'Title is required.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         if is_edit:
             problem.title = title
@@ -9969,7 +9977,7 @@ def problem_form(request, pk=None):
                         '(known_error needs root_cause + workaround; '
                         'resolved needs root_cause + permanent_fix).',
                     )
-                    return redirect(request.path)
+                    return redirect_to_current_path(request)
                 problem.status = new_status
                 if new_status == 'resolved' and not problem.resolved_at:
                     problem.resolved_at = timezone.now()
@@ -10021,7 +10029,7 @@ def problem_form(request, pk=None):
             org = None
         if org is None:
             messages.error(request, 'Pick a client / organization for this problem.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         problem = Problem.objects.create(
             organization=org,
@@ -10349,13 +10357,13 @@ def release_form(request, pk=None):
 
         if not title:
             messages.error(request, 'Title is required.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         start_dt = parse_datetime(scheduled_start) if scheduled_start else None
         end_dt = parse_datetime(scheduled_end) if scheduled_end else None
         if not start_dt or not end_dt:
             messages.error(request, 'Both scheduled start and scheduled end are required.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         if is_edit:
             release.title = title
@@ -10390,7 +10398,7 @@ def release_form(request, pk=None):
             org = None
         if org is None:
             messages.error(request, 'Pick a client / organization for this release.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         manager = None
         if manager_id.isdigit():
@@ -10713,7 +10721,7 @@ def catalog_propose_change(request, pk):
         guided, guided_error = catalog_editor.parse_guided_post(request.POST, item)
         if guided_error:
             messages.error(request, guided_error)
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         after.update(guided)
         reason = (request.POST.get('reason') or '').strip()
 
@@ -10962,7 +10970,7 @@ def ticket_share(request, ticket_number):
             partner = partners.get(pk=partner_id)
         except Organization.DoesNotExist:
             messages.error(request, 'Pick a valid outsourcing partner.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         share, created = TicketShare.objects.get_or_create(
             ticket=ticket, partner_org=partner,

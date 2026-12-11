@@ -898,8 +898,15 @@ export function checkNoDowngrade(signed: unknown, discovered: unknown, ours: Ext
   }
 }
 
+// Linear-time trailing-slash trim (a /\/+$/ regex backtracks on long runs of '/').
+export function trimTrailingSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
+  return s.slice(0, end);
+}
+
 export function qcDiscoveryEndpoints(base: string, authorizeUrl?: string, extensions: Extensions = SUPPORTED_EXTENSIONS): Record<string, string> {
-  const b = base.replace(/\/+$/, '');
+  const b = trimTrailingSlashes(base);
   const out: Record<string, string> = {};
   if (EXT_BOOTSTRAP in extensions) { out.qc_authorize = authorizeUrl ?? b + QC_AUTHORIZE_ENTRY_PATH; out.qc_exchange = b + QC_EXCHANGE_PATH; }
   if (EXT_DIAGNOSTICS in extensions) out.qc_probe = b + QC_PROBE_PATH;

@@ -979,12 +979,19 @@ def _restore_code(manifest, out):
     if r.returncode != 0:
         raise SnapshotError(f'git reset failed: {r.stderr.strip()[:300]}')
     _out(out, f'Code put back to {sha[:12]} (v{manifest.get("app_version")}).')
-    req = Path(settings.BASE_DIR) / 'requirements.txt'
-    r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-r', str(req)],
+    # That revision's own dependency set: its hash lock when it has one,
+    # otherwise (a release from before the lock) its requirements.txt.
+    lock = Path(settings.BASE_DIR) / 'requirements-lock.txt'
+    if lock.is_file():
+        req, args = lock, ['--require-hashes', '-r', str(lock)]
+    else:
+        req = Path(settings.BASE_DIR) / 'requirements.txt'
+        args = ['-r', str(req)]
+    r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *args],
                        capture_output=True, text=True, timeout=1800)
     if r.returncode != 0:
         _out(out, '[WARN] pip install of the old requirements failed; run it by hand: '
-                  f'{sys.executable} -m pip install -r {req}\n{r.stderr[-500:]}')
+                  f'{sys.executable} -m pip install {" ".join(args)}\n{r.stderr[-500:]}')
     else:
         _out(out, 'Dependencies for that revision installed.')
     return True

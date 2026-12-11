@@ -3,6 +3,7 @@ Permission decorators for role-based access control
 """
 from functools import wraps
 from django.shortcuts import redirect
+from core.safe_redirect import redirect_to_current_path
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
@@ -259,7 +260,7 @@ def require_organization_context(view_func):
             # POST without a valid org — redirect back as GET so the org selector warning
             # is shown. Never fall through to the view: it would try to save with org=None
             # and raise IntegrityError.
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         # GET request with no org — show form with warning banner.
         # Stash the warning state on `request` so the
