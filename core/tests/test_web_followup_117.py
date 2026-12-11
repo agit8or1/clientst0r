@@ -47,9 +47,15 @@ class SettingsPageEscapingTests(SimpleTestCase):
 
     def test_escaper_covers_markup_characters(self):
         text = (ROOT / 'templates' / 'core' / 'settings_ai.html').read_text()
-        helper = re.search(r'function _e\(v\) \{.*\}', text).group(0)
+        m = re.search(r'function _e\(v\) \{.*\}', text)
+        if m is None:
+            # 113.15: the AI pages build alerts with textContent and set no
+            # markup from script at all.
+            self.assertIn('createTextNode', text)
+            self.assertNotIn('innerHTML', text)
+            return
         for ch in ('&amp;', '&lt;', '&gt;', '&quot;', '&#39;'):
-            self.assertIn(ch, helper)
+            self.assertIn(ch, m.group(0))
 
 
 class MobileMfaTokenCacheTests(TestCase):

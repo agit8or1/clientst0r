@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1024 complete, 4 substantial, 7 partial, 0 early, 19 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.7%** | 1030 of 1054 features with test evidence; 5 implemented features awaiting tests |
+| **Development completion** | **97.9%** | 1025 complete, 4 substantial, 7 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1031 of 1054 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **83.8%** | 883 of 1054 features implemented, tested and without a known gap |
 
 1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -36,7 +36,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Security | 259 | 93.6% | 94.2% | 83.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
-| Usability | 102 | 97.5% | 97.1% | 76.5% |
+| Usability | 102 | 98.5% | 98.0% | 76.5% |
 
 <!-- /generated:progress -->
 
@@ -4043,10 +4043,18 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   The provider is fixed by the URL or the stored connection; fields not on the screen keep their stored values;
   secrets stay write-only; every permission, ownership, audit and protected-change check is unchanged; the old
   create addresses open the provider tiles. Shared framework: `integrations/provider_screens.py`.
-- **113.15 Provider screens for the one-provider settings pages** *(planned — found by the 113.14 audit 2026-12-09)* —
+- **113.15 Provider screens for the one-provider settings pages** *(shipped v3.17.NEXT — found by the 113.14 audit
+  2026-12-09; Sales Tax (`/tax/settings/providers/<provider>/`), SMS (`/core/settings/sms/providers/<provider>/`) and AI
+  & LLM (`/core/settings/ai/providers/<provider>/`) now show one tile per provider and open its own screen; storage
+  and field names unchanged; not yet exercised against real provider accounts)* —
   tax (Avalara, TaxJar), SMS (Twilio, Plivo, Vonage, Telnyx) and the legacy AI settings page still show every
   provider's inputs on one page; give each provider its own section or screen with only its fields and help (Telnyx
-  has no account SID).
+  has no account SID). Each screen shows only its provider's fields, labels, help and setup steps (Telnyx: API key
+  and number, no account SID); saving one provider never changes another's values (tax: each provider's own
+  connection; AI: only the screen's .env keys, also fixing the old full-form save that reset unsubmitted models;
+  SMS: fields the provider does not use keep their stored values, and switching providers needs a new token);
+  required fields and E.164 numbers are checked on the server; secrets stay write-only; permissions unchanged
+  (superuser for SMS and AI, `manage_tax_settings` for tax); the old full-form POSTs still work.
 - **113.16 Needs attention on the dashboard** *(shipped v3.17.889 — owner request 2026-12-09, Batch 2. The first panel on the
   Global View and on a selected customer's dashboard: one row per ticket that needs someone to act (SLA breached or
   at risk, held replies and approvals the viewer can decide, escalations, customer replies, first response,

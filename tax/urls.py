@@ -7,6 +7,7 @@ app_name = 'tax'
 urlpatterns = [
     path('settings/', views.settings_view, name='settings'),
     path('settings/test/', views.test_connection, name='test_connection'),
+    path('settings/providers/<slug:provider>/', views.provider_settings, name='provider_settings'),
     path('rates/new/', views.rate_form, name='rate_create'),
     path('rates/<int:pk>/edit/', views.rate_form, name='rate_edit'),
     path('rates/<int:pk>/delete/', views.rate_delete, name='rate_delete'),

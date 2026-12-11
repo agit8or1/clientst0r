@@ -1320,190 +1320,223 @@ def _submitted_ai_secret(request, field, current):
     return submitted or current
 
 
-@login_required
-@user_passes_test(is_superuser)
-def settings_ai(request):
-    """AI and LLM settings - Anthropic, OpenAI, etc."""
+def _ai_updates(request, env_values, fields):
+    """The .env values to write for the submitted fields among ``fields``.
+
+    Only a field present in the POST (or a secret's clear_ box) is written; a
+    field that is not on the submitted screen keeps its saved value (113.15:
+    every provider has its own screen, so one screen never resets another
+    provider's key or model).
+    """
+    from .settings_provider_screens import AI, AI_ENV_FIELDS
+
+    def current(field):
+        env_name, default = AI_ENV_FIELDS[field]
+        return env_values.get(env_name, default)
+
+    updates = {}
+    for field in fields:
+        env_name, _default = AI_ENV_FIELDS[field]
+        if field in AI_SECRET_FIELDS:
+            if field in request.POST or request.POST.get(f'clear_{field}'):
+                updates[env_name] = _submitted_ai_secret(request, field, current(field))
+            continue
+        if field not in request.POST:
+            continue
+        value = request.POST.get(field, '')
+        if field == 'llm_provider':
+            value = value.strip()
+            if AI.get(value) is None:
+                messages.error(request, 'Unknown LLM provider; the active provider was kept.')
+                continue
+        elif field == 'claude_model':
+            value = value.strip()
+            if not is_valid_claude_model(value):
+                # Unknown or malformed (it is written into .env): keep what was saved.
+                continue
+        elif field == 'ollama_base_url':
+            value = value.strip()
+            if value:
+                # Same outbound policy the Ollama calls use (117.94); a refused
+                # address keeps what was saved.
+                from docs.services.llm_providers import validate_ollama_url
+                from core.safe_http import UnsafeURLError
+                try:
+                    validate_ollama_url(value)
+                except UnsafeURLError:
+                    messages.warning(request, 'That Ollama address is not allowed; the saved address was kept.')
+                    continue
+        elif field in ('minimax_group_id', 'ollama_model'):
+            value = value.strip()
+        updates[env_name] = value
+    return updates
+
+
+def _write_ai_env(request, updates):
+    """Write ``updates`` into .env and reload the application."""
     import os
 
-    # Read current values from .env file (located in project root)
     env_path = _ai_env_path()
-    env_values = _read_ai_env()
+    lines = []
+    if env_path.exists():
+        with open(env_path, 'r') as f:
+            lines = f.readlines()
 
-    # LLM Provider settings
-    current_llm_provider = env_values.get('LLM_PROVIDER', 'anthropic')
-    current_anthropic_key = env_values.get('ANTHROPIC_API_KEY', '')
-    current_claude_model = env_values.get('CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
-    current_moonshot_key = env_values.get('MOONSHOT_API_KEY', '')
-    current_moonshot_model = env_values.get('MOONSHOT_MODEL', 'moonshot-v1-8k')
-    current_minimax_key = env_values.get('MINIMAX_API_KEY', '')
-    current_minimax_group_id = env_values.get('MINIMAX_GROUP_ID', '')
-    current_minimax_model = env_values.get('MINIMAX_MODEL', 'abab6.5-chat')
-    current_minimax_coding_key = env_values.get('MINIMAX_CODING_API_KEY', '')
-    current_minimax_coding_model = env_values.get('MINIMAX_CODING_MODEL', 'MiniMax-M2.5')
-    current_openai_key = env_values.get('OPENAI_API_KEY', '')
-    current_openai_model = env_values.get('OPENAI_MODEL', 'gpt-4o')
-    current_ollama_url = env_values.get('OLLAMA_BASE_URL', 'http://localhost:11434')
-    current_ollama_model = env_values.get('OLLAMA_MODEL', 'llama3.2')
+    for key, value in updates.items():
+        # One line per setting: a line break or NUL in any submitted value
+        # (model names, URLs and IDs too, not only the secrets) would
+        # start another .env line.
+        value = _env_line_value(value)
+        found = False
+        for i, line in enumerate(lines):
+            if line.strip().startswith(f'{key}='):
+                lines[i] = f'{key}={value}\n'
+                found = True
+                break
+        if not found:
+            lines.append(f'{key}={value}\n')
 
-    # Mapping/Geocoding settings
-    current_google_maps_key = env_values.get('GOOGLE_MAPS_API_KEY', '')
-    current_regrid_key = env_values.get('REGRID_API_KEY', '')
-    current_attom_key = env_values.get('ATTOM_API_KEY', '')
+    # Write back to .env (create parent directory if needed). A new file
+    # holds API keys, so it is created readable by this account only; an
+    # existing file keeps the permissions it has.
+    env_path.parent.mkdir(parents=True, exist_ok=True)
+    _write_env_lines(env_path, lines)
 
-    if request.method == 'POST':
-        # Update .env file with new values
-        llm_provider = request.POST.get('llm_provider', 'anthropic').strip()
-        anthropic_key = _submitted_ai_secret(request, 'anthropic_api_key', current_anthropic_key)
-        claude_model = request.POST.get('claude_model', '').strip()
-        if not is_valid_claude_model(claude_model):
-            # Unknown or malformed (it is written into .env): keep what was saved.
-            claude_model = current_claude_model
-        moonshot_key = _submitted_ai_secret(request, 'moonshot_api_key', current_moonshot_key)
-        moonshot_model = request.POST.get('moonshot_model', 'moonshot-v1-8k')
-        minimax_key = _submitted_ai_secret(request, 'minimax_api_key', current_minimax_key)
-        minimax_group_id = request.POST.get('minimax_group_id', '').strip()
-        minimax_model = request.POST.get('minimax_model', 'abab6.5-chat')
-        minimax_coding_key = _submitted_ai_secret(request, 'minimax_coding_api_key',
-                                                  current_minimax_coding_key)
-        minimax_coding_model = request.POST.get('minimax_coding_model', 'MiniMax-M2.5')
-        openai_key = _submitted_ai_secret(request, 'openai_api_key', current_openai_key)
-        openai_model = request.POST.get('openai_model', 'gpt-4o')
-        ollama_url = request.POST.get('ollama_base_url', 'http://localhost:11434').strip()
-        if ollama_url:
-            # Same outbound policy the Ollama calls use (117.94); a refused
-            # address keeps what was saved.
-            from docs.services.llm_providers import validate_ollama_url
-            from core.safe_http import UnsafeURLError
-            try:
-                validate_ollama_url(ollama_url)
-            except UnsafeURLError:
-                messages.warning(request, 'That Ollama address is not allowed; the saved address was kept.')
-                ollama_url = current_ollama_url
-        ollama_model = request.POST.get('ollama_model', 'llama3.2').strip()
-        google_maps_key = _submitted_ai_secret(request, 'google_maps_api_key', current_google_maps_key)
-        regrid_key = _submitted_ai_secret(request, 'regrid_api_key', current_regrid_key)
-        attom_key = _submitted_ai_secret(request, 'attom_api_key', current_attom_key)
+    # Automatically reload Gunicorn to apply changes (using HUP signal)
+    try:
+        import subprocess
+        import signal
 
-        # Read all lines from .env
-        lines = []
-        if env_path.exists():
-            with open(env_path, 'r') as f:
-                lines = f.readlines()
-
-        # Update or add the keys
-        keys_to_update = {
-            'LLM_PROVIDER': llm_provider,
-            'ANTHROPIC_API_KEY': anthropic_key,
-            'CLAUDE_MODEL': claude_model,
-            'MOONSHOT_API_KEY': moonshot_key,
-            'MOONSHOT_MODEL': moonshot_model,
-            'MINIMAX_API_KEY': minimax_key,
-            'MINIMAX_GROUP_ID': minimax_group_id,
-            'MINIMAX_MODEL': minimax_model,
-            'MINIMAX_CODING_API_KEY': minimax_coding_key,
-            'MINIMAX_CODING_MODEL': minimax_coding_model,
-            'OPENAI_API_KEY': openai_key,
-            'OPENAI_MODEL': openai_model,
-            'OLLAMA_BASE_URL': ollama_url,
-            'OLLAMA_MODEL': ollama_model,
-            'GOOGLE_MAPS_API_KEY': google_maps_key,
-            'REGRID_API_KEY': regrid_key,
-            'ATTOM_API_KEY': attom_key,
-        }
-
-        for key, value in keys_to_update.items():
-            # One line per setting: a line break or NUL in any submitted value
-            # (model names, URLs and IDs too, not only the secrets) would
-            # start another .env line.
-            value = _env_line_value(value)
-            found = False
-            for i, line in enumerate(lines):
-                if line.strip().startswith(f'{key}='):
-                    lines[i] = f'{key}={value}\n'
-                    found = True
+        result = subprocess.run(['ps', 'aux'], capture_output=True, text=True, timeout=5)
+        gunicorn_pid = None
+        for line in result.stdout.split('\n'):
+            if 'gunicorn' in line and 'master' in line:
+                parts = line.split()
+                if len(parts) > 1:
+                    gunicorn_pid = int(parts[1])
                     break
-            if not found:
-                # Add new key
-                lines.append(f'{key}={value}\n')
 
-        # Write back to .env (create parent directory if needed). A new file
-        # holds API keys, so it is created readable by this account only; an
-        # existing file keeps the permissions it has.
-        env_path.parent.mkdir(parents=True, exist_ok=True)
-        _write_env_lines(env_path, lines)
+        if gunicorn_pid:
+            # Send HUP signal to reload workers (doesn't require sudo)
+            os.kill(gunicorn_pid, signal.SIGHUP)
+            messages.success(request, 'AI settings updated successfully. Application reloaded automatically.')
+        else:
+            messages.warning(request, 'AI settings updated. The application will restart shortly. '
+                                      'Please refresh the page if needed.')
 
-        # Automatically reload Gunicorn to apply changes (using HUP signal)
+    except PermissionError:
+        # If we don't have permission to send signal, try systemctl restart with sudo
         try:
-            import subprocess
-            import signal
-
-            # Find Gunicorn master process
             result = subprocess.run(
-                ['ps', 'aux'],
-                capture_output=True,
-                text=True,
-                timeout=5
-            )
-
-            gunicorn_pid = None
-            for line in result.stdout.split('\n'):
-                if 'gunicorn' in line and 'master' in line:
-                    parts = line.split()
-                    if len(parts) > 1:
-                        gunicorn_pid = int(parts[1])
-                        break
-
-            if gunicorn_pid:
-                # Send HUP signal to reload workers (doesn't require sudo)
-                os.kill(gunicorn_pid, signal.SIGHUP)
-                messages.success(request, 'AI settings updated successfully. Application reloaded automatically.')
+                # v3.17.518: needs the .service suffix — sudoers matches
+                # arguments literally, so the bare unit name could never
+                # match a scoped NOPASSWD rule.
+                ['sudo', 'systemctl', 'restart', 'clientst0r-gunicorn.service'],
+                capture_output=True, text=True, timeout=10)
+            if result.returncode == 0:
+                messages.success(request, 'AI settings updated successfully. Application restarted automatically.')
             else:
-                messages.warning(request, 'AI settings updated. The application will restart shortly. Please refresh the page if needed.')
+                messages.warning(request, 'AI settings updated. The application will restart shortly. '
+                                          'Please refresh the page if needed.')
+        except Exception:
+            messages.warning(request, 'AI settings updated. The application will restart shortly. '
+                                      'Please refresh the page if needed.')
 
-        except PermissionError:
-            # If we don't have permission to send signal, try systemctl restart with sudo
-            try:
-                result = subprocess.run(
-                    # v3.17.518: needs the .service suffix — sudoers matches
-                    # arguments literally, so the bare unit name could never
-                    # match a scoped NOPASSWD rule.
-                    ['sudo', 'systemctl', 'restart', 'clientst0r-gunicorn.service'],
-                    capture_output=True,
-                    text=True,
-                    timeout=10
-                )
-                if result.returncode == 0:
-                    messages.success(request, 'AI settings updated successfully. Application restarted automatically.')
-                else:
-                    messages.warning(request, 'AI settings updated. The application will restart shortly. Please refresh the page if needed.')
-            except Exception:
-                messages.warning(request, 'AI settings updated. The application will restart shortly. Please refresh the page if needed.')
+    except Exception:
+        messages.warning(request, 'AI settings updated. The application will restart shortly. '
+                                  'Please refresh the page if needed.')
 
-        except Exception as e:
-            messages.warning(request, 'AI settings updated. The application will restart shortly. Please refresh the page if needed.')
 
-        return redirect('core:settings_ai')
+def _ai_page_context(env_values):
+    """What both AI pages show: whether each key is set (never the key) and the saved models."""
+    from .settings_provider_screens import AI, AI_ENV_FIELDS
 
-    # Only whether each key is set reaches the template, never the key.
+    def cur(field):
+        env_name, default = AI_ENV_FIELDS[field]
+        return env_values.get(env_name, default)
+
     key_set = {field: bool(env_values.get(env_name, '').strip())
                for field, env_name in AI_SECRET_FIELDS.items()}
-    return render(request, 'core/settings_ai.html', {
-        'current_llm_provider': current_llm_provider,
+    active = cur('llm_provider')
+    tiles = []
+    for spec in AI.available:
+        configured = all(key_set.get(f) if f in AI_SECRET_FIELDS else bool(str(cur(f)).strip())
+                         for f in spec.required)
+        tiles.append({'spec': spec, 'url': AI.new_url_for(spec), 'configured': configured,
+                      'active': spec.key == active, 'status': ''})
+    current_claude_model = cur('claude_model')
+    return {
+        'category': AI,
+        'setting_tiles': tiles,
+        'llm_providers': AI.available,
+        'current_llm_provider': active,
         'key_set': key_set,
         'current_claude_model': current_claude_model,
         'current_claude_models': CURRENT_CLAUDE_MODELS,
         'previous_claude_models': PREVIOUS_CLAUDE_MODELS,
         'claude_model_listed': current_claude_model in CLAUDE_MODEL_IDS,
-        'current_moonshot_model': current_moonshot_model,
-        'current_minimax_group_id': current_minimax_group_id,
-        'current_minimax_model': current_minimax_model,
-        'current_minimax_coding_model': current_minimax_coding_model,
-        'current_openai_model': current_openai_model,
-        'current_ollama_url': current_ollama_url,
-        'current_ollama_model': current_ollama_model,
+        'current_moonshot_model': cur('moonshot_model'),
+        'current_minimax_group_id': cur('minimax_group_id'),
+        'current_minimax_model': cur('minimax_model'),
+        'current_minimax_coding_model': cur('minimax_coding_model'),
+        'current_openai_model': cur('openai_model'),
+        'current_ollama_url': cur('ollama_base_url'),
+        'current_ollama_model': cur('ollama_model'),
         'current_tab': 'ai',
-    })
+    }
+
+
+@login_required
+@user_passes_test(is_superuser)
+def settings_ai(request):
+    """AI and LLM settings: the active provider, a tile per LLM provider and
+    the mapping / property-data keys. Each provider's key and model are on its
+    own screen (settings_ai_provider, 113.15)."""
+    from .settings_provider_screens import AI_ENV_FIELDS
+
+    env_values = _read_ai_env()
+    if request.method == 'POST':
+        # Every known field is accepted here (older forms and scripts post
+        # the whole set); only the submitted ones are written.
+        updates = _ai_updates(request, env_values, tuple(AI_ENV_FIELDS))
+        if updates:
+            _write_ai_env(request, updates)
+        return redirect('core:settings_ai')
+
+    return render(request, 'core/settings_ai.html', _ai_page_context(env_values))
+
+
+@login_required
+@user_passes_test(is_superuser)
+def settings_ai_provider(request, provider):
+    """One LLM provider's screen: only its key, model and help (113.15)."""
+    from django.http import Http404
+    from .settings_provider_screens import AI, AI_ENV_FIELDS
+
+    spec = AI.get(provider)
+    if spec is None:
+        raise Http404('Unknown LLM provider')
+    env_values = _read_ai_env()
+    if request.method == 'POST':
+        updates = _ai_updates(request, env_values, spec.fields)
+        make_active = request.POST.get('make_active') == 'on'
+        if make_active:
+            # A provider becomes active only with what it needs to answer.
+            merged = {f: updates.get(AI_ENV_FIELDS[f][0], env_values.get(AI_ENV_FIELDS[f][0], ''))
+                      for f in spec.required}
+            missing = [spec.labels.get(f, f) for f, v in merged.items() if not str(v).strip()]
+            if missing:
+                messages.error(request, f'{spec.label} was not made the active provider: '
+                                        f'{", ".join(missing)} missing.')
+            else:
+                updates['LLM_PROVIDER'] = spec.key
+        if updates:
+            _write_ai_env(request, updates)
+        return redirect('core:settings_ai_provider', provider=spec.slug)
+
+    ctx = _ai_page_context(env_values)
+    ctx.update(AI.screen_context(spec, heading=spec.label))
+    return render(request, 'core/settings_ai.html', ctx)
 
 
 @login_required
@@ -3216,16 +3249,57 @@ def import_demo_data(request):
 # The providers core/sms.py can send through (its provider_map).
 SMS_SENDING_PROVIDERS = ('twilio', 'plivo', 'vonage', 'telnyx')
 
+_E164 = re.compile(r'^\+[0-9]{1,15}$')
+
+
+def _sms_set_token(request, settings_obj, token):
+    """Store a new SMS token; False (with a message) when it cannot be encrypted."""
+    from vault.encryption import get_master_key, EncryptionError
+    try:
+        get_master_key()  # the field encrypts on save
+    except EncryptionError:
+        messages.error(
+            request,
+            'Could not save SMS auth token: your APP_MASTER_KEY is invalid or missing. '
+            'Run: python3 -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())" '
+            'and update APP_MASTER_KEY in your .env file.'
+        )
+        return False
+    settings_obj.sms_auth_token = token
+    return True
+
+
+def _sms_page_context(settings_obj):
+    from .settings_provider_screens import SMS
+    active = settings_obj.sms_provider
+    tiles = []
+    for spec in SMS.available:
+        is_active = spec.key == active
+        configured = is_active and bool(settings_obj.sms_auth_token) and bool(settings_obj.sms_from_number) and (
+            'sms_account_sid' not in spec.required or bool(settings_obj.sms_account_sid))
+        tiles.append({'spec': spec, 'url': SMS.new_url_for(spec), 'active': is_active,
+                      'configured': configured, 'status': ''})
+    return {
+        'settings': settings_obj,
+        'category': SMS,
+        'setting_tiles': tiles,
+        'sms_unsupported': active not in SMS_SENDING_PROVIDERS,
+        'token_set': bool(settings_obj.sms_auth_token),
+        'current_tab': 'sms',
+    }
+
 
 @login_required
 @user_passes_test(is_superuser)
 def settings_sms(request):
-    """SMS provider settings for sending navigation links and notifications."""
+    """SMS overview: the on/off switch and a tile per provider; each
+    provider's credentials are on its own screen (settings_sms_provider, 113.15)."""
     settings_obj = SystemSetting.get_settings()
 
     if request.method == 'POST':
-        # Update SMS settings
         settings_obj.sms_enabled = request.POST.get('sms_enabled') == 'on'
+        # Older forms and scripts post the provider and credentials here too:
+        # a field that is not posted keeps its stored value.
         provider = request.POST.get('sms_provider', settings_obj.sms_provider)
         if provider not in SMS_SENDING_PROVIDERS:
             # Sinch and AWS SNS are listed in the model but core/sms.py cannot
@@ -3240,19 +3314,8 @@ def settings_sms(request):
 
         # Only update auth token if provided
         sms_auth_token = request.POST.get('sms_auth_token', '').strip()
-        if sms_auth_token:
-            from vault.encryption import get_master_key, EncryptionError
-            try:
-                get_master_key()  # the field encrypts on save
-                settings_obj.sms_auth_token = sms_auth_token
-            except EncryptionError:
-                messages.error(
-                    request,
-                    'Could not save SMS auth token: your APP_MASTER_KEY is invalid or missing. '
-                    'Run: python3 -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())" '
-                    'and update APP_MASTER_KEY in your .env file.'
-                )
-                return redirect('core:settings_sms')
+        if sms_auth_token and not _sms_set_token(request, settings_obj, sms_auth_token):
+            return redirect('core:settings_sms')
 
         settings_obj.updated_by = request.user
         settings_obj.save()
@@ -3260,11 +3323,60 @@ def settings_sms(request):
         messages.success(request, 'SMS settings updated successfully.')
         return redirect('core:settings_sms')
 
-    return render(request, 'core/settings_sms.html', {
-        'settings': settings_obj,
-        'sms_unsupported': settings_obj.sms_provider not in SMS_SENDING_PROVIDERS,
-        'current_tab': 'sms',
-    })
+    return render(request, 'core/settings_sms.html', _sms_page_context(settings_obj))
+
+
+@login_required
+@user_passes_test(is_superuser)
+def settings_sms_provider(request, provider):
+    """One SMS provider's screen: only its fields and help (113.15).
+
+    Saving makes this provider the sending provider. Fields it does not use
+    (Telnyx has no account SID) keep their stored values. When the provider
+    changes, the stored token belonged to the previous provider, so a new one
+    is required.
+    """
+    from django.http import Http404
+    from .settings_provider_screens import SMS
+
+    spec = SMS.get(provider)
+    if spec is None or spec.key not in SMS_SENDING_PROVIDERS:
+        raise Http404('Unknown SMS provider')
+    settings_obj = SystemSetting.get_settings()
+    switching = settings_obj.sms_provider != spec.key
+
+    if request.method == 'POST':
+        data = {f: (request.POST.get(f) or '').strip() for f in spec.fields}
+        # Every required field must be filled in; a blank token keeps the
+        # stored one only while the provider stays the same.
+        check = dict(data)
+        if not switching and settings_obj.sms_auth_token and not check.get('sms_auth_token'):
+            check['sms_auth_token'] = 'stored'
+        missing = SMS.missing_required(spec, check, creating=True)
+        if missing:
+            messages.error(request, f'{spec.label} was not saved: {", ".join(missing)} required.')
+            return redirect('core:settings_sms_provider', provider=spec.slug)
+        number = data.get('sms_from_number', '')
+        if number and not _E164.match(number):
+            messages.error(request, 'The from phone number must be in E.164 format, for example +15551234567.')
+            return redirect('core:settings_sms_provider', provider=spec.slug)
+        if data.get('sms_auth_token') and not _sms_set_token(request, settings_obj, data['sms_auth_token']):
+            return redirect('core:settings_sms_provider', provider=spec.slug)
+        if 'sms_account_sid' in spec.fields:
+            settings_obj.sms_account_sid = data['sms_account_sid']
+        if 'sms_from_number' in spec.fields:
+            settings_obj.sms_from_number = number
+        settings_obj.sms_provider = spec.key
+        settings_obj.updated_by = request.user
+        settings_obj.save()
+        messages.success(request, f'{spec.label} saved; SMS is sent through {spec.label}.')
+        return redirect('core:settings_sms_provider', provider=spec.slug)
+
+    ctx = _sms_page_context(settings_obj)
+    ctx.update(SMS.screen_context(spec, heading=spec.label, switching=switching,
+                                  active_label=dict(SystemSetting._meta.get_field('sms_provider').choices)
+                                  .get(settings_obj.sms_provider, settings_obj.sms_provider)))
+    return render(request, 'core/settings_sms.html', ctx)
 
 
 @login_required

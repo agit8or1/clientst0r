@@ -1,0 +1,33 @@
+{% comment %}
+Provider tiles on a settings page that holds one configuration per provider
+(tax, SMS, AI & LLM — 113.15). Same look as _provider_tiles.html; each tile
+says whether the provider is configured and in use, and opens that provider's
+own screen.
+Context: category, setting_tiles — a list of {spec, url, configured, active, status}.
+{% endcomment %}
+<section class="provider-picker mb-4" aria-labelledby="provider-picker-{{ category.key }}">
+    <h2 class="h5 mb-2" id="provider-picker-{{ category.key }}">{{ category.label }} providers</h2>
+    {% if category.intro %}<p class="provider-picker-intro mb-3">{{ category.intro }}</p>{% endif %}
+    <ul class="provider-tile-grid list-unstyled mb-0">
+        {% for t in setting_tiles %}
+        <li class="provider-tile" data-provider="{{ t.spec.key }}"{% if t.active %} data-active="1"{% endif %}>
+            <div class="provider-tile-head">
+                <span class="provider-tile-icon" aria-hidden="true"><i class="fas {{ t.spec.icon }}"></i></span>
+                <div class="provider-tile-name">
+                    <h3 class="h6 mb-0">{{ t.spec.label }}</h3>
+                    <span class="provider-tile-auth">{{ t.spec.auth_label }}</span>
+                </div>
+            </div>
+            {% if t.spec.summary %}<p class="provider-tile-summary">{{ t.spec.summary }}</p>{% endif %}
+            <p class="provider-tile-empty">
+                {% if t.active %}<span class="badge text-bg-primary">In use</span>{% endif %}
+                {% if t.configured %}<span class="badge text-bg-success">Configured</span>{% else %}<span class="badge text-bg-secondary">Not configured</span>{% endif %}
+                {% if t.status %}<span class="d-block mt-1">{{ t.status }}</span>{% endif %}
+            </p>
+            <a href="{{ t.url }}" class="btn btn-sm btn-outline-primary provider-tile-add">
+                <i class="fas fa-gear" aria-hidden="true"></i> Configure<span class="visually-hidden"> {{ t.spec.label }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>

@@ -469,3 +469,262 @@ class WarrantyProviderScreenTests(_AdminCase):
         self.assertIn(r.status_code, (302, 403))
         self.client.post(reverse('integrations:warranty_provider_new', args=['dell']), {'name': 'x'})
         self.assertFalse(WarrantyConnection.objects.exists())
+
+
+# --- 113.15: provider screens for the one-provider settings pages ----------------------
+
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+from unittest import mock  # noqa: E402
+
+from core.models import SystemSetting  # noqa: E402
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class SmsProviderScreenTests(_AdminCase):
+    """Settings → SMS Provider: one screen per provider (Twilio, Plivo, Vonage, Telnyx)."""
+
+    def url(self, slug):
+        return reverse('core:settings_sms_provider', args=[slug])
+
+    def test_overview_has_a_tile_per_provider_and_no_credential_inputs(self):
+        body = self.client.get(reverse('core:settings_sms')).content.decode()
+        for slug in ('twilio', 'plivo', 'vonage', 'telnyx'):
+            self.assertIn(self.url(slug), body)
+        for name in ('sms_account_sid', 'sms_auth_token', 'sms_from_number', 'sms_provider'):
+            self.assertNotIn(f'name="{name}"', body)
+        self.assertIn('name="sms_enabled"', body)
+
+    def test_each_screen_shows_only_its_fields(self):
+        twilio = self.client.get(self.url('twilio')).content.decode()
+        self.assertIn('Account SID', twilio)
+        self.assertIn('name="sms_account_sid"', twilio)
+        self.assertIn('Test Twilio credentials', twilio)
+        self.assertNotIn('Telnyx', twilio)
+        plivo = self.client.get(self.url('plivo')).content.decode()
+        self.assertIn('Auth ID', plivo)
+        self.assertNotIn('Account SID', plivo)
+        self.assertNotIn('id="test-sms-btn"', plivo)
+        vonage = self.client.get(self.url('vonage')).content.decode()
+        self.assertIn('API secret', vonage)
+        telnyx = self.client.get(self.url('telnyx'))
+        self.assertEqual(telnyx.status_code, 200)
+        self.assertNotContains(telnyx, 'name="sms_account_sid"')
+        self.assertNotContains(telnyx, 'Account SID')
+        self.assertContains(telnyx, 'name="sms_auth_token"')
+        self.assertContains(telnyx, 'name="sms_from_number"')
+        for slug in ('sinch', 'aws-sns', 'nope'):
+            self.assertEqual(self.client.get(self.url(slug)).status_code, 404, slug)
+
+    def test_saving_one_provider_keeps_what_it_does_not_use(self):
+        s = SystemSetting.get_settings()
+        s.sms_provider, s.sms_account_sid, s.sms_from_number = 'twilio', 'AC123', '+15550001111'
+        s.sms_auth_token = SECRET
+        s.save()
+        # Telnyx has no account SID: switching keeps the stored SID, needs a new key.
+        r = self.client.post(self.url('telnyx'), {'sms_auth_token': '', 'sms_from_number': '+15550002222'})
+        self.assertEqual(SystemSetting.get_settings().sms_provider, 'twilio', 'a switch needs a new key')
+        r = self.client.post(self.url('telnyx'), {'sms_auth_token': 'KEYtelnyx', 'sms_from_number': '+15550002222',
+                                                  'sms_account_sid': 'ignored'})
+        self.assertEqual(r.status_code, 302)
+        s = SystemSetting.get_settings()
+        self.assertEqual((s.sms_provider, s.sms_account_sid, s.sms_from_number, s.sms_auth_token),
+                         ('telnyx', 'AC123', '+15550002222', 'KEYtelnyx'))
+        # Saving the same provider again with a blank key keeps the stored key.
+        self.client.post(self.url('telnyx'), {'sms_auth_token': '', 'sms_from_number': '+15550003333'})
+        s = SystemSetting.get_settings()
+        self.assertEqual((s.sms_auth_token, s.sms_from_number), ('KEYtelnyx', '+15550003333'))
+        # The overview switch does not touch the credentials.
+        self.client.post(reverse('core:settings_sms'), {'sms_enabled': 'on'})
+        s = SystemSetting.get_settings()
+        self.assertTrue(s.sms_enabled)
+        self.assertEqual((s.sms_provider, s.sms_auth_token), ('telnyx', 'KEYtelnyx'))
+
+    def test_validation_and_secret_never_rendered(self):
+        self.client.post(self.url('twilio'), {'sms_account_sid': '', 'sms_auth_token': SECRET,
+                                              'sms_from_number': '+15550001111'})
+        self.assertNotEqual(SystemSetting.get_settings().sms_auth_token, SECRET, 'account SID required')
+        self.client.post(self.url('twilio'), {'sms_account_sid': 'AC1', 'sms_auth_token': SECRET,
+                                              'sms_from_number': '555-not-e164'})
+        self.assertNotEqual(SystemSetting.get_settings().sms_auth_token, SECRET, 'E.164 required')
+        self.client.post(self.url('twilio'), {'sms_account_sid': 'AC1', 'sms_auth_token': SECRET,
+                                              'sms_from_number': '+15550001111'})
+        self.assertEqual(SystemSetting.get_settings().sms_auth_token, SECRET)
+        for url in (self.url('twilio'), reverse('core:settings_sms')):
+            self.assertNotContains(self.client.get(url), SECRET)
+
+    def test_server_text_is_escaped(self):
+        s = SystemSetting.get_settings()
+        s.sms_provider, s.sms_account_sid = 'twilio', '"><script>alert(1)</script>'
+        s.save()
+        body = self.client.get(self.url('twilio')).content.decode()
+        self.assertNotIn('<script>alert(1)</script>', body)
+        self.assertIn('&lt;script&gt;', body)
+
+    def test_non_superuser_is_refused(self):
+        self.client.force_login(self.plain)
+        for url in (reverse('core:settings_sms'), self.url('telnyx')):
+            self.assertEqual(self.client.get(url).status_code, 302, url)
+        self.client.post(self.url('telnyx'), {'sms_auth_token': 'x', 'sms_from_number': '+1555'})
+        self.assertNotEqual(SystemSetting.get_settings().sms_provider, 'telnyx')
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class AiProviderScreenTests(_AdminCase):
+    """Settings → AI & LLM: one screen per LLM provider; .env is a scratch file."""
+
+    def setUp(self):
+        super().setUp()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.env = self.tmp / '.env'
+        self.env.write_text(f'LLM_PROVIDER=anthropic\nANTHROPIC_API_KEY={SECRET}\nCLAUDE_MODEL=claude-opus-5-5\n'
+                            'OPENAI_MODEL=gpt-4-turbo\nMINIMAX_GROUP_ID=grp-1\nOTHER=keep\n')
+        o = override_settings(BASE_DIR=self.tmp)
+        o.enable()
+        self.addCleanup(o.disable)
+        for p in (mock.patch('subprocess.run', return_value=mock.Mock(stdout='', returncode=0)),
+                  mock.patch('os.kill')):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def url(self, slug):
+        return reverse('core:settings_ai_provider', args=[slug])
+
+    def envd(self):
+        return dict(line.split('=', 1) for line in self.env.read_text().splitlines() if '=' in line)
+
+    def test_overview_has_tiles_and_no_provider_inputs(self):
+        body = self.client.get(reverse('core:settings_ai')).content.decode()
+        for slug in ('anthropic', 'moonshot', 'minimax', 'minimax-coding', 'openai', 'ollama'):
+            self.assertIn(self.url(slug), body)
+        for name in ('anthropic_api_key', 'claude_model', 'openai_api_key', 'minimax_group_id', 'ollama_base_url'):
+            self.assertNotIn(f'name="{name}"', body)
+        self.assertIn('name="llm_provider"', body)
+        self.assertIn('name="google_maps_api_key"', body)
+        self.assertNotIn(SECRET, body)
+
+    def test_each_screen_shows_only_its_fields(self):
+        own = {'anthropic': ('anthropic_api_key', 'claude_model'),
+               'moonshot': ('moonshot_api_key', 'moonshot_model'),
+               'minimax': ('minimax_api_key', 'minimax_group_id', 'minimax_model'),
+               'minimax-coding': ('minimax_coding_api_key', 'minimax_coding_model'),
+               'openai': ('openai_api_key', 'openai_model'),
+               'ollama': ('ollama_base_url', 'ollama_model')}
+        every = {f for fields in own.values() for f in fields} | {'llm_provider', 'google_maps_api_key'}
+        for slug, fields in own.items():
+            body = self.client.get(self.url(slug)).content.decode()
+            for f in fields:
+                self.assertIn(f'name="{f}"', body, slug)
+            for f in every - set(fields):
+                self.assertNotIn(f'name="{f}"', body, f'{slug}: {f}')
+            self.assertNotIn(SECRET, body)
+        self.assertEqual(self.client.get(self.url('nope')).status_code, 404)
+
+    def test_saving_one_provider_keeps_the_others(self):
+        self.client.post(self.url('openai'), {'openai_api_key': 'sk-openai-new', 'openai_model': 'gpt-4o'})
+        env = self.envd()
+        self.assertEqual(env['OPENAI_API_KEY'], 'sk-openai-new')
+        self.assertEqual(env['OPENAI_MODEL'], 'gpt-4o')
+        self.assertEqual(env['ANTHROPIC_API_KEY'], SECRET)
+        self.assertEqual(env['CLAUDE_MODEL'], 'claude-opus-5-5')
+        self.assertEqual(env['MINIMAX_GROUP_ID'], 'grp-1')
+        self.assertEqual(env['LLM_PROVIDER'], 'anthropic', 'not made active unless asked')
+        self.assertEqual(env['OTHER'], 'keep')
+        # Fields of another provider posted to this screen are ignored.
+        self.client.post(self.url('openai'), {'anthropic_api_key': 'sk-evil', 'claude_model': 'claude-sonnet-5-5'})
+        env = self.envd()
+        self.assertEqual((env['ANTHROPIC_API_KEY'], env['CLAUDE_MODEL']), (SECRET, 'claude-opus-5-5'))
+        # The overview save keeps every provider's values.
+        self.client.post(reverse('core:settings_ai'), {'llm_provider': 'openai', 'google_maps_api_key': ''})
+        env = self.envd()
+        self.assertEqual(env['LLM_PROVIDER'], 'openai')
+        self.assertEqual((env['OPENAI_MODEL'], env['MINIMAX_GROUP_ID']), ('gpt-4o', 'grp-1'))
+
+    def test_make_active_and_validation(self):
+        self.client.post(self.url('moonshot'), {'moonshot_api_key': '', 'make_active': 'on'})
+        self.assertEqual(self.envd()['LLM_PROVIDER'], 'anthropic', 'no key: not made active')
+        self.client.post(self.url('moonshot'), {'moonshot_api_key': 'sk-moon', 'make_active': 'on'})
+        self.assertEqual(self.envd()['LLM_PROVIDER'], 'moonshot')
+        self.client.post(reverse('core:settings_ai'), {'llm_provider': 'nonsense\nDEBUG=1'})
+        self.assertEqual(self.envd()['LLM_PROVIDER'], 'moonshot')
+        self.client.post(self.url('anthropic'), {'claude_model': 'claude-x\nEVIL=1'})
+        self.assertNotIn('EVIL', self.env.read_text())
+
+    def test_server_text_is_escaped(self):
+        self.env.write_text('MINIMAX_GROUP_ID="><script>alert(1)</script>\n')
+        body = self.client.get(self.url('minimax')).content.decode()
+        self.assertNotIn('<script>alert(1)</script>', body)
+
+    def test_non_superuser_is_refused(self):
+        self.client.force_login(self.plain)
+        self.assertEqual(self.client.get(self.url('openai')).status_code, 302)
+        self.client.post(self.url('openai'), {'openai_api_key': 'sk-x'})
+        self.assertNotIn('sk-x', self.env.read_text())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class TaxProviderScreenTests(_AdminCase):
+    """Settings → Sales Tax: Avalara and TaxJar each on their own credentials screen."""
+
+    def url(self, slug):
+        return reverse('tax:provider_settings', args=[slug])
+
+    def conn(self, key):
+        from integrations.models import TaxConnection
+        return TaxConnection.objects.filter(organization__isnull=True, provider_type=key).first()
+
+    def test_overview_has_tiles_and_no_credential_inputs(self):
+        body = self.client.get(reverse('tax:settings')).content.decode()
+        self.assertIn(self.url('avalara'), body)
+        self.assertIn(self.url('taxjar'), body)
+        for name in ('avalara_account_id', 'avalara_license_key', 'avalara_company_code', 'taxjar_api_key'):
+            self.assertNotIn(f'name="{name}"', body)
+
+    def test_each_screen_shows_only_its_fields(self):
+        ava = self.client.get(self.url('avalara')).content.decode()
+        for name in ('avalara_account_id', 'avalara_license_key', 'avalara_company_code'):
+            self.assertIn(f'name="{name}"', ava)
+        self.assertNotIn('taxjar_api_key', ava)
+        tj = self.client.get(self.url('taxjar')).content.decode()
+        self.assertIn('name="taxjar_api_key"', tj)
+        self.assertNotIn('avalara_', tj)
+        self.assertEqual(self.client.get(self.url('manual')).status_code, 404)
+
+    def test_saving_one_provider_keeps_the_other(self):
+        r = self.client.post(self.url('taxjar'), {'taxjar_api_key': SECRET})
+        self.assertEqual(r.status_code, 302)
+        self.client.post(self.url('avalara'), {'avalara_account_id': '' , 'avalara_license_key': 'lk'})
+        self.assertIsNone(self.conn('avalara'), 'missing required fields: nothing saved')
+        self.client.post(self.url('avalara'), {'avalara_account_id': '1100', 'avalara_license_key': 'lk-secret',
+                                               'avalara_company_code': 'DEFAULT'})
+        self.assertEqual(self.conn('avalara').get_credentials(),
+                         {'account_id': '1100', 'license_key': 'lk-secret', 'company_code': 'DEFAULT'})
+        self.assertEqual(self.conn('taxjar').get_credentials()['api_key'], SECRET)
+        # A blank secret keeps the stored one; the secret is never rendered.
+        self.client.post(self.url('avalara'), {'avalara_account_id': '1100', 'avalara_license_key': '',
+                                               'avalara_company_code': 'NEW'})
+        creds = self.conn('avalara').get_credentials()
+        self.assertEqual((creds['license_key'], creds['company_code']), ('lk-secret', 'NEW'))
+        for url in (self.url('avalara'), self.url('taxjar'), reverse('tax:settings')):
+            body = self.client.get(url).content.decode()
+            self.assertNotIn('lk-secret', body)
+            self.assertNotIn(SECRET, body)
+        # The mode save links the provider's existing connection.
+        self.client.post(reverse('tax:settings'), {'mode': 'avalara'})
+        from tax.models import TaxSettings
+        self.assertEqual(TaxSettings.objects.get(organization__isnull=True).connection, self.conn('avalara'))
+        self.assertEqual(self.conn('taxjar').get_credentials()['api_key'], SECRET)
+
+    def test_server_text_is_escaped(self):
+        self.client.post(self.url('avalara'), {'avalara_account_id': '<script>alert(1)</script>',
+                                               'avalara_license_key': 'k', 'avalara_company_code': 'C'})
+        body = self.client.get(self.url('avalara')).content.decode()
+        self.assertNotIn('<script>alert(1)</script>', body)
+
+    def test_permission_is_unchanged(self):
+        self.client.force_login(self.plain)
+        self.assertEqual(self.client.get(self.url('taxjar')).status_code, 403)
+        self.assertEqual(self.client.post(self.url('taxjar'), {'taxjar_api_key': 'x'}).status_code, 403)
+        self.assertIsNone(self.conn('taxjar'))

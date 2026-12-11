@@ -72,21 +72,27 @@ posted for you: it appears as a draft that a person sends.
 **Administration → AI Configuration → AI & LLM** (`/core/settings/ai/`).
 
 <!-- guide-figure: guide-setx-ai -->
-![Administration → AI Configuration → AI & LLM with numbered callouts on the active provider, a key field, its Test button and Save Settings](images/guides/guide-setx-ai.png "Administration → AI Configuration → AI & LLM.")
+![Administration → AI Configuration → AI & LLM with numbered callouts on the provider tiles, a provider's Configure button, the active provider and Save Settings](images/guides/guide-setx-ai.png "Administration → AI Configuration → AI & LLM.")
 
-1. The active provider for the document, floor-plan, asset and receipt features.
-2. The provider key. Stored in the .env file as plain text, not encrypted.
-3. Test sends the key you typed to the provider to check it. Do not use it with a key you are not ready to use.
+1. One tile per LLM provider: whether it is configured and in use.
+2. Configure opens the provider's own screen with only its key, model, Test button and setup help. Keys are stored in the .env file as plain text, not encrypted.
+3. The active provider for the document, floor-plan, asset and receipt features.
 4. Save writes the .env file and reloads the application.
 <!-- /guide-figure -->
 
 This page holds the **one install-wide provider and key** that the document assistant, asset AI documentation,
 floor-plan generation and receipt reading use. It is separate from *Ticket AI models*, which the ticket features use.
 
-- **Active LLM Provider** (default Anthropic Claude): Anthropic Claude, Moonshot AI (Kimi), MiniMax, MiniMax
-  Coding Plan, OpenAI or Ollama (a server you run yourself, default address `http://localhost:11434`). Only
-  the section of the chosen provider is shown. Each section has its key, and a model (Claude's list shows
-  current and previous model names; an unknown or malformed Claude model name is ignored and the saved one kept).
+- **Provider tiles and screens.** The page shows one tile per LLM provider: Anthropic Claude, Moonshot AI
+  (Kimi), MiniMax, MiniMax Coding Plan, OpenAI and Ollama (a server you run yourself, default address
+  `http://localhost:11434`). Each tile says whether the provider is configured and in use; **Configure** opens
+  that provider's own screen (`/core/settings/ai/providers/<provider>/`) with only its key, its model (MiniMax
+  also its group ID; Ollama its URL and model name, no key), a Test button and setup help. Claude's model list
+  shows current and previous model names; an unknown or malformed Claude model name is ignored and the saved one
+  kept. Saving a provider's screen changes only that provider's values; tick *Make … the active provider* to
+  switch to it (refused while its key is missing).
+- **Active LLM Provider** (default Anthropic Claude), on the main page, chooses which configured provider the
+  features use.
 - **Mapping & Geocoding** (Google Maps) and **Property data** (Regrid, AttomData) keys are also on this page.
   They are not AI, and are used for location features.
 - **Key fields are write-only.** The page never shows a saved key: a field with a key says *A key is set*.
@@ -97,9 +103,10 @@ floor-plan generation and receipt reading use. It is separate from *Ticket AI mo
 - **Where the keys are kept.** Saving writes the keys, in plain text, into the `.env` file in the application's
   folder on the server. They are **not encrypted** there (the page does not send them back to the browser).
   Protect the file with normal server permissions and keep it out of backups you share. Keys for the ticket features are stored differently (see *Ticket AI models*).
-- **Save Settings** rewrites `.env` and then signals the application to reload (or restarts the service when
-  allowed to), so it takes a few seconds. If neither works the page says to refresh. Saving writes every
-  field except the keys you left blank, so do not save the form while only looking around.
+- **Save** rewrites the submitted values in `.env` and then signals the application to reload (or restarts the
+  service when allowed to), so it takes a few seconds. If neither works the page says to refresh. Only the fields
+  on the screen you save are written (a key left blank keeps the saved key); other providers' keys and models
+  are not changed.
 - A feature that needs a provider with no key says so (for example "LLM provider is not configured"). The *Usage
   Information* table at the bottom shows which features need which key.
 
@@ -312,23 +319,27 @@ email is set up.
 **Administration → Communications → SMS Provider** (`/core/settings/sms/`).
 
 <!-- guide-figure: guide-setx-sms -->
-![Administration → Communications → SMS Provider with numbered callouts on the enable switch, the provider, the account fields, the credential test and the From number](images/guides/guide-setx-sms.png "Administration → Communications → SMS Provider.")
+![Administration → Communications → SMS Provider with numbered callouts on the enable switch, the provider tiles and a provider's Configure button](images/guides/guide-setx-sms.png "Administration → Communications → SMS Provider.")
 
 1. Turn SMS on.
-2. Twilio, Plivo, Vonage or Telnyx.
-3. Account SID or API key.
-4. Auth token or secret: write-only, leave blank to keep the saved one.
-5. The sending number in international format, such as +15551234567.
+2. One tile per provider: Twilio, Plivo, Vonage or Telnyx. In use marks the one messages are sent through.
+3. Configure opens the provider's own screen with only its fields (Telnyx: API key and number; no account SID). The token is write-only; saving makes that provider the sending one.
 <!-- /guide-figure -->
 
-1. **Enable SMS Functionality** (default off).
-2. **SMS Provider:** Twilio (default), Plivo, Vonage or Telnyx. Sinch and AWS SNS were listed in older
-   releases but the application cannot send through them; they are no longer offered and are refused if sent.
-   If the saved provider is one of them the page says so.
-3. **Account SID / API Key** and 4. **Auth Token / API Secret** (stored encrypted; leave blank to keep).
-   Under the token, **Test SMS Credentials** checks the credentials with Twilio or Vonage (a request to their
-   API, no message is sent). For Plivo and Telnyx it says to test by sending a message.
-5. **From Phone Number** in international format, such as `+15551234567`.
+1. **Enable SMS Functionality** (default off), on the main page.
+2. **Provider tiles:** Twilio, Plivo, Vonage and Telnyx, each marked *In use* when messages are sent through it.
+   Sinch and AWS SNS were listed in older releases but the application cannot send through them; they are no
+   longer offered and are refused if sent. If the saved provider is one of them the page says so.
+3. **Configure** opens the provider's own screen (`/core/settings/sms/providers/<provider>/`) with only its
+   fields and setup help: Twilio *Account SID* and *Auth token*, Plivo *Auth ID* and *Auth token*, Vonage *API
+   key* and *API secret*, Telnyx only an *API key* (no account SID), and the **From phone number** in
+   international format, such as `+15551234567`. All are required; the number must be in that format. The token
+   is stored encrypted and never shown; leave it blank to keep it.
+   Clientst0r keeps one set of SMS credentials, so saving a provider's screen makes it the sending provider; when
+   that changes the provider, a new token is required (the stored one belonged to the previous provider). A field
+   the provider does not use keeps its stored value.
+   On the Twilio and Vonage screens, **Test credentials** checks them with the provider (a request to their API,
+   no message is sent). For Plivo and Telnyx, test by sending a message.
 
 SMS is used for: location navigation links sent to a technician or client, a technician's ticket
 assignment text (each person opts in on their own profile and needs a phone number), and the alerts about

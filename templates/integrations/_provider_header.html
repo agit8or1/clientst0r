@@ -1,7 +1,9 @@
 {% comment %}
 One provider's configuration screen: heading, auth method and setup help.
 Context: category, provider (integrations.provider_screens), item (the connection or None).
-Optional: redirect_uri (OAuth providers), extra_help (category-specific HTML block is the template's job).
+Optional: redirect_uri (OAuth providers), heading (replaces "Add/Edit <provider> connection" on settings
+pages that hold one configuration per provider, 113.15), extra_help (category-specific HTML block is the
+template's job).
 {% endcomment %}
 <nav aria-label="breadcrumb" class="provider-crumbs">
     <ol class="breadcrumb mb-2">
@@ -12,7 +14,7 @@ Optional: redirect_uri (OAuth providers), extra_help (category-specific HTML blo
 <div class="provider-screen-head">
     <span class="provider-screen-icon" aria-hidden="true"><i class="fas {{ provider.icon }}"></i></span>
     <div class="provider-screen-title">
-        <h1 class="mb-1">{% if item %}Edit {{ provider.label }} connection{% else %}Add {{ provider.label }} connection{% endif %}</h1>
+        <h1 class="mb-1">{% if heading %}{{ heading }}{% elif item %}Edit {{ provider.label }} connection{% else %}Add {{ provider.label }} connection{% endif %}</h1>
         {% if provider.summary %}<p class="provider-screen-summary mb-0">{{ provider.summary }}</p>{% endif %}
     </div>
 </div>

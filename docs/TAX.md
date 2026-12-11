@@ -20,14 +20,21 @@ postal code and country on the client record).
 The numbers in the screenshot match the list under it. The screenshot is a capture of the application against a demo database with no tax configured, so the rate and category tables are empty and the **Test connection** button, which only appears in Avalara and TaxJar modes, is not shown.
 
 <!-- guide-figure: guide-x2-tax -->
-![Sales tax settings with numbered callouts on the mode, authoritative system, provider credentials, rates and recent calculations](images/guides/guide-x2-tax.png "Administration → Integrations → Sales Tax.")
+![Sales tax settings with numbered callouts on the mode, authoritative system, provider tiles, rates and recent calculations](images/guides/guide-x2-tax.png "Administration → Integrations → Sales Tax.")
 
 1. Mode: none, flat rate, manual jurisdiction rates, Avalara or TaxJar.
 2. Authoritative system: which system calculates and reports the tax.
-3. Provider credentials: write-only; the secret fields stay empty after saving.
+3. Avalara and TaxJar tiles: Configure opens each provider's own credentials screen. Secrets are write-only.
 4. Manual jurisdiction rates, used in manual mode.
 5. Recent tax calculations: the audit trail of every preview, finalize and override.
 <!-- /guide-figure -->
+
+Avalara and TaxJar each have their own credentials screen (**Configure** on the provider's tile,
+`/tax/settings/providers/<provider>/`) with only that provider's fields: Avalara *Account ID*, *License key* and
+*Company code*; TaxJar *API token*. Every field is required the first time; afterwards a blank field keeps what is
+stored. Secrets are sealed and never shown again. Each provider keeps its credentials on its own connection, so
+saving one never changes the other's; the **Mode** chooses which one calculates. The same
+`manage_tax_settings` permission covers the screens.
 
 ## Modes
 

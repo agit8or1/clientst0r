@@ -1080,7 +1080,8 @@ SECTIONS = (
             also=('integrations:accounting_queue', 'integrations:accounting_provider_new')),
         Tab(_('Sales Tax'), 'tax:settings', 'fa-percent', gate=_perm_any_org('manage_tax_settings'),
             keywords='sales tax avalara avatax taxjar rates exemptions nexus vat',
-            also=('tax:rate_create', 'tax:rate_edit', 'tax:category_create', 'tax:category_edit')),
+            also=('tax:rate_create', 'tax:rate_edit', 'tax:category_create', 'tax:category_edit',
+                  'tax:provider_settings')),
         Tab(_('Distributors'), 'integrations:distributor_list', 'fa-warehouse',
             gate=_django_staff_or_superuser, keywords='pricing stock suppliers ingram synnex pax8',
             also=('integrations:distributor_provider_new',)),
@@ -1104,7 +1105,8 @@ SECTIONS = (
     # open to superusers while the switch is off (the card says so).
     Section('settings_ai', 'settings', _('AI Configuration'), icon='fa-robot', render_tabs=False, tabs=(
         Tab(_('AI & LLM'), 'core:settings_ai', 'fa-robot', gate=_superuser,
-            keywords='llm large language model openai anthropic models optional ai provider api key'),
+            keywords='llm large language model openai anthropic models optional ai provider api key',
+            also=('core:settings_ai_provider',)),
         Tab(_('Ticket AI models'), 'psa_ai:profiles', 'fa-wand-magic-sparkles', gate=_superuser,
             keywords='llm optional ai profiles models'),
     )),
@@ -1121,7 +1123,8 @@ SECTIONS = (
             render_tabs=False, tabs=(
         Tab(_('SMTP / Email'), 'core:settings_smtp', 'fa-envelope', gate=_superuser,
             keywords='email e-mail mail outgoing smtp server sender notifications'),
-        Tab(_('SMS Provider'), 'core:settings_sms', 'fa-sms', gate=_superuser, keywords='sms twilio text messages'),
+        Tab(_('SMS Provider'), 'core:settings_sms', 'fa-sms', gate=_superuser,
+            keywords='sms twilio plivo vonage telnyx text messages', also=('core:settings_sms_provider',)),
         Tab(_('Consultation Requests'), 'core:consult_requests', 'fa-comments', gate=_superuser),
     )),
     Section('settings_features', 'settings', _('Modules'), icon='fa-puzzle-piece',

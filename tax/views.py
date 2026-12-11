@@ -18,6 +18,7 @@ from core.middleware import get_request_organization
 from core.models import Organization
 
 from . import services
+from .provider_screens import TAX
 from .models import (
     CustomerTaxExemption, LineTaxCategory, ManualTaxRate, TaxCalculation, TaxCategory, TaxSettings,
 )
@@ -156,16 +157,87 @@ def settings_view(request):
         return redirect('tax:settings')
 
     conn = row.connection if row else None
-    creds = conn.get_credentials() if conn else {}
     return render(request, 'tax/settings.html', {
         'row': row, 'inherited': inherited, 'scope_org': org, 'scope_label': scope_label,
         'modes': TaxSettings.MODES, 'authority_choices': TaxSettings.AUTHORITY_CHOICES,
         'current_mode': row.mode if row else (inherited.mode if inherited else TaxSettings.MODE_FLAT),
         'connection': conn,
-        'cred_display': {k: ('********' if k in SECRET_FIELDS and v else v) for k, v in creds.items()},
+        'category': TAX,
+        'setting_tiles': _provider_tiles(row, org),
         'rates': _scoped(ManualTaxRate.objects.prefetch_related('applies_to'), org),
         'categories': _scoped(TaxCategory.objects.all(), org),
         'recent': _scoped(TaxCalculation.objects.select_related('created_by'), org)[:15],
+    })
+
+
+def _provider_connection(org, spec):
+    """The MSP-wide connection holding this provider's credentials, or None."""
+    from integrations.models import TaxConnection
+    return _scoped(TaxConnection.objects.filter(provider_type=spec.key), org).order_by('pk').first()
+
+
+def _provider_tiles(row, org):
+    tiles = []
+    for spec in TAX.available:
+        conn = _provider_connection(org, spec)
+        creds = conn.get_credentials() if conn else {}
+        status = ''
+        if conn is not None and conn.last_error:
+            status = 'Last test failed.'
+        tiles.append({'spec': spec, 'url': TAX.new_url_for(spec),
+                      'active': bool(row and row.mode == spec.key),
+                      'configured': all(creds.get(f) for f in spec.required), 'status': status})
+    return tiles
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def provider_settings(request, provider):
+    """One tax provider's credentials screen (113.15): only its fields and
+    help. Saves into that provider's own connection; the other provider's
+    credentials and the tax mode are not changed."""
+    from integrations.models import TaxConnection
+    org, scope_label = _scope(request)
+    spec = TAX.get(provider)
+    if spec is None:
+        raise Http404('Unknown tax provider')
+    row = _scoped(TaxSettings.objects.select_related('connection'), org).order_by('pk').first()
+    conn = _provider_connection(org, spec)
+    creds = conn.get_credentials() if conn else {}
+
+    if request.method == 'POST':
+        data = {f: (request.POST.get(f'{spec.key}_{f}') or '').strip() for f in spec.fields}
+        # Required: typed now or already stored (a blank field keeps what is stored).
+        missing = [spec.labels.get(f, f) for f in spec.required if not data.get(f) and not creds.get(f)]
+        if missing:
+            messages.error(request, f'{spec.label} was not saved: {", ".join(missing)} required.')
+            return redirect('tax:provider_settings', provider=spec.slug)
+        creating = conn is None
+        if creating:
+            conn = TaxConnection(organization=org, provider_type=spec.key,
+                                 name=f'Sales tax ({dict(TaxSettings.MODES)[spec.key]})')
+        for key, val in data.items():
+            if val:  # blank keeps the stored value (secrets are never echoed back)
+                creds[key] = val
+        conn.set_credentials(creds)
+        conn.is_active = True
+        conn.save()
+        if row is not None and row.mode == spec.key and row.connection_id != conn.pk:
+            row.connection = conn
+            row.save(update_fields=['connection'])
+        _audit(request, org, 'integrations.TaxConnection', conn,
+               f'{"Created" if creating else "Updated"} {spec.label} credentials ({scope_label}); '
+               f'fields changed: {", ".join(k for k, v in data.items() if v) or "none"}',
+               action='create' if creating else 'update')
+        messages.success(request, f'{spec.label} credentials saved.')
+        return redirect('tax:provider_settings', provider=spec.slug)
+
+    shown = {k: v for k, v in creds.items() if k in spec.fields and k not in spec.secrets}
+    return render(request, 'tax/provider_settings.html', {
+        **TAX.screen_context(spec, heading=f'{spec.label} credentials'),
+        'row': row, 'connection': conn, 'shown': shown,
+        'secret_set': {k: bool(creds.get(k)) for k in spec.secrets},
+        'in_use': bool(row and row.mode == spec.key),
     })
 
 
