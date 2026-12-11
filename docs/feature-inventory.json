@@ -14230,29 +14230,39 @@
    "title": "API key per-resource scopes (SR-34)"
   },
   "51.86": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "core/safe_http._read_capped checks the total deadline only after each 16 KiB chunk; the Connect transport has a socket-level deadline, other integrations do not.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/safe_http.py",
+    "core/webhook_sender.py"
+   ],
+   "implementation_note": "core/safe_http._SocketDeadline registers every socket a guarded connection opens or reuses and shuts them down when the wall-clock deadline passes; fetch_public_url runs under it (all hops), GuardedHTTPAdapter/guard_session take an optional total_timeout (TotalDeadlineExceeded, a requests.Timeout); webhook delivery uses 30 s.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-09 security findings register",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_safe_http.py::TotalDeadlineTests",
+    "core/tests/test_webhook_events.py::EnvelopeAndScopingTests"
+   ],
+   "testing": "automated",
    "title": "Total deadline for guarded outbound reads (CR-M2 residual)"
   },
   "51.87": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "network_discovery/views.py collector_config and collector_results have no rate limit (upload has a per-address limit).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "network_discovery/views.py"
+   ],
+   "implementation_note": "collector_config and collector_results check per-address and per-key (hashed) django-ratelimit buckets (core.public_throttle pattern, COLLECTOR_RATES) before the key lookup; 429 with Retry-After, nothing recorded.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-09 security findings register",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "network_discovery/tests_phase33.py::CollectorThrottleTests"
+   ],
+   "testing": "automated",
    "title": "Throttles on network discovery collector endpoints (SR-12 residual)"
   },
   "51.88": {

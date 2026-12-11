@@ -289,7 +289,7 @@ class WanWebhookDeliveryTests(TestCase):
                 calls.append(json.loads(data))
                 return mock.Mock(status_code=200, text='ok')
 
-        with mock.patch('core.webhook_sender.guard_session', side_effect=lambda s, p: Session()):
+        with mock.patch('core.webhook_sender.guard_session', side_effect=lambda s, p, **kw: Session()):
             with self.captureOnCommitCallbacks(execute=True):
                 wan_checks.apply_result(wan, DOWN)
                 wan_checks.apply_result(wan, DOWN)

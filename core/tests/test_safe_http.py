@@ -188,6 +188,21 @@ class _Handler(BaseHTTPRequestHandler):
                 pass
             self.close_connection = True
             return
+        if self.path == '/drip':
+            # One byte every 0.1 s: each socket read succeeds well inside the
+            # per-read timeout, so only a total deadline stops it.
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html')
+            self.send_header('Content-Length', '60')
+            self.end_headers()
+            try:
+                for _ in range(60):
+                    self.wfile.write(b'A')
+                    self.wfile.flush()
+                    time.sleep(0.1)
+            except OSError:
+                pass
+            return
         if self.path == '/slow':
             self.send_response(200)
             self.send_header('Content-Type', 'text/html')
@@ -622,4 +637,41 @@ class GuardedSessionTests(_FakeNetworkTestCase):
         self.assertEqual(session.headers['X-API-Key'], 'k')
         self.assertFalse(session.verify)
         self.assertIsInstance(session.get_adapter('https://x.example/'), safe_http.GuardedHTTPAdapter)
+
+
+
+class TotalDeadlineTests(_FakeNetworkTestCase):
+    """51.86: the total deadline is enforced at the socket, not only between body chunks."""
+
+    def test_fetch_of_dripping_server_cut_off_at_deadline(self):
+        started = time.monotonic()
+        with self.assertRaises(FetchError) as ctx:
+            fetch_public_url('http://public.example/drip', total_timeout=0.5)
+        elapsed = time.monotonic() - started
+        self.assertIn('deadline', str(ctx.exception))
+        # The drip would take 6 s; the read must stop near the 0.5 s deadline.
+        self.assertLess(elapsed, 2.5)
+
+    def test_fetch_within_deadline_unchanged(self):
+        result = fetch_public_url('http://public.example/ok', total_timeout=5)
+        self.assertEqual(result.status_code, 200)
+
+    def test_guarded_session_total_timeout_stops_drip(self):
+        session = guard_session(requests.Session(), lan_controller_policy(), total_timeout=0.5)
+        started = time.monotonic()
+        with self.assertRaises(safe_http.TotalDeadlineExceeded) as ctx:
+            session.get('http://public.example/drip', timeout=2)
+        self.assertLess(time.monotonic() - started, 2.5)
+        # Existing `except requests.Timeout` handlers catch it unchanged.
+        self.assertIsInstance(ctx.exception, requests.Timeout)
+
+    def test_guarded_session_total_timeout_allows_quick_requests_and_reuse(self):
+        session = guard_session(requests.Session(), lan_controller_policy(), total_timeout=5)
+        for _ in range(2):
+            resp = session.get('http://public.example/ok', timeout=2)
+            self.assertEqual(resp.status_code, 200)
+
+    def test_guarded_session_without_total_timeout_keeps_old_behaviour(self):
+        adapter = guard_session(requests.Session(), lan_controller_policy()).get_adapter('http://x.example/')
+        self.assertIsNone(adapter.total_timeout)
 
