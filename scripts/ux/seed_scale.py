@@ -211,6 +211,7 @@ def generate(counts, *, with_rmm=False, seed=20261125, technicians=None, log=pri
         if role_name and role(role_name):
             prof.global_role_template = role(role_name)
         prof.save()
+        u.profile = prof  # the cached profile from the create signal still has the default user type
         return u
 
     su = make_user('scale.super', 'Sam', 'Superuser', superuser=True)
@@ -244,10 +245,11 @@ def generate(counts, *, with_rmm=False, seed=20261125, technicians=None, log=pri
     l1.profile.scope_organizations.set(scope)
     try:
         from tech_access.models import TechnicianGroup
-        for gname, users in (('L1 Tech', [l1]), ('L2 Tech', techs[2::3]), ('L3 Tech', techs[3::3] + [su])):
-            grp = TechnicianGroup.objects.filter(name=gname).first()
-            if grp:
-                grp.members.add(*users)
+        with transaction.atomic():  # a refused add must not break the surrounding transaction
+            for gname, users in (('L1 Tech', [l1]), ('L2 Tech', techs[2::3]), ('L3 Tech', techs[3::3] + [su])):
+                grp = TechnicianGroup.objects.filter(name=gname).first()
+                if grp:
+                    grp.members.add(*users)
     except Exception as exc:  # groups are a convenience; the dataset is usable without them
         log(f'  note: access groups not populated ({exc!r})')
 
