@@ -194,14 +194,10 @@ def document_list(request):
             organization_id__in=descendant_org_ids(org)).order_by('name')
 
     # Check if user has write permission
-    has_write_permission = False
-    if request.user.is_superuser or request.user.is_staff:
-        has_write_permission = True
-    else:
-        from core.decorators import get_user_membership
-        membership = get_user_membership(request)
-        if membership and membership.can_write():
-            has_write_permission = True
+    # The rule of @require_write on the create / edit / delete views (117.44:
+    # the Django admin-site flag is no write grant).
+    from core.decorators import passes_require_write
+    has_write_permission = passes_require_write(request)
 
     # Issue #144: carry the active filters onto the bulk-export links so
     # "Export All" exports exactly what the list is showing.
@@ -292,14 +288,10 @@ def document_detail(request, slug):
     version_total = document.versions.count()
 
     # Check if user has write permission
-    has_write_permission = False
-    if request.user.is_superuser or request.user.is_staff:
-        has_write_permission = True
-    else:
-        from core.decorators import get_user_membership
-        membership = get_user_membership(request)
-        if membership and membership.can_write():
-            has_write_permission = True
+    # The rule of @require_write on the create / edit / delete views (117.44:
+    # the Django admin-site flag is no write grant).
+    from core.decorators import passes_require_write
+    has_write_permission = passes_require_write(request)
 
     _count_staff_view(document)
 

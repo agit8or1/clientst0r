@@ -115,7 +115,7 @@
                         {% csrf_token %}
                         <input type="hidden" name="action" value="set_assignee">
                         <input type="hidden" name="assignee_id" value="{{ u.id }}">
-                        <button class="btn btn-link dropdown-item m-0" type="submit">→ {{ u.username }}{% if u.is_superuser or u.is_staff %} <small class="text-muted">(staff)</small>{% endif %}</button>
+                        <button class="btn btn-link dropdown-item m-0" type="submit">→ {{ u.username }}{% if u.is_superuser or u.profile.user_type == 'staff' %} <small class="text-muted">(staff)</small>{% endif %}</button>
                     </form>
                 </li>
                 {% endif %}

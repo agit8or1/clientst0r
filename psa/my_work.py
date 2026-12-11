@@ -22,8 +22,9 @@ Public activity
     a customer user's view of these queues would leak that a note exists.
 
 Last staff activity
-    The newest public comment written by MSP staff (superuser, Django is_staff,
-    or profile user_type Staff — the same rule as psa.visibility.is_msp_staff).
+    The newest public comment written by MSP staff (superuser or profile
+    user_type Staff — the same rule as psa.visibility.is_msp_staff; the Django
+    admin-site flag alone is not MSP staff, 117.44).
     ``Ticket.last_tech_response_at`` is NOT used: the reply view also stamps it
     for internal notes.
 
@@ -70,10 +71,8 @@ WORK_QUEUES = {
 
 def staff_author_q(prefix: str = 'author__') -> Q:
     """Q matching rows whose user (at ``prefix``) is MSP staff."""
-    from accounts.models import UserType
-    return (Q(**{f'{prefix}is_superuser': True})
-            | Q(**{f'{prefix}is_staff': True})
-            | Q(**{f'{prefix}profile__user_type': UserType.STAFF}))
+    from .visibility import msp_staff_q
+    return msp_staff_q(prefix)
 
 
 def open_q(prefix: str = '') -> Q:

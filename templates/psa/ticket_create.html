@@ -159,7 +159,7 @@
             <select name="assigned_to" id="ticket-assignee" class="form-select">
                 <option value="">— Unassigned —</option>
                 {% for u in eligible_assignees %}
-                <option value="{{ u.id }}">{{ u.username }}{% if u.is_superuser or u.is_staff %} (staff){% endif %}</option>
+                <option value="{{ u.id }}">{{ u.username }}{% if u.is_superuser or u.profile.user_type == 'staff' %} (staff){% endif %}</option>
                 {% endfor %}
             </select>
             <small class="form-text text-muted">Admins only. If the picked tech isn't a member of the chosen client (and isn't staff), this is silently dropped.</small>

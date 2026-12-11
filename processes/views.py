@@ -783,7 +783,7 @@ def execution_create(request, slug):
     )
     eligible_assignees = []
     if can_assign:
-        eligible_assignees = list(_eligible_assignees(None))
+        eligible_assignees = list(_eligible_assignees(None).select_related('profile'))
 
     return render(request, 'processes/execution_form.html', {
         'form': form,

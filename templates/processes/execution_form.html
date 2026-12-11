@@ -45,7 +45,7 @@
                             <option value="">— Assign to me ({{ request.user.username }}) —</option>
                             {% for u in eligible_assignees %}
                             {% if u.id != request.user.id %}
-                            <option value="{{ u.id }}">{{ u.username }}{% if u.is_superuser or u.is_staff %} (staff){% endif %}</option>
+                            <option value="{{ u.id }}">{{ u.username }}{% if u.is_superuser or u.profile.user_type == 'staff' %} (staff){% endif %}</option>
                             {% endif %}
                             {% endfor %}
                         </select>

@@ -31,8 +31,9 @@ def _flag(name):
 
 
 def _staff(user, flags):
-    """Mirrors base.html's `is_staff_user or user.is_superuser or user.is_staff`."""
-    if user.is_superuser or user.is_staff:
+    """MSP staff: superusers and User Type Staff (117.44: not the Django
+    admin-site flag)."""
+    if user.is_superuser:
         return True
     profile = getattr(user, 'profile', None)
     return bool(profile is not None and profile.is_staff_user())

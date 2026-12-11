@@ -1257,11 +1257,10 @@ def _can_decide(request):
         # Global view: placing a platform connection's devices with
         # customers is for platform staff who may sync platform integrations.
         return can_sync_platform(request.user)
-    if request.user.is_superuser or request.user.is_staff:
-        return True
-    from core.decorators import get_user_membership
-    membership = get_user_membership(request)
-    return bool(membership and membership.can_write())
+    # Inside a customer: require_write's rule (117.44: no Django
+    # admin-site flag shortcut).
+    from core.decorators import passes_require_write
+    return passes_require_write(request)
 
 
 def _candidate_assets(device):
@@ -2364,21 +2363,23 @@ def _get_unifi_provider(connection):
 
 
 def _is_staff_admin(request):
-    """MSP staff with admin rights (superuser, Django staff, or a Staff-type
-    user whose membership is Admin/Owner). Customer admins are not enough for
-    cross-customer actions such as the UniFi placement correction."""
+    """MSP staff with admin rights (superuser; in global view a platform
+    administrator; inside a customer, User Type Staff passing require_admin
+    there). Customer admins are not enough for cross-customer actions such
+    as the UniFi placement correction. 117.44: the Django admin-site flag
+    alone is not MSP staff."""
     user = request.user
     if not user.is_authenticated:
         return False
-    if user.is_superuser or user.is_staff:
+    if user.is_superuser:
         return True
     if get_request_organization(request) is None:
         return can_manage_platform(user)
-    if not getattr(request, 'is_staff_user', False):
+    from psa.visibility import is_msp_staff
+    if not is_msp_staff(user):
         return False
-    from core.decorators import get_user_membership
-    membership = get_user_membership(request)
-    return bool(membership and membership.can_admin())
+    from core.decorators import passes_require_admin
+    return passes_require_admin(request)
 
 
 @login_required
@@ -3822,7 +3823,7 @@ def m365_sync(request, pk):
 # ---------------------------------------------------------------------------
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_list(request):
     from .models import DistributorConnection
     from .provider_catalog import DISTRIBUTORS
@@ -3835,7 +3836,7 @@ def distributor_list(request):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_create(request):
     """The old generic "Add" URL: GET opens the provider picker (or the
     ?provider= screen); a POST naming a provider_type is still handled as that
@@ -3852,7 +3853,7 @@ def distributor_create(request):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_provider_new(request, provider):
     """One distributor's own configuration screen (new connection)."""
     from .provider_catalog import DISTRIBUTORS
@@ -3863,7 +3864,7 @@ def distributor_provider_new(request, provider):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_edit(request, pk):
     return _distributor_form(request, pk=pk)
 
@@ -3989,7 +3990,7 @@ def _distributor_form(request, pk, spec=None):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_delete(request, pk):
     from .models import DistributorConnection
     item = get_object_or_404(DistributorConnection, pk=pk)
@@ -4002,7 +4003,7 @@ def distributor_delete(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_test(request, pk):
     from .models import DistributorConnection
     from .providers.distributors import get_distributor_provider
@@ -4018,7 +4019,7 @@ def distributor_test(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_pricing(request, pk):
     """Ad-hoc price lookup form. POST: sku, qty → JSON."""
     from .models import DistributorConnection
@@ -4041,7 +4042,7 @@ def distributor_pricing(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def distributor_stock_check(request):
     """
     Phase 13 v10 (v3.17.272): query live stock for a SKU across ALL
@@ -4182,7 +4183,7 @@ import secrets as _secrets
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_list(request):
     from .provider_catalog import ACCOUNTING
     from .models import AccountingAuditLog, InvoicePushAttempt
@@ -4197,7 +4198,7 @@ def accounting_list(request):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_create(request):
     """The old generic "Add" URL. GET opens the provider picker (or, with
     ?provider=, that provider's screen); a POST naming a provider_type is
@@ -4214,7 +4215,7 @@ def accounting_create(request):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_provider_new(request, provider):
     """One accounting provider's own configuration screen (new connection)."""
     from .provider_catalog import ACCOUNTING
@@ -4225,7 +4226,7 @@ def accounting_provider_new(request, provider):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_edit(request, pk):
     return _accounting_form(request, pk=pk)
 
@@ -4393,7 +4394,7 @@ def _accounting_form(request, pk, spec=None):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_delete(request, pk):
     item = get_object_or_404(AccountingConnection, pk=pk)
     if request.method == 'POST':
@@ -4405,7 +4406,7 @@ def accounting_delete(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 @require_POST
 def accounting_sync_now(request, pk):
     """Phase 44.3 (v3.17.531): run the sync on demand.
@@ -4445,7 +4446,7 @@ def accounting_sync_now(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_customers(request, pk):
     """Phase 44.1 (v3.17.531): the customer mapping, now that it is queryable.
 
@@ -4472,7 +4473,7 @@ def accounting_customers(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 @require_POST
 def accounting_pull_customers(request, pk):
     """Import provider customers and link them to organizations by name."""
@@ -4512,7 +4513,7 @@ def accounting_pull_customers(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 @require_POST
 def accounting_push_customer(request, pk, org_pk):
     """Create or update one client in the accounting system."""
@@ -4542,7 +4543,7 @@ def accounting_push_customer(request, pk, org_pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_audit_log(request, pk):
     """Phase 27 v2 (v3.17.260): show every recorded interaction with a
     given accounting connection. Supports a simple `?ok=fail|ok` filter
@@ -4569,7 +4570,7 @@ def accounting_audit_log(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_removed_history(request):
     """Roadmap 117.78: the audit log and invoice push attempts of accounting
     connections that were deleted. They are billing and audit history and are
@@ -4589,7 +4590,7 @@ def accounting_removed_history(request):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_test(request, pk):
     from .providers.accounting import get_accounting_provider
     item = get_object_or_404(AccountingConnection, pk=pk)
@@ -4604,7 +4605,7 @@ def accounting_test(request, pk):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser or u.is_staff)
+@user_passes_test(can_manage_platform)
 def accounting_connect(request, pk):
     """Initiate OAuth — redirect the user to the provider's authorize URL."""
     from .providers.accounting import get_accounting_provider
@@ -4634,7 +4635,7 @@ def accounting_connect(request, pk):
 def accounting_oauth_callback(request):
     """Receive the OAuth callback from QuickBooks Online / Xero / etc."""
     from .providers.accounting import get_accounting_provider
-    if not (request.user.is_superuser or request.user.is_staff):
+    if not can_manage_platform(request.user):
         raise PermissionDenied()
     pk = request.session.get('oauth_pending_pk')
     if not pk:
@@ -4674,7 +4675,10 @@ def accounting_oauth_callback(request):
 # ---------------------------------------------------------------------------
 
 def _warranty_staff(user):
-    return user.is_superuser or user.is_staff
+    # Platform warranty-provider settings: platform administrators (117.44:
+    # superusers, or MSP technicians whose global role grants
+    # integrations_configure; not the Django admin-site flag).
+    return can_manage_platform(user)
 
 
 WARRANTY_FIELDS = {
@@ -4870,11 +4874,9 @@ def accounting_webhook(request, provider_type, pk):
 
 
 def _require_accounting_staff(request):
-    """MSP staff with Django staff (or superuser) rights — the same people the
-    accounting connection pages are for. Customer users never."""
-    from psa.visibility import is_msp_staff
-    user = request.user
-    if not (user.is_superuser or (user.is_staff and is_msp_staff(user))):
+    """Platform administrators (can_manage_platform) — the same people the
+    accounting connection pages are for (117.44). Customer users never."""
+    if not can_manage_platform(request.user):
         raise PermissionDenied('Accounting sync is available to MSP staff only.')
 
 

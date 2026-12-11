@@ -102,8 +102,9 @@ def can_manage_templates(user) -> bool:
     """Edit any draft, approve, retire, restore (installation-wide)."""
     if not _is_staff(user):
         return False
-    if user.is_superuser or user.is_staff:
+    if user.is_superuser:
         return True
+    # 117.44: the Django admin-site flag is no grant here.
     from accounts.permission_utils import user_has_perm
     return user_has_perm(user, 'psa_manage_workflow_rules') and _unrestricted(user)
 

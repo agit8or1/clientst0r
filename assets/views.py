@@ -1126,12 +1126,11 @@ def asset_api_detail(request, pk):  # noqa: write permission checked inline for 
         })
 
     if request.method == 'PATCH':
-        # Require write permission
-        if not (request.user.is_superuser or request.user.is_staff):
-            from core.decorators import get_user_membership
-            membership = get_user_membership(request)
-            if not membership or not membership.can_write():
-                return JsonResponse({'success': False, 'error': 'Write permission required'}, status=403)
+        # Require write permission: require_write's rule (117.44: no Django
+        # admin-site flag shortcut).
+        from core.decorators import passes_require_write
+        if not passes_require_write(request):
+            return JsonResponse({'success': False, 'error': 'Write permission required'}, status=403)
 
         try:
             data = json.loads(request.body)

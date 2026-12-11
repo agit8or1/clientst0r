@@ -103,13 +103,11 @@ def _is_msp_staff(user):
 
 def passes_require_write(request):
     """core.decorators.require_write for a view without an org_id kwarg (the
-    create forms), without raising."""
-    user = request.user
-    if user.is_superuser or user.is_staff:
-        return True
-    from core.decorators import get_user_membership
-    membership = get_user_membership(request)
-    return bool(membership and membership.can_write())
+    create forms), without raising. 117.44: the Django admin-site flag is
+    no write grant; MSP staff are decided by their grants, as the decorator
+    does."""
+    from core.decorators import passes_require_write as _passes
+    return _passes(request)
 
 
 # -- context -------------------------------------------------------------------

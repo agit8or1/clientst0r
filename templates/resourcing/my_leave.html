@@ -9,7 +9,7 @@
         <p class="text-muted mb-0">Submit, track, and cancel your time-off requests.</p>
     </div>
     <div>
-        {% if request.user.is_staff or request.user.is_superuser %}
+        {% if can_approve_leave %}
         <a href="{% url 'resourcing:leave_approvals' %}" class="btn btn-outline-secondary">
             <i class="fas fa-tasks"></i> Approvals Queue
         </a>

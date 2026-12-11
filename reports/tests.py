@@ -6,6 +6,7 @@ Profitability-by-Client report view (URL gate, HTML render, CSV export).
 """
 from django.conf import settings as django_settings
 from django.test import TestCase, override_settings
+from psa.tests._base import _make_msp_tech
 
 
 # Strip the project-wide 2FA enforcement + Axes middleware so the test
@@ -827,7 +828,7 @@ class WallboardTests(TestCase):
         from accounts.models import Membership, RoleTemplate
         from core.models import Organization
         # Dashboard-only user (no financial perm)
-        self.user = User.objects.create_user('wb_user', 'w@x.com', 'pw', is_staff=True)
+        self.user = _make_msp_tech(User.objects.create_user('wb_user', 'w@x.com', 'pw', is_staff=True))
         self.org = Organization.objects.create(name='WB Co', slug='wb-co')
         rt = RoleTemplate.objects.create(
             name='WBDashUser',
@@ -1280,9 +1281,9 @@ class WallboardViewACLTests(TestCase):
         from reports.models import Wallboard
         cls.org_a = Organization.objects.create(name='WB-A-acl', slug='wb-a-acl')
         cls.org_b = Organization.objects.create(name='WB-B-acl', slug='wb-b-acl')
-        cls.user_a = User.objects.create_user(
+        cls.user_a = _make_msp_tech(User.objects.create_user(
             'wb-user-a-acl', email='wba@x.com', password='pw', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=cls.user_a, organization=cls.org_a, role=Role.OWNER, is_active=True,
         )
@@ -1347,9 +1348,9 @@ class WallboardRotateViewTests(TestCase):
         from django.contrib.auth.models import User
         from reports.models import Wallboard
         cls.org = Organization.objects.create(name='RotView', slug='rot-view')
-        cls.user = User.objects.create_user(
+        cls.user = _make_msp_tech(User.objects.create_user(
             'rot-user-rv', email='rv@x.com', password='pw', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=cls.user, organization=cls.org, role=Role.OWNER, is_active=True,
         )
@@ -1393,9 +1394,9 @@ class WallboardListViewTests(TestCase):
         from django.contrib.auth.models import User
         from reports.models import Wallboard
         cls.org = Organization.objects.create(name='ListCo', slug='wb-list-co')
-        cls.user = User.objects.create_user(
+        cls.user = _make_msp_tech(User.objects.create_user(
             'wb-list-user', email='wbl@x.com', password='pw', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=cls.user, organization=cls.org, role=Role.OWNER, is_active=True,
         )
@@ -1936,7 +1937,7 @@ class AssetLifecycleReportTests(TestCase):
         from datetime import date, timedelta
 
         cls.org = Organization.objects.create(name='LifeViewCo', slug='lifeview-co')
-        cls.user = User.objects.create_user('life-mem', 'lm@x.com', 'pw', is_staff=True)
+        cls.user = _make_msp_tech(User.objects.create_user('life-mem', 'lm@x.com', 'pw', is_staff=True))
         Membership.objects.create(user=cls.user, organization=cls.org,
                                    role=Role.OWNER, is_active=True)
 
@@ -3042,7 +3043,7 @@ class SavedQueryTests(TestCase):
         s.save()
         cls.org = Organization.objects.create(name='SQCo', slug='sq-co')
         cls.outsider = Organization.objects.create(name='OutsideSQ', slug='sq-out')
-        cls.user = User.objects.create_user('sq-user', 'sq@x.com', 'pw', is_staff=True)
+        cls.user = _make_msp_tech(User.objects.create_user('sq-user', 'sq@x.com', 'pw', is_staff=True))
         Membership.objects.create(user=cls.user, organization=cls.org,
                                    role=Role.OWNER, is_active=True)
         cls.peer = User.objects.create_user('sq-peer', 'p@x.com', 'pw')
@@ -3701,9 +3702,9 @@ class WallboardWidgetReorderTests(TestCase):
         from reports.models import Wallboard, WallboardWidget
         cls.org = Organization.objects.create(name='ReorderCo', slug='wb-ro-co')
         cls.other_org = Organization.objects.create(name='OtherCo', slug='wb-ro-other')
-        cls.user = User.objects.create_user(
+        cls.user = _make_msp_tech(User.objects.create_user(
             'wb-ro-user', email='wbro@x.com', password='pw', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=cls.user, organization=cls.org, role=Role.OWNER, is_active=True,
         )
@@ -4980,7 +4981,7 @@ class MonitorUptimeReportTests(TestCase):
 
 def _msp_staff(username='rb-staff'):
     from django.contrib.auth.models import User
-    return User.objects.create_user(username, f'{username}@x.com', 'pw', is_staff=True)
+    return _make_msp_tech(User.objects.create_user(username, f'{username}@x.com', 'pw', is_staff=True))
 
 
 @override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)

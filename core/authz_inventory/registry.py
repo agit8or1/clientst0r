@@ -82,8 +82,6 @@ DECORATORS = {
     'core.public_throttle:throttled.<locals>.deco.<locals>.wrapper': {'gate': 'rate limit'},
     'core.security_views:_superuser_view.<locals>.wrapped': {'auth': SESSION_SUPERUSER, 'perm': 'superuser'},
     'core.security_views:_superuser_api.<locals>.wrapped': {'auth': SESSION_SUPERUSER, 'perm': 'superuser'},
-    'core.security_views:_staff_or_superuser_view.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
-    'core.security_views:_staff_or_superuser_api.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     'core.views:_json_superuser_required.<locals>.wrapped': {'auth': SESSION_SUPERUSER, 'perm': 'superuser'},
 
     # --- PSA / reports / resourcing -----------------------------------------------------------------

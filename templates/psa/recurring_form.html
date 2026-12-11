@@ -105,7 +105,7 @@
                 <select name="assigned_to" class="form-select">
                     <option value="">— Unassigned —</option>
                     {% for u in eligible_assignees %}
-                    <option value="{{ u.id }}" {% if item.assigned_to_id == u.id %}selected{% endif %}>{{ u.username }}{% if u.is_superuser or u.is_staff %} (staff){% endif %}</option>
+                    <option value="{{ u.id }}" {% if item.assigned_to_id == u.id %}selected{% endif %}>{{ u.username }}{% if u.is_superuser or u.profile.user_type == 'staff' %} (staff){% endif %}</option>
                     {% endfor %}
                 </select>
                 <small class="text-muted">Each generated ticket will be assigned to this tech.</small>

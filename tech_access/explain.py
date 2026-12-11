@@ -137,8 +137,6 @@ def _technician_source(user) -> Source:
     profile = getattr(user, 'profile', None)
     if user.is_superuser:
         reasons.append('superuser')
-    if user.is_staff:
-        reasons.append('Django staff flag')
     if profile is not None and profile.is_staff_user():
         tpl = profile.global_role_template
         reasons.append('MSP staff user type' + (f', global role “{tpl.name}”' if tpl else ', no global role'))

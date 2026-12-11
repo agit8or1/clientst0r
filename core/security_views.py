@@ -20,51 +20,14 @@ from .models import SystemPackageScan, PythonPackageScan
 logger = logging.getLogger(__name__)
 
 
-def _is_staff_or_superuser(user):
-    """Gate for system-admin views: Django superuser OR staff flag."""
-    return user.is_authenticated and (user.is_superuser or user.is_staff)
-
-
-def _staff_or_superuser_api(view_fn):
-    """
-    Decorator for JSON endpoints: return 403 JSON if the user isn't a
-    Django superuser or staff. Mirrors the inline check that used to be
-    duplicated at the top of every package-scanner API view.
-    """
-    from functools import wraps
-
-    @wraps(view_fn)
-    def wrapped(request, *args, **kwargs):
-        if not _is_staff_or_superuser(request.user):
-            return JsonResponse({'error': 'Permission denied'}, status=403)
-        return view_fn(request, *args, **kwargs)
-    return wrapped
-
-
-def _staff_or_superuser_view(view_fn):
-    """
-    Decorator for HTML pages: flash a denial message and redirect to
-    the dashboard when the user lacks staff/superuser rights. Mirrors
-    the inline `messages.error + redirect` block that used to appear at
-    the top of every package-scanner page view.
-    """
-    from functools import wraps
-
-    @wraps(view_fn)
-    def wrapped(request, *args, **kwargs):
-        if not _is_staff_or_superuser(request.user):
-            messages.error(request, "You don't have permission to access this feature.")
-            return redirect('core:dashboard')
-        return view_fn(request, *args, **kwargs)
-    return wrapped
-
-
 def _superuser_api(view_fn):
     """JSON endpoints that touch the host's OS packages: superusers only.
 
     The OS package scanner reads and changes the server itself, so the
     Django ``is_staff`` flag (which also opens the Django admin) is not
-    enough.
+    enough. The Python dependency scanner pages use the same rule (117.44;
+    they were open to the Django admin-site flag before, and the Security
+    navigation already offered them to superusers only).
     """
     from functools import wraps
 
@@ -318,7 +281,7 @@ def get_dashboard_widget_data(request):
 # ---------------------------------------------------------------------------
 
 @login_required
-@_staff_or_superuser_view
+@_superuser_view
 def python_scanner_dashboard(request):
     """Dashboard for Python dependency vulnerability scans (pip-audit)."""
     latest_scan = PythonPackageScan.objects.first()
@@ -363,7 +326,7 @@ def python_scanner_dashboard(request):
 
 
 @login_required
-@_staff_or_superuser_api
+@_superuser_api
 @require_http_methods(["POST"])
 def run_python_scan(request):
     """Run a pip-audit scan via the web interface."""
@@ -396,7 +359,7 @@ def run_python_scan(request):
 
 
 @login_required
-@_staff_or_superuser_view
+@_superuser_view
 def python_scan_detail(request, pk):
     """View details of a specific Python scan."""
     from django.shortcuts import get_object_or_404
@@ -409,7 +372,7 @@ def python_scan_detail(request, pk):
 
 
 @login_required
-@_staff_or_superuser_api
+@_superuser_api
 def get_python_scanner_widget_data(request):
     """JSON widget feed for the Python scanner."""
     latest_scan = PythonPackageScan.objects.first()

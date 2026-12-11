@@ -684,7 +684,7 @@ def ticket_detail(request, ticket_number):
 
     # v3.17.129 — admin-only "Assign to tech" sub-menu in the Actions dropdown.
     can_assign = _can_assign(request, ticket.organization)
-    eligible_assignees = _eligible_assignees(ticket.organization) if can_assign else []
+    eligible_assignees = _eligible_assignees(ticket.organization).select_related('profile') if can_assign else []
 
     # Phase 6.2 — surface linked Problem records (the M2M reverse).
     problems = list(ticket.problems.all().order_by('-created_at'))
@@ -1213,14 +1213,18 @@ def ticket_create(request):
     eligible_assignees = []
     if can_assign:
         from django.contrib.auth.models import User
+        from .visibility import msp_staff_q
         client_ids = list(eligible_clients.values_list('id', flat=True))
         eligible_assignees = list(
             User.objects.filter(is_active=True)
             .filter(
-                models.Q(is_staff=True) | models.Q(is_superuser=True)
+                # MSP staff (superusers and User Type Staff; not the Django
+                # admin-site flag, 117.44) or members of these customers.
+                msp_staff_q()
                 | models.Q(memberships__organization_id__in=client_ids,
                            memberships__is_active=True)
             )
+            .select_related('profile')
             .distinct()
             .order_by('username')
         )
@@ -2161,7 +2165,8 @@ def _can_assign(request, org):
 def _eligible_assignees(org):
     """
     Users who can be assigned work in `org`: the MSP's technicians
-    (superusers, Django staff, User Type Staff), who can work any customer.
+    (superusers and User Type Staff; 117.44: not the Django admin-site
+    flag), who can work any customer.
     A customer's own users are never assignees, so `org` doesn't widen the
     pool. Returns a queryset ordered by username.
     """
@@ -3621,7 +3626,7 @@ def project_form(request, pk=None):
         can_assign = _can_assign(request, scope_org) if scope_org else (
             request.user.is_superuser or getattr(request, 'is_staff_user', False)
         )
-        eligible_assignees = _eligible_assignees(scope_org) if can_assign else []
+        eligible_assignees = _eligible_assignees(scope_org).select_related('profile') if can_assign else []
         return render(request, 'psa/project_form.html', {
             'item': item,
             'client_orgs': client_orgs,
@@ -3735,7 +3740,7 @@ def project_detail(request, pk):
     # v3.17.129 — surface assignee picker on tasks for admins of the
     # project's org.
     can_assign = _can_assign(request, item.organization)
-    eligible_assignees = _eligible_assignees(item.organization) if can_assign else []
+    eligible_assignees = _eligible_assignees(item.organization).select_related('profile') if can_assign else []
     # Phase 35.1 (v3.17.548) — templates available to apply to this project.
     from .models import ProjectTemplate
     templates = ProjectTemplate.objects.filter(
@@ -3803,7 +3808,7 @@ def recurring_form(request, pk=None):
         can_assign = _can_assign(request, scope_org) if scope_org else (
             request.user.is_superuser or getattr(request, 'is_staff_user', False)
         )
-        eligible_assignees = _eligible_assignees(scope_org) if can_assign else []
+        eligible_assignees = _eligible_assignees(scope_org).select_related('profile') if can_assign else []
         return render(request, 'psa/recurring_form.html', {
             'item': item,
             'queues': queues, 'priorities': priorities, 'types': types,
@@ -3909,15 +3914,15 @@ def _check_kb_perm(user, perm_name):
     """Global KB permission check.
 
     The global KB belongs to the MSP and is shared by every customer, so
-    only MSP staff hold these permissions. Superusers and Django staff
-    always pass; other MSP staff need the flag on their global role or a
-    membership. Before v3.17.625, customer users passed whenever a
+    only MSP staff hold these permissions. Superusers always pass; other
+    MSP staff (User Type Staff) need the flag on their global role or a
+    membership; the Django admin-site flag alone passes nothing (117.44). Before v3.17.625, customer users passed whenever a
     membership role granted the flag, and customer Owner, Admin and Editor
     roles grant kb_edit_articles and kb_move_articles by default.
     """
     if not user.is_authenticated:
         return False
-    if user.is_superuser or getattr(user, 'is_staff', False):
+    if user.is_superuser:
         return True
     from psa.visibility import is_msp_staff
     if not is_msp_staff(user):
@@ -12443,10 +12448,11 @@ def _my_work_approvals(request):
         approver and has not voted yet (needs change_approve_cab). The linked
         list shows every pending_cab change, not only the ones awaiting you.
       * Invoices     — invoice_list scoping, requires_approval set; shown to
-        whoever invoice_approve admits (superuser / is_staff / customer admin).
+        whoever invoice_approve admits (require_admin: a superuser, MSP staff
+        whose grants hold an admin permission, or an admin membership; 117.44:
+        not the Django admin-site flag).
     """
     from accounts.permission_utils import user_has_perm
-    from core.decorators import get_user_membership
     from .models import Invoice, TimesheetSubmission
 
     org = get_request_organization(request)
@@ -12521,9 +12527,8 @@ def _my_work_approvals(request):
             'records': (lambda qs=changes: _change_rows(qs)),
         })
 
-    membership = get_user_membership(request)
-    if (request.user.is_superuser or request.user.is_staff
-            or (membership is not None and membership.can_admin())):
+    from core.decorators import passes_require_admin
+    if passes_require_admin(request):
         invoices = Invoice.objects.select_related('client_org')
         if org is not None:
             invoices = invoices.filter(organization=org)

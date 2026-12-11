@@ -127,6 +127,32 @@ def _staff_decision(request, kwargs, perms, message, membership_check=lambda m: 
     raise PermissionDenied(message)
 
 
+def _passes(request, org_id, perms, membership_check):
+    user = request.user
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if user.is_superuser:
+        return True
+    if _staff_grant(request, org_id, perms):
+        return True
+    membership = get_user_membership(request, org_id)
+    return bool(membership is not None and membership_check(membership))
+
+
+def passes_require_write(request, org_id=None):
+    """Whether `require_write` lets this request through (for `org_id`, or
+    the selected customer), without raising: superusers; MSP staff whose
+    grants hold a write permission there; a membership there that can
+    write. The Django admin-site flag alone counts for nothing (117.44).
+    Buttons and quick actions use this to match the POST they lead to."""
+    return _passes(request, org_id, WRITE_PERMS, lambda m: m.can_write())
+
+
+def passes_require_admin(request, org_id=None):
+    """`require_admin` without raising (see passes_require_write)."""
+    return _passes(request, org_id, ADMIN_PERMS, lambda m: m.can_admin())
+
+
 def require_write(view_func):
     """
     Decorator that checks if user has write permission (Editor or above).

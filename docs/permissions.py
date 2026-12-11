@@ -70,7 +70,8 @@ def eligible_owners(organization=None, *, include_org_members=True):
     from django.contrib.auth.models import User
     from django.db.models import Q
 
-    q = Q(is_superuser=True) | Q(is_staff=True) | Q(profile__user_type='staff')
+    from psa.visibility import msp_staff_q
+    q = msp_staff_q()  # superusers and User Type Staff (117.44)
     if include_org_members and organization is not None:
         q |= Q(memberships__organization=organization, memberships__is_active=True)
     return User.objects.filter(is_active=True).filter(q).distinct().order_by('username')

@@ -116,7 +116,7 @@
                 <select name="owner_id" class="form-select">
                     <option value="">— No owner (defaults to creator) —</option>
                     {% for u in eligible_assignees %}
-                    <option value="{{ u.id }}" {% if item and item.owner_id == u.id %}selected{% endif %}>{{ u.username }}{% if u.is_superuser or u.is_staff %} (staff){% endif %}</option>
+                    <option value="{{ u.id }}" {% if item and item.owner_id == u.id %}selected{% endif %}>{{ u.username }}{% if u.is_superuser or u.profile.user_type == 'staff' %} (staff){% endif %}</option>
                     {% endfor %}
                 </select>
                 <small class="form-text text-muted">Admins only. Members of the project's client + staff/superusers.</small>

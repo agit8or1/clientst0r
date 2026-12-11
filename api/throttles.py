@@ -47,12 +47,11 @@ class AIBurstThrottle(UserRateThrottle):
 
 class StaffOnlyThrottle(UserRateThrottle):
     """
-    Bypass throttling for staff users (admins).
-    All staff users get unlimited requests.
+    Bypass throttling for superusers. 117.44: the Django admin-site flag
+    alone no longer bypasses it.
     """
     def allow_request(self, request, view):
-        # Staff users bypass throttling
-        if request.user and request.user.is_authenticated and request.user.is_staff:
+        if request.user and request.user.is_authenticated and request.user.is_superuser:
             return True
         return super().allow_request(request, view)
 

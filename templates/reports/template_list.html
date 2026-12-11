@@ -12,7 +12,7 @@
             </h1>
             <p class="text-muted mb-0 small">Select a template to generate a report.</p>
         </div>
-        {% if user.is_staff %}
+        {% if can_create_template %}
         <a href="{% url 'reports:template_create' %}" class="btn btn-sm btn-primary">
             <i class="fas fa-circle-plus me-1"></i>Create Template
         </a>
@@ -67,7 +67,7 @@
         <div class="alert alert-info">
             <i class="fas fa-circle-info me-2"></i>
             No report templates available yet.
-            {% if user.is_staff %}
+            {% if can_create_template %}
                 <a href="{% url 'reports:template_create' %}">Create your first template</a>.
             {% endif %}
         </div>

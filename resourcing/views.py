@@ -6,8 +6,10 @@ Resourcing views — Phase 2.1.
 * /resourcing/roster/                     — staff/superuser-only tech roster
 
 Permission rule for the CRUD views: a user may manage only their own rows,
-EXCEPT superusers + staff who can manage anyone's by passing ?user=<id>
-(or POSTing user=<id>). The check is centralized in `_resolve_target_user`.
+EXCEPT superusers and MSP technicians holding resourcing_view_team (the
+roster permission), who can manage anyone's by passing ?user=<id> (or
+POSTing user=<id>). The Django admin-site flag alone grants nothing here
+(117.44). The check is centralized in `_resolve_target_user`.
 """
 from datetime import timedelta
 
@@ -47,20 +49,20 @@ def _resolve_target_user(request, instance=None):
     `?user=<id>` (only honoured for superuser/staff) or falls back to
     request.user. For existing rows, the target is always the row's owner.
 
-    `can_edit` is True if the requester is the owner OR is staff/superuser.
+    `can_edit` is True if the requester is the owner OR may manage the team
+    (_can_manage_team).
     """
     if instance is not None:
         target = instance.user
     else:
         target_id = request.GET.get('user') or request.POST.get('user')
-        if target_id and (request.user.is_superuser or request.user.is_staff):
+        if target_id and _can_manage_team(request.user):
             target = get_object_or_404(User, pk=int(target_id))
         else:
             target = request.user
     can_edit = (
         request.user.id == target.id
-        or request.user.is_superuser
-        or request.user.is_staff
+        or _can_manage_team(request.user)
     )
     return target, can_edit
 
@@ -96,8 +98,20 @@ def require_msp_perm(perm_name):
     return decorator
 
 
-def _is_staff_or_super(user):
-    return user.is_authenticated and (user.is_superuser or user.is_staff)
+def _can_manage_team(user):
+    """Another technician's skills, certifications, working hours and
+    billable target: superusers, and MSP technicians holding the roster
+    permission (resourcing_view_team). 117.44: no Django admin-site flag
+    shortcut."""
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    return bool(user.is_superuser or has_msp_perm(user, 'resourcing_view_team'))
+
+
+def _can_approve_leave(user):
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    return bool(user.is_superuser or has_msp_perm(user, 'resourcing_approve_leave'))
 
 
 def _redirect_to_profile(target):
@@ -113,7 +127,7 @@ def _redirect_to_profile(target):
 def my_resourcing(request):
     """Profile page with Skills / Certifications / Working Hours / Leave / Billable cards."""
     target_id = request.GET.get('user')
-    if target_id and (request.user.is_superuser or request.user.is_staff):
+    if target_id and _can_manage_team(request.user):
         target = get_object_or_404(User, pk=int(target_id))
         viewing_as_admin = (target.id != request.user.id)
     else:
@@ -166,6 +180,7 @@ def my_resourcing(request):
         'has_explicit_cost_rate': has_explicit_cost_rate,
         'can_edit_cost_rate': can_edit_cost_rate,
         'show_cost_rate': show_cost_rate,
+        'can_view_roster': has_msp_perm(request.user, 'resourcing_view_team'),
     })
 
 
@@ -319,13 +334,11 @@ def tech_roster(request):
     today = timezone.localdate()
     soon = today + timedelta(days=60)
 
-    # "Internal users" — staff users (django is_staff=True) + anyone whose
-    # accounts.UserProfile.user_type == 'staff'. We OR them together so a
-    # site that hasn't turned on Django staff still shows MSP techs.
+    # "Internal users": MSP staff - superusers and User Type Staff (117.44:
+    # not the Django admin-site flag).
+    from psa.visibility import msp_staff_q
     qs = User.objects.filter(is_active=True).filter(
-        Q(is_staff=True)
-        | Q(is_superuser=True)
-        | Q(profile__user_type='staff')
+        msp_staff_q()
     ).distinct().select_related('profile')
 
     qs = qs.annotate(
@@ -478,6 +491,7 @@ def my_leave(request):
         'status_filter': status_filter,
         'year_filter': year_filter,
         'leave_status_choices': LeaveRequest.STATUS_CHOICES,
+        'can_approve_leave': has_msp_perm(request.user, 'resourcing_approve_leave'),
     })
 
 
@@ -508,7 +522,7 @@ def leave_request_add(request):
 def leave_request_cancel(request, pk):
     """Owner can cancel their own pending leave request."""
     instance = get_object_or_404(LeaveRequest, pk=pk)
-    if instance.user_id != request.user.id and not (request.user.is_staff or request.user.is_superuser):
+    if instance.user_id != request.user.id and not _can_approve_leave(request.user):
         raise PermissionDenied
     if instance.status != 'pending':
         messages.error(request, 'Only pending leave requests can be cancelled.')
@@ -625,7 +639,7 @@ def leave_decide(request, pk):
 def my_billable_target(request):
     """View own billable target. Staff can view anyone via ?user=<id>."""
     target_id = request.GET.get('user')
-    if target_id and (request.user.is_superuser or request.user.is_staff):
+    if target_id and _can_manage_team(request.user):
         target = get_object_or_404(User, pk=int(target_id))
     else:
         target = request.user
@@ -805,8 +819,9 @@ def capacity_report(request):
 def tech_cost_rate_list(request):
     """List every internal/staff user with their current loaded cost rate."""
     today = timezone.localdate()
+    from psa.visibility import msp_staff_q
     qs = User.objects.filter(is_active=True).filter(
-        Q(is_staff=True) | Q(is_superuser=True) | Q(profile__user_type='staff')
+        msp_staff_q()  # superusers and User Type Staff (117.44)
     ).distinct().order_by('username')
 
     rows = []

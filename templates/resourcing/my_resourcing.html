@@ -14,7 +14,7 @@
     <a href="{% url 'resourcing:shift_schedule' %}" class="btn btn-outline-secondary">
         <i class="fas fa-user-clock"></i> Shift schedule
     </a>
-    {% if request.user.is_staff or request.user.is_superuser %}
+    {% if can_view_roster %}
     <a href="{% url 'resourcing:tech_roster' %}" class="btn btn-outline-secondary">
         <i class="fas fa-users"></i> Tech Roster
     </a>

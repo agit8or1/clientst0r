@@ -251,7 +251,8 @@ def website_monitor_check(request, pk):
 def expiration_list(request):
     """List all expirations."""
     org = get_request_organization(request)
-    is_staff = getattr(request.user, 'is_staff', False)
+    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
+    is_staff = getattr(request, 'is_staff_user', False)
     if not org and (request.user.is_superuser or is_staff):
         expirations = _global_rows(request, Expiration.objects.all()).select_related('organization').order_by('expires_at')
     else:
@@ -342,7 +343,8 @@ def expiration_delete(request, pk):
 def rack_list(request):
     """List all racks."""
     org = get_request_organization(request)
-    is_staff = getattr(request.user, 'is_staff', False)
+    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
+    is_staff = getattr(request, 'is_staff_user', False)
     if not org and (request.user.is_superuser or is_staff):
         racks = _global_rows(request, Rack.objects.all()).select_related('organization')
     else:
@@ -596,7 +598,8 @@ def rack_device_delete(request, pk):
 def subnet_list(request):
     """List all subnets."""
     org = get_request_organization(request)
-    is_staff = getattr(request.user, 'is_staff', False)
+    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
+    is_staff = getattr(request, 'is_staff_user', False)
     if not org and (request.user.is_superuser or is_staff):
         subnets = _global_rows(request, Subnet.objects.all()).select_related('organization', 'vlan')
     else:
@@ -801,7 +804,8 @@ def ip_address_delete(request, pk):
 def network_closet_list(request):
     """List all network closets and data closets."""
     org = get_request_organization(request)
-    is_staff = getattr(request.user, 'is_staff', False)
+    # MSP staff (User Type Staff); 117.44: not the Django admin-site flag.
+    is_staff = getattr(request, 'is_staff_user', False)
     if not org and (request.user.is_superuser or is_staff):
         closets = _global_rows(request, Rack.objects.filter(
             rack_type__in=['network_closet', 'data_closet']
