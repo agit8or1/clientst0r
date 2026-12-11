@@ -49,6 +49,7 @@
             <th scope="col">Services</th>
             <th scope="col">Support</th>
             <th scope="col">Contract expiry</th>
+            <th scope="col">Verification</th>
         </tr>
     </thead>
     <tbody>
@@ -60,6 +61,7 @@
             <td>{{ a.services_provided|truncatechars:60|default:"—" }}</td>
             <td>{% if a.support_phone %}<a href="tel:{{ a.support_phone }}">{{ a.support_phone }}</a>{% else %}—{% endif %}</td>
             <td>{% if a.contract_end %}{{ a.contract_end|date:"Y-m-d" }}{% if a.contract_end < today %} <span class="badge bg-danger">Expired</span>{% endif %}{% if a.auto_renew %} <span class="badge bg-info text-dark">Auto-renews</span>{% endif %}{% else %}—{% endif %}</td>
+            <td>{% include "customer360/_verification_badge.html" with v=a.verification can_verify=False %}</td>
         </tr>
     {% endfor %}
     </tbody>

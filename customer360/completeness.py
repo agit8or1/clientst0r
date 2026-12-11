@@ -53,6 +53,8 @@ RECORD_TABS = {
     'customer360.accesscontrolsystem': 'physicalsecurity',
     'customer360.videosurveillancesystem': 'physicalsecurity',
     'customer360.intrusionalarmsystem': 'physicalsecurity',
+    'customer360.customerdomain': 'domains',
+    'customer360.customervendoraccount': 'vendors',
 }
 
 # Related rows a record's label reads (so labelling never queries per record).
@@ -62,6 +64,7 @@ _LABEL_RELATED = {
     'customer360.locationfacility': ('location',),
     'customer360.businessapplication': ('service',),
     'customer360.supportpolicy': ('organization',),    # str() names the customer
+    'customer360.customervendoraccount': ('vendor',),
 }
 
 

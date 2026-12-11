@@ -477,7 +477,8 @@ class DocumentationDimensionTests(_Base):
         self.domain()
         data = scoring.compute_client(self.org, now=NOW)
         dim = data['dimensions']['documentation']
-        self.assertEqual(dim['value'], 12.5)
+        # 116.41: the domain is itself a verifiable record, so it counts as not verified.
+        self.assertEqual(dim['value'], 8.3)
         self.assertEqual(data['total_dimensions'], 7)
 
 

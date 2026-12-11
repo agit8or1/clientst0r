@@ -33,6 +33,7 @@
             <th scope="col">DNS host</th>
             <th scope="col">E-mail host</th>
             <th scope="col">Open findings</th>
+            <th scope="col">Verification</th>
         </tr>
     </thead>
     <tbody>
@@ -46,6 +47,7 @@
             <td>{{ row.domain.dns_host|default:"—" }}</td>
             <td>{{ row.domain.email_host|default:"—" }}</td>
             <td>{% if row.domain.open_findings %}<span class="badge bg-warning text-dark">{{ row.domain.open_findings }}</span>{% else %}<span class="text-muted">none</span>{% endif %}</td>
+            <td>{% include "customer360/_verification_badge.html" with v=row.verification can_verify=False %}</td>
         </tr>
     {% endfor %}
     </tbody>

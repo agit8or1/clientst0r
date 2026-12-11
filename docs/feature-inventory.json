@@ -4854,16 +4854,29 @@
    }
   },
   "116.41": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found 2026-12-10: CustomerDomain and CustomerVendorAccount are not registered with customer360.verification.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "customer360/register_domains.py",
+    "customer360/register_vendors.py",
+    "customer360/ticket_facts.py",
+    "customer360/domain_views.py",
+    "customer360/views_vendors.py",
+    "templates/customer360/_ticket_facts.html",
+    "templates/customer360/domain_detail.html",
+    "customer360/templates/customer360/vendor_account_detail.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — CustomerDomain (365 days, monitoring_edit + domain_access.can_edit) and CustomerVendorAccount (180 days, assets_edit + vendor_accounts.can_edit) registered with customer360.verification; Verify badge and status form on their detail pages, verification column on their lists; readiness/health record tabs and proposal target URL; ticket Customer 360 card shows their Verified / Stale / Not verified state (domains, new Vendor accounts group, renewals).",
    "phase": "116",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "customer360/tests/test_domain_vendor_verification.py::RegistrationTests",
+    "customer360/tests/test_domain_vendor_verification.py::VerifyActionTests",
+    "customer360/tests/test_domain_vendor_verification.py::TicketCardTests"
+   ],
+   "testing": "automated",
    "title": "Domains and vendor accounts as verifiable records"
   },
   "116.5": {
