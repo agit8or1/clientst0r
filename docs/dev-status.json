@@ -219,23 +219,23 @@
         "testing_pct": 98.0
       },
       {
-        "development_pct": 98.9,
+        "development_pct": 99.8,
         "features": 116,
         "implementation": {
-          "complete": 114,
+          "complete": 115,
           "early": 0,
-          "not_started": 1,
+          "not_started": 0,
           "partial": 0,
           "substantial": 1
         },
         "implemented_untested": 0,
         "key": "ticketing",
         "label": "Ticketing",
-        "readiness_pct": 90.5,
-        "ready": 105,
-        "tested": 115,
+        "readiness_pct": 91.4,
+        "ready": 106,
+        "tested": 116,
         "tested_share_of_implemented_pct": 100.0,
-        "testing_pct": 99.1
+        "testing_pct": 100.0
       },
       {
         "development_pct": 100.0,
@@ -383,23 +383,23 @@
       "development_pct": 98.1,
       "features": 1054,
       "implementation": {
-        "complete": 1027,
+        "complete": 1028,
         "early": 0,
-        "not_started": 16,
+        "not_started": 15,
         "partial": 7,
         "substantial": 4
       },
       "implemented_untested": 5,
-      "readiness_pct": 84.0,
-      "ready": 885,
+      "readiness_pct": 84.1,
+      "ready": 886,
       "scope": {
         "current": 1054,
         "future": 146,
         "withdrawn": 3
       },
-      "tested": 1033,
+      "tested": 1034,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 98.0,
+      "testing_pct": 98.1,
       "total": 1203
     },
     "source": "docs/feature-inventory.json"

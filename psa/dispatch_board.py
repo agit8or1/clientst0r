@@ -37,7 +37,7 @@ DENSITIES = ('compact', 'comfortable', 'detailed')
 QUEUE_TABS = [
     ('unassigned', 'Unassigned'), ('unscheduled', 'Assigned, not scheduled'), ('overdue', 'Overdue'),
     ('due_today', 'Due today'), ('upcoming', 'Upcoming'), ('sla_risk', 'SLA at risk'),
-    ('outside', 'Scheduled outside this range'),
+    ('sla_forecast', 'Forecast at risk'), ('outside', 'Scheduled outside this range'),
 ]
 QUEUE_SORTS = [('priority', 'Sort: priority'), ('due', 'Sort: due date'), ('created', 'Sort: oldest'),
                ('customer', 'Sort: customer')]
@@ -446,6 +446,12 @@ def build(request, prefs, *, can_assign, org=None):
     from psa.ticket_filters import sla_q
     at_risk_ids = set(annotate_activity(Ticket.objects.filter(pk__in=[t.pk for t in lite]))
                       .filter(sla_q('at_risk', now=now)).values_list('pk', flat=True)) if lite else set()
+    # 93.8: "Forecast at risk" — on track by that window, but the assignee's
+    # queued work ahead is more than the working time left (psa.sla_forecast,
+    # one query for the assignees' queues). Its own tab, so the at-risk tab
+    # keeps matching ?sla=at_risk; the forecast only labels tickets in scope.
+    from psa.sla_forecast import forecast as sla_forecast
+    forecasts = sla_forecast({t.assigned_to_id for t in lite if t.assigned_to_id}, now=now) if lite else {}
     lite_buckets = {k: [] for k, _ in QUEUE_TABS}
     for t in lite:
         due = _ticket_due(t)
@@ -462,6 +468,8 @@ def build(request, prefs, *, can_assign, org=None):
             lite_buckets['upcoming'].append(t)
         if t.pk in at_risk_ids:
             lite_buckets['sla_risk'].append(t)
+        elif t.pk in forecasts:
+            lite_buckets['sla_forecast'].append(t)
         if upcoming_appts and t.pk not in in_range_tickets:
             lite_buckets['outside'].append(t)
     sort = prefs['queue_sort']
@@ -486,6 +494,8 @@ def build(request, prefs, *, can_assign, org=None):
     full = {t.pk: t for t in (Ticket.objects.filter(pk__in=wanted)
                               .select_related('organization', 'priority', 'status', 'assigned_to', 'site'))}
     open_tickets = [full[t.pk] for t in lite if t.pk in full]
+    for t in full.values():
+        t.sla_forecast = forecasts.get(t.pk)
 
     # Technicians: every MSP technician for a dispatcher; otherwise those with work in view.
     techs = {}
@@ -685,6 +695,7 @@ def build(request, prefs, *, can_assign, org=None):
         'unassigned': queue_totals['unassigned'], 'unscheduled': queue_totals['unscheduled'],
         'scheduled_today': sum(1 for c in today_cells for a in c.appointments if a.status == 'scheduled'),
         'overdue': queue_totals['overdue'], 'sla_risk': queue_totals['sla_risk'],
+        'sla_forecast': queue_totals['sla_forecast'],
         'available': sum(1 for r in tech_rows if r['available_now']),
         'overbooked': sum(1 for r in tech_rows if r['overbooked']),
         'capacity_pct': round(100 * scheduled / capacity) if capacity else 0,

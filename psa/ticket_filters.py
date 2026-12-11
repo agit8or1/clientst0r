@@ -11,12 +11,15 @@ Parameters (URL query names; each may repeat, e.g. ``?client=3&client=7``):
   assigned  owner: ``me``, ``unassigned`` or a user id
   status    status id(s)
   priority  priority id(s)
-  sla       SLA state: breached, at_risk, due_today, on_track, paused, no_sla
+  sla       SLA state: breached, at_risk, forecast_risk, due_today, on_track,
+            paused, no_sla
 
 The SLA states are psa.my_work's buckets (sla_bucket_qs: the next deadline,
 first response until one is made, then resolution; a paused status is
 "paused") plus ``due_today`` (psa.my_work.due_today_q, the dashboard's "Due
-today" figure). Every SLA state is about live work, so it also restricts to
+today" figure) and ``forecast_risk`` (93.8, psa.sla_forecast: on track by
+the two-hour window but the assignee's queued work ahead exceeds the working
+time left). Every SLA state is about live work, so it also restricts to
 open tickets.
 
 Nothing here widens access: :func:`apply` only narrows a queryset the caller
@@ -36,6 +39,7 @@ MAX_VALUES = 50
 SLA_STATES = {
     'breached': 'Breached',
     'at_risk': 'At risk',
+    'forecast_risk': 'Forecast at risk',
     'due_today': 'Due today',
     'on_track': 'On track',
     'paused': 'Paused',
@@ -97,6 +101,11 @@ def sla_q(state: str, field: str = 'sla_due_at', now=None) -> Q:
         return Q()
     if state == 'due_today':
         return open_q() & due_today_q(field, now=now)
+    if state == 'forecast_risk':
+        # Computed in Python from the technicians' queues (one query); the
+        # ids only ever narrow a queryset the caller has already scoped.
+        from .sla_forecast import ids as forecast_ids
+        return open_q() & Q(pk__in=forecast_ids(now=now))
     return open_q() & sla_bucket_qs(field, now=now)[state]
 
 

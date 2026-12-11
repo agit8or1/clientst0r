@@ -8,6 +8,7 @@ board's data for the scheduling dialog and drawer.{% endcomment %}
     <a class="ds-item" href="?view=day&amp;date={{ board.today|date:'Y-m-d' }}"><strong>{{ summary.scheduled_today }}</strong> scheduled today</a>
     <button type="button" class="ds-item{% if summary.overdue %} is-bad{% endif %}" data-queue-tab="overdue"><strong>{{ summary.overdue }}</strong> overdue</button>
     <button type="button" class="ds-item{% if summary.sla_risk %} is-warn{% endif %}" data-queue-tab="sla_risk"><strong>{{ summary.sla_risk }}</strong> SLA at risk</button>
+    <button type="button" class="ds-item{% if summary.sla_forecast %} is-warn{% endif %}" data-queue-tab="sla_forecast" title="On track by the two-hour window, but the assignee has more queued work ahead than working time left"><strong>{{ summary.sla_forecast }}</strong> forecast at risk</button>
     <span class="ds-item ds-static"><strong>{{ summary.available }}</strong> of {{ summary.technicians }} available now</span>
     <button type="button" class="ds-item{% if summary.overbooked %} is-bad{% endif %}" data-show-overbooked{% if not summary.overbooked %} disabled{% endif %}><strong>{{ summary.overbooked }}</strong> overbooked</button>
     <span class="ds-item ds-static" title="Scheduled hours of the technicians' working hours in this range"><strong>{{ summary.capacity_pct }}%</strong> capacity scheduled ({{ summary.scheduled_hours }} of {{ summary.capacity_hours }} h)</span>
