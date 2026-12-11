@@ -63,6 +63,12 @@ DECORATORS = {
         'auth': SESSION, 'perm_vars': ('perm_name',), 'boundary': 'permission in any organization'},
     'core.decorators:require_write.<locals>.wrapper': {
         'auth': SESSION, 'perm': 'write role (membership or staff)', 'boundary': 'membership at the customer'},
+    # 117.42: superusers; MSP staff by one of the form's own permissions at the
+    # selected customer (any customer in Global View; the view re-checks the
+    # customer picked) or a writing membership there; customer users by a
+    # writing membership.
+    'core.decorators:require_form_write.<locals>.decorator.<locals>.wrapper': {
+        'auth': SESSION, 'perm_vars': ('perms',), 'boundary': 'permission or write membership at the customer'},
     'core.decorators:require_admin.<locals>.wrapper': {
         'auth': SESSION, 'perm': 'admin role', 'boundary': 'membership at the customer'},
     'core.decorators:require_owner.<locals>.wrapper': {

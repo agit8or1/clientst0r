@@ -151,9 +151,9 @@ class DispatchSlaBurnPanelTests(TestCase):
         cls.closed_status = (TicketStatus.objects
                              .filter(is_terminal=True).first())
 
-        cls.user = User.objects.create_user(
+        cls.user = _make_msp_tech(User.objects.create_user(
             'burn-user', password='pw', email='burn@x.com', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=cls.user, organization=cls.org, role=Role.OWNER, is_active=True,
         )
@@ -232,9 +232,9 @@ class DispatchBoardSortingTests(TestCase):
         cls.new_status = TicketStatus.objects.filter(slug='new').first()
         cls.p_high = TicketPriority.objects.order_by('sort_order').first()
         cls.p_low = TicketPriority.objects.order_by('-sort_order').first()
-        cls.user = User.objects.create_user(
+        cls.user = _make_msp_tech(User.objects.create_user(
             'sort-user', password='pw', email='sort@x.com', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=cls.user, organization=cls.org, role=Role.OWNER, is_active=True,
         )
@@ -412,9 +412,9 @@ class DispatchAssignWarningResponseTests(TestCase):
         cls.new_status = TicketStatus.objects.filter(slug='new').first()
 
         cls.bob = _make_msp_tech(User.objects.create_user('bob-resp', email='br@x.com', password='pw'))
-        cls.staff = User.objects.create_user(
+        cls.staff = _make_msp_tech(User.objects.create_user(
             'dispatcher', email='d@x.com', password='pw', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=cls.staff, organization=cls.org, role=Role.OWNER, is_active=True,
         )
@@ -495,8 +495,8 @@ class DispatchHeatmapTests(TestCase):
         cls.ttype = TicketType.objects.first()
         cls.new_status = TicketStatus.objects.filter(slug='new').first()
 
-        cls.alice = User.objects.create_user('alice-heat', email='ah@x.com', password='pw', is_staff=True)
-        cls.bob = User.objects.create_user('bob-heat', email='bh@x.com', password='pw', is_staff=True)
+        cls.alice = _make_msp_tech(User.objects.create_user('alice-heat', email='ah@x.com', password='pw', is_staff=True))
+        cls.bob = _make_msp_tech(User.objects.create_user('bob-heat', email='bh@x.com', password='pw', is_staff=True))
         Membership.objects.create(
             user=cls.alice, organization=cls.org, role=Role.OWNER, is_active=True,
         )

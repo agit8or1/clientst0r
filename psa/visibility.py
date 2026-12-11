@@ -9,9 +9,14 @@ or attachments on internal comments.
 
 
 def is_msp_staff(user):
+    """MSP staff: superusers and User Type Staff. The Django admin-site flag
+    (`is_staff`) is not a staff classification: an account holding only that
+    flag is a customer user here, so it sees no internal notes, internal
+    attachments or internal-only documentation (117.40; customer reach
+    stopped following from it in 117.3)."""
     if not user or not user.is_authenticated:
         return False
-    if user.is_superuser or user.is_staff:
+    if user.is_superuser:
         return True
     profile = getattr(user, 'profile', None)
     return bool(profile is not None and profile.is_staff_user())
@@ -19,10 +24,10 @@ def is_msp_staff(user):
 
 def msp_staff_q(prefix=''):
     """Q matching MSP technicians on a User queryset (or via `prefix`, e.g.
-    'assigned_to__'). Same rule as `is_msp_staff`."""
+    'assigned_to__'). Same rule as `is_msp_staff`: superusers and User Type
+    Staff, never the Django admin-site flag alone (117.40)."""
     from django.db.models import Q
-    return (Q(**{f'{prefix}is_superuser': True}) | Q(**{f'{prefix}is_staff': True})
-            | Q(**{f'{prefix}profile__user_type': 'staff'}))
+    return Q(**{f'{prefix}is_superuser': True}) | Q(**{f'{prefix}profile__user_type': 'staff'})
 
 
 def msp_technicians():

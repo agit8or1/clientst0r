@@ -271,7 +271,8 @@ def is_msp_staff(user) -> bool:
 
 def is_portal_user(user) -> bool:
     """A customer account that signs in on the portal: active, not MSP staff
-    (superuser, Django staff, or a Staff-type profile), PSA switched on, and
+    (superuser or a Staff-type profile; the Django admin-site flag alone
+    is not MSP staff, 117.40), PSA switched on, and
     an active membership of at least one customer with the portal enabled.
 
     Customer users without portal access keep the staff sign-in, as before:

@@ -1407,8 +1407,11 @@ def _editable_templates(request):
     from django.db.models import Q
     org = get_request_organization(request)
     qs = Document.objects.filter(is_template=True)
-    if (request.user.is_superuser or request.user.is_staff
-            or getattr(request, 'is_staff_user', False)):
+    # MSP staff: superusers and User Type Staff, not the Django admin-site
+    # flag (117.40).
+    from psa.visibility import is_msp_staff
+    if (request.user.is_superuser or getattr(request, 'is_staff_user', False)
+            or is_msp_staff(request.user)):
         return qs.filter(Q(organization=org) | Q(organization=None, is_global=True))
     if org is None:
         return qs.none()

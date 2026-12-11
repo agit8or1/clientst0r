@@ -21,7 +21,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from audit.models import AuditLog
-from core.decorators import require_admin, require_write
+from core.decorators import WRITE_PERMS, require_admin, require_form_write, require_write
 from core.permissions_policy import allow_browser_features
 from core.safe_redirect import redirect_to_current_path, safe_post_next, safe_referer
 from core.middleware import get_request_organization
@@ -75,9 +75,12 @@ from core.tenancy import is_cross_tenant_user
 
 
 def _is_msp_staff(request):
-    """MSP techs work across every customer; customer users don't."""
-    return (request.user.is_superuser or request.user.is_staff
-            or getattr(request, 'is_staff_user', False))
+    """MSP techs work across every customer; customer users don't.
+    Superusers and User Type Staff only, never the Django admin-site flag
+    (117.40: psa.visibility.is_msp_staff)."""
+    from .visibility import is_msp_staff
+    return (request.user.is_superuser or getattr(request, 'is_staff_user', False)
+            or is_msp_staff(request.user))
 
 
 def _member_org_ids(request):
@@ -4299,8 +4302,26 @@ _CONTRACT_COMMERCIAL_KEYS = ('total_hours', 'hourly_rate', 'overage_rate', 'paym
                              'bill_bundle_items', 'bundle_items_json')
 
 
+# 117.42: MSP staff change a billing contract with billing_send_invoices (the
+# permission a contract created from a quote needs, quote_contract) or, as
+# before, one of the generic create permissions - at the contract's customer,
+# not only at the customer selected when the form opened.
+_CONTRACT_FORM_PERMS = ('billing_send_invoices', *WRITE_PERMS)
+
+
+def _require_contract_writer(request, *orgs):
+    """403 unless MSP staff hold one of _CONTRACT_FORM_PERMS at every
+    customer in `orgs`. Customer users keep their rule (a writing membership,
+    customers limited to their own by _customer_orgs)."""
+    if request.user.is_superuser or not _is_msp_staff(request):
+        return
+    for org in orgs:
+        if org is not None and not any(_org_perm(request, org, p) for p in _CONTRACT_FORM_PERMS):
+            raise PermissionDenied("Your role does not include 'billing_send_invoices' for this customer.")
+
+
 @login_required
-@require_write
+@require_form_write(*_CONTRACT_FORM_PERMS)  # 117.42
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
 def contract_form(request, pk=None):
@@ -4308,6 +4329,7 @@ def contract_form(request, pk=None):
     from .contract_terms import TERM_TYPES
     if pk:
         item = get_object_or_404(_for_customer(request, Contract.objects.all()), pk=pk)
+        _require_contract_writer(request, item.organization_id, item.client_org_id)
         org = item.organization
     else:
         item = None
@@ -4370,6 +4392,7 @@ def contract_form(request, pk=None):
         except (Organization.DoesNotExist, ValueError, TypeError):
             messages.error(request, 'Client not found.')
             return _render(selected_org_id=item_org.pk)
+        _require_contract_writer(request, item_org.pk, client_org.pk)
 
         if item is None:
             item = Contract(organization=item_org, client_org=client_org, name=name,
@@ -5028,7 +5051,7 @@ def _quote_apply_contract_terms(item, post, client_org):
 
 
 @login_required
-@require_write
+@require_form_write('quotes_edit')  # 117.42
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
 def quote_form(request, pk=None):
@@ -6846,7 +6869,7 @@ def _invoice_form_locked_post(request, item, render_form):
 
 
 @login_required
-@require_write
+@require_form_write('billing_send_invoices')  # 117.42
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
 def invoice_form(request, pk=None):
@@ -13186,7 +13209,7 @@ def quote_invoice(request, pk):
 
 
 @login_required
-@require_write
+@require_form_write('billing_send_invoices')  # 117.42
 @require_psa_enabled
 @require_http_methods(['GET', 'POST'])
 def quote_contract(request, pk):

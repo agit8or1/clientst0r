@@ -320,11 +320,12 @@ class OtherModelEventTests(WebhookEventTestBase):
         from accounts.models import UserType
         self.hook(['user.login', 'user.logout', 'user.login_failed', 'user.password_changed'])
         superuser = User.objects.create_superuser('root', 'r@x.test', 'pw')
-        django_staff = User.objects.create_user('djstaff', password='pw', is_staff=True)
+        # The Django admin-site flag alone no longer makes an account MSP
+        # staff (117.40): only superusers and User Type Staff are left out.
         tech = User.objects.create_user('tech', password='pw')
         tech.profile.user_type = UserType.STAFF
         tech.profile.save()
-        for u in (superuser, django_staff, tech):
+        for u in (superuser, tech):
             Membership.objects.create(user=u, organization=self.org, role='admin')
             self._login(u)
             self.run_commit(lambda: user_login_failed.send_robust(

@@ -44,14 +44,14 @@ from django.views.static import was_modified_since
 # ---------------------------------------------------------------------------
 
 def is_msp_staff(user) -> bool:
-    """MSP staff: superuser, Django is_staff, or a STAFF-type profile."""
+    """MSP staff: superuser or a STAFF-type profile (psa.visibility's rule).
+    The Django admin-site flag alone is not MSP staff: such an account gets
+    the customer rule and never an internal attachment or internal-only
+    documentation file (117.40)."""
     if not user or not user.is_authenticated or not user.is_active:
         return False
-    if user.is_superuser or user.is_staff:
-        return True
-    profile = getattr(user, 'profile', None)
-    check = getattr(profile, 'is_staff_user', None)
-    return bool(check()) if callable(check) else False
+    from psa.visibility import is_msp_staff as _staff
+    return _staff(user)
 
 
 def _membership_org_ids(user, include_descendants=True) -> set:

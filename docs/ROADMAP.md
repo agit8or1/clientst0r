@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.2%** | 1017 complete, 4 substantial, 7 partial, 0 early, 25 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1023 of 1053 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.4%** | 878 of 1053 features implemented, tested and without a known gap |
+| **Development completion** | **97.4%** | 1020 complete, 4 substantial, 7 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1026 of 1054 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.6%** | 881 of 1054 features implemented, tested and without a known gap |
 
-1053 current features counted; 146 future and 3 withdrawn features are excluded (1202 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 258 | 91.3% | 91.9% | 81.4% |
+| Security | 259 | 92.1% | 92.7% | 82.2% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -4476,10 +4476,11 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.77 Removing an integration never deletes customers** *(shipped v3.17.890 — deleting an RMM or PSA connection no longer deletes customers it imported, even ones holding nothing else; their data, tickets, documents, billing and audit records stay, and the delete pages say so; a PSA connection's external-id mappings are unlinked; removing imported-only customers stays available only through `cleanup_imported_orgs`, which keeps the billing guard)*
 - **117.78 Removing an accounting or other integration keeps its billing and audit history** *(shipped v3.17.890 — deleting an accounting connection keeps its audit log and invoice push attempts, with the connection's name and provider recorded on them (existing rows filled by the migration); an open push attempt releases its slot so the invoice can go through another connection; a read-only "History of deleted connections" page and the admin show them; deleting an RMM connection keeps the Rem0te alert-event journal; synced mirrors, mappings and work queues still go with their connection)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(shipped v3.17.890 — SECURITY.md security review and architecture sections, public review docs/security/SECURITY_REVIEW_2026-12.md, upgrade notes in the release notes; reproduction details kept private)*
-- **117.40 The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does** *(planned)*
+- **117.40 The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does** *(shipped v3.17.NEXT — psa.visibility.is_msp_staff / msp_staff_q, the media file rules and the PSA and documentation template helpers count superusers and User Type Staff only; an account with only the admin-site flag gets the customer rule: no internal notes, internal attachments or internal-only documentation; other admin-site flag shortcuts 117.44)*
 - **117.41 Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope** *(planned)*
-- **117.42 PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate** *(planned)*
-- **117.43 Compliance evidence packs require a compliance permission in addition to customer reach** *(planned)*
+- **117.42 PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate** *(shipped v3.17.NEXT — `require_form_write`: quotes by quotes_edit, invoices and contracts from a quote by billing_send_invoices, billing contracts by billing_send_invoices or the earlier create permissions, now also checked at the contract's own customer when it is saved; customer users keep the writing-membership rule; quick actions follow)*
+- **117.43 Compliance evidence packs require a compliance permission in addition to customer reach** *(shipped v3.17.NEXT — new `compliance_evidence` permission at the customer for evidence packs and the compliance framework pages that share their gate, on top of client scope (MSP staff) or an Owner / Admin membership (customer users); accounts 0079 grants it to every role that reached packs and moves untouched built-in roles to their new definition, simple roles derive it, superusers unchanged; not given through access groups, which never reached packs)*
+- **117.44 Remaining Django admin-site flag shortcuts follow User Type Staff and explicit grants (write-permission emulation in quick actions and the ticket workspace, documentation write buttons, readiness reach, global KB, resourcing, integration and task pages)** *(planned)*
 - **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.890)*
 - **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.890)*
 - **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.890)*

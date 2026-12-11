@@ -337,8 +337,8 @@ def user_member_org_ids(user):
 
 def fire_for_user(event, user, extra=None):
     """User events go to each organization the user is an active member of —
-    but only for customer users. MSP staff (superuser, Django is_staff, or a
-    Staff profile) generate no user.* events at all: webhooks belong to
+    but only for customer users. MSP staff (superuser or a Staff profile; not the
+    Django admin-site flag alone, 117.40) generate no user.* events at all: webhooks belong to
     customer organizations, and a customer has no business seeing when MSP
     technicians sign in. There are no MSP-level webhooks to send them to."""
     from psa.visibility import is_msp_staff

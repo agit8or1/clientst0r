@@ -71,7 +71,8 @@ OWNER_PERMS = ('org_manage_members',)
 
 
 def _staff_grant(request, org_id, perms):
-    """MSP staff (User Type Staff or the Django staff flag): whether one of
+    """MSP staff (superusers and User Type Staff; the Django admin-site flag
+    alone is a customer account, 117.40): whether one of
     their grants holds one of `perms` at the customer named by the URL or
     selected - their global role inside the client scope, a membership at
     that customer (without a global role) or an access group, the rules of
@@ -156,6 +157,42 @@ def require_write(view_func):
         return view_func(request, *args, **kwargs)
 
     return wrapper
+
+
+def require_form_write(*staff_perms):
+    """`require_write` for a form whose own permission decides MSP staff
+    (117.42): superusers pass; MSP staff pass when one of their grants holds
+    one of `staff_perms` at the customer named by the URL or selected (in
+    Global View: at some customer; the view then checks the customer
+    picked), or a membership there that can write; customer users need a
+    membership that can write, as with `require_write`. The view keeps its
+    own per-customer permission check - this gate only stops the generic
+    create permissions (vault, assets, docs, files, monitoring) from
+    refusing, say, a finance-only role before the form's own check."""
+    perms = tuple(staff_perms)
+    if not perms:
+        raise ValueError('require_form_write needs at least one permission')
+
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if _staff_decision(request, kwargs, perms, 'Permission required',
+                               membership_check=lambda m: m.can_write()):
+                return view_func(request, *args, **kwargs)
+            membership = get_user_membership(request, kwargs.get('org_id'))
+            if not membership:
+                if kwargs.get('org_id') is not None:
+                    raise Http404
+                messages.error(request, "Please select an organization first.")
+                return redirect('home')
+            if not membership.can_write():
+                messages.error(request, "You don't have permission to perform this action. "
+                                        "Editor role or higher required.")
+                raise PermissionDenied("Write permission required")
+            return view_func(request, *args, **kwargs)
+        wrapper.required_form_perms = perms
+        return wrapper
+    return decorator
 
 
 def require_admin(view_func):

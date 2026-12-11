@@ -485,6 +485,11 @@ def derive_legacy_flags(ns, role):
         # (accounts 0051): whoever could see financial reports keeps it.
         'view_profitability': g('reports_view_financial'),
         'manage_health_score_settings': g('org_manage_settings'),
+        # Compliance evidence packs (accounts 0079, 117.43): every simple
+        # role keeps what it reached before - MSP staff through any
+        # membership, customer users only as Owner or Admin (compliance
+        # checks the membership role as well).
+        'compliance_evidence': True,
         # Pricing Advisor (accounts 0051): whoever could already send
         # invoices and read financial reports may act on recommendations.
         'act_on_pricing_recommendations': g('reports_view_financial') and g('billing_send_invoices'),
@@ -1345,6 +1350,9 @@ class RoleTemplate(BaseModel):
                   'linked accounts.')
     manage_health_score_settings = models.BooleanField(default=False,
         help_text='Customer health score: change the dimension and signal weights and thresholds.')
+    compliance_evidence = models.BooleanField(default=False,
+        help_text='Compliance: generate and download evidence packs and manage the customer\'s compliance '
+                  'frameworks, attestations and reports (customer users: owners and administrators only).')
     manage_customer_onboarding = models.BooleanField(default=False,
         help_text='Run the customer onboarding and lifecycle change wizards (MSP staff only). Commercial '
                   'changes are drafts that still go through approval.')

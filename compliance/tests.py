@@ -785,3 +785,125 @@ class RecertSettingsTests(TestCase):
         url = f'/compliance/organizations/{self.org.pk}/pci-dss-v4/recertify/'
         resp = c.post(url)
         self.assertEqual(resp.status_code, 404)
+
+
+def _role_117_43(name, *keys, audience='internal'):
+    from accounts.models import RoleTemplate
+    role = RoleTemplate(name=name, organization=None, audience=audience)
+    for f in RoleTemplate.permission_field_names():
+        setattr(role, f, f in keys)
+    role.save()
+    return role
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class EvidencePackPermissionTests(TestCase):
+    """117.43: evidence packs need `compliance_evidence` at the customer in
+    addition to customer reach."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from accounts.models import Membership, Role, UserType
+        from core.models import Organization
+        cls.org = Organization.objects.create(name='EvidenceCo', slug='cep-perm')
+        with_flag = _role_117_43('117.43 tech with compliance', 'tickets_view', 'compliance_evidence')
+        without = _role_117_43('117.43 tech without compliance', 'tickets_view', 'assets_view', 'docs_view')
+
+        def tech(username, role):
+            u = User.objects.create_user(username, password='pw')
+            p = u.profile
+            p.user_type = UserType.STAFF
+            p.client_scope = 'all'
+            p.global_role_template = role
+            p.save()
+            return u
+        cls.tech_with = tech('cep-tech-with', with_flag)
+        cls.tech_without = tech('cep-tech-without', without)
+        cust_with = _role_117_43('117.43 customer admin with', 'tickets_view', 'compliance_evidence',
+                                 audience='customer')
+        cust_without = _role_117_43('117.43 customer admin without', 'tickets_view', audience='customer')
+        cls.cust_admin_with = User.objects.create_user('cep-cadmin-with', password='pw')
+        Membership.objects.create(user=cls.cust_admin_with, organization=cls.org, role=Role.ADMIN,
+                                  role_template=cust_with, is_active=True)
+        cls.cust_admin_without = User.objects.create_user('cep-cadmin-without', password='pw')
+        Membership.objects.create(user=cls.cust_admin_without, organization=cls.org, role=Role.ADMIN,
+                                  role_template=cust_without, is_active=True)
+        # The flag without an Owner / Admin membership is not enough for a
+        # customer user.
+        cls.cust_editor_with = User.objects.create_user('cep-ceditor-with', password='pw')
+        Membership.objects.create(user=cls.cust_editor_with, organization=cls.org, role=Role.EDITOR,
+                                  role_template=cust_with, is_active=True)
+
+    def _status(self, user):
+        c = Client()
+        c.force_login(user)
+        s = c.session
+        s['2fa_prompted'] = True
+        s['current_organization_id'] = self.org.pk
+        s.save()
+        return c.get(f'/compliance/organizations/{self.org.pk}/evidence-pack/').status_code
+
+    def test_staff_need_the_permission(self):
+        self.assertEqual(self._status(self.tech_with), 200)
+        self.assertEqual(self._status(self.tech_without), 404)
+
+    def test_customer_admin_needs_the_permission(self):
+        self.assertEqual(self._status(self.cust_admin_with), 200)
+        self.assertEqual(self._status(self.cust_admin_without), 404)
+        self.assertEqual(self._status(self.cust_editor_with), 404)
+
+    def test_framework_pages_share_the_gate(self):
+        from compliance.views import _user_can_manage_compliance
+        self.assertTrue(_user_can_manage_compliance(self.tech_with, self.org))
+        self.assertFalse(_user_can_manage_compliance(self.tech_without, self.org))
+
+    def test_simple_owner_role_keeps_access(self):
+        from accounts.models import Membership, Role
+        from compliance.views import _user_can_access_pack
+        owner = User.objects.create_user('cep-simple-owner', password='pw')
+        Membership.objects.create(user=owner, organization=self.org, role=Role.OWNER, is_active=True)
+        self.assertTrue(_user_can_access_pack(owner, self.org))
+
+
+class EvidencePackMigrationTests(TestCase):
+    """accounts 0079: roles that reached evidence packs are granted the
+    permission so nobody loses access on upgrade."""
+
+    def test_grants_follow_previous_reach(self):
+        import importlib
+        from django.apps import apps
+        from accounts.models import Membership, Role, RoleTemplate, UserType
+        from core.models import Organization
+        mig = importlib.import_module('accounts.migrations.0079_roletemplate_compliance_evidence')
+        org = Organization.objects.create(name='MigCo', slug='cep-mig')
+        internal = _role_117_43('117.43 mig internal', 'tickets_view')
+        any_role = _role_117_43('117.43 mig any', 'tickets_view', audience='any')
+        cust_admin_role = _role_117_43('117.43 mig cust admin', 'tickets_view', audience='customer')
+        cust_staff_role = _role_117_43('117.43 mig cust staff', 'tickets_view', audience='customer')
+        cust_unused = _role_117_43('117.43 mig cust unused', 'tickets_view', audience='customer')
+        cust_editor_role = _role_117_43('117.43 mig cust editor', 'tickets_view', audience='customer')
+        admin = User.objects.create_user('cep-mig-admin', password='pw')
+        Membership.objects.create(user=admin, organization=org, role=Role.ADMIN,
+                                  role_template=cust_admin_role, is_active=True)
+        editor = User.objects.create_user('cep-mig-editor', password='pw')
+        Membership.objects.create(user=editor, organization=org, role=Role.EDITOR,
+                                  role_template=cust_editor_role, is_active=True)
+        staff = User.objects.create_user('cep-mig-staff', password='pw')
+        p = staff.profile
+        p.user_type = UserType.STAFF
+        p.save()
+        Membership.objects.create(user=staff, organization=org, role=Role.READONLY,
+                                  role_template=cust_staff_role, is_active=True)
+        RoleTemplate.objects.filter(pk__in=[r.pk for r in (internal, any_role, cust_admin_role, cust_staff_role,
+                                                           cust_unused, cust_editor_role)]
+                                    ).update(compliance_evidence=False)
+        mig.grant_to_roles_that_reached_packs(apps, None)
+
+        def has(role):
+            return RoleTemplate.objects.get(pk=role.pk).compliance_evidence
+        self.assertTrue(has(internal))
+        self.assertTrue(has(any_role))
+        self.assertTrue(has(cust_admin_role))
+        self.assertTrue(has(cust_staff_role))
+        self.assertFalse(has(cust_unused))
+        self.assertFalse(has(cust_editor_role))
