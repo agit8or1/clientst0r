@@ -9,11 +9,14 @@ then saves (action=save…); widening saves become protected changes.
 """
 from __future__ import annotations
 
+import re
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from core.safe_redirect import safe_redirect
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -121,7 +124,10 @@ def index(request):
         result = _handle(request)
         if result is not None:
             return result
-        return redirect(request.path + '#' + (request.POST.get('section') or 'presets'))
+        section = request.POST.get('section') or ''
+        if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}', section):
+            section = 'presets'
+        return safe_redirect(request, f'{request.path}#{section}')
     extra = {}
     if request.GET.get('preview_user') and request.GET.get('preview_org'):
         u = _user(request.GET['preview_user'])

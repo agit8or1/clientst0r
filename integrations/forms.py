@@ -444,13 +444,20 @@ class PSAConnectionForm(ProviderScreenMixin, OwnerFieldMixin, KeepStoredSecretsM
 
         if provider_type == 'syncro':
             # Syncro must include subdomain
-            if not 'syncromsp.com' in base_url:
+            # The host itself must be <company>.syncromsp.com; the text
+            # appearing elsewhere in the URL (a path, another domain) is not enough.
+            from urllib.parse import urlsplit
+            try:
+                host = (urlsplit(base_url).hostname or '').lower()
+            except ValueError:
+                host = ''
+            if host != 'syncromsp.com' and not host.endswith('.syncromsp.com'):
                 raise forms.ValidationError(
                     'Syncro Base URL should end with syncromsp.com. '
                     'Example: https://yourcompany.syncromsp.com'
                 )
             # Check it has subdomain (should be at least yourcompany.syncromsp.com)
-            parts = base_url.replace('https://', '').replace('http://', '').split('.')
+            parts = host.split('.')
             if len(parts) < 3:
                 raise forms.ValidationError(
                     'Syncro Base URL must include your company subdomain. '

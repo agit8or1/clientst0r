@@ -189,8 +189,11 @@ echo ""
 echo -e "${YELLOW}Step 3: Installing Dependencies${NC}"
 echo "-----------------------------------"
 
-info "Installing/updating Python packages..."
-pip install -r requirements.txt || error_exit "pip install failed"
+info "Installing/updating Python packages (hash-locked, requirements-lock.txt)..."
+python scripts/check_requirements_lock.py --lock requirements-lock.txt --requirements requirements.txt \
+    || error_exit "requirements-lock.txt is missing or does not match requirements.txt; nothing was installed"
+pip install --require-hashes -r requirements-lock.txt \
+    || error_exit "pip install of the hash-locked dependencies failed (a hash mismatch means a download was not the reviewed file)"
 python scripts/verify_requirements.py requirements.txt \
     || error_exit "installed packages do not satisfy requirements.txt (see the list above)"
 success "Core dependencies installed"

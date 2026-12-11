@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from core.safe_redirect import redirect_to_current_path
 
 from audit.models import AuditLog
 from core.models import Organization
@@ -165,7 +166,7 @@ def profiles(request):
                     profile.set_api_key(form.cleaned_data['api_key'])
             except gateway_keys.GatewayKeyError as e:
                 messages.error(request, str(e))
-                return redirect(request.path)
+                return redirect_to_current_path(request)
             if before is not None and before != profile.base_url:
                 # A new address is unapproved until a protected change says otherwise.
                 profile.approved_destination, profile.local_approved = '', False
@@ -176,7 +177,7 @@ def profiles(request):
                          extra_data={'provider': profile.provider, 'model': profile.model,
                                      'key_changed': bool(form.cleaned_data.get('api_key') or form.cleaned_data.get('clear_key'))})
             messages.success(request, f'{profile.name} saved.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
     else:
         form = ProfileForm(instance=edit)
     settings_row = AIInstallationSettings.load()
@@ -194,7 +195,7 @@ def profiles(request):
                          extra_data={'monthly_budget_cents': row.monthly_budget_cents, 'before': before,
                                      'allowlist_patterns': len(parse_allowlist(row.command_allowlist))})
             messages.success(request, 'Installation-wide AI settings saved.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
     else:
         install_form = InstallationForm(instance=settings_row)
     if request.method == 'POST' and request.POST.get('action') == 'approve_destination':
@@ -206,7 +207,7 @@ def profiles(request):
                                       'Security → Technician Access; a second administrator approves it.')
         except ValueError as e:
             messages.error(request, str(e))
-        return redirect(request.path)
+        return redirect_to_current_path(request)
     return render(request, 'psa_ai/profiles.html', {
         'profiles': AIModelProfile.objects.prefetch_related('assigned_organizations'),
         'form': form, 'edit': edit, 'gateway': _status(),
@@ -314,7 +315,7 @@ def own_keys(request):
                          object_repr=edit.name, description=f'Own AI key {edit.name} deleted')
             edit.delete()
             messages.success(request, 'Profile and key deleted.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         if action == 'save':
             form = OwnKeyForm(request.POST, instance=edit)
             if form.is_valid():
@@ -328,7 +329,7 @@ def own_keys(request):
                         profile.set_api_key(form.cleaned_data['api_key'])
                 except gateway_keys.GatewayKeyError as e:
                     messages.error(request, str(e))
-                    return redirect(request.path)
+                    return redirect_to_current_path(request)
                 created = profile.pk is None
                 profile.save()
                 AuditLog.log(user=request.user, action='create' if created else 'update',
@@ -337,7 +338,7 @@ def own_keys(request):
                              extra_data={'provider': profile.provider, 'model': profile.model,
                                          'key_changed': bool(form.cleaned_data.get('api_key'))})
                 messages.success(request, f'{profile.name} saved.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
     return render(request, 'psa_ai/own_keys.html', {
         'profiles': mine.order_by('name'), 'form': form, 'edit': edit, 'gateway': _status(),
         'ai_enabled': ai_features_enabled(),

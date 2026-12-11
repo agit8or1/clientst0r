@@ -13,6 +13,7 @@ from django.contrib import messages
 from django.db.models import Sum
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from core.safe_redirect import safe_redirect
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
@@ -296,7 +297,7 @@ def settings_view(request):
             'organization_id': org.id, 'before': before, 'after': after,
         })
         messages.success(request, 'Field-ops settings saved.')
-        return redirect(f"{request.path}?org={org.id}")
+        return safe_redirect(request, f"{request.path}?org={org.id}")
 
     return render(request, 'field_ops/settings.html', {
         'organization': org,

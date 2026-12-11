@@ -22,6 +22,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.contrib.auth.views import redirect_to_login
 
 from accounts.permission_utils import user_has_org_perm, user_has_perm
 from core.middleware import get_request_organization
@@ -53,7 +54,7 @@ def org_view(perm='assets_view'):
             if not request.user.is_authenticated:
                 if _is_json(request):
                     return JsonResponse({'error': 'Sign in required.'}, status=401)
-                return redirect(f'/account/login/?next={request.path}')
+                return redirect_to_login(request.path, login_url='/account/login/')
             org = current_org(request)
             if org is None:
                 if _is_json(request):
@@ -74,7 +75,7 @@ def catalog_view(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect(f'/account/login/?next={request.path}')
+            return redirect_to_login(request.path, login_url='/account/login/')
         if not (user_has_perm(request.user, 'assets_view') or can_manage_catalog(request.user)):
             raise PermissionDenied('You need permission to view assets.')
         return view(request, *args, **kwargs)
@@ -85,7 +86,7 @@ def catalog_admin(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect(f'/account/login/?next={request.path}')
+            return redirect_to_login(request.path, login_url='/account/login/')
         if not can_manage_catalog(request.user):
             if _is_json(request):
                 return JsonResponse({'error': 'Only catalog administrators can change shared catalog templates.'},

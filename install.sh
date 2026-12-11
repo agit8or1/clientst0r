@@ -39,6 +39,22 @@ print_info() {
     echo -e "${BLUE}[i]${NC} $1"
 }
 
+# Application dependencies come only from requirements-lock.txt: exact versions
+# with sha256 hashes; pip refuses any download that is not the reviewed file
+# (roadmap 117.55). A missing or stale lock stops the install before anything
+# is downloaded. pip itself is pinned in the lock too.
+install_locked_requirements() {
+    if ! python scripts/check_requirements_lock.py --lock requirements-lock.txt --requirements requirements.txt; then
+        print_error "requirements-lock.txt is missing or does not match requirements.txt; nothing was installed."
+        exit 1
+    fi
+    if ! pip install --require-hashes -r requirements-lock.txt --progress-bar on; then
+        print_error "Installing the hash-locked dependencies failed. A hash mismatch means a downloaded"
+        print_error "file was not the one reviewed; do not work around it. See the pip output above."
+        exit 1
+    fi
+}
+
 # Check if running as root
 if [ "$EUID" -eq 0 ]; then
     print_error "Please do not run this script as root. It will ask for sudo when needed."
@@ -211,8 +227,7 @@ if [ "$EXISTING_INSTALL" = true ]; then
 
             source venv/bin/activate
             if [ "${NEW_VENV:-0}" = "1" ]; then
-                pip install --upgrade pip -q
-                pip install -r requirements.txt --progress-bar on
+                install_locked_requirements
             fi
 
             # Check and install Snyk CLI if missing
@@ -617,12 +632,9 @@ if [ -z "$VIRTUAL_ENV" ]; then
     exit 1
 fi
 
-echo -e "${YELLOW}Upgrading pip...${NC}"
-pip install --upgrade pip -q
-
-echo -e "${YELLOW}Installing dependencies from requirements.txt...${NC}"
+echo -e "${YELLOW}Installing dependencies from requirements-lock.txt (hash-checked)...${NC}"
 echo -e "${YELLOW}Please wait, this will take a few minutes...${NC}"
-pip install -r requirements.txt --progress-bar on
+install_locked_requirements
 
 # Verify critical packages were installed
 if [ ! -f "venv/bin/gunicorn" ]; then

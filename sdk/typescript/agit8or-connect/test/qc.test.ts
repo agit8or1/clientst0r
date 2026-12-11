@@ -174,3 +174,15 @@ test('qc round trip with fresh keys (1.1 initiator and responder in one process)
   c.verifyExchange(ex, { dpop: c.buildDpopProof(ka, 'POST', url, { now }), url, invitation: claims, invitationJwk: jwk, acceptJws: acc, codeSha256: c.exchangeCodeSha256(ex), codeExpiresAt: now + 120, responderInstallation: B.installation_id, replay: store, now });
   assert.match(c.qcSas(c.qcTranscriptFromMessages(inv, acc, ex)), /^\d{4}-\d{4}$/);
 });
+
+test('qc discovery endpoints: trailing slashes are trimmed in linear time', () => {
+  assert.equal(c.trimTrailingSlashes('https://a.example///'), 'https://a.example');
+  assert.equal(c.trimTrailingSlashes('https://a.example'), 'https://a.example');
+  assert.equal(c.trimTrailingSlashes('///'), '');
+  const long = 'https://a.example' + '/'.repeat(200000) + 'x';
+  const t0 = Date.now();
+  assert.equal(c.trimTrailingSlashes(long), long);
+  const ep = c.qcDiscoveryEndpoints('https://a.example//');
+  assert.ok(Object.values(ep).every((u) => u.startsWith('https://a.example/') && !u.startsWith('https://a.example//')));
+  assert.ok(Date.now() - t0 < 1000);
+});

@@ -124,7 +124,8 @@ def upload_attachment(request):
     # Security: Validate entity_type against whitelist
     VALID_ENTITY_TYPES = ['password', 'asset', 'document', 'contact', 'integration', 'rack', 'vehicle']
     if entity_type not in VALID_ENTITY_TYPES:
-        return HttpResponse(f"Invalid entity_type: {entity_type}", status=400)
+        # Never echo the submitted value back (it is request data).
+        return HttpResponse("Invalid entity_type", status=400, content_type='text/plain; charset=utf-8')
 
     # Security: Validate entity_id is a valid integer
     try:

@@ -27,9 +27,10 @@ jobs:
       - name: Dependencies
         run: |
           python -m venv venv
-          venv/bin/pip install --quiet -r requirements.txt
+          venv/bin/python scripts/check_requirements_lock.py
+          venv/bin/pip install --quiet --require-hashes -r requirements-lock.txt
           # The GraphQL API is optional but installed in production; the
-          # inventory covers its endpoint and resolvers.
+          # inventory covers its endpoint and resolvers (not hash-locked yet: 117.82).
           venv/bin/pip install --quiet -r requirements-graphql.txt
       - name: Throwaway keys for this run
         run: |

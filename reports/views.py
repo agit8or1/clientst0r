@@ -3,6 +3,7 @@ Views for Reports and Analytics
 """
 from core import csv_safe
 from django.shortcuts import render, redirect, get_object_or_404
+from core.safe_redirect import redirect_to_current_path
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -2205,12 +2206,12 @@ def wallboard_form(request, pk=None):
             order = max(0, int(request.POST.get('order') or 100))
         except ValueError:
             messages.error(request, 'Refresh / rotate / order must be integers.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         is_active = bool(request.POST.get('is_active'))
 
         if not name:
             messages.error(request, 'Name is required.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
 
         if instance is None:
             # v3.17.216: org_id == "" or "global" + staff-like user → null org
@@ -2222,7 +2223,7 @@ def wallboard_form(request, pk=None):
                     org = orgs.get(pk=org_id)
                 except (Organization.DoesNotExist, ValueError, TypeError):
                     messages.error(request, 'Pick an organization you belong to.')
-                    return redirect(request.path)
+                    return redirect_to_current_path(request)
             instance = Wallboard.objects.create(
                 organization=org, name=name, description=description,
                 refresh_seconds=refresh_seconds, rotate_seconds=rotate_seconds,
@@ -2711,12 +2712,12 @@ def saved_query_form(request, pk=None):
         target = request.POST.get('target_model') or ''
         if target not in MODEL_CONFIG:
             messages.error(request, 'Pick a valid target model.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         name = (request.POST.get('name') or '').strip()
         description = (request.POST.get('description') or '').strip()
         if not name:
             messages.error(request, 'Name is required.')
-            return redirect(request.path)
+            return redirect_to_current_path(request)
         # Filters arrive as parallel arrays from the dynamic form rows.
         fields = request.POST.getlist('filter_field')
         ops = request.POST.getlist('filter_op')

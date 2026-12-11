@@ -150,7 +150,7 @@ def _is_denial(stmts):
                 text = ast.unparse(sub.value)
                 if re.search(r'(status\s*=\s*4\d\d|Forbidden|NotFound|redirect_to_login|login|'
                              r'HttpResponseNotAllowed|PermissionDenied|_forbidden|_deny|denied|'
-                             r'redirect\()', text):
+                             r'redirect\(|redirect_to_current_path\()', text):
                     return True
     return False
 

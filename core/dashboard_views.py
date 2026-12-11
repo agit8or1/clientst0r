@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.conf import settings
 from core.middleware import get_request_organization
 from audit.models import AuditLog
-from core.safe_redirect import redirect_to_current_path, safe_redirect
+from core.safe_redirect import redirect_to_current_path, safe_next, safe_redirect
 
 
 def _drop_layout_param(request):
@@ -40,7 +40,10 @@ def dashboard(request):
     offer = offer_redirect(request)
     if offer:
         return redirect(offer)
-    target = take_landing_redirect(request)
+    # The landing page comes from the role configuration and is checked
+    # against the sidebar's destinations; it is still only followed when it
+    # is a URL on this site.
+    target = safe_next(request, take_landing_redirect(request), '')
     if target:
         return redirect(target)
 

@@ -5699,16 +5699,34 @@
    "title": "Remaining sensitive web operations write their audit entry first through the shared audit guard"
   },
   "117.55": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "requirements-lock.txt",
+    "scripts/check_requirements_lock.py",
+    "scripts/lock_requirements.sh",
+    "install.sh",
+    "update.sh",
+    "deploy/update_instructions.sh",
+    "Dockerfile",
+    "core/upgrade/preflight.py",
+    "core/upgrade/snapshot.py",
+    ".github/workflows/security.yml",
+    ".github/workflows/authz-inventory.yml",
+    ".github/workflows/cross-peer-e2e.yml"
+   ],
+   "implementation_note": "requirements-lock.txt (pip-compile --generate-hashes, 91 packages) is the only source the installers use: pip install --require-hashes. scripts/check_requirements_lock.py runs first and refuses a missing lock, an unhashed or unpinned entry, a duplicate, or a lock that no longer satisfies requirements.txt. The in-app update rolls back to the previous release on any of these or on a hash mismatch; rollback and snapshot restore reinstall the previous revision from its own lock (or requirements.txt for releases before the lock). Verified 2026-12-11 in a throwaway venv: the lock installs and satisfies requirements.txt; a changed hash and a missing entry make pip fail.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "The Docker build and the CI jobs that use the lock run only after a push (no Docker locally); optional requirements (LDAP, GraphQL) are not hash-locked yet (117.82).",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::LockCheckTests",
+    "core/tests/test_dependency_lock.py::InstallPathsUseTheLockTests",
+    "core/tests/test_dependency_lock.py::UpdateScriptRehearsalTests",
+    "core/tests/test_dependency_floor.py::UpdatePathsRunTheCheckTests"
+   ],
+   "testing": "automated",
    "title": "Hash-locked application dependency installs (constraints file with hashes for install, update and the image)"
   },
   "117.56": {
@@ -6047,6 +6065,106 @@
    "testing": "automated",
    "title": "API key access is the intersection of key level, scopes, account, membership, customer and record scope"
   },
+  "117.80": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "files/views.py",
+    "accounts/ldap_backend.py",
+    "accounts/ldap_mapping_views.py",
+    "psa/subject_pattern.py",
+    "psa/management/commands/psa_poll_email.py",
+    "core/settings_views.py",
+    "core/management/commands/run_snyk_scan.py",
+    "monitoring/models.py",
+    "integrations/forms.py",
+    "integrations/providers/rmm/datto.py",
+    "core/management/commands/build_mobile_app.py",
+    "core/media_views.py",
+    "office/creation.py",
+    "core/portal_branding.py",
+    "sdk/typescript/agit8or-connect/src/index.ts",
+    ".github/security-exceptions.toml"
+   ],
+   "implementation_note": "Local CodeQL 2.27.6 (default code-scanning suites, CI paths-ignore) on dev/fa-scans, 2026-12-11: python 175 -> 113 results, javascript-typescript 13 -> 12; high/critical results outside test code without a register entry (scripts/ci/scan_gate.py code-scanning) 59 -> 21, none of them on the 117.80 list; py/url-redirection 45 -> 0. Every listed result fixed in code or recorded in the register with the reason it is safe; the 21 others are 117.83.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "The GitHub code-scanning alerts close only after the next push is analysed; 117.83 holds the results outside this pass.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_scan_followups.py::MediaPathContainmentTests",
+    "core/tests/test_scan_followups.py::UploadErrorIsNotReflectedTests",
+    "core/tests/test_scan_followups.py::AiSettingsEnvFileTests",
+    "core/tests/test_scan_followups.py::SnykFailureTextTests",
+    "core/tests/test_scan_followups.py::UrlHostChecksTests",
+    "core/tests/test_scan_followups.py::MonitorTlsFloorTests",
+    "core/tests/test_scan_followups.py::SmallRewritesTests",
+    "accounts/tests_ldap_dn.py::ValidDnTests",
+    "psa/tests/test_subject_pattern.py::SubjectPatternTests",
+    "psa/tests/test_subject_pattern.py::SubjectPatternFormTests"
+   ],
+   "testing": "automated",
+   "title": "Remaining high-severity code-scanning results triaged: real ones fixed, false positives recorded with reasons"
+  },
+  "117.81": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/safe_redirect.py",
+    "psa/views.py",
+    "portal/views.py",
+    "reports/views.py",
+    "psa_ai/profile_views.py",
+    "psa/routing/views.py",
+    "psa/request_builder_views.py",
+    "core/decorators.py",
+    "core/modules_views.py",
+    "core/org_handoff.py",
+    "core/workspace.py",
+    "field_ops/views.py",
+    "hardware/access.py",
+    "tech_access/views.py",
+    "core/dashboard_views.py"
+   ],
+   "implementation_note": "Semgrep open-redirect warnings on the redirect-back-to-this-page pattern: 46 sites in 12 files (plus 4 path-plus-suffix sites in portal and technician access) now use redirect_to_current_path / safe_redirect; behaviour for same-site paths is unchanged. Local CodeQL py/url-redirection: 45 -> 0.",
+   "phase": "117",
+   "readiness": "ready",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_scan_followups.py::RequestPathRedirectSourceTests",
+    "core/tests/test_scan_followups.py::PathBasedRedirectTests",
+    "core/tests/test_scan_followups.py::FormErrorRedirectTests",
+    "core/tests/test_safe_redirect.py::SafeRedirectResponseTests"
+   ],
+   "testing": "automated",
+   "title": "Redirects back to the current page go through the same-site helper"
+  },
+  "117.82": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the fa-scans workstream: requirements-optional.txt and requirements-graphql.txt still install without hashes after the locked core set.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Hash-locked installs for the optional dependencies (LDAP, GraphQL)"
+  },
+  "117.83": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the fa-scans workstream: high-severity local CodeQL results not on the 117.80 list (js/xss-through-dom in hardware/device.js, app_nav.js, contract-builder.js, office-onlyoffice-probe.js and three templates; vault logging/hashing results routed to the vault workstream; contracts/models.py hashing, core/security_views.py and scripts/e2e regexes, itflow.py and secret_scrub.py logging).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Triage of the code-scanning results outside the 117.80 pass (DOM text inserted as HTML in eight scripts and templates, password-vault logging and hashing, two regexes, ITFlow request logging)"
+  },
   "117.85": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -6250,6 +6368,97 @@
    ],
    "testing": "automated",
    "title": "OPTIONAL AI: install-wide Ollama address goes through the outbound guard"
+  },
+  "117.95": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/feature_gates.py",
+    "psa/feature_flags.py",
+    "psa/management/commands/psa_poll_email.py",
+    "service_intelligence/resolution.py",
+    "core/management/commands/run_scheduler.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — 12 PSA job types mapped to psa_enabled in TASK_SWITCHES, procurement purchases also need psa_enabled (TASK_ALSO_REQUIRES); each scheduled PSA command returns with a log line while the module is off; feature_on fails closed for psa_enabled; si_resolution_tick keeps only retention. Billing obligations policy (owner decision 2) not yet chosen; autopay and accounting sync unchanged.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_module_off_jobs.py::PsaJobsSkippedWhileModuleOffTests",
+    "psa/tests/test_module_off_jobs.py::ResolutionTickWhileServiceDeskOffTests"
+   ],
+   "testing": "automated",
+   "title": "Service desk scheduled jobs stop while the Service Desk module is off"
+  },
+  "117.96": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/graphql/schema.py",
+    "api_mobile/urls.py",
+    "api_mobile/views_dispatch.py",
+    "api_mobile/views_dashboard.py",
+    "api_mobile/views_kb.py",
+    "api_mobile/views_scan.py",
+    "api_mobile/views_field_ops.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — mobile ticket routes gated by psa_enabled and task writes by scheduling_enabled (gate_patterns, 404 like web/REST); combined mobile views drop off-module slices; GraphQL monitors/expirations/diagrams raise module_disabled, global KB rows and counts left out. REST /api/ exposes no module-switched resource.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "api_mobile/tests_module_switches.py::MobileModuleSwitchTests",
+    "api/tests_graphql_modules.py::GraphQLModuleSwitchTests"
+   ],
+   "testing": "automated",
+   "title": "GraphQL and the mobile API follow the module switches"
+  },
+  "117.97": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "imports/staging_storage.py",
+    "imports/retention.py",
+    "imports/management/commands/purge_import_staging.py",
+    "imports/models.py",
+    "core/models.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — EncryptedStagingStorage (AES-256-GCM, HKDF purpose key, 0700/0600) for ImportJob.source_file and StagedRecord.blob; hourly import_staging_cleanup deletes files of finished imports, idle ones after IMPORT_STAGING_RETENTION_DAYS (7) and unreferenced files; records kept. Files written before this release are read as plaintext until retention removes them.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_staging_retention.py::EncryptionAtRestTests",
+    "imports/tests_staging_retention.py::RetentionTests"
+   ],
+   "testing": "automated",
+   "title": "Import staging files encrypted at rest with a retention limit"
+  },
+  "117.98": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/component_health.py",
+    "core/settings_views.py",
+    "templates/core/system_status.html",
+    "statuspage/models.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — components (web, database, scheduler, website monitoring, external PSA sync, RMM sync, off-host backups) and scheduled tasks show healthy only with a result inside its freshness window, else degraded/failing/stale/not checked/not configured/off with the result time; public status pages show unknown for a monitor result that is off, never checked or out of date. A full health center (118.12) remains planned work.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_component_health.py::TaskStateTests",
+    "core/tests/test_component_health.py::ComponentTests",
+    "core/tests/test_component_health.py::SystemStatusPageTests",
+    "statuspage/tests.py::StaleResultIsNotPublishedTests"
+   ],
+   "testing": "automated",
+   "title": "System status and public status pages show only evidence-based states"
   },
   "12.1": {
    "implementation": "complete",
@@ -22438,97 +22647,6 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
-  },
-  "117.95": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "core/feature_gates.py",
-    "psa/feature_flags.py",
-    "psa/management/commands/psa_poll_email.py",
-    "service_intelligence/resolution.py",
-    "core/management/commands/run_scheduler.py"
-   ],
-   "implementation_note": "shipped v3.17.NEXT — 12 PSA job types mapped to psa_enabled in TASK_SWITCHES, procurement purchases also need psa_enabled (TASK_ALSO_REQUIRES); each scheduled PSA command returns with a log line while the module is off; feature_on fails closed for psa_enabled; si_resolution_tick keeps only retention. Billing obligations policy (owner decision 2) not yet chosen; autopay and accounting sync unchanged.",
-   "phase": "117",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "psa/tests/test_module_off_jobs.py::PsaJobsSkippedWhileModuleOffTests",
-    "psa/tests/test_module_off_jobs.py::ResolutionTickWhileServiceDeskOffTests"
-   ],
-   "testing": "automated",
-   "title": "Service desk scheduled jobs stop while the Service Desk module is off"
-  },
-  "117.96": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "api/graphql/schema.py",
-    "api_mobile/urls.py",
-    "api_mobile/views_dispatch.py",
-    "api_mobile/views_dashboard.py",
-    "api_mobile/views_kb.py",
-    "api_mobile/views_scan.py",
-    "api_mobile/views_field_ops.py"
-   ],
-   "implementation_note": "shipped v3.17.NEXT — mobile ticket routes gated by psa_enabled and task writes by scheduling_enabled (gate_patterns, 404 like web/REST); combined mobile views drop off-module slices; GraphQL monitors/expirations/diagrams raise module_disabled, global KB rows and counts left out. REST /api/ exposes no module-switched resource.",
-   "phase": "117",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "api_mobile/tests_module_switches.py::MobileModuleSwitchTests",
-    "api/tests_graphql_modules.py::GraphQLModuleSwitchTests"
-   ],
-   "testing": "automated",
-   "title": "GraphQL and the mobile API follow the module switches"
-  },
-  "117.97": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "imports/staging_storage.py",
-    "imports/retention.py",
-    "imports/management/commands/purge_import_staging.py",
-    "imports/models.py",
-    "core/models.py"
-   ],
-   "implementation_note": "shipped v3.17.NEXT — EncryptedStagingStorage (AES-256-GCM, HKDF purpose key, 0700/0600) for ImportJob.source_file and StagedRecord.blob; hourly import_staging_cleanup deletes files of finished imports, idle ones after IMPORT_STAGING_RETENTION_DAYS (7) and unreferenced files; records kept. Files written before this release are read as plaintext until retention removes them.",
-   "phase": "117",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "imports/tests_staging_retention.py::EncryptionAtRestTests",
-    "imports/tests_staging_retention.py::RetentionTests"
-   ],
-   "testing": "automated",
-   "title": "Import staging files encrypted at rest with a retention limit"
-  },
-  "117.98": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "core/component_health.py",
-    "core/settings_views.py",
-    "templates/core/system_status.html",
-    "statuspage/models.py"
-   ],
-   "implementation_note": "shipped v3.17.NEXT — components (web, database, scheduler, website monitoring, external PSA sync, RMM sync, off-host backups) and scheduled tasks show healthy only with a result inside its freshness window, else degraded/failing/stale/not checked/not configured/off with the result time; public status pages show unknown for a monitor result that is off, never checked or out of date. A full health center (118.12) remains planned work.",
-   "phase": "117",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
-   "scope": "current",
-   "test_evidence": [
-    "core/tests/test_component_health.py::TaskStateTests",
-    "core/tests/test_component_health.py::ComponentTests",
-    "core/tests/test_component_health.py::SystemStatusPageTests",
-    "statuspage/tests.py::StaleResultIsNotPublishedTests"
-   ],
-   "testing": "automated",
-   "title": "System status and public status pages show only evidence-based states"
   }
  },
  "schema": 1

@@ -74,7 +74,7 @@ class UpdatePathsRunTheCheckTests(SimpleTestCase):
 
     def test_in_app_update_checks_after_install_and_rolls_back(self):
         script = (ROOT / 'deploy' / 'update_instructions.sh').read_text()
-        install = script.index('install -q -r "$BASE_DIR/requirements.txt"; then')
+        install = script.index('install -q --require-hashes -r "$LOCK_FILE"; then')
         verify = script.index('scripts/verify_requirements.py" "$BASE_DIR/requirements.txt"')
         self.assertLess(install, verify)
         self.assertIn('rollback_code "installed Python packages do not satisfy requirements.txt',
@@ -82,7 +82,7 @@ class UpdatePathsRunTheCheckTests(SimpleTestCase):
 
     def test_cli_update_checks_after_install(self):
         script = (ROOT / 'update.sh').read_text()
-        self.assertLess(script.index('pip install -r requirements.txt'),
+        self.assertLess(script.index('pip install --require-hashes -r requirements-lock.txt'),
                         script.index('scripts/verify_requirements.py requirements.txt'))
 
     def test_release_image_is_checked_audited_and_inventoried(self):

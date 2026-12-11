@@ -1,6 +1,7 @@
 """
 Management command to run Snyk security scan.
 """
+import logging
 import subprocess
 import json
 import uuid
@@ -8,6 +9,17 @@ from datetime import datetime
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from core.models import SnykScan, SystemSetting
+
+logger = logging.getLogger(__name__)
+
+SNYK_MISSING = 'Snyk CLI is not installed. Install with: npm install -g snyk'
+
+
+def failure_message(exc) -> str:
+    """What the scan page shows for a failed scan."""
+    if isinstance(exc, FileNotFoundError) and str(exc) == SNYK_MISSING:
+        return SNYK_MISSING
+    return f'The scan failed ({type(exc).__name__}). Details are in the server log.'
 
 
 class Command(BaseCommand):
@@ -107,7 +119,7 @@ class Command(BaseCommand):
                     break
 
             if not snyk_path:
-                raise FileNotFoundError('Snyk CLI is not installed. Install with: npm install -g snyk')
+                raise FileNotFoundError(SNYK_MISSING)
 
             # Build Snyk command based on scan type
             if scan_type == 'open_source':
@@ -230,7 +242,10 @@ class Command(BaseCommand):
             
         except Exception as e:
             scan.status = 'failed'
-            scan.error_message = str(e)
+            # The scan page shows this text: a fixed message, never the
+            # exception (paths, command output). The detail goes to the log.
+            scan.error_message = failure_message(e)
             scan.completed_at = timezone.now()
             scan.save()
+            logger.exception('Snyk scan %s failed', scan.scan_id)
             self.stdout.write(self.style.ERROR(f'Scan failed: {e}'))

@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1014 complete, 4 substantial, 7 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1020 of 1049 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.6%** | 877 of 1049 features implemented, tested and without a known gap |
+| **Development completion** | **97.2%** | 1017 complete, 4 substantial, 7 partial, 0 early, 25 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 1023 of 1053 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.4%** | 878 of 1053 features implemented, tested and without a known gap |
 
-1049 current features counted; 146 future and 3 withdrawn features are excluded (1198 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1053 current features counted; 146 future and 3 withdrawn features are excluded (1202 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 254 | 91.5% | 92.1% | 82.3% |
+| Security | 258 | 91.3% | 91.9% | 81.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -4434,11 +4434,15 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(shipped v3.17.890 — every scanner result goes through scripts/ci/scan_gate.py: clean / findings / incomplete / malformed / crashed, SARIF checked against the 2.1.0 schema and against the scanner's own report; the weekly full-tree Semgrep scan blocks on existing findings too; one register of accepted findings with reason, owner and expiry, expired entries fail CI)*
 - **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(shipped v3.17.890 — CodeQL, Semgrep, Bandit, Ruff security rules, pip-audit (resolved and floors), OSV-Scanner, Gitleaks and TruffleHog over the full history, Trivy filesystem and image (before push), CycloneDX SBOM, vendored JavaScript libraries checked; findings fixed or recorded in the register; v3.17.891: the image build leaves out the offline review image (.oss-scanner), and pip's SBOM listing of its vendored setuptools 70.3.0 is registered; the full-text search module's identifier-only SQL is checked at import and registered; workflow shell scripts pass actionlint/shellcheck; the authorization inventory job installs the optional GraphQL API and prints what differs when stale)*
 - **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(partial — placeholder, short or reused secrets stop production and an update to such an install rolls back before migrating; privileged temporary files moved out of shared /tmp; release tags already SSH-signature-verified on update; an old migration no longer runs the service-fix script on every database migrate (the update script runs it); shipped v3.17.890. Signed images and preview-channel verification (117.56) and service sandboxing (117.57) planned)*
-- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(partial — every workflow read-only by default with write access per job, every action SHA-pinned (enforced by a test), base image pinned by digest with Dependabot, scanner tools hash-pinned or checksum-verified; shipped v3.17.890. Hash-locked application installs (117.55) planned)*
-- **117.55 Hash-locked application dependency installs (constraints file with hashes for install, update and the image)** *(planned)*
+- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(partial — every workflow read-only by default with write access per job, every action SHA-pinned (enforced by a test), base image pinned by digest with Dependabot, scanner tools hash-pinned or checksum-verified; shipped v3.17.890. Hash-locked application installs shipped v3.17.891 (117.55); optional LDAP and GraphQL sets planned (117.82))*
+- **117.55 Hash-locked application dependency installs (constraints file with hashes for install, update and the image)** *(shipped v3.17.NEXT — requirements-lock.txt pins every package of requirements.txt with its sha256 hashes; install.sh, update.sh, the in-app update, the Docker image and CI install only with pip --require-hashes from it; a missing or stale lock or a hash mismatch stops the install, and an update rolls back to the previous release; optional packages are 117.82)*
+- **117.82 Hash-locked installs for the optional dependencies (LDAP, GraphQL)** *(planned — they install after the locked core set without hashes, as before; locking them needs per-platform build dependencies for python-ldap)*
 - **117.56 Signed container images and signature verification for preview-channel updates** *(planned)*
 - **117.57 systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)** *(planned)*
 - **117.58 Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage** *(planned)*
+- **117.80 Remaining high-severity code-scanning results triaged: real ones fixed, false positives recorded with reasons** *(shipped v3.17.NEXT — upload errors no longer echo request data, LDAP group and base DNs checked before use, the email subject pattern refuses runaway patterns and searches only the start of a subject, settings that write .env keep every value on one line and create the file owner-only, Snyk failures no longer store exception text, site-monitor certificate checks need TLS 1.2, provider URL checks compare the host instead of a substring, media path containment and office blank files use fixed lookups, linear-time trimming in the TypeScript SDK; reviewed false positives in the register; remaining results 117.83)*
+- **117.81 Redirects back to the current page go through the same-site helper** *(shipped v3.17.NEXT — form-error and settings redirects in PSA, portal, reports, AI profiles, routing, field operations, hardware sign-in, workspace views and the role landing page use core.safe_redirect; a path a browser would read as another host falls back to a fixed page)*
+- **117.83 Triage of the code-scanning results outside the 117.80 pass (DOM text inserted as HTML in eight scripts and templates, password-vault logging and hashing, two regexes, ITFlow request logging)** *(planned)*
 - **117.17 Rem0te interoperability tests against the latest supported release and main** *(shipped v3.17.890 — the pin lists the supported contract revisions and the required tested releases (0.68.0 baseline, 0.154.0 latest), and the cross-peer workflow tests both on every change plus Rem0te main daily without blocking; local runs 141/141 on both; verify: first runs in CI, the required-check setting, and the restart scenario's timing margin against 0.68.0)*
 - **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(shipped v3.17.890 — a switched-off pairing, an inactive connection or the emergency kill switch stops Rem0te traffic both ways; ambiguous or customer-less mappings are refused; the technician's access is re-checked on every retry; one open proposal per computer and action; proposed contract features stay inactive; cross-peer suite passes 141/141 against Rem0te 0.154.0 and 0.68.0 with these changes)*
 - **117.19 Vault encryption, key derivation and key rotation review** *(shipped v3.17.890 — reviewed: AES-256-GCM with random nonces, HKDF purpose keys and AAD binding, key from the environment or a key file only, verified rotation command; first-run key creation never replaces a configured key, logs no key material and writes a private `.env`)*

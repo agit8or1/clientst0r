@@ -32,6 +32,7 @@ logger = logging.getLogger('accounts.ldap')
 
 try:  # pragma: no cover - exercised implicitly by import
     import ldap
+    import ldap.dn
     import ldap.filter
     from django_auth_ldap.backend import LDAPBackend as _BaseLDAPBackend
     from django_auth_ldap.backend import _LDAPUser, populate_user
@@ -137,6 +138,10 @@ class LDAPConfig:
             errors.append('A bind password is required when a Bind DN is set.')
         if self.bind_password and not self.bind_dn:
             errors.append('A Bind DN is required when a bind password is set.')
+        for label, dn in (('User Search Base', self.user_search_base), ('Bind DN', self.bind_dn),
+                          ('Required group', self.require_group), ('Staff group', self.staff_group)):
+            if dn.strip() and not valid_dn(dn.strip()):
+                errors.append(f'{label} is not a valid distinguished name (e.g. CN=Staff,OU=Groups,DC=example,DC=com).')
         if self.group_type not in GROUP_TYPES:
             errors.append('Unknown group type.')
         if self.ca_cert_file and not os.path.isfile(self.ca_cert_file):
@@ -219,8 +224,29 @@ def config_from_settings(system_settings=None, overrides=None):
     return cfg
 
 
+def valid_dn(value) -> bool:
+    """True when ``value`` parses as an LDAP distinguished name (RFC 4514).
+
+    DNs used as a search base or compared against come from the settings,
+    never from a sign-in form; they are still checked before use so a value
+    that is not a DN is never sent to the directory."""
+    if not isinstance(value, str) or not value.strip() or '\x00' in value:
+        return False
+    if ldap is None:
+        return '=' in value
+    try:
+        return bool(ldap.dn.is_dn(value))
+    except Exception:
+        return False
+
+
 def is_group_member(conn, cfg, group_dn, user_dn, uid=''):
-    """Membership test against a bound connection. Missing groups count as 'no'."""
+    """Membership test against a bound connection. Missing groups count as 'no'.
+
+    The group DN must be a well-formed DN; the user DN is only ever used as an
+    escaped filter value or a compared attribute value."""
+    if not valid_dn(group_dn):
+        return False
     try:
         if cfg.group_type == 'active_directory':
             flt = '(member:%s:=%s)' % (_AD_IN_CHAIN, ldap.filter.escape_filter_chars(user_dn))

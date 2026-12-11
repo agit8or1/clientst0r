@@ -225,15 +225,28 @@ def check_backup_destination():
 
 
 def check_dependencies(target: Target | None, timeout=300):
-    """`pip install --dry-run` of the target's requirements into this venv."""
+    """`pip install --dry-run` of the target's dependencies into this venv.
+
+    A target that ships requirements-lock.txt is checked the way its update
+    script installs it: hash-locked (--require-hashes). Older targets have
+    only requirements.txt."""
     req_text = None
+    hashed = False
     if target:
+        from .revision import show_file
         try:
-            from .revision import show_file
-            req_text = show_file(target.sha, 'requirements.txt')
-        except Exception as e:
-            return Check('python dependencies', 'fail', f'cannot read requirements.txt at the target: {e}')
+            req_text = show_file(target.sha, 'requirements-lock.txt')
+            hashed = True
+        except Exception:
+            req_text = None
+        if req_text is None:
+            try:
+                req_text = show_file(target.sha, 'requirements.txt')
+            except Exception as e:
+                return Check('python dependencies', 'fail', f'cannot read requirements.txt at the target: {e}')
     req = Path(settings.BASE_DIR) / 'requirements.txt'
+    if req_text is None and (Path(settings.BASE_DIR) / 'requirements-lock.txt').is_file():
+        req, hashed = Path(settings.BASE_DIR) / 'requirements-lock.txt', True
     tmp = None
     if req_text is not None:
         fd, tmp = tempfile.mkstemp(prefix='clientst0r-req-', suffix='.txt')
@@ -242,7 +255,8 @@ def check_dependencies(target: Target | None, timeout=300):
         req = Path(tmp)
     try:
         r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--dry-run', '--quiet',
-                            '--disable-pip-version-check', '-r', str(req)],
+                            '--disable-pip-version-check', *(['--require-hashes'] if hashed else []),
+                            '-r', str(req)],
                            capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return Check('python dependencies', 'warn', f'pip did not finish within {timeout}s',

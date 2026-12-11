@@ -16,6 +16,8 @@ on:
       - 'docker-compose*.yml'
       - 'docker-entrypoint.sh'
       - 'requirements.txt'
+      - 'requirements-lock.txt'
+      - 'scripts/check_requirements_lock.py'
       - 'scripts/verify_requirements.py'
       - 'scripts/ci/pip_audit_summary.py'
       - 'scripts/ci/scan_gate.py'

@@ -121,7 +121,9 @@ class FirmwareCheckService:
                     asset.save(update_fields=['firmware_latest', 'firmware_checked_at'])
                     updated += 1
             except Exception as e:
-                logger.warning("Firmware check failed for %s: %s", asset, e)
+                # The asset id only: names and fields are customer data.
+                logger.warning("Firmware check failed for asset %s: %s", asset.pk, type(e).__name__)
+                logger.debug("Firmware check failure detail", exc_info=True)
 
         logger.info("Firmware check: updated %d assets", updated)
         return updated

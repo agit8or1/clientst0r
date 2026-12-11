@@ -157,8 +157,14 @@ install_ref() {   # fresh install of a ref, the way install.sh does the Python s
     ensure_venv
     write_env
     reset_mysql
-    "$APP/venv/bin/pip" install -q -r "$APP/requirements.txt" > "$LOGS/pip-$ref.log" 2>&1 \
-        || die "pip install for $ref (see $LOGS/pip-$ref.log)"
+    # A release with a hash lock installs from it (as its installer does); older ones from requirements.txt.
+    if [ -f "$APP/requirements-lock.txt" ]; then
+        "$APP/venv/bin/pip" install -q --require-hashes -r "$APP/requirements-lock.txt" > "$LOGS/pip-$ref.log" 2>&1 \
+            || die "pip install for $ref (see $LOGS/pip-$ref.log)"
+    else
+        "$APP/venv/bin/pip" install -q -r "$APP/requirements.txt" > "$LOGS/pip-$ref.log" 2>&1 \
+            || die "pip install for $ref (see $LOGS/pip-$ref.log)"
+    fi
     manage migrate --noinput > "$LOGS/migrate-$ref.log" 2>&1 || die "migrate on $ref (see $LOGS/migrate-$ref.log)"
     manage collectstatic --noinput > /dev/null 2>&1 || die "collectstatic on $ref"
 }

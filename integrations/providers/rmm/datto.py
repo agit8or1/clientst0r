@@ -281,8 +281,9 @@ class DattoRMMProvider(BaseRMMProvider):
     def console_hosts(cls, connection):
         from .console import host_of
         host = host_of(connection.base_url)
-        if host.endswith('-api.centrastage.net'):
-            return {host.replace('-api.centrastage.net', '.centrastage.net')}
+        suffix = '-api.centrastage.net'
+        if host.endswith(suffix) and len(host) > len(suffix):
+            return {host[:-len(suffix)] + '.centrastage.net'}
         return set()
 
     @classmethod

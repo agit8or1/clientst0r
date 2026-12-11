@@ -17,7 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from audit.models import AuditLog
-from core.safe_redirect import safe_post_next
+from core.safe_redirect import redirect_to_current_path, safe_post_next
 from psa.feature_flags import require_psa_enabled
 
 from . import engine, review, service
@@ -392,13 +392,13 @@ def rule_form(request, pk=None):
                 payload = _normalise_payload(payload)
             except (ValueError, TypeError):
                 messages.error(request, 'The review expired; please submit the form again.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
             result = _review(payload, rule.pk if rule else None)
             # The customer the rule is saved for, too (not only the one it had).
             require_routing_org(request.user, result['org'], PERM_MANAGE)
             if result['errors'] and not payload['name']:
                 messages.error(request, result['errors'][0])
-                return redirect(request.path)
+                return redirect_to_current_path(request)
             rule = rule or RoutingRule()
             version = publish(rule, payload, request.user, result['summary'])
             if payload['activate'] and result['errors']:

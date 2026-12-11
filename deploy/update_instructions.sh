@@ -145,8 +145,15 @@ rollback_code() {
     if [ -n "${PREV_SHA:-}" ]; then
         log "Rolling the code back to ${PREV_SHA:0:12} (the database was not changed)..."
         if $GIT -C "$BASE_DIR" reset --hard "$PREV_SHA" >/dev/null 2>&1; then
-            "$VENV_DIR/bin/pip" install -q -r "$BASE_DIR/requirements.txt" >/dev/null 2>&1 \
-                || log "[WARN] reinstalling the previous requirements failed; run: $VENV_DIR/bin/pip install -r $BASE_DIR/requirements.txt"
+            # The previous revision's own dependency set: its hash lock when it
+            # has one, otherwise (a release from before the lock) its requirements.txt.
+            if [ -f "$BASE_DIR/requirements-lock.txt" ]; then
+                PREV_REQ=(--require-hashes -r "$BASE_DIR/requirements-lock.txt")
+            else
+                PREV_REQ=(-r "$BASE_DIR/requirements.txt")
+            fi
+            "$VENV_DIR/bin/pip" install -q "${PREV_REQ[@]}" >/dev/null 2>&1 \
+                || log "[WARN] reinstalling the previous requirements failed; run: $VENV_DIR/bin/pip install ${PREV_REQ[*]}"
             journal status=rolled_back "error=$reason"
             log "Rolled back. The running service was never reloaded, so it is unaffected."
         else
@@ -211,8 +218,16 @@ log "Step 1/5: Code updated. New version: $NEW_VERSION (revision ${TARGET_SHA:0:
 # =====================================================================
 log ""
 log "Step 2/5: Installing Python dependencies..."
-if ! "$VENV_DIR/bin/pip" install -q -r "$BASE_DIR/requirements.txt"; then
-    rollback_code "installing the new Python dependencies failed (see the pip output above)"
+# Only from the hash lock (117.55): every package at the reviewed version, and
+# pip refuses any file whose sha256 is not listed. A missing or stale lock, or a
+# hash mismatch, stops the update here and puts the previous code back.
+LOCK_FILE="$BASE_DIR/requirements-lock.txt"
+if ! "$VENV_DIR/bin/python" "$BASE_DIR/scripts/check_requirements_lock.py" \
+        --lock "$LOCK_FILE" --requirements "$BASE_DIR/requirements.txt"; then
+    rollback_code "the dependency lock (requirements-lock.txt) is missing or does not match requirements.txt; nothing was installed"
+fi
+if ! "$VENV_DIR/bin/pip" install -q --require-hashes -r "$LOCK_FILE"; then
+    rollback_code "installing the hash-locked Python dependencies failed; a hash mismatch means a downloaded file was not the one reviewed (see the pip output above)"
 fi
 # pip leaves an old version in place when an install is skipped or half-done;
 # never start the new code on packages below the floors it requires.

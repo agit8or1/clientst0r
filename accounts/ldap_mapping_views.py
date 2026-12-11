@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from audit.models import AuditLog
 from core.models import Organization
 
+from .ldap_backend import valid_dn
 from .ldap_mapping import deactivate_for_mapping
 from .models import LDAPGroupMapping, RoleTemplate, normalize_group_dn
 from core.client_ip import get_client_ip
@@ -67,6 +68,8 @@ def mapping_list(request):
             errors.append('Enter the group\'s distinguished name, e.g. CN=Acme Users,OU=Groups,DC=example,DC=com.')
         elif len(group_dn) > 500:
             errors.append('Group DN is too long (500 characters at most).')
+        elif not valid_dn(group_dn):
+            errors.append('That is not a valid distinguished name, e.g. CN=Acme Users,OU=Groups,DC=example,DC=com.')
         if org is None:
             errors.append('Choose a customer.')
         elif role is None:

@@ -982,3 +982,149 @@ count = 1
 reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
 owner = "security maintainers"
 expires = 2027-06-11
+
+# ---- 2026-12-11 triage of the remaining high-severity CodeQL results (fa-scans, roadmap 117.80) ----
+
+[[finding]]
+tool = "codeql"
+rule = "py/path-injection"
+path = "core/upgrade/retention.py"
+count = 5
+reason = "Superuser-only backup removal: the name must match NAME_RE (snapshot-*), a relative name must be one path component, its parent must resolve to the backup root itself, and symlinks are refused before anything is removed; _same() only compares two resolved paths."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/full-ssrf"
+path = "core/safe_http.py"
+count = 1
+reason = "fetch_public_url is the outbound guard itself: validate_public_url runs on every hop (redirects are followed by hand), the guarded session connects only to the validated, pinned public address, and size and time are capped."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/full-ssrf"
+path = "agit8or_connect/adapters/safe_http.py"
+count = 1
+reason = "https only; validate_url with the connection's network policy runs before the request (loopback, link-local and metadata addresses always refused), redirects are not followed, and the session trusts only the connection's own TLS context."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/full-ssrf"
+path = "office/net.py"
+count = 1
+reason = "check_url runs on every hop against the editor instance's allowed origin, the address is resolved and pinned by the adapter, redirects are followed by hand and capped, and the response is size- and time-limited."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "api/models.py"
+count = 1
+reason = "API keys are 256-bit random tokens, not passwords; HMAC-SHA256 with the server secret (API_KEY_SECRET) is the lookup digest, a slow password hash would add nothing against a random key."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "imports/migration/redact.py"
+count = 1
+reason = "Keyed fingerprint (HMAC-SHA256 with a key derived from SECRET_KEY) used only to tell whether a staged secret changed between import runs; it is never used to verify a password."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "core/views.py"
+count = 1
+reason = "Logs the root helper installer's output; bootstrap_with_password replaces the sudo password in that output with [redacted] before it is returned."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "core/fail2ban_views.py"
+count = 1
+reason = "Logs the root helper installer's output; bootstrap_with_password replaces the sudo password in that output with [redacted] before it is returned."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "imports/migration/sources.py"
+count = 1
+reason = "Logs the IT Glue record id and the error kind only, never the password value."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "integrations/network_assets.py"
+count = 1
+reason = "Logs a network device's MAC address when its import fails (flagged as private data); no credentials are involved."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "locations/views.py"
+count = 1
+reason = "Logs floor-plan generation parameters (dimensions, head count, department names) entered by staff; no secrets."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/polynomial-redos"
+path = "hardware/export.py"
+count = 4
+reason = "The regexes run on SVG the app renders itself (rack and diagram artwork); user text in it is XML-escaped, so it can never contain the tag prefixes the slow cases need."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/regex-injection"
+path = "psa/subject_pattern.py"
+count = 1
+reason = "The subject pattern is an administrator setting by design; check_pattern refuses patterns over 200 characters, back-references and repeated groups that contain a repetition, and only the first 998 characters of a subject are searched."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/ldap-injection"
+path = "accounts/ldap_backend.py"
+count = 1
+reason = "The search base is a group DN from Directory Services settings or a superuser's group mapping, checked with ldap.dn.is_dn (valid_dn) before use; the user DN in the filter is escaped with ldap.filter.escape_filter_chars."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/incomplete-url-substring-sanitization"
+path = "integrations/m365docs/views.py"
+count = 1
+reason = "Not a sanitizer: the host was already checked by valid_sharepoint_host; the suffix test only rewrites a OneDrive host to the tenant's SharePoint host."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/stack-trace-exposure"
+path = "core/settings_views.py"
+count = 2
+reason = "Superuser-only: the data export writes stored record fields (including saved last-error texts) into the file the superuser asked for; the APP_MASTER_KEY step shows MasterKeySetupError, whose messages are fixed operator texts."
+owner = "security maintainers"
+expires = 2027-06-10
