@@ -20,16 +20,16 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.1%** | 1028 complete, 4 substantial, 7 partial, 0 early, 15 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.1%** | 1034 of 1054 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **84.0%** | 885 of 1054 features implemented, tested and without a known gap |
+| **Development completion** | **98.2%** | 1029 complete, 4 substantial, 7 partial, 0 early, 14 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.2%** | 1035 of 1054 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **84.1%** | 886 of 1054 features implemented, tested and without a known gap |
 
 1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
 | PSA | 148 | 100.0% | 98.0% | 87.2% |
-| Ticketing | 116 | 98.9% | 99.1% | 90.5% |
+| Ticketing | 116 | 99.8% | 100.0% | 91.4% |
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
@@ -146,7 +146,7 @@ Work being implemented now or approved as the next P0 task.
 |---|---|---|---|---|---|
 | 1 | 51 — [Reliability and customer-boundary hardening](#phase-51) | P0\* | 🔵 In progress | Verify per-customer Microsoft 365 locations and multi-customer RMM pairing against a real tenant and RMM | — |
 | 2 | 113 — [One consistent interface, shared design system and standalone guarantees](#phase-113) | P1 | 🔵 In progress | 113.10 customer deep links once contract proposals CX-1–CX-3 are agreed | 67 |
-| 3 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | 93.8 at-risk forecast from queue load | — |
+| 3 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | Close the phase once 93.8 is released | — |
 | 4 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
 | 5 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
 | 6 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
@@ -191,7 +191,7 @@ unchanged. Click a feature for its details.
 | 14 | [Visual Workflow Automation Engine](#phase-14) | — | 🟡 Partial | — | Time-based triggers, delays and escalation logic (91.6) |
 | 21 | [Advanced Mobile Technician Workflows](#phase-21) | — | 🟡 Partial | — | device acceptance of the offline pages, queued replies and field tools on a phone |
 | 91 | [Workflow automation safety](#phase-91) | P1 | 🔵 In progress | 14 | 91.6–91.9; approval or cap on charge amounts (91.4) |
-| 93 | [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | — | 93.8 at-risk forecast from queue load |
+| 93 | [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | — | Close the phase once 93.8 is released |
 | 115 | [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 52, 56, 63, 114 | 115.16 phone-layout acceptance by field technicians |
 
 <details markdown="1">
@@ -3250,9 +3250,9 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 <a id="phase-93"></a>
 
 ## Phase 93 — Business-hours SLA calendars **(M · PSA)** [in progress]
-<!-- phase: ws=A area=ticketing view=now deps="—" next="93.8 at-risk forecast from queue load" note="Prerequisite of 101" -->
+<!-- phase: ws=A area=ticketing view=now deps="—" next="Close the phase once 93.8 is released" note="Prerequisite of 101" -->
 **Status:** 🔵 In progress · **Priority:** — · **Workstream:** A. Core PSA & Ticketing · **Area:** Ticketing · **Depends on:** —  
-**Next:** 93.8 at-risk forecast from queue load  
+**Next:** Close the phase once 93.8 is released  
 **Note:** Prerequisite of 101
 
 <details markdown="1">
@@ -3293,7 +3293,11 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 - **93.7 Reopen resumes the clock** *(shipped v3.17.890 — a resolved ticket's clock is stopped; reopening resumes it
   with the resolved period credited in working time, instead of charging it and breaching on reopen; tickets resolved
   before this release are reopened as before)* — reopening a resolved ticket.
-- **93.8 At-risk forecast from queue load** *(planned)* — predict SLA risk from the assignee's queue and the working
+- **93.8 At-risk forecast from queue load** *(shipped v3.17.NEXT — "Forecast at risk" for tickets on track by the
+  two-hour window whose technician has more queued work ahead (tickets due earlier, at the median logged time of
+  recently resolved tickets per priority, one hour without history) than working time left on the ticket's calendar;
+  ticket list filter, SLA chip and row badge with the reason, dispatch console tab and summary; unassigned tickets are
+  skipped; the two-hour at-risk state is unchanged)* — predict SLA risk from the assignee's queue and the working
   time left, beyond the fixed "due within two working hours" window.
 - **93.9 Every SLA surface counts in working time** *(shipped v3.17.890 — ticket page SLA clock card showing the
   calendar, its hours and time zone, where it came from, and working time left; ticket list SLA buckets and time

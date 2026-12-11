@@ -21858,16 +21858,28 @@
    "title": "Reopen resumes the clock"
   },
   "93.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "No code: at-risk is a fixed working-time window (2 h, dispatch 4 h).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/sla_forecast.py",
+    "psa/ticket_filters.py",
+    "psa/views.py",
+    "psa/dispatch_board.py",
+    "templates/psa/_sla_cell.html",
+    "templates/psa/ticket_list.html",
+    "templates/psa/_dispatch_board_body.html",
+    "templates/psa/_dispatch_card.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — psa.sla_forecast: per assignee, open running tickets ordered by next deadline; work ahead = sum of expected handling (median logged minutes on tickets resolved in 90 days per priority with >=3 samples, else overall median, else 1 h; memo 10 min); flagged when working time left on the ticket's calendar < work ahead (+ own time for a resolution deadline); only otherwise on-track tickets; unassigned skipped. ?sla=forecast_risk (ticket_filters.sla_q), SLA view chip, row badge with explanation, dispatch 'Forecast at risk' tab + summary. One query per call, no per-ticket queries.",
    "phase": "93",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "psa/tests/test_sla_forecast.py::ForecastRuleTests",
+    "psa/tests/test_sla_forecast.py::ForecastSurfaceTests"
+   ],
+   "testing": "automated",
    "title": "At-risk forecast from queue load"
   },
   "93.9": {

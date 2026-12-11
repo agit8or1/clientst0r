@@ -334,7 +334,7 @@ def ticket_list(request):
     Global ticket list with internal filtering. Filters are URL params:
       ?client=<org_id>&site=<id>&team=<group_id>&agroup=<access_group_id>
       &status=<status_id>&priority=<priority_id>&assigned=<user_id|me|unassigned>
-      &sla=<breached|at_risk|due_today|on_track|paused|no_sla>   (shared filters,
+      &sla=<breached|at_risk|forecast_risk|due_today|on_track|paused|no_sla>   (shared filters,
       psa/ticket_filters.py; each may repeat)
       &queue=<queue_id>&q=<text>&type=<ticket_type_id>&age=<1d|3d|7d|30d>&sort=<key>
     and ?view= picks a ticket-workspace view (psa/ticket_workspace.py:
@@ -374,8 +374,10 @@ def ticket_list(request):
     if view == 'sla':
         # Chips above the SLA list: every bucket under the other filters.
         from django.db.models import Count
+        # 93.8: plus the queue-load forecast, a chip of its own beside them.
         sla_counts = lf['pre_sla'].aggregate(**{k: Count('id', filter=q)
-                                                for k, q in sla_bucket_qs('sla_due_at').items()})
+                                                for k, q in sla_bucket_qs('sla_due_at').items()},
+                                             forecast_risk=Count('id', filter=tf.sla_q('forecast_risk')))
 
     # Bound the page; full pagination is Phase 2 polish. Work queues and the
     # SLA / unassigned views read soonest-SLA-first, like My Work.
@@ -405,6 +407,13 @@ def ticket_list(request):
     technicians = []
     if staff:
         tw.decorate_sla(tickets)
+        # 93.8: "Forecast at risk" on rows on track by the two-hour window
+        # whose assignee has more queued work ahead than working time left.
+        # Only the views with an SLA column show it (unassigned rows have no
+        # queue to forecast from).
+        if view in ('sla', 'escalated'):
+            from .sla_forecast import decorate as decorate_forecast
+            decorate_forecast(tickets)
         technicians = tw.decorate_assign(request, tickets)
 
     filters = {

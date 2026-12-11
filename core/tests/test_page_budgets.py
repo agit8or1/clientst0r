@@ -89,7 +89,10 @@ BUDGETS = {
     # are read only for the cards shown (one query each, whatever the count).
     # 114.9 (v3.17.839): +2 — the suggestion weights and the dispatch-location
     # switch, each read once per page (resourcing.views.RankingFacts).
-    'psa:dispatch_board': (41, 44),               # 42/47 -> 39/42
+    # 93.8 (v3.17.NEXT): +1 — the assignees' queues for the "Forecast at
+    # risk" tab, one query whatever the number of tickets or technicians
+    # (psa.tests.test_sla_forecast; the handling-time history is memoised).
+    'psa:dispatch_board': (42, 45),               # 42/47 -> 39/42
     # The Ctrl+K palette fully opened (113.7 target: 10 queries). 18/23 -> 9/10:
     # the navigation context without the template-only processors
     # (navigation.request_context), the user's favorites and recent rows in

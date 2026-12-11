@@ -40,6 +40,7 @@ and mark the current one, so back/forward and bookmarks land on the same tab.
     {% for key, label in sla_buckets.items %}
     <a href="?{% ticket_query_without 'sla' sla=key %}" class="btn btn-sm {% if filter_values.sla == key %}btn-primary{% else %}btn-outline-secondary{% endif %}"{% if filter_values.sla == key %} aria-current="true"{% endif %}>{{ label }} <span class="badge text-bg-light">{{ sla_counts|count_for:key }}</span></a>
     {% endfor %}
+    <a href="?{% ticket_query_without 'sla' sla='forecast_risk' %}" class="btn btn-sm {% if filter_values.sla == 'forecast_risk' %}btn-primary{% else %}btn-outline-secondary{% endif %}"{% if filter_values.sla == 'forecast_risk' %} aria-current="true"{% endif %} title="On track by the two-hour window, but the assignee has more queued work ahead than working time left">Forecast at risk <span class="badge text-bg-light">{{ sla_counts|count_for:'forecast_risk' }}</span></a>
 </nav>
 {% endif %}
 
