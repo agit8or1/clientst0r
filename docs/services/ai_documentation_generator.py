@@ -12,8 +12,12 @@ from .llm_providers import get_llm_provider
 class AIDocumentationGenerator:
     """Service for AI-powered documentation generation and enhancement."""
 
-    def __init__(self):
-        """Initialize the LLM provider based on settings."""
+    def __init__(self, organization=None):
+        """Initialize the LLM provider based on settings.
+
+        `organization`: the customer whose data the requests carry. Every
+        request then follows that customer's AI policy and refuses text that
+        contains a credential (docs.services.ai_guard, 117.21)."""
         # Get provider configuration from settings
         provider_name = getattr(settings, 'LLM_PROVIDER', 'anthropic')
 
@@ -68,6 +72,8 @@ class AIDocumentationGenerator:
             raise ValueError(f"Failed to initialize {provider_name} provider")
 
         self.provider_name = provider_name
+        from .ai_guard import GuardedProvider
+        self.provider = GuardedProvider(self.provider, organization, provider_name)
 
     def generate_documentation(self, prompt, template_type=None, context=None, output_format='markdown'):
         """

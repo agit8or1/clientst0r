@@ -4966,6 +4966,702 @@
     "note": "Live run against the public internet for python.org and wikipedia.org: DNS (NS, A/AAAA, MX, CAA, SPF with lookup count, DMARC), RDAP (registrar, registration and expiry dates, nameservers, status) and the TLS handshake all returned ok and matched the public records; findings raised were correct (DMARC p=none; certificate and registration expiring within the warning window) and none were false. DS/DNSKEY came back SERVFAIL from this host's local stub resolver (a public resolver answers NODATA); discovery recorded it as a per-record error, left DNSSEC unknown and raised no DNSSEC finding. Test domains removed afterwards. The 2026-12-06 browser acceptance pass of the domain pages (545 page checks, none failed) still stands."
    }
   },
+  "117.1": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "C01: Permissions from one customer membership no longer apply to other customers"
+  },
+  "117.10": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "audit/guard.py",
+    "audit/health.py",
+    "audit/middleware.py",
+    "audit/models.py",
+    "api/authentication.py",
+    "api/views.py",
+    "core/system_warnings.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: the except/pass around the api_call AuditLog in api/authentication.py was a silent failure. audit.guard.require_audit (durable, in the caller transaction, AuditUnavailable -> 503) now precedes API writes, API reveal/OTP, API key changes, audit export and prune; audit_or_report for reads. audit.health: CRITICAL log, rate-limited superuser e-mail, catch-up audit_write_failed entry, system warning. correlation_id on every entry (X-Request-ID). Not yet: web vault reveals (117.20), permission/role and integration changes elsewhere (117.50).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Web-side sensitive operations outside the API and audit subsystem do not use the guard yet (117.50, 117.20).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "audit/tests_guard.py::SensitiveOperationsFailClosedTests",
+    "audit/tests_guard.py::LowRiskReadsContinueTests",
+    "audit/tests_guard.py::AuditEventContentTests"
+   ],
+   "testing": "automated",
+   "title": "C03: Sensitive operations require a durable audit record; audit failures alert administrators"
+  },
+  "117.11": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "audit/redaction.py",
+    "audit/models.py",
+    "audit/chain.py",
+    "audit/admin.py"
+   ],
+   "implementation_note": "Reviewed 2026-12-10: HMAC chain, external copy, admin add/change/delete disabled and two-person protected prune were sound. Added central redaction on insert (secret field names at any depth, API keys, bearer credentials, PEM keys; sealed rows never rewritten) and made prune write its record in the deletion transaction (refused when it cannot).",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "audit/tests_guard.py::AuditEventContentTests",
+    "audit/tests_guard.py::AuditIntegrityTests",
+    "audit/tests_chain.py::ChainTests"
+   ],
+   "testing": "automated",
+   "title": "Audit integrity, retention, deletion rights and secret redaction"
+  },
+  "117.12": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/codeql.yml",
+    ".github/workflows/codeql-retry.yml",
+    ".github/workflows/security.yml",
+    "scripts/ci/scan_gate.py",
+    "core/safe_redirect.py"
+   ],
+   "implementation_note": "Root cause of the failed javascript-typescript job of run 48582977924: the job was never assigned a runner (GitHub annotation \"failed to be acquired (5 attempts)\", 0 steps, no log); its re-run passed in 1m18s and a local CodeQL 2.27.6 run extracts and analyses python, javascript-typescript and actions without errors. codeql-retry.yml re-runs a job that never started (first attempt only); codeql.yml has PR concurrency, a 120-minute timeout and job-level permissions; the weekly security.yml code-scanning job fails when a language or Semgrep has no successful analysis on main within 8 days, or when an open high/critical alert is not in the register. Open CodeQL/Semgrep alerts were fixed in code (redirect helper, TLS minimum, regex, temp files, XML, QBO literals, ITFlow log) or recorded as reviewed false positives.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Needs a push: the retry workflow, the coverage check and the re-analysis that closes the fixed alerts only run on GitHub; reviewed false positives still have to be dismissed there with the register reason.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
+    "scripts/ci/test_scan_gate.py::RegisterTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "core/tests/test_safe_redirect.py::SafeNextTests",
+    "core/tests/test_safe_redirect.py::SafeRedirectResponseTests"
+   ],
+   "testing": "automated",
+   "title": "C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions"
+  },
+  "117.13": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "scripts/ci/scan_gate.py",
+    "scripts/ci/schemas/sarif-schema-2.1.0.json",
+    ".github/security-exceptions.toml",
+    ".github/workflows/security.yml"
+   ],
+   "implementation_note": "scan_gate.py distinguishes clean / findings / incomplete (timeouts, unparsed code files, failed invocation, missing or stale analysis) / malformed / crashed, with one exit code each; the semgrep SARIF is validated against the official SARIF 2.1.0 schema and must hold exactly the results of the JSON report. The weekly full-tree scan (no `|| true`) blocks on every ERROR finding not fixed or registered, regardless of age; --timeout 600 lets the largest file finish instead of timing out. Register: [[finding]] entries (tool, rule, one file, count, reason, owner, expiry <= 1 year); expired or malformed entries fail the register job and core.tests.test_security_scanning.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Workflow changes verified locally (actionlint 1.7.12, CodeQL actions analysis, gate run on local scan output); the first CI run after a push is still to be observed.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
+    "scripts/ci/test_scan_gate.py::RegisterTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
+   "title": "C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions"
+  },
+  "117.14": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/security.yml",
+    ".github/workflows/docker-image.yml",
+    "scripts/ci/fetch_tool.sh",
+    "scripts/ci/scanner-requirements.txt",
+    ".github/security-exceptions.toml"
+   ],
+   "implementation_note": "Full-tree scans run locally on 2026-12-10: CodeQL 2.27.6 (python 183 results / javascript 14 / actions 0), Semgrep 1.184.0 (CI rule sets and default+python+django+javascript+secrets), Bandit 1.9.4, Ruff 0.17.7 S rules, pip-audit 2.10.1 (resolved 104 packages and floors: clean), OSV-Scanner 2.7.1 (resolved set: clean), Gitleaks 8.30.1 over 2749 commits (0), TruffleHog 3.100.1 full history (0 verified), Trivy 0.77.0 fs/config, CycloneDX SBOM, vendored JS checked against OSV (Quill 2.0.3 advisory, no fixed release; output sanitized server-side, accepted in the register). CI now runs all of them (image scan before push in docker-image.yml).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "The Trivy image scan and the scheduled full-history secret scans need a push (no Docker locally); wider Semgrep rule sets are not yet blocking (117.58).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
+    "scripts/ci/test_scan_gate.py::RegisterTests",
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "integrations/tests_scan_findings.py::QboLiteralTests",
+    "integrations/tests_scan_findings.py::ItflowRedactionTests",
+    "docs/tests_diagram_xml.py::DiagramXmlParsingTests",
+    "customer360/tests/test_tls_minimum.py::TlsMinimumVersionTests"
+   ],
+   "testing": "automated",
+   "title": "Full-tree vulnerability, secret and dependency scans with an SBOM"
+  },
+  "117.15": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "config/secret_checks.py",
+    "config/settings.py",
+    "deploy/update_instructions.sh",
+    "update.sh",
+    "core/update_progress.py",
+    "core/management/commands/setup_package_scanner_sudo.py",
+    "core/management/commands/build_mobile_app.py"
+   ],
+   "implementation_note": "Production refuses placeholder (.env.example), short, low-entropy or reused SECRET_KEY / API_KEY_SECRET and a placeholder APP_MASTER_KEY; the update scripts load the new settings before migrating and roll back with the reason. Privileged temporary files (sudoers draft, Node.js setup script, update progress) moved from fixed /tmp names to private files. Reviewed: release and pre-release tags are SSH-signature verified before install; off-host backups use AES-256-GCM streaming with HKDF; pre-upgrade snapshots are 0700/0600; .env written 0600 by install.sh; superuser package upgrades limited to installed packages and newer versions. Not done: signed images / preview-channel verification (117.56), systemd sandboxing of the web service (117.57).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "117.56 and 117.57 planned; the rollback on a refused configuration has not been rehearsed on a real install.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_production_secrets.py::ProductionSecretTests",
+    "core/tests/test_private_tempfiles.py::PackageScannerSudoersTempFileTests",
+    "core/tests/test_private_tempfiles.py::MobileBuildNodeSetupTests",
+    "core/tests/test_update_progress.py::ProgressLocationTests",
+    "core/tests/test_snyk_remediation_limits.py::PipUpgradeRefusalTests"
+   ],
+   "testing": "automated",
+   "title": "Deployment, update, backup and release-artifact security; production fails safe without required secrets"
+  },
+  "117.16": {
+   "implementation": "substantial",
+   "implementation_evidence": [
+    ".github/workflows/",
+    ".github/dependabot.yml",
+    "Dockerfile",
+    "scripts/ci/fetch_tool.sh",
+    "scripts/ci/scanner-requirements.txt"
+   ],
+   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs still resolve version ranges (117.55).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Hash-locked application installs (117.55) planned; workflow permission changes take effect only after a push.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
+   ],
+   "testing": "automated",
+   "title": "GitHub Actions permissions, action pinning and dependency provenance"
+  },
+  "117.17": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/cross-peer-e2e.yml",
+    "integrations/rem0te/contract/PIN.json",
+    "integrations/rem0te/pairing.py",
+    "INTEGRATION_COORDINATION.md"
+   ],
+   "implementation_note": "PIN.json states supported contract revisions (1-2), the oldest supported Rem0te and the required tested releases (baseline 0.68.0, latest 0.154.0) plus a non-required main leg; the cross-peer workflow runs baseline and latest on every pull request and push (steps gated by a change filter so both can be required checks), and all three daily; the compatibility check knows both tested releases. Coordination section 15 records the matrix.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "The new matrix legs have not run in GitHub Actions yet; making cross-peer (baseline) and cross-peer (latest) required status checks is a branch-protection setting for the owner; the restart scenario (s5) has a thin timing margin against 0.68.0 (one of three local runs failed 3 checks).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_rem0te_matrix.py::PinSemanticsTests",
+    "integrations/tests_rem0te_matrix.py::WorkflowMatrixTests"
+   ],
+   "testing": "automated",
+   "title": "Rem0te interoperability tests against the latest supported release and main"
+  },
+  "117.18": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/rem0te/client.py",
+    "integrations/rem0te/inbound.py",
+    "integrations/rem0te/jobs.py",
+    "integrations/rem0te/actions.py",
+    "integrations/rem0te/pairing.py",
+    "integrations/rem0te/reconcile.py",
+    "psa_ai/integration_api.py",
+    "psa_ai/services/rmm_actions.py"
+   ],
+   "implementation_note": "Switched-off pairings, inactive connections and the emergency kill switch stop all Rem0te traffic both ways; an organization served by two pairings or a customer-less Rem0te connection is refused; the technician's live permission is re-checked before every delegated request and before a finished inference run is answered again; one open proposal per computer and action; direct-mode refusals stay unavailable; proposed bodies (security_findings_v1, ticket.create_request) are refused. Signatures, nonces, timestamps and event de-duplication reviewed unchanged. Cross-peer suite with these changes (local, 2026-12-10): 141/141 against Rem0te 0.154.0 and 0.68.0.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Rem0te's responses to Clientst0r's requests are unsigned under contract revision 2 (question sent to Rem0te); responses rely on TLS and the optional client-certificate pin.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_rem0te_security.py::ContainmentTests",
+    "psa_ai/tests_rem0te_security.py::MappingTests",
+    "psa_ai/tests_rem0te_security.py::RetryRevalidationTests",
+    "psa_ai/tests_rem0te_security.py::DuplicateProposalTests",
+    "psa_ai/tests_rem0te_security.py::DirectModeTests",
+    "psa_ai/tests_rem0te_security.py::ProposedFeaturesInactiveTests",
+    "integrations/tests_rem0te.py::InboundAuthTests"
+   ],
+   "testing": "automated",
+   "title": "Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals"
+  },
+  "117.19": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/encryption.py",
+    "vault/encryption_v2.py",
+    "vault/secret_fields.py",
+    "core/management/commands/rotate_encryption_key.py",
+    "vault/master_key_setup.py",
+    "core/settings_views.py"
+   ],
+   "implementation_note": "Reviewed 2026-12-10: AEAD (AES-256-GCM, random 96-bit nonces), HKDF-SHA256 purpose keys, AAD binding, legacy Fernet read path; key from APP_MASTER_KEY or APP_MASTER_KEY_FILE (production refuses to start without it); rotate_encryption_key re-encrypts envelope, hex-envelope and v2 row columns in one verified transaction. Fixed: the demo-data import could replace a configured key it misjudged as invalid and logged key prefixes; vault/master_key_setup.py never replaces a configured key, creates .env 0600 and logs no key material.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_disclosure_security.py::MasterKeySetupTests",
+    "core/tests/test_secret_rotation.py::RotateEncryptionKeyTests",
+    "vault/tests_secrets_at_rest.py::EnvelopeTests"
+   ],
+   "testing": "automated",
+   "title": "Vault encryption, key derivation and key rotation review"
+  },
+  "117.2": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "C01: Safe upgrade for existing accounts, authorization review screen and lockout protection"
+  },
+  "117.20": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/disclosure.py",
+    "vault/views.py",
+    "vault/extension_views.py",
+    "vault/permissions.py",
+    "vault/access_rules.py",
+    "vault/migrations/0017_vaultaccessrule_require_reauth.py",
+    "api/views.py",
+    "api_mobile/views_vault.py",
+    "portal/views.py",
+    "templates/vault/password_detail.html"
+   ],
+   "implementation_note": "Every response carrying a vault secret is Cache-Control: no-store (web, extension, REST, mobile, portal, TOTP, QR, personal vault). Web/extension/REST reveals, TOTP codes and QR seeds write the audit row (and spend the single-use approval) in one transaction before the secret leaves; an audit failure returns 503 with no secret and keeps the approval (local fail-closed writer vault.disclosure._write_audit, to be swapped for the central durable-audit helper of 117.10 on merge). VaultAccessRule.require_reauth asks for a fresh password (+ authenticator) confirmation via /vault/confirm-identity/; bearer channels are refused. QR shown on demand and spends the approval; clipboard cleared after 30 s, revealed secrets hidden after 60 s and on page hide; vault import superuser-only and audited.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "The confirmation dialog, QR on demand and no-store reveal were checked in a headless browser (scripts/ux/vault_disclosure_acceptance.py, 24/24, 2026-12-10) but clipboard clearing has no automated check; the mobile app and browser extension show only the server's refusal for entries that require identity confirmation.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_disclosure_security.py::NoStoreHeadersTests",
+    "vault/tests_disclosure_security.py::AuditFailureBlocksRevealTests",
+    "vault/tests_disclosure_security.py::StepUpRuleTests",
+    "vault/tests_disclosure_security.py::QRSeedUsesApprovalTests",
+    "vault/tests_disclosure_security.py::VaultImportRestrictionTests"
+   ],
+   "testing": "automated",
+   "title": "Credential disclosure: permission, step-up, cache headers, clipboard and durable audit"
+  },
+  "117.21": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa_ai/services/secret_scrub.py",
+    "psa_ai/services/policy_call.py",
+    "psa_ai/services/evidence.py",
+    "psa_ai/services/troubleshoot.py",
+    "psa_ai/services/gateway.py",
+    "psa_ai/services/action_applier.py",
+    "psa_ai/services/action_generator.py",
+    "docs/services/ai_guard.py",
+    "docs/services/ai_documentation_generator.py",
+    "locations/services/property_url_importer.py",
+    "locations/views.py",
+    "integrations/rem0te/jobs.py",
+    "customer360/intelligence.py",
+    "core/ai_abuse_control.py"
+   ],
+   "implementation_note": "Audit of every AI path (policy stack via psa_ai gateway; install-wide documentation stack). Fixed: vault secrets of the customer scrubbed from policy-stack requests, stored analysis evidence and troubleshoot observations; documentation/asset AI follows ai_excluded/local_only and refuses text with credentials or stored vault secrets, with an untrusted-content rule; property URL import checks psa_ai_enabled, delimits the fetched page and validates the answer against a strict schema, and is under AI abuse control; start_workflow scoped to the ticket's customer or global templates (it also used a non-existent field); action risk set server-side; dispatch re-checks analysis/compare switches; Rem0te endpoint segments and Customer 360 facts redacted. Model output is never applied without a human (existing approve-and-apply), retention exists (history_retention_days).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not verified against live AI providers; document import review still replaces the document body (117.65); high-impact suggested actions need one approver (117.66); the install-wide documentation provider has no per-customer budget.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa_ai/tests_ai_security.py::SecretScrubTests",
+    "psa_ai/tests_ai_security.py::DocumentationAIGuardTests",
+    "psa_ai/tests_ai_security.py::PropertyImportValidationTests",
+    "psa_ai/tests_ai_security.py::ModelOutputNeverActsTests",
+    "psa_ai/tests_ai_security.py::AnalysisSwitchedOffWhileQueuedTests",
+    "psa_ai/tests_ai_security.py::Rem0teSegmentRedactionTests",
+    "psa_ai/tests_ai_security.py::Customer360FactsRedactionTests"
+   ],
+   "testing": "automated",
+   "title": "OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution"
+  },
+  "117.22": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits"
+  },
+  "117.23": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Authenticated dynamic scan (DAST) against an isolated local deployment"
+  },
+  "117.24": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion"
+  },
+  "117.25": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Security report, SECURITY.md and architecture documentation"
+  },
+  "117.3": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "C02: Staff without an explicit grant see no customer records (deny by default)"
+  },
+  "117.4": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Record checks match list checks; revoked and expired access ends immediately"
+  },
+  "117.5": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Machine-readable authorization inventory of every endpoint"
+  },
+  "117.50": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Added 2026-12-10 by the apikeys workstream: audit.guard.require_audit exists; web vault reveals, role/permission changes, integration settings and other exports still write audit entries after the fact or best-effort.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining sensitive web operations write their audit entry first through the shared audit guard"
+  },
+  "117.55": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Hash-locked application dependency installs (constraints file with hashes for install, update and the image)"
+  },
+  "117.56": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Signed container images and signature verification for preview-channel updates"
+  },
+  "117.57": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)"
+  },
+  "117.58": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage"
+  },
+  "117.6": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "CI check that blocks new endpoints without mandatory authorization"
+  },
+  "117.65": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the 2026-12-10 AI security review (117.21).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "OPTIONAL AI: document import review saves a draft to accept instead of replacing the document"
+  },
+  "117.66": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the 2026-12-10 AI security review (117.21).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)"
+  },
+  "117.7": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.889",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Security regression suite across roles, customers, subsidiaries, API identities and revoked users"
+  },
+  "117.75": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/customer_deletion.py",
+    "core/apps.py",
+    "core/admin.py",
+    "accounts/views.py",
+    "templates/accounts/organization_confirm_delete.html",
+    "integrations/models.py",
+    "integrations/management/commands/cleanup_imported_orgs.py",
+    "imports/rollback.py",
+    "audit/models.py",
+    "audit/migrations/0005_auditlog_org_kept_on_customer_delete.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: Invoice, Payment, PaymentAttempt, PrepaidPosting and Charge cascade from the customer, so a customer delete removed finalized billing records; AuditLog.organization was SET_NULL, which rewrote sealed entries and broke audit chain verification. core.customer_deletion lists finalized records (non-draft invoices, payments, open or settled payment attempts, prepaid postings, credits and invoiced charges); a pre_delete receiver refuses any Organization delete holding them (one transaction, nothing removed), and the Delete page, merge, admin (delete page and bulk action), RMM/PSA connection removal, cleanup_imported_orgs (even --force) and import rollback check first and explain. AuditLog.organization and AuditLog.user are now DO_NOTHING without a DB constraint (one migration, audit 0005; state-preserving table rebuilds on SQLite), so entries keep the customer and user ids and the chain verifies after either is deleted; pages, dashboard and admin show a dangling id as no customer / the stored username.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_customer_deletion.py::GuardTests",
+    "core/tests/test_customer_deletion.py::DeletePageTests",
+    "core/tests/test_customer_deletion.py::MergeTests",
+    "core/tests/test_customer_deletion.py::AdminTests",
+    "core/tests/test_customer_deletion.py::AuditTrailTests",
+    "core/tests/test_customer_deletion.py::ImportRollbackTests",
+    "core/tests/test_customer_deletion.py::AuditTrailPagesTests",
+    "core/tests/test_customer_deletion.py::IntegrationCleanupTests"
+   ],
+   "testing": "automated",
+   "title": "Customer deletion keeps finalized financial and audit records"
+  },
+  "117.76": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/help_views.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: the vault help page claimed a zero-knowledge architecture, organization-level master passwords, password-reuse detection, breach notifications, pronounceable/passphrase generation, LastPass/1Password import and encrypted export; none exist. Rewritten to what vault/ implements (AES-256-GCM, HKDF purpose keys from APP_MASTER_KEY, server-side decryption, View passwords permission and access rules, reveal approval and break-glass, audited reveals, rotate_encryption_key, HIBP k-anonymity with daily scan and Breached badge, strength rating, CSV and Bitwarden import). user-guide/password-vault.md and docs/PASSWORD_VAULT.md already matched.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_vault_help_accuracy.py::VaultHelpAccuracyTests"
+   ],
+   "testing": "automated",
+   "title": "Vault help text matches the implementation"
+  },
+  "117.77": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/models.py",
+    "templates/integrations/rmm_confirm_delete.html",
+    "templates/integrations/integration_confirm_delete.html",
+    "integrations/management/commands/cleanup_imported_orgs.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: PSAConnection.delete and RMMConnection.delete deleted customers they had imported that held no other data (cascading their local records), against the rule that removing an integration never deletes local customer data. Both now delete only the connection and its mirrored rows; PSAConnection also unlinks its ExternalObjectMap rows (they were left orphaned). RMMConnection.imported_organizations() is informational on the delete page. Other connection delete and disable paths delete no customers. cleanup_imported_orgs is the explicit tool and refuses customers with finalized billing records (117.75).",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_customer_deletion.py::IntegrationRemovalKeepsCustomersTests",
+    "integrations/tests_rmm_removal.py::RMMRemovalTests"
+   ],
+   "testing": "automated",
+   "title": "Removing an integration never deletes customers"
+  },
+  "117.78": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/models.py",
+    "integrations/signals.py",
+    "integrations/migrations/0049_accounting_history_kept.py",
+    "psa_ai/models.py",
+    "psa_ai/migrations/0013_rem0te_alert_event_kept.py",
+    "integrations/services/invoice_push.py",
+    "integrations/services/accounting_queue.py",
+    "integrations/views.py",
+    "integrations/admin.py",
+    "templates/integrations/accounting_removed_history.html",
+    "templates/integrations/accounting_queue.html",
+    "templates/integrations/accounting_confirm_delete.html",
+    "templates/integrations/accounting_list.html"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: AccountingAuditLog and InvoicePushAttempt (and psa_ai.Rem0teAlertEvent, the signed alert journal kept 'for audit') were ON DELETE CASCADE from their connection, so deleting it erased billing and audit history. Now SET_NULL with connection_name (and provider_type on attempts) written on create and by a pre_delete receiver; migrations add the columns and fill existing rows. A deleted connection's open attempt keeps its state and releases its open_slot (resolution connection_deleted) and is skipped by the push claim and connection_for_invoice, matching the previous effect of the delete. Read-only History of deleted connections page, read-only admin, sync queue names the deleted connection. Reviewed and left cascading (synced mirrors, mappings, credentials, work queues, not billing or audit records): PSACompany/PSAContact/PSATicket; RMMDevice/RMMAlert/RMMSoftware/RMMDeviceSnapshot; M365DocsGrant/M365AllowedLocation/M365EditSession; AccountingCustomerLink/AccountingItemMapping/AccountingSyncJob (outbox; each provider call is also in AccountingAuditLog)/AccountingWebhookEvent; DistributorWebhookEvent; payments GatewaySettings/GatewayCustomer/StoredPaymentMethod/SetupRequest (PaymentAttempt and Refund are PROTECT, GatewayEvent SET_NULL); backup_monitoring, mdm and security_alerts mirrors; connect.* rows (connections are revoked, never deleted in code); OIDC provider rows.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "integrations/tests_history_kept.py::AccountingHistoryKeptTests",
+    "integrations/tests_history_kept.py::AccountingHistoryPagesTests",
+    "integrations/tests_history_kept.py::Rem0teAlertEventKeptTests"
+   ],
+   "testing": "automated",
+   "title": "Removing an accounting or other integration keeps its billing and audit history"
+  },
+  "117.8": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/authentication.py",
+    "api/permissions.py",
+    "api/scoping.py",
+    "api/views.py",
+    "crm/views.py"
+   ],
+   "implementation_note": "Security audit of v3.17.889 revalidated 2026-12-10. api.authentication.establish() is the single key path (REST via APIKeyAuthentication, plain views via authenticate_plain_request, now used by crm lead capture which skipped expiry, certificate, network rules, offboarded customer, api_access, level and concurrency). Unknown/missing key metadata refused; key_role_allows false for unknown levels; Read-Only keys refused on every unsafe method before the view; key reach = scope ∩ owner navigable reach ∩ customers with api_access ∩ active; record scope (accounts.scope.scoped_queryset) applied to API-key lists; approval-gated reveals refused for machine identities (is_machine_identity). GraphQL is session-only and mobile API uses its own token, verified by test.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "api/tests_sec_apikeys.py::KeyIntersectionTests",
+    "api/tests_sec_apikeys.py::ReadOnlyKeyTests",
+    "api/tests_sec_apikeys.py::MachineIdentityApprovalTests",
+    "api/tests_sec_apikeys.py::LeadCaptureKeyTests",
+    "api/tests_key_levels.py::KeyLevelTests",
+    "api/tests_authz_tech.py::APIKeyCurrentAuthorityTests"
+   ],
+   "testing": "automated",
+   "title": "API key access is the intersection of key level, scopes, account, membership, customer and record scope"
+  },
+  "117.9": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/key_views.py",
+    "api/key_lifecycle.py",
+    "api/models.py",
+    "api/migrations/0007_apikey_deactivated_by.py",
+    "audit/apps.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10. Keys stored as HMAC with 12-char prefix (unchanged). APIKey.deactivated_by/at: owner may re-enable only a key they switched off; admin/offboarding revocations need a key administrator; rotated keys cannot be re-enabled (409). Create, delete, toggle, edit, rotate and network-source changes write a required audit entry in the same transaction. SecretLogFilter masks keys, bearer credentials and private keys on every configured log handler. Expiry, grace, concurrency re-verified by tests.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "api/tests_sec_apikeys.py::KeyLifecycleTests",
+    "api/tests_sec_apikeys.py::NoPlaintextKeyTests",
+    "api/tests_key_lifecycle.py::RotationTests",
+    "api/tests_key_concurrency.py::RequestTests"
+   ],
+   "testing": "automated",
+   "title": "API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs"
+  },
   "12.1": {
    "implementation": "complete",
    "implementation_evidence": [

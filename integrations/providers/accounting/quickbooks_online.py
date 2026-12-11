@@ -36,6 +36,12 @@ from .base import (
 logger = logging.getLogger('integrations.accounting.qbo')
 
 
+
+def _qbo_literal(value) -> str:
+    """Text for a single-quoted literal in a QBO query: backslash first, then
+    the quote, so a trailing backslash cannot un-escape the closing quote."""
+    return str(value).replace('\\', '\\\\').replace("'", "\\'")
+
 class QuickBooksOnlineProvider(BaseAccountingProvider):
     provider_type = 'quickbooks_online'
     provider_name = 'QuickBooks Online'
@@ -202,7 +208,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         # Escape single quotes — an apostrophe in a client name would otherwise
         # break the query, and this string is interpolated into QBO's SQL-ish
         # query language.
-        safe = name.replace("'", "\\'")
+        safe = _qbo_literal(name)
         q = quote(f"select * from Customer where DisplayName = '{safe}'")
         resp = self._api('GET', f'/query?query={q}')
         if resp.status_code != 200:
@@ -574,11 +580,11 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         from urllib.parse import quote as _q
         queries = []
         if invoice.invoice_number:
-            doc = invoice.invoice_number[:21].replace("'", "\\'")
+            doc = _qbo_literal(invoice.invoice_number[:21])
             queries.append(f"select * from Invoice where DocNumber = '{doc}'")
         link = self._link_for(invoice.client_org)
         if link is not None and invoice.invoice_date:
-            cid = str(link.provider_customer_id).replace("'", "\\'")
+            cid = _qbo_literal(str(link.provider_customer_id))
             queries.append(
                 f"select * from Invoice where CustomerRef = '{cid}' "
                 f"and TxnDate = '{invoice.invoice_date.isoformat()}'")
@@ -888,7 +894,7 @@ class QuickBooksOnlineProvider(BaseAccountingProvider):
         from urllib.parse import quote as _q
         if not memo.invoice_number:
             return {'status': 'error', 'external_id': '', 'data': {}, 'error': 'no number to search by'}
-        doc = memo.invoice_number[:21].replace("'", "\\'")
+        doc = _qbo_literal(memo.invoice_number[:21])
         try:
             resp = self._api('GET', '/query?query=' + _q(
                 f"select * from CreditMemo where DocNumber = '{doc}'"))

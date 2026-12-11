@@ -103,8 +103,23 @@ def key_role_allows(request, perm_name):
     api_key = getattr(request, 'api_key', None)
     if api_key is None:
         return True
+    # An unknown or missing level grants nothing (fail closed, 117.8); it
+    # used to fall back to the Read-Only flags.
+    if getattr(api_key, 'role', None) not in Role.values:
+        return False
     from accounts.models import Membership
     return bool(getattr(Membership(role=api_key.role).get_permissions(), perm_name, False))
+
+
+def is_machine_identity(request) -> bool:
+    """True when the request was authenticated by a machine credential (an
+    API key) rather than a person signing in. Machine identities never
+    satisfy interactive-only requirements: two-factor confirmation, step-up
+    or re-authentication, or an approval granted to a person (117.8)."""
+    if getattr(request, 'api_key', None) is not None:
+        return True
+    inner = getattr(request, '_request', None)
+    return inner is not None and getattr(inner, 'api_key', None) is not None
 
 
 def key_level_label(request):

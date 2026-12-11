@@ -325,6 +325,14 @@ class DiscoveryTests(_Base):
         self.assertEqual(by['v3.17.686']['signature'], discovery.SIG_UNKNOWN)
         self.assertIn('origin could not be asked', state['discovery']['tags_error'])
 
+    def test_tags_error_does_not_echo_git_output(self):
+        # 117.14: git's message can include the remote URL and credentials.
+        self.tags_error = OSError('fatal: https://user:TOKEN123@example.invalid/repo.git not found')
+        with self.assertLogs('core.upgrade.discovery', level='WARNING'):
+            state = self.resolve()
+        self.assertNotIn('TOKEN123', state['discovery']['tags_error'])
+        self.assertIn('OSError', state['discovery']['tags_error'])
+
 
 # ---------------------------------------------------------------------------
 # signatures and the pre-release trust policy

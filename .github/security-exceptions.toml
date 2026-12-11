@@ -8,4 +8,933 @@
 #
 # Add an entry only when no fixed version exists or upgrading is not yet
 # possible, and the risk is mitigated in our code or configuration.
+#
+# Two kinds of entry (both checked by scripts/ci/scan_gate.py; the `register`
+# job in security.yml and core.tests.test_security_scanning fail when an entry
+# is malformed, has expired, or expires more than a year ahead):
+#
+# [[exception]]  a dependency advisory (pip-audit, OSV-Scanner, Trivy):
+#                id (or alias), package, reason, mitigation, owner, expires.
+# [[finding]]    a reviewed code finding of a scanner (semgrep, bandit, ruff,
+#                trivy, codeql): tool, rule, path (one file, no wildcards),
+#                count (how many findings of that rule the decision covers in
+#                that file -- one more and all of them block again), reason,
+#                owner, expires; optional note.
+#
+# A finding is accepted here only after it was checked against the code and is
+# a false positive or an accepted, mitigated risk; real problems are fixed. The
+# reasons say why the flagged code is safe -- they never describe how to exploit
+# anything. Findings in test code are reported by the gate but do not block.
 
+[[exception]]
+id = "GHSA-v3m3-f69x-jf25"
+package = "quill"
+reason = "Vendored Quill 2.0.3 (static/vendor/quill) is the latest release; the advisory (HTML export) has no fixed version."
+mitigation = "Editor HTML is never trusted: contracts/sanitize.py and the document models clean it with bleach on save and render (small tag/attribute/protocol allow-list)."
+owner = "security maintainers"
+expires = 2027-03-10
+
+# ---- Reviewed scanner findings (2026-12-10 full-tree triage, roadmap 117.13/117.14) ----
+
+[[finding]]
+tool = "semgrep"
+rule = "python.django.security.injection.command.subprocess-injection.subprocess-injection"
+path = "core/security_views.py"
+count = 1
+reason = "argv list without a shell (sys.executable -m pip install --upgrade name==version); superuser only; name and version are validated and the version must be in the latest scan's published fix list."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use"
+path = "core/security_views.py"
+count = 1
+reason = "argv list without a shell (sys.executable -m pip install --upgrade name==version); superuser only; name and version are validated and the version must be in the latest scan's published fix list."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.django.security.injection.command.subprocess-injection.subprocess-injection"
+path = "core/settings_views.py"
+count = 2
+reason = "argv list without a shell (pip install name==version); superuser only; name and version validated, the package must already be installed and the version must be newer (_pip_upgrade_refusal)."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use"
+path = "core/settings_views.py"
+count = 2
+reason = "argv list without a shell (pip install name==version); superuser only; name and version validated, the package must already be installed and the version must be newer (_pip_upgrade_refusal)."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.use-defused-xml-parse.use-defused-xml-parse"
+path = "deploy/office-helper/clientst0r-office-helper"
+count = 1
+reason = "Parses the document server's own root-owned configuration file (coolwsd.xml) installed by its package, not uploaded content; ElementTree does not resolve external entities and Python's expat limits entity expansion."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.django.security.injection.csv-writer-injection.csv-writer-injection"
+path = "mdm/views.py"
+count = 1
+reason = "Every cell is written through _safe_cell, which neutralises spreadsheet formula prefixes."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
+path = "scripts/browser_tests/form_friction.py"
+count = 1
+reason = "Developer tool run from a shell: it starts its own helper processes with an argv list (no shell); environment values come from the developer's own environment, not from the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
+path = "scripts/browser_tests/workspace_nav.py"
+count = 1
+reason = "Developer tool run from a shell: it starts its own helper processes with an argv list (no shell); environment values come from the developer's own environment, not from the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
+path = "scripts/capture_walkthrough.py"
+count = 1
+reason = "Developer tool run from a shell: it starts its own helper processes with an argv list (no shell); environment values come from the developer's own environment, not from the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
+path = "scripts/connect_interop/infra.py"
+count = 3
+reason = "Developer tool run from a shell: it starts its own helper processes with an argv list (no shell); environment values come from the developer's own environment, not from the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.jwt.security.unverified-jwt-decode.unverified-jwt-decode"
+path = "scripts/oidc/live_check.py"
+count = 1
+reason = "Developer live-check tool reading claims of an ID token the application already validated (signature, issuer, audience) in the same run; nothing is authorised from this decode."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "semgrep"
+rule = "python.django.security.nan-injection.nan-injection"
+path = "tech_access/protected.py"
+count = 1
+reason = "No float conversion of request data in the flagged lines; the fresh-authentication timestamp is accepted only as an int written by the server (has_fresh_auth)."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "trivy"
+rule = "DS-0002"
+path = ".oss-scanner/Dockerfile"
+count = 1
+reason = "Throwaway offline analysis image for automated code review, never published or deployed; the production Dockerfile runs as a non-root user."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "accounts/migrations/0036_encrypt_otp_secrets.py"
+count = 6
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B104"
+path = "agit8or_connect/reference_peer.py"
+count = 1
+reason = "Placeholder address string in a diagnostic record when the source is unknown; nothing binds to it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "api_mobile/push.py"
+count = 1
+reason = "Constant https URL of the Expo push service."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "assets/health.py"
+count = 1
+reason = "Constant https URL of the vendor firmware feed."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B104"
+path = "core/client_ip.py"
+count = 1
+reason = "Placeholder address string returned when no client address is known (rate-limit key); nothing binds to it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/management/commands/check_secrets_storage.py"
+count = 1
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/management/commands/rotate_encryption_key.py"
+count = 2
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B103"
+path = "core/migrations/0017_auto_apply_gunicorn_fix.py"
+count = 1
+reason = "0o755 on a shell script shipped in the repository so it can be executed; owner-writable only."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/migrations/0076_hash_share_link_tokens.py"
+count = 4
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/offhost_backup/archive.py"
+count = 2
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/settings_views.py"
+count = 1
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B308"
+path = "core/templatetags/navigation.py"
+count = 2
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B703"
+path = "core/templatetags/navigation.py"
+count = 2
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B308"
+path = "core/templatetags/offline_tags.py"
+count = 1
+reason = "Constant markup with no interpolated value."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B308"
+path = "core/templatetags/page_header.py"
+count = 4
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B703"
+path = "core/templatetags/page_header.py"
+count = 4
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "core/update_progress.py"
+count = 1
+reason = "Legacy progress file of releases before this one: only read, and only when it is a regular file owned by this account; new progress goes to a private directory."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "core/upgrade/snapshot.py"
+count = 3
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "deploy/network-collector/collector.py"
+count = 2
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B506"
+path = "hardware/catalog_import.py"
+count = 1
+reason = "yaml.load with SafeLoader / CSafeLoader only (_LOADER); no Python object construction."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B613"
+path = "integrations/rem0te/jobs.py"
+count = 1
+reason = "The bidirectional-control characters are inside a character class that strips them from untrusted text (defence against Trojan Source in output)."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B601"
+path = "netconfig/adapters.py"
+count = 1
+reason = "Fixed, read-only vendor commands chosen by device type (show running-config / version); no user text is part of the command."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B308"
+path = "processes/templatetags/process_filters.py"
+count = 4
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B703"
+path = "processes/templatetags/process_filters.py"
+count = 2
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B308"
+path = "psa/templatetags/ticket_conversation.py"
+count = 1
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B703"
+path = "psa/templatetags/ticket_conversation.py"
+count = 1
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B613"
+path = "psa_ai/services/guardrails.py"
+count = 1
+reason = "The bidirectional-control characters are inside a character class that strips them from untrusted text before it reaches a model."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "scripts/browser_tests/form_friction.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "scripts/browser_tests/workspace_nav.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "scripts/docs_check.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "scripts/e2e/cross_peer/remediation_chain.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "scripts/e2e/cross_peer/run.py"
+count = 1
+reason = "Developer end-to-end tool: default work directory with a random suffix, only when no --work is given; never run by the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "scripts/e2e/cross_peer/run.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "scripts/generate_fgs_demo_video.py"
+count = 1
+reason = "Developer tool scratch directory; never run by the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "scripts/generate_location_demo_video.py"
+count = 1
+reason = "Developer tool scratch directory; never run by the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B310"
+path = "scripts/generate_mobile_screenshots.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B314"
+path = "scripts/office/live/livecheck/ooxml.py"
+count = 1
+reason = "Developer live-check tool parsing documents produced by the test document server; size-capped; Python's expat limits entity expansion."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B108"
+path = "scripts/ux/seed_scale.py"
+count = 2
+reason = "Developer tool scratch directory; never run by the application."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "vault/migrations/0015_hash_extension_tokens_encrypt_license.py"
+count = 2
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "bandit"
+rule = "B608"
+path = "vault/secret_fields.py"
+count = 11
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "accounts/migrations/0036_encrypt_otp_secrets.py"
+count = 6
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "api_mobile/push.py"
+count = 1
+reason = "Constant https URL of the Expo push service."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/management/commands/check_secrets_storage.py"
+count = 1
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/management/commands/rotate_encryption_key.py"
+count = 2
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S103"
+path = "core/migrations/0017_auto_apply_gunicorn_fix.py"
+count = 1
+reason = "0o755 on a shell script shipped in the repository so it can be executed; owner-writable only."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/migrations/0076_hash_share_link_tokens.py"
+count = 4
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/offhost_backup/archive.py"
+count = 2
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/settings_views.py"
+count = 1
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S308"
+path = "core/templatetags/navigation.py"
+count = 2
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S308"
+path = "core/templatetags/page_header.py"
+count = 4
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/upgrade/apply.py"
+count = 1
+reason = "Not SQL: an error message string that contains the word \"select\"."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "core/upgrade/snapshot.py"
+count = 3
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "deploy/network-collector/collector.py"
+count = 4
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S506"
+path = "hardware/catalog_import.py"
+count = 1
+reason = "yaml.load with SafeLoader / CSafeLoader only (_LOADER); no Python object construction."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "integrations/providers/accounting/quickbooks_online.py"
+count = 7
+reason = "QuickBooks Online query language sent over its HTTPS API, not SQL; read-only queries; text literals go through _qbo_literal (escapes backslash and quote), numbers and dates are formatted by the code."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S308"
+path = "processes/templatetags/process_filters.py"
+count = 2
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S308"
+path = "psa/templatetags/ticket_conversation.py"
+count = 1
+reason = "The marked string is rendered Django template output (autoescaped) or is built only from values escaped first (escape / conditional_escape / format_html) and constants."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "scripts/browser_tests/form_friction.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "scripts/browser_tests/workspace_nav.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "scripts/docs_check.py"
+count = 2
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "scripts/e2e/cross_peer/remediation_chain.py"
+count = 1
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "scripts/e2e/cross_peer/run.py"
+count = 2
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S310"
+path = "scripts/generate_mobile_screenshots.py"
+count = 2
+reason = "Developer or operator tool: the URL is the operator's own server (command line, environment or config file), always http(s); no web request reaches it."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S314"
+path = "scripts/office/live/livecheck/ooxml.py"
+count = 1
+reason = "Developer live-check tool parsing documents produced by the test document server; size-capped; Python's expat limits entity expansion."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "vault/migrations/0015_hash_extension_tokens_encrypt_license.py"
+count = 2
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "ruff"
+rule = "S608"
+path = "vault/secret_fields.py"
+count = 11
+reason = "Identifiers come from Django model metadata or the database's own table list and are quoted (connection.ops.quote_name or the engine's identifier quoting); every value is a bound parameter."
+owner = "security maintainers"
+expires = 2027-06-10
+
+
+# ---- Reviewed CodeQL alerts (2026-12-10, local CodeQL 2.27.6 after fixes) ----
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "static/js/ticket_timer_inline.js"
+count = 1
+reason = "form.action comes from a server-rendered data-*-url attribute, not from user text."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "static/js/dispatch_board.js"
+count = 1
+reason = "Visit link built from a server URL template and restricted to same-site paths that start with a single slash."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/cookie-injection"
+path = "reports/displays.py"
+count = 1
+reason = "Cookie value is the display credential just validated by resolve() or a freshly generated token."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "integrations/providers/base.py"
+count = 2
+reason = "Logs an API date string; the taint path is the ITFlow URL, whose key is now redacted in itflow.py."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "integrations/views.py"
+count = 1
+reason = "Logs PSA company and organization names only."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "psa/management/commands/psa_generate_recurring_invoices.py"
+count = 2
+reason = "Logs a contract primary key and billing period only."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "scripts/demo/seed_demo.py"
+count = 2
+reason = "Demo seeding output; no secrets."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "scripts/demo/seed_portal.py"
+count = 1
+reason = "Demo seeding output (agreement title)."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "scripts/oidc/live_check.py"
+count = 1
+reason = "Operator-run check script printing step results against a test identity provider."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/stack-trace-exposure"
+path = "api_mobile/views_tickets.py"
+count = 3
+reason = "User-facing ChargeError / PermissionDenied messages, no traceback."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/stack-trace-exposure"
+path = "customer360/api_write.py"
+count = 1
+reason = "ValueError message from the change-request rules, shown to the requester."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/stack-trace-exposure"
+path = "psa/field_mode.py"
+count = 1
+reason = "WebPushError configuration message for staff."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/stack-trace-exposure"
+path = "service_intelligence/api_mobile_views.py"
+count = 3
+reason = "User-facing WorkflowRuleError rule messages."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/stack-trace-exposure"
+path = "service_intelligence/field_views.py"
+count = 2
+reason = "User-facing PermissionDenied / WorkflowRuleError messages."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/full-ssrf"
+path = "psa/webpush.py"
+count = 1
+reason = "Endpoint must pass allowed_endpoint(): https, port 443, no userinfo, push-service host-suffix allow-list."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "core/offhost_backup/crypto.py"
+count = 1
+reason = "SHA-256 of a random 256-bit key used as a key identifier, not a password hash."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "docs/agreement_models.py"
+count = 1
+reason = "Content hash of agreement documents, not a password hash."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/path-injection"
+path = "core/guides.py"
+count = 2
+reason = "Resolved path is checked for containment in fixed asset folders plus a suffix allow-list before any filesystem access."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/path-injection"
+path = "core/guides_views.py"
+count = 1
+reason = "Opens only what guides.asset_path returned (contained in the asset folders)."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/command-line-injection"
+path = "core/settings_views.py"
+count = 2
+reason = "argv list without a shell; superuser only; name and version validated, the package must already be installed and the version must be newer (_pip_upgrade_refusal)."
+owner = "security maintainers"
+expires = 2027-06-10
+
+[[finding]]
+tool = "codeql"
+rule = "py/command-line-injection"
+path = "core/security_views.py"
+count = 1
+reason = "argv list without a shell; superuser only; name and version validated against the latest scan's published fix list."
+owner = "security maintainers"
+expires = 2027-06-10

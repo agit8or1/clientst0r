@@ -154,6 +154,13 @@ def dispatch(connection, job_id, profile_id, delegation, evidence_digest):
         return run  # an identical retry: report, never run twice
     policy = profiles.policy_for(job.organization)
     refusal = profiles.profile_refusal(run.profile, job.organization, job.actor, policy, connection)
+    if not refusal:
+        # The customer's policy is re-read now: switching analysis (or
+        # comparison) off also stops jobs already queued (117.21).
+        if policy is None or not policy.analysis_enabled:
+            refusal = "This customer's AI policy no longer allows ticket analysis."
+        elif job.kind == job.KIND_COMPARE and not policy.compare_enabled:
+            refusal = "This customer's AI policy no longer allows model comparison."
     if refusal:
         _refuse(run, refusal)
         raise GatewayRefusal('profile_refused', refusal)

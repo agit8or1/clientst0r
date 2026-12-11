@@ -106,8 +106,10 @@ def push_invoice_safely(invoice, connection, provider, *, user=None, force=False
     try:
         with transaction.atomic():
             inv = Invoice.objects.select_for_update().get(pk=invoice.pk)
+            # An attempt whose connection was deleted is history only
+            # (roadmap 117.78): it cannot be reconciled and holds no slot.
             open_att = (InvoicePushAttempt.objects.select_for_update()
-                        .filter(invoice=inv, state__in=[
+                        .filter(invoice=inv, connection__isnull=False, state__in=[
                             InvoicePushAttempt.STATE_PENDING,
                             InvoicePushAttempt.STATE_UNKNOWN])
                         .order_by('-requested_at').first())

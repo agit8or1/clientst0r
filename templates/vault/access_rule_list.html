@@ -86,6 +86,7 @@
                     <td>
                         {% if rule.effect == 'allow' %}
                             <span class="badge bg-success">Allow</span>
+                            {% if rule.require_reauth %}<span class="badge bg-warning text-dark">Confirm identity</span>{% endif %}
                         {% else %}
                             <span class="badge bg-danger">Deny</span>
                         {% endif %}

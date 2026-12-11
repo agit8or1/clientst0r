@@ -5,6 +5,7 @@ Usage: python manage.py cleanup_imported_orgs [--dry-run] [--psa] [--rmm]
 from django.core.management.base import BaseCommand
 from django.db.models import Count, Q
 from core.models import Organization
+from core.customer_deletion import describe, finalized_financial_records
 from integrations.models import PSAConnection, RMMConnection, ExternalObjectMap
 from audit.models import AuditLog
 
@@ -110,6 +111,15 @@ class Command(BaseCommand):
                 )
                 continue
 
+            # Roadmap 117.75: finalized billing records are never deleted,
+            # not even with --force.
+            records = finalized_financial_records(org)
+            if records:
+                self.stdout.write(
+                    f'  ⏭  Skipping "{org.name}" - has finalized billing records ({describe(records)})'
+                )
+                continue
+
             # This org is safe to delete (only has PSA data)
             self.stdout.write(
                 f'  🗑  "{org.name}" - PSA data: {psa_data_count}, other data: {"yes" if has_data else "no"}'
@@ -155,6 +165,15 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f'  ⏭  Skipping "{org.name}" - has user data '
                     f'(passwords/assets/docs/etc)'
+                )
+                continue
+
+            # Roadmap 117.75: finalized billing records are never deleted,
+            # not even with --force.
+            records = finalized_financial_records(org)
+            if records:
+                self.stdout.write(
+                    f'  ⏭  Skipping "{org.name}" - has finalized billing records ({describe(records)})'
                 )
                 continue
 

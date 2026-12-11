@@ -615,8 +615,13 @@ class RMMRequestEvent(models.Model):
 
 class Rem0teAlertEvent(models.Model):
     """A signed alert event received from Rem0te (pushed or polled), kept for
-    de-duplication, gap detection and audit."""
-    connection = models.ForeignKey('integrations.RMMConnection', on_delete=models.CASCADE, related_name='+')
+    de-duplication, gap detection and audit. Roadmap 117.78: kept when the
+    RMM connection is deleted (SET_NULL; its name is written first by
+    integrations.signals)."""
+    connection = models.ForeignKey('integrations.RMMConnection', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    connection_name = models.CharField(max_length=255, blank=True, default='',
+                                       help_text="The RMM connection's name, kept after it is deleted.")
     event_id = models.CharField(max_length=64)
     sequence = models.PositiveIntegerField()
     event_type = models.CharField(max_length=20)

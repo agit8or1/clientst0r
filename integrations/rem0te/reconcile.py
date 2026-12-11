@@ -63,6 +63,12 @@ def reconcile(connection, force_check=False) -> dict:
     if not s['enabled']:
         health.touch(connection, success=False)
         return out
+    from .client import kill_switch_engaged
+    if kill_switch_engaged():
+        # Stopped by the emergency kill switch: nothing is sent and no check
+        # failure is recorded, so releasing it resumes on the next pass.
+        out['error'] = 'KILL_SWITCH'
+        return out
     try:
         if force_check or check_due(connection):
             pairing.check(connection)

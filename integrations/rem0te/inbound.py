@@ -108,6 +108,37 @@ def connection_for(verified, organization_id):
     return None
 
 
+def bind(verified, organization_id, allow_disabled=False):
+    """The one switched-on connection that serves `organization_id` among
+    the connections whose Rem0te key verified the request. Refused
+    (InboundRefused) when none serves it, when the pairing serving it is
+    switched off or stopped by the kill switch, or when more than one
+    switched-on pairing claims it: an ambiguous mapping is never resolved by
+    picking one. `allow_disabled` (inference only) returns the one switched-off
+    pairing so its handler can sign a refusal."""
+    from . import client, health
+    if client.kill_switch_engaged():
+        raise InboundRefused('stopped by the kill switch', 503, 'KILL_SWITCH')
+    matches = [c for c in verified if organization_id and pairing.organization_id(c) == organization_id]
+    if not matches:
+        raise InboundRefused('no pairing serves that organization', 404, 'NOT_FOUND')
+    enabled = [c for c in matches if pairing.settings(c)['enabled']]
+    if len(enabled) > 1:
+        for conn in enabled[:20]:
+            health.note(conn, 'inbound_auth', f'More than one switched-on Rem0te pairing serves organization '
+                                              f'"{organization_id}" with the same Rem0te key; Rem0te\'s requests '
+                                              'for it are refused until only one remains.',
+                        code='AMBIGUOUS_MAPPING', action='Switch off or delete the duplicate Rem0te connection.')
+        raise InboundRefused('more than one pairing serves that organization', 409, 'AMBIGUOUS_MAPPING')
+    if not enabled:
+        if allow_disabled and len(matches) == 1:
+            # Inference: the handler answers with a signed refusal
+            # ("pairing_disabled") so Rem0te ends the run cleanly.
+            return matches[0]
+        raise InboundRefused('the pairing serving that organization is switched off', 403, 'PAIRING_DISABLED')
+    return enabled[0]
+
+
 def response_headers(nonce: str, body: bytes) -> dict:
     """The inference response signature: rem0te-http-resp-v1 over the
     request's nonce and the exact response bytes, with Clientst0r's request

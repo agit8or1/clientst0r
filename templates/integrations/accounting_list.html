@@ -9,6 +9,11 @@
         <a href="{% url 'integrations:accounting_queue' %}" class="btn btn-outline-secondary">
             <i class="fas fa-list-check" aria-hidden="true"></i> Sync queue
         </a>
+        {% if has_removed_history %}
+        <a href="{% url 'integrations:accounting_removed_history' %}" class="btn btn-outline-secondary" data-removed-history>
+            <i class="fas fa-clock-rotate-left" aria-hidden="true"></i> History of deleted connections
+        </a>
+        {% endif %}
     </div>
 </div>
 

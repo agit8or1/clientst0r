@@ -1,6 +1,12 @@
 {
   "contract": "ticket-rmm-v1",
   "contract_revision": 2,
+  "supported_revisions": {
+    "min": 1,
+    "max": 2,
+    "note": "The contract revisions this Clientst0r implements (integrations/rem0te/schema.py IMPLEMENTED_REVISION). A peer reporting a newer revision is accepted only for the fields of max; proposed revisions are never used until both sides record agreement in INTEGRATION_COORDINATION.md and a tested release below speaks them."
+  },
+  "oldest_supported_rem0te": "0.26.0",
   "source": "https://github.com/agit8or1/rem0te/tree/5a43f02318192dda3f2033be20b1fa9dda3578b5/docs/contracts/ticket-rmm-v1",
   "rem0te_version": "0.68.0",
   "rem0te_codename": "Nametag",
@@ -12,5 +18,37 @@
     "rem0te_sha": "1bff01a4a3b52fd745e001352e0c417909199aeb",
     "kept_in": "rev1/ (the revision-1 schemas that revision 2 changed, and the revision-1 fixtures it removed)"
   },
-  "note": "Vendored verbatim from Rem0te (the contract owner). Do not edit these files by hand: copy a new revision and update this pin. rev1/ is Clientst0r's copy of the revision-1 files, kept so a Rem0te 0.26-0.29 peer is still validated against what it sends. proposed/ is Rem0te's non-normative proposals for later revisions; nothing here validates against it."
+  "note": "Vendored verbatim from Rem0te (the contract owner). Do not edit these files by hand: copy a new revision and update this pin. rev1/ is Clientst0r's copy of the revision-1 files, kept so a Rem0te 0.26-0.29 peer is still validated against what it sends. proposed/ is Rem0te's non-normative proposals for later revisions; nothing here validates against it.",
+  "tested_releases": [
+    {
+      "role": "baseline",
+      "rem0te_version": "0.68.0",
+      "rem0te_codename": "Nametag",
+      "rem0te_sha": "5a43f02318192dda3f2033be20b1fa9dda3578b5",
+      "contract_revision": 2,
+      "required": true,
+      "note": "The release the vendored contract files were copied from; kept as the backward-compatibility leg."
+    },
+    {
+      "role": "latest",
+      "rem0te_version": "0.154.0",
+      "rem0te_codename": "Envoy",
+      "rem0te_sha": "d30e3b915bf3564079bc6b2500dc84fec449faa7",
+      "contract_revision": 2,
+      "required": true,
+      "note": "The latest supported Rem0te release. Its revision-2 schemas, fixtures, examples and OpenAPI are byte-identical to the baseline; it only adds proposed (inactive) files."
+    }
+  ],
+  "main_branch": {
+    "ref": "main",
+    "required": false,
+    "note": "Tested on a schedule and reported, never blocking: an early warning of contract drift."
+  },
+  "proposed_inactive": [
+    "peer-capabilities (P12)",
+    "timeline inference (P11)",
+    "ticket.create_request / ticket_create_request_v1 (P16)",
+    "security.snapshot / security_findings_v1 (P17, revision 7)"
+  ],
+  "coordination": "INTEGRATION_COORDINATION.md section 15 (2026-12-10); bump tested_releases only through that document."
 }

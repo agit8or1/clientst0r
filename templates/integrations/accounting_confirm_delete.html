@@ -5,6 +5,8 @@
 <div class="card">
     <div class="card-body">
         <p>Delete <strong>{{ item.name }}</strong> ({{ item.get_provider_type_display }})? OAuth tokens will be discarded.</p>
+        <p class="small" data-history-kept>Its audit log and invoice push history are kept, with the connection's name, under
+            <em>Accounting Connections &rarr; History of deleted connections</em>. Invoices, payments and customers are not affected.</p>
         <form method="post">
             {% csrf_token %}
             <button class="btn btn-danger">Delete</button>

@@ -96,9 +96,11 @@ class LeadCaptureApiAuthzTests(TestCase):
         org = Organization.objects.create(name='Key Org', slug='authz-key-org')
         u = User.objects.create_user('key-ro', 'k@x.test', 'pw')
         Membership.objects.create(user=u, organization=org, role=Role.READONLY)
-        _, key = APIKey.create_key(org, u, 'leads')
+        _, key = APIKey.create_key(org, u, 'leads', role=Role.EDITOR)
         r = self._post(key)
-        self.assertEqual(r.status_code, 403)
+        # Refused: Read-Only members hold neither API access nor
+        # crm_create_lead (401 from the shared key rules, 117.8).
+        self.assertIn(r.status_code, (401, 403))
         self.assertFalse(Lead.objects.filter(organization=org).exists())
 
     def test_key_of_owner_creates_lead(self):
@@ -111,7 +113,20 @@ class LeadCaptureApiAuthzTests(TestCase):
         u.profile.user_type = 'staff'
         u.profile.save()
         Membership.objects.create(user=u, organization=org, role=Role.OWNER)
-        _, key = APIKey.create_key(org, u, 'leads')
+        # Filing a lead is a write: the key's level must allow it (117.8).
+        _, key = APIKey.create_key(org, u, 'leads', role=Role.EDITOR)
         r = self._post(key)
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(Lead.objects.filter(organization=org).exists())
+
+    def test_read_only_key_of_owner_is_refused(self):
+        from api.models import APIKey
+        from crm.models import Lead
+        org = Organization.objects.create(name='Key Org 3', slug='authz-key-org3')
+        u = User.objects.create_user('key-owner3', 'ko3@x.test', 'pw')
+        u.profile.user_type = 'staff'
+        u.profile.save()
+        Membership.objects.create(user=u, organization=org, role=Role.OWNER)
+        _, key = APIKey.create_key(org, u, 'leads')  # Read-Only by default
+        self.assertEqual(self._post(key).status_code, 403)
+        self.assertFalse(Lead.objects.filter(organization=org).exists())

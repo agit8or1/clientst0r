@@ -2204,6 +2204,25 @@ def full_scan_status(request):
     })
 
 
+def _pip_upgrade_refusal(package, version):
+    """Why a remediation install of ``package==version`` is refused, or None.
+
+    Remediation upgrades a package this installation already has; it never
+    adds a new package from the index and never downgrades one (117.14)."""
+    from importlib import metadata
+    from packaging.version import InvalidVersion, Version
+    try:
+        installed = metadata.version(package)
+    except metadata.PackageNotFoundError:
+        return f'{package} is not installed here; remediation only upgrades installed packages.'
+    try:
+        if Version(version) <= Version(installed):
+            return f'{package} {version} is not newer than the installed {installed}.'
+    except InvalidVersion:
+        return 'Invalid version format'
+    return None
+
+
 @login_required
 @user_passes_test(is_superuser)
 def apply_snyk_remediation(request):
@@ -2241,6 +2260,10 @@ def apply_snyk_remediation(request):
             'success': False,
             'message': 'Invalid version format'
         })
+
+    refusal = _pip_upgrade_refusal(package, version)
+    if refusal:
+        return JsonResponse({'success': False, 'message': refusal})
 
     try:
         # Get virtualenv path
@@ -2364,6 +2387,11 @@ def fix_all_snyk_vulnerabilities(request):
                 'package': package,
                 'message': 'Invalid version format'
             })
+            continue
+
+        refusal = _pip_upgrade_refusal(package, version)
+        if refusal:
+            results.append({'success': False, 'package': package, 'message': refusal})
             continue
 
         try:
@@ -3025,125 +3053,22 @@ def import_demo_data(request):
     try:
         logger.info(f"Demo data import requested by user: {request.user.username}")
 
-        # Auto-generate APP_MASTER_KEY if not configured
-        import os
-        import base64
+        # Create APP_MASTER_KEY only when none is configured. A configured key
+        # is never replaced (117.19): replacing it made every secret already
+        # encrypted under it unreadable. No key material is logged.
         from pathlib import Path
         from django.conf import settings
-
-        master_key = os.getenv('APP_MASTER_KEY', '').strip()
-        settings_key = getattr(settings, 'APP_MASTER_KEY', '').strip() if hasattr(settings, 'APP_MASTER_KEY') else ''
-
-        # Log what we found for debugging
-        logger.info(f"APP_MASTER_KEY from os.environ: {'SET' if master_key else 'NOT SET'} (len={len(master_key)})")
-        logger.info(f"APP_MASTER_KEY from settings: {'SET' if settings_key else 'NOT SET'} (len={len(settings_key)})")
-
-        # Use whichever is set and valid, and try to validate it
-        candidate_key = settings_key if settings_key and len(settings_key) >= 40 else master_key
-
-        # If we have a candidate key, validate it before using
-        if candidate_key and len(candidate_key) >= 40:
-            logger.info("Found candidate APP_MASTER_KEY, validating...")
-            try:
-                # Try to decode it to check if it's valid base64
-                decoded = base64.b64decode(candidate_key)
-                if len(decoded) == 32:
-                    logger.info("✓ APP_MASTER_KEY is valid, using it")
-                    master_key = candidate_key
-                else:
-                    logger.error(f"✗ APP_MASTER_KEY decoded to {len(decoded)} bytes, expected 32. Will regenerate.")
-                    master_key = ''  # Force regeneration
-            except Exception as e:
-                logger.error(f"✗ APP_MASTER_KEY validation failed: {e}. Will regenerate.")
-                master_key = ''  # Force regeneration
-        else:
-            master_key = candidate_key
-
-        if not master_key or len(master_key) < 40:
-            logger.warning("APP_MASTER_KEY not configured, auto-generating...")
-
-            # Generate a secure 32-byte key
-            new_key = base64.b64encode(os.urandom(32)).decode()
-
-            # Validate the key we just generated (sanity check)
-            try:
-                test_decode = base64.b64decode(new_key)
-                if len(test_decode) != 32:
-                    raise ValueError(f"Generated key decoded to {len(test_decode)} bytes, expected 32")
-            except Exception as e:
-                logger.error(f"Generated invalid key: {e}")
-                return JsonResponse({
-                    'success': False,
-                    'message': public_error(e, '✗ Failed to generate valid encryption key', log=logger)
-                })
-
-            logger.info(f"Generated new APP_MASTER_KEY: {new_key[:10]}... ({len(new_key)} chars)")
-
-            # Try to write to .env file
-            env_path = Path(settings.BASE_DIR) / '.env'
-            try:
-                import re
-
-                # Read existing .env content
-                env_content = ''
-                if env_path.exists():
-                    with open(env_path, 'r') as f:
-                        env_content = f.read()
-
-                    # Debug: Check if there's an existing APP_MASTER_KEY line
-                    existing_keys = re.findall(r'^#?\s*APP_MASTER_KEY=(.*)$', env_content, re.MULTILINE)
-                    if existing_keys:
-                        logger.info(f"Found {len(existing_keys)} existing APP_MASTER_KEY line(s) in .env")
-                        for idx, key in enumerate(existing_keys):
-                            key_value = key.strip()
-                            key_preview = key_value[:10] + '...' if len(key_value) > 10 else key_value if key_value else '(empty)'
-                            logger.info(f"  Line {idx+1}: APP_MASTER_KEY='{key_preview}' (len={len(key_value)})")
-
-                # Remove any existing APP_MASTER_KEY lines (including comments and empty values)
-                env_content = re.sub(
-                    r'^#?\s*APP_MASTER_KEY=.*$\n?',
-                    '',
-                    env_content,
-                    flags=re.MULTILINE
-                )
-
-                # Remove any trailing whitespace and ensure single newline at end
-                env_content = env_content.rstrip()
-                if env_content:
-                    env_content += '\n'
-
-                # Add new APP_MASTER_KEY at the end
-                env_content += f'\n# Auto-generated encryption key for passwords and sensitive data\n'
-                env_content += f'# WARNING: Never change this key after data is encrypted!\n'
-                env_content += f'APP_MASTER_KEY={new_key}\n'
-
-                # Write back to .env
-                with open(env_path, 'w') as f:
-                    f.write(env_content)
-
-                # Set in current process environment AND Django settings
-                os.environ['APP_MASTER_KEY'] = new_key
-                settings.APP_MASTER_KEY = new_key  # Update Django settings for current process
-
-                # Verify it was set correctly
-                verify_key = getattr(settings, 'APP_MASTER_KEY', None)
-                if verify_key != new_key:
-                    logger.error(f"Failed to update settings.APP_MASTER_KEY! Got: {verify_key[:10] if verify_key else 'None'}...")
-                    return JsonResponse({
-                        'success': False,
-                        'message': '✗ Failed to update APP_MASTER_KEY in Django settings. Please restart the application and try again.'
-                    })
-
-                logger.info(f"✓ Auto-generated and saved APP_MASTER_KEY to {env_path}")
-                logger.info(f"✓ Verified settings.APP_MASTER_KEY = {verify_key[:10]}... ({len(verify_key)} chars)")
-                logger.warning("IMPORTANT: Restart the application to ensure the key is loaded on next startup")
-
-            except Exception as e:
-                logger.error(f"Failed to write APP_MASTER_KEY to .env: {e}")
-                return JsonResponse({
-                    'success': False,
-                    'message': public_error(e, '✗ Failed to auto-generate APP_MASTER_KEY', log=logger) + '\n\nPlease check file permissions on .env file.'
-                })
+        from vault.master_key_setup import MasterKeySetupError, ensure_master_key
+        try:
+            ensure_master_key(Path(settings.BASE_DIR) / '.env')
+        except MasterKeySetupError as e:
+            return JsonResponse({'success': False, 'message': f'✗ {e}'})
+        except OSError as e:
+            return JsonResponse({
+                'success': False,
+                'message': public_error(e, '✗ Failed to auto-generate APP_MASTER_KEY', log=logger)
+                + '\n\nPlease check file permissions on .env file.'
+            })
 
         # Validate that encryption actually works before proceeding
         logger.info("Validating encryption functionality...")

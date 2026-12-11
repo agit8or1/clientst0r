@@ -126,7 +126,7 @@ def _source_id(key):
     import hashlib
     if len(key) <= 100:
         return key
-    return key[:59] + '~' + hashlib.sha1(key.encode('utf-8')).hexdigest()
+    return key[:59] + '~' + hashlib.sha1(key.encode('utf-8'), usedforsecurity=False).hexdigest()
 
 
 class CSVImportService:

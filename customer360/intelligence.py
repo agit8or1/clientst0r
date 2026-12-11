@@ -104,8 +104,10 @@ def may_toggle(user) -> bool:
 # -- facts ------------------------------------------------------------------------------
 
 def _clean(text, limit=TEXT_LIMIT):
-    from psa_ai.services.guardrails import sanitize_input
-    return sanitize_input(str(text or ''), max_chars=limit).strip()
+    # Sanitised and redacted like ticket evidence (credentials, card numbers,
+    # e-mail addresses, phone numbers) before it can reach a model (117.21).
+    from psa_ai.services.evidence import redact
+    return redact(str(text or ''), max_chars=limit).strip()
 
 
 def _perm(request, org, perm):

@@ -77,6 +77,7 @@ class _Server:
         with open(key, 'w') as f:
             f.write(cert_key[1])
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(cert, key)
         hits = self.hits = []
 

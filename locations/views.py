@@ -744,6 +744,11 @@ def import_property_from_url(request, location_id):
     from core.safe_http import FetchError, UnsafeURLError, validate_public_url
     from locations.services.property_url_importer import PropertyImportError, get_property_url_importer
 
+    # OPTIONAL AI: the master switch (117.21; this endpoint never consulted it).
+    from core.ai_gate import AI_DISABLED_MESSAGE, ai_features_enabled
+    if not ai_features_enabled():
+        return JsonResponse({'success': False, 'error': AI_DISABLED_MESSAGE}, status=400)
+
     org = get_request_organization(request)
     is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
     in_global_view = not org and (request.user.is_superuser or is_staff)

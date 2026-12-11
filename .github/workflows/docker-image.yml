@@ -18,6 +18,10 @@ on:
       - 'requirements.txt'
       - 'scripts/verify_requirements.py'
       - 'scripts/ci/pip_audit_summary.py'
+      - 'scripts/ci/scan_gate.py'
+      - 'scripts/ci/fetch_tool.sh'
+      - 'scripts/ci/scanner-requirements.txt'
+      - '.github/security-exceptions.toml'
       - 'config/**'
       - 'core/**'
       - 'accounts/**'
@@ -53,10 +57,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write     # attach the dependency report and SBOM to the tag's GitHub release
-  packages: write
-  id-token: write     # build provenance attestation
-  attestations: write
+  contents: read
 
 env:
   REGISTRY: ghcr.io
@@ -65,9 +66,17 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write     # attach the dependency report and SBOM to the tag's GitHub release
+      packages: write
+      id-token: write     # build provenance attestation
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -97,6 +106,42 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
 
+      # ---- Scan before anything is published (v3.17.NEXT, roadmap 117.14) ---
+      # The image is built and loaded locally first; a HIGH or CRITICAL
+      # vulnerability with a fixed version available (OS packages or Python
+      # packages), or a HIGH/CRITICAL secret or misconfiguration, stops the
+      # workflow before the push. Accepted advisories live in
+      # .github/security-exceptions.toml like every other exception.
+      - name: Build the image locally (scanned before any push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          tags: clientst0r-verify:ci
+          cache-from: type=gha
+          platforms: linux/amd64
+
+      - name: Trivy image scan (blocking on fixable HIGH/CRITICAL)
+        run: |
+          mkdir -p /tmp/bin
+          scripts/ci/fetch_tool.sh trivy /tmp/bin
+          set +e
+          /tmp/bin/trivy image --scanners vuln,secret,misconfig --format json --output trivy-image.json \
+            --exit-code 0 clientst0r-verify:ci
+          code=$?
+          set -e
+          python3 scripts/ci/scan_gate.py trivy --report trivy-image.json --scanner-exit "$code" \
+            --block-severity HIGH,CRITICAL --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the image scan
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-image-${{ github.sha }}
+          path: trivy-image.json
+          if-no-files-found: warn
+
       - name: Build (+ push on main / tag)
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -121,17 +166,6 @@ jobs:
       # A green audit of requirements.txt shows what CI *would* resolve; this
       # checks, audits and inventories what the image actually contains, and
       # names every report after the commit and the image digest.
-      - name: Load the pull request's image locally (never pushed)
-        if: github.event_name == 'pull_request'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: ./Dockerfile
-          load: true
-          tags: clientst0r-verify:ci
-          cache-from: type=gha
-          platforms: linux/amd64
-
       - name: Image reference
         id: img
         run: |
@@ -162,7 +196,7 @@ jobs:
       - name: Audit the installed versions (blocking)
         run: |
           python3 -m venv /tmp/scanner
-          /tmp/scanner/bin/pip install --quiet pip-audit==2.10.1 cyclonedx-bom
+          /tmp/scanner/bin/pip install --quiet --require-hashes --no-deps -r scripts/ci/scanner-requirements.txt
           set +e
           /tmp/scanner/bin/pip-audit -r "${{ steps.img.outputs.stem }}-installed.txt" --no-deps --disable-pip \
             --desc --format json --output "${{ steps.img.outputs.stem }}-pip-audit.json" --progress-spinner off

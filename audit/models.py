@@ -28,7 +28,11 @@ class AuditLog(models.Model):
     ]
 
     # Who
-    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='audit_logs')
+    # Roadmap 117.75: like `organization` below, deleting a user leaves the
+    # entry untouched (id kept, no database constraint): the row is sealed
+    # into the hash chain, and SET NULL would make it read as altered.
+    user = models.ForeignKey(User, on_delete=models.DO_NOTHING, db_constraint=False,
+                             null=True, blank=True, related_name='audit_logs')
     username = models.CharField(max_length=150, blank=True)  # Store username in case user is deleted
 
     # What
@@ -39,7 +43,12 @@ class AuditLog(models.Model):
     description = models.TextField(blank=True)
 
     # Where
-    organization = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True, related_name='audit_logs')
+    # Roadmap 117.75: deleting a customer leaves its entries untouched, with
+    # the customer's id still recorded (no database constraint, no SET NULL):
+    # the entries are sealed into the hash chain below, and rewriting their
+    # organization would make the chain report them as altered.
+    organization = models.ForeignKey(Organization, on_delete=models.DO_NOTHING, db_constraint=False,
+                                     null=True, blank=True, related_name='audit_logs')
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(blank=True)
     path = models.CharField(max_length=500, blank=True)
@@ -71,6 +80,24 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.username} - {self.action} - {self.object_type}:{self.object_id} at {self.timestamp}"
+
+    def save(self, *args, **kwargs):
+        # New rows only: a sealed row's MAC covers its stored bytes (audit.chain).
+        adding = self._state.adding and self.pk is None
+        if adding:
+            from .redaction import redact_entry
+            redact_entry(self)
+            if self.user_id and not self.username:
+                self.username = getattr(self.user, 'username', '') or ''
+            if isinstance(self.extra_data, dict) and 'correlation_id' not in self.extra_data:
+                from .guard import correlation_id
+                cid = correlation_id()
+                if cid:
+                    self.extra_data = dict(self.extra_data, correlation_id=cid)
+        super().save(*args, **kwargs)
+        if adding:
+            from .health import after_successful_write
+            after_successful_write()
 
     def get_object_url(self):
         """

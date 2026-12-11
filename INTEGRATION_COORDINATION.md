@@ -665,3 +665,97 @@ No protocol change on Clientst0r's side; nothing here asks Rem0te to change secu
 - **CR-3** If the monitor kinds above should reach ticketing systems, carry them in a future revision; until
   then Clientst0r lists them as not sent.
 - Still open from §13: P11–P16 answers and the `windows.update.install@1` catalog entry.
+
+---
+
+## 15. 2026-12-10 — Clientst0r: test matrix, supported revisions and a review of `security_findings_v1`
+
+Clientst0r section only; Rem0te's sections are unchanged. Roadmap 117.17 and 117.18.
+
+### Supported revisions and tested releases (`cs:integrations/rem0te/contract/PIN.json`)
+
+`PIN.json` now states explicitly what Clientst0r supports and what it is tested against:
+
+| Field | Value | Meaning |
+|---|---|---|
+| `supported_revisions` | min 1, max 2 | The revisions Clientst0r implements (`IMPLEMENTED_REVISION = 2`). A peer reporting a newer revision is used only for revision-2 fields |
+| `oldest_supported_rem0te` | 0.26.0 | Same as `MIN_VERSION` in `cs:integrations/rem0te/pairing.py` |
+| `tested_releases[baseline]` | 0.68.0 `5a43f023` | The release the vendored contract was copied from; kept as the backward-compatibility leg |
+| `tested_releases[latest]` | 0.154.0 `d30e3b91` | The latest supported Rem0te release. Its revision-2 schemas, fixtures, examples and OpenAPI are byte-identical to 0.68.0 (`git diff 5a43f023 d30e3b91 -- docs/contracts/ticket-rmm-v1` adds only `proposed/security-snapshot-*.schema.json`) |
+| `main_branch` | `main`, not required | Scheduled early warning of contract drift |
+| `proposed_inactive` | P11, P12, P16, P17 | Proposals Clientst0r does not implement or accept |
+
+`tested_releases` changes only through this document: a new "latest" is recorded here with its cross-peer result
+in the same change that moves the pin.
+
+### Cross-peer test matrix (`cs:.github/workflows/cross-peer-e2e.yml`)
+
+- `cross-peer (baseline)` and `cross-peer (latest)` run on every pull request and every push to `main` (their steps
+  are skipped when a change does not touch the integration, so both can be required status checks), and daily.
+- `cross-peer (main)` runs daily and on demand against Rem0te `main`; it reports in the job summary and artifacts
+  and never fails the workflow.
+- Results for 0.154.0 are recorded below under *Results*.
+
+### Review of proposed revision 7 (P17, `security.snapshot` / `security_findings_v1`)
+
+Status: **not agreed, not implemented, inactive.** Clientst0r serves no capabilities document (P12), so Rem0te
+0.154 never offers or sends a snapshot to it; Clientst0r's events route accepts only the two revision-2 envelopes
+(`{event, signature}` and `{alert_event, signature}`) and refuses any other body, signed or not, with
+`400 UNSUPPORTED_EVENT` before anything is bound or stored (`cs:psa_ai/integration_api.py`; test
+`cs:psa_ai/tests_rem0te_security.py::ProposedFeaturesInactiveTests`).
+
+Security review of the proposal as written (`r0:docs/contracts/ticket-rmm-v1/proposed/security-snapshot-*.schema.json`):
+
+- Good: ids and closed values only; no evidence, hostnames, people or exception reasons; a stale result is
+  `unknown`, never `pass`; the event is signed as data under its own prefix; the response is signed over Rem0te's
+  nonce and echoes the event id; one organization per snapshot; integration containment stops it first.
+- Conditions Clientst0r would need before enabling it (all of them):
+  1. Agreement recorded in both coordination documents, with a contract revision number and the schemas moved out
+     of `proposed/`.
+  2. Clientst0r binds a snapshot to exactly one switched-on pairing for the organization (the same rule as job and
+     alert events, `inbound.bind`), and to a device that pairing already reports for that customer (by Rem0te
+     endpoint id, never by name); otherwise it is refused, not guessed.
+  3. Snapshot data is staff-only, shown on that customer's device and ticket only, never in the customer portal,
+     never sent to an AI provider, and kept under the customer's AI/automation history retention.
+  4. Strict schema validation (`additionalProperties: false`, bounded arrays and strings), replay protection on
+     `event_id`, and the title treated as untrusted text (escaped, never a link or an instruction).
+  5. A Clientst0r capabilities document (P12) signed with the request key, listing `security_findings_v1` only
+     when an administrator switches the feature on per pairing (off by default), and a kill switch / switched-off
+     pairing that withdraws it.
+  6. A cross-peer scenario against the Rem0te release that ships it: accepted for the right customer; refused for
+     another organization, an unknown device, a switched-off pairing, a replayed event and a bad signature.
+- Answers to Rem0te's questions (a)–(c) are deferred until the owner decides whether Clientst0r wants the feature.
+
+### Behaviour changes on Clientst0r's side (unreleased, `dev/sec-rem0te`)
+
+- A switched-off pairing, an inactive connection, or the installation's emergency kill switch now stops every
+  outbound Rem0te call (queued jobs, proposal re-sends and status reads, alert polling and ticket links), not only the
+  scheduler's pass; only the administrator's own pairing probes run while a pairing is switched off, and nothing runs
+  under the kill switch. Inbound requests for such a pairing are refused (`403 PAIRING_DISABLED`,
+  `503 KILL_SWITCH`); inference still answers with a signed `refused` / `pairing_disabled`.
+- An organization served by more than one switched-on pairing is refused (`409 AMBIGUOUS_MAPPING`) instead of
+  binding to the first; a platform-owned (customer-less) Rem0te connection is incomplete and never sends or accepts.
+- The technician's live Clientst0r permission is re-checked before every delegated request (first submit, every
+  re-send after an outage, every status read) and before an inference retry is answered from a finished run.
+- A second proposal for the same catalog action on the same computer is refused while one is open (a replay of the
+  same request key still returns the original).
+
+### Results (local, 2026-12-10)
+
+The cross-peer suite (`cs:scripts/e2e/cross_peer/`, scenarios s1–s13, real `rem0te-release` and `rem0te-action-sim`
+binaries, no skips) at Clientst0r `bbd8ea4f4`, on a local host without containers (Postgres 16.16, Redis 7.4.12,
+Node 22, pnpm 11.27.0, Go 1.27.5):
+
+| Rem0te | Result |
+|---|---|
+| 0.154.0 `d30e3b915bf3` (latest) | **141 passed, 0 failed**; Rem0te reports contract revision 2 |
+| 0.68.0 `5a43f02318` (baseline) | **141 passed, 0 failed** |
+
+The same 141 checks ran in both. `run.py` checks `contract_revision == 2`; it needs updating once a Rem0te release
+reports a later revision.
+
+Re-run with the hardening above (Clientst0r `86a688393`): **0.154.0: 141 passed, 0 failed**. 0.68.0: 141 passed on a
+second run; the first run failed 3 checks of s5 (restart during an outage) because 0.68.0 stops retrying the
+inference gateway after about 13 s and Clientst0r's restart took about as long. 0.154.0 retries until the job
+expires and is not affected. s5 is unchanged by this work; its timing margin against 0.68.0 is a test-harness
+limitation (Clientst0r roadmap 117.17).

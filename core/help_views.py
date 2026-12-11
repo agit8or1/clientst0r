@@ -69,10 +69,10 @@ HELP_INDEX = [
     # Vault
     {'section': 'Password Vault', 'url_name': 'core:help_vault',
      'anchor': 'security-features', 'heading': 'Security Features',
-     'text': 'AES-256 encryption zero knowledge master password access control audit log'},
+     'text': 'AES-256-GCM encryption at rest master key HKDF server-side decryption access control reveal approval break-glass audit log key rotation'},
     {'section': 'Password Vault', 'url_name': 'core:help_vault',
      'anchor': 'breach-detection', 'heading': 'Breach Detection',
-     'text': 'breach detection HIBP have i been pwned compromised password alert scan reuse'},
+     'text': 'breach detection HIBP have i been pwned compromised password breached badge scan strength'},
     {'section': 'Password Vault', 'url_name': 'core:help_vault',
      'anchor': 'password-management', 'heading': 'Password Management',
      'text': 'password store organize search copy clipboard show hide notes URL tags labels'},
@@ -1398,24 +1398,25 @@ def help_vault(request):
     ]
     content = """
     <h4>Password Vault</h4>
-    <p class="lead">Securely store and manage credentials with AES-256 encryption, breach detection, and TOTP support.</p>
+    <p class="lead">Store and manage credentials with AES-256-GCM encryption at rest, breach detection, and TOTP support.</p>
 
     <h5 class="mt-4" id="security-features"><i class="fas fa-lock"></i> Security Features</h5>
     <ul>
-        <li><strong>AES-256 Encryption:</strong> Military-grade encryption for all stored passwords</li>
-        <li><strong>Zero-Knowledge Architecture:</strong> Passwords encrypted at rest and in transit</li>
-        <li><strong>Master Password:</strong> Organization-level encryption keys</li>
-        <li><strong>Access Control:</strong> Role-based permissions for vault access</li>
-        <li><strong>Audit Logging:</strong> Track every password access and modification</li>
+        <li><strong>Encryption at rest:</strong> Stored passwords are encrypted with AES-256-GCM, using purpose-specific keys derived (HKDF) from the install's master key (<code>APP_MASTER_KEY</code>); connections use TLS</li>
+        <li><strong>Server-side decryption:</strong> The server decrypts a password when an authorized user reveals or copies it. This is not a zero-knowledge design: anyone who controls the server and its master key can decrypt the vault</li>
+        <li><strong>Access Control:</strong> Entries belong to a customer; roles need the View passwords permission, and access rules can narrow it further</li>
+        <li><strong>Reveal approval and break-glass:</strong> An entry can require an approval before it is revealed; break-glass access is logged and administrators are e-mailed</li>
+        <li><strong>Audit Logging:</strong> Every reveal is recorded with user, time and IP address; creates, edits and deletes appear in the audit log</li>
+        <li><strong>Key rotation:</strong> The master key can be rotated with <code>python manage.py rotate_encryption_key</code></li>
     </ul>
 
     <h5 class="mt-4" id="breach-detection"><i class="fas fa-shield-alt"></i> Breach Detection</h5>
     <ul>
         <li><strong>Have I Been Pwned Integration:</strong> Check passwords against known breaches</li>
-        <li><strong>Automatic Scanning:</strong> Regular checks for compromised credentials</li>
-        <li><strong>Breach Alerts:</strong> Immediate notification if password found in breach</li>
-        <li><strong>Security Score:</strong> Rate password strength and security</li>
-        <li><strong>Reuse Detection:</strong> Identify duplicate passwords across accounts</li>
+        <li><strong>Private lookups:</strong> Only the first 5 characters of the password's hash are sent (k-anonymity); the password never leaves your server</li>
+        <li><strong>Scheduled Scanning:</strong> A daily scan (Settings &rarr; Scheduler); an entry can also be checked on demand</li>
+        <li><strong>Breached badge:</strong> Entries found in a breach are flagged on the entry and in the vault</li>
+        <li><strong>Strength rating:</strong> Password strength is rated when you create or edit an entry</li>
     </ul>
 
     <div class="help-screenshot mt-3 mb-4">
@@ -1524,8 +1525,6 @@ def help_vault(request):
     <ul>
         <li><strong>Strong Passwords:</strong> Generate cryptographically secure passwords</li>
         <li><strong>Customizable:</strong> Set length, character types, and complexity</li>
-        <li><strong>Pronounceable Options:</strong> Create memorable yet secure passwords</li>
-        <li><strong>Passphrase Generator:</strong> Multi-word passphrases for better memorability</li>
     </ul>
 
     <h5 class="mt-4" id="totp"><i class="fas fa-mobile-alt"></i> TOTP / Two-Factor Auth</h5>
@@ -1538,18 +1537,17 @@ def help_vault(request):
 
     <h5 class="mt-4" id="sharing"><i class="fas fa-users"></i> Sharing &amp; Collaboration</h5>
     <ul>
-        <li><strong>Secure Sharing:</strong> Share credentials within organization</li>
-        <li><strong>Access Control:</strong> Grant read-only or full access</li>
-        <li><strong>Temporary Access:</strong> Time-limited credential sharing</li>
-        <li><strong>Sharing History:</strong> Track who accessed shared passwords</li>
+        <li><strong>Shared within the customer:</strong> Staff with the View passwords permission at a customer see its entries</li>
+        <li><strong>Access rules:</strong> Narrow which roles or people can see particular entries</li>
+        <li><strong>Time-limited reveal approvals:</strong> An approved reveal request is valid for a limited time and used once</li>
+        <li><strong>Access history:</strong> The audit log shows who revealed each password</li>
     </ul>
 
     <h5 class="mt-4" id="import-export"><i class="fas fa-download"></i> Import &amp; Export</h5>
     <ul>
-        <li><strong>Import from CSV:</strong> Bulk import from other password managers</li>
-        <li><strong>LastPass Import:</strong> Direct import from LastPass export</li>
-        <li><strong>1Password Import:</strong> Import from 1Password exports</li>
-        <li><strong>Secure Export:</strong> Export encrypted backups</li>
+        <li><strong>Import from CSV:</strong> Bulk import passwords from a CSV or spreadsheet (Imports)</li>
+        <li><strong>Bitwarden Import:</strong> Import a Bitwarden JSON export (Settings)</li>
+        <li><strong>Backups:</strong> Vault entries are included, still encrypted, in the install's backups</li>
     </ul>
     """
     return render(request, 'core/help/section.html', {

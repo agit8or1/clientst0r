@@ -5,7 +5,9 @@ This allows the web interface to update apt cache automatically.
 from django.core.management.base import BaseCommand
 from pathlib import Path
 import os
+import re
 import subprocess
+import tempfile
 
 
 class Command(BaseCommand):
@@ -17,6 +19,10 @@ class Command(BaseCommand):
 
         # Get current user
         username = os.getenv('USER', 'administrator')
+        # The name goes into a sudoers line: refuse anything but a plain account name.
+        if not re.fullmatch(r'[a-z_][a-z0-9_-]{0,31}', username or ''):
+            self.stdout.write(self.style.ERROR(f'Refusing unusual user name {username!r}.'))
+            return
 
         # Create sudoers file content
         sudoers_content = f"""# Clientst0r - OS Package Scanner
@@ -37,9 +43,14 @@ class Command(BaseCommand):
         self.stdout.write(sudoers_content)
         self.stdout.write('')
 
-        # Write to temporary file first
-        temp_file = Path('/tmp/clientst0r-package-scanner-sudoers')
-        temp_file.write_text(sudoers_content)
+        # Write to a private temporary file first. Never a fixed name in the
+        # shared /tmp: another local account could pre-create or swap it
+        # between the syntax check and the copy into /etc/sudoers.d.
+        private_dir = tempfile.mkdtemp(prefix='clientst0r-sudoers-')  # mode 0700
+        temp_file = Path(private_dir) / 'package-scanner'
+        fd = os.open(temp_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w') as fh:
+            fh.write(sudoers_content)
 
         try:
             # Validate syntax
@@ -92,5 +103,7 @@ class Command(BaseCommand):
 
         except Exception as e:
             self.stdout.write(self.style.ERROR(f'Error: {e}'))
+        finally:
             if temp_file.exists():
                 temp_file.unlink()
+            os.rmdir(private_dir)

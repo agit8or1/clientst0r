@@ -292,6 +292,13 @@ def rollback_import(job, user):
                 report['kept_organizations'].append(
                     f'"{org.name}" - edited after the import')
                 continue
+            # Roadmap 117.75: a customer holding finalized billing records is kept.
+            from core.customer_deletion import describe, finalized_financial_records
+            records = finalized_financial_records(org)
+            if records:
+                report['kept_organizations'].append(
+                    f'"{org.name}" - has finalized billing records ({describe(records)})')
+                continue
             found = deps.find([org], strict=True)
             if found:
                 report['kept_organizations'].append(

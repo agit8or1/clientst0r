@@ -164,6 +164,9 @@ urlpatterns = [
     path('accounting/<int:pk>/test/', views.accounting_test, name='accounting_test'),
     path('accounting/<int:pk>/audit-log/', views.accounting_audit_log,
          name='accounting_audit_log'),
+    # Roadmap 117.78: history of accounting connections that were deleted.
+    path('accounting/removed-history/', views.accounting_removed_history,
+         name='accounting_removed_history'),
     # Phase 44.3 (v3.17.531) — run the sync on demand.
     path('accounting/<int:pk>/sync/', views.accounting_sync_now,
          name='accounting_sync_now'),

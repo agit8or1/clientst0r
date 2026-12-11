@@ -35,6 +35,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from core.safe_redirect import safe_redirect
 from accounts.permission_utils import user_has_perm
 from agit8or_connect import pairing as sdk_pairing
 from agit8or_connect.errors import ConnectError
@@ -353,7 +354,7 @@ def diagnostics_page(request, pk):
             (messages.success if row.result == 'pass' else messages.warning)(
                 request, 'Diagnostics passed.' if row.result == 'pass' else
                 'Diagnostics found a problem — see the steps below.')
-            return redirect(f'{request.path}?run={row.pk}')
+            return safe_redirect(request, f'{request.path}?run={row.pk}')
         return redirect('connect:diagnostics', pk=conn.pk)
     history = list(conn.diagnostic_runs.select_related('run_by')[:50])
     selected = None

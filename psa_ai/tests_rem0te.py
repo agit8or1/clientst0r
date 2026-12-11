@@ -380,7 +380,11 @@ class ActionProposalTests(Rem0teBase):
 
     def test_ticket_page_never_resends_or_polls_rem0te(self):
         unsent = self._unsent_proposal()
+        # One open proposal per computer and action (117.18): park the unsent
+        # one while the sent one is made, then restore it, so the page has both.
+        RMMRequest.objects.filter(pk=unsent.pk).update(status='failed')
         sent, _ = self.propose(self.tech, key='key-open-2')
+        RMMRequest.objects.filter(pk=unsent.pk).update(status='created')
         RMMRequest.objects.filter(pk=sent.pk).update(updated_at=timezone.now() - timedelta(hours=1))
         before = len(self.fake.calls)
         with patch('integrations.rem0te.client.request') as call:

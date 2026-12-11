@@ -13,7 +13,11 @@
 # service (mariadb:10.11) has none -- so the verified pre-migrate backup
 # (mysqldump) failed and the entrypoint refused to migrate. Moving on means
 # giving the db service TLS, not turning TLS off in the client.
-FROM python:3.12-slim-bookworm AS builder
+# The base image is pinned by digest (provenance: the build uses exactly the
+# image that was reviewed); Dependabot (.github/dependabot.yml, docker)
+# proposes digest updates, and the runtime stage installs Debian's security
+# updates on top, which the Trivy image scan in docker-image.yml checks.
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -37,7 +41,7 @@ RUN pip install --upgrade pip \
 
 
 # ─── Stage 2 — runtime ────────────────────────────────────────────────
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -48,7 +52,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # (mysqldump / mysql: the pre-upgrade backup and its restore test), curl (used
 # by HEALTHCHECK) and ping (scheduled WAN connection checks; Docker's default
 # ping_group_range lets the non-root user send ICMP echo).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
         libmariadb3 \
         mariadb-client \
         curl \

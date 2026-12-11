@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.7%** | 969 complete, 2 substantial, 3 partial, 0 early, 11 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.5%** | 970 of 985 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **85.9%** | 846 of 985 features implemented, tested and without a known gap |
+| **Development completion** | **96.8%** | 984 complete, 3 substantial, 5 partial, 0 early, 29 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.8%** | 988 of 1021 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **83.6%** | 854 of 1021 features implemented, tested and without a known gap |
 
-985 current features counted; 146 future and 3 withdrawn features are excluded (1134 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1021 current features counted; 146 future and 3 withdrawn features are excluded (1170 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 191 | 96.9% | 96.9% | 93.7% |
+| Security | 227 | 88.9% | 89.4% | 82.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 101 | 97.5% | 97.0% | 76.2% |
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **113** in total |
-| Phases complete (records) | **49.6%** — 56 of 113 phases ([how this is counted](#maintaining)) |
+| Phases | **114** in total |
+| Phases complete (records) | **49.1%** — 56 of 114 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 30 |
+| 🔵 In progress | 31 |
 | 🟡 Partial | 6 |
 | ⬜ Planned | 18 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -149,6 +149,7 @@ Work being implemented now or approved as the next P0 task.
 | 3 | 93 — [Business-hours SLA calendars](#phase-93) | — | 🔵 In progress | 93.8 at-risk forecast from queue load | — |
 | 4 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
 | 5 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
+| 6 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
 
 <!-- /generated:now -->
 
@@ -329,6 +330,7 @@ unchanged. Click a feature for its details.
 | 57 | [Technician security levels and abuse prevention](#phase-57) | — | 🔵 In progress | — | Confirm remaining items against 64 roles |
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
+| 117 | [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 51, 53 | 117.1 explicit grants |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -4387,6 +4389,64 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
   customer vendor accounts are not registered with the verification metadata (116.1), so the ticket card can show them
   only as documented with their last edit date, or as discovered)* — register them, with the Verify action and
   frequency, and show their verification on the ticket card.
+
+</details>
+
+---
+
+<a id="phase-117"></a>
+
+## Phase 117 — Security remediation and hardening (audit 2026-12-10) **(XL · P0 · security)** [in progress]
+<!-- phase: ws=F area=security view=now deps="51, 53" next="117.1 explicit grants" -->
+**Status:** 🔵 In progress · **Priority:** P0 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 51, 53  
+**Next:** 117.1 explicit grants
+
+
+<details markdown="1">
+<summary>Details, completed work and acceptance criteria</summary>
+
+Remediation of the security audit of v3.17.889 (commit 41c1bb4e4, 2026-12-10). Every finding is revalidated against the
+code before it is fixed; an item is marked shipped only with a regression test, and tested or ready only with evidence.
+Exploitable details are not published here; a summary is in [SECURITY.md](../SECURITY.md).
+
+- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(planned)*
+- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(planned)*
+- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(planned)*
+- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(planned)*
+- **117.5 Machine-readable authorization inventory of every endpoint** *(planned)*
+- **117.6 CI check that blocks new endpoints without mandatory authorization** *(planned)*
+- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(planned)*
+- **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(shipped v3.17.NEXT — one validation path for every endpoint that accepts a key, including inbound leads; unknown level or scope refused; multi-customer reach limited to the owner's client scope and customers where they hold API access; record scope applied to keys; Read-Only keys refused on every write; keys never use a person's reveal approval)*
+- **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(shipped v3.17.NEXT — a key switched off by an administrator or offboarding stays off for its owner, a rotated key cannot be switched back on, every key change is audited first; keys masked in log lines)*
+- **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(partial — shipped v3.17.NEXT for API writes, API credential reveals and one-time codes, API key changes, audit export and clean-up: written first, refused with 503 when the audit log is unavailable; reads continue and failures are reported by log, administrator e-mail, system warning and a catch-up entry; correlation id on every entry; the remaining web operations are 117.50)*
+- **117.11 Audit integrity, retention, deletion rights and secret redaction** *(shipped v3.17.NEXT — central redaction of secrets in every new entry; clean-up recorded in the same transaction as the deletion; tamper evidence, external copy and deletion rights reviewed)*
+- **117.50 Remaining sensitive web operations (vault reveals, permission and role changes, integration settings, exports) write their audit entry first through the shared audit guard** *(planned)*
+- **117.12 C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions** *(shipped v3.17.NEXT — the failed JavaScript/TypeScript job of the v3.17.889 run never got a runner (GitHub infrastructure; the re-run passed, and a local CodeQL 2.27.6 run extracts and analyses all three languages); such jobs are now retried once automatically, PR runs are de-duplicated, and a weekly check fails when any language has no recent successful analysis on main; the open alerts were fixed in code or triaged)*
+- **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(shipped v3.17.NEXT — every scanner result goes through scripts/ci/scan_gate.py: clean / findings / incomplete / malformed / crashed, SARIF checked against the 2.1.0 schema and against the scanner's own report; the weekly full-tree Semgrep scan blocks on existing findings too; one register of accepted findings with reason, owner and expiry, expired entries fail CI)*
+- **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(shipped v3.17.NEXT — CodeQL, Semgrep, Bandit, Ruff security rules, pip-audit (resolved and floors), OSV-Scanner, Gitleaks and TruffleHog over the full history, Trivy filesystem and image (before push), CycloneDX SBOM, vendored JavaScript libraries checked; findings fixed or recorded in the register)*
+- **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(partial — placeholder, short or reused secrets stop production and an update to such an install rolls back before migrating; privileged temporary files moved out of shared /tmp; release tags already SSH-signature-verified on update; shipped v3.17.NEXT. Signed images and preview-channel verification (117.56) and service sandboxing (117.57) planned)*
+- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(partial — every workflow read-only by default with write access per job, every action SHA-pinned (enforced by a test), base image pinned by digest with Dependabot, scanner tools hash-pinned or checksum-verified; shipped v3.17.NEXT. Hash-locked application installs (117.55) planned)*
+- **117.55 Hash-locked application dependency installs (constraints file with hashes for install, update and the image)** *(planned)*
+- **117.56 Signed container images and signature verification for preview-channel updates** *(planned)*
+- **117.57 systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)** *(planned)*
+- **117.58 Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage** *(planned)*
+- **117.17 Rem0te interoperability tests against the latest supported release and main** *(shipped v3.17.NEXT — the pin lists the supported contract revisions and the required tested releases (0.68.0 baseline, 0.154.0 latest), and the cross-peer workflow tests both on every change plus Rem0te main daily without blocking; local runs 141/141 on both; verify: first runs in CI, the required-check setting, and the restart scenario's timing margin against 0.68.0)*
+- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(shipped v3.17.NEXT — a switched-off pairing, an inactive connection or the emergency kill switch stops Rem0te traffic both ways; ambiguous or customer-less mappings are refused; the technician's access is re-checked on every retry; one open proposal per computer and action; proposed contract features stay inactive; cross-peer suite passes 141/141 against Rem0te 0.154.0 and 0.68.0 with these changes)*
+- **117.19 Vault encryption, key derivation and key rotation review** *(shipped v3.17.NEXT — reviewed: AES-256-GCM with random nonces, HKDF purpose keys and AAD binding, key from the environment or a key file only, verified rotation command; first-run key creation never replaces a configured key, logs no key material and writes a private `.env`)*
+- **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(shipped v3.17.NEXT — every secret-bearing response is `no-store`; reveal, TOTP and QR are audited and the approval spent in one transaction, nothing shown when the audit fails; optional identity confirmation per access rule (refused on API, extension, mobile and portal); QR on demand and spending the approval; clipboard cleared after 30 s and secrets hidden after 60 s; vault import superuser-only and audited)*
+- **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.NEXT — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*
+- **117.65 OPTIONAL AI: document import review saves a draft to accept instead of replacing the document** *(planned)*
+- **117.66 OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)** *(planned)*
+- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(planned)*
+- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
+- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*
+- **117.75 Customer deletion keeps finalized financial and audit records** *(shipped v3.17.NEXT — a customer with sent, paid or void invoices, payments, online payment attempts, prepaid-hours ledger entries, credits or invoiced charges cannot be deleted by any path (Delete page, merge, admin and its bulk action, integration removal, `cleanup_imported_orgs` even with `--force`, import rollback, any other delete); the page explains why and points to deactivating the customer; drafts still go with it; audit entries of a deleted customer or a hard-deleted user are kept unchanged, so the audit chain still verifies)*
+- **117.76 Vault help text matches the implementation** *(shipped v3.17.NEXT — the Password Vault help page now describes server-side AES-256-GCM encryption with HKDF purpose keys from the install master key (not zero-knowledge), reveal approval and break-glass, audited reveals and key rotation; claims of per-customer master passwords, reuse detection, breach notifications, passphrase generation, direct LastPass/1Password import and vault export were removed)*
+- **117.77 Removing an integration never deletes customers** *(shipped v3.17.NEXT — deleting an RMM or PSA connection no longer deletes customers it imported, even ones holding nothing else; their data, tickets, documents, billing and audit records stay, and the delete pages say so; a PSA connection's external-id mappings are unlinked; removing imported-only customers stays available only through `cleanup_imported_orgs`, which keeps the billing guard)*
+- **117.78 Removing an accounting or other integration keeps its billing and audit history** *(shipped v3.17.NEXT — deleting an accounting connection keeps its audit log and invoice push attempts, with the connection's name and provider recorded on them (existing rows filled by the migration); an open push attempt releases its slot so the invoice can go through another connection; a read-only "History of deleted connections" page and the admin show them; deleting an RMM connection keeps the Rem0te alert-event journal; synced mirrors, mappings and work queues still go with their connection)*
+- **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
+
+**Sizing:** **XL**.
 
 </details>
 

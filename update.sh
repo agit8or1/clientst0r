@@ -195,6 +195,11 @@ python scripts/verify_requirements.py requirements.txt \
     || error_exit "installed packages do not satisfy requirements.txt (see the list above)"
 success "Core dependencies installed"
 
+# Production refuses missing, placeholder or reused secrets (config/secret_checks.py);
+# stop here, before migrating, with the reason.
+DJANGO_SETTINGS_MODULE=config.settings python -c 'import django; django.setup()' \
+    || error_exit "the new release cannot start with this configuration (see above); fix .env and run again"
+
 # Install optional dependencies if they exist
 if [ -f "requirements-graphql.txt" ]; then
     info "Installing GraphQL API dependencies..."

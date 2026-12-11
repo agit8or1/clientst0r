@@ -646,6 +646,7 @@
                 vurl = data.urls.visit_prepare.replace('__T__', encodeURIComponent(opts.ticket)).replace('/0/', '/' + a.id + '/');
                 visit.textContent = 'Prepare visit';
             }
+            if (vurl && !/^\/(?![\/\\])/.test(vurl)) { vurl = ''; }  // same-site paths only
             visit.hidden = !vurl;
             visit.setAttribute('href', vurl || '#');
         }
@@ -764,7 +765,7 @@
         // same permissions and rules as the ticket page; closing stays there.
         var opts = function (list, sel, none) {
             return (none ? '<option value="">' + esc(none) + '</option>' : '') + (list || []).map(function (o) {
-                return '<option value="' + o.id + '"' + (o.id === sel ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+                return '<option value="' + esc(o.id) + '"' + (o.id === sel ? ' selected' : '') + '>' + esc(o.label) + '</option>';
             }).join('');
         };
         var statusKnown = (data.statuses || []).some(function (o) { return o.id === tk.status_id; });

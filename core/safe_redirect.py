@@ -41,3 +41,19 @@ def safe_referer(request, fallback='/'):
 def safe_post_next(request, fallback='/'):
     """The POSTed ``next`` field if it is on this site, else ``fallback``."""
     return safe_next(request, request.POST.get('next'), fallback)
+
+
+def safe_redirect(request, candidate, fallback='/'):
+    """``redirect()`` to ``candidate`` when it is a URL on this site, else to
+    ``fallback`` (a trusted path or URL pattern name)."""
+    from django.shortcuts import redirect
+    return redirect(safe_next(request, candidate, fallback))
+
+
+def redirect_to_current_path(request, fallback='/'):
+    """Redirect back to the page that was requested (the PRG pattern after a
+    form error). ``request.path`` is the path Django routed here, but it is
+    still checked like any other request-derived target, so a path that a
+    browser would read as another host (``//host``, ``/\\host``) can never
+    become a redirect."""
+    return safe_redirect(request, request.path, fallback)

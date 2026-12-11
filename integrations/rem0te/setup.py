@@ -32,7 +32,7 @@ def technician_probe(connection, user) -> Dict:
     out = {'technician_id': tech, 'status': UNKNOWN, 'message': '', 'at': timezone.now().isoformat()}
     try:
         r = client.request(connection, 'GET', f'/jobs/{PROBE_JOB}',
-                           delegation=('ticket_analysis:read', tech, None))
+                           delegation=('ticket_analysis:read', tech, None), probe=True)
     except (client.NotSent, protocol.ProtocolError, identity.IdentityError) as e:
         out['message'] = f'Not sent: {getattr(e, "message", e)}'
         return out

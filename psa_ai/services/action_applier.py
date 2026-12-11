@@ -219,15 +219,21 @@ def _start_workflow(suggestion, actor):
     template_name = payload.get('process_template') or ''
     if not template_name:
         raise InvalidPayload('process_template required')
-    proc = Process.objects.filter(name=template_name).first()
+    # Only the ticket's own customer's templates or global ones (117.21):
+    # the name comes from the model and must not reach another customer's.
+    from django.db.models import Q
+    # (`title` is the template's name; the old `name=` lookup raised a
+    # FieldError, so this action could never run.)
+    proc = (Process.objects.filter(title=template_name, is_archived=False)
+            .filter(Q(organization_id=ticket.organization_id) | Q(is_global=True))
+            .order_by('is_global', 'pk').first())
     if proc is None:
         raise InvalidPayload(f'Unknown process template: {template_name!r}')
-    exec_kwargs = {'process': proc}
-    if hasattr(ProcessExecution, 'organization_id'):
-        exec_kwargs['organization'] = ticket.organization
-    if hasattr(ProcessExecution, 'started_by_id'):
-        exec_kwargs['started_by'] = actor
-    pe = ProcessExecution.objects.create(**exec_kwargs)
+    # Assigned to and started by the human who approved the action, linked to
+    # the ticket (assigned_to is required; the old code never set it).
+    pe = ProcessExecution.objects.create(process=proc, organization=ticket.organization,
+                                         assigned_to=actor, started_by=actor,
+                                         native_psa_ticket=ticket)
     return {'process_execution_id': pe.id, 'process_template': template_name}
 
 

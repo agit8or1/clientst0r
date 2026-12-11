@@ -23,7 +23,9 @@ from .forms import PasswordForm
 from .breach_checker import PasswordBreachChecker
 from .encryption import EncryptionError
 from accounts.permission_utils import user_has_org_perm
-from .permissions import RevealDenied, can_access_password, gate_reveal, visible_passwords
+from .permissions import RevealDenied, can_access_password, check_step_up, gate_reveal, visible_passwords
+from .disclosure import DisclosureAuditError, disclose, no_store, no_store_view, record_disclosure
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
 from django.conf import settings
 
@@ -262,6 +264,8 @@ REVEAL_FIELDS = {
 @login_required
 # One counter for the web vault and the browser extension (same group).
 @ratelimit(group='vault.reveal', key='user', rate='30/h', method='POST', block=True)
+@sensitive_variables('plaintext')
+@no_store_view
 def password_reveal(request, pk):
     """
     AJAX endpoint to reveal decrypted password.
@@ -271,6 +275,12 @@ def password_reveal(request, pk):
     `?field=license_key` reveals a software-license entry's license key
     instead, through exactly the same gates, approval use and audit trail;
     `?field=secure_notes` does the same for the encrypted secure notes.
+
+    117.20: the audit row and the approval use are written atomically
+    before the secret leaves (vault.disclosure.disclose) — when the audit
+    cannot be written nothing is revealed and the approval is kept; an
+    access rule may require a fresh re-authentication (step_up_required);
+    every response is Cache-Control: no-store.
     """
     reveal_field = request.GET.get('field') or 'password'
     if reveal_field not in REVEAL_FIELDS:
@@ -331,7 +341,12 @@ def password_reveal(request, pk):
                     'requires_approval': True,
                 }, status=403)
         # v3.17.163: VaultAccessRule gate -- GeoIP / IP / time-of-day check.
-        decision = _evaluate_vault_access(password, request.user, request)
+        try:
+            decision = _evaluate_vault_access(password, request.user, request)
+        except Exception:
+            # A policy outage must never release a protected credential.
+            logger.exception('Vault access policy failed for entry %s', pk)
+            return JsonResponse({'error': 'Vault access policy is temporarily unavailable'}, status=503)
         AuditLog.log(
             user=request.user,
             action='read',
@@ -358,6 +373,10 @@ def password_reveal(request, pk):
                 'access_denied': True,
                 'matched_rule_id': decision.get('matched_rule_id'),
             }, status=403)
+        try:
+            check_step_up(request, decision)
+        except RevealDenied as denial:
+            return JsonResponse({'error': denial.detail, 'step_up_required': True}, status=403)
 
         if reveal_field == 'license_key' and not password.license_key:
             return JsonResponse({'error': 'This entry has no license key'}, status=404)
@@ -370,46 +389,51 @@ def password_reveal(request, pk):
                 plaintext = password.get_secure_notes()
             else:
                 plaintext = password.get_password()
-
-            # Phase 37 (v3.17.241): mark the satisfying approval as used so
-            # the next reveal needs a fresh request.
-            if password.requires_reveal_approval:
-                from .models import VaultRevealRequest
-                approval = (VaultRevealRequest.objects
-                            .filter(password=password, requester=request.user,
-                                    status='approved', revealed_at__isnull=True)
-                            .order_by('-decided_at').first())
-                if approval is not None:
-                    approval.mark_revealed()
-
-            # Create audit log for password reveal. Filed under the entry's
-            # customer (not the selected one, which is None in global view),
-            # so the reveal shows in that customer's audit log.
-            AuditLog.objects.create(
-                organization=password.organization,
-                user=request.user,
-                username=request.user.username,
-                action='reveal',
-                object_type='password',
-                object_id=password.id,
-                object_repr=password.title,
-                description=REVEAL_FIELDS[reveal_field].format(title=password.title),
-                ip_address=request.META.get('REMOTE_ADDR'),
-                user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
-                extra_data={'field': reveal_field},
-            )
-
-            return JsonResponse({reveal_field: plaintext})
-        except (ValueError, AttributeError) as e:
-            # Encryption/decryption errors
-            logger.error(f"Error revealing password {pk}: {e}")
-            return JsonResponse({'error': 'Failed to decrypt password'}, status=500)
         except Exception as e:
-            # Unexpected errors
-            logger.error(f"Unexpected error revealing password {pk}: {e}")
-            return JsonResponse({'error': 'An unexpected error occurred'}, status=500)
+            # Encryption/decryption errors (the message never carries the secret)
+            logger.error("Error revealing password %s: %s", pk, type(e).__name__)
+            return JsonResponse({'error': 'Failed to decrypt password'}, status=500)
+
+        # Audit row filed under the entry's customer (not the selected one,
+        # which is None in global view) and the single-use approval spent,
+        # in one transaction. No audit row, no secret.
+        try:
+            disclose(request, password, channel='web', field=reveal_field,
+                     description=REVEAL_FIELDS[reveal_field].format(title=password.title))
+        except DisclosureAuditError as e:
+            return JsonResponse({'error': str(e)}, status=503)
+        return JsonResponse({reveal_field: plaintext})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@login_required
+@require_http_methods(['POST'])
+@ratelimit(key='user', rate='20/h', method='POST', block=False)
+@sensitive_post_parameters('password', 'otp')
+@no_store_view
+def confirm_identity(request):
+    """Step-up for vault reveals (117.20): the password (plus the authenticator
+    code when the user has one) re-confirms the signed-in user for the next
+    few minutes. Failures count towards the re-authentication lockout."""
+    from tech_access.protected import PASSKEY_REQUIRED, reauthenticate
+    if getattr(request, 'limited', False):
+        return JsonResponse({'ok': False, 'error': 'Too many attempts. Try again later.'}, status=429)
+    err = reauthenticate(request, request.POST.get('password', ''), request.POST.get('otp', ''))
+    if err:
+        body = {'ok': False, 'error': err}
+        if err == PASSKEY_REQUIRED:
+            body['passkey_url'] = reverse('accounts:passkey_step_up')
+        return JsonResponse(body, status=403)
+    AuditLog.log(
+        user=request.user, action='login', organization=None,
+        object_type='user', object_id=request.user.pk, object_repr=request.user.username,
+        description='Confirmed identity to reveal vault credentials',
+        ip_address=request.META.get('REMOTE_ADDR'),
+        user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
+        extra_data={'event': 'vault_step_up'},
+    )
+    return JsonResponse({'ok': True})
 
 
 # ---------------------------------------------------------------------------
@@ -1076,6 +1100,7 @@ def check_password_strength_api(request):
 
 @login_required
 @ratelimit(key='user', rate='100/h', method='GET', block=True)
+@no_store_view
 def generate_otp_api(request, pk):
     """
     API endpoint to generate TOTP code.
@@ -1107,19 +1132,13 @@ def generate_otp_api(request, pk):
             if otp_data.get('error'):
                 return JsonResponse({'error': otp_data.get('message', 'Failed to generate OTP code')}, status=400)
 
-            # Log TOTP generation for audit
-            AuditLog.objects.create(
-                organization=password.organization,
-                user=request.user,
-                username=request.user.username,
-                action='read',
-                object_type='password',
-                object_id=password.id,
-                object_repr=password.title,
-                description=f"TOTP code generated for '{password.title}'",
-                ip_address=request.META.get('REMOTE_ADDR'),
-                user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
-            )
+            # Log TOTP generation for audit; no audit row, no code (117.20).
+            # A code is short-lived, so the approval is not spent by it.
+            try:
+                record_disclosure(request, password, action='read', channel='web', field='totp_code',
+                                  description=f"TOTP code generated for '{password.title}'")
+            except DisclosureAuditError as e:
+                return JsonResponse({'error': str(e)}, status=503)
             return JsonResponse({
                 'otp': otp_data['code'],
                 'time_remaining': otp_data['time_remaining'],
@@ -1138,6 +1157,8 @@ def generate_otp_api(request, pk):
 
 
 @login_required
+@ratelimit(key='user', rate='30/h', method='GET', block=True)
+@no_store_view
 def password_qrcode(request, pk):
     """
     Generate QR code for TOTP setup.
@@ -1189,19 +1210,13 @@ def password_qrcode(request, pk):
         img.save(buffer, format='PNG')
         buffer.seek(0)
 
-        # Log QR code view for audit
-        AuditLog.objects.create(
-            organization=password.organization,
-            user=request.user,
-            username=request.user.username,
-            action='read',
-            object_type='password',
-            object_id=password.id,
-            object_repr=password.title,
-            description=f"TOTP QR code viewed for '{password.title}'",
-            ip_address=request.META.get('REMOTE_ADDR'),
-            user_agent=request.META.get('HTTP_USER_AGENT', '')[:255]
-        )
+        # The QR code carries the TOTP seed itself: audit it like a reveal
+        # and spend the single-use approval with it, atomically (117.20).
+        try:
+            disclose(request, password, action='reveal', channel='web', field='totp_seed',
+                     description=f"TOTP QR code viewed for '{password.title}'")
+        except DisclosureAuditError as e:
+            return HttpResponse(str(e), status=503, content_type='text/plain')
 
         return HttpResponse(buffer.getvalue(), content_type='image/png')
     except (ValueError, AttributeError) as e:
@@ -1231,6 +1246,7 @@ def personal_vault_list(request):
 
 
 @login_required
+@no_store_view
 def personal_vault_detail(request, pk):
     """View personal vault item."""
     from .models import PersonalVault
@@ -1269,6 +1285,7 @@ def personal_vault_create(request):
 
 
 @login_required
+@no_store_view
 def personal_vault_edit(request, pk):
     """Edit personal vault item."""
     from .models import PersonalVault
@@ -1320,6 +1337,11 @@ def bitwarden_import(request):
     from .bitwarden_import import import_bitwarden_json
     from .forms import BitwardenImportForm
     
+    # Only reachable through the superuser-only Settings -> Vault import page
+    # (core.settings_views.vault_import); checked here too so a future route
+    # cannot open it to anyone else (117.20).
+    if not request.user.is_superuser:
+        raise PermissionDenied('Only a superuser can import into the vault.')
     org = get_request_organization(request)
     if not org:
         messages.error(request, 'Organization context required.')
@@ -1343,6 +1365,17 @@ def bitwarden_import(request):
                     request.user,
                     folder_prefix,
                     update_existing
+                )
+                AuditLog.log(
+                    user=request.user, action='import', organization=org,
+                    object_type='password', object_repr='Bitwarden import',
+                    description=(f"Vault import: {stats['passwords_created']} created, "
+                                 f"{stats['passwords_updated']} updated, "
+                                 f"{stats['passwords_skipped']} skipped"),
+                    ip_address=request.META.get('REMOTE_ADDR'),
+                    user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
+                    extra_data={'event': 'vault_import', 'update_existing': bool(update_existing),
+                                'errors': len(stats['errors'])},
                 )
                 
                 # Display results
@@ -1372,8 +1405,8 @@ def bitwarden_import(request):
             except Exception as e:
                 import logging
                 logger = logging.getLogger('vault')
-                logger.error(f"Bitwarden import failed: {str(e)}", exc_info=True)
-                messages.error(request, f"Import failed: {str(e)}")
+                logger.error("Bitwarden import failed: %s", type(e).__name__)
+                messages.error(request, 'Import failed: the file could not be read as a Bitwarden JSON export.')
     else:
         form = BitwardenImportForm()
     
@@ -1545,6 +1578,7 @@ def access_rule_form(request, pk=None):
         effect = request.POST.get('effect') or 'allow'
         if effect not in {'allow', 'deny'}:
             effect = 'allow'
+        require_reauth = bool(request.POST.get('require_reauth'))
         scope = request.POST.get('scope') or 'organization'
         if scope not in {'item', 'user', 'organization'}:
             scope = 'organization'
@@ -1633,6 +1667,7 @@ def access_rule_form(request, pk=None):
             rule.is_active = is_active
             rule.priority = priority
             rule.effect = effect
+            rule.require_reauth = require_reauth and effect == 'allow'
             rule.scope = scope
             rule.target_password_id = (
                 int(target_password_id) if target_password_id else None
