@@ -72,6 +72,22 @@ class ClientIPTests(SimpleTestCase):
 
 
 @override_settings(TRUSTED_PROXY_CIDRS=['127.0.0.1/32', '::1/128'])
+class ProxyChainEdgeTests(SimpleTestCase):
+    """Chain cases moved from the offline security_tests/ suite (51.89)."""
+
+    def test_malformed_entry_anywhere_in_chain_fails_closed(self):
+        self.assertIsNone(get_client_ip(_request('127.0.0.1', xff='malformed, 8.8.8.8')))
+
+    @override_settings(TRUSTED_PROXY_CIDRS=['127.0.0.1/32', '10.0.0.0/24'])
+    def test_explicit_multiple_proxies(self):
+        self.assertEqual(get_client_ip(_request('127.0.0.1', xff='8.8.4.4, 10.0.0.5')), '8.8.4.4')
+
+    def test_direct_ipv6_is_preserved(self):
+        request = _request('2001:4860:4860::8888', xff='::1')
+        self.assertFalse(is_trusted_peer(request))
+        self.assertEqual(get_client_ip(request), '2001:4860:4860::8888')
+
+@override_settings(TRUSTED_PROXY_CIDRS=['127.0.0.1/32', '::1/128'])
 class FirewallLANExemptionTests(TestCase):
     """Allowlist mode with no rules: everything is blocked unless exempt."""
 

@@ -143,7 +143,8 @@ Everything is installed in `/src` and configured through a throwaway
 
 - Full test suite: `python manage.py test --noinput`
 - One app: `python manage.py test vault`
-- Extra security tests: `python -m unittest discover -s security_tests`
+- Reveal permission, mobile fail-closed and proxy checks:
+  `python manage.py test vault.tests_reveal_permissions api_mobile.tests_reveal_fail_closed core.tests.test_client_ip`
 - Run the server: `python manage.py createsuperuser` then
   `python manage.py runserver 127.0.0.1:8000`
 - Create orgs/users in a shell: `python manage.py shell`

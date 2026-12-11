@@ -108,7 +108,7 @@ ticket action yet.
 
 An environment variable always wins over the saved setting, and the settings
 page shows that field read-only. Source: `core/security_policy.py`; tests
-`core/tests/test_security_policy.py`, `security_tests/test_release_650.py`.
+`core/tests/test_security_policy.py`, `accounts/tests_release_650.py`.
 
 ## A shared ticket seen by the customer
 
@@ -217,7 +217,8 @@ Evidence: `vault/permissions.py` (`gate_reveal`), `vault/access_rules.py`
 (`online_only_ids`), `vault/extension_views.py` (`bulk_sync`),
 `api/views.py`; tests `vault/tests.py`, `vault/tests_extension_gate.py`,
 `vault/tests_release_653.py` (`OfflineCacheRestrictionTests`),
-`api/tests.py`, `security_tests/test_vault_and_proxy.py`.
+`api/tests.py`, `vault/tests_reveal_permissions.py`,
+`api_mobile/tests_reveal_fail_closed.py`.
 
 ## Encryption
 

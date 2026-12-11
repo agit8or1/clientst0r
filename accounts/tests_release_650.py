@@ -1,4 +1,8 @@
-"""v3.17.650 security fixes that aren't covered by an app's own tests."""
+"""v3.17.650 security fixes: Argon2 hashing and the reveal default for new roles.
+
+Moved from `security_tests/` (51.89): that directory has no package marker, so
+`manage.py test` never discovered this module.
+"""
 from django.conf import settings
 from django.contrib.auth.hashers import get_hasher, make_password
 from django.test import TestCase

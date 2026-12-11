@@ -47,3 +47,10 @@ jobs:
         run: venv/bin/python scripts/security/authz_inventory.py --check
       - name: Gate and anonymous probe tests
         run: venv/bin/python manage.py test core.tests.security.test_authz_inventory
+      # 51.89 (REG-01): reveal permission on every web secret path, mobile reveal
+      # failing closed, and client-address resolution through trusted proxies.
+      - name: Vault reveal and client-address checks
+        run: >-
+          venv/bin/python manage.py test
+          vault.tests_reveal_permissions api_mobile.tests_reveal_fail_closed
+          accounts.tests_release_650 core.tests.test_client_ip

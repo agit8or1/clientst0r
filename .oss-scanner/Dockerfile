@@ -80,9 +80,8 @@ RUN mkdir -p /src/logs /src/media /src/uploads /src/static_collected \
 # scanner's build budget (each run rebuilds the test DB from migrations),
 # so run it on demand instead:  python manage.py test --noinput
 RUN timeout 900 python manage.py test --noinput vault accounts api \
+    api_mobile.tests_reveal_fail_closed core.tests.test_client_ip \
     || echo "WARNING: smoke tests reported failures (or timed out)"
-RUN timeout 300 python -m unittest discover -s security_tests \
-    || echo "WARNING: security_tests reported failures (or timed out)"
 
 # To exercise the running app:
 #   python manage.py createsuperuser
