@@ -659,7 +659,7 @@
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_integrity_102.py::ProvenanceTests",
@@ -678,7 +678,7 @@
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_integrity_102.py::ChangesAndFlagsTests"
@@ -699,7 +699,7 @@
    "phase": "102",
    "readiness": "not_ready",
    "readiness_gap": "No RMM/MDM/directory sync writes meter counts automatically yet; counts are set by hand, import or API.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_integrity_102.py::ProvenanceTests",
@@ -719,7 +719,7 @@
    "phase": "102",
    "readiness": "not_ready",
    "readiness_gap": "Accounting totals read back from a real QuickBooks Online / Xero company not verified (test double and stored values only).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_integrity_102.py::ReconciliationTests",
@@ -738,7 +738,7 @@
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_integrity_102.py::ChangesAndFlagsTests",
@@ -758,7 +758,7 @@
    "phase": "102",
    "readiness": "not_ready",
    "readiness_gap": "Verified with the QuickBooks test double only; real QuickBooks Online / Xero retry not verified.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_integrity_102.py::SyncRecoveryTests"
@@ -778,7 +778,7 @@
    "phase": "102",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_billing_integrity_102.py::ChangesAndFlagsTests",
@@ -1810,7 +1810,7 @@
    "phase": "110",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_kpi_registry.py::KpiTraceabilityTests"
@@ -1829,7 +1829,7 @@
    "phase": "110",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_kpi_registry.py::KpiTraceabilityTests",
@@ -1850,7 +1850,7 @@
    "phase": "110",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "reports/tests_scheduled_delivery.py::DeliveryStatusTests",
@@ -1866,7 +1866,7 @@
    "phase": "110",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "future",
    "scope_reason": "Phase 110 view later; planned follow-up.",
    "test_evidence": [],
@@ -1880,7 +1880,7 @@
    "phase": "110",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "future",
    "scope_reason": "Phase 110 view later; planned follow-up.",
    "test_evidence": [],
@@ -1894,7 +1894,7 @@
    "phase": "110",
    "readiness": "not_ready",
    "readiness_gap": "Needs a real SMTP server and report volume.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "future",
    "scope_reason": "Verification needs a deployment environment.",
    "test_evidence": [],
@@ -2485,7 +2485,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "The site filter lists sites only after a customer is chosen; not yet run on MariaDB/PostgreSQL or at production ticket volumes. Owner, team and access-group option lists are cached for 60 s per worker (cleared in the saving worker on change).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_service_desk.py::SharedFilterTests",
@@ -2513,7 +2513,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "The Queues page counts up to 40 queues with one count query each; no per-queue ordering or pinning; shared queues cannot be a viewer's default view.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_service_desk.py::SharedQueueTests"
@@ -2557,7 +2557,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Keyboard flow checked in headless Chromium only, not with a screen reader; the pane shows the last 6 messages, attachments and the full close-out stay on the ticket page.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_service_desk.py::PaneAndConcurrencyTests"
@@ -2582,7 +2582,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Time-entry drafts live in one browser only (not synced across devices) and are cleared only after a confirmed log; browser storage failures leave the time form without a draft.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_service_desk.py::PaneAndConcurrencyTests"
@@ -2608,7 +2608,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Field changes that are not audited and add no comment (e.g. some automation saves) are not detected; clients without markers (API, older pages) are not checked.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_service_desk.py::PaneAndConcurrencyTests"
@@ -2633,7 +2633,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "At most 200 tickets per action (the list shows 200); no bulk reopen or bulk reply.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_service_desk.py::BulkActionTests"
@@ -2656,7 +2656,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Tickets are applied one by one without an overall transaction (each ticket is all-or-nothing on its own); results are shown once and not stored for later.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_service_desk.py::BulkActionTests"
@@ -2677,11 +2677,11 @@
     "core/search_ranking.py",
     "core/palette.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — one symmetric alias list; ticket short forms (#123, T-123, ticket 123, 123) list the ticket first; customers by initials; assets by host name, IP, MAC, tag, serial; alias matches rank after exact ones. Owner decision 2026-12-10: the alias list stays fixed in code (not editable per install).",
+   "implementation_note": "shipped v3.17.890 — one symmetric alias list; ticket short forms (#123, T-123, ticket 123, 123) list the ticket first; customers by initials; assets by host name, IP, MAC, tag, serial; alias matches rank after exact ones. Owner decision 2026-12-10: the alias list stays fixed in code (not editable per install).",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Alias list is a fixed English list in code (no per-install editing); not yet run on MariaDB/PostgreSQL.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_search_fulltext.py::AliasListTests",
@@ -2707,11 +2707,11 @@
     "templates/core/_search_extras.html",
     "static/js/command_palette.js"
    ],
-   "implementation_note": "shipped v3.17.NEXT — SQLite FTS5 external-content indexes on documents, tickets and assets kept by triggers and re-created after migrate; word-by-word icontains fallback elsewhere; every word (or alias) in any order; snippets with highlighted words on the search page and in the palette.",
+   "implementation_note": "shipped v3.17.890 — SQLite FTS5 external-content indexes on documents, tickets and assets kept by triggers and re-created after migrate; word-by-word icontains fallback elsewhere; every word (or alias) in any order; snippets with highlighted words on the search page and in the palette.",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Fallback path (no FTS5) is tested by forcing it on SQLite, not on MariaDB/PostgreSQL; body-only matches are ordered by title rather than relevance (113.30).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_search_fulltext.py::FullTextIndexTests",
@@ -2733,11 +2733,11 @@
     "core/palette.py",
     "templates/core/_search_extras.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — documents and KB articles found by name, folder name and slash path (full or tail, last part may be the title); results show the folder path.",
+   "implementation_note": "shipped v3.17.890 — documents and KB articles found by name, folder name and slash path (full or tail, last part may be the title); results show the folder path.",
    "phase": "113",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_search_fulltext.py::FolderTests"
@@ -2758,11 +2758,11 @@
     "core/palette.py",
     "templates/core/_search_extras.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — assets list tickets and linked documents, documents list assets and citing tickets, tickets list device and documentation, plus Customer 360 for staff; each related record re-scoped; fixed queries per group.",
+   "implementation_note": "shipped v3.17.890 — assets list tickets and linked documents, documents list assets and citing tickets, tickets list device and documentation, plus Customer 360 for staff; each related record re-scoped; fixed queries per group.",
    "phase": "113",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_search_fulltext.py::RelatedRecordTests"
@@ -2783,11 +2783,11 @@
     "core/palette.py",
     "docs/kb_visibility.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — results, counts, snippets and related records come from the source scoping; internal-only blocks never match for customers; no vault snippets; no Customer 360 links for customer users.",
+   "implementation_note": "shipped v3.17.890 — results, counts, snippets and related records come from the source scoping; internal-only blocks never match for customers; no vault snippets; no Customer 360 links for customer users.",
    "phase": "113",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_search_fulltext.py::PermissionTests",
@@ -2829,7 +2829,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Relevance ordering of body-only matches, MariaDB/PostgreSQL full-text index and production-sized timing not done.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_search_fulltext.py::SearchBudgetTests"
@@ -2847,11 +2847,11 @@
     "scripts/screenshot_manifest.json",
     "scripts/guide_screenshots.json"
    ],
-   "implementation_note": "shipped v3.17.NEXT — retaken against a demo copy; captions, alt text and callouts updated; gallery and guide blocks regenerated.",
+   "implementation_note": "shipped v3.17.890 — retaken against a demo copy; captions, alt text and callouts updated; gallery and guide blocks regenerated.",
    "phase": "113",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_screenshot_manifest.py::ScreenshotManifestHeadingTests",
@@ -2865,11 +2865,11 @@
    "implementation_evidence": [
     "COMPARISON.md"
    ],
-   "implementation_note": "shipped v3.17.NEXT — ranked search, workflow rule loop refusal and firing limits, Service Intelligence, Needs attention and per-provider integration screens stated as shipped.",
+   "implementation_note": "shipped v3.17.890 — ranked search, workflow rule loop refusal and firing limits, Service Intelligence, Needs attention and per-provider integration screens stated as shipped.",
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "A documentation page; no automated check compares its statements with the code.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -2882,7 +2882,7 @@
    "phase": "113",
    "readiness": "not_ready",
    "readiness_gap": "Not started.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -3566,11 +3566,11 @@
     "service_intelligence/templatetags/service_intelligence.py",
     "static/js/service_intelligence/panel.js"
    ],
-   "implementation_note": "shipped v3.17.NEXT — quick links on the ticket card (Analyze reply, Checklist, Process flow, Closure readiness; AI internal note and Suggested solutions only when their sections are visible).",
+   "implementation_note": "shipped v3.17.890 — quick links on the ticket card (Analyze reply, Checklist, Process flow, Closure readiness; AI internal note and Suggested solutions only when their sections are visible).",
    "phase": "115",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_ticket_policies.py::AppliesToTicketTests"
@@ -3612,11 +3612,11 @@
     "service_intelligence/views.py",
     "templates/service_intelligence/_ticket_policies.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — service_intelligence:ticket_policies fragment loaded after the ticket page: reply rules with holds and sources, held replies, checklist templates with origin (support policy or ticket), closure requirements with scope, SLA targets with source; edit links gated by the edit pages' own permission helpers.",
+   "implementation_note": "shipped v3.17.890 — service_intelligence:ticket_policies fragment loaded after the ticket page: reply rules with holds and sources, held replies, checklist templates with origin (support policy or ticket), closure requirements with scope, SLA targets with source; edit links gated by the edit pages' own permission helpers.",
    "phase": "115",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_ticket_policies.py::AppliesToTicketTests"
@@ -3634,11 +3634,11 @@
    "implementation_evidence": [
     "psa/attention.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — held replies were already covered (approvers only, never the author); checklist steps waiting for approval added to the Approval reason for people who may approve steps (can_approve_step).",
+   "implementation_note": "shipped v3.17.890 — held replies were already covered (approvers only, never the author); checklist steps waiting for approval added to the Approval reason for people who may approve steps (can_approve_step).",
    "phase": "115",
    "readiness": "not_ready",
    "readiness_gap": "Not yet run on MariaDB/PostgreSQL or with production-sized ticket volumes (as 113.16).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "service_intelligence/tests/test_ticket_policies.py::AttentionServiceIntelligenceHoldTests"
@@ -3656,11 +3656,11 @@
    "implementation_evidence": [
     "scripts/ux/si_flow_acceptance.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — scripted end-to-end flow (reply edit and hold, approval, checklist evidence and step approval, handoff, closeout) at 1280 and 390 px on a demo copy.",
+   "implementation_note": "shipped v3.17.890 — scripted end-to-end flow (reply edit and hold, approval, checklist evidence and step approval, handoff, closeout) at 1280 and 390 px on a demo copy.",
    "phase": "115",
    "readiness": "not_ready",
    "readiness_gap": "Acceptance by field technicians on their own phones is tracked by 115.16.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "manual",
@@ -4823,11 +4823,11 @@
     "templates/psa/ticket_detail.html",
     "scripts/ux/c360_health_acceptance.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — lazy Customer 360 card on the ticket: brand and key contacts, domains (registrar, DNS, web, e-mail host, expiry), hosting, renewals, backup coverage, Secure Score; source, last verification/sync and Verified / Stale / Not verified per value; per-group permissions and customer scope; not collected lines with add links for editors only.",
+   "implementation_note": "shipped v3.17.890 — lazy Customer 360 card on the ticket: brand and key contacts, domains (registrar, DNS, web, e-mail host, expiry), hosting, renewals, backup coverage, Secure Score; source, last verification/sync and Verified / Stale / Not verified per value; per-group permissions and customer scope; not collected lines with add links for editors only.",
    "phase": "116",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "customer360/tests/test_ticket_facts.py::TicketFactsTests"
@@ -4847,7 +4847,7 @@
    "phase": "116",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5003,7 +5003,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::StaffWithoutGlobalRoleTests",
@@ -5031,7 +5031,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Web-side sensitive operations outside the API and audit subsystem do not use the guard yet (117.50, 117.20).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "audit/tests_guard.py::SensitiveOperationsFailClosedTests",
@@ -5053,7 +5053,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "audit/tests_guard.py::AuditEventContentTests",
@@ -5076,7 +5076,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Needs a push: the retry workflow, the coverage check and the re-analysis that closes the fixed alerts only run on GitHub; reviewed false positives still have to be dismissed there with the register reason.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
@@ -5100,7 +5100,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Workflow changes verified locally (actionlint 1.7.12, CodeQL actions analysis, gate run on local scan output); the first CI run after a push is still to be observed.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
@@ -5123,7 +5123,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The Trivy image scan and the scheduled full-history secret scans need a push (no Docker locally); wider Semgrep rule sets are not yet blocking (117.58).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "scripts/ci/test_scan_gate.py::ScanOutcomeTests",
@@ -5152,7 +5152,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "117.56 and 117.57 planned; the rollback on a refused configuration has not been rehearsed on a real install.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_production_secrets.py::ProductionSecretTests",
@@ -5178,7 +5178,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Hash-locked application installs (117.55) planned; workflow permission changes take effect only after a push.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
@@ -5198,7 +5198,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The new matrix legs have not run in GitHub Actions yet; making cross-peer (baseline) and cross-peer (latest) required status checks is a branch-protection setting for the owner; the restart scenario (s5) has a thin timing margin against 0.68.0 (one of three local runs failed 3 checks).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_rem0te_matrix.py::PinSemanticsTests",
@@ -5223,7 +5223,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Rem0te's responses to Clientst0r's requests are unsigned under contract revision 2 (question sent to Rem0te); responses rely on TLS and the optional client-certificate pin.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_rem0te_security.py::ContainmentTests",
@@ -5251,7 +5251,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "vault/tests_disclosure_security.py::MasterKeySetupTests",
@@ -5275,7 +5275,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Impact report run against a production copy only; restore flow not yet exercised by an administrator on a real install; browser check pending owner review.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::ImpactAndRestoreTests",
@@ -5303,7 +5303,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "The confirmation dialog, QR on demand and no-store reveal were checked in a headless browser (scripts/ux/vault_disclosure_acceptance.py, 24/24, 2026-12-10) but clipboard clearing has no automated check; the mobile app and browser extension show only the server's refusal for entries that require identity confirmation.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "vault/tests_disclosure_security.py::NoStoreHeadersTests",
@@ -5337,7 +5337,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not verified against live AI providers; document import review still replaces the document body (117.65); high-impact suggested actions need one approver (117.66); the install-wide documentation provider has no per-customer budget.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa_ai/tests_ai_security.py::SecretScrubTests",
@@ -5360,11 +5360,11 @@
     "config/settings.py",
     "core/apps.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — CSP enforced by default (report-only is the opt-out); DRF throttles and django-axes keyed on the trusted-proxy-aware client address (core.client_ip); rate-limit and lockout counters in a private file cache shared by all workers (RATELIMIT_CACHE_DIR, falls back to the in-process store); TrustedProxyHeadersMiddleware first: forwarded scheme/host headers from untrusted peers warned (STRICT_PROXY_HEADERS drops them; default flip tracked as 117.70); http:// CSRF origins only without the HTTPS redirect. Headers (HSTS, nosniff, frame-ancestors/XFO DENY, Referrer-Policy, Permissions-Policy, COOP), Secure/HttpOnly/SameSite cookies and the /api/-only CORS allowlist verified unchanged.",
+   "implementation_note": "shipped v3.17.890 — CSP enforced by default (report-only is the opt-out); DRF throttles and django-axes keyed on the trusted-proxy-aware client address (core.client_ip); rate-limit and lockout counters in a private file cache shared by all workers (RATELIMIT_CACHE_DIR, falls back to the in-process store); TrustedProxyHeadersMiddleware first: forwarded scheme/host headers from untrusted peers warned (STRICT_PROXY_HEADERS drops them; default flip tracked as 117.70); http:// CSRF origins only without the HTTPS redirect. Headers (HSTS, nosniff, frame-ancestors/XFO DENY, Referrer-Policy, Permissions-Policy, COOP), Secure/HttpOnly/SameSite cookies and the /api/-only CORS allowlist verified unchanged.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_hardening_117.py::ThrottleClientAddressTests",
@@ -5383,11 +5383,11 @@
     "tech_access/views.py",
     "office/templatetags/office_tags.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — authenticated dynamic scan (ZAP 2.17.1 automation: spider, passive and active scan) of an isolated 127.0.0.1 copy of the demo instance with DEBUG off and the production middleware, outbound network and child processes blocked; anonymous, staff technician, superuser and customer portal sessions, before and after the fixes. Findings fixed: malformed filter values causing server errors, a lost script nonce under the enforced policy, two page crashes; false positives and accepted policy notes recorded (reports kept outside git). Policy narrowing tracked as 117.74.",
+   "implementation_note": "shipped v3.17.890 — authenticated dynamic scan (ZAP 2.17.1 automation: spider, passive and active scan) of an isolated 127.0.0.1 copy of the demo instance with DEBUG off and the production middleware, outbound network and child processes blocked; anonymous, staff technician, superuser and customer portal sessions, before and after the fixes. Findings fixed: malformed filter values causing server errors, a lost script nonce under the enforced policy, two page crashes; false positives and accepted policy notes recorded (reports kept outside git). Policy narrowing tracked as 117.74.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_web_hardening_117.py::MalformedFilterTests",
@@ -5417,11 +5417,11 @@
     "core/settings_views.py",
     "templates/monitoring/rack_detail.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
+   "implementation_note": "shipped v3.17.890 — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "docs/tests_web_security_117.py::DocumentDataAttributeTests",
@@ -5441,13 +5441,16 @@
    "title": "Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion"
   },
   "117.25": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "SECURITY.md",
+    "docs/security/SECURITY_REVIEW_2026-12.md"
+   ],
+   "implementation_note": "SECURITY.md review and architecture sections and the public review; reproduction details kept in the private findings register (v3.17.890).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Documentation only; no automated check of its content.",
+   "reviewed": "2026-12-11 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5471,7 +5474,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::NoGrantTests",
@@ -5500,7 +5503,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm and web pages other than assets, documents and vault need the authorization inventory to migrate; navigation links may lag a time-based expiry by up to 30 s.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "accounts/tests_authz_explicit_grants.py::RevocationTests",
@@ -5517,7 +5520,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5530,7 +5533,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5553,7 +5556,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "vault/views.py still uses the old Global View test (vault workstream).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/security/test_authz_fixes.py::NoCustomerTechnicianTests",
@@ -5571,7 +5574,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/security/test_authz_fixes.py::ApiReachTests",
@@ -5590,7 +5593,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/security/test_authz_fixes.py::DocsAndWidgetReachTests"
@@ -5613,7 +5616,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/security/test_authz_fixes.py::BoundaryFixTests",
@@ -5629,7 +5632,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5648,7 +5651,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Static detection: 314 endpoints have no detected record check and 39 are flagged for review (117.49).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests"
@@ -5663,7 +5666,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5676,7 +5679,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5689,7 +5692,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5702,7 +5705,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5715,7 +5718,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5732,7 +5735,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests",
@@ -5748,7 +5751,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5761,7 +5764,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5777,7 +5780,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Two cases (legacy staff without a global role, staff without any grant) wait for 117.1 / 117.3.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/security/test_role_matrix.py::WebListAndDetailTests",
@@ -5797,7 +5800,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5810,7 +5813,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5823,7 +5826,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5836,7 +5839,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5849,7 +5852,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -5873,7 +5876,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_customer_deletion.py::GuardTests",
@@ -5897,7 +5900,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_vault_help_accuracy.py::VaultHelpAccuracyTests"
@@ -5917,7 +5920,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_customer_deletion.py::IntegrationRemovalKeepsCustomersTests",
@@ -5947,7 +5950,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_history_kept.py::AccountingHistoryKeptTests",
@@ -5970,7 +5973,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "api/tests_sec_apikeys.py::KeyIntersectionTests",
@@ -5996,7 +5999,7 @@
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "api/tests_sec_apikeys.py::KeyLifecycleTests",
@@ -16036,11 +16039,11 @@
     "core/dashboard_attention.py",
     "scripts/ux/c360_health_acceptance.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — Integration health page over every visible connection type from stored status (IntegrationSyncHealth rows, else each connection's own fields); last failure kept after a later success (record_sync and the monitoring health store write last_failure_at/error); Stale past the sync interval; audited Retry now (per-connection lock, run after the response) for RMM, PSA, MDM, backup, security vendors and network controllers; system warning and Needs attention line link it.",
+   "implementation_note": "shipped v3.17.890 — Integration health page over every visible connection type from stored status (IntegrationSyncHealth rows, else each connection's own fields); last failure kept after a later success (record_sync and the monitoring health store write last_failure_at/error); Stale past the sync interval; audited Retry now (per-connection lock, run after the response) for RMM, PSA, MDM, backup, security vendors and network controllers; system warning and Needs attention line link it.",
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Retry runs each type's existing sync; not exercised against live provider accounts in this change (browser-checked on a demo copy only).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_integration_health.py::IntegrationHealthTests"
@@ -16062,7 +16065,7 @@
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Network, accounting, distributor and Microsoft 365 syncs do not record duplicates or unmatched records yet.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "integrations/tests_integration_health.py::IntegrationHealthTests"
@@ -16087,7 +16090,7 @@
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "No provider is verified against a sandbox (63.24); Rem0te has no contract route (63.25).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "mdm/tests_policy_assignment.py::PolicyAssignmentTests"
@@ -16107,7 +16110,7 @@
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Needs a sandbox tenant per provider.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "future",
    "scope_reason": "Conditional on sandbox tenants for each provider.",
    "test_evidence": [],
@@ -16121,7 +16124,7 @@
    "phase": "63",
    "readiness": "not_ready",
    "readiness_gap": "Needs a Rem0te contract item.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "future",
    "scope_reason": "Conditional on Rem0te shipping a policy assignment contract item.",
    "test_evidence": [],
@@ -21150,11 +21153,11 @@
     "psa/migrations/0115_sla_calendars.py",
     "resourcing/migrations/0008_sla_calendars.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — SLACalendar (weekly hours incl. split days, IANA zone, 24x7, install default), CustomerSLACalendar (parent customers inherit), Contract.sla_calendar; resolve_calendar precedence contract coverage > contract > customer > parent > default; holidays reuse resourcing.Holiday (shared, customer, calendar-only via Holiday.calendar); admin pages under Service Desk settings, customer SLA page and contract form pick a calendar.",
+   "implementation_note": "shipped v3.17.890 — SLACalendar (weekly hours incl. split days, IANA zone, 24x7, install default), CustomerSLACalendar (parent customers inherit), Contract.sla_calendar; resolve_calendar precedence contract coverage > contract > customer > parent > default; holidays reuse resourcing.Holiday (shared, customer, calendar-only via Holiday.calendar); admin pages under Service Desk settings, customer SLA page and contract form pick a calendar.",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_calendars.py::CalendarPrecedenceTests",
@@ -21172,11 +21175,11 @@
     "psa/signals.py",
     "psa/routing/engine.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — compute_sla adds target + pause credit in working time on the resolved calendar (stored on Ticket.sla_calendar); resume_sla pushes deadlines by working time in the pause and logs it (sla_pause_log); warning/at-risk/pct elapsed in working time; DST via per-day local windows; routing in_business_hours reads the calendar, routing hours only when none applies; tickets without a calendar keep wall-clock behaviour.",
+   "implementation_note": "shipped v3.17.890 — compute_sla adds target + pause credit in working time on the resolved calendar (stored on Ticket.sla_calendar); resume_sla pushes deadlines by working time in the pause and logs it (sla_pause_log); warning/at-risk/pct elapsed in working time; DST via per-day local windows; routing in_business_hours reads the calendar, routing hours only when none applies; tickets without a calendar keep wall-clock behaviour.",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_calendars.py::CalendarClockTests",
@@ -21195,11 +21198,11 @@
     "psa/sla.py",
     "api_mobile/views_tickets.py"
    ],
-   "implementation_note": "shipped v3.17.853 — Ticket.save fills SLA due dates once before insert for every new ticket with a priority and no caller-set dates (apply_due_dates save=False: customer override, contract matrix, priority default); mobile API priority PATCH recomputes; duplicate post-create calls removed. Since v3.17.NEXT the dates are computed in working time on the ticket's SLA calendar (93.2).",
+   "implementation_note": "shipped v3.17.853 — Ticket.save fills SLA due dates once before insert for every new ticket with a priority and no caller-set dates (apply_due_dates save=False: customer override, contract matrix, priority default); mobile API priority PATCH recomputes; duplicate post-create calls removed. Since v3.17.890 the dates are computed in working time on the ticket's SLA calendar (93.2).",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_creation_paths.py::SlaCreationPathTests"
@@ -21218,7 +21221,7 @@
    "phase": "93",
    "readiness": "not_ready",
    "readiness_gap": "Pause minutes are whole minutes on around-the-clock tickets, so a recompute can be up to 59 seconds earlier per pause (calendar tickets use the exact pause log).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_priority_change.py::PriorityChangeSlaTests"
@@ -21234,11 +21237,11 @@
     "psa/sla_calendar.py",
     "templates/psa/contract_form.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — ContractSLACoverage(contract, priority, calendar) edited per priority on the contract form (MSP staff); beats the contract calendar; recompute_for_priority_change moves the ticket onto the new coverage with pause credit from the pause log counted on it.",
+   "implementation_note": "shipped v3.17.890 — ContractSLACoverage(contract, priority, calendar) edited per priority on the contract form (MSP staff); beats the contract calendar; recompute_for_priority_change moves the ticket onto the new coverage with pause credit from the pause log counted on it.",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_calendars.py::CalendarPrecedenceTests",
@@ -21255,11 +21258,11 @@
     "psa/sla_calendar_views.py",
     "templates/psa/sla_recompute.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — superuser-only preview of open tickets whose due dates/calendar would change (per customer, first 500), apply only selected ids with a confirmation box, values recomputed server-side with keep_settled, audited per ticket.",
+   "implementation_note": "shipped v3.17.890 — superuser-only preview of open tickets whose due dates/calendar would change (per customer, first 500), apply only selected ids with a confirmation box, values recomputed server-side with keep_settled, audited per ticket.",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_calendars.py::ExistingDueDatesTests",
@@ -21274,11 +21277,11 @@
     "psa/signals.py",
     "psa/sla.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — entering a terminal status stamps an SLA pause; leaving it resumes with the resolved period credited in working time; tickets resolved before the release have no pause stamp and reopen as before.",
+   "implementation_note": "shipped v3.17.890 — entering a terminal status stamps an SLA pause; leaving it resumes with the resolved period credited in working time; tickets resolved before the release have no pause stamp and reopen as before.",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_calendars.py::CalendarClockTests"
@@ -21293,7 +21296,7 @@
    "phase": "93",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -21312,11 +21315,11 @@
     "psa/workflow_engine.py",
     "templates/psa/ticket_detail.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — sla.soon_q (one condition per calendar and per customer with own holidays) behind sla_bucket_qs (ticket list ?sla=, Needs attention, dashboard SLA figures, My Work), workspace SLA panel and dispatch at-risk filter; soon_for/due_within for row labels, dispatch queue, attention tone, recommendation urgency; pct_elapsed for workflows, routing and the SLA forecast report; ticket page SLA clock card with calendar, source and working time left.",
+   "implementation_note": "shipped v3.17.890 — sla.soon_q (one condition per calendar and per customer with own holidays) behind sla_bucket_qs (ticket list ?sla=, Needs attention, dashboard SLA figures, My Work), workspace SLA panel and dispatch at-risk filter; soon_for/due_within for row labels, dispatch queue, attention tone, recommendation urgency; pct_elapsed for workflows, routing and the SLA forecast report; ticket page SLA clock card with calendar, source and working time left.",
    "phase": "93",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "psa/tests/test_sla_calendars.py::CalendarClockTests",
@@ -21400,7 +21403,7 @@
    "phase": "95",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::DryRunTests",
@@ -21426,7 +21429,7 @@
    "phase": "95",
    "readiness": "not_ready",
    "readiness_gap": "Tested only against a schema-faithful synthetic export (imports/psa_fixtures.py); the run against a real ITFlow installation is outstanding. Invoices not imported (95.8).",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::ApplyTests",
@@ -21461,7 +21464,7 @@
    "phase": "95",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::WizardViewTests"
@@ -21479,7 +21482,7 @@
    "phase": "95",
    "readiness": "not_ready",
    "readiness_gap": "Shares the 95.2 gap: not yet run against a real ITFlow export.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::ApplyTests",
@@ -21498,7 +21501,7 @@
    "phase": "95",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::ReconciliationTests",
@@ -21518,7 +21521,7 @@
    "phase": "95",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "imports/tests_psa_migration.py::BundleReaderTests",
@@ -21534,7 +21537,7 @@
    "phase": "95",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "future",
    "scope_reason": "Planned follow-up; needs an owner decision on how imported invoices are kept out of sending, reminders and accounting.",
    "test_evidence": [],
@@ -21548,7 +21551,7 @@
    "phase": "95",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "future",
    "scope_reason": "Planned follow-up after the first real-instance run.",
    "test_evidence": [],
@@ -21582,11 +21585,11 @@
     "core/setup_assistant_steps.py",
     "templates/core/setup_assistant/steps/sla.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — SlaStep edits TicketPriority default targets with a before/after audit entry; unchanged form writes nothing.",
+   "implementation_note": "shipped v3.17.890 — SlaStep edits TicketPriority default targets with a before/after audit entry; unchanged form writes nothing.",
    "phase": "96",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
@@ -21605,11 +21608,11 @@
     "core/setup_assistant_steps.py",
     "templates/core/setup_assistant/steps/accounting.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — AccountingStep shows integrations.provider_catalog.ACCOUNTING tiles (per-provider screens) and each connection's last sync and error.",
+   "implementation_note": "shipped v3.17.890 — AccountingStep shows integrations.provider_catalog.ACCOUNTING tiles (per-provider screens) and each connection's last sync and error.",
    "phase": "96",
    "readiness": "not_ready",
    "readiness_gap": "Connection health is what the stored sync and poll results say; nothing is tested live from the assistant.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
@@ -21627,11 +21630,11 @@
    "implementation_evidence": [
     "core/setup_assistant_steps.py"
    ],
-   "implementation_note": "shipped v3.17.NEXT — the mail step lists each active EmailIngestionConfig with last check, last error and a fix link.",
+   "implementation_note": "shipped v3.17.890 — the mail step lists each active EmailIngestionConfig with last check, last error and a fix link.",
    "phase": "96",
    "readiness": "not_ready",
    "readiness_gap": "Connection health is what the stored sync and poll results say; nothing is tested live from the assistant.",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
@@ -21749,11 +21752,11 @@
     "core/setup_assistant_views.py",
     "templates/core/setup_assistant/_outcomes.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — SetupStep.outcomes(): works / failed / next with fix links for customer, mail and mailboxes, queue, SLA, accounting and readiness; read-only, no outbound call.",
+   "implementation_note": "shipped v3.17.890 — SetupStep.outcomes(): works / failed / next with fix links for customer, mail and mailboxes, queue, SLA, accounting and readiness; read-only, no outbound call.",
    "phase": "96",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
@@ -21772,11 +21775,11 @@
     "core/setup_assistant_steps.py",
     "templates/core/setup_assistant/steps/queue.html"
    ],
-   "implementation_note": "shipped v3.17.NEXT — QueueStep lists active queues and adds one with a unique slug; basic path.",
+   "implementation_note": "shipped v3.17.890 — QueueStep lists active queues and adds one with a unique slug; basic path.",
    "phase": "96",
    "readiness": "ready",
    "readiness_gap": "",
-   "reviewed": "2026-12-10 v3.17.NEXT",
+   "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_setup_assistant.py::ServiceSetupStepTests"
@@ -22202,7 +22205,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -22215,7 +22218,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.890",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",

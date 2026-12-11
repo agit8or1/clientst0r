@@ -1,6 +1,6 @@
 name: security
 
-# What blocks, and how to make an exception (v3.17.629, extended v3.17.NEXT — roadmap 117.13/117.14):
+# What blocks, and how to make an exception (v3.17.629, extended v3.17.890 — roadmap 117.13/117.14):
 #
 # Every scanner's result goes through scripts/ci/scan_gate.py (or, for pip-audit,
 # scripts/ci/pip_audit_summary.py), which tells apart a clean completed scan,

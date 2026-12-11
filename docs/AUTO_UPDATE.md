@@ -62,7 +62,7 @@ their next run.
 
 Read these before applying an update that crosses them:
 
-- **3.17.NEXT — the Content-Security-Policy is enforced.** Pages that relied on blocked inline script stop
+- **3.17.890 — the Content-Security-Policy is enforced.** Pages that relied on blocked inline script stop
   running it; if a page misbehaves, set `CSP_REPORT_ONLY=True` in `.env` as a temporary fallback and report the
   page (the `security.csp` log names it). Sign-in lockouts and API rate limits now count per real client address
   behind the proxies in `TRUSTED_PROXY_CIDRS`; behind a Docker Compose nginx container, add that container's

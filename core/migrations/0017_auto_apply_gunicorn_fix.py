@@ -4,7 +4,7 @@ from django.db import migrations
 
 
 def apply_gunicorn_fix(apps, schema_editor):
-    """Intentionally does nothing (v3.17.NEXT, roadmap 117.15).
+    """Intentionally does nothing (v3.17.890, roadmap 117.15).
 
     This migration used to run /home/administrator/scripts/fix_gunicorn_env.sh,
     a script that may use sudo to rewrite and restart the web service, on every

@@ -62,7 +62,7 @@ Inside the application, **Administration → Security → Security Dashboard** s
 ## Security Documentation
 
 **Applies to:** the current 3.17.x line
-**Last reviewed:** 2026-10-15
+**Last reviewed:** 2026-12-11 (v3.17.890)
 **Architecture:** Django 6 + DRF + Gunicorn + MariaDB; AI providers optional
 
 Clientst0r implements defense-in-depth security with multiple layers of protection based on OWASP best practices and Django security guidelines. Where a control is partial or not yet implemented, this document says so; [FEATURES.md](FEATURES.md#security) labels each capability Available / Limited / Planned.
@@ -73,18 +73,21 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 
 1. [Reporting Security Vulnerabilities](#reporting-security-vulnerabilities)
 2. [Security Features](#security-features)
-3. [Production Security Checklist](#production-security-checklist)
-4. [Environment Configuration](#environment-configuration)
-5. [Tenant Isolation](#tenant-isolation)
-6. [API Security](#api-security)
-7. [AI Endpoint Protection](#ai-endpoint-protection)
-8. [Secrets Management](#secrets-management)
-9. [Security Headers](#security-headers)
-10. [Rate Limiting & Throttling](#rate-limiting--throttling)
-11. [Authentication & Authorization](#authentication--authorization)
-12. [Monitoring & Auditing](#monitoring--auditing)
-13. [Incident Response](#incident-response)
-14. [Phase 2: Advanced Security](#phase-2-advanced-security)
+3. [Security Review 2026-12](#security-review-2026-12)
+4. [Security Architecture](#security-architecture)
+5. [Known Limitations](#known-limitations)
+6. [Production Security Checklist](#production-security-checklist)
+7. [Environment Configuration](#environment-configuration)
+8. [Tenant Isolation](#tenant-isolation)
+9. [API Security](#api-security)
+10. [AI Endpoint Protection](#ai-endpoint-protection)
+11. [Secrets Management](#secrets-management)
+12. [Security Headers](#security-headers)
+13. [Rate Limiting & Throttling](#rate-limiting--throttling)
+14. [Authentication & Authorization](#authentication--authorization)
+15. [Monitoring & Auditing](#monitoring--auditing)
+16. [Incident Response](#incident-response)
+17. [Phase 2: Advanced Security](#phase-2-advanced-security)
 
 ---
 
@@ -97,8 +100,8 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 - **2FA**: Mandatory TOTP via django-otp (Google Authenticator, Authy, etc.)
 - **SSO**: Azure AD / Microsoft Entra ID OAuth integration
 - **LDAP / Active Directory**: sign-in via `django-auth-ldap` (optional packages in `requirements-optional.txt`), LDAPS or StartTLS with certificate checking on by default, required group, optional MSP staff group; never creates superusers or takes over an existing local account; same 2FA and lockout rules as local users (v3.17.608)
-- **Brute Force Protection**: django-axes, by username + IP (defaults: 5 attempts, 30-minute lockout, set in Administration → Security → Security Settings)
-- **Multi-Tenancy**: Organization-based with automated isolation tests. MSP staff (superusers, or User Type = Staff) work across all organizations; customer users are limited to their own organizations, see only tickets shared with the client, and never see internal comments or attachments (v3.17.599–600)
+- **Brute Force Protection**: django-axes, by username + real client IP behind the proxies in `TRUSTED_PROXY_CIDRS` (v3.17.890; defaults: 5 attempts, 30-minute lockout, set in Administration → Security → Security Settings)
+- **Multi-Tenancy**: Organization-based with automated isolation tests. MSP staff (User Type = Staff) reach only the customers their explicit grants cover — a global role inside their client scope, customer memberships at that customer and its subsidiaries, and access groups; no grant means no access (v3.17.890, see [Security Architecture](#security-architecture)). Superusers work across all organizations; customer users are limited to their own organizations, see only tickets shared with the client, and never see internal comments or attachments (v3.17.599–600)
 - **Role view permissions**: View passwords / documents / assets are enforced in the web UI, search, dashboards, REST and GraphQL APIs, mobile app and browser extension (v3.17.600). View files / monitors / integrations are enforced the same way since v3.17.664
 - **Session Management**: Secure cookies with HttpOnly, Secure, SameSite=Lax; idle timeout (default 60 minutes) and a real maximum session length (default 8 hours) set in Administration → Security → Security Settings
 - **Security settings precedence** (v3.17.610): the saved Administration → Security → Security Settings values (idle timeout, maximum session length, require 2FA, password minimum length and special-character rule, failed-login limit, lockout duration) take effect. An environment variable, if set, wins — `SESSION_IDLE_TIMEOUT` and `SESSION_COOKIE_AGE` (seconds), `REQUIRE_2FA`, `PASSWORD_MIN_LENGTH`, `PASSWORD_REQUIRE_SPECIAL`, `AXES_FAILURE_LIMIT`, `AXES_COOLOFF_TIME` (hours) — and the field shows "set by environment" and can't be changed in the UI. **Before updating an older install, check Administration → Security**: without `AXES_COOLOFF_TIME` the lockout becomes the saved value (default 30 minutes), and an install with "Require 2FA" unticked and no `REQUIRE_2FA` variable stops requiring 2FA
@@ -108,7 +111,7 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 - **Other stored secrets** (v3.17.607): every stored secret is encrypted or, for tokens the app only needs to compare, stored as a hash — integration and connection credentials, SMTP and SMS passwords, the LDAP bind password and Azure AD client secret, warranty and security-scanner API keys, partner secrets, webhook secrets and custom headers, import API keys, push-notification secrets, license keys, security-vendor and SIEM credentials, and browser-extension and inbound webhook tokens. Secrets use AES-256-GCM with an HKDF-derived key, bound to the field they belong to. Since v3.17.612 mobile sign-in tokens, share links, 2FA authenticator seeds and backup codes are covered too
 - **No secret echo**: forms never show a stored secret back; leave a secret field blank to keep it. Webhook header values show as `********`; inbound webhook URLs and tokens are shown once
 - **Key rotation**: `manage.py rotate_encryption_key`, with `APP_MASTER_KEY_PREVIOUS` for old keys (see [Key Rotation](#key-rotation)); `manage.py check_secrets_storage` reports anything stored unprotected
-- **API keys**: stored as HMAC-SHA256 hashes (only a prefix in plaintext); stop working when the owning user is deactivated
+- **API keys**: stored as HMAC-SHA256 hashes (only a prefix in plaintext); stop working when the owning user is deactivated; reach is the intersection of key level, scope, the owner's grants and API access, and record scope (v3.17.890)
 - **Backups**: `manage.py backup` encrypts archives with a key derived from `APP_MASTER_KEY` (Fernet)
 - **Uploaded files**: every `/media/` request is permission-checked against the record the file belongs to (v3.17.600)
 
@@ -120,7 +123,7 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 - **Schema/Docs**: Require authentication
 
 #### Web Security
-- **CSP**: Content-Security-Policy on every page with a per-request nonce on inline scripts; report-only by default (v3.17.610) — see [CSP](#csp-content-security-policy)
+- **CSP**: Content-Security-Policy on every page with a per-request nonce on inline scripts; enforced by default since v3.17.890 (`CSP_REPORT_ONLY=True` reports only, as a temporary fallback) — see [CSP](#csp-content-security-policy)
 - **HSTS**: 1-year max-age (31536000 seconds) in production
 - **Clickjacking**: X-Frame-Options: DENY
 - **MIME Sniffing**: X-Content-Type-Options: nosniff
@@ -134,15 +137,212 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 - **Spend Caps**: Per-user ($10/day) and per-org ($100/day)
 - **Burst Protection**: 10 requests/minute
 - **Size Limits**: 10,000 characters per prompt
-- **PII Redaction**: implemented (`core/ai_abuse_control.py`) but not yet called by the AI features, so `AI_PII_REDACTION_ENABLED` currently has no effect — planned
+- **PII Redaction**: the generic redactor in `core/ai_abuse_control.py` is not yet called by the AI features, so `AI_PII_REDACTION_ENABLED` currently has no effect — planned. The ticket AI, Customer 360 summaries and RMM endpoint output use their own credential and personal-data redaction, and a customer's stored vault secrets are removed from every AI request (v3.17.890, see [AI data scrubbing](#ai-data-scrubbing-optional-ai))
 - **Usage Tracking**: Redis-backed counters with 24-hour TTL
 - **Audit Logging**: All AI requests logged
 
 #### Compliance & Testing
 - **Password Breach Detection**: HaveIBeenPwned k-anonymity integration
-- **Vulnerability Scanning**: Snyk for Python/JS dependencies
-- **Tenant Isolation Tests**: Automated test suite (11 test cases)
+- **Vulnerability Scanning**: Snyk for Python/JS dependencies; CI scanners listed under [Scanner gates](#scanner-gates-and-the-exceptions-register)
+- **Tenant Isolation Tests**: Automated test suite (11 test cases), plus the role-matrix security regression suite and the authorization inventory gate (v3.17.890)
 - **Audit Trail**: Comprehensive logging of security events
+
+---
+
+## Security Review 2026-12
+
+A security review of v3.17.889 was carried out on 2026-12-10 and its fixes ship in v3.17.890. The public report is
+[docs/security/SECURITY_REVIEW_2026-12.md](docs/security/SECURITY_REVIEW_2026-12.md); every finding and its status is
+in [docs/security/FINDINGS_REGISTER.md](docs/security/FINDINGS_REGISTER.md). Exploit and reproduction detail is not
+published.
+
+**Areas reviewed and what changed:**
+
+- **Authorization and customer boundaries.** Permissions no longer carry over from one customer membership to other
+  customers; accounts without an explicit grant see no customer data; a technician whose scope resolved to no customer
+  is no longer treated as working across all customers; the REST API, GraphQL, documentation, report widgets and
+  several service-desk, routing, CRM and process pages now follow the technician's reach.
+- **API keys and audit logging.** One validation path for every endpoint that accepts a key; lifecycle rules for
+  revoked and rotated keys; sensitive API operations are audited before they run and refused when the audit log is
+  unavailable; secrets are masked in audit entries and log lines.
+- **Vault and credential disclosure.** Encryption and key rotation reviewed; the first-run key setup can no longer
+  replace a configured key; secret-bearing responses are not cached; disclosure is audited before the secret is
+  shown; optional identity confirmation (step-up) per access rule.
+- **OPTIONAL AI.** A customer's stored vault secrets are removed from AI requests; documentation AI follows the
+  customer's AI policy; untrusted fetched content is delimited and model output is validated; queued analysis stops
+  when the policy turns it off.
+- **Web application.** Content Security Policy enforced; stored document content limited to the editor's own
+  attributes; values on rack, closet and vehicle pages escaped; rate limits and lockouts keyed on the real client
+  address behind trusted proxies and shared across workers; outbound connections from device SSH, IMAP and Microsoft
+  365 report downloads restricted; upload size and decompression limits; race conditions on read-once links and
+  approval decisions removed.
+- **Rem0te integration.** The kill switch and a switched-off pairing stop traffic both ways; ambiguous or
+  customer-less mappings are refused; the technician's access is re-checked on every retry.
+- **Scanning, CI and deployment.** Scanner results gated (incomplete or crashed scans fail); a single exceptions
+  register with expiry; full-history secret scanning; container image scanned before publishing; production refuses
+  placeholder, short or reused secrets.
+- **Data retention.** Customers with finalized billing records cannot be hard-deleted; removing an integration never
+  deletes customers or its billing and audit history; audit entries survive deletion of their customer or user.
+
+---
+
+## Security Architecture
+
+This section describes the controls in place as of v3.17.890.
+
+### Explicit grants and deny by default
+
+Access to a customer's data comes only from:
+
+1. a **global role** assigned to the account, applied inside the account's client scope with the role's record scope;
+2. a **customer membership**, applied at that customer and its subsidiaries only;
+3. an **access group** the account belongs to, applied per group.
+
+Each grant is evaluated on its own: a permission, the customers it covers and its record scope always come from the
+same grant, and one grant's permission is never combined with another grant's customers. An account with no grant
+has no reach and no capability. The Django staff (admin-site) flag grants no customer data and does not make an API
+key's owner MSP staff. Superusers keep full access. The last active superuser cannot be deactivated, demoted or
+deleted.
+
+Changes to roles, memberships, access groups and accounts apply to the next permission check. Expired technician
+assignments are read live on each request.
+
+To review the effect on existing accounts: `manage.py authz_impact` (read-only report; explicit, recorded
+`--restore`, `--assign-role` and `--revert`) and **Access Management → Roles → Review → Authorization review**.
+
+### Record scope
+
+A grant can be limited to the whole customer, to records assigned to the account, or to records the account created.
+The REST API (including API keys) and the web asset, documentation and password pages apply the same record scope on
+lists, detail and edit pages, so a list and a detail page give the same answer. Other web pages still to be moved to
+record scope are listed under [Known Limitations](#known-limitations).
+
+### Authorization inventory and CI gate
+
+`docs/security/authz-inventory.json`, generated by `scripts/security/authz_inventory.py`, lists every route with its
+methods, authentication, permission, customer boundary and record check, plus GraphQL fields, background tasks and AI
+workflows. Public endpoints are on a reviewed list (`docs/security/authz-public-allowlist.json`) with a reason. A test
+fails when an endpoint has no recognised authorization, a public endpoint is not on the reviewed list or the inventory
+is stale, and every protected endpoint is requested without credentials and must refuse.
+
+### Role matrix
+
+The security regression suite (`core/tests/security/`) exercises every built-in role against two customers and a
+subsidiary on list, detail, search, count, export and write operations over the web UI, REST, GraphQL, the mobile API
+and the portal, together with API keys, expired and revoked access, and access removed between two requests.
+
+### Durable audit before disclosure
+
+Sensitive operations write their audit entry first, in the same transaction as the operation where possible:
+
+- API writes made with a key, API credential reveals and one-time codes, API key creation, rotation, changes and
+  deletion, audit exports and audit clean-ups;
+- vault reveals, TOTP codes and TOTP setup QR codes in the web app, browser extension and REST API.
+
+If the entry cannot be written, the operation is refused (HTTP 503) and no secret is shown; a single-use reveal
+approval is kept for the next attempt. Ordinary reads continue and the failure is reported. Administrators are
+alerted by e-mail (at most every 30 minutes) and a system warning, and an "audit write failed" entry records the gap
+once writing works again. Audit entries carry a correlation id (`X-Request-ID`), and passwords, tokens, keys and
+bearer credentials are masked in every new entry. Audit entries are not changed when their customer or user is
+deleted, so the hash chain stays verifiable.
+
+### Vault disclosure rules and step-up
+
+- Vault entries are encrypted on the server with AES-256-GCM and per-purpose keys derived from `APP_MASTER_KEY`
+  (see [Secrets Management](#secrets-management)). The server can decrypt them; this is not a zero-knowledge design.
+- Reveal approvals and break-glass, as configured in vault access rules; a single-use approval is spent in the same
+  transaction as the audit entry.
+- An access rule can require identity confirmation: the person re-enters their password (and authenticator code)
+  unless they did so in the last five minutes. API keys, the browser extension, the mobile app and the client portal
+  cannot confirm identity, so they are refused for those entries. API keys never use a reveal approval granted to
+  their owner.
+- Every secret-bearing response is sent with `Cache-Control: no-store`. TOTP setup QR codes are shown only on request.
+  Copied secrets are cleared from the clipboard after 30 seconds and revealed secrets hidden after 60 seconds.
+- The vault import is superuser-only and audited.
+
+### AI data scrubbing (OPTIONAL AI)
+
+AI features are off unless enabled (`psa_ai_enabled`) and follow each customer's AI policy (excluded, local models
+only, analysis and comparison switches), checked again when a queued job runs. Before text is sent to a provider:
+
+- pattern-based redaction removes credentials and personal data (ticket AI, Customer 360 summaries and RMM endpoint
+  output);
+- exact occurrences of the customer's stored vault passwords and license keys are removed;
+- the documentation assistant, document import review and AI asset documentation refuse text containing a credential.
+
+Fetched third-party content is delimited as untrusted, model output is validated against an expected shape, and the
+risk level of suggested actions is set by Clientst0r. Model output never acts on its own: a person applies it.
+
+### Content Security Policy
+
+Enforced by default since v3.17.890, with a per-request nonce on inline scripts and no inline event handlers.
+`CSP_REPORT_ONLY=True` is a temporary fallback. See [CSP](#csp-content-security-policy).
+
+### Trusted proxy handling
+
+The client address for sign-in lockouts and API rate limits is taken from `X-Forwarded-For` only when the
+request comes from an address in `TRUSTED_PROXY_CIDRS` (default: this host). Forwarded scheme and host headers from
+other peers are logged; `STRICT_PROXY_HEADERS=True` ignores them. Rate-limit and lockout counters are shared by all
+workers in a private directory (`RATELIMIT_CACHE_DIR`). On Docker Compose with the nginx container, add the
+container's address to `TRUSTED_PROXY_CIDRS`.
+
+### Scanner gates and the exceptions register
+
+CI runs CodeQL (Python, JavaScript/TypeScript, GitHub Actions), Semgrep, Bandit, Ruff security rules, pip-audit,
+OSV-Scanner, Trivy (filesystem, secrets, Dockerfiles and the built image before it is pushed), Gitleaks and
+TruffleHog over the full history, and produces a CycloneDX SBOM. Every scanner result is classed as clean, findings,
+incomplete, unreadable or crashed; only a clean, complete scan passes, and SARIF output is checked against the 2.1.0
+schema. Accepted findings are recorded in `.github/security-exceptions.toml` with a reason, an owner and an expiry at
+most a year ahead; an expired entry fails the build. Workflows start read-only, actions are pinned by commit SHA and
+the image base is pinned by digest.
+
+### Production secret checks
+
+With `DEBUG` off, Clientst0r refuses to start when `SECRET_KEY`, `API_KEY_SECRET` or `APP_MASTER_KEY` is missing or
+still a placeholder, when `SECRET_KEY` or `API_KEY_SECRET` is shorter than 32 characters, or when the two are the same.
+The update applies the same check before migrating and restores the previous version if it fails. The first-run key
+setup never replaces a configured `APP_MASTER_KEY` and never logs key material.
+
+### Rem0te containment
+
+Rem0te is optional; Clientst0r works without it. When paired:
+
+- The emergency kill switch, a switched-off pairing or an inactive connection stops all Rem0te traffic both ways.
+- A Rem0te connection without a customer, or a customer served by more than one switched-on pairing, sends and
+  accepts nothing.
+- Inbound requests and events are signed and checked for replay; outbound delegations are single-use and short-lived.
+- The technician's current access is checked again before every request sent on their behalf, including retries.
+- One open remediation proposal per computer and action. Clientst0r requests and records; Rem0te authorizes and
+  executes.
+- Interoperability is tested against Rem0te 0.68.0 and 0.154.0 on every change.
+
+---
+
+## Known Limitations
+
+Open items from the 2026-12 review, tracked in [docs/ROADMAP.md](docs/ROADMAP.md) (Phase 117):
+
+| Limitation | Roadmap |
+|---|---|
+| Some views still treat any MSP staff member as covering every customer for rows unless they go through the per-grant helpers; remaining web pages (contacts, files, monitoring and others) do not yet apply record scope. Navigation links can lag a time-based expiry by up to 30 seconds (every page re-checks) | 117.4 (partial) |
+| The Django admin-site flag still classifies an account as MSP staff for internal content (internal notes, internal documents) | 117.40 |
+| Remaining authorization inventory review items, including vault Global View and records without a detected record check | 117.49 |
+| Remaining sensitive web operations (permission and role changes, integration settings, exports) do not yet write their audit entry first | 117.50 |
+| Application dependencies are not installed from a hash-locked constraints file | 117.55 |
+| Container images are not signed, and the preview update channel installs main-branch commits without a signature check (release and pre-release tags are verified) | 117.56 |
+| The web and worker services are not yet sandboxed with systemd hardening options | 117.57 |
+| Semgrep blocks on a limited rule set; wider rule sets are being triaged | 117.58 |
+| OPTIONAL AI document import review replaces the document after a click, without a draft step | 117.65 |
+| OPTIONAL AI high-impact suggested actions need one human approval; a second approver is not yet available | 117.66 |
+| Forwarded scheme headers from untrusted peers are logged, not ignored, unless `STRICT_PROXY_HEADERS=True` | 117.70 |
+| Some settings and integration pages insert server error text as markup (mitigated by the enforced CSP) | 117.71 |
+| A single-use vault reveal approval is not yet claimed atomically before the secret is returned | 117.72 |
+| Mobile sign-in second-factor tokens are held per worker process | 117.73 |
+| The CSP still allows inline styles and any HTTPS image source, and uses `report-uri` | 117.74 |
+
+Accepted limitations: Rem0te's HTTP responses are not signed under contract revision 2 (results arrive as signed
+events over TLS); two exactly simultaneous duplicate Rem0te proposals can both pass Clientst0r's check on SQLite, with
+Rem0te's own check as the backstop; backup archives and AI-gateway-sealed keys are not re-encrypted by key rotation.
 
 ---
 
@@ -153,7 +353,9 @@ Clientst0r implements defense-in-depth security with multiple layers of protecti
 #### 1. Environment Variables
 ```bash
 # ===== CRITICAL SECRETS =====
-# Django secret key (unique per environment, 50+ characters)
+# Django secret key (unique per environment, 50+ characters).
+# Production refuses to start with the .env.example placeholder, a value shorter
+# than 32 characters, or the same value as API_KEY_SECRET.
 SECRET_KEY=<generate-with-django-command>
 
 # Encryption master key (for vault passwords, credentials)
@@ -178,6 +380,11 @@ CSRF_COOKIE_SECURE=True
 REQUIRE_2FA=True
 # Content-Security-Policy: enforced by default; True = report only (temporary fallback)
 CSP_REPORT_ONLY=False
+
+# Reverse proxies allowed to supply X-Forwarded-For (default: this host).
+# Docker Compose with the nginx container: add the container's address.
+TRUSTED_PROXY_CIDRS=127.0.0.1/32,::1/128
+# STRICT_PROXY_HEADERS=True   # ignore forwarded scheme/host from unlisted peers
 
 # ===== ALLOWED HOSTS =====
 ALLOWED_HOSTS=clientst0r.example.com,www.clientst0r.example.com
@@ -476,7 +683,7 @@ Clientst0r uses **single-database multi-tenancy** with `organization_id` filteri
 - Open the global dashboard, edit global document templates, or read the MSP's global knowledge base through the APIs
 - Download an uploaded file attached to a record they cannot see
 
-MSP staff — superusers, users with Django's staff flag, and users whose **User Type** is *Staff* — work across every organization.
+Superusers work across every organization. MSP staff (**User Type** *Staff*) reach only the customers their explicit grants cover (global role inside the client scope, customer memberships, access groups); an account without a grant sees no customer data, and Django's staff flag on its own grants none (v3.17.890). A technician whose client scope resolves to no customer sees nothing until given one.
 
 ✅ **Enforced By**:
 - Database-level filtering (OrganizationManager)
@@ -486,7 +693,7 @@ MSP staff — superusers, users with Django's staff flag, and users whose **User
 - A permission-checked view for every `/media/` download
 - Automated test suite
 
-⚠️ **Known gaps**: some role checks pass when a permission is set on *any* of the user's memberships rather than the record's organization; View files / monitors / integrations are not enforced; financial reports cover every organization (grant **View financial reports** to MSP staff only). These are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+⚠️ **Known gaps**: see [Known Limitations](#known-limitations) (117.4, 117.40, 117.49). Since v3.17.890 a permission on one membership no longer applies at other customers. Financial reports: grant **View financial reports** to MSP staff only. Gaps are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ### Testing Tenant Isolation
 
@@ -594,8 +801,11 @@ curl -H "Authorization: Bearer cst_live_YOUR_KEY" https://clientst0r.example.com
 **Security Notes:**
 - API keys hashed with HMAC-SHA256 using `API_KEY_SECRET` (separate from `SECRET_KEY`)
 - Keys can be revoked without changing user password
+- Every endpoint that accepts a key, including inbound lead capture, goes through the same validation: expiry,
+  certificate pinning, network rules, level, deactivated customers and the owner's API access (v3.17.890)
+- Read-Only keys are refused on every write request; an unknown level or scope is refused
 - Rate-limited via DRF throttles
-- Audit logged
+- Audit logged; write requests are refused (503) when their audit entry cannot be written
 
 ---
 
@@ -894,9 +1104,10 @@ Since v3.17.610 a Content-Security-Policy is sent on every HTML page by
 `core.csp_middleware.ContentSecurityPolicyMiddleware`, with a per-request nonce on inline
 `<script>` blocks (templates use `nonce="{{ csp_nonce }}"`).
 
-**Rollout:** it starts in **report-only** mode (`Content-Security-Policy-Report-Only`).
-Violations are reported to `CSP_REPORT_URI` (default `/csp-report/`, rate limited) and logged
-to the `security.csp` logger; nothing is blocked. Once the log is quiet, enforce it:
+**Enforcement:** since v3.17.890 the policy is **enforced** by default. Violations are reported to
+`CSP_REPORT_URI` (default `/csp-report/`, rate limited) and logged to the `security.csp` logger. If a
+page misbehaves after an update, switch to report-only (`Content-Security-Policy-Report-Only`)
+temporarily and report the page:
 
 ```bash
 # .env
@@ -1047,7 +1258,7 @@ AXES_RESET_ON_SUCCESS = True
 ```
 
 **How It Works:**
-- Tracks failed login attempts per username + IP combo (LDAP users included)
+- Tracks failed login attempts per username + IP combo (LDAP users included); the IP is the real client address behind the proxies in `TRUSTED_PROXY_CIDRS` (v3.17.890)
 - Locks the account for the lockout duration after the failure limit
 - Resets counter on successful login
 - Stored in database (persistent across restarts)
@@ -1118,9 +1329,10 @@ Device.objects.filter(user=user).delete()
 - Separate from user passwords
 - Can be revoked without changing password
 - Stop working when the owning user is deactivated, or when a customer user no longer belongs to the key's organization
-- No expiry date — delete keys you no longer use
+- Optional expiry date; delete keys you no longer use
 - Rate-limited via DRF throttles
-- Audit logged
+- Audit logged; creation, rotation, changes, switching on/off and deletion are recorded before they happen
+- A key switched off by an administrator or offboarding can be switched back on only by a key administrator; a rotated key can never be switched back on
 - Named (e.g., "Mobile App", "CI/CD")
 - Created from the web UI at `/api/keys/`
 
@@ -1217,6 +1429,11 @@ below may be covered by either. Most changes are stored without before/after val
 - ✅ Cross-org access attempts (should be 0)
 - ✅ AI requests
 - ✅ Configuration changes
+
+**Durable audit (v3.17.890):** sensitive API operations and vault disclosures write their entry first and are
+refused when it cannot be written; see [Durable audit before disclosure](#durable-audit-before-disclosure).
+Secrets are masked in every new entry, and each entry written during a request carries a correlation id
+(`X-Request-ID`). Entries stay unchanged when their customer or user is deleted.
 
 **Audit Log Model:**
 ```python
@@ -1319,6 +1536,9 @@ python manage.py run_snyk_scan --severity-threshold high --json
 # Or via Web UI
 # Administration → Security → Scan Configuration → Run Scan Now button (/core/settings/snyk/)
 ```
+
+**Apply fix (v3.17.890):** the "Apply fix" buttons install only a fix version that a recent Snyk scan reported,
+and only as an upgrade of a package that is already installed.
 
 **Integration with CI/CD:**
 - GitHub Actions workflow included (`.github/workflows/snyk.yml`)
@@ -1515,7 +1735,7 @@ See separate section below for copy/paste implementation guide.
 
 ---
 
-**Last reviewed:** 2026-10-15
+**Last reviewed:** 2026-12-11 (v3.17.890)
 **Applies to:** the current 3.17.x line
 **Maintainer:** Clientst0r Security Team
 
@@ -1622,16 +1842,19 @@ installs (`install.sh`, `scripts/bootstrap_ubuntu.sh`, the Docker image) resolve
 ## Phase 2 Roadmap (Configuration Committed, Requires Activation)
 
 ### CI Security Pipeline
-- ✅ Semgrep (SAST with OWASP Top 10 + Python rules)
-- ✅ Gitleaks (secrets scanning)
-- ✅ CodeQL (deep static analysis)
+- ✅ Semgrep (SAST with OWASP Top 10 + Python rules); ⏳ wider rule sets (117.58)
+- ✅ Gitleaks and TruffleHog (secrets, full history)
+- ✅ CodeQL (Python, JavaScript/TypeScript, Actions) with a weekly coverage check
+- ✅ Bandit, Ruff security rules, OSV-Scanner, Trivy (filesystem and image)
 - ✅ SBOM generation (CycloneDX format)
 - ✅ pip-audit (PyPI vulnerability checks)
+- ✅ Scanner outcome gate and exceptions register with expiry (v3.17.890)
 
 ### Supply Chain Hardening
 - ✅ Manual dependency management (pip-audit + pip list --outdated)
 - ✅ Pre-commit hooks (Ruff + Bandit + Gitleaks)
-- ⏳ Pin GitHub Actions to commit SHAs (optional, manual)
+- ✅ GitHub Actions pinned to commit SHAs (enforced by a test); read-only workflow permissions by default
+- ⏳ Hash-locked application installs (117.55); signed images and preview-channel verification (117.56)
 
 ### Database Hardening
 - ⏳ Least-privilege DB users (requires manual SQL)
@@ -1639,8 +1862,8 @@ installs (`install.sh`, `scripts/bootstrap_ubuntu.sh`, the Docker image) resolve
 - ✅ Encrypted backups (`manage.py backup`); ⏳ scheduled backups and restore tests
 
 ### Attack Surface Polish
-- ✅ CSP reporting endpoint (`/csp-report/`) and report-only rollout; ⏳ enforcing by default
-- ⏳ Per-endpoint request body limits
+- ✅ CSP reporting endpoint (`/csp-report/`); enforced by default since v3.17.890; ⏳ no inline styles and narrower image sources (117.74)
+- ⏳ Per-endpoint request body limits (document, spreadsheet and network-scan imports have size and decompression limits since v3.17.890)
 - ⏳ Upload validation (MIME + magic bytes) — done for the files app and ticket attachments; not yet for document bulk upload
 - ✅ API key hashing (HMAC-SHA256; only a prefix stored in plaintext)
 

@@ -3,7 +3,7 @@ Authorization review: what removing inherited and implicit access (117.1,
 117.3) changed for existing accounts, and explicit, audited ways to give
 access back.
 
-Until v3.17.NEXT four rules handed out access nobody had assigned:
+Until v3.17.890 four rules handed out access nobody had assigned:
 
   * staff_memberships  MSP staff (User Type Staff) without a global role: a
                        permission any of their memberships granted held at

@@ -39,7 +39,7 @@ User = get_user_model()
 # (several technicians, tickets with work, assets, agreements with approved
 # time), and lowered the ticket page after the per-request memo of the
 # technician-access rows (tech_access/request_cache.py).
-# 117.1 (v3.17.NEXT): the technician column is measured for a technician
+# 117.1 (v3.17.890): the technician column is measured for a technician
 # with an explicit global role (every permission, every customer) instead of
 # the role-less technician whose memberships used to act everywhere; the
 # role's row is read and its wider features drawn (+1 to +4 per page, a

@@ -106,7 +106,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
 
-      # ---- Scan before anything is published (v3.17.NEXT, roadmap 117.14) ---
+      # ---- Scan before anything is published (v3.17.890, roadmap 117.14) ---
       # The image is built and loaded locally first; a HIGH or CRITICAL
       # vulnerability with a fixed version available (OS packages or Python
       # packages), or a HIGH/CRITICAL secret or misconfiguration, stops the

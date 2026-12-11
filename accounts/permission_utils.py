@@ -15,7 +15,7 @@ Who holds what, at one organization:
     scope. Memberships do not add to a global role. Staff WITHOUT a global
     role hold only what each membership grants, at that membership's
     customer (and its subsidiaries) inside their client scope - exactly like
-    a customer user; they reach no other client. Since v3.17.NEXT (117.1,
+    a customer user; they reach no other client. Since v3.17.890 (117.1,
     117.3) a membership no longer applies at every client and a staff account
     with no role, membership or access group holds and reaches nothing
     (accounts.authz_review lists the accounts this changed and restores

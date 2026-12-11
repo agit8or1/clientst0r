@@ -15,7 +15,7 @@ KB_PERMS = {'edit': 'kb_edit_articles', 'publish': 'kb_publish_articles'}
 
 
 def _django_staff_without_role(user):
-    """Retired (117.3, v3.17.NEXT): a Django `is_staff` account that is not
+    """Retired (117.3, v3.17.890): a Django `is_staff` account that is not
     User Type Staff no longer reaches every customer by default; it holds
     what its explicit grants (superuser, memberships) give. Always False;
     kept so callers need no change."""

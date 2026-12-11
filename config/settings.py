@@ -597,7 +597,7 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin' if SECURE_SSL_REDIRECT else No
 # core.csp_middleware.ContentSecurityPolicyMiddleware (uses Django's built-in
 # nonce support; templates put nonce="{{ csp_nonce }}" on inline <script>).
 #
-# CSP_REPORT_ONLY (default False since v3.17.NEXT: enforced): True sends
+# CSP_REPORT_ONLY (default False since v3.17.890: enforced): True sends
 # Content-Security-Policy-Report-Only instead, so violations are only reported
 # to the `security.csp` log and nothing is blocked (a temporary fallback if a
 # page breaks; the policy has no 'unsafe-inline' or 'unsafe-eval' for scripts).
@@ -881,7 +881,7 @@ if not API_KEY_SECRET:
         raise ValueError("API_KEY_SECRET environment variable must be set in production (must differ from SECRET_KEY)")
 
 # Present is not enough: a placeholder from .env.example, a short value or a
-# reused secret also stops production (v3.17.NEXT, roadmap 117.15).
+# reused secret also stops production (v3.17.890, roadmap 117.15).
 from config.secret_checks import check_production_secrets  # noqa: E402
 check_production_secrets(SECRET_KEY, API_KEY_SECRET, APP_MASTER_KEY, debug=DEBUG, ai_gateway=bool(AI_GATEWAY_ROLE))
 

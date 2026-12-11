@@ -226,7 +226,7 @@ journal stage=deps_installed
 
 # The new release must be able to load its settings with this installation's
 # configuration before anything else runs on it: production refuses missing,
-# placeholder or reused secrets (config/secret_checks.py, v3.17.NEXT). If it
+# placeholder or reused secrets (config/secret_checks.py, v3.17.890). If it
 # cannot, put the previous code back while the database is still untouched,
 # so the running service keeps working and the reason is shown.
 if ! SETTINGS_OUT=$(cd "$BASE_DIR" && DJANGO_SETTINGS_MODULE=config.settings "$PY" -c 'import django; django.setup()' 2>&1); then

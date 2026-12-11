@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.8%** | 998 complete, 3 substantial, 6 partial, 0 early, 29 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.8%** | 1003 of 1036 features with test evidence; 4 implemented features awaiting tests |
+| **Development completion** | **96.9%** | 999 complete, 3 substantial, 6 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.8%** | 1003 of 1036 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **83.4%** | 864 of 1036 features implemented, tested and without a known gap |
 
 1036 current features counted; 146 future and 3 withdrawn features are excluded (1185 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 241 | 89.3% | 90.0% | 81.3% |
+| Security | 241 | 89.7% | 90.0% | 81.3% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -1842,7 +1842,7 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   migrations and a scheduler tick. Workflow:
   `.github/workflows/install-upgrade.yml`; scripts:
   `scripts/upgrade_rehearsal/`.
-  The Docker app's health start period is 30 minutes *(fixed v3.17.NEXT — found by the CI rehearsal: a fresh
+  The Docker app's health start period is 30 minutes *(fixed v3.17.890 — found by the CI rehearsal: a fresh
   MariaDB migrate on a slow runner took over the previous 15 and the stack reported the app unhealthy)*.
 - **59.7 LTS channel** *(planned)*: only once there is a published support
   window and a backport policy for security fixes. Until then there is no
@@ -2139,7 +2139,7 @@ approves, executes and verifies.
 
 **Added 2026-12-10 — integration health and policy assignment (Batch 3).**
 
-- **63.21 Integration health view** *(shipped v3.17.NEXT — one page (Integrations → Integration health) over every
+- **63.21 Integration health view** *(shipped v3.17.890 — one page (Integrations → Integration health) over every
   connection the viewer may see: RMM, PSA, MDM, backup, security vendors, accounting, distributors, network
   controllers, Microsoft 365, warranty / tax / payment lookups, e-mail intake and Connect peers; last success, last
   attempt, last failure with its redacted message (kept after a later success), Stale when the last success is older
@@ -2148,9 +2148,9 @@ approves, executes and verifies.
   warnings and the dashboard Needs attention panel when a sync is failing)*
 - **63.22 Duplicate and unmatched counts per connection** *(partial — counted from the records the last sync stored for
   RMM (unresolved customer, shared serial numbers), MDM (no matched asset, shared serial numbers), PSA (companies not
-  mapped) and backup (systems without an asset) shipped v3.17.NEXT; network controllers, accounting, distributors and
+  mapped) and backup (systems without an asset) shipped v3.17.890; network controllers, accounting, distributors and
   Microsoft 365 show "not tracked" until their syncs record them)*
-- **63.23 Policy assignment requests** *(partial — request flow shipped v3.17.NEXT: preview of the affected endpoints of
+- **63.23 Policy assignment requests** *(partial — request flow shipped v3.17.890: preview of the affected endpoints of
   one customer and connection, exclusions with reasons (other customer, removed, Rem0te contract route, RMM permission),
   the `automation.deploy` RMM permission with the second-person approval bound to the exact operation, hand-off,
   per-device results recorded with the provider's message, audit history; every provider is shown "not verified" on its
@@ -3243,13 +3243,13 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 <details markdown="1">
 <summary>Details, completed work and acceptance criteria</summary>
 
-- **93.1 Calendars** *(shipped v3.17.NEXT — SLA calendars under Service Desk settings: working hours per weekday
+- **93.1 Calendars** *(shipped v3.17.890 — SLA calendars under Service Desk settings: working hours per weekday
   (split days allowed), IANA time zone, around-the-clock option, install default; customers pick one on their SLA page
   (parent customers inherit) and contracts on the contract form; precedence contract > customer > install default;
   holidays reuse resourcing holidays — install-wide and customer holidays when the calendar observes them, plus
   holidays of one calendar only, which are not days off for capacity planning)* — working hours, time zone and
   holidays per install default, customer and contract, reusing resourcing holidays.
-- **93.2 SLA clocks on calendars** *(shipped v3.17.NEXT — first response and resolution due dates, pause credit,
+- **93.2 SLA clocks on calendars** *(shipped v3.17.890 — first response and resolution due dates, pause credit,
   warning/at-risk and breach computed in working time on the calendar stored on the ticket, through daylight-saving
   changes in both directions, holidays and weekends; routing business hours read the same calendar, with the routing
   settings' own hours only where no calendar applies; tickets created before calendars, and installs without one,
@@ -3268,19 +3268,19 @@ Per-device and per-user billing that never bills an unverified count. Extends co
 **Added 2026-11-20 (planned):** several coverage schedules per contract (for example 8×5 for normal work and
 24×7 for priority 1), and an at-risk forecast from queue load and remaining working time.
 
-- **93.5 Priority-specific coverage schedules** *(shipped v3.17.NEXT — per-priority coverage on the contract form,
+- **93.5 Priority-specific coverage schedules** *(shipped v3.17.890 — per-priority coverage on the contract form,
   for example 8×5 for normal work and 24×7 for priority 1; a priority change moves the ticket onto the new coverage
   with its pause credit counted on that calendar)* — several coverage schedules per contract.
-- **93.6 Explicit recompute of stored due dates** *(shipped v3.17.NEXT — administrators preview, per customer or for
+- **93.6 Explicit recompute of stored due dates** *(shipped v3.17.890 — administrators preview, per customer or for
   all open tickets, which due dates and calendars would change, then apply to the tickets they select after a
   confirmation; values are computed again when applied, settled targets keep their deadline, each change is audited)*
   — existing due dates never move on their own when calendars, holidays or targets change.
-- **93.7 Reopen resumes the clock** *(shipped v3.17.NEXT — a resolved ticket's clock is stopped; reopening resumes it
+- **93.7 Reopen resumes the clock** *(shipped v3.17.890 — a resolved ticket's clock is stopped; reopening resumes it
   with the resolved period credited in working time, instead of charging it and breaching on reopen; tickets resolved
   before this release are reopened as before)* — reopening a resolved ticket.
 - **93.8 At-risk forecast from queue load** *(planned)* — predict SLA risk from the assignee's queue and the working
   time left, beyond the fixed "due within two working hours" window.
-- **93.9 Every SLA surface counts in working time** *(shipped v3.17.NEXT — ticket page SLA clock card showing the
+- **93.9 Every SLA surface counts in working time** *(shipped v3.17.890 — ticket page SLA clock card showing the
   calendar, its hours and time zone, where it came from, and working time left; ticket list SLA buckets and time
   left, Needs attention, the dashboard SLA figures, My Work, the dispatch console's at-risk filter and queue,
   technician recommendations, the SLA forecast report and workflow / routing "SLA % elapsed" all use the ticket's
@@ -3316,7 +3316,7 @@ Extends the import framework (Phase 61): a PSA source becomes another source of 
 review, apply, rollback and reconciliation flow, so later sources reuse every guarantee. Guide:
 [Migrating from ITFlow](migrating-from-itflow.md).
 
-- **95.1 Importer guarantees** *(shipped v3.17.NEXT — for the plan-based importers: IT Glue, Hudu and ITFlow)* —
+- **95.1 Importer guarantees** *(shipped v3.17.890 — for the plan-based importers: IT Glue, Hudu and ITFlow)* —
   every importer offers dry run, field mapping, duplicate detection, a per-record error report, rollback and an
   integrity report; destructive imports need explicit confirmation and a verified backup. The plan is the dry run
   (nothing is written until a reviewed plan is applied); duplicates are matched by stable keys and re-runs are
@@ -3326,7 +3326,7 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   (and lists) records edited since. Apply and rollback now need a typed confirmation and a verified backup from
   the last 24 hours (a restore-verified pre-upgrade snapshot or a restore-verified off-host backup); the legacy
   import rollback has the same gate. The legacy all-organizations importers keep their own dry run.
-- **95.2 First PSA source** *(partial — ITFlow export importer shipped v3.17.NEXT and tested against a
+- **95.2 First PSA source** *(partial — ITFlow export importer shipped v3.17.890 and tested against a
   schema-faithful fixture export; the run against a real ITFlow installation is outstanding, and invoices are
   reconciled but not imported, 95.8)* — clients, contacts, tickets with comments and attachments,
   contracts, time, invoices, assets and credentials from one source, proven against a real instance.
@@ -3334,20 +3334,20 @@ review, apply, rollback and reconciliation flow, so later sources reuse every gu
   test export is reproducible; Clientst0r also already connects to it as a PSA provider.
 - **95.3 Further sources** *(planned)* — HaloPSA, ConnectWise Manage, Autotask, Syncro and a
   broader CSV import (ITFlow became the first source, 95.2), each listed as shipped only after a real-instance or sandbox run.
-- **95.4 Value and field mapping with defaults and preview** *(shipped v3.17.NEXT)* — per migration, each
+- **95.4 Value and field mapping with defaults and preview** *(shipped v3.17.890)* — per migration, each
   source ticket status, priority and category, the queue, contract type and status, and archived records start
   on a default and can be changed; a change rebuilds the plan from the staged data so the result is previewed
   before apply. The page also shows which source field goes where.
-- **95.5 Tickets with history** *(shipped v3.17.NEXT)* — tickets keep their source reference, dates, contact,
+- **95.5 Tickets with history** *(shipped v3.17.890)* — tickets keep their source reference, dates, contact,
   asset and site; replies become comments (internal stays internal); worked time becomes time entries that are
   excluded from billing so they are never invoiced twice; attachments keep their files and the reply they
   belong to. Imported history runs no workflows, notifications, routing or SLA clocks, and contracts arrive as
   drafts (never active).
-- **95.6 Verification report** *(shipped v3.17.NEXT)* — per type: records in the export, imported, matched to
+- **95.6 Verification report** *(shipped v3.17.890)* — per type: records in the export, imported, matched to
   existing records, skipped, failed, not importable and found in Clientst0r now; time and money totals; spot
   checks linking each sampled source ID to the record it became; every record not imported with the reason,
   downloadable as CSV.
-- **95.7 Export bundle upload** *(shipped v3.17.NEXT)* — a ZIP of the source tables (TSV from the database
+- **95.7 Export bundle upload** *(shipped v3.17.890)* — a ZIP of the source tables (TSV from the database
   client, CSV, or JSON including API responses) plus the uploads folder; paths and sizes are checked, the bundle
   is never served and is deleted once staged; credentials come over only from a plain-text export and are
   encrypted in the staging. Administrator-only and audited (upload, mapping changes, apply and rollback
@@ -3402,17 +3402,17 @@ existing settings; it is not a second settings system. Spec:
   modules and current navigation; completion, dismissal and replay per user; no new UI framework.
 - **96.7 Contextual help** *(planned)* — help links from the relevant screens and a rewritten getting-started
   guide.
-- **96.8 Where each setup step stands** *(shipped v3.17.NEXT — Batch 3)* — every Setup Assistant step can show what
+- **96.8 Where each setup step stands** *(shipped v3.17.890 — Batch 3)* — every Setup Assistant step can show what
   works, what failed and what to do next, from the database and the stored readiness checks only (no outbound call):
   customers, outgoing mail and each mailbox, queues, SLA defaults and contracts, accounting connections, readiness.
-- **96.9 Ticket queue step** *(shipped v3.17.NEXT — Batch 3)* — lists the active queues and adds one (unique name and
+- **96.9 Ticket queue step** *(shipped v3.17.890 — Batch 3)* — lists the active queues and adds one (unique name and
   slug); basic path.
-- **96.10 SLA targets step** *(shipped v3.17.NEXT — Batch 3)* — default first-response and resolution targets per
+- **96.10 SLA targets step** *(shipped v3.17.890 — Batch 3)* — default first-response and resolution targets per
   priority, written to the priorities with a before/after audit entry; an unchanged form writes nothing; contracts and
   customer overrides still win.
-- **96.11 Accounting connection step** *(shipped v3.17.NEXT — Batch 3)* — the accounting providers as tiles opening
+- **96.11 Accounting connection step** *(shipped v3.17.890 — Batch 3)* — the accounting providers as tiles opening
   their own configuration screens (113.14), with each connection's last sync, its last error and a fix link; optional.
-- **96.12 Mailbox intake status** *(shipped v3.17.NEXT — Batch 3)* — the mail step lists each mailbox that turns e-mail
+- **96.12 Mailbox intake status** *(shipped v3.17.890 — Batch 3)* — the mail step lists each mailbox that turns e-mail
   into tickets with its last check, the last error when it failed and a link to fix it, or a link to add the first one.
 
 Dependencies: Phases 59 (preflight), 64 (roles), 67 (navigation). Acceptance: fresh installs (script and
@@ -3668,32 +3668,32 @@ Priority P0 (§D, §E). Extends Phase 36 pre-invoice approval and the existing i
   anywhere (invoice approval threshold, late fees, automatic accounting push), with per-customer and per-contract
   overrides showing where each value comes from.
 - **102.9 Ticket billing follow-ups from Phase 101** *(shipped v3.17.885 — "Out of scope" time classification billed at the labour rate under a flat-fee or prepaid agreement without using prepaid hours; extra work requests the customer approves in the portal (client approvals) or staff record with a note, holding the linked time and item lines off invoices until approved; customer and MSP stock with a storage-location filter in Add Item; `GET/POST /api/mobile/v1/tickets/<id>/billing/` for items and the billing summary)* — out-of-scope work charged under a flat-fee agreement (billable overriding covered), customer approval of extra work and an approval step for item lines from the ticket, an MSP-wide or per-location stock picker for ticket items, and items and the billing summary in the mobile API.
-- **102.10 Where each invoice line came from** *(shipped v3.17.NEXT — the staff invoice page lists every line's
+- **102.10 Where each invoice line came from** *(shipped v3.17.890 — the staff invoice page lists every line's
   source: the agreement and period, the time entry with technician, date and who approved its timesheet, the item,
   the account charge and who raised it, the device or seat count with its source and the time it was read (kept on
   the line when it is written, so it survives the meter reset), a line typed by hand and who added it, hand changes
   of quantity or price, and the Ready for Billing decision that approved it)* — line provenance.
-- **102.11 Changes since the last invoice** *(shipped v3.17.NEXT — an agreement invoice is compared with the previous
+- **102.11 Changes since the last invoice** *(shipped v3.17.890 — an agreement invoice is compared with the previous
   invoice of the same agreement: lines added or no longer billed, quantity and price changes, the change in total
   and the agreement's recorded edits since)* — contract and quantity changes.
-- **102.12 Stale device and seat counts** *(shipped v3.17.NEXT — usage counts record their source (by hand, RMM,
+- **102.12 Stale device and seat counts** *(shipped v3.17.890 — usage counts record their source (by hand, RMM,
   MDM, PSA, directory, import, API) and when they were read; counts older than Settings → Billing "Count is stale
   after" (7 days by default) are flagged on the draft and listed before the next billing run. Device and seat
   syncs that write counts automatically are not wired yet: counts are set through the agreement meter (by hand,
   import or API); owner decision 2026-12-10: no automatic device or seat counts yet)* — stale counts flagged
   before billing.
-- **102.13 Billing reconciliation** *(shipped v3.17.NEXT — per agreement period and month: expected (the agreement's
+- **102.13 Billing reconciliation** *(shipped v3.17.890 — per agreement period and month: expected (the agreement's
   fixed lines at today's terms plus the usage counted), invoiced and the total the accounting system reported,
   with not invoiced, differs, not synced, not read back and accounting drift states, and a CSV)* — expected vs
   invoiced vs synced.
-- **102.14 Approval history** *(shipped v3.17.NEXT — the invoice's audit trail (created, approved, held, sent,
+- **102.14 Approval history** *(shipped v3.17.890 — the invoice's audit trail (created, approved, held, sent,
   pushed, edited) with the approvals on its lines)* — who approved what.
-- **102.15 Recovery from failed accounting sync** *(shipped v3.17.NEXT — failed and unresolved pushes and dead or waiting
+- **102.15 Recovery from failed accounting sync** *(shipped v3.17.890 — failed and unresolved pushes and dead or waiting
   accounting jobs listed with the reason and a retry (the invoice's own push: permission-checked, held invoices
   refused, an unknown earlier outcome reconciled first so no second invoice is created), tested with the provider
   test double; verification against a real QuickBooks Online / Xero company still to do)* — visible failure,
   safe idempotent retry.
-- **102.16 Review before posting** *(shipped v3.17.NEXT — Billing → Before posting lists draft invoices with stale
+- **102.16 Review before posting** *(shipped v3.17.890 — Billing → Before posting lists draft invoices with stale
   counts, quantity or price changes, an unusual change in total (Settings → Billing threshold, 25% by default),
   failed syncs or an approval hold, and the draft invoice shows the same list; reminders only, every invoice is
   still approved and sent by a person)* — needs-review list before charges are posted.
@@ -3928,17 +3928,17 @@ Today: read-only tenant inventory with manual sync, not verified against a real 
 - **110.2 Service delivery** — tickets per customer, device and technician, first response, resolution, reopens,
   escalations, repeat issues, satisfaction, common problems, automation impact *(planned)*.
 - **110.3 Sales** — pipeline, win rate, sales cycle, renewals and churn *(planned)*.
-- **110.4 Every dashboard figure traceable to its records** *(shipped v3.17.NEXT — one definition per KPI tile
+- **110.4 Every dashboard figure traceable to its records** *(shipped v3.17.890 — one definition per KPI tile
   (core/kpi_registry.py) for the customer dashboard and the Global View: what is counted, which dates and times
   decide and which customers are in scope, shown in an information popover on the tile; the number opens the exact
   records (the ticket list where a test proves it lists exactly them, otherwise the figure's records page); the
   tile, the records page and its CSV are read from the same query, checked for every tile on seeded data with
   scope applied. The Documents and Passwords tiles now count by the document list's and vault's own rules)* — every
   figure explains itself and opens the records it counts.
-- **110.5 Exports that agree with the screen** *(shipped v3.17.NEXT — CSV export of every dashboard figure's
+- **110.5 Exports that agree with the screen** *(shipped v3.17.890 — CSV export of every dashboard figure's
   records and of every Business Overview card's records (all rows, from the same collected rows as the card and
   its list), spreadsheet-formula safe; staff need the report export permission, as for every report export)* — the total on screen, the list and the export never disagree.
-- **110.6 Reliable scheduled reports** *(shipped v3.17.NEXT — each schedule records its last result (delivered,
+- **110.6 Reliable scheduled reports** *(shipped v3.17.890 — each schedule records its last result (delivered,
   generation failed, e-mail not delivered, not run because access changed, paused) with the reason and the last
   successful delivery; a failed run leaves a failed report record and is retried with a growing delay (15 minutes,
   doubling, at most daily) instead of silently every tick; failing schedules are listed at the top of Scheduled
@@ -4060,77 +4060,77 @@ increment is tested with no peer application and no RMM configured. Hiding a lin
   feature demonstrations recorded with `scripts/capture_walkthrough.py --script`; a reusable presentation standard
   for the related products (`docs/ux/README_DESIGN_GUIDE.md`). Verified by `core.tests.test_doc_integrity`,
   `scripts/docs_check.py` and renders of the README in light and dark mode at desktop and 390 px width.
-- **113.18 One set of ticket filters everywhere** *(shipped v3.17.NEXT — Batch 3, service desk)* — customer, site, team,
+- **113.18 One set of ticket filters everywhere** *(shipped v3.17.890 — Batch 3, service desk)* — customer, site, team,
   access group, owner, status, priority and SLA state (breached, at risk, due today, on track, paused, no SLA) mean the
   same on the ticket list, in saved and shared queues and on the dispatch console (psa/ticket_filters.py). The console's
   SLA filter used its own four-hour "at risk" window and a separate "breached" rule; it now reads the list's states,
   and older "no due date" bookmarks still work. Values may repeat; the list links to the console with the same
   filters and back. Filters only narrow the viewer's own ticket scope. The console's "SLA at risk" queue tab uses the
   same two-hour at-risk state as the list (owner decision 2026-12-10: one definition, no separate horizon).
-- **113.19 Shared saved queues** *(shipped v3.17.NEXT — Batch 3)* — a saved ticket view can be shared with every
+- **113.19 Shared saved queues** *(shipped v3.17.890 — Batch 3)* — a saved ticket view can be shared with every
   technician or one access group by people who may assign tickets at every customer; others see it next to their own
   views and on a new Queues page with counts. A shared queue shares filters only: each viewer's rows and counts come
   from their own customer scope and row rules, so it never shows a ticket they could not otherwise open. Sharing,
   unsharing and deleting are audited.
-- **113.20 Split workspace on the ticket list** *(shipped v3.17.NEXT — Batch 3)* — list on the left, the selected
+- **113.20 Split workspace on the ticket list** *(shipped v3.17.890 — Batch 3)* — list on the left, the selected
   ticket on the right (facts, latest messages, reply, time entry, status / priority / owner); j/k or arrows move, o
   opens the full ticket, r replies, t logs time, Esc returns to the list. The filters, the list's scroll position and
   the selected ticket (in the address) are kept while moving between tickets and on reload. Below 992 px the list
   works as before and a row opens the full ticket page.
-- **113.21 Reply and time-entry drafts survive switching tickets** *(shipped v3.17.NEXT — Batch 3)* — the reply is
+- **113.21 Reply and time-entry drafts survive switching tickets** *(shipped v3.17.890 — Batch 3)* — the reply is
   the ticket page's existing server-side draft, autosaved from the split view too and mirrored in the browser; the
   time entry (split view and ticket page) is kept in the browser per user and ticket until the server confirms it was
   logged. Browser storage failures fall back to the server draft (reply) or the plain form (time).
-- **113.22 Changed-meanwhile check before a reply or change is applied** *(shipped v3.17.NEXT — Batch 3)* — forms
+- **113.22 Changed-meanwhile check before a reply or change is applied** *(shipped v3.17.890 — Batch 3)* — forms
   carry when the ticket was shown; when someone else replied, noted, or changed status, owner or priority since, the
   server holds the submit, keeps the draft and lists who changed what and when; the technician chooses send anyway,
   review the ticket, or keep editing. Enforced on the server for replies and quick changes; clients that send no
   marker are not checked. The split view also warns while the reply is being written.
-- **113.23 Bulk ticket actions with a preview** *(shipped v3.17.NEXT — Batch 3)* — assign, set status, set priority,
+- **113.23 Bulk ticket actions with a preview** *(shipped v3.17.890 — Batch 3)* — assign, set status, set priority,
   close and merge-into from the ticket list (none existed before). A preview lists each selected ticket with the change
   (from → to) or why it is skipped (outside your access, no permission at that customer, already in that state,
   closed, close-out requirements, different customer); nothing changes without the confirmation, and a POST without it
   only gets the preview.
-- **113.24 Per-ticket results of bulk actions** *(shipped v3.17.NEXT — Batch 3)* — after confirming, each ticket is
+- **113.24 Per-ticket results of bulk actions** *(shipped v3.17.890 — Batch 3)* — after confirming, each ticket is
   changed through the single-ticket action (same permission checks, close-out rules, system notes and audit entries;
   the plan is worked out again at that moment) and reported as changed, skipped or failed with the reason, plus one
   audited summary.
-- **113.25 Search aliases** *(shipped v3.17.NEXT — owner request 2026-12-10, Batch 3: reviewers of documentation tools
+- **113.25 Search aliases** *(shipped v3.17.890 — owner request 2026-12-10, Batch 3: reviewers of documentation tools
   reported exact-name-only search. One alias list, `core/search_aliases.py` (pw/password/credential, fw/firewall,
   dc/domain controller, ad, ap, vpn, o365, mfa and more), symmetric and checked by a test; ticket short forms `#123`,
   `T-123`, `ticket 123` and `123` list PSA-year-000123 first; customers by initials; assets by host name, IP and MAC
   address as well as name, tag and serial; an alias ranks just after an exact match)* — common abbreviations,
   synonyms, ticket number forms and customer short names in the Ctrl+K palette and on the search page.
-- **113.26 Full-text matching** *(shipped v3.17.NEXT — every word of a query, or an alias of it, in any order and
+- **113.26 Full-text matching** *(shipped v3.17.890 — every word of a query, or an alias of it, in any order and
   as a word start: document and knowledge-base bodies, ticket subjects and descriptions, asset fields. SQLite FTS5
   indexes on documents, tickets and assets kept current by triggers and re-created after every migrate
   (`core/search_fulltext.py`, `manage.py rebuild_search_index`); word-by-word indexed `icontains` on databases
   without FTS5. Exact names still rank first; matched text is shown with the words highlighted. Body-only matches are
   ordered by title, not by relevance score — see 113.30)* — words in body text, not only exact names.
-- **113.27 Nested-folder search** *(shipped v3.17.NEXT — reviewers reported nested-folder search friction. A document
+- **113.27 Nested-folder search** *(shipped v3.17.890 — reviewers reported nested-folder search friction. A document
   is found by its own name, by its folder's name and by a folder path typed with slashes ("Network/Firewalls/Site A",
   or its end, with the last part optionally the document's title); results in the palette and on the search page show
   the folder path (`core/search_folders.py`); folder names of another customer are never shown or used to widen
   results)* — documents in nested folders found by name and path, with the path shown.
-- **113.28 Related records in search results** *(shipped v3.17.NEXT — an asset lists its tickets and linked documents,
+- **113.28 Related records in search results** *(shipped v3.17.890 — an asset lists its tickets and linked documents,
   a document the assets it describes and the tickets that cite it, a ticket its device and documentation, each with the
   customer's Customer 360 page for staff (`core/search_related.py`: Ticket.related_asset, affected devices,
   related documentation, KB links, the asset's profile document and asset↔document relationships); a fixed number of
   queries per group)* — links among tickets, assets, documents and Customer 360 in results.
-- **113.29 Search permissions for results, counts and snippets** *(shipped v3.17.NEXT — results, per-group counts,
+- **113.29 Search permissions for results, counts and snippets** *(shipped v3.17.890 — results, per-group counts,
   snippets and related records all come from the source record's scoping (customer boundaries, role flags, access
   groups and technician client scope, customer-portal visibility); a word inside an internal-only block never matches
   or appears for a customer user; the vault gets no snippet and the palette does not search it; customer users get no
   Customer 360 links; tests prove a user without access gets neither the result, nor a count including it, nor a
   snippet or related link naming it)* — every search surface enforced against the record's own permissions.
-- **113.30 Search speed and relevance at scale** *(partial — query-count and time test shipped v3.17.NEXT (the search
+- **113.30 Search speed and relevance at scale** *(partial — query-count and time test shipped v3.17.890 (the search
   page and the palette use the same number of queries for 2 or 27 matching rows per group, with ceilings,
   core/tests/test_search_fulltext.py); relevance scoring of body-only matches, a MariaDB/PostgreSQL full-text index and
   timing on production-sized data planned)* — keep search fast and well ordered on large installs.
-- **113.31 Dashboard screenshots after Needs attention** *(shipped v3.17.NEXT — Batch 3)* — the administrator,
+- **113.31 Dashboard screenshots after Needs attention** *(shipped v3.17.890 — Batch 3)* — the administrator,
   technician and phone dashboard views of the screenshot gallery and the "What is Clientst0r" guide figure retaken
   with the Needs attention panel, captions and callouts updated in the manifests.
-- **113.32 Comparison page reconciled** *(shipped v3.17.NEXT — Batch 3)* — COMPARISON.md states what ships: ranked
+- **113.32 Comparison page reconciled** *(shipped v3.17.890 — Batch 3)* — COMPARISON.md states what ships: ranked
   search (match quality, not full text), loop refusal and firing limits on workflow rules, Service Intelligence with
   its OPTIONAL AI parts, Needs attention, and one configuration screen per integration provider.
 - **113.33 Setup controls in context, not in daily navigation** *(planned — found 2026-12-10, Batch 3)* — review which
@@ -4191,7 +4191,7 @@ ticket's due date is not a scheduled visit and nothing recorded planned technici
   full screen and reset, the less used ones in a popover; a compact strip with unassigned, unscheduled, scheduled
   today, overdue, SLA at risk, available and overbooked technicians and scheduled capacity, which filters the board
   when clicked.
-- **114.9 Dispatch recommendations** *(shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); v3.17.839: travel time from a shared position to the ticket's site counts in the score while dispatch locations are on (straight-line estimate, full points at the site, none at a set number of minutes), and every factor's points are set on the Service Desk settings page (superuser, audited, defaults keep the earlier scores); v3.17.NEXT: SLA urgency uses the same two-hour at-risk window as the ticket list and dispatch tabs, owner decision 2026-12-10)* — advisory technician suggestions from availability, workload,
+- **114.9 Dispatch recommendations** *(shipped v3.17.832 — suggestions in the queue, dialog and quick view rank by skills, availability, workload, the customer's preferred and avoided technicians (set per customer on the PSA settings page) and SLA urgency (overdue or due within 4 h; priority acts through its SLA targets); v3.17.839: travel time from a shared position to the ticket's site counts in the score while dispatch locations are on (straight-line estimate, full points at the site, none at a set number of minutes), and every factor's points are set on the Service Desk settings page (superuser, audited, defaults keep the earlier scores); v3.17.890: SLA urgency uses the same two-hour at-risk window as the ticket list and dispatch tabs, owner decision 2026-12-10)* — advisory technician suggestions from availability, workload,
   skills, customer preferences, location, priority and SLA; never assigns or reschedules by itself.
 - **114.10 Concurrency and scale** *(shipped v3.17.835 — v3.17.830: only the visible range is read, a fixed number of queries whatever the number of appointments (tested), compare-and-set versions refuse stale changes; v3.17.835: a refresh redraws only the technician rows, month or agenda days and queue parts whose HTML changed, keeps scroll, focus and the queue search, outlines the changed cards and names the ticket; the server still renders the visible range's body for each refresh, and the page compares it part by part; browser check in Day, Week, Month and Agenda with scripts/ux/dispatch_acceptance.py 2026-12-02)* — only the visible range is loaded, a bounded number of queries
   whatever the number of technicians and tickets, incremental updates of what other dispatchers changed, clear
@@ -4297,11 +4297,11 @@ parallel engines. Full requirements, the reuse map and open decisions:
   feature list, guides, screenshots and release notes describe each component once it ships (never before).
 
 - **115.18 Automatic closes checked against closure requirements** *(shipped v3.17.850)* — tickets closed by automation (stale-ticket auto-close, rules and integrations) are checked against the 115.11 closure requirements the way manual closes are, or are explicitly exempted with an audit entry. Every automatic close path runs `psa.closeout.automatic_close_problems` before changing anything: the customer follow-up auto-close, monitoring alert recovery ("close if sole") and Connect incident recovery. With unmet requirements the ticket stays open, the blocked close is recorded once in the audit log and as an internal note naming the requirements (the follow-up closes on a later run once they are met or overridden); with no requirements configured nothing changes. Audit 2026-12-04: workflow rules and support workflows have no close action, the email poller and portal replies only move tickets back to the technician, recurring tickets only create, a partner's terminal status on a shared ticket only leaves a note, and PSA sync mirrors external tickets into its own records, never into Clientst0r tickets, so no exemption was needed. A list of open tickets whose automatic close was blocked (Service Intelligence → Quality → Blocked automatic closes, tickets in the viewer's scope, current closure cycle) *(shipped v3.17.872)*.
-- **115.19 Service Intelligence reachable from the ticket** *(shipped v3.17.NEXT — Batch 3)* — a row of quick links
+- **115.19 Service Intelligence reachable from the ticket** *(shipped v3.17.890 — Batch 3)* — a row of quick links
   on the ticket's Service Intelligence card, visible without opening the panel: Analyze reply (to the reply box),
   Checklist, Process flow, Closure readiness, and — only when the AI switches and the customer allow them, **OPTIONAL
   AI** gated by `psa_ai_enabled` — AI internal note and Suggested solutions, which open the panel at that section.
-- **115.20 What applies to this ticket and where it came from** *(shipped v3.17.NEXT — Batch 3)* — "Applies to this
+- **115.20 What applies to this ticket and where it came from** *(shipped v3.17.890 — Batch 3)* — "Applies to this
   ticket", loaded after the ticket page (no extra queries on the page itself): the reply rules for the viewer's replies
   with the ones that hold a reply for supervisor approval and their source (installation, queue, category, priority,
   role, technician, customer, contact), held replies and how many the viewer can decide; each checklist template with
@@ -4309,11 +4309,11 @@ parallel engines. Full requirements, the reuse map and open decisions:
   branches and steps waiting for approval; each closure requirement with the scope that decided it; the SLA targets of
   the ticket's priority with their source (customer or parent-customer override, active contract, priority default).
   Edit links only for people allowed to edit that setting; works with AI off; closed by default on phones.
-- **115.21 Service Intelligence holds in Needs attention** *(shipped v3.17.NEXT — Batch 3)* — audit 2026-12-10: held
+- **115.21 Service Intelligence holds in Needs attention** *(shipped v3.17.890 — Batch 3)* — audit 2026-12-10: held
   replies were already a Needs attention reason for people who can approve them (never the author); the gap was
   checklist steps waiting for an approval, now part of the Approval reason for people who may approve steps at that
   customer (`psa_manage_workflow_rules`), with the count equal to the list it opens.
-- **115.22 Technician flow verified in a browser, desktop and phone** *(shipped v3.17.NEXT — Batch 3;
+- **115.22 Technician flow verified in a browser, desktop and phone** *(shipped v3.17.890 — Batch 3;
   `scripts/ux/si_flow_acceptance.py`)* — on a demo copy at 1280 and 390 px: reply checked, edited and held; the
   approver finds it under Needs attention and approves it; checklist evidence and an approved step; handoff summary and
   reassignment to a second technician; closeout refused until the root cause is recorded, then closed. Field
@@ -4385,7 +4385,7 @@ the data-architecture decisions: [docs/plans/customer-360/README.md](plans/custo
 - **116.37 Hostnames (FQDNs) and hosting services** *(shipped v3.17.858; display polish v3.17.860; hosting renewal e-mails, expiration records and health signal v3.17.861; daily DNS check of host names under opted-in domains v3.17.864; hosting service guide figure v3.17.865)* — per customer, every hostname in use (public and internal: website, mail, remote access, portals, SSO, applications) with what it points to and what serves it (asset, hosting service, cloud tenant or application), certificate and owner, linked to its registered domain and website monitor; hosting services (shared, managed, VPS, dedicated, colocation, platform) with provider account, plan, control panel, credential reference, region, renewal and backups; optional bounded DNS lookups stored beside the manual values.
 - **116.38 Phone systems** *(shipped v3.17.858; per-system default emergency address v3.17.863)* — per customer, the phone system (hosted, on-premises, hybrid; provider account, admin portal, credential reference, locations, PBX hardware), numbers and DIDs with porting details and emergency (E911) address per number, trunks and circuits, business-hours, after-hours and holiday call flow, auto attendant, ring groups and voicemail routing; documentation only, nothing is changed on a PBX.
 - **116.39 Physical security systems** *(shipped v3.17.858; display polish v3.17.860; readiness and health entries link to the Physical security tab v3.17.866; badge procedures in profile completeness v3.17.869; read permission confirmed by the owner 2026-12-07)* — per customer, door access control (platform, controllers, doors and readers, credential types, who may add or remove badges, provisioning procedure), video surveillance (recorders, cameras by location, retention, who may view or export footage) and intrusion alarm (monitoring company, account, panel, call list; codes only as vault references); field facts per location on the site sheet without codes.
-- **116.40 Customer 360 facts on the ticket** *(shipped v3.17.NEXT — a compact Customer 360 card under the ticket's Site
+- **116.40 Customer 360 facts on the ticket** *(shipped v3.17.890 — a compact Customer 360 card under the ticket's Site
   card: customer name and key contacts, domains with registrar, DNS, website and e-mail host and expiry, hosting
   services, renewals in the next 120 days, backup coverage and the Microsoft Secure Score; every value with its source,
   last verification or sync time and a Verified / Stale / Not verified badge (lapsed verification, discovery older than
@@ -4416,55 +4416,55 @@ Remediation of the security audit of v3.17.889 (commit 41c1bb4e4, 2026-12-10). E
 code before it is fixed; an item is marked shipped only with a regression test, and tested or ready only with evidence.
 Exploitable details are not published here; a summary is in [SECURITY.md](../SECURITY.md).
 
-- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(shipped v3.17.NEXT — permissions come only from an explicitly assigned global role (inside the client scope, with its record scope), each customer membership at its own customer and subsidiaries, or an access group; one grant's permission is never combined with another grant's customers; a membership no longer adds to a global role; with a customer selected, page checks answer for that customer; org-level filters count only grants covering every record; the write / admin / owner decorators decide MSP staff by their grants or a membership at the target customer itself, never one at another customer)*
-- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(shipped v3.17.NEXT — the upgrade grants nothing and records affected accounts for review (accounts 0078); `manage.py authz_impact` read-only impact report (`--summary`, `--json`) with explicit, recorded `--restore` / `--assign-role` / `--revert`; Access Management → Roles → Review → Authorization review lists what each account had and holds now, with confirmed, audited, reversible restores; the last active superuser cannot be deactivated, demoted or deleted from any path)*
-- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(shipped v3.17.NEXT — no global role, membership or access group means no reach and no capability; the Django staff flag alone grants no customer data (PSA, documents, vault, readiness, integrations, decorators, API key owners and API reach); the section gate denies accounts with no grant; core.tenancy and PSA customer lists bound staff by their grants)*
-- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(partial — shipped v3.17.NEXT: object checks use the same per-grant rule as lists (accounts.scope can_access_object / scoped_queryset, core.tenancy with a permission = orgs_with_perm); revoked memberships, removed group members, changed roles and deactivated accounts apply to the next check, also within a request; expired technician assignments are read live; web asset, documentation and vault pages (list, detail and edit) apply the record scope of the grant (own or assigned records only) the same way as the REST API, and list, detail and edit give the same answer; the section gate admits a member limited to own or assigned records to exactly those pages. API keys of such members keep API access and reach only those records. Known limit: navigation links may lag a time-based expiry by up to 30 s, every page re-checks. Planned: views that still return every row for any MSP staff member (`is_msp_staff` branches outside core.tenancy / orgs_with_perm) and the remaining web pages without record scope (contacts, files, monitoring and others) move to the per-grant helpers, tracked with the authorization inventory)*
-- **117.5 Machine-readable authorization inventory of every endpoint** *(shipped v3.17.NEXT — `docs/security/authz-inventory.json` from `scripts/security/authz_inventory.py`: every route with methods, authentication, permissions, customer boundary, record check and classification; GraphQL fields, background tasks and AI workflows; reviewed public-endpoint list with reason and owner)*
-- **117.6 CI check that blocks new endpoints without mandatory authorization** *(shipped v3.17.NEXT — `core.tests.security.test_authz_inventory` fails on an endpoint without recognized authorization, an unreviewed public endpoint or a stale inventory, and requests every protected endpoint without credentials)*
-- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(shipped v3.17.NEXT — `core/tests/security/`: role matrix over list, detail, search, count, export and write on web, REST, GraphQL, mobile and portal, plus access removed between two requests; the two cases that waited for 117.1 / 117.3 pass since they landed)*
-- **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(shipped v3.17.NEXT — one validation path for every endpoint that accepts a key, including inbound leads; unknown level or scope refused; multi-customer reach limited to the owner's client scope and customers where they hold API access; record scope applied to keys; Read-Only keys refused on every write; keys never use a person's reveal approval)*
-- **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(shipped v3.17.NEXT — a key switched off by an administrator or offboarding stays off for its owner, a rotated key cannot be switched back on, every key change is audited first; keys masked in log lines)*
-- **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(partial — shipped v3.17.NEXT for API writes, API credential reveals and one-time codes, API key changes, audit export and clean-up: written first, refused with 503 when the audit log is unavailable; reads continue and failures are reported by log, administrator e-mail, system warning and a catch-up entry; correlation id on every entry; the remaining web operations are 117.50)*
-- **117.11 Audit integrity, retention, deletion rights and secret redaction** *(shipped v3.17.NEXT — central redaction of secrets in every new entry; clean-up recorded in the same transaction as the deletion; tamper evidence, external copy and deletion rights reviewed)*
+- **117.1 C01: Permissions from one customer membership no longer apply to other customers** *(shipped v3.17.890 — permissions come only from an explicitly assigned global role (inside the client scope, with its record scope), each customer membership at its own customer and subsidiaries, or an access group; one grant's permission is never combined with another grant's customers; a membership no longer adds to a global role; with a customer selected, page checks answer for that customer; org-level filters count only grants covering every record; the write / admin / owner decorators decide MSP staff by their grants or a membership at the target customer itself, never one at another customer)*
+- **117.2 C01: Safe upgrade for existing accounts, authorization review screen and lockout protection** *(shipped v3.17.890 — the upgrade grants nothing and records affected accounts for review (accounts 0078); `manage.py authz_impact` read-only impact report (`--summary`, `--json`) with explicit, recorded `--restore` / `--assign-role` / `--revert`; Access Management → Roles → Review → Authorization review lists what each account had and holds now, with confirmed, audited, reversible restores; the last active superuser cannot be deactivated, demoted or deleted from any path)*
+- **117.3 C02: Staff without an explicit grant see no customer records (deny by default)** *(shipped v3.17.890 — no global role, membership or access group means no reach and no capability; the Django staff flag alone grants no customer data (PSA, documents, vault, readiness, integrations, decorators, API key owners and API reach); the section gate denies accounts with no grant; core.tenancy and PSA customer lists bound staff by their grants)*
+- **117.4 Record checks match list checks; revoked and expired access ends immediately** *(partial — shipped v3.17.890: object checks use the same per-grant rule as lists (accounts.scope can_access_object / scoped_queryset, core.tenancy with a permission = orgs_with_perm); revoked memberships, removed group members, changed roles and deactivated accounts apply to the next check, also within a request; expired technician assignments are read live; web asset, documentation and vault pages (list, detail and edit) apply the record scope of the grant (own or assigned records only) the same way as the REST API, and list, detail and edit give the same answer; the section gate admits a member limited to own or assigned records to exactly those pages. API keys of such members keep API access and reach only those records. Known limit: navigation links may lag a time-based expiry by up to 30 s, every page re-checks. Planned: views that still return every row for any MSP staff member (`is_msp_staff` branches outside core.tenancy / orgs_with_perm) and the remaining web pages without record scope (contacts, files, monitoring and others) move to the per-grant helpers, tracked with the authorization inventory)*
+- **117.5 Machine-readable authorization inventory of every endpoint** *(shipped v3.17.890 — `docs/security/authz-inventory.json` from `scripts/security/authz_inventory.py`: every route with methods, authentication, permissions, customer boundary, record check and classification; GraphQL fields, background tasks and AI workflows; reviewed public-endpoint list with reason and owner)*
+- **117.6 CI check that blocks new endpoints without mandatory authorization** *(shipped v3.17.890 — `core.tests.security.test_authz_inventory` fails on an endpoint without recognized authorization, an unreviewed public endpoint or a stale inventory, and requests every protected endpoint without credentials)*
+- **117.7 Security regression suite across roles, customers, subsidiaries, API identities and revoked users** *(shipped v3.17.890 — `core/tests/security/`: role matrix over list, detail, search, count, export and write on web, REST, GraphQL, mobile and portal, plus access removed between two requests; the two cases that waited for 117.1 / 117.3 pass since they landed)*
+- **117.8 API key access is the intersection of key level, scopes, account, membership, customer and record scope** *(shipped v3.17.890 — one validation path for every endpoint that accepts a key, including inbound leads; unknown level or scope refused; multi-customer reach limited to the owner's client scope and customers where they hold API access; record scope applied to keys; Read-Only keys refused on every write; keys never use a person's reveal approval)*
+- **117.9 API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs** *(shipped v3.17.890 — a key switched off by an administrator or offboarding stays off for its owner, a rotated key cannot be switched back on, every key change is audited first; keys masked in log lines)*
+- **117.10 C03: Sensitive operations require a durable audit record; audit failures alert administrators** *(partial — shipped v3.17.890 for API writes, API credential reveals and one-time codes, API key changes, audit export and clean-up: written first, refused with 503 when the audit log is unavailable; reads continue and failures are reported by log, administrator e-mail, system warning and a catch-up entry; correlation id on every entry; the remaining web operations are 117.50)*
+- **117.11 Audit integrity, retention, deletion rights and secret redaction** *(shipped v3.17.890 — central redaction of secrets in every new entry; clean-up recorded in the same transaction as the deletion; tamper evidence, external copy and deletion rights reviewed)*
 - **117.50 Remaining sensitive web operations (vault reveals, permission and role changes, integration settings, exports) write their audit entry first through the shared audit guard** *(planned)*
-- **117.12 C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions** *(shipped v3.17.NEXT — the failed JavaScript/TypeScript job of the v3.17.889 run never got a runner (GitHub infrastructure; the re-run passed, and a local CodeQL 2.27.6 run extracts and analyses all three languages); such jobs are now retried once automatically, PR runs are de-duplicated, and a weekly check fails when any language has no recent successful analysis on main; the open alerts were fixed in code or triaged)*
-- **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(shipped v3.17.NEXT — every scanner result goes through scripts/ci/scan_gate.py: clean / findings / incomplete / malformed / crashed, SARIF checked against the 2.1.0 schema and against the scanner's own report; the weekly full-tree Semgrep scan blocks on existing findings too; one register of accepted findings with reason, owner and expiry, expired entries fail CI)*
-- **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(shipped v3.17.NEXT — CodeQL, Semgrep, Bandit, Ruff security rules, pip-audit (resolved and floors), OSV-Scanner, Gitleaks and TruffleHog over the full history, Trivy filesystem and image (before push), CycloneDX SBOM, vendored JavaScript libraries checked; findings fixed or recorded in the register)*
-- **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(partial — placeholder, short or reused secrets stop production and an update to such an install rolls back before migrating; privileged temporary files moved out of shared /tmp; release tags already SSH-signature-verified on update; an old migration no longer runs the service-fix script on every database migrate (the update script runs it); shipped v3.17.NEXT. Signed images and preview-channel verification (117.56) and service sandboxing (117.57) planned)*
-- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(partial — every workflow read-only by default with write access per job, every action SHA-pinned (enforced by a test), base image pinned by digest with Dependabot, scanner tools hash-pinned or checksum-verified; shipped v3.17.NEXT. Hash-locked application installs (117.55) planned)*
+- **117.12 C04: CodeQL analysis completes for Python, JavaScript/TypeScript and Actions** *(shipped v3.17.890 — the failed JavaScript/TypeScript job of the v3.17.889 run never got a runner (GitHub infrastructure; the re-run passed, and a local CodeQL 2.27.6 run extracts and analyses all three languages); such jobs are now retried once automatically, PR runs are de-duplicated, and a weekly check fails when any language has no recent successful analysis on main; the open alerts were fixed in code or triaged)*
+- **117.13 C05: Security scans fail when a scanner crashes or is incomplete; documented exceptions** *(shipped v3.17.890 — every scanner result goes through scripts/ci/scan_gate.py: clean / findings / incomplete / malformed / crashed, SARIF checked against the 2.1.0 schema and against the scanner's own report; the weekly full-tree Semgrep scan blocks on existing findings too; one register of accepted findings with reason, owner and expiry, expired entries fail CI)*
+- **117.14 Full-tree vulnerability, secret and dependency scans with an SBOM** *(shipped v3.17.890 — CodeQL, Semgrep, Bandit, Ruff security rules, pip-audit (resolved and floors), OSV-Scanner, Gitleaks and TruffleHog over the full history, Trivy filesystem and image (before push), CycloneDX SBOM, vendored JavaScript libraries checked; findings fixed or recorded in the register)*
+- **117.15 Deployment, update, backup and release-artifact security; production fails safe without required secrets** *(partial — placeholder, short or reused secrets stop production and an update to such an install rolls back before migrating; privileged temporary files moved out of shared /tmp; release tags already SSH-signature-verified on update; an old migration no longer runs the service-fix script on every database migrate (the update script runs it); shipped v3.17.890. Signed images and preview-channel verification (117.56) and service sandboxing (117.57) planned)*
+- **117.16 GitHub Actions permissions, action pinning and dependency provenance** *(partial — every workflow read-only by default with write access per job, every action SHA-pinned (enforced by a test), base image pinned by digest with Dependabot, scanner tools hash-pinned or checksum-verified; shipped v3.17.890. Hash-locked application installs (117.55) planned)*
 - **117.55 Hash-locked application dependency installs (constraints file with hashes for install, update and the image)** *(planned)*
 - **117.56 Signed container images and signature verification for preview-channel updates** *(planned)*
 - **117.57 systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)** *(planned)*
 - **117.58 Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage** *(planned)*
-- **117.17 Rem0te interoperability tests against the latest supported release and main** *(shipped v3.17.NEXT — the pin lists the supported contract revisions and the required tested releases (0.68.0 baseline, 0.154.0 latest), and the cross-peer workflow tests both on every change plus Rem0te main daily without blocking; local runs 141/141 on both; verify: first runs in CI, the required-check setting, and the restart scenario's timing margin against 0.68.0)*
-- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(shipped v3.17.NEXT — a switched-off pairing, an inactive connection or the emergency kill switch stops Rem0te traffic both ways; ambiguous or customer-less mappings are refused; the technician's access is re-checked on every retry; one open proposal per computer and action; proposed contract features stay inactive; cross-peer suite passes 141/141 against Rem0te 0.154.0 and 0.68.0 with these changes)*
-- **117.19 Vault encryption, key derivation and key rotation review** *(shipped v3.17.NEXT — reviewed: AES-256-GCM with random nonces, HKDF purpose keys and AAD binding, key from the environment or a key file only, verified rotation command; first-run key creation never replaces a configured key, logs no key material and writes a private `.env`)*
-- **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(shipped v3.17.NEXT — every secret-bearing response is `no-store`; reveal, TOTP and QR are audited and the approval spent in one transaction, nothing shown when the audit fails; optional identity confirmation per access rule (refused on API, extension, mobile and portal); QR on demand and spending the approval; clipboard cleared after 30 s and secrets hidden after 60 s; vault import superuser-only and audited)*
-- **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.NEXT — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*
+- **117.17 Rem0te interoperability tests against the latest supported release and main** *(shipped v3.17.890 — the pin lists the supported contract revisions and the required tested releases (0.68.0 baseline, 0.154.0 latest), and the cross-peer workflow tests both on every change plus Rem0te main daily without blocking; local runs 141/141 on both; verify: first runs in CI, the required-check setting, and the restart scenario's timing margin against 0.68.0)*
+- **117.18 Rem0te integration security: mappings, signatures, replay protection, deduplication, direct-mode refusals** *(shipped v3.17.890 — a switched-off pairing, an inactive connection or the emergency kill switch stops Rem0te traffic both ways; ambiguous or customer-less mappings are refused; the technician's access is re-checked on every retry; one open proposal per computer and action; proposed contract features stay inactive; cross-peer suite passes 141/141 against Rem0te 0.154.0 and 0.68.0 with these changes)*
+- **117.19 Vault encryption, key derivation and key rotation review** *(shipped v3.17.890 — reviewed: AES-256-GCM with random nonces, HKDF purpose keys and AAD binding, key from the environment or a key file only, verified rotation command; first-run key creation never replaces a configured key, logs no key material and writes a private `.env`)*
+- **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(shipped v3.17.890 — every secret-bearing response is `no-store`; reveal, TOTP and QR are audited and the approval spent in one transaction, nothing shown when the audit fails; optional identity confirmation per access rule (refused on API, extension, mobile and portal); QR on demand and spending the approval; clipboard cleared after 30 s and secrets hidden after 60 s; vault import superuser-only and audited)*
+- **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.890 — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*
 - **117.65 OPTIONAL AI: document import review saves a draft to accept instead of replacing the document** *(planned)*
 - **117.66 OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)** *(planned)*
-- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(shipped v3.17.NEXT — Content Security Policy enforced by default (CSP_REPORT_ONLY=True is the fallback); API throttles and sign-in lockouts keyed on the real client address behind trusted proxies; rate-limit and lockout counters shared by all workers (private file cache); forwarded scheme/host headers from untrusted peers logged, ignored with STRICT_PROXY_HEADERS; only https:// form origins when HTTPS is enforced; production settings checked by a test)*
-- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(shipped v3.17.NEXT — authenticated scans as anonymous, technician, superuser and portal user against an isolated local copy with outbound traffic blocked, before and after the fixes; malformed filter values no longer cause server errors, the Office choice on Add Document keeps its script nonce, vendor edit and analytics event pages fixed; reports kept outside the repository)*
-- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(shipped v3.17.NEXT — document HTML limited to the editor's own attributes and the page action dispatcher refuses code evaluation; rack, closet and vehicle pages escape server values; device SSH and IMAP ingestion connect only to allowed addresses; Microsoft 365 report downloads guarded; import size and decompression limits; read-once links and approval decisions claimed atomically; Snyk fixes limited to scanned versions; follow-ups 117.70–117.73)*
+- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(shipped v3.17.890 — Content Security Policy enforced by default (CSP_REPORT_ONLY=True is the fallback); API throttles and sign-in lockouts keyed on the real client address behind trusted proxies; rate-limit and lockout counters shared by all workers (private file cache); forwarded scheme/host headers from untrusted peers logged, ignored with STRICT_PROXY_HEADERS; only https:// form origins when HTTPS is enforced; production settings checked by a test)*
+- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(shipped v3.17.890 — authenticated scans as anonymous, technician, superuser and portal user against an isolated local copy with outbound traffic blocked, before and after the fixes; malformed filter values no longer cause server errors, the Office choice on Add Document keeps its script nonce, vendor edit and analytics event pages fixed; reports kept outside the repository)*
+- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(shipped v3.17.890 — document HTML limited to the editor's own attributes and the page action dispatcher refuses code evaluation; rack, closet and vehicle pages escape server values; device SSH and IMAP ingestion connect only to allowed addresses; Microsoft 365 report downloads guarded; import size and decompression limits; read-once links and approval decisions claimed atomically; Snyk fixes limited to scanned versions; follow-ups 117.70–117.73)*
 - **117.70 Ignore forwarded scheme headers from untrusted peers by default (STRICT_PROXY_HEADERS on)** *(planned — after one release of warnings so installs can list their proxy)*
 - **117.71 Settings and integration pages show server error text as text, not markup** *(planned)*
 - **117.72 Single-use vault reveal approvals consumed atomically before the secret is returned** *(planned)*
 - **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(planned)*
 - **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(planned)*
-- **117.75 Customer deletion keeps finalized financial and audit records** *(shipped v3.17.NEXT — a customer with sent, paid or void invoices, payments, online payment attempts, prepaid-hours ledger entries, credits or invoiced charges cannot be deleted by any path (Delete page, merge, admin and its bulk action, integration removal, `cleanup_imported_orgs` even with `--force`, import rollback, any other delete); the page explains why and points to deactivating the customer; drafts still go with it; audit entries of a deleted customer or a hard-deleted user are kept unchanged, so the audit chain still verifies)*
-- **117.76 Vault help text matches the implementation** *(shipped v3.17.NEXT — the Password Vault help page now describes server-side AES-256-GCM encryption with HKDF purpose keys from the install master key (not zero-knowledge), reveal approval and break-glass, audited reveals and key rotation; claims of per-customer master passwords, reuse detection, breach notifications, passphrase generation, direct LastPass/1Password import and vault export were removed)*
-- **117.77 Removing an integration never deletes customers** *(shipped v3.17.NEXT — deleting an RMM or PSA connection no longer deletes customers it imported, even ones holding nothing else; their data, tickets, documents, billing and audit records stay, and the delete pages say so; a PSA connection's external-id mappings are unlinked; removing imported-only customers stays available only through `cleanup_imported_orgs`, which keeps the billing guard)*
-- **117.78 Removing an accounting or other integration keeps its billing and audit history** *(shipped v3.17.NEXT — deleting an accounting connection keeps its audit log and invoice push attempts, with the connection's name and provider recorded on them (existing rows filled by the migration); an open push attempt releases its slot so the invoice can go through another connection; a read-only "History of deleted connections" page and the admin show them; deleting an RMM connection keeps the Rem0te alert-event journal; synced mirrors, mappings and work queues still go with their connection)*
-- **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
+- **117.75 Customer deletion keeps finalized financial and audit records** *(shipped v3.17.890 — a customer with sent, paid or void invoices, payments, online payment attempts, prepaid-hours ledger entries, credits or invoiced charges cannot be deleted by any path (Delete page, merge, admin and its bulk action, integration removal, `cleanup_imported_orgs` even with `--force`, import rollback, any other delete); the page explains why and points to deactivating the customer; drafts still go with it; audit entries of a deleted customer or a hard-deleted user are kept unchanged, so the audit chain still verifies)*
+- **117.76 Vault help text matches the implementation** *(shipped v3.17.890 — the Password Vault help page now describes server-side AES-256-GCM encryption with HKDF purpose keys from the install master key (not zero-knowledge), reveal approval and break-glass, audited reveals and key rotation; claims of per-customer master passwords, reuse detection, breach notifications, passphrase generation, direct LastPass/1Password import and vault export were removed)*
+- **117.77 Removing an integration never deletes customers** *(shipped v3.17.890 — deleting an RMM or PSA connection no longer deletes customers it imported, even ones holding nothing else; their data, tickets, documents, billing and audit records stay, and the delete pages say so; a PSA connection's external-id mappings are unlinked; removing imported-only customers stays available only through `cleanup_imported_orgs`, which keeps the billing guard)*
+- **117.78 Removing an accounting or other integration keeps its billing and audit history** *(shipped v3.17.890 — deleting an accounting connection keeps its audit log and invoice push attempts, with the connection's name and provider recorded on them (existing rows filled by the migration); an open push attempt releases its slot so the invoice can go through another connection; a read-only "History of deleted connections" page and the admin show them; deleting an RMM connection keeps the Rem0te alert-event journal; synced mirrors, mappings and work queues still go with their connection)*
+- **117.25 Security report, SECURITY.md and architecture documentation** *(shipped v3.17.890 — SECURITY.md security review and architecture sections, public review docs/security/SECURITY_REVIEW_2026-12.md, upgrade notes in the release notes; reproduction details kept private)*
 - **117.40 The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does** *(planned)*
 - **117.41 Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope** *(planned)*
 - **117.42 PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate** *(planned)*
 - **117.43 Compliance evidence packs require a compliance permission in addition to customer reach** *(planned)*
-- **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.NEXT)*
-- **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.NEXT)*
-- **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.NEXT)*
-- **117.48 Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base** *(shipped v3.17.NEXT)*
+- **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.890)*
+- **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.890)*
+- **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.890)*
+- **117.48 Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base** *(shipped v3.17.890)*
 - **117.49 Remaining authorization inventory review items (vault Global View, records without a detected record check)** *(planned)*
 
 **Sizing:** **XL**.

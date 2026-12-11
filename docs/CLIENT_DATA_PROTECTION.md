@@ -361,7 +361,7 @@ Known gaps, stated plainly:
   the second factor. Each such sign-in is recorded as `azure_ad_2fa_bypass`.
 - **Mobile app tokens last until revoked** unless `MOBILE_TOKEN_TTL_DAYS` is
   set.
-- **Content Security Policy is enforced by default** (v3.17.NEXT). `CSP_REPORT_ONLY=True`
+- **Content Security Policy is enforced by default** (v3.17.890). `CSP_REPORT_ONLY=True`
   switches to report-only as a temporary fallback; violations go to the `security.csp` log.
 - **AI gateway isolation needs setup.** By default (`AI_GATEWAY_MODE=in_process`)
   the web app opens provider keys itself. Worker mode keeps them away from

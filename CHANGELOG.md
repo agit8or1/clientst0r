@@ -5,6 +5,315 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.890] - 2026-12-11
+
+This release completes the access-control rework from the 2026-12 security review and adds Service Intelligence on
+the ticket page, SLA calendars, full-text search, the ticket split view and bulk actions, Customer 360 on the ticket,
+Integration health, PSA migration from ITFlow and billing checks before posting. Several changes alter behaviour on
+update: read **Upgrade notes** before applying, and run `manage.py authz_impact --summary` first to see which accounts
+lose access.
+
+### Upgrade notes
+- **Content Security Policy is enforced.** It was sent in report-only mode until now. If a page stops working, set
+  `CSP_REPORT_ONLY=True` in `.env` as a temporary fallback and report the page (the `security.csp` log names it).
+  The Google Maps embed on location pages is allowed when `GOOGLE_MAPS_API_KEY` is set. (117.22)
+- **Production refuses unsafe secrets.** Clientst0r no longer starts when `SECRET_KEY` or `API_KEY_SECRET` is still
+  the placeholder from `.env.example`, is shorter than 32 characters, or both are the same value, or when
+  `APP_MASTER_KEY` is a placeholder. The message names the setting to replace. An update to an install with such a
+  value stops before migrating and restores the previous version with the same message. Replacing `SECRET_KEY` signs
+  everyone out; replacing `API_KEY_SECRET` invalidates every issued API key; never change `APP_MASTER_KEY` without
+  `manage.py rotate_encryption_key`. (117.15)
+- **Customer access comes only from explicit grants, and no grant means no access.** (117.1–117.4)
+  - A technician without a global role now holds each customer membership's permissions only at that customer and
+    its subsidiaries, no longer at every customer. A membership no longer adds to a global role.
+  - Accounts with no global role, membership or access group, and Django staff accounts without a staff profile, no
+    longer see any customer's records.
+  - The Django staff (admin-site) flag on its own no longer passes the write, admin and owner checks and no longer
+    makes an API key's owner MSP staff; a membership at another customer no longer counts for those checks.
+  - Members limited to their own or assigned records now see only those records on the asset, documentation and
+    password pages (list, detail and edit), the same as through the API.
+  - The upgrade grants nothing automatically. **Before updating**, run `manage.py authz_impact --summary` (read-only;
+    `--json` for detail) to see how many accounts are affected. **After updating**, open Access Management → Roles →
+    Review → **Authorization review**: for each affected account it shows what it had and what it holds now, and lets
+    a superuser restore the previous reach as an explicit access group, assign a global role (optionally limited to
+    the account's customers) or accept the new access. Each step is confirmed, audited and reversible; the same steps
+    are available as `authz_impact --restore`, `--assign-role` and `--revert`.
+- **Trusted proxies.** Sign-in lockouts and API rate limits now count per real client address behind the proxies in
+  `TRUSTED_PROXY_CIDRS` (default: this host only). On a Docker Compose install with the nginx container, add that
+  container's address to `TRUSTED_PROXY_CIDRS`, or every visitor shares one address and one lockout counter.
+  Forwarded scheme and host headers from an unlisted address are logged as a warning; `STRICT_PROXY_HEADERS=True`
+  ignores them once your proxy is listed. (117.22)
+- Rate-limit and lockout counters are now shared by all workers and kept in `var/ratelimit-cache` in the application
+  folder (`RATELIMIT_CACHE_DIR`). If the directory cannot be created privately, the previous per-worker counters are
+  used. (117.22)
+- With the HTTPS redirect on, only `https://` origins are trusted for form submissions. (117.22)
+- **API keys.** Read-Only keys are refused on every write request, including lead capture: integrations that file
+  leads through `/crm/api/leads/capture/` need a key at Editor level or above, owned by a user with API access at that
+  customer. A key switched off before this release can be switched back on only by someone who manages the
+  customer's API keys (migration `api 0007`). Write requests made with a key are refused with HTTP 503 ("try again
+  shortly") while the audit log cannot be written. (117.8–117.10)
+- **Audit log table rebuild.** Migration `audit 0005` rebuilds the audit log table once so entries stay unchanged when
+  a customer or user is deleted. It is quick on small installs and can take a while on installs with a large audit
+  log. (117.75)
+- **Customers with finalized billing records can no longer be hard-deleted** (sent, paid or void invoices, payments,
+  online payments, prepaid-hours ledger entries or credits), from any path. Deactivate them instead by clearing
+  **Active** on the customer. Customers with only draft invoices or uninvoiced charges can still be deleted. (117.75)
+- **Removing an RMM or PSA connection never deletes customers**, including customers it imported that hold nothing
+  else. To remove imported-only customers, run `cleanup_imported_orgs`, which never removes a customer with billing
+  records. (117.77)
+- **The emergency kill switch now also stops the Rem0te integration.** Engaging it, switching a pairing off or
+  deactivating its connection stops Rem0te traffic in both directions: queued jobs, re-sends and status reads are not
+  sent and Rem0te's events are refused. A Rem0te connection without a customer, or a customer served by more than one
+  switched-on pairing, sends and accepts nothing until the mapping is fixed. (117.18)
+- Network device backups, SSH host-key checks and e-mail ingestion over IMAP no longer connect to this server itself
+  or to cloud metadata addresses unless private-address integrations are allowed in the settings. IMAP connections time
+  out after 20 seconds. (117.24)
+- Word, PDF, spreadsheet and network-scan imports refuse files that are too large or expand to too much data. (117.24)
+- The last active superuser can no longer be deactivated, demoted or deleted from any path. (117.2)
+- Applying or rolling back a data migration now needs a typed confirmation and a verified backup from the last
+  24 hours (`manage.py upgrade_backup`, or an off-host backup whose restore check passed).
+- Existing tickets keep their SLA due dates when SLA calendars are added or changed, until an administrator recomputes
+  them. The SLA "at risk" window is 2 hours everywhere: the ticket list, the dispatch console tabs and filter (which
+  used 4 hours) and the dispatch recommendations.
+- A scheduled report that fails is retried after 15 minutes, then with a doubling delay up to once a day, instead of
+  on every scheduler run.
+
+### Added
+- **Ticket split view.** The ticket list stays on the left and the selected ticket opens on the right with its latest
+  messages, a reply box, time entry and status, priority and owner changes. Keys: j/k or arrows to move, o to open, r to
+  reply, t to log time. Filters, list position and selection survive moving between tickets and reloading. Phones
+  keep the plain list.
+- Reply and time-entry drafts are kept when you switch tickets or reload, in the split view and on the ticket page; a
+  time entry is cleared only once logged.
+- **Change check before sending.** If someone replied, added a note or changed status, owner or priority since you
+  opened the ticket, nothing is sent yet: you see who changed what and when, keep your draft, and choose to send
+  anyway, review or keep editing. The split view warns while you are still writing.
+- **Bulk ticket actions:** assign, set status, set priority, close and merge, with a preview of which tickets change
+  and which are skipped and why, and a per-ticket result afterwards.
+- **Shared queues and a Queues page.** A saved ticket view can be shared with every technician or one access group by
+  people who may assign tickets at every customer. Everyone sees only tickets they could already open; counts follow
+  the same rule.
+- Ticket list filters for site, team, access group and a specific owner, and "Due today" as an SLA state.
+- **SLA calendars** (Service Desk settings → SLA calendars): working hours per weekday, time zone and holidays decide
+  when SLA clocks run. Set an install default, one per customer (child customers inherit) and one per contract;
+  contract beats customer, customer beats the default; without a calendar clocks run around the clock as before.
+- Coverage per priority on a contract (for example weekdays 8–5 for normal work, around the clock for priority 1);
+  changing a ticket's priority moves it to the matching coverage.
+- SLA holidays: install-wide and customer holidays from Resourcing → Holidays apply to every calendar that observes
+  them, and each calendar can have its own.
+- An **SLA clock** card on the ticket: the calendar in use, its hours and time zone, where it came from and the
+  working time left.
+- **Recompute due dates:** administrators preview which open tickets would change on today's settings, choose them and
+  confirm; every change is audited.
+- **Search** matches every word you type, in any order, across document and knowledge-base text, ticket subjects and
+  descriptions, and asset names, host names, serials, IP and MAC addresses, models and notes; exact names still come
+  first. (113.26)
+- Search understands common abbreviations and synonyms (pw, fw, dc, ap, o365 and more), short ticket numbers (#123,
+  T-123, ticket 123) and customer initials. (113.25)
+- Documents in nested folders are found by their own name, their folder's name or a folder path such as
+  Network/Firewalls/Site A; results show the path. (113.27)
+- Search results and the Ctrl+K palette show the matched text highlighted, which field matched, and related records
+  (an asset's tickets and documents, a document's assets and citing tickets, a ticket's device and documentation, the
+  customer's Customer 360 page). (113.26, 113.28)
+- `manage.py rebuild_search_index` rebuilds the search index (normally kept current automatically). (113.26)
+- **Service Intelligence on the ticket page.** Quick links for Analyze reply, Checklist, Process flow and Closure
+  readiness; AI internal note and Suggested solutions appear only when the AI settings allow them (OPTIONAL AI).
+  "Applies to this ticket" shows the reply rules (including those that hold a reply for approval), held replies,
+  checklist templates with version and source policy, closure requirements and the SLA targets, each with where it
+  came from. Edit links appear only for people allowed to change the setting. (115.19, 115.20)
+- Needs attention counts checklist steps waiting for approval, only for people who may approve them for that
+  customer. (115.21)
+- **Setup Assistant service steps:** Ticket queue, SLA targets (audited; an unchanged form writes nothing) and
+  Accounting connection. Every step has a "Where this stands" box with what works, what failed with the stored error
+  and a link to fix it; the mail step lists each ticket mailbox with its last check. These steps make no outbound
+  calls. (96.8–96.12)
+- **Integration health** (Integrations → Integration health): every connection you may see, with last success, last
+  attempt, last failure and its message, and duplicate and unmatched records where tracked. Connections past their sync
+  interval show as Stale. "Retry now" runs the sync in the background for people allowed to sync it, audited. The page
+  reads stored status only and never contacts a provider while loading.
+- Failing integration syncs appear in the system warnings and in the dashboard's Needs attention panel, linking to
+  Integration health.
+- **Customer 360 card on the ticket:** key contacts, domains (registrar, DNS, web and mail host, expiry), hosting,
+  renewals in the next 120 days, backup coverage and Microsoft Secure Score. Every value shows its source and when it
+  was last verified or synced; out-of-date values are marked Stale; each part follows its own permission.
+- **Policy assignment requests** (Device Management → Policy assignments): choose customer, connection, devices and the
+  provider's policy, preview affected and excluded devices with reasons, and request it; a second technician approves
+  on the RMM Approvals page and each device's result is recorded. No provider's assignment has been verified against a
+  test tenant yet, so approved requests are handed off to be carried out in the provider's console, and each
+  provider's screen says "not verified".
+- **PSA migration from ITFlow** (Settings → Maintenance → Data Import → Migration rehearsals → New PSA migration):
+  upload an ITFlow export as a ZIP and move one client at a time into a customer: locations, contacts, assets,
+  credentials, documents, contracts, and tickets with replies, worked time and attachments. Guide:
+  `docs/migrating-from-itflow.md`. Tested against a structured sample export only; rehearse into a test customer
+  first.
+- A mapping page for PSA migrations (statuses, priorities, categories, queue, contract types, archived records) with a
+  rebuilt plan before anything is written, a "Verify what came over" reconciliation (counts per type, worked minutes
+  and invoice totals, sample links, every record not imported with the reason) and a CSV error report for every
+  migration.
+- **Dashboard figures explain themselves:** each tile on the dashboard and Global View has an information button
+  (what is counted, which dates and customers), its number opens exactly the records it counts, and the records can be
+  downloaded as CSV with the report export permission. Business Overview cards can be downloaded as CSV too.
+- Scheduled Reports shows each schedule's last result and reason and the last successful delivery; failing schedules
+  are listed first with a "retry on the next run" button.
+- **Billing → Before posting:** draft invoices to check before posting (stale counts, quantity or price changes, an
+  unusual change in total, failed accounting sync, approval holds), usage counts to refresh, accounting sync failures
+  with a safe retry, and a monthly reconciliation of expected, invoiced and synced amounts (CSV).
+- The staff invoice page shows where each line came from, changes since the agreement's previous invoice and the
+  approval history. Usage counts record their source and when they were read; Settings → Billing sets when a count is
+  stale (7 days) and what change in total is unusual (25%).
+- **Authorization review** screen and `manage.py authz_impact` (see Upgrade notes). (117.2)
+- **Audit log health:** when audit entries cannot be written, administrators get an e-mail (at most every 30 minutes)
+  and a system warning, and an "audit write failed" entry records how many were lost once writing works again.
+  (117.10)
+- **Identity confirmation for vault entries:** a vault access rule can require the person to re-enter their password
+  (and authenticator code) if they have not done so in the last five minutes. Off by default. Entries under such a
+  rule cannot be revealed through the API, browser extension, mobile app or client portal. (117.20)
+- Copied passwords, license keys and TOTP codes are cleared from the clipboard after 30 seconds; revealed secrets hide
+  again after 60 seconds or when you leave the page. (117.20)
+- OPTIONAL AI: a customer's stored vault passwords and license keys are removed from anything sent to an AI provider
+  for that customer, in addition to pattern-based redaction. The documentation assistant, document import review and
+  AI asset documentation follow the customer's AI policy and do not send text containing a credential. (117.21)
+- Machine-readable authorization inventory of every endpoint, GraphQL field, background task and AI workflow
+  (`docs/security/authz-inventory.json`, `scripts/security/authz_inventory.py`) with a reviewed list of public
+  endpoints. (117.5)
+
+### Changed
+- First-response and resolution due dates, paused time, "at risk" and breaches are counted in working time on the
+  ticket's calendar, across weekends, holidays and daylight-saving changes; a ticket created outside working hours
+  starts its clock when work starts. Every SLA view (ticket list, Needs attention, dashboard, My Work, dispatch console,
+  technician recommendations, SLA forecast report, workflow and routing conditions) uses the same calendar.
+- Routing business hours follow the customer's SLA calendar; routing's own hours apply only where no calendar does.
+- The ticket list, saved queues and the dispatch console use the same filters with the same meaning; each links to the
+  other with the same filters, and older "no due date" links still work. Saved ticket views keep every list filter.
+- Search results, counts, highlighted text and related records follow the permissions of the record they come from;
+  internal-only text never matches for customer users, and nothing from the vault is shown as highlighted text.
+  (113.29)
+- An integration's last failure and message are kept after a later successful sync, and device management syncs are
+  recorded in the standard integration sync health.
+- Imported ticket history does not start workflows, notifications, routing, SLA clocks or surveys; imported worked time
+  is excluded from billing; imported contracts arrive as drafts. A migration rollback lists records kept because they
+  were edited after the import.
+- Permission checks are decided per grant: a permission, the customers it covers and its record scope always come from
+  the same grant, and with a customer selected, page checks answer for that customer. (117.1, 117.3)
+- Sensitive API operations (writes with a key, credential reveals and one-time codes, API key changes, audit exports and
+  clean-ups) are recorded in the audit log before they happen; ordinary reads continue when the audit log is
+  unavailable. Audit entries carry a correlation id, returned as `X-Request-ID`, and the acting user's name. (117.10)
+- Passwords, tokens, client secrets, private keys, API keys and bearer credentials are masked in every new audit entry
+  and in application log lines. (117.9, 117.11)
+- Customer 360 AI summaries and AI requests built from RMM endpoint output go through the same credential and
+  personal-data redaction as ticket AI (OPTIONAL AI). (117.21)
+- The Password Vault help page now describes how the vault actually works: AES-256-GCM encryption on the server with
+  keys derived from the install's master key, reveal approvals and break-glass, audited reveals and key rotation. Claims
+  of a zero-knowledge design, per-customer master passwords, reuse detection, breach notifications, passphrase
+  generation, direct password-manager import and vault export were removed; none of these exist. (117.76)
+- **CI security scans:** every scanner result is classed as clean, findings, incomplete, unreadable or crashed, and only
+  a clean, complete scan passes. New full-repository checks: Bandit, Ruff security rules, OSV-Scanner, Trivy, Gitleaks
+  and TruffleHog over the full history (weekly), workflow linting, and a weekly check that CodeQL and Semgrep results are
+  current with no unreviewed high-severity alerts. A CodeQL job GitHub could not start is retried once. (117.12–117.14)
+- Accepted scanner findings live in one register (`.github/security-exceptions.toml`) with a reason, an owner and an
+  expiry at most a year ahead; an expired entry fails the build. (117.13)
+- The Docker image is scanned with Trivy before it is published, and a fixable high or critical vulnerability stops the
+  release. Its base image is pinned by digest and Debian security updates are applied at build time; a CycloneDX SBOM
+  is produced on every run. (117.14, 117.16)
+- Every workflow starts with read-only permissions and grants write access only to the job that needs it; scanner tools
+  are installed with pinned hashes. (117.16)
+- A test fails when an endpoint has no recognised authorization, a public endpoint is not on the reviewed list or the
+  inventory is out of date; every protected endpoint is also requested without credentials and must refuse. A new
+  regression suite covers every role, two customers and a subsidiary, API keys, expired and revoked access, and access
+  removed between two requests. (117.6, 117.7)
+- Rem0te bodies the agreed contract does not define are refused explicitly. Clientst0r records the contract revisions it
+  supports and is tested against Rem0te 0.68.0 and 0.154.0 on every change, and against Rem0te's main branch daily.
+  (117.17, 117.18)
+- The TOTP setup QR code is shown only when you click "Show setup QR code" and uses up a single-use reveal approval like
+  a password reveal. (117.20)
+- **README and presentation.** The README is reorganised around what Clientst0r does (Service Intelligence, private AI
+  technician assistance as OPTIONAL AI, Customer 360, physical infrastructure, technician access governance, service
+  desk and business operations, monitoring, and Clientst0r with Rem0te), keeping installation, updating, backups,
+  architecture, limitations and security reporting in full. `COMPARISON.md` is rebuilt from official documentation
+  and pricing pages with source links, a review date and Native / Integration / Partial / Planned / Not offered / Not
+  verified labels; outdated Clientst0r statuses were corrected. (113.32)
+- New gallery sections and screenshots for Service Intelligence, Customer 360 and Needs attention, recaptured on
+  v3.17.889 from the demo instance with synthetic data, and six short feature videos. AI output in screenshots and
+  videos is a labelled demo fixture ("Demo fixture (no model called)"). (113.31)
+- The wordmark subtitle reads "Self-hosted MSP operations platform"; new social preview image, proposed repository
+  description and topics (`docs/github-about.md`) and a README design guide for related products.
+- `scripts/capture_walkthrough.py` records demonstrations from beat files (`--script`, `--name`) and can run demo
+  helpers, sign in as another demo user and fill forms; new demo seeds `seed_ai_fixture.py` and
+  `seed_service_quality.py`.
+- The new pages in this release (Integration health, Queues, SLA calendars, Before posting, Policy assignments,
+  Authorization review) are reached from their parent pages; there are no new top-level menu entries.
+- The technician Service Intelligence flow passed all 26 steps in a browser at 1280 px and 390 px on a demo copy
+  (`scripts/ux/si_flow_acceptance.py`), and the Setup Assistant service steps were checked at both widths. (115.22)
+
+### Fixed
+- A technician whose client scope resolved to no active customer (for example when every access assignment had
+  expired, or the selection was empty) was treated as working across all customers and could see every customer's
+  records on the asset, documentation, location, monitoring, process and search pages. Fixed: such a technician now
+  sees nothing until they are given a customer. (117.45)
+- Document and knowledge-base content could carry editor attributes that ran script in the browser of anyone who
+  clicked them, including customer portal users reading client-visible or global articles. Fixed: stored content
+  keeps only the editor's own formatting attributes, links in it open only web addresses, and the enforced Content
+  Security Policy blocks script as a second layer. (117.24)
+- **Customer boundaries.** The REST API and GraphQL limit a technician to the customers in their client scope and
+  access groups (117.46). Documents opened by MSP staff need the documentation permission at that customer, including
+  the review and approval queues and template lists, and dashboard report widgets add up only customers in scope
+  (117.47). Contracts, customer pickers and Global View lists, alert routing rules and maintenance windows, CRM
+  activities, the runbook dashboard and process executions follow the technician's reach; webhook delivery details
+  require an administrator; global knowledge-base articles over the API follow the knowledge-base rules; the service
+  information summary lists only published documents the user may read (117.48).
+- **API keys.** The lead capture endpoint applies every API key rule the REST API applies (expiry, certificate pinning,
+  network rules, Read-Only level, deactivated customers, owners without API access). A key switched off by an
+  administrator or offboarding can be switched back on only by a key administrator, and a key replaced by rotation can
+  never be. Keys never use a reveal approval granted to their owner. Multi-customer keys reach only customers in the
+  owner's client scope where they have API access; keys of members limited to own or assigned records reach only those
+  records; keys with an unknown level or scope are refused. A failure to write the audit entry at API sign-in is no
+  longer silently ignored. (117.8–117.10)
+- **Vault.** The demo-data import no longer replaces an existing encryption key (which made stored passwords
+  unreadable after the next restart); a new key is created only when none is configured, in an owner-only `.env`, and no
+  key material is logged (117.19). Every response carrying a vault secret (web, extension, REST, mobile, portal, TOTP and
+  QR codes, personal vault) is marked `Cache-Control: no-store`. A secret is shown only after its audit record is
+  written; otherwise nothing is revealed and the single-use approval is kept. The vault import is superuser-only on every
+  path and audited (117.20).
+- OPTIONAL AI: "Import property data from a URL" respects the AI switch, treats the fetched page as untrusted and accepts
+  only the expected fields. AI-suggested "start workflow" uses only a workflow of the ticket's customer or a global one,
+  with risk set by Clientst0r, and now works. Queued "Analyze ticket" runs stop when the customer's AI policy no longer
+  allows them. (117.21)
+- **Web.** API rate limits for anonymous requests (sign-in, token, password reset) count per real client address and
+  can no longer be reset by the client. Sign-in lockouts apply to the real client address instead of the reverse proxy,
+  so one visitor's failures no longer lock a user out for everyone. (117.22)
+- Read-once and view-limited secret links can no longer be opened more often than allowed by simultaneous requests, and
+  an approval can no longer be both approved and denied at the same moment. (117.24)
+- Device names, notes, port descriptions and other values on the rack, network-closet and vehicle damage pages are shown
+  as text. (117.24)
+- The Snyk "Apply fix" buttons install only a fix version that a recent Snyk scan reported, and only as an upgrade of a
+  package that is already installed. (117.24)
+- Microsoft 365 usage reports are downloaded only over HTTPS from public addresses; an invalid subject pattern on an
+  e-mail ingestion mailbox is reported on the mailbox instead of stopping polling. (117.24)
+- The ITFlow connection no longer writes its API key into logs or sync error messages.
+- Privileged setup steps no longer use predictable files in the shared `/tmp`, and update progress is kept in a private
+  folder in the application directory. (117.15)
+- The old migration `core 0017` no longer runs a host script on every `migrate`; the update script handles the service
+  fix. (117.15)
+- Report pages no longer fail for a very large "days" value; fail2ban jail names are validated; the vehicle inventory,
+  technician access preview, security alert list, asset lifecycle report, AI model profiles and Add Location pages
+  ignore malformed values instead of failing; editing a vendor and the analytics events page no longer fail; the Office
+  "new document" choice on Add Document works with the enforced Content Security Policy. (117.23, 117.24)
+- **Data retention.** Deleting a customer no longer removes its billing history (see Upgrade notes). Audit entries stay
+  unchanged when their customer or user is deleted and still show who acted, so the audit integrity check no longer
+  reports them as altered. Deleting an accounting connection keeps its audit log and invoice push history, read-only
+  under Accounting Connections → History of deleted connections; a push with an unknown outcome no longer blocks pushing
+  the invoice through another connection. Deleting an RMM connection keeps the record of Rem0te alert events.
+  (117.75, 117.77, 117.78)
+- **Rem0te.** The technician's current access is checked again before every request sent to Rem0te on their behalf,
+  including retries and status reads, and before an earlier analysis result is handed over again; a second request for
+  the same action on the same computer is refused while the first is open. (117.18)
+- Reopening a resolved ticket no longer charges the time it spent resolved against its SLA, so it no longer breaches the
+  moment it is reopened.
+- The Documents tile counted templates, left out sub-customers' documents and counted internal-only documents for
+  customer users; it now counts what the document list shows.
+- The Docker install no longer reports the app as unhealthy when the first database setup takes more than 15 minutes on
+  a slow host; the health check now waits up to 30 minutes.
+
 ## [3.17.889] - 2026-12-10
 
 ### Added
