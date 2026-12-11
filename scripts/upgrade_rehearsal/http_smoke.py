@@ -205,7 +205,11 @@ def main():
         check(r.status_code in (301, 302) and 'two_factor' in loc,
               f'2FA required: user without a device is sent to setup ({r.status_code} -> {loc})')
         r = nd.get(f"/vault/{vault['a']['id']}/", allow_redirects=False)
-        check(r.status_code in (301, 302), f'... and cannot open other pages ({r.status_code})')
+        # Refused either way: sent to setup, or (since 117.3, when the user holds
+        # no grant for the page) refused by the section permission check that
+        # runs first. The redirect to setup itself is checked on the dashboard.
+        check(r.status_code in (301, 302, 403) and vault['a']['title'] not in r.text,
+              f'... and cannot open other pages ({r.status_code})')
 
     if failures:
         print(f'http_smoke: {len(failures)} FAILURE(S)')
