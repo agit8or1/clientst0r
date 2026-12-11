@@ -36,6 +36,11 @@ class RemediationViewTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_new_package_is_not_installed(self):
+        # A recent scan reports this version as the fix, so only the
+        # installed-package rule can refuse it.
+        from core.models import SnykScan
+        SnykScan.objects.create(scan_id='s-new-pkg', status='completed', vulnerabilities={'vulnerabilities': [
+            {'moduleName': 'surely-not-an-installed-package-x9', 'fixedIn': ['1.0']}]})
         with mock.patch('subprocess.run') as run:
             resp = self.client.post(reverse('core:apply_snyk_remediation'),
                                     {'package': 'surely-not-an-installed-package-x9', 'version': '1.0'})
