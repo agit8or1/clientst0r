@@ -107,6 +107,7 @@ class ProvenanceSerializer(serializers.ModelSerializer):
 class ProvenanceViewSet(viewsets.ReadOnlyModelViewSet):
     """Per-field sync provenance (116.25). ``?status=conflict`` lists the
     reconciliation queue; ``?target=assets.asset&target_id=N`` one record."""
+    api_resource = 'customer_records'  # 51.85
     permission_classes = [IsCustomer360Reader]
     serializer_class = ProvenanceSerializer
 
@@ -137,6 +138,7 @@ class SiteSheetViewSet(viewsets.ViewSet):
     ``?organization=<id>`` when the location is shared by several customers
     in scope (400 otherwise).
     """
+    api_resource = 'customer_records'  # 51.85
     permission_classes = [IsCustomer360Reader]
 
     def _orgs(self):

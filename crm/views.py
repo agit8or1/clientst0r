@@ -33,6 +33,7 @@ from django.views.decorators.http import require_POST
 from accounts.permission_utils import require_perm, user_has_perm
 from audit.models import AuditLog
 from core.models import Organization
+from api.resources import api_resource_view
 
 
 # CRM on/off (SystemSetting.crm_enabled) is enforced for every route in
@@ -916,6 +917,7 @@ def lead_capture_web(request):
     return JsonResponse({'success': True, 'lead_id': lead.id, 'lead_number': lead.pk})
 
 
+@api_resource_view('leads')   # API key resource scope (51.85)
 @require_POST
 @csrf_exempt
 def lead_capture_api(request):

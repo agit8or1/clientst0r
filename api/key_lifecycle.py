@@ -133,7 +133,7 @@ def set_sources(key, networks, user):
 def rotate(key, user, grace_hours, request=None):
     """Issue a replacement for ``key`` and wind the old one down.
 
-    The new key keeps the name, owner, level, scope, expiry, rate limit and
+    The new key keeps the name, owner, level, scope, resource scopes, expiry, rate limit and
     every network rule of the old one. Returns (new_key, plaintext)."""
     from api.models import APIKey
     from api_access import policy as P
@@ -141,7 +141,8 @@ def rotate(key, user, grace_hours, request=None):
     now = timezone.now()
     with transaction.atomic():
         new_key, plaintext = APIKey.create_key(organization=key.organization, user=key.user,
-                                               name=key.name, role=key.role, scope=key.scope)
+                                               name=key.name, role=key.role, scope=key.scope,
+                                               resource_scopes=key.resource_scopes)
         new_key.expires_at = key.expires_at
         new_key.rate_limit_per_minute = key.rate_limit_per_minute
         new_key.max_concurrent_requests = key.max_concurrent_requests

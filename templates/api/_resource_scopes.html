@@ -1,0 +1,33 @@
+{# API key resource scopes (roadmap 51.85). Context: resource_rows, and on edit: api_key, limit_resources. #}
+<fieldset class="mb-3">
+  <legend class="form-label fs-6 mb-1">Resources <span class="text-danger">*</span></legend>
+  {% if api_key and not limit_resources %}
+  <div class="alert alert-info small mb-2">
+    This key was made before resource limits existed and can use every resource its permission level allows.
+    It keeps working that way until you limit it here.
+    <div class="form-check mt-2">
+      <input class="form-check-input" type="checkbox" name="limit_resources" value="1" id="limit_resources">
+      <label class="form-check-label" for="limit_resources">Limit this key to the resources below</label>
+    </div>
+  </div>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-1">
+      <thead><tr><th scope="col">Resource</th><th scope="col" class="text-center">None</th><th scope="col" class="text-center">Read</th><th scope="col" class="text-center">Read &amp; write</th></tr></thead>
+      <tbody>
+      {% for value, label, help, current in resource_rows %}
+        <tr>
+          <th scope="row" class="fw-normal">{{ label }}<div class="small text-muted">{{ help }}</div></th>
+          <td class="text-center"><input class="form-check-input" type="radio" name="resource_{{ value }}" value="none" aria-label="{{ label }}: none" {% if current == 'none' %}checked{% endif %}></td>
+          <td class="text-center"><input class="form-check-input" type="radio" name="resource_{{ value }}" value="read" aria-label="{{ label }}: read" {% if current == 'read' %}checked{% endif %}></td>
+          <td class="text-center"><input class="form-check-input" type="radio" name="resource_{{ value }}" value="write" aria-label="{{ label }}: read and write" {% if current == 'write' %}checked{% endif %}></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <small class="form-text text-muted">
+    The key reaches only the resources picked here, on top of its permission level and organization scope:
+    write access still needs a level that may write. Endpoints that belong to no listed resource are refused.
+  </small>
+</fieldset>

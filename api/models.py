@@ -90,6 +90,14 @@ class APIKey(BaseModel):
         help_text="Which organizations this key can address",
     )
 
+    # Per-resource scopes (roadmap 51.85, api/resources.py): None means
+    # unrestricted, which every key made before keeps until its resources
+    # are edited; otherwise {resource: 'read' | 'write'} and anything not
+    # listed is refused. Narrows only: level and organization reach still apply.
+    resource_scopes = models.JSONField(
+        null=True, blank=True, default=None,
+        help_text="Resources this key may use; empty means unrestricted (keys made before 51.85)")
+
     # Status
     is_active = models.BooleanField(default=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
@@ -140,6 +148,12 @@ class APIKey(BaseModel):
         return bool(self.expires_at and self.expires_at <= timezone.now())
 
     @property
+    def resource_scope_summary(self):
+        """[(label, access)] for a key limited to resources; [] when unrestricted."""
+        from .resources import summary
+        return summary(self.resource_scopes)
+
+    @property
     def expires_soon(self):
         """Within 14 days of expiry (and not yet expired)."""
         from datetime import timedelta
@@ -149,7 +163,7 @@ class APIKey(BaseModel):
 
     @classmethod
     def create_key(cls, organization, user, name, role=Role.READONLY,
-                   scope=APIKeyScope.SINGLE):
+                   scope=APIKeyScope.SINGLE, resource_scopes=None):
         """
         Create new API key and return the plaintext key (only time it's available).
         Returns tuple: (api_key_object, plaintext_key)
@@ -166,6 +180,7 @@ class APIKey(BaseModel):
             key_prefix=key_prefix,
             role=role,
             scope=scope,
+            resource_scopes=resource_scopes,
         )
 
         return api_key, plaintext_key

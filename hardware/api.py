@@ -22,6 +22,7 @@ class HardwareModelSerializer(serializers.ModelSerializer):
 
 
 class HardwareModelViewSet(viewsets.ReadOnlyModelViewSet):
+    api_resource = 'assets'  # 51.85
     """The shared catalog. Global by design: it holds no client data."""
     permission_classes = [IsAuthenticated]
     serializer_class = HardwareModelSerializer
@@ -85,6 +86,7 @@ class CableSerializer(serializers.ModelSerializer):
 
 
 class _ReadOnlyScoped(OrganizationScopedViewSet):
+    api_resource = 'assets'  # 51.85
     view_perm = 'assets_view'
     http_method_names = ['get', 'head', 'options']
 

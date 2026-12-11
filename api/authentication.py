@@ -14,6 +14,9 @@ works only while ALL of these hold (roadmap 117.8 / 117.9):
   still holds `api_access` there now;
 * the network rules for the key and its customer allow the caller;
 * a Read-Only key never makes a write request;
+* a key limited to resources (51.85) reaches only those resources, with the
+  access (read / write) given for each; an endpoint that names no resource
+  is refused to such a key;
 * the request's audit entry is written: for a write request this is required
   before anything happens (audit.guard.require_audit); a read continues when
   the audit log is unavailable and the failure is reported;
@@ -28,6 +31,7 @@ from rest_framework import authentication, exceptions, status
 from django.utils import timezone
 
 from .models import APIKey, APIKeyScope
+from .resources import scopes_valid
 from accounts.models import Role
 
 UNSAFE_METHODS = ('POST', 'PUT', 'PATCH', 'DELETE')
@@ -49,6 +53,7 @@ def _metadata_complete(api_key) -> bool:
         and api_key.user_id and getattr(api_key, 'user', None) is not None
         and api_key.role in Role.values
         and api_key.scope in APIKeyScope.values
+        and scopes_valid(getattr(api_key, 'resource_scopes', None))
     )
 
 
@@ -134,7 +139,8 @@ def establish(request, plaintext_key):
                  object_repr=str(api_key)[:255], organization=api_key.organization, request=request,
                  description=f'API {method} {getattr(django_request, "path", "")}'[:500],
                  extra_data={'api_key_prefix': api_key.key_prefix, 'method': method,
-                             'key_level': api_key.role, 'key_scope': api_key.scope})
+                             'key_level': api_key.role, 'key_scope': api_key.scope,
+                             'key_resources': api_key.resource_scopes})
 
     # A Read-Only key never writes, whatever the endpoint (117.8). The views
     # check the level per action as well; this is the backstop.
@@ -144,6 +150,18 @@ def establish(request, plaintext_key):
         audit_or_report('api_call', **entry)
         raise exceptions.PermissionDenied(
             "This API key's permission level (Read-Only) does not allow changes.")
+
+    # A key limited to resources reaches only those (51.85). Unrestricted
+    # keys (every key made before) pass here; the other checks still apply.
+    from . import resources
+    allowed, resource, needed = resources.check(api_key, django_request)
+    if not allowed:
+        entry['success'] = False
+        entry['extra_data']['refused'] = 'resource_scope'
+        entry['extra_data']['resource'] = resource or ''
+        entry['extra_data']['access_needed'] = needed
+        audit_or_report('api_call', **entry)
+        raise exceptions.PermissionDenied(resources.refusal_message(resource, needed))
 
     # Writes are recorded before they happen; reads continue when the audit
     # log is unavailable, and the failure is reported (C03, 117.10).

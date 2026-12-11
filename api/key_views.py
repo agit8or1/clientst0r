@@ -15,6 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 from audit.guard import UNAVAILABLE_MESSAGE, AuditUnavailable, require_audit
 from . import key_lifecycle
+from . import resources as key_resources
 
 _RANK = {Role.READONLY: 0, Role.EDITOR: 1, Role.ADMIN: 2, Role.OWNER: 3}
 
@@ -114,6 +115,10 @@ def apikey_create(request):
             concurrent = key_lifecycle.parse_concurrency(request.POST.get('max_concurrent_requests'))
             sources = key_lifecycle.parse_sources(request.POST.get('allowed_sources'))
             cert = key_lifecycle.parse_cert(request.POST.get('client_cert_sha256'))
+            # New keys are always limited to the resources picked (51.85);
+            # the vault is off unless ticked. A form without the resource
+            # fields (an older page or script) gets the default reach.
+            resource_scopes = key_resources.parse(request.POST, default=key_resources.DEFAULT_NEW_KEY)
         except ValidationError as exc:
             for msg in exc.messages:
                 messages.error(request, msg)
@@ -129,6 +134,7 @@ def apikey_create(request):
                     name=name,
                     role=role,
                     scope=scope,
+                    resource_scopes=resource_scopes,
                 )
                 api_key_obj.expires_at = expires_at
                 api_key_obj.rate_limit_per_minute = rate
@@ -141,6 +147,7 @@ def apikey_create(request):
                               object_repr=str(api_key_obj)[:200],
                               description=f'API key {api_key_obj.key_prefix}… created',
                               extra_data={'key_level': role, 'key_scope': scope,
+                                          'resource_scopes': resource_scopes,
                                           'expires_at': expires_at.isoformat() if expires_at else None,
                                           'rate_limit_per_minute': rate,
                                           'max_concurrent_requests': concurrent,
@@ -161,6 +168,7 @@ def apikey_create(request):
     return render(request, 'api/apikey_create.html', {
         'roles': [(v, l) for v, l in Role.choices if _RANK.get(v, 0) <= _RANK.get(max_level, 0)],
         'scopes': APIKeyScope.choices,
+        'resource_rows': key_resources.form_rows(None),
         'expiry_choices': key_lifecycle.EXPIRY_CHOICES,
         'your_ip': _client_ip(request),
         'your_cert': _client_cert(request),
@@ -267,8 +275,8 @@ def _key_for_change(request, pk):
 
 @login_required
 def apikey_edit(request, pk):
-    """Name, expiry, rate limit and allowed sources. The secret never changes
-    here; rotate the key for a new one."""
+    """Name, expiry, rate limit, allowed sources and resource scopes. The
+    secret never changes here; rotate the key for a new one."""
     api_key = _key_for_change(request, pk)
     if api_key is None:
         messages.error(request, 'You do not have permission to change this API key.')
@@ -285,6 +293,13 @@ def apikey_edit(request, pk):
             concurrent = key_lifecycle.parse_concurrency(request.POST.get('max_concurrent_requests'))
             new_sources = key_lifecycle.parse_sources(request.POST.get('allowed_sources'))
             cert = key_lifecycle.parse_cert(request.POST.get('client_cert_sha256'))
+            # Resource scopes (51.85). A key made before stays unrestricted
+            # until someone ticks "Limit to resources"; a limited key stays
+            # limited (it is never widened back to unrestricted here).
+            if api_key.resource_scopes is not None or request.POST.get('limit_resources') == '1':
+                resource_scopes = key_resources.parse(request.POST)
+            else:
+                resource_scopes = None
         except ValidationError as exc:
             for msg in exc.messages:
                 messages.error(request, msg)
@@ -296,7 +311,9 @@ def apikey_edit(request, pk):
                 'rate': rate or '', 'concurrent': concurrent or '', 'expiry_choices': key_lifecycle.EXPIRY_CHOICES,
                 'posted_expiry': request.POST.get('expiry', 'keep'),
                 'posted_expiry_date': request.POST.get('expiry_date', ''), 'cert': cert,
-                'cut_off': True, 'your_ip': _client_ip(request), 'your_cert': _client_cert(request)})
+                'cut_off': True, 'your_ip': _client_ip(request), 'your_cert': _client_cert(request),
+                'resource_rows': key_resources.form_rows(resource_scopes),
+                'limit_resources': resource_scopes is not None})
         changed = []
         if name != api_key.name:
             changed.append('name')
@@ -308,13 +325,17 @@ def apikey_edit(request, pk):
             changed.append('concurrency limit')
         if cert != api_key.client_cert_sha256:
             changed.append('client certificate')
+        old_resource_scopes = api_key.resource_scopes
+        if resource_scopes != old_resource_scopes:
+            changed.append('resources')
         api_key.name, api_key.expires_at, api_key.rate_limit_per_minute = name, expires_at, rate
         api_key.max_concurrent_requests = concurrent
         api_key.client_cert_sha256 = cert
+        api_key.resource_scopes = resource_scopes
         try:
             with transaction.atomic():
-                api_key.save(update_fields=['name', 'expires_at', 'rate_limit_per_minute',
-                                            'max_concurrent_requests', 'client_cert_sha256', 'updated_at'])
+                # The change is recorded first; nothing is saved without its
+                # entry (117.10).
                 if changed:
                     require_audit('api_key_change', request=request, user=request.user, action='update',
                                   organization=api_key.organization, object_type='APIKey',
@@ -323,7 +344,12 @@ def apikey_edit(request, pk):
                                   extra_data={'expires_at': expires_at.isoformat() if expires_at else None,
                                               'rate_limit_per_minute': rate,
                                               'max_concurrent_requests': concurrent,
-                                              'client_cert_sha256': cert})
+                                              'client_cert_sha256': cert,
+                                              'resource_scopes': resource_scopes,
+                                              'previous_resource_scopes': old_resource_scopes})
+                api_key.save(update_fields=['name', 'expires_at', 'rate_limit_per_minute',
+                                            'max_concurrent_requests', 'client_cert_sha256',
+                                            'resource_scopes', 'updated_at'])
                 key_lifecycle.set_sources(api_key, new_sources, request.user)
         except AuditUnavailable:
             messages.error(request, UNAVAILABLE_MESSAGE + ' Nothing was changed.')
@@ -335,7 +361,9 @@ def apikey_edit(request, pk):
         'rate': api_key.rate_limit_per_minute or '', 'concurrent': api_key.max_concurrent_requests or '',
         'expiry_choices': key_lifecycle.EXPIRY_CHOICES,
         'posted_expiry': 'keep', 'your_ip': _client_ip(request), 'cert': api_key.client_cert_sha256,
-        'your_cert': _client_cert(request)})
+        'your_cert': _client_cert(request),
+        'resource_rows': key_resources.form_rows(api_key.resource_scopes),
+        'limit_resources': api_key.resource_scopes is not None})
 
 
 @login_required
