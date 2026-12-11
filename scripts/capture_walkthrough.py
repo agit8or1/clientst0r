@@ -210,7 +210,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', type=pathlib.Path, required=True)
     ap.add_argument('--keep-frames', action='store_true')
+    ap.add_argument('--script', type=pathlib.Path, default=None,
+                    help='beats file (default: scripts/walkthrough_script.json); the feature '
+                         'demonstrations live in scripts/demo/feature_videos/')
+    ap.add_argument('--name', default='walkthrough',
+                    help='output file prefix (default: walkthrough)')
     args = ap.parse_args()
+    name = args.name
 
     guard_not_production()
     import imageio_ffmpeg
@@ -228,8 +234,14 @@ def main() -> int:
     sess_xyz = session_for('demo.tech', 'Client XYZ')  # the hardware demo
     sessions = {'client': sess_client, 'msp': sess_msp, 'xyz': sess_xyz}
 
-    script_path = pathlib.Path(__file__).resolve().parent / 'walkthrough_script.json'
+    script_path = args.script or pathlib.Path(__file__).resolve().parent / 'walkthrough_script.json'
     beats = json.loads(script_path.read_text())
+    # Sessions for beats signed in as another user are made here, before the
+    # browser starts: the ORM cannot be used inside Playwright's event loop.
+    for beat in beats:
+        if beat.get('user'):
+            key = f"{beat['user']}|{beat.get('org_name') or ''}"
+            sessions.setdefault(key, session_for(beat['user'], beat.get('org_name')))
 
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--force-color-profile=srgb', '--hide-scrollbars'])
@@ -276,6 +288,13 @@ def main() -> int:
                 rec.card(beat['title'], beat['subtitle'], beat.get('url', ''),
                          beat.get('secs', 3.0))
                 continue
+            if beat.get('run'):
+                # A demo-only helper run before this beat (e.g. the scheduled
+                # task that writes automatic AI notes, with the demo fixture).
+                subprocess.run([sys.executable, *beat['run']], check=True, env=os.environ.copy())
+            if beat.get('user'):
+                key = f"{beat['user']}|{beat.get('org_name') or ''}"
+                beat = {**beat, 'org': key}
             if beat.get('org') in sessions:
                 ctx.clear_cookies()
                 ctx.add_cookies([{'name': settings.SESSION_COOKIE_NAME, 'value': sessions[beat['org']],
@@ -298,6 +317,12 @@ def main() -> int:
                     page.keyboard.press(action['press'])
                 elif 'type' in action:
                     page.keyboard.type(action['type'], delay=60)
+                elif 'fill' in action:
+                    page.locator(action['fill']).first.fill(action.get('value', ''))
+                elif 'select' in action:
+                    page.locator(action['select']).first.select_option(action.get('value'))
+                elif 'scroll_to' in action:
+                    page.locator(action['scroll_to']).first.scroll_into_view_if_needed()
                 elif 'hover' in action:
                     page.locator(action['hover']).first.hover()
                 elif 'wait_for' in action:
@@ -322,12 +347,12 @@ def main() -> int:
         # Poster: a frame of the application, not the opening title card.
         # `poster_frame` is set by the beat that reads best as a still.
         poster_idx = poster_at[0] if poster_at else min(400, rec.n - 1)
-        shutil.copy(frames / f'{poster_idx:05d}.png', out / 'walkthrough-poster.png')
+        shutil.copy(frames / f'{poster_idx:05d}.png', out / f'{name}-poster.png')
 
         browser.close()
 
     print(f'{rec.n} frames ({rec.n / FPS:.1f}s)')
-    encode(ffmpeg, frames, out / 'walkthrough.mp4')
+    encode(ffmpeg, frames, out / f'{name}.mp4')
     if len(highlight_range) >= 2:
         start, end = highlight_range[0], highlight_range[1]
         encode(ffmpeg, frames, out / 'walkthrough-short.mp4',
@@ -340,9 +365,9 @@ def main() -> int:
                         '[a]palettegen=max_colors=96:stats_mode=diff[p];'
                         '[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
                         '-loop', '0', str(out / 'walkthrough.gif')], check=True, capture_output=True)
-    write_captions(rec.captions, out / 'walkthrough.vtt')
-    (out / 'walkthrough.txt').write_text(
-        'Clientst0r walkthrough — transcript\n'
+    write_captions(rec.captions, out / f'{name}.vtt')
+    (out / f'{name}.txt').write_text(
+        f'Clientst0r {name.replace("-", " ")} — transcript\n'
         '(caption-led; no narration track. Use this as a narration script.)\n\n'
         + '\n'.join(f"[{vtt_time(c['start'])}] {c['text']}" for c in rec.captions) + '\n')
 

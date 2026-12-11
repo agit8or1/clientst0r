@@ -29,6 +29,11 @@ GROUPS = [
      'Each client\'s physical network as panel artwork, cables, racks, diagrams and labels.'),
     ('workflows',  'Everyday workflows',
      'Ticket to resolution, quote to invoice, and the documentation that hangs off both.'),
+    ('intelligence', 'Service Intelligence',
+     'Reply checks against the customer\'s rules and preferences, branching checklists, closure requirements, quality '
+     'reporting and the OPTIONAL AI notes a technician reviews (AI text shown here is a labelled demo fixture).'),
+    ('customer360', 'Customer 360',
+     'One customer\'s whole technology environment: profile, support policy, domains, security, backup and lifecycle.'),
     ('rmm',        'Tickets and the paired RMM',
      'Pairing an RMM for ticket-rmm-v1, then handoffs, read-only diagnostics and fix referrals from a ticket.'),
     ('management', 'Management and configuration',

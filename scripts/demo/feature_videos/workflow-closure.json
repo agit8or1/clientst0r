@@ -1,0 +1,42 @@
+[
+ {
+  "kind": "card",
+  "title": "Workflow and quality",
+  "subtitle": "Versioned checklists, IF/THEN process flows and closure requirements. Synthetic demo data.",
+  "url": "github.com/agit8or1/clientst0r",
+  "secs": 3.0
+ },
+ {
+  "route": "/service-intelligence/workflows/templates/5/",
+  "org": "client",
+  "hold": 4.5,
+  "caption_html": "<b>An approved, versioned template:</b> required steps, dependencies and a pass/fail branch.",
+  "caption_text": "An approved, versioned template: required steps, dependencies and a pass/fail branch.",
+  "theme": "light"
+ },
+ {
+  "route": "/service-intelligence/t/PSA-2026-000039/checklist/?view=flow",
+  "org": "client",
+  "hold": 5.5,
+  "caption_html": "<b>The ticket's process flow:</b> done steps, the branch taken and the one not taken; required steps hold the close.",
+  "caption_text": "The ticket's process flow: done steps, the branch taken and the one not taken; required steps hold the close.",
+  "theme": "dark",
+  "poster_frame": true
+ },
+ {
+  "route": "/service-intelligence/quality/ticket/PSA-2026-000039/",
+  "org": "client",
+  "hold": 5.5,
+  "caption_html": "<b>Closure readiness:</b> which requirements apply, where each comes from, what is missing; an override needs a reason and is audited.",
+  "caption_text": "Closure readiness: which requirements apply, where each comes from, what is missing; an override needs a reason and is audited.",
+  "theme": "light"
+ },
+ {
+  "route": "/service-intelligence/t/PSA-2026-000001/visit/1/",
+  "org": "client",
+  "hold": 5.0,
+  "caption_html": "<b>Onsite visit sheet:</b> where and when, contact, access, tools and the steps before, on site and after.",
+  "caption_text": "Onsite visit sheet: where and when, contact, access, tools and the steps before, on site and after.",
+  "theme": "dark"
+ }
+]

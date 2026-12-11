@@ -5,244 +5,581 @@
   <img src="docs/images/github/clientst0r-wordmark.svg" alt="Clientst0r" width="420">
 </picture>
 
-**Your clients. Your infrastructure. Your data. One platform.**
+### The MSP operations platform you actually own.
 
-Self-hosted, open-source IT documentation, password vault, service desk and asset platform for MSPs.
+Self-hosted, open-source professional services automation, IT documentation, credential management,
+infrastructure documentation, Service Intelligence and business operations, in one application.
+
+**Self-hosted · MIT licensed · Unlimited technicians and customers · No paid feature tiers**
 
 [![License: MIT](https://img.shields.io/github/license/agit8or1/clientst0r?color=blue)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release)](https://github.com/agit8or1/clientst0r/releases) [![CodeQL](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml/badge.svg)](https://github.com/agit8or1/clientst0r/actions/workflows/codeql.yml) [![Docker image](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml/badge.svg)](https://github.com/agit8or1/clientst0r/actions/workflows/docker-image.yml)
 
-[Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Quick start](#quick-start) · [Docs](#documentation) · [Roadmap](docs/ROADMAP.md) · [Comparison](COMPARISON.md)
+[Installation](#installation) · [Features](FEATURES.md) · [Screenshots](docs/screenshots.md) · [Walkthrough](#walkthroughs) · [Comparison](COMPARISON.md) · [Documentation](#documentation) · [Roadmap](docs/ROADMAP.md) · [Releases](https://github.com/agit8or1/clientst0r/releases)
 
 [![Development status: development completion, testing and validation, and production readiness of the current feature scope, with phase counts and progress by area. Generated from docs/ROADMAP.md; click for the detailed roadmap.](docs/dev-status.svg)](docs/ROADMAP.md)
 
+<sub>Generated from the roadmap and the feature inventory on every release. Development, testing and readiness are measured separately. [Detailed breakdown](#development-status) · [Method](docs/DEVELOPMENT_STATUS.md)</sub>
+
 </div>
 
----
+[![The Clientst0r dashboard in the Professional Dark theme for the customer Northwind Logistics: the ten-section sidebar, the top bar with Go to (Ctrl K), Favorites, Recent and the customer switcher, a KPI row of open, at-risk, overdue and unassigned tickets, the Needs attention panel, the ticket queue, SLA overview, technician workload, upcoming tasks and system status. All data is synthetic demo data.](docs/images/github/client-dashboard-dark.png)](docs/screenshots.md)
 
-[![The Clientst0r dashboard in the Professional Dark theme with a client selected: the ten-section sidebar, the top bar with Go to (Ctrl K), Favorites, Recent and the customer switcher, quick actions, a KPI row of open, at-risk, overdue and unassigned tickets, pending approvals, work due today and RMM alerts, then the ticket queue, SLA overview, technician workload, upcoming tasks and system status](docs/images/github/client-dashboard-dark.png)](docs/screenshots.md)
+<p align="center"><sub>The technician dashboard in the Professional Dark theme, with synthetic demo data. Click for the full screenshot gallery.</sub></p>
 
-<sub>Dashboard in the Professional Dark theme (the default). Click for the full screenshot gallery.</sub>
+## What is Clientst0r?
 
-## Development status
+Clientst0r is the system an MSP runs its service on: tickets, documentation, credentials, customer environments,
+physical networks, contracts and invoices, all in one application on your own server. It is not just a ticketing
+system, a documentation wiki, a password vault, an asset list or a PSA with integrations bolted on. Each of those
+parts works from the same customer record. A ticket can show the customer's support policy, contract, affected
+asset, runbook and the credentials the job needs, and the technician's access is checked per customer.
 
-<!-- generated:progress -->
+It is built by the team behind [MSP Reboot](#licensing-and-commercial-support), an MSP consulting practice, so that
+a service business can own its operational platform outright: no per-technician licensing, paid feature tiers or
+mandatory cloud subscription.
 
-| Indicator | Current scope | |
-|---|---|---|
-| **Development completion** | **99.1%** | 923 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.8%** | 921 of 932 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **87.8%** | 818 of 932 features implemented, tested and without a known gap |
+## What makes Clientst0r different
 
-932 current features counted; 143 future and 3 withdrawn features are excluded (1078 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+<table>
+<tr>
+<td width="50%" valign="top">
 
-| Area | Features | Development | Testing | Readiness |
-|---|---:|---:|---:|---:|
-| PSA | 148 | 100.0% | 98.0% | 87.2% |
-| Ticketing | 105 | 99.8% | 100.0% | 91.4% |
-| Billing | 99 | 100.0% | 100.0% | 77.8% |
-| CRM | 17 | 100.0% | 100.0% | 58.8% |
-| Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 191 | 96.9% | 96.9% | 93.7% |
-| Integrations | 85 | 98.8% | 98.8% | 81.2% |
-| Reporting | 37 | 100.0% | 100.0% | 100.0% |
-| Usability | 80 | 98.8% | 98.8% | 87.5% |
+**[Service Intelligence](#service-intelligence-beyond-ticket-management)**<br>
+Reply rules, communication preferences, IF/THEN troubleshooting checklists, closure requirements and quality
+reporting. Most of it works without AI.
 
-<!-- /generated:progress -->
+</td>
+<td width="50%" valign="top">
 
-## Why Clientst0r?
+**[Private technical assistance in every ticket](#private-technical-assistance-inside-every-ticket)**<br>
+Optional AI notes written for technicians when a ticket arrives, changes or stalls. A technician reviews each
+one, and customers never see them.
 
-- **Self-hosted.** It runs on your server, as a Docker Compose stack or a native install. There is no hosted tier and no usage telemetry; outbound calls are the GitHub update check and the integrations you configure.
-- **One place for the daily work.** Documentation, the credential vault, tickets, contracts, assets, racks and network ports live in one application and link to each other. A ticket shows the client's contract, the asset it concerns, the runbook and the credentials the job needs.
-- **Your data stays on your server.** Customer records, ticket history and secrets sit in your database, under your backup policy.
-- **Open source.** MIT-licensed, with no paid tiers, seat limits or license activation.
-- **Role-based access per customer.** Every record belongs to a customer organization. Customer users see only their own organization and only the tickets you share with them. Technician access to AI and RMM tools is assigned per customer.
-- **Optional AI.** AI features are off by default and call nothing until an administrator turns them on and configures a provider. Local models (Ollama) are supported.
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-## Watch it work
+**[Customer 360](#customer-360-your-customers-complete-technology-environment)**<br>
+Each customer's whole technology environment: policies, sites, domains, vendors, security, backup, standards,
+lifecycle and budget.
 
-[![Walkthrough animation: a technician starts from the dashboard, opens the sidebar and its icon-rail flyouts, finds a client with Ctrl+K, works from the client workspace and the queue into a ticket, documents a switch port on the panel artwork, traces its cable and reads the runbook behind the ticket](docs/images/github/walkthrough-poster.png)](docs/images/github/walkthrough.gif)
+</td>
+<td valign="top">
 
-A 52-second excerpt of the walkthrough recorded on **v3.17.683** (the interface has gained pages since then).
-Full video: [3¾-minute walkthrough (MP4)](https://github.com/agit8or1/clientst0r/releases/download/v3.17.683/clientst0r-walkthrough.mp4) ·
-[84-second highlight](https://github.com/agit8or1/clientst0r/releases/download/v3.17.683/clientst0r-walkthrough-highlight.mp4) ·
-[transcript](docs/media/walkthrough.txt) · [captions](docs/media/walkthrough.vtt).
-Regenerate it, or the screenshots, with [`scripts/demo/`](scripts/demo/README.md).
+**[Physical infrastructure](#physical-infrastructure-from-the-rack-to-the-workstation)**<br>
+Device artwork from a hardware catalog, rack elevations, port documentation and cable traces from switch port
+to desk.
 
-## Visual tour
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**[Access governance](#control-access-without-compromising-productivity)**<br>
+Per-customer L1/L2/L3 technician access with expiry, reveal approvals, break-glass and second-administrator
+approval of protected changes.
+
+</td>
+<td valign="top">
+
+**[AI on your terms](#ai-on-your-terms)**<br>
+Off by default. Anthropic, OpenAI or a local Ollama model, with customer exclusions, redaction, limits and
+audit.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**[Service desk and business operations](#unified-service-desk-and-business-operations)**<br>
+Dispatch, SLAs, projects, portal, quotes, contracts with e-signature, billing review, profitability and MRR.
+
+</td>
+<td valign="top">
+
+**[Ownership](#your-infrastructure-your-data-your-software)**<br>
+MIT licensed and self-hosted, with your data in your database. No license keys, seat counts or telemetry.
+
+</td>
+</tr>
+</table>
+
+## Service Intelligence: beyond ticket management
+
+Clientst0r doesn't just help technicians manage tickets. It helps them troubleshoot effectively, communicate
+professionally, follow established procedures and deliver consistent service. Service Intelligence has six parts.
+**Only the parts marked OPTIONAL AI use a model**; the rest is rule-based and works with AI switched off.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/github/si-response-review-light.png"><img src="docs/images/github/si-response-review-light.png" alt="The reply composer on a Northwind Logistics ticket after Check reply: the customer's and contact's communication preferences (technical, short, step by step) above the editor, and findings for a draft that asks for a password, uses the acronyms ASAP and SSID without explanation and has no next step"></a>
+<b>Communication Intelligence</b><br>Every reply is checked against the customer's rules and preferences before it is sent.
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/github/si-process-flow-dark.png"><img src="docs/images/github/si-process-flow-dark.png" alt="Process-flow view of a ticket checklist in the Professional Dark theme: completed steps, a pass/fail decision on pinging the device, the branch that was taken highlighted and the untaken branch greyed out"></a>
+<b>Workflow Intelligence</b><br>Checklists with IF/THEN branches, evidence and approvals, drawn as a process flow.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<a href="docs/images/github/si-closure-light.png"><img src="docs/images/github/si-closure-light.png" alt="Closure readiness for a ticket: the closure requirements that apply, each with met or not met, and the close button held until they are satisfied"></a>
+<b>Quality Intelligence</b><br>Tickets can't close until the evidence your process requires is there.
+</td>
+<td valign="top">
+<a href="docs/images/github/si-quality-report-dark.png"><img src="docs/images/github/si-quality-report-dark.png" alt="Communication quality report in the Professional Dark theme: replies checked, findings by type, held and approved replies, and rows per technician and per customer"></a>
+<b>Service Insights</b><br>Communication quality, recurring concerns and coaching opportunities, per technician and customer.
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>Everything in Service Intelligence</b> (six capability areas)</summary>
+
+**Resolution Intelligence** (OPTIONAL AI)
+- Private troubleshooting recommendations and automatically generated private technician notes (see the
+  [next section](#private-technical-assistance-inside-every-ticket)), or on-demand assistance.
+- Likely and alternative root causes, a recommended diagnostic sequence and suggested **read-only** commands
+  (shown as text, never run).
+- Missing information and questions for the customer, references to earlier tickets and knowledge base articles,
+  required permissions and risks, escalation advice, rollback and verification steps.
+- Every claim is labelled **Fact** (stated in the ticket, cited), **Assumption** or **Hypothesis**.
+
+**Communication Intelligence**
+- Reply rules for the installation, a customer or a contact: wording to avoid, unexplained acronyms, missing next
+  steps, requests for passwords or codes, secrets pasted into a reply, reply length.
+- Customer and contact communication preferences (technical level, length, format) shown beside the editor.
+- A response review in the reply box with findings before sending; an optional AI review, quality score and rewrite
+  (OPTIONAL AI).
+- Configurable enforcement per rule, from informational and warn through require acknowledgment and require
+  correction to holding the reply for supervisor approval. Superuser exceptions need a reason and are audited.
+
+**Workflow Intelligence**
+- Ticket checklists with dependencies, required evidence, required approvals, customer acknowledgment, procedure
+  references and rollback instructions.
+- IF/THEN branches with a process-flow view; versioned checklist templates recommended by ticket type, queue and
+  priority.
+- Proposed workflows and process flows generated from the ticket (OPTIONAL AI), added only through review.
+
+**Quality Intelligence**
+- Ten closure requirements to choose from, installation-wide or per customer, queue, category or priority:
+  checklist steps done, root cause and resolution documented, evidence attached, customer notified or confirmed,
+  supervisor approval, documentation updated, post-resolution test, time logged.
+- Premature closes are refused, overrides need a reason and are audited, and automatic closes are checked against
+  the same requirements.
+- Optional AI closure review (OPTIONAL AI).
+
+**Field Service Intelligence**
+- Onsite appointment preparation from the customer's site details, contacts and checklist.
+- A phone-friendly visit sheet with pre-visit, onsite and post-visit steps that keeps working offline and syncs when
+  the connection returns. Photos are not yet queued offline.
+
+**Service Insights**
+- Communication quality reporting, customer-specific trends and recurring concerns, coaching opportunities per
+  technician.
+- Knowledge reuse and template success rates, recurring-issue identification.
+- Optional AI management summaries and knowledge base article ideas (OPTIONAL AI).
+
+</details>
+
+Guide: **[docs/SERVICE_INTELLIGENCE.md](docs/SERVICE_INTELLIGENCE.md)**.
+
+## Private technical assistance inside every ticket
+
+When an administrator turns it on, Clientst0r can prepare a **private, AI-generated internal note** for the
+assigned technician without anyone asking for it:
+
+- when a ticket is created,
+- when the customer adds new information,
+- when a ticket is escalated,
+- when a ticket is still open after a configured number of hours,
+- and on demand, when a technician presses *Generate*.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/github/si-ai-note-dark.png"><img src="docs/images/github/si-ai-note-dark.png" alt="AI internal note awaiting review in the Service Intelligence panel of a ticket where internet works but shared drives do not open, in the Professional Dark theme. Labelled AI-generated, unverified, written when the ticket was created, by Demo fixture (no model called): findings marked Fact and Assumption, a suspected DNS cause marked Hypothesis, proposed resolution, next steps, impact, risks, rollback and verification, with Accept as internal note and Dismiss buttons. The AI text is a demo fixture."></a>
+<b>1. A note waits for review</b><br>Labelled <i>AI-generated · unverified</i>, visible only to authorized staff.
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/github/si-suggestions-light.png"><img src="docs/images/github/si-suggestions-light.png" alt="Suggested solutions for the same ticket: likely causes (DNS from DHCP, several users affected) and alternative causes (Kerberos time skew, SMB service down) with likelihood and basis, a diagnostic sequence with read-only commands such as ipconfig /all and nslookup, questions for the customer, missing information, escalation to the network team and a reference to an earlier resolved ticket. The AI text is a demo fixture."></a>
+<b>2. Troubleshooting on demand</b><br>Causes, read-only checks, questions and a matching past ticket.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<a href="docs/images/github/si-ai-note-accepted-light.png"><img src="docs/images/github/si-ai-note-accepted-light.png" alt="A ticket conversation with an accepted AI note shown as an internal, staff-only note headed AI-generated, reviewed by Jordan Reyes, next to the technician's public reply to the customer. The AI text is a demo fixture."></a>
+<b>3. Accepted notes become internal notes</b><br>Labelled as AI-generated and reviewed by the technician who accepted them.
+</td>
+<td valign="top">
+<a href="docs/images/github/si-portal-unaffected-light.png"><img src="docs/images/github/si-portal-unaffected-light.png" alt="The same ticket in the customer portal: the customer's request and the technician's public reply, with no internal or AI-generated notes"></a>
+<b>4. The customer sees only the conversation</b><br>The same ticket in the portal: no internal or AI notes.
+</td>
+</tr>
+</table>
+
+<sub>The AI text in these screenshots is a **demo fixture**, not live model output. The demo instance runs
+Clientst0r's real pipeline (trigger, redaction, validation, storage, review) with the provider call replaced by a
+fixed answer, and the output names itself "Demo fixture (no model called)". See
+[`scripts/demo/seed_ai_fixture.py`](scripts/demo/seed_ai_fixture.py).</sub>
+
+**How it behaves**, from the implementation ([details](docs/SERVICE_INTELLIGENCE.md#resolution-intelligence-optional-ai)):
+
+- **Off by default.** It needs AI enabled for the installation, the *Automatic internal notes* switch, at least one
+  trigger chosen under *When automatic internal notes are written*, and a customer AI policy that shares ticket text.
+- **Suggestions wait for review.** A generated note stays *AI-generated · unverified* in the technician panel until
+  someone presses **Accept as internal note** or **Dismiss**. Accepted notes become internal ticket notes labelled
+  *AI-generated — reviewed by* that technician. Customers never see either.
+- **The assigned technician's permissions bound the context.** Automatic notes run with the assigned technician's
+  Ticket AI access. **Unassigned tickets get no automatic note.** A ticket with a note awaiting review, or with
+  nothing new since the last note, is skipped. A minimum gap between notes and a per-run cap apply.
+- **Customer exclusions and sharing rules apply.** Excluded customers are never sent to a provider, and only what
+  the technician may see is used, never another customer's data.
+- **Redaction first.** Passwords, tokens and other secrets are removed before anything reaches a provider. Ticket
+  content is treated as untrusted data.
+- **Limits and retention are configurable.** Requests per user per hour, per installation per day, tokens per month,
+  and how long unreviewed outputs are kept (90 days by default). Every generation, acceptance and dismissal is
+  audited.
+- **AI advises; it does not act.** It cannot run commands, contact the customer or send a reply. Suggested commands
+  are read-only text.
+
+<p align="center">
+<a href="https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-ai-assist.mp4"><img src="docs/images/demos/ai-assist-poster.png" alt="Video poster: a ticket with a private AI internal note awaiting review in the Service Intelligence panel. Play the 28-second demonstration: the automatic note waiting for the assigned technician, suggested solutions on request, an accepted note in the conversation, the customer portal without it, and the AI switches. The AI text is a demo fixture." width="720"></a><br>
+<sub>Video (28 s, MP4, no audio): automatic note → suggested solutions → accepted note → the customer's view → the AI switches. The AI text is a demo fixture.</sub>
+</p>
+
+> [!NOTE]
+> Automatic notes have automated tests (`service_intelligence/tests/test_resolution.py`) but have **not yet been
+> checked against a live AI provider**, so the feature inventory does not count them as production ready.
+
+## Customer 360: your customer's complete technology environment
+
+A customer record in Clientst0r is the customer's whole IT profile, not a CRM card. Technicians can understand a
+customer from one page instead of five disconnected tools, and the parts that matter during a ticket reach the
+ticket: a versioned **support policy** with critical instructions and required checklists, authorized requesters,
+and the site sheet for an onsite visit.
+
+[![Customer 360 for Northwind Logistics in the Professional Dark theme: the profile tab with business details, contact roles and responsibilities, the record verification status and the tabs for support policy, locations and infrastructure, domains and DNS, vendors, cloud and applications, phone systems, security, backup and DR, physical security, standards, lifecycle and roadmap. All data is synthetic.](docs/images/github/c360-profile-dark.png)](docs/CUSTOMER_360.md)
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/github/c360-domains-light.png"><img src="docs/images/github/c360-domains-light.png" alt="Customer 360 Domains and DNS tab: a domain with its registrar and expiry, DNS records and a TLS certificate found by opt-in discovery, each observation with its source and date"></a>
+<b>Domains, DNS and certificates</b><br>Registrar, expiry and opt-in DNS, RDAP and certificate discovery.
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/github/c360-backup-light.png"><img src="docs/images/github/c360-backup-light.png" alt="Customer 360 Backup and DR tab: backup coverage per system, a disaster recovery plan with recovery objectives and the last restore test"></a>
+<b>Backup coverage and DR</b><br>What is protected, the recovery plan, and when restores were last tested.
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>Everything in Customer 360</b></summary>
+
+- Business profile, contact roles and responsibilities, authorized requesters.
+- Customer-specific support policies (versioned), critical instructions and technical procedures that reach tickets.
+- Locations and infrastructure by site, network closets, site sheets for onsite visits.
+- Domains and registrars, DNS and certificate discovery (opt-in), host names, websites and hosting services.
+- Cloud services and applications, vendor relationships and accounts, telephone systems.
+- Physical access control, surveillance and alarm systems.
+- Security controls, kept apart from verified compliance; backup coverage and disaster recovery plans.
+- Technology standards (with warnings on quotes and requisitions that break them), equipment lifecycle findings,
+  technology roadmaps and budget lines.
+- Customer health scores, record verification with review dates, search within one customer, change history and
+  read-only REST endpoints.
+
+</details>
+
+Guide: **[docs/CUSTOMER_360.md](docs/CUSTOMER_360.md)** · Video:
+[Customer 360 tour](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-customer-360.mp4) (MP4).
+
+## Physical infrastructure: from the rack to the workstation
+
+Clientst0r draws each customer's physical network from a **hardware catalog with real device artwork**: front and
+rear faces, the ports where they actually sit, modules in their bays. Racks are drawn from the same artwork. Every
+port can be documented and every cable traced, so the technician on site knows which jack, which panel port and
+which switch port before opening the closet.
+
+[![Rack elevation in the Professional Dark theme drawn from catalog artwork: a FortiGate firewall, an HPE Aruba core switch, a 2U Panduit patch panel, Dell PowerEdge servers and a Synology NAS, each across its real unit span and named beside the rack](docs/images/github/rack-elevation-dark.png)](docs/HARDWARE_INVENTORY.md)
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/github/hardware-device-light.png"><img src="docs/images/github/hardware-device-light.png" alt="A Dell PowerConnect 3448P switch drawn from its catalog layout, front and rear, with the VLAN overlay colouring each port by its VLAN"></a>
+<b>Device-specific artwork, front and rear</b><br>Every port documented on the device it belongs to, with VLAN overlays.
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/github/hardware-trace-light.png"><img src="docs/images/github/hardware-trace-light.png" alt="Cable trace from switch port 12 through a patch panel, a permanent link and wall jack Office 104 A to workstation XYZ-WS-104, marked as a complete documented path"></a>
+<b>End-to-end cable trace</b><br>Switch port, patch panel, permanent link, wall jack, workstation.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<a href="docs/images/github/hardware-port-editor-dark.png"><img src="docs/images/github/hardware-port-editor-dark.png" alt="Switch page with the port editor open for one port: description, mode, VLANs, PoE and the cable to the patch panel, with the port highlighted on the artwork"></a>
+<b>Port documentation</b><br>Click a port on the artwork to set its VLANs, PoE and cable.
+</td>
+<td valign="top">
+<a href="docs/images/github/hardware-panel-device-dark.png"><img src="docs/images/github/hardware-panel-device-dark.png" alt="A 48-port patch panel, front and rear, with the connected overlay showing which ports are cabled on each face"></a>
+<b>Patch panels, front and rear</b><br>Which ports are patched at the front and which have permanent links behind.
+</td>
+</tr>
+</table>
+
+Also part of it: network closets and location-specific infrastructure, wall jack mapping, IPAM and VLANs, network
+configuration backups over SSH with change tracking, and QR equipment labels. It documents; it does not poll or
+configure devices. Guide: **[docs/HARDWARE_INVENTORY.md](docs/HARDWARE_INVENTORY.md)** · Video:
+[rack, port and cable trace](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-rack-cable.mp4) (MP4).
+
+## Control access without compromising productivity
+
+Every record belongs to a customer, and a technician can be authorized for different things at different customers:
+L1 at one, L2 at another, nothing at a third. Staff have broader access than customer users by design. The
+credential vault, Ticket AI and RMM tools are stricter and need an explicit grant at each customer.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/github/technician-access-light.png"><img src="docs/images/github/technician-access-light.png" alt="Technician Access settings: L1, L2 and L3 presets assigned to technicians per customer, protected changes waiting for a second administrator, an effective-access preview and the preset capability table"></a>
+<b>Technician access per customer</b><br>L1/L2/L3 presets with expiry and a "why can this technician…" explanation.
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/github/vault-dark.png"><img src="docs/images/github/vault-dark.png" alt="Password vault in the Professional Dark theme listing credentials for one customer with title, username and security status, every secret hidden"></a>
+<b>Encrypted credential vault</b><br>AES-256-GCM at rest; every reveal permission-checked and audited.
+</td>
+</tr>
+</table>
+
+- **Credentials:** AES-256-GCM encryption, reveal as its own permission, optional per-entry reveal approval and
+  access rules (country, address range, time), break-glass access, every reveal audited.
+- **Sign-in:** TOTP two-factor authentication required by default, Argon2 password hashes, lockout and session
+  limits; LDAP / Active Directory and Entra ID sign-in.
+- **Governance:** technician access that expires, effective-access explanations, **Superuser Approval** and protected
+  changes that a second administrator must approve, deleting audit entries only with a second administrator.
+- **Network and API:** application-level IP and GeoIP rules, API Access Control (allow and deny rules for the API
+  and webhooks), scoped API keys with expiry, rotation and optional mutual TLS, signed webhooks with timestamps and
+  replay protection.
+- **Audit and integration:** an external copy of the audit log over syslog-TLS or HTTPS; RMM pairing signed with
+  Ed25519 and pinned to one RMM tenant; AI access granted per technician per customer.
+
+Clientst0r is not independently security-certified and makes no compliance claim. Known limitations are listed in
+[docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations). Guides:
+[Technician access](docs/TECHNICIAN_ACCESS.md) · [Password vault](docs/PASSWORD_VAULT.md) ·
+[Security settings](docs/SECURITY_SETTINGS.md) · [API access control](docs/API_ACCESS_CONTROL.md).
+
+## AI on your terms
+
+Every AI feature in Clientst0r is **OPTIONAL AI**: off by default, switched on per feature, and never required for
+the core product.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/github/si-settings-light.png"><img src="docs/images/github/si-settings-light.png" alt="Service Intelligence settings: the six capabilities, the AI assistance switches one per AI part, limits for requests per user per hour, per day and tokens per month, the retention period and the list of customers excluded from AI"></a>
+<b>One switch per AI feature</b><br>Limits, retention and customer exclusions in one place.
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/github/ticket-ai-models-dark.png"><img src="docs/images/github/ticket-ai-models-dark.png" alt="AI model profiles in the Professional Dark theme: provider, model and key owner for each profile, with write-only sealed keys and per-customer AI policies"></a>
+<b>Your providers, your keys</b><br>Model profiles and a policy per customer.
+</td>
+</tr>
+</table>
+
+- **Providers:** Ticket AI and Service Intelligence use Anthropic Claude, OpenAI or a local **Ollama** model.
+  Documentation AI also supports Moonshot and MiniMax. External providers charge their own API fees.
+- **Control:** each AI feature has its own switch. Customers can be excluded entirely, each customer's AI policy sets
+  what may be shared, and technicians need AI access at that customer.
+- **Privacy:** credentials and tokens are redacted before submission; vault data is never sent. With a cloud
+  provider configured, the ticket text you allow **does leave your server** for that provider. With Ollama it stays
+  on your network.
+- **Oversight:** requests are audited, usage limits and budgets are configurable, and a person reviews every output
+  before it becomes a note or a reply.
+- **No autonomy:** AI cannot run commands, approve endpoint actions or send anything to a customer.
+
+Guides: [AI, automation and communications](docs/AI_AUTOMATION_AND_COMMUNICATIONS.md) ·
+[AI troubleshooting](docs/AI_TROUBLESHOOT.md).
+
+## Unified service desk and business operations
+
+The service desk is opt-in (`psa_enabled`). Once it is on, tickets, scheduling, projects, the portal, contracts and
+invoices share one customer record, so billing review starts from the work that was done.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/github/ticket-conversation-dark.png"><img src="docs/images/github/ticket-conversation-dark.png" alt="A ticket laid out as a conversation in the Professional Dark theme: the customer's e-mailed request and replies, an amber staff-only internal note, and a reply that carried a temporary password through a secure message"></a>
+<b>Ticket workspace</b><br>The conversation beside the contract, SLA, asset and credentials.
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/github/dispatch-board-dark.png"><img src="docs/images/github/dispatch-board-dark.png" alt="Dispatch board in the Professional Dark theme: a week of scheduled work per technician, with a banner flagging tickets close to breaching their SLA"></a>
+<b>Dispatch console</b><br>Drag-and-drop scheduling with suggested technicians; suggestions never assign.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<a href="docs/images/github/billing-ready-dark.png"><img src="docs/images/github/billing-ready-dark.png" alt="Billing Review in the Professional Dark theme with the Ready for Billing queue: tickets with their time lines, account charges with one on hold, an adjustment, and buttons to create drafts or one consolidated draft"></a>
+<b>Billing review</b><br>See what each ticket would invoice, hold or exclude lines, then draft.
+</td>
+<td valign="top">
+<a href="docs/images/github/business-overview-dark.png"><img src="docs/images/github/business-overview-dark.png" alt="Business Overview in the Professional Dark theme: MRR and ARR, invoiced revenue, gross margin, customer profitability, growth and churn and contract renewals, each card naming its data source and completeness"></a>
+<b>Business Overview</b><br>MRR, ARR, margin and renewals, each figure naming its source.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<a href="docs/images/github/contract-awaiting-signature-light.png"><img src="docs/images/github/contract-awaiting-signature-light.png" alt="A 12-month contract sent for e-signature with status Viewed, its term and notice period, the signer and how many times the customer opened the link"></a>
+<b>Contracts with e-signature</b><br>Sent, Viewed and Signed before a contract takes effect.
+</td>
+<td valign="top">
+<a href="docs/images/github/portal-ticket-light.png"><img src="docs/images/github/portal-ticket-light.png" alt="Customer portal ticket: the shared conversation in the same layout, with no internal notes"></a>
+<b>Customer portal</b><br>Requests, approvals and shared conversations, never internal notes.
+</td>
+</tr>
+</table>
+
+| Service desk | Business |
+|---|---|
+| Tickets, queues and SLAs with pause; email-to-ticket | CRM pipeline, quotes with e-signature |
+| My Work, dispatch console, technician scheduling and suggested technicians | Contracts, sample agreements and contract e-signature |
+| Projects with dependencies and timelines | Ready for Billing, consolidated invoices, prepaid-hour ledger |
+| Workflow rules, rule-based routing, problems and changes with CAB | Procurement, receiving and software licensing |
+| Service catalog with guided portal requests and approvals | Profitability, Business Overview, customer health, pricing advisor |
+| Reports, custom dashboards and configurable wallboards | Accounting push to QuickBooks Online and Xero |
+
+Clientst0r is **not an accounting package**: invoices are pushed to QuickBooks Online or Xero, which hold the ledger.
+Payments (Stripe, GoCardless) and sales tax (Avalara, TaxJar) are in the code but **not yet verified against live
+services**. Guides: [Tickets](docs/TICKETS.md) · [Billing](docs/BILLING.md) ·
+[Customer portal](docs/CUSTOMER_PORTAL.md) · [Reports](docs/REPORTS.md).
+
+## Monitoring and events
+
+Clientst0r collects alerts from the sources an MSP already runs into **one Events list**, so the service desk sees
+them next to the customer and the ticket. It receives and organizes alerts. It is **not a SIEM, an EDR or an RMM**: it
+does not collect logs, protect endpoints or manage devices.
 
 <table>
 <tr>
 <td width="50%" valign="top">
 <a href="docs/images/github/events-dark.png"><img src="docs/images/github/events-dark.png" alt="Events list in the Professional Dark theme: alerts from security vendors and SIEM, RMM, Rem0te, backups and website monitors in one table with severity, customer, source, status and last seen"></a>
-<b>One list of events</b> · Dark<br>Security, RMM, Rem0te, backup and website-monitor alerts, side by side.
+<b>One list of events</b><br>Security, RMM, Rem0te, backup and monitor alerts side by side.
 </td>
 <td width="50%" valign="top">
-<a href="docs/images/github/wallboard-dark.png"><img src="docs/images/github/wallboard-dark.png" alt="A Service Desk wallboard in the Professional Dark theme with KPI tiles for open tickets, overdue tickets, monitors down and expiring certificates, a monitor status chart, tickets opened over 30 days and tickets by priority"></a>
-<b>Wallboards</b> · Dark<br>Configurable boards of KPIs and charts for a shared screen.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/images/github/ticket-detail-light.png"><img src="docs/images/github/ticket-detail-light.png" alt="Ticket laid out as a conversation: customer messages on the left, technician replies on the right, an amber internal note marked staff only, beside the Cc list, the client's contract, the closeout checklist and the asset card"></a>
-<b>Ticket workspace</b> · Light<br>The conversation beside the contract, SLA, asset and credentials.
-</td>
-<td width="50%" valign="top">
-<a href="docs/images/github/ticket-rmm-requests-dark.png"><img src="docs/images/github/ticket-rmm-requests-dark.png" alt="Requests to the RMM on a ticket: a handoff marked sent, a read-only disk space diagnostic with its result, and a fix referral approved in the RMM"></a>
-<b>RMM requests on a ticket</b> · Dark<br>Handoffs and requests to a paired RMM; diagnostics and fixes with Rem0te are in development.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/images/github/vault-dark.png"><img src="docs/images/github/vault-dark.png" alt="Password vault in the Professional Dark theme listing credentials for one client with title, username and security status, every secret hidden"></a>
-<b>Password vault</b> · Dark<br>AES-256-GCM at rest; every reveal checked and audited.
-</td>
-<td width="50%" valign="top">
-<a href="docs/images/github/technician-access-light.png"><img src="docs/images/github/technician-access-light.png" alt="Technician Access settings: assignments of L1, L2 and L3 presets to technicians per customer, protected changes waiting, an effective-access preview and the preset capability table"></a>
-<b>Technician access per customer</b> · Light<br>L1/L2/L3 presets; widening access needs a second administrator.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/images/github/rack-elevation-dark.png"><img src="docs/images/github/rack-elevation-dark.png" alt="Rack elevation drawn from catalog artwork: firewall, core switch, patch panel, servers and NAS at their U positions"></a>
-<b>Racks from real artwork</b> · Dark<br>Each device drawn across its U span; click through to its ports.
-</td>
-<td width="50%" valign="top">
-<a href="docs/images/github/hardware-trace-light.png"><img src="docs/images/github/hardware-trace-light.png" alt="Cable trace from a switch port through a patch panel, a permanent link and a wall jack to a workstation, marked as a complete documented path"></a>
-<b>Trace the cable</b> · Light<br>Switch port to desk, through panel and wall jack.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/images/github/billing-ready-dark.png"><img src="docs/images/github/billing-ready-dark.png" alt="Billing Review in the Professional Dark theme with the Ready for Billing queue: tickets sent to billing with their time lines, account charges with one on hold, an adjustment, and buttons to create drafts or one consolidated draft"></a>
-<b>Ready for Billing</b> · Dark<br>Review what each ticket would invoice, hold or exclude lines, then draft; nothing is sent.
-</td>
-<td width="50%" valign="top">
-<a href="docs/images/github/contract-awaiting-signature-light.png"><img src="docs/images/github/contract-awaiting-signature-light.png" alt="A 12-month contract sent for e-signature with status Viewed, its term and notice period, the signer, and how many times the customer opened the link"></a>
-<b>E-signature before it takes effect</b> · Light<br>Sent, Viewed and Signed, with the customer's view count.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/images/github/business-overview-dark.png"><img src="docs/images/github/business-overview-dark.png" alt="Business Overview in the Professional Dark theme: filters for dates, customer, service line and location above cards for MRR and ARR, invoiced revenue, gross margin, customer profitability, growth and churn, and contract renewals, each with its data source and completeness"></a>
-<b>Business Overview</b> · Dark<br>Revenue, margin and renewals, each card naming its source.
-</td>
-<td width="50%" valign="top">
-<a href="docs/images/github/api-access-light.png"><img src="docs/images/github/api-access-light.png" alt="API Access Control settings: global mode for the inbound API and webhooks, a trial window that undoes changes, per-address limits, and allow and deny rules by address range and scope"></a>
-<b>API access control</b> · Light<br>Allow and deny rules for the API and webhooks, with a rollback window.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/images/github/portal-ticket-light.png"><img src="docs/images/github/portal-ticket-light.png" alt="Customer portal ticket: the shared conversation in the same layout, with no internal notes"></a>
-<b>Customer portal</b> · Light<br>Customers see the shared conversation, never internal notes.
-</td>
-<td width="50%" valign="top">
-<a href="docs/images/github/command-palette-dark.png"><img src="docs/images/github/command-palette-dark.png" alt="Command palette open over the dashboard with grouped results for a client, its tickets, devices and documents"></a>
-<b>Go to anything with Ctrl+K</b> · Dark<br>Pages, settings, clients, tickets, devices and documents.
+<a href="docs/images/github/wallboard-dark.png"><img src="docs/images/github/wallboard-dark.png" alt="A Service Desk wallboard with KPI tiles for open and overdue tickets, monitors down and expiring certificates, a monitor status chart, tickets opened over 30 days and tickets by priority"></a>
+<b>Wallboards</b><br>Configurable boards for the office screen, on paired displays.
 </td>
 </tr>
 </table>
 
-**[See all screenshots →](docs/screenshots.md)** — light and Professional Dark, plus the phone layout.
+Sources: security alerts by JSON webhook and SIEM webhook endpoints (CEF, JSON or Syslog format over HTTPS); RMM and
+Rem0te alerts; backup monitoring (Proxmox Backup Server, restic, Borg, Kopia); website, SSL and WAN monitors with
+status pages. Also: incidents, ingestion health and coverage gaps per source, alerts that arrived late, and
+retention per source and customer. Vendor names in the security connection list are labels: alerts arrive through
+the generic webhook or a SIEM endpoint. Guides: [Monitoring](docs/MONITORING.md) ·
+[Security alerts and incidents](docs/SECURITY_ALERTS_AND_INCIDENTS.md).
 
-## Features at a glance
+## Clientst0r and Rem0te
 
-Full list with status, configuration and limitations: **[FEATURES.md](FEATURES.md)**.
+Clientst0r works on its own, with any of six supported RMMs, or paired with **[Rem0te](https://github.com/agit8or1/rem0te)**,
+a separate RMM application. Each keeps its own job:
 
-- **Service desk (PSA):** tickets, queues, SLAs with pause, time and expenses, My Work, email-to-ticket, service catalog with guided portal requests, problems, changes, workflow rules, optional rule-based routing. Off until you turn on `psa_enabled`.
-- **Service Intelligence:** reply rules with supervisor approval, customer communication preferences, ticket checklists with IF/THEN branches and versioned templates, onsite visit sheets that work offline on a phone, and closure requirements checked on every close, response review in the reply box, communication quality and knowledge-reuse reports — none of it needs AI; OPTIONAL AI suggested solutions, internal notes, response rewrites, proposed workflows and closure review, each off by default. See [docs/SERVICE_INTELLIGENCE.md](docs/SERVICE_INTELLIGENCE.md).
-- **Clients:** one workspace per customer, parent/child organizations, locations, an onboarding wizard, a customer operations page.
-- **Customer 360:** the customer page as a full IT profile — business profile and contact roles, a versioned support policy whose critical instructions and checklists reach tickets, site sheets, infrastructure by location, a domain register with opt-in DNS / RDAP / certificate discovery, host names and hosting services, vendor accounts, cloud services and applications, phone systems, physical security (door access, cameras, alarms), security controls kept apart from verified compliance, backup coverage and DR plans, technology standards with quote warnings, lifecycle findings and a roadmap, budget lines, record verification feeding the health score, search within one customer and read-only REST endpoints. Staff only, no integration needed. See [docs/CUSTOMER_360.md](docs/CUSTOMER_360.md).
-- **Documentation:** WYSIWYG or Markdown documents, templates, versions with compare and restore, review and approval, a global knowledge base shared with chosen customers, documentation readiness scores, draw.io diagrams, agreements.
-- **Password vault:** encrypted entries, folders, access rules, reveal approval, break-glass, breach checks, per-entry portal visibility.
-- **Assets and network:** assets with custom types and fields, a hardware catalog with panel artwork, ports, cables, racks, IPAM and VLANs, network config backups, network controller sync.
-- **Monitoring and security:** website, SSL and WAN monitors, status pages, backup monitoring, security alerts from webhooks and SIEM endpoints, incidents, a shared event list.
-- **RMM:** device, alert and software sync from six RMM products (Rem0te included), a device workspace, and alert-to-ticket with a paired RMM.
-- **Business:** contracts with sample agreements and e-signature, quotes with e-signature, a ready-for-billing queue, consolidated invoices, prepaid hours, contract documents with signing, CRM, procurement, licensing, accounting push, profitability and Business Overview.
-- **Reports:** profitability and SLA reports, custom dashboards, wallboards, scheduled reports, client health score, pricing advisor.
-- **Administration:** a searchable settings center, roles with about a hundred permission switches, SSO, a REST API with scoped keys, outbound webhooks, a built-in scheduler, web updates.
+| Clientst0r | Rem0te |
+|---|---|
+| PSA and service desk | Remote monitoring and management |
+| IT documentation and Customer 360 | Endpoint management and device telemetry |
+| Credentials and access governance | Remote troubleshooting |
+| Business operations, Service Intelligence | Approval and execution of endpoint operations |
 
-## What's new
+**Shipped and tested with both real applications in CI:** pairing over a signed contract (ticket-rmm-v1: Ed25519
+signatures, replay protection, the Rem0te tenant pinned by immutable IDs), approved by a second administrator in
+Clientst0r; Rem0te alerts becoming Clientst0r tickets with a link back; optional AI analysis of Rem0te-supplied
+evidence; revocation and tenant isolation.
 
-Since the last documentation refresh (v3.17.762), releases through **v3.17.841** added:
+**In development:** read-only diagnostics, remediation proposals and results returned to the ticket. The contract
+routes are agreed but not yet built on the Rem0te side.
 
-- **Dispatch console.** Service Desk → Dispatch Board shows technicians against Day, Work week, Week, Two weeks, Month or Agenda views, with appointments kept apart from due dates, drag-and-drop scheduling with undo, a ticket queue with exact counts, breaks between working windows, working hours in each technician's own time zone, and refreshes that redraw only what another dispatcher changed. Suggested technicians weigh skills, availability, workload, the customer's preferred technicians, SLA urgency and (with dispatch locations on) travel time; Service Desk Settings sets the points. Suggestions never assign anything. See [docs/TICKETS.md](docs/TICKETS.md#dispatch-board).
-- **Setup and modules.** A Setup Assistant for new installs; every optional module can be switched off; RMM-only screens are hidden without an RMM; an application switcher appears only when another application is paired.
-- **Quotes, invoices and contracts.** Invoice an accepted quote or turn it into a draft billing contract, a sign link for each quote recipient, invoice links that open without signing in, a bell notice when a customer opens a quote or invoice, invoice layouts with letterhead, signed amendments linked to an existing contract, and proration at contract end.
-- **Notifications and the portal.** E-mail digests (hourly, daily or weekly) and a customer health summary in the portal (off by default).
-- **Wallboard displays.** A board on a TV without anyone signing in, paired once, with credentials that can be replaced.
-- **Monitoring and audit.** Coverage gaps, backfill and delivered-late alerts for monitoring sources and Rem0te alert feeds; an external audit copy over syslog-TLS or HTTPS; deleting audit entries takes a second administrator.
-- **Interface.** Libraries and the Inter font bundled (no CDN), a System theme, readable button text in every colour theme, one page header, faster pages after an update, and Clientst0r Docs: searchable guides with annotated screenshots in the app.
-- **Development status.** Feature-level progress (implementation, testing and production readiness) generated from the roadmap and shown at the top of this page; every push is reconciled against the roadmap.
-- **Configuration reference.** [`.env.example`](.env.example) lists every environment variable the application reads, with its default.
+**Separation of authority:** Clientst0r requests and records; the RMM authorizes and executes. No endpoint action is
+approved in Clientst0r or by AI. Guide: [Connected Applications](docs/CONNECTED_APPLICATIONS.md).
 
-Earlier, from v3.17.683 through v3.17.761:
+## Walkthroughs
 
-- **Navigation.** Ten sidebar sections (Dashboard, My Work, Service Desk, Clients, Assets & Network, Business, Knowledge & Vault, Security & Monitoring, Reports, and Administration at the foot) that collapse to an icon rail with flyouts. **Ctrl+K** opens Go to; the sidebar has a **Jump to** filter; any page can be starred into **Favorites**, and **Recent** lists what you opened last.
-- **AI (OPTIONAL AI).** Off by default, gated by `psa_ai_enabled` and a per-customer AI policy. Ticket AI uses model profiles for Anthropic, OpenAI or a local Ollama model; documentation AI also supports Moonshot and MiniMax. Secrets are redacted from the evidence sent, and vault data, attachments and internal notes are never sent. Ticket *Analyze* and *Compare models* run through a paired RMM; reply drafts, triage and suggested actions do not need one.
-- **Rem0te.** Rem0te is a separate RMM application, not part of this repository. Clientst0r pairs with it over a signed contract (ticket-rmm-v1 revision 2: Ed25519 signatures, replay protection, the Rem0te tenant pinned by immutable IDs). Tested with both real applications in CI: pairing, Rem0te alerts becoming Clientst0r tickets with a link back, optional AI analysis of Rem0te-supplied evidence, containment, revoked access and tenant isolation. Read-only diagnostics, remediation proposals and results flowing back to the ticket are **in development**: the contract routes are agreed but not yet built on the Rem0te side. Approval of any endpoint action always happens in Rem0te, never in Clientst0r or by AI.
-- **Technician security.** L1/L2/L3 technician access per customer with expiry and a "why can this technician" page, optional Superuser Approval by a second administrator, and vault visibility that shows a customer's entries only where a membership or global role grants it.
-- **Wallboards.** Configurable boards under Reports → Wallboards, and a public token-protected scheduler wallboard.
-- **Security alerts and events.** Generic JSON vendor webhooks and SIEM webhook endpoints (CEF, JSON, Syslog format over HTTPS), incidents, and a shared **Events** list that copies security, RMM, Rem0te, backup and website-monitor alerts into one place with ingestion health and retention per source and per customer.
-- **API security.** API Access Control (IP/CIDR allow and deny rules for the API and webhooks), a rollback window that undoes risky changes, webhook signatures with timestamps and replay protection, API key expiry and rotation, mutual TLS per API key, and trusted proxies set in Settings.
-- **Business tools.** Business Overview, backup monitoring (Proxmox Backup Server, restic, Borg, Kopia), client health scores, software licensing, the pricing advisor and the customer onboarding wizard. Payments (Stripe, GoCardless), sales tax (Avalara, TaxJar) and OIDC sign-in are in the code but not yet verified against live services; see [FEATURES.md](FEATURES.md).
+[![Walkthrough animation: a technician starts from the dashboard, opens the sidebar and its icon-rail flyouts, finds a client with Ctrl+K, works from the client workspace and the queue into a ticket, documents a switch port on the panel artwork, traces its cable and reads the runbook behind the ticket](docs/images/github/walkthrough-poster.png)](docs/images/github/walkthrough.gif)
 
-- **Billing.** Time & Charges and Add Item on tickets, a prepaid-hour ledger, a **Ready for Billing** queue and consolidated invoices on Billing Review, and **Administration → General → Billing**. See [docs/BILLING.md](docs/BILLING.md).
-- **Contracts.** Twelve sample agreements (starting points, not legal advice), terms and notice periods, e-signature required before a quote or a non-month-to-month contract takes effect, and Viewed tracking on quote, invoice and contract links.
-- **Customer follow-up (off by default).** Follow-up emails to customers on waiting tickets, then confirm-or-close with the reason recorded.
-- **Access groups and backups.** L1/L2/L3 Tech, Manager, Sales, Owner and other groups of staff with a role and customer scope ([docs](docs/ROLES_AND_ACCESS.md#access-groups)); encrypted **off-host backups** to SFTP or a mounted directory with weekly restore verification ([docs](docs/BACKUP_AND_RESTORE.md)).
-- **System Updates.** Builds are named the same way everywhere, the channel is explained on the page, and one status shows while an update runs.
-- **Faster pages.** Cached permission decisions, vendored front-end libraries (no outside hosts on first visit) and SQLite in WAL mode.
-- **Connected Applications (early release, off by default).** Agit8or Connect with Quick Connect pairing, default-deny addresses, health, incidents and diagnostics. Not independently reviewed; see [docs/CONNECTED_APPLICATIONS.md](docs/CONNECTED_APPLICATIONS.md).
+<sub>The animated walkthrough above (click to play the GIF) was recorded on v3.17.683; the interface has gained
+pages since. Full video: [3¾-minute walkthrough](https://github.com/agit8or1/clientst0r/releases/download/v3.17.683/clientst0r-walkthrough.mp4) ·
+[84-second highlight](https://github.com/agit8or1/clientst0r/releases/download/v3.17.683/clientst0r-walkthrough-highlight.mp4) ·
+[transcript](docs/media/walkthrough.txt) · [captions](docs/media/walkthrough.vtt).</sub>
 
-Release-by-release detail: [CHANGELOG.md](CHANGELOG.md).
+**Feature demonstrations** (recorded on v3.17.889 with synthetic data; MP4, captions on screen, no audio):
 
-## Coming soon
+| Demonstration | Length | Shows |
+|---|---:|---|
+| [Private AI assistance](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-ai-assist.mp4) | 0:28 | Automatic note awaiting review → suggested solutions → the accepted note → the customer's view → the AI switches (demo fixture AI text) |
+| [Communication quality](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-communication.mp4) | 0:20 | Customer and contact preferences, a draft checked against the rules, the communication quality report |
+| [Workflow and closure](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-workflow-closure.mp4) | 0:24 | A versioned template, the ticket's IF/THEN process flow, closure readiness and the onsite visit sheet |
+| [Customer 360](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-customer-360.mp4) | 0:31 | Profile, support policy, domains, security, backup and roadmap |
+| [Rack and cable tracing](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-rack-cable.mp4) | 0:28 | Rack elevation → switch → port → cable trace to the desk |
+| [Access, dispatch and billing](https://github.com/agit8or1/clientst0r/releases/download/v3.17.889/clientst0r-demo-operations.mp4) | 0:29 | Technician access approval, dispatch board, billing review |
 
-No dates. Status comes from the [roadmap](docs/ROADMAP.md); ideas and votes go to [GitHub discussion #161](https://github.com/agit8or1/clientst0r/discussions/161).
+Regenerate any of them, or the screenshots, with [`scripts/demo/`](scripts/demo/README.md).
 
-**Roadmap highlights** (all planned; priority P0 = essential, P4 = exploratory; details in the [roadmap](docs/ROADMAP.md) and the [Phases 96–100 specs](docs/plans/phases-96-100/README.md))
+## Screenshot gallery
 
-- **P0** — First-install setup wizard and guided tours (Phase 96): a Setup Assistant for new installs, readiness checks, and walkthroughs of the live interface by role.
-- **P1** — Prospect IT assessment (Phase 97): record a prospect's IT environment during a meeting, with Quick and Detailed views of one answer set, and turn verified answers into draft records on conversion.
-- **P1** — Service estimator and forecast accuracy (Phase 98): deterministic effort, cost and price estimates from the assessment, compared with actual results after onboarding. AI explanations are optional.
-- **P2** — Phone system integration (Phase 99): caller popups, click-to-call and call-to-ticket from an existing PBX, starting with Asterisk and FreePBX.
-- **P4** — Optional simple PBX appliance (Phase 100): exploratory; not built unless the phone integration is proven and there is demand.
+The [full gallery](docs/screenshots.md) has every screen in the light and Professional Dark themes, plus the phone
+layout. A few more:
 
-**In development**
-
-- Rem0te ticket actions: read-only diagnostics, remediation proposals approved in Rem0te, and results returned to the ticket (contract revision 3).
-- Shared event and alert foundation (Phase 82, remainder): per-connection rate limits, which arrive with push connectors, and the correlation, automation and AI analysis switches. (Event permissions, the Security Analyst and Security Administrator roles, and per-source and per-customer retention shipped in v3.17.720.)
-
-**Planned**
-
-- Contracts, recurring billing and quote conversion (Phase 70): accepting a quote creates a contract or invoice.
-- Customer command center portal (Phase 77): one customer dashboard for health, backups, contracts, licensing and billing, with self-service requests.
-- NOC/SOC wallboards and secure display pairing (Phase 83): presentation mode, preset boards and paired read-only displays.
-- Security connector framework and vendor integrations (Phase 84): a connector SDK, a TLS syslog collector, then vendor connectors in batches.
-- Operations Center, alert triage and correlation (Phase 85).
-- SOAR Lite (Phase 86): approval-driven security automation, read-only by default.
-- Alert routing, on-call and escalation (Phase 87).
-- Service dependency and impact mapping (Phase 88).
-- Security posture scorecards and customer service reviews (Phase 89).
-- AI Operations Analyst (Phase 90, OPTIONAL AI): alert and incident analysis with labelled provenance, no autonomous actions.
-
-**Under consideration**
-
-- Live wallboard updates over server-sent events (SSE)
-- API concurrency limits with a shared cache
-- Lead capture from an IMAP mailbox
-- JSON and Excel report export
+<table>
+<tr>
+<td width="33%" valign="top"><a href="docs/images/github/my-work-light.png"><img src="docs/images/github/my-work-light.png" alt="My Work: a running timer, open tickets in SLA order, tickets with customer replies and the waiting queues for one technician"></a><b>My Work</b> · Light</td>
+<td width="33%" valign="top"><a href="docs/images/github/command-palette-dark.png"><img src="docs/images/github/command-palette-dark.png" alt="Command palette open over the dashboard with grouped results for a client, its tickets, devices and documents"></a><b>Go to with Ctrl+K</b> · Dark</td>
+<td width="33%" valign="top"><a href="docs/images/github/si-comm-preferences-light.png"><img src="docs/images/github/si-comm-preferences-light.png" alt="Communication preferences for a customer and one contact: technical level, preferred length and format, and notes for technicians"></a><b>Communication preferences</b> · Light</td>
+</tr>
+<tr>
+<td valign="top"><a href="docs/images/github/security-overview-dark.png"><img src="docs/images/github/security-overview-dark.png" alt="Security Overview: alerts, incidents, RMM security and monitoring scoped to the customers the role covers, with response times for the last thirty days"></a><b>Security Overview</b> · Dark</td>
+<td valign="top"><a href="docs/images/github/client-dashboard-light.png"><img src="docs/images/github/client-dashboard-light.png" alt="The technician dashboard in the light theme with the KPI row, Needs attention, queue, SLA overview and workload"></a><b>Dashboard</b> · Light</td>
+<td valign="top"><a href="docs/images/github/si-visit-phone-dark.png"><img src="docs/images/github/si-visit-phone-dark.png" alt="An onsite visit sheet on a phone-width screen in the Professional Dark theme: the site details and the pre-visit, onsite and post-visit steps"></a><b>Visit sheet on a phone</b> · Dark</td>
+</tr>
+</table>
 
 ## How it compares
 
-Clientst0r covers ground that is often split across several tool categories: IT documentation, PSA/ticketing, password management, asset and network documentation, basic monitoring, and billing. It is not a full RMM (device management runs in a paired RMM such as Rem0te), not a SIEM (it receives alerts, it does not collect logs), and not an accounting package (it pushes invoices to one). **[COMPARISON.md](COMPARISON.md)** goes category by category: what is native, what comes through integrations, what is planned, and where a dedicated tool fits better.
+Clientst0r combines IT documentation, PSA and ticketing, a credential vault, asset and physical network
+documentation, Service Intelligence and billing. Dedicated products often go deeper in one category and have larger
+integration ecosystems, hosted service and formal support. Their published facts, with sources and a review date, are
+on the comparison page.
 
-## Quick start
+| If you use… | Clientst0r's relationship to it |
+|---|---|
+| IT Glue or Hudu (documentation) | Covers documentation, vault, assets and racks, and adds a native PSA. Importers for both. They are mature hosted services with many more integrations. |
+| HaloPSA, ConnectWise PSA, Autotask (PSA) | Covers ticketing, SLAs, dispatch, contracts and billing on your own server. They are more mature PSAs with deep accounting ecosystems. Sync from all three. |
+| Syncro (PSA + RMM) | Clientst0r is not an RMM; pair it with an RMM such as Rem0te. Syncro has a native RMM. |
+| ITFlow (open-source PSA) | The closest neighbour. Clientst0r is MIT rather than AGPL and adds Service Intelligence, Customer 360, access governance and hardware tracing; ITFlow is lighter to run. |
+| NetBox (network source of truth) | NetBox is stronger for data-centre-scale DCIM and IPAM. Clientst0r documents MSP customer sites, from closet to desk. |
+
+**[Read the full comparison →](COMPARISON.md)**
+
+## Your infrastructure. Your data. Your software.
+
+- **MIT licensed.** Use it, change it, host it for your customers.
+- **No per-technician or per-customer licensing**, no paid first-party feature tiers and no license activation:
+  every feature works on every self-hosted install.
+- **No mandatory cloud subscription.** It runs on your server, as a Docker Compose stack or a native install.
+- **Your data stays in your database**, under your backup policy, with whole-install export.
+- **No usage telemetry.** The code makes outbound calls only for the GitHub update check and the integrations and
+  AI providers you configure.
+- **Optional commercial hosting and support** are offered separately by [MSP Reboot](#licensing-and-commercial-support).
+  They buy time and infrastructure, not features.
+
+Owning the software is not free to run. You provide the server, backups, updates and administration time, plus any
+third-party API costs. The [comparison page](COMPARISON.md#software-licensing-an-illustration) has an illustrative
+license-fee example with its exclusions spelled out.
+
+## Installation
 
 ### Docker
 
-Requires Docker Engine 24.0+ with Docker Compose v2.24+, about 2 GB of disk for the image and 1 GB for the database volume.
+Requires Docker Engine 24.0+ with Docker Compose v2.24+, about 2 GB of disk for the image and 1 GB for the database
+volume.
 
 ```bash
 git clone https://github.com/agit8or1/clientst0r.git
@@ -255,9 +592,15 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Compose refuses to start if a required secret is missing. `.env.example` ships placeholder values for `SECRET_KEY`, `API_KEY_SECRET` and the database passwords; replace every one of them. Keep a copy of `APP_MASTER_KEY` off the server: without it, vault data in a backup cannot be decrypted.
+Compose refuses to start if a required secret is missing. `.env.example` ships placeholder values for `SECRET_KEY`,
+`API_KEY_SECRET` and the database passwords; replace every one of them.
 
-The app listens on port 8000. The `.env.example` defaults assume HTTPS (`SECURE_SSL_REDIRECT=True`, secure cookies), so put TLS in front: your own reverse proxy, or the bundled Nginx profile (`docker compose --profile proxy up -d`). Other profiles: `cache` (Redis) and `ai-gateway`. Full guide: **[docs/docker.md](docs/docker.md)**.
+> [!IMPORTANT]
+> Keep a copy of `APP_MASTER_KEY` off the server. Without it, vault data in a backup cannot be decrypted.
+
+The app listens on port 8000. The `.env.example` defaults assume HTTPS (`SECURE_SSL_REDIRECT=True`, secure cookies),
+so put TLS in front: your own reverse proxy, or the bundled Nginx profile (`docker compose --profile proxy up -d`).
+Other profiles: `cache` (Redis) and `ai-gateway`. Full guide: **[docs/docker.md](docs/docker.md)**.
 
 ### Native install (Ubuntu or Debian)
 
@@ -267,25 +610,36 @@ Ubuntu 20.04+ / Debian 11+, 2 GB RAM (4 GB recommended), 10 GB free disk.
 git clone https://github.com/agit8or1/clientst0r.git && cd clientst0r && bash install.sh
 ```
 
-The installer sets up Python (3.11–3.13), MariaDB, Gunicorn on port 8000 and the systemd units, generates the encryption keys and runs migrations.
+The installer sets up Python (3.11–3.13), MariaDB, Gunicorn on port 8000 and the systemd units, generates the
+encryption keys and runs migrations.
 
 > [!WARNING]
-> `install.sh` creates a superuser named **`admin`** with the password **`ChangeMe123!`**. Change it immediately at first login, and enrol 2FA (required by default).
+> `install.sh` creates a superuser named **`admin`** with the password **`ChangeMe123!`**. Change it immediately at
+> first login, and enrol 2FA (required by default).
 
-`install.sh` does **not** install Nginx or TLS. Put your own reverse proxy in front of port 8000; a sample config is in `deploy/nginx-clientst0r.conf`. Full guide: **[INSTALL.md](INSTALL.md)**.
+`install.sh` does **not** install Nginx or TLS. Put your own reverse proxy in front of port 8000; a sample config is
+in `deploy/nginx-clientst0r.conf`. Full guide: **[INSTALL.md](INSTALL.md)**.
 
 ### First steps
 
 1. Sign in, change the default password and enrol 2FA.
 2. Create your first client under **Clients**.
-3. Add technicians under **Administration → Users & Access → Access Management** and set their **User Type** to **Staff**. Everyone else is a customer user.
-4. Turn on the service desk under **Administration → Modules → Feature Toggles** if it is off (every module is on for a new install; an upgrade keeps each one as it was).
+3. Add technicians under **Administration → Users & Access → Access Management** and set their **User Type** to
+   **Staff**. Everyone else is a customer user.
+4. Turn on the service desk under **Administration → Modules → Feature Toggles** if it is off (every module is on for
+   a new install; an upgrade keeps each one as it was).
 5. For the customer portal, set its address and branding under **Administration → General → Customer Portal**.
-6. Check **Administration → Automation → Task Scheduler**. Periodic jobs run from the built-in scheduler; no crontab is needed.
+6. Check **Administration → Automation → Task Scheduler**. Periodic jobs run from the built-in scheduler; no crontab
+   is needed.
 
 ## Updating and backups
 
-**Update from the web UI:** **Administration → System → System Updates** → *Check for Updates* → *Apply*. Superusers also see an **Update Available** pill when a newer release is published. Apply installs a reviewed, pinned commit, verifies the release tag signature, runs preflight checks and takes a verified backup before it changes anything. Rollback is not automatic: restoring a pre-upgrade backup is a command run on the server, shown on the Updates page. See [docs/UPGRADE_AND_RECOVERY.md](docs/UPGRADE_AND_RECOVERY.md) and [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md).
+**Update from the web UI:** **Administration → System → System Updates** → *Check for Updates* → *Apply*.
+Superusers also see an **Update Available** pill when a newer release is published. Apply installs a reviewed, pinned
+commit, verifies the release tag signature, runs preflight checks and takes a verified backup before it changes
+anything. Rollback is not automatic: restoring a pre-upgrade backup is a command run on the server, shown on the
+Updates page. See [docs/UPGRADE_AND_RECOVERY.md](docs/UPGRADE_AND_RECOVERY.md) and
+[docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md).
 
 CLI fallback (native installs; bypasses the verified pipeline):
 
@@ -301,7 +655,9 @@ Standalone backups:
 python manage.py backup --output-dir /var/backups/clientst0r --encrypt --retention-days 30
 ```
 
-Restore is command-line only (`python manage.py restore <file>`). Docker users: see [Backups](docs/docker.md#backups).
+Restore is command-line only (`python manage.py restore <file>`). Encrypted off-host backups to SFTP or a mounted
+directory, with weekly restore verification, are set up in the app ([docs](docs/BACKUP_AND_RESTORE.md)). Docker
+users: see [Backups](docs/docker.md#backups).
 
 ## Architecture
 
@@ -316,95 +672,174 @@ flowchart LR
     APP --> DB[("MariaDB / MySQL<br/>or SQLite")]
     S["Built-in scheduler<br/>(systemd timer or<br/>scheduler container)"] --> DB
     APP -- outbound APIs --> I["PSA, RMM, accounting,<br/>network controllers, M365"]
+    APP -. optional .-> AI["AI provider<br/>(Anthropic, OpenAI or local Ollama)"]
     APP <-- signed contract --> R["Rem0te<br/>(separate application)"]
 ```
 
-One server per MSP; there is no clustered deployment. Redis is optional (cache only). MariaDB is the production database; SQLite is for local development.
+One server per MSP; there is no clustered deployment. Redis is optional (cache only). MariaDB is the production
+database; SQLite is for local development.
+
+## Development status
+
+The figures below are generated from [`docs/ROADMAP.md`](docs/ROADMAP.md) and
+[`docs/feature-inventory.json`](docs/feature-inventory.json) by `scripts/roadmap_dashboard.py`, and checked in CI on
+every push. Development completion means the feature works as described; testing means there is test evidence;
+production readiness means implemented, tested and with no known gap. They are never combined into one number.
+
+<!-- generated:progress -->
+
+| Indicator | Current scope | |
+|---|---|---|
+| **Development completion** | **99.1%** | 924 complete, 1 substantial, 0 partial, 0 early, 8 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.8%** | 922 of 933 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **87.8%** | 819 of 933 features implemented, tested and without a known gap |
+
+933 current features counted; 143 future and 3 withdrawn features are excluded (1079 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+
+| Area | Features | Development | Testing | Readiness |
+|---|---:|---:|---:|---:|
+| PSA | 148 | 100.0% | 98.0% | 87.2% |
+| Ticketing | 105 | 99.8% | 100.0% | 91.4% |
+| Billing | 99 | 100.0% | 100.0% | 77.8% |
+| CRM | 17 | 100.0% | 100.0% | 58.8% |
+| Documentation | 175 | 100.0% | 100.0% | 88.0% |
+| Security | 191 | 96.9% | 96.9% | 93.7% |
+| Integrations | 85 | 98.8% | 98.8% | 81.2% |
+| Reporting | 37 | 100.0% | 100.0% | 100.0% |
+| Usability | 81 | 98.8% | 98.8% | 87.7% |
+
+<!-- /generated:progress -->
+
+The gap between development and readiness is mostly integrations that have automated tests but have not been
+verified against live services (payments, tax, OIDC providers, office editors, distributors, some backup products,
+live AI providers). Each gap is listed per feature in the inventory and the [roadmap](docs/ROADMAP.md).
+
+## Recent releases
+
+Release-by-release detail is in the [changelog](CHANGELOG.md) and on the
+[releases page](https://github.com/agit8or1/clientst0r/releases). Highlights from the v3.17.8xx series:
+
+- **Service Intelligence** (Phase 115): reply rules and response review, communication preferences, branching
+  checklists with process flows, closure requirements, onsite visit sheets, quality and knowledge-reuse reports, and
+  OPTIONAL AI suggestions and automatic internal notes.
+- **Customer 360** (Phase 116): the customer page as a full IT profile, with a support policy that reaches tickets,
+  domain discovery, standards with quote warnings, lifecycle, roadmap and budget.
+- **Dispatch console** (Phase 114): technicians against Day to Month views, drag-and-drop scheduling with undo,
+  working hours in each technician's time zone and suggested technicians that never assign anything.
+- **Quotes, contracts and billing:** quote to invoice and to a draft billing contract, sign links per recipient,
+  signed amendments, Ready for Billing and consolidated invoices.
+- **Operations:** a Needs attention panel on the dashboard, one configuration screen per integration, monitoring
+  coverage gaps, an external audit copy, wallboards on paired displays, and a Setup Assistant for new installs.
+
+## Roadmap highlights
+
+Status comes from the [roadmap](docs/ROADMAP.md); nothing below has a date. Ideas and votes go to
+[GitHub discussion #161](https://github.com/agit8or1/clientst0r/discussions/161).
+
+**In development**
+- Rem0te ticket actions: read-only diagnostics, remediation proposals approved in Rem0te, results returned to the
+  ticket.
+- Shared event foundation (Phase 82, remainder) and NOC/SOC wallboards with presentation mode (Phase 83).
+- Accounting sync completion (Phase 71): payment posting, credit memos and refunds.
+- First-install setup and guided tours (Phase 96).
+
+**Planned**
+- Customer command center portal (Phase 77) and customer approvals, deposits and change orders (Phase 104).
+- Security connector framework, Operations Center and SOAR Lite (Phases 84–86); alert routing, on-call and
+  escalation (Phase 87).
+- Service dependency and impact mapping (Phase 88); posture scorecards and service reviews (Phase 89).
+- Documentation search, attachments, sharing and asset history (Phase 107).
+- AI Operations Analyst (Phase 90, OPTIONAL AI); prospect IT assessment and service estimator (Phases 97–98);
+  phone system integration (Phase 99).
 
 ## Supported versions and limitations
 
 - Security fixes land on the current **3.17.x** line. See [SECURITY.md](SECURITY.md).
-- **Single server by design.** One VM or container host per MSP.
-- **Self-hosted only.** There is no public demo instance. Optional managed hosting and support are offered separately by [MSP Reboot](#msp-reboot).
-- **The service desk is opt-in** (`psa_enabled` off by default).
-- **AI is optional** (`psa_ai_enabled` off by default).
-- **Some integrations are not verified against live services:** payments (Stripe, GoCardless), sales tax (Avalara, TaxJar), OIDC with real identity providers, office editors (ONLYOFFICE, Collabora, Microsoft 365 documents). Warranty lookups (Dell, HPE, Lenovo) are stubs; enter warranty dates by hand. Security vendor names in the connection list are labels: alerts arrive only through the generic JSON webhook or a SIEM webhook endpoint.
-
-## How Clientst0r protects client data
-
-Full walkthrough with evidence and known gaps: [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md). Administrators can check each protection per customer under **Administration → Security → Security Features**.
-
-- **Customers see the shared conversation, never your working notes.** Internal notes, time entries, expenses and the RMM's view stay with technicians; posting to technician-only URLs returns 403.
-- **Revealing a credential is its own permission, and every reveal is recorded.** Optional per-entry approval and access rules (country, address range, time) apply first; reveals are rate-limited. The web vault, REST and mobile APIs and the browser extension use the same check.
-- **Sign-in defaults:** TOTP 2FA required for everyone, Argon2 hashes, 12+ character passwords, lockout after 5 failures for 30 minutes, sign-out after 60 minutes idle or 8 hours.
-- **Encryption:** vault passwords, TOTP seeds and stored integration credentials use AES-256-GCM with per-purpose keys; tokens are stored as HMAC-SHA256 hashes. Ticket text and attachments are not encrypted by the app.
-- **Staff have broader access than customers, by design.** The vault is stricter: a technician sees a customer's entries only where a membership or global role grants "view vault". Ticket AI and RMM tools need an L1/L2/L3 assignment at each customer.
-- **Ticket AI (OPTIONAL AI)** is off until a superuser enables it and sets each customer's AI policy. Nothing AI produces reaches a customer until a technician presses Send.
-- **A paired RMM does the device work.** Pairing is a protected change a second administrator approves and is pinned to one RMM tenant. Any endpoint action is approved in the RMM, never in Clientst0r or by AI. Rem0te is the only known implementation of the pairing contract.
-
-Known limitations (audit log deletable by superusers, with each deletion recorded; Azure AD sign-in skips local TOTP; mobile tokens last until revoked; CSP report-only by default): [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations).
+- **Single server by design.** One VM or container host per MSP; no clustering.
+- **Self-hosted only.** There is no public demo instance. Optional managed hosting is offered separately.
+- **The service desk is opt-in** (`psa_enabled`) and **AI is optional** (`psa_ai_enabled`, off by default).
+- **Not an RMM, SIEM or accounting package.** It works with them.
+- **Some integrations are not verified against live services:** payments (Stripe, GoCardless), sales tax (Avalara,
+  TaxJar), OIDC with real identity providers, office editors (ONLYOFFICE, Collabora, Microsoft 365 documents),
+  distributor ordering, some backup providers, and AI features against live providers. Warranty lookups (Dell, HPE,
+  Lenovo) are stubs; enter warranty dates by hand.
+- **Search is substring matching** with the Ctrl+K palette; there is no ranked full-text search yet.
+- **Known security limitations** (audit log deletable by superusers with each deletion recorded and a second
+  administrator required; Azure AD sign-in skips local TOTP; mobile tokens last until revoked; CSP report-only by
+  default): [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations).
 
 ## Security
 
-- TOTP 2FA, Argon2, brute-force lockout and session limits, set in **Administration → Security → Security Settings** (environment variables take precedence).
-- AES-256-GCM for vault entries and every other stored secret; `manage.py rotate_encryption_key` and `manage.py check_secrets_storage`.
-- Role permissions for passwords, documents, assets, files, monitors and integrations, enforced across the web UI, search, the APIs and the mobile app.
-- Azure AD / Entra ID SSO, LDAP / Active Directory sign-in, and OIDC sign-in (not yet verified against a live provider).
-- API Access Control, API key expiry and mutual TLS, signed webhooks with replay protection, application-level IP and GeoIP rules.
-- Content-Security-Policy with per-request nonces, report-only by default (`CSP_REPORT_ONLY=False` to enforce).
-- CodeQL and dependency scanning in CI.
+- **Customers see the shared conversation, never your working notes.** Internal notes, time entries, expenses, AI
+  notes and the RMM's view stay with technicians; posting to technician-only URLs returns 403.
+- **Revealing a credential is its own permission, and every reveal is recorded.** The web vault, REST and mobile
+  APIs and the browser extension use the same check.
+- **Sign-in defaults:** TOTP 2FA required for everyone, Argon2 hashes, 12+ character passwords, lockout after 5
+  failures for 30 minutes, sign-out after 60 minutes idle or 8 hours. Set in **Administration → Security → Security
+  Settings** (environment variables take precedence).
+- **Encryption:** vault passwords, TOTP seeds and stored integration credentials use AES-256-GCM with per-purpose
+  keys; tokens are stored as HMAC-SHA256 hashes. Ticket text and attachments are not encrypted by the app.
+  `manage.py rotate_encryption_key` and `manage.py check_secrets_storage` are provided.
+- **Content-Security-Policy** with per-request nonces, report-only by default (`CSP_REPORT_ONLY=False` to enforce).
+- **CodeQL and dependency scanning** run in CI.
 
-**Found a vulnerability?** Report it privately through [GitHub Security Advisories](https://github.com/agit8or1/clientst0r/security/advisories/new), not a public issue. Policy: [SECURITY.md](SECURITY.md).
+Full walkthrough with evidence and known gaps: [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md).
+Administrators can check each protection per customer under **Administration → Security → Security Features**.
+
+**Found a vulnerability?** Report it privately through
+[GitHub Security Advisories](https://github.com/agit8or1/clientst0r/security/advisories/new), not a public issue.
+Policy: [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
 | Guide | What it covers |
 |---|---|
-| [Installation](INSTALL.md) | Native install, upgrade, troubleshooting |
-| [Docker](docs/docker.md) | Compose layout, profiles, backups, upgrades |
-| [Upgrades and recovery](docs/UPGRADE_AND_RECOVERY.md) | Update channels, verified backups, restore |
-| [Features](FEATURES.md) | Every area with status, configuration and limitations |
-| [Comparison](COMPARISON.md) | Coverage by tool category |
-| [Screenshots](docs/screenshots.md) | Full visual tour |
-| [Roadmap](docs/ROADMAP.md) | Shipped, in progress and planned phases |
-| [Changelog](CHANGELOG.md) | Release history |
-| [Integrations](docs/INTEGRATION_SETUP_GUIDE.md) | PSA, RMM, M365, accounting and distributors |
-| [API access control](docs/API_ACCESS_CONTROL.md) | Address rules, webhook signatures, mutual TLS |
-| [API](docs/API_V2_GRAPHQL.md) | REST and GraphQL endpoints |
-| [Client data protection](docs/CLIENT_DATA_PROTECTION.md) | Who sees what, vault reveals, ticket AI, RMM pairing |
-| [Billing and contracts](docs/BILLING.md) | Time & Charges, prepaid hours, Ready for Billing, consolidated invoices, contract e-signature |
-| [Backups](docs/BACKUP_AND_RESTORE.md) | Off-host encrypted backups and restore verification |
-| [Connected Applications](docs/CONNECTED_APPLICATIONS.md) | Agit8or Connect and Quick Connect (early release) |
-| [Service Intelligence](docs/SERVICE_INTELLIGENCE.md) | Reply rules, response review, checklists and templates, visit sheets, closure requirements and review, reports, OPTIONAL AI suggestions |
-| [Customer 360](docs/CUSTOMER_360.md) | The customer page as an IT profile: support policy, sites, domains, vendors, security, backup, standards, roadmap |
-| [Technician access](docs/TECHNICIAN_ACCESS.md) | Per-customer L1/L2/L3 presets, protected changes |
-| [Hardware inventory](docs/HARDWARE_INVENTORY.md) | Device catalog, panel artwork, ports, cables, racks |
-| [Security policy](SECURITY.md) | Supported versions, reporting |
-| [FAQ](docs/faq.md) · [More docs](docs/README.md) | Everything else |
+| [Installation](INSTALL.md) · [Docker](docs/docker.md) | Native and Compose installs, profiles, upgrades, troubleshooting |
+| [Getting started](docs/GETTING_STARTED.md) · [Admin guide](docs/ADMIN_GUIDE.md) | First steps and administration |
+| [Upgrades and recovery](docs/UPGRADE_AND_RECOVERY.md) · [Backups](docs/BACKUP_AND_RESTORE.md) | Update channels, verified backups, off-host backups, restore |
+| [Features](FEATURES.md) · [Comparison](COMPARISON.md) | Every area with status and limitations; named product comparisons |
+| [Screenshots](docs/screenshots.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) | Visual tour, phases, release history |
+| [Service Intelligence](docs/SERVICE_INTELLIGENCE.md) | Reply rules, response review, checklists, visit sheets, closure requirements, reports, OPTIONAL AI |
+| [Customer 360](docs/CUSTOMER_360.md) | The customer page as an IT profile |
+| [Tickets](docs/TICKETS.md) · [Billing](docs/BILLING.md) · [CRM](docs/CRM.md) | Service desk, dispatch, billing and contracts, sales |
+| [Hardware inventory](docs/HARDWARE_INVENTORY.md) · [Infrastructure](docs/INFRASTRUCTURE.md) | Device catalog, artwork, ports, cables, racks, IPAM |
+| [Technician access](docs/TECHNICIAN_ACCESS.md) · [Roles and access](docs/ROLES_AND_ACCESS.md) | Per-customer presets, protected changes, access groups |
+| [Client data protection](docs/CLIENT_DATA_PROTECTION.md) · [Security policy](SECURITY.md) | Who sees what, vault reveals, AI, RMM pairing; reporting |
+| [AI, automation and communications](docs/AI_AUTOMATION_AND_COMMUNICATIONS.md) | AI providers, policies, automation |
+| [Integrations](docs/INTEGRATION_SETUP_GUIDE.md) · [Connected Applications](docs/CONNECTED_APPLICATIONS.md) | PSA, RMM, M365, accounting, distributors; Agit8or Connect |
+| [API](docs/API_V2_GRAPHQL.md) · [API access control](docs/API_ACCESS_CONTROL.md) | REST and GraphQL endpoints; address rules, webhook signatures, mutual TLS |
+| [FAQ](docs/faq.md) · [All docs](docs/README.md) | Everything else |
 
-## Contributing
+## Community and contributing
 
 Issues and pull requests are welcome.
 
 - **Bugs:** [open a bug report](https://github.com/agit8or1/clientst0r/issues/new?template=bug_report.yml)
-- **Ideas:** [open a feature request](https://github.com/agit8or1/clientst0r/issues/new?template=feature_request.yml) or join [discussion #161](https://github.com/agit8or1/clientst0r/discussions/161)
-- **Code:** fork, branch, add a test in the relevant app's `tests.py`, run `python manage.py test <app>`, then open a PR. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Ideas:** [open a feature request](https://github.com/agit8or1/clientst0r/issues/new?template=feature_request.yml)
+  or join [discussion #161](https://github.com/agit8or1/clientst0r/discussions/161)
+- **Code:** fork, branch, add a test in the relevant app's `tests.py`, run `python manage.py test <app>`, then open a
+  PR. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Presentation:** README and screenshot conventions are in
+  [docs/ux/README_DESIGN_GUIDE.md](docs/ux/README_DESIGN_GUIDE.md).
 
-Questions: [GitHub Issues](https://github.com/agit8or1/clientst0r/issues) or [Discussions](https://github.com/agit8or1/clientst0r/discussions).
+Questions: [GitHub Issues](https://github.com/agit8or1/clientst0r/issues) or
+[Discussions](https://github.com/agit8or1/clientst0r/discussions).
 
-## License
+## Licensing and commercial support
 
-MIT — see [LICENSE](LICENSE). Every first-party feature works on a self-hosted install: no paid tiers, no seat or client limits, no license activation.
+MIT — see [LICENSE](LICENSE). Every first-party feature works on a self-hosted install: no paid tiers, no seat or
+client limits, no license activation.
 
-## MSP Reboot
-
-Clientst0r is built by the people behind **[MSP Reboot](https://mspreboot.com)**, an MSP consulting practice working with owners on pricing, operations, margins and service delivery. **Optional managed hosting and commercial support** are offered separately for teams that would rather not run it themselves. None of that is required to use Clientst0r; paying for hosting or support buys time and infrastructure, not access to features.
+Clientst0r is built by the people behind **[MSP Reboot](https://mspreboot.com)**, an MSP consulting practice working
+with owners on pricing, operations, margins and service delivery. **Optional managed hosting and commercial support**
+are offered separately for teams that would rather not run it themselves. None of that is required to use
+Clientst0r; paying for hosting or support buys time and infrastructure, not access to features.
 
 ---
 
 <div align="center">
 
-If Clientst0r saves you time, a ⭐ helps other MSPs find it.
+If Clientst0r saves you time, a star helps other MSPs find it.
 
 <sub>Built by a small team and one German Shepherd. Luna supervises.</sub>
 
