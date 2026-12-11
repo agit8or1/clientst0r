@@ -42,7 +42,7 @@ The mobile app requires the GraphQL API to be enabled on your Clientst0r backend
 ```bash
 cd ~/clientst0r
 source venv/bin/activate
-pip install -r requirements-graphql.txt
+pip install --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
 sudo systemctl restart clientst0r-gunicorn.service
 ```
 
@@ -280,7 +280,7 @@ const FEATURES = {
 ```bash
 cd ~/clientst0r
 source venv/bin/activate
-pip install -r requirements-graphql.txt
+pip install --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
 sudo systemctl restart clientst0r-gunicorn.service
 ```
 

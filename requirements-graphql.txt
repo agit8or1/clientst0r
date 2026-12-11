@@ -1,4 +1,7 @@
 # GraphQL API Requirements
+# Installed hash-locked (roadmap 117.82):
+#   pip install --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt
+# Regenerate the lock with scripts/lock_requirements.sh after editing this file.
 graphene-django>=3.2.0
 graphene-django-optimizer>=0.10.0
 graphene-file-upload>=1.3.0

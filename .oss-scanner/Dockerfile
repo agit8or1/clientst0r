@@ -30,10 +30,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Dependencies first so they cache across source changes. Optional
 # requirements (LDAP / AD auth) are installed too so that code path is
 # importable and testable.
-COPY requirements.txt requirements-optional.txt /tmp/req/
-RUN pip install --upgrade pip \
-    && pip install -r /tmp/req/requirements.txt \
-    && (pip install -r /tmp/req/requirements-optional.txt \
+# Hash-locked like the production image (roadmap 117.55 / 117.82): pip refuses
+# any file whose sha256 is not in the lock.
+COPY requirements.txt requirements-lock.txt requirements-optional.txt requirements-optional-lock.txt /tmp/req/
+COPY scripts/check_requirements_lock.py /tmp/req/
+RUN python /tmp/req/check_requirements_lock.py --lock /tmp/req/requirements-lock.txt \
+        --requirements /tmp/req/requirements.txt \
+    && pip install --require-hashes -r /tmp/req/requirements-lock.txt \
+    && (python /tmp/req/check_requirements_lock.py --lock /tmp/req/requirements-optional-lock.txt \
+            --requirements /tmp/req/requirements-optional.txt --core-lock /tmp/req/requirements-lock.txt \
+        && pip install --require-hashes -r /tmp/req/requirements-lock.txt -r /tmp/req/requirements-optional-lock.txt \
         || echo "WARNING: optional requirements (LDAP) failed to install")
 
 # scanner contract: the checkout lives inside the image, at /src

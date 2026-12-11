@@ -1,8 +1,13 @@
-"""Hash-locked application dependencies (roadmap 117.55).
+"""Hash-locked application dependencies (roadmap 117.55, optional sets 117.82).
 
 * scripts/check_requirements_lock.py refuses a missing lock, an entry that is not
   pinned or has no hash, a duplicate, and a lock that no longer satisfies
   requirements.txt; the repository's own lock passes;
+* the optional sets (GraphQL, LDAP) have their own locks on top of the core lock:
+  an optional lock may not repeat a core package, and its requirements are checked
+  against both locks together; update.sh, deploy/update_instructions.sh, CI and
+  the scanner image install them only with --require-hashes, together with the
+  core lock;
 * every install path (install.sh, update.sh, deploy/update_instructions.sh, the
   Dockerfile, CI) installs only from requirements-lock.txt with --require-hashes;
 * a rehearsal of deploy/update_instructions.sh in a throwaway repository (sandbox
@@ -89,6 +94,79 @@ class LockCheckTests(SimpleTestCase):
         self.assertEqual(self.mod.check(ROOT / 'requirements-lock.txt', ROOT / 'requirements.txt'), [])
 
 
+class OptionalLockCheckTests(SimpleTestCase):
+    """Optional sets locked on top of the core lock (117.82)."""
+
+    def setUp(self):
+        self.mod = _load()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.core = self.tmp / 'core-lock.txt'
+        self.core.write_text(f'django==6.0.11 \\\n    {H1}\nsqlparse==0.6.1 \\\n    {H1}\n')
+        self.req = self.tmp / 'requirements-graphql.txt'
+        self.req.write_text('graphene-django>=3.2.0\nDjango>=6.0  # shared with the core set\n')
+
+    def check(self, lock_text, core=True):
+        lock = self.tmp / 'opt-lock.txt'
+        lock.write_text(lock_text)
+        return self.mod.check(lock, self.req, self.core if core else self.tmp / 'nope.txt')
+
+    def test_good_optional_lock_passes_with_shared_package_from_core(self):
+        self.assertEqual(self.check(f'graphene-django==3.2.3 \\\n    {H1} \\\n    {H2}\n'), [])
+
+    def test_package_already_in_core_lock_is_refused(self):
+        problems = self.check(f'graphene-django==3.2.3 \\\n    {H1}\nDjango==6.0.11 \\\n    {H2}\n')
+        self.assertTrue(any('django: already pinned by core-lock.txt' in p for p in problems), problems)
+
+    def test_requirement_outside_both_locks_or_out_of_range_is_refused(self):
+        self.req.write_text('graphene-django>=3.2.0\nDjango>=6.1\ngraphql-core>=3.2.12\n')
+        problems = self.check(f'graphene-django==3.2.3 \\\n    {H1}\n')
+        self.assertTrue(any('Django: the lock pins 6.0.11, requirements-graphql.txt asks for >=6.1' in p
+                            for p in problems), problems)
+        self.assertTrue(any('graphql-core is in requirements-graphql.txt but not in the lock' in p
+                            for p in problems), problems)
+
+    def test_unhashed_optional_entry_or_missing_core_is_refused(self):
+        self.assertTrue(any('no sha256 hash' in p for p in self.check('graphene-django==3.2.3\n')))
+        problems = self.check(f'graphene-django==3.2.3 \\\n    {H1}\n', core=False)
+        self.assertEqual(len(problems), 1)
+        self.assertIn('nope.txt is missing', problems[0])
+
+    def test_missing_optional_lock_is_refused(self):
+        problems = self.mod.check(self.tmp / 'absent.txt', self.req, self.core)
+        self.assertIn('absent.txt is missing', problems[0])
+
+    def test_cli_core_lock_option(self):
+        lock = self.tmp / 'opt-lock.txt'
+        lock.write_text(f'graphene-django==3.2.3 \\\n    {H1}\n')
+        args = ['--lock', str(lock), '--requirements', str(self.req), '--core-lock', str(self.core)]
+        self.assertEqual(self.mod.main(args), 0)
+        lock.write_text(f'graphene-django==3.2.3 \\\n    {H1}\ndjango==6.0.11 \\\n    {H1}\n')
+        self.assertEqual(self.mod.main(args), 1)
+
+    def test_repository_optional_locks_are_complete_current_and_disjoint_from_core(self):
+        results = self.mod.check_all()
+        self.assertEqual(set(results), {'requirements-lock.txt', 'requirements-graphql-lock.txt',
+                                        'requirements-optional-lock.txt'})
+        self.assertEqual({k: v for k, v in results.items() if v}, {})
+        core = self.mod.parse_lock((ROOT / 'requirements-lock.txt').read_text())
+        for lock, wanted in (('requirements-graphql-lock.txt', 'graphene-django'),
+                             ('requirements-optional-lock.txt', 'python-ldap')):
+            pins = self.mod.parse_lock((ROOT / lock).read_text())
+            with self.subTest(lock=lock):
+                self.assertIn(wanted, pins)
+                self.assertFalse(set(pins) & set(core))
+        self.assertEqual(self.mod.main([]), 0)
+
+    def test_lock_script_regenerates_the_optional_locks_against_the_core_lock(self):
+        text = (ROOT / 'scripts' / 'lock_requirements.sh').read_text()
+        for name in ('requirements-graphql-lock.txt:requirements-graphql.txt',
+                     'requirements-optional-lock.txt:requirements-optional.txt'):
+            self.assertIn(name, text)
+        self.assertIn('-c requirements-lock.txt', text)
+        self.assertIn('--generate-hashes', text)
+
+
 class InstallPathsUseTheLockTests(SimpleTestCase):
     def read(self, rel):
         return (ROOT / rel).read_text()
@@ -119,6 +197,36 @@ class InstallPathsUseTheLockTests(SimpleTestCase):
                 self.assertNotIn('pip install --quiet -r requirements.txt', text)
         self.assertIn('python scripts/check_requirements_lock.py', self.read('.github/workflows/security.yml'))
         self.assertIn("'requirements-lock.txt'", self.read('.github/workflows/docker-image.yml'))
+
+    def test_optional_sets_install_only_hash_locked(self):
+        for rel, needles in (
+                ('update.sh', ('pip install --require-hashes -r requirements-lock.txt -r "$1"',
+                               'install_optional_lock requirements-graphql-lock.txt requirements-graphql.txt',
+                               'install_optional_lock requirements-optional-lock.txt requirements-optional.txt',
+                               '--core-lock requirements-lock.txt')),
+                ('deploy/update_instructions.sh', ('install -q --require-hashes -r "$LOCK_FILE" '
+                                                   '-r "$BASE_DIR/$opt_lock"',
+                                                   'requirements-graphql.txt:requirements-graphql-lock.txt',
+                                                   'requirements-optional.txt:requirements-optional-lock.txt',
+                                                   '--core-lock "$LOCK_FILE"')),
+                ('.github/workflows/authz-inventory.yml',
+                 ('--require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt',)),
+                ('.oss-scanner/Dockerfile',
+                 ('pip install --require-hashes -r /tmp/req/requirements-lock.txt '
+                  '-r /tmp/req/requirements-optional-lock.txt',
+                  'pip install --require-hashes -r /tmp/req/requirements-lock.txt \\'))):
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                for needle in needles:
+                    self.assertIn(needle, text)
+                for unhashed in ('install -r requirements-graphql.txt', 'install -r requirements-optional.txt',
+                                 'install --quiet -r requirements-graphql.txt', 'install -q -r "$BASE_DIR/$req_file"',
+                                 'pip install -r /tmp/req/'):
+                    self.assertNotIn(unhashed, text)
+        # Only when wanted: GraphQL when its requirements file is present, LDAP only with a build toolchain.
+        update = self.read('update.sh')
+        self.assertIn('if [ -f "requirements-graphql.txt" ]; then', update)
+        self.assertIn('if dpkg -l | grep -q build-essential; then', update)
 
 
 class UpdateScriptRehearsalTests(SimpleTestCase):

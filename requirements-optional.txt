@@ -6,7 +6,8 @@
 # To install:
 #   sudo apt-get install -y build-essential python3-dev libldap2-dev libsasl2-dev
 #   source venv/bin/activate
-#   pip install -r requirements-optional.txt
+#   pip install --require-hashes -r requirements-lock.txt -r requirements-optional-lock.txt
+#   (hash-locked, roadmap 117.82; regenerate the lock with scripts/lock_requirements.sh after editing this file)
 #
 # Note: Azure AD SSO does NOT require these packages (uses msal instead)
 

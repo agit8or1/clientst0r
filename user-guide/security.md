@@ -49,8 +49,8 @@ Built-in security tooling — vulnerability scanning, role-based access control,
 Configure at **Settings → Directory** (`/core/settings/directory/`). It is off until you
 enable it, and it won't switch on with missing or invalid settings.
 
-1. Install the optional packages on the server: `pip install -r requirements-optional.txt`
-   (`django-auth-ldap` and `python-ldap`; the file lists the system packages `python-ldap`
+1. Install the optional packages on the server: `pip install --require-hashes -r requirements-lock.txt -r requirements-optional-lock.txt`
+   (`django-auth-ldap` and `python-ldap`, hash-locked; requirements-optional.txt lists the system packages `python-ldap`
    needs). The page tells you if they're missing.
 2. Add one or more servers, with LDAPS or StartTLS. Certificate checking is on by default;
    you can supply a CA file.

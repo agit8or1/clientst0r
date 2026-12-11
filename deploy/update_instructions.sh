@@ -249,12 +249,21 @@ if ! SETTINGS_OUT=$(cd "$BASE_DIR" && DJANGO_SETTINGS_MODULE=config.settings "$P
     rollback_code "the new release cannot start with this configuration (see above); fix .env and apply again"
 fi
 
-# Optional requirements (non-critical)
-for req_file in requirements-graphql.txt requirements-optional.txt; do
+# Optional requirements (non-critical), hash-locked on top of the core lock and
+# installed together with it so shared packages keep the core lock's versions
+# and hashes (roadmap 117.82). A missing or stale optional lock skips that set.
+for pair in requirements-graphql.txt:requirements-graphql-lock.txt \
+            requirements-optional.txt:requirements-optional-lock.txt; do
+    req_file=${pair%%:*}
+    opt_lock=${pair#*:}
     if [ -f "$BASE_DIR/$req_file" ]; then
-        log "Installing optional: $req_file"
-        ( "$VENV_DIR/bin/pip" install -q -r "$BASE_DIR/$req_file" ) \
-            || log "[WARN] Optional $req_file install failed (non-critical)"
+        log "Installing optional: $req_file (hash-locked, $opt_lock)"
+        if ! "$VENV_DIR/bin/python" "$BASE_DIR/scripts/check_requirements_lock.py" --lock "$BASE_DIR/$opt_lock" \
+                --requirements "$BASE_DIR/$req_file" --core-lock "$LOCK_FILE"; then
+            log "[WARN] Optional $req_file skipped: $opt_lock is missing or does not match it (non-critical)"
+        elif ! "$VENV_DIR/bin/pip" install -q --require-hashes -r "$LOCK_FILE" -r "$BASE_DIR/$opt_lock"; then
+            log "[WARN] Optional $req_file install failed (non-critical; a hash mismatch means a download was not the reviewed file)"
+        fi
     fi
 done
 
