@@ -151,11 +151,21 @@ def _alerts_widget(orgs, link, now):
     base = link('security_alerts:alert_list')
     # SR-08: webhooks that still take posts without a signature (connections
     # made before v3.17.715 keep that until switched over).
-    unsigned = (list(SecurityVendorConnection.objects.filter(organization__in=orgs, is_active=True,
-                                                            require_signature=False)
-                     .order_by('name').values_list('name', flat=True)[:20])
-                + list(SIEMWebhookEndpoint.objects.filter(organization__in=orgs, is_active=True, require_hmac=False)
-                       .order_by('name').values_list('name', flat=True)[:20]))
+    # Roadmap 51.88: a reached cut-over date counts as signed; a scheduled one
+    # is named with its date.
+    from django.utils import timezone as _tz
+    from django.utils.dateformat import format as _date_format
+    today = _tz.localdate()
+    not_cut_over = Q(signature_required_from__isnull=True) | Q(signature_required_from__gt=today)
+
+    def _unsigned(qs):
+        return [name if d is None else f'{name} (signatures required from {_date_format(d, "j M Y")})'
+                for name, d in qs.filter(not_cut_over).order_by('name')
+                .values_list('name', 'signature_required_from')[:20]]
+    unsigned = (_unsigned(SecurityVendorConnection.objects.filter(organization__in=orgs, is_active=True,
+                                                                  require_signature=False))
+                + _unsigned(SIEMWebhookEndpoint.objects.filter(organization__in=orgs, is_active=True,
+                                                               require_hmac=False)))
     return {
         'state': '' if configured else NOT_CONFIGURED,
         'counts': c,

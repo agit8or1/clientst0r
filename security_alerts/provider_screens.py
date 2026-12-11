@@ -11,7 +11,7 @@ from integrations.provider_screens import ProviderCategory, ProviderSpec
 from .capabilities import WEBHOOK_FIELDS, polls_api
 from .models import SecurityVendorConnection
 
-COMMON = ('name', 'provider', 'client_org', 'is_active', 'require_signature', 'notes')
+COMMON = ('name', 'provider', 'client_org', 'is_active', 'require_signature', 'signature_required_from', 'notes')
 API_FIELDS = ('base_url', 'credentials_encrypted', 'poll_interval_minutes', 'sync_enabled')
 
 # Which dashboard category a vendor's alerts belong to.

@@ -115,6 +115,13 @@
                             </div>
                             <div class="form-text">On ⇒ posts must carry <code>X-Cst0r-Signature</code> (HMAC-SHA256 with the webhook secret). Off ⇒ the URL token alone is accepted.</div>
                         </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.signature_required_from.id_for_label }}" class="form-label">Require signatures from</label>
+                            {{ form.signature_required_from }}
+                            <div class="form-text">Optional. When the switch is off, unsigned posts are refused from this date on. Changes are audited.</div>
+                            {% for e in form.signature_required_from.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                        </div>
+                        {% if instance %}<div class="col-12">{% include "security_alerts/_signature_cutover_notice.html" with item=instance %}</div>{% endif %}
                     </div>
                 </div>
             </div>

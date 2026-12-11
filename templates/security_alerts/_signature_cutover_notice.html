@@ -1,0 +1,21 @@
+{% comment %}Roadmap 51.88: the dated cut-over to required signatures. Expects `item` (a vendor connection or SIEM endpoint).{% endcomment %}
+{% with state=item.signature_cutover_state %}
+{% if state == 'scheduled' %}
+<div class="alert alert-warning small py-2 mb-2" role="status" data-signature-cutover="scheduled">
+    <i class="fas fa-clock me-1" aria-hidden="true"></i>
+    <strong>Signatures required from {{ item.signature_required_from|date:"j M Y" }}.</strong>
+    Until then posts with only the URL token are still accepted; from that date they are refused. Make sure the sender signs every post before then.
+</div>
+{% elif state == 'enforced' %}
+<div class="alert alert-info small py-2 mb-2" role="status" data-signature-cutover="enforced">
+    <i class="fas fa-lock me-1" aria-hidden="true"></i>
+    <strong>Signatures required since {{ item.signature_required_from|date:"j M Y" }}.</strong>
+    Unsigned posts are refused{% if item.unsigned_refused_count %} ({{ item.unsigned_refused_count }} so far, last {{ item.unsigned_refused_at|timesince }} ago){% endif %}.
+</div>
+{% elif state == 'none' %}
+<div class="alert alert-warning small py-2 mb-2" role="status" data-signature-cutover="none">
+    <i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>
+    This webhook accepts posts without a signature. Set a <em>Require signatures from</em> date to switch over on a day you choose, or turn the switch on once the sender signs.
+</div>
+{% endif %}
+{% endwith %}

@@ -16,6 +16,7 @@ _SELECT = {'class': 'form-select'}
 _CHECK = {'class': 'form-check-input'}
 _NUMBER = {'class': 'form-control', 'inputmode': 'numeric'}
 _URL = {'class': 'form-control', 'inputmode': 'url'}
+_DATE = forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d')
 
 
 class SecurityVendorConnectionForm(ProviderScreenMixin, forms.ModelForm):
@@ -26,7 +27,7 @@ class SecurityVendorConnectionForm(ProviderScreenMixin, forms.ModelForm):
         fields = [
             'name', 'provider', 'category', 'client_org',
             'base_url', 'credentials_encrypted',
-            'poll_interval_minutes', 'is_active', 'sync_enabled', 'require_signature', 'notes',
+            'poll_interval_minutes', 'is_active', 'sync_enabled', 'require_signature', 'signature_required_from', 'notes',
         ]
         widgets = {
             'name': forms.TextInput(attrs=_TEXT),
@@ -40,6 +41,7 @@ class SecurityVendorConnectionForm(ProviderScreenMixin, forms.ModelForm):
             'is_active': forms.CheckboxInput(attrs=_CHECK),
             'sync_enabled': forms.CheckboxInput(attrs=_CHECK),
             'require_signature': forms.CheckboxInput(attrs=_CHECK),
+            'signature_required_from': _DATE,
             'notes': forms.Textarea(attrs={**_TEXT, 'rows': 3,
                 'placeholder': 'Internal notes — e.g. who set this up, ticket links, vendor portal account.'}),
         }
@@ -102,7 +104,7 @@ class SIEMWebhookEndpointForm(forms.ModelForm):
         model = SIEMWebhookEndpoint
         fields = [
             'name', 'expected_format', 'client_org',
-            'require_hmac', 'default_severity',
+            'require_hmac', 'signature_required_from', 'default_severity',
             'is_active', 'notes',
         ]
         widgets = {
@@ -110,6 +112,7 @@ class SIEMWebhookEndpointForm(forms.ModelForm):
             'expected_format': forms.Select(attrs=_SELECT),
             'client_org': forms.Select(attrs=_SELECT),
             'require_hmac': forms.CheckboxInput(attrs=_CHECK),
+            'signature_required_from': _DATE,
             'default_severity': forms.Select(attrs=_SELECT),
             'is_active': forms.CheckboxInput(attrs=_CHECK),
             'notes': forms.Textarea(attrs={**_TEXT, 'rows': 3,
