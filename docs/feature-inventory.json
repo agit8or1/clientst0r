@@ -5135,7 +5135,7 @@
    "implementation_note": "Full-tree scans run locally on 2026-12-10: CodeQL 2.27.6 (python 183 results / javascript 14 / actions 0), Semgrep 1.184.0 (CI rule sets and default+python+django+javascript+secrets), Bandit 1.9.4, Ruff 0.17.7 S rules, pip-audit 2.10.1 (resolved 104 packages and floors: clean), OSV-Scanner 2.7.1 (resolved set: clean), Gitleaks 8.30.1 over 2749 commits (0), TruffleHog 3.100.1 full history (0 verified), Trivy 0.77.0 fs/config, CycloneDX SBOM, vendored JS checked against OSV (Quill 2.0.3 advisory, no fixed release; output sanitized server-side, accepted in the register). CI now runs all of them (image scan before push in docker-image.yml).",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "The Trivy image scan and the scheduled full-history secret scans need a push (no Docker locally); wider Semgrep rule sets are not yet blocking (117.58).",
+   "readiness_gap": "The Trivy image scan and the scheduled full-history secret scans need a push (no Docker locally).",
    "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
@@ -5807,16 +5807,23 @@
    "title": "systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)"
   },
   "117.58": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned by the scans workstream of the 2026-12-10 security audit.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    ".github/workflows/security.yml",
+    ".github/security-exceptions.toml",
+    "scripts/ci/scan_gate.py"
+   ],
+   "implementation_note": "The semgrep job takes its rule sets from SEMGREP_RULESETS (p/default, p/django, p/javascript, p/secrets, p/owasp-top-ten, p/python) for both the baseline and the weekly full-tree scan; ERROR blocks through scan_gate.py. Local full-tree run 2026-12-11 (Semgrep 1.184.0, 564 rules, 4870 files): 657 results, 151 new blocking ones triaged as false positives and registered (29 entries), 0 fixed in code; a second run at -j 4 (472 s on 40 cores) found one more occurrence in scripts/capture_walkthrough.py (taint results vary with fixpoint timeouts), covered by raising that entry to 2; gate clean on both reports, register clean, actionlint+shellcheck clean.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "First CI run of the wider sets (runtime against the 90-minute job limit on a hosted runner) still to be observed after a push.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_security_scanning.py::RepositoryScanPolicyTests",
+    "scripts/ci/test_scan_gate.py::ScanOutcomeTests"
+   ],
+   "testing": "automated",
    "title": "Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage"
   },
   "117.6": {

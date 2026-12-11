@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.1%** | 1027 complete, 4 substantial, 7 partial, 0 early, 16 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.0%** | 1033 of 1054 features with test evidence; 5 implemented features awaiting tests |
+| **Development completion** | **98.1%** | 1028 complete, 4 substantial, 7 partial, 0 early, 15 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.1%** | 1034 of 1054 features with test evidence; 5 implemented features awaiting tests |
 | **Production readiness** | **84.0%** | 885 of 1054 features implemented, tested and without a known gap |
 
 1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 259 | 94.4% | 95.0% | 83.8% |
+| Security | 259 | 94.8% | 95.4% | 83.8% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4460,7 +4460,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.82 Hash-locked installs for the optional dependencies (LDAP, GraphQL)** *(shipped v3.17.NEXT — requirements-graphql-lock.txt and requirements-optional-lock.txt are compiled by scripts/lock_requirements.sh with the core lock as a constraint and list only the packages it does not pin; update.sh, the in-app update, the authorization-inventory CI job and the scanner image install them only together with the core lock with pip --require-hashes, still only when wanted (GraphQL when its file is present, LDAP with a build toolchain); scripts/check_requirements_lock.py refuses a missing, unhashed or stale optional lock or one that repeats a core package, and that set is skipped with a warning; python-ldap's build dependencies are not hash-checked yet (117.16))*
 - **117.56 Signed container images and signature verification for preview-channel updates** *(planned)*
 - **117.57 systemd sandboxing for the web and worker services (private /tmp, read-only system, no new privileges where possible)** *(planned)*
-- **117.58 Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage** *(planned)*
+- **117.58 Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage** *(shipped v3.17.NEXT — the Semgrep job runs p/default, p/django, p/javascript and p/secrets next to p/owasp-top-ten and p/python, blocking at ERROR severity in both the baseline scan of pushes and pull requests and the weekly full-tree scan (same gate, SARIF validation and upload); a local full-tree run with Semgrep 1.184.0 raised 151 new blocking results, all checked against the code and none a real problem: published TEST-ONLY conformance vectors and contract example keys, raw SQL over quoted model or catalog identifiers with bound values, tar extraction through the 'data' filter, a response text line read as SQL and a CSP WebSocket source; recorded in the register with reasons; the gate is clean on that run)*
 - **117.80 Remaining high-severity code-scanning results triaged: real ones fixed, false positives recorded with reasons** *(shipped v3.17.891 — upload errors no longer echo request data, LDAP group and base DNs checked before use, the email subject pattern refuses runaway patterns and searches only the start of a subject, settings that write .env keep every value on one line and create the file owner-only, Snyk failures no longer store exception text, site-monitor certificate checks need TLS 1.2, provider URL checks compare the host instead of a substring, media path containment and office blank files use fixed lookups, linear-time trimming in the TypeScript SDK; reviewed false positives in the register; remaining results 117.83)*
 - **117.81 Redirects back to the current page go through the same-site helper** *(shipped v3.17.891 — form-error and settings redirects in PSA, portal, reports, AI profiles, routing, field operations, hardware sign-in, workspace views and the role landing page use core.safe_redirect; a path a browser would read as another host falls back to a fixed page)*
 - **117.83 Triage of the code-scanning results outside the 117.80 pass (DOM text inserted as HTML in eight scripts and templates, password-vault logging and hashing, two regexes, ITFlow request logging)** *(shipped v3.17.NEXT — of the 21 results, 6 fixed here (patch-panel preview, SMS credential check and contract editor no longer parse form, server or stored text as markup; the ITFlow request log line no longer carries the API key; linear version and model-stub patterns), 4 confirmed fixed by the vault follow-ups (117.90, 117.92), 11 reviewed false positives registered with reasons; three later results from newer code fixed in the same pass (service desk loading line, ticket short-form pattern, source-health failure log); a local CodeQL rescan leaves no blocking result outside test code)*

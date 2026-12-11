@@ -16,7 +16,8 @@ name: security
 #   `register` job, so every decision gets revisited.
 # * Dependency audit: pip-audit (resolved ranges and lowest permitted versions)
 #   and OSV-Scanner (the fully resolved set) — any advisory blocks.
-# * Semgrep (ERROR severity): on pushes and pull requests, findings introduced by
+# * Semgrep (ERROR severity; rule sets p/default, p/django, p/javascript,
+#   p/secrets, p/owasp-top-ten and p/python): on pushes and pull requests, findings introduced by
 #   the change block. The weekly full-tree scan blocks on every ERROR finding in
 #   the tree that is not fixed or in the register, however old, and is uploaded
 #   to code scanning after its SARIF has been validated against the SARIF 2.1.0
@@ -179,6 +180,10 @@ jobs:
   semgrep:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # Registry rule sets, all blocking at ERROR severity (roadmap 117.58): the
+      # default set, Django, JavaScript, secrets, OWASP Top 10 and Python.
+      SEMGREP_RULESETS: p/default p/django p/javascript p/secrets p/owasp-top-ten p/python
     permissions:
       contents: read
       security-events: write   # upload of the weekly full-tree SARIF
@@ -207,7 +212,9 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          ARGS=(--config p/owasp-top-ten --config p/python --metrics=off --timeout 600 --json-output=semgrep.json --sarif-output=semgrep.sarif)
+          read -ra SETS <<< "$SEMGREP_RULESETS"
+          ARGS=(--metrics=off --timeout 600 --json-output=semgrep.json --sarif-output=semgrep.sarif)
+          for set in "${SETS[@]}"; do ARGS+=(--config "$set"); done
           set +e
           if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \
              && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -226,9 +233,11 @@ jobs:
         id: full
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
+          read -ra SETS <<< "$SEMGREP_RULESETS"
+          ARGS=(--metrics=off --timeout 600 --json-output=semgrep.json --sarif-output=semgrep.sarif)
+          for set in "${SETS[@]}"; do ARGS+=(--config "$set"); done
           set +e
-          /tmp/semgrep/bin/semgrep --config p/owasp-top-ten --config p/python --metrics=off --timeout 600 \
-            --json-output=semgrep.json --sarif-output=semgrep.sarif .
+          /tmp/semgrep/bin/semgrep "${ARGS[@]}" .
           echo "exit=$?" >> "$GITHUB_OUTPUT"
 
       - name: Validate the SARIF and drop in-code suppressions
