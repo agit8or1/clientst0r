@@ -18,7 +18,7 @@ from accounts.permission_utils import (
 from assets.models import Asset, Contact
 from docs.models import Document
 from vault.models import Password
-from vault.disclosure import DisclosureAuditError, disclose, no_store, record_disclosure
+from vault.disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store, record_disclosure
 from vault.permissions import (
     RevealDenied, can_access_password, denial_body, gate_reveal,
 )
@@ -481,17 +481,20 @@ class PasswordViewSet(OrganizationScopedViewSet):
         except RevealDenied as denial:
             return self._denied(password, denial, 'reveal')
 
-        plaintext = password.get_password()
+        # Durable audit + approval use, atomically, before the secret is
+        # decrypted (117.20, 117.50); no audit row, nothing decrypted.
+        try:
+            plaintext = disclose(request, password, channel='api', field='password',
+                                 description=f"Password '{password.title}' revealed via API",
+                                 reveal=password.get_password)
+        except DisclosureReadError:
+            return Response({'error': 'Failed to decrypt password'},
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except DisclosureAuditError as e:
+            return no_store(Response({'error': str(e)}, status=e.status))
         body = {'password': plaintext}
         if password.license_key:
             body['license_key'] = password.license_key
-        # Durable audit + approval use, atomically, before the secret
-        # leaves (117.20); no audit row, no secret.
-        try:
-            disclose(request, password, channel='api', field='password',
-                     description=f"Password '{password.title}' revealed via API")
-        except DisclosureAuditError as e:
-            return no_store(Response({'error': str(e)}, status=e.status))
         return no_store(Response(body))
 
     @action(detail=True, methods=['get'])

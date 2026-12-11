@@ -29,6 +29,7 @@ from .ownership import (OwnershipError, can_manage_platform, can_sync_platform, 
                         owner_choices)
 import logging
 from core.client_ip import get_client_ip
+from audit.guard import audited_change
 
 logger = logging.getLogger('integrations')
 
@@ -349,6 +350,7 @@ def _owner_choices_for(request, org):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def integration_create(request):
     """The old generic "Add PSA" URL. GET opens the PSA provider picker (or,
     with ?provider=, that provider's screen); a POST naming a provider_type is
@@ -385,6 +387,7 @@ def psa_new(request):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def psa_provider_new(request, provider):
     """One PSA provider's own configuration screen (new connection)."""
     from .provider_catalog import PSA
@@ -437,6 +440,7 @@ def integration_detail(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def integration_edit(request, pk):
     """Edit PSA connection."""
     from .provider_catalog import PSA
@@ -480,6 +484,7 @@ def integration_edit(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def integration_delete(request, pk):
     """Delete PSA connection."""
     org = get_request_organization(request)
@@ -701,6 +706,7 @@ def psa_ticket_detail(request, pk):
 @login_required
 @rmm_staff_only
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def rmm_create(request):
     """The old generic "Add RMM" URL. GET opens the RMM provider picker (or,
     with ?provider=, that provider's screen); a POST naming a provider_type is
@@ -728,6 +734,7 @@ def rmm_new(request):
 @login_required
 @rmm_staff_only
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def rmm_provider_new(request, provider):
     """One RMM provider's own configuration screen (new connection)."""
     from .provider_catalog import RMM
@@ -912,6 +919,7 @@ def rmm_rem0te_identity(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def rmm_edit(request, pk):
     """Edit RMM connection (its provider's own screen)."""
     from .provider_catalog import RMM
@@ -974,6 +982,7 @@ def _audit_rmm(request, connection, action, description, extra=None):
 @rmm_staff_only
 @integration_access('admin')
 @require_POST
+@audited_change('integration_settings_change')
 def rmm_set_active(request, pk):
     """Disable (or enable again) an RMM connection. Disabling stops syncing
     and every RMM action through it and hides RMM-only pages' entries once
@@ -997,6 +1006,7 @@ def rmm_set_active(request, pk):
 @login_required
 @rmm_staff_only
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def rmm_delete(request, pk):
     """Delete an RMM connection, after saying what that does. Disable is
     offered as the recommended action. Tickets and the alert-to-ticket
@@ -1970,6 +1980,7 @@ def rmm_organization_mapping(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def unifi_create(request):
     """Create new UniFi connection."""
     org = get_request_organization(request)
@@ -2137,6 +2148,7 @@ def unifi_detail(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def unifi_edit(request, pk):
     """Edit UniFi connection."""
     org = get_request_organization(request)
@@ -2156,6 +2168,7 @@ def unifi_edit(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def unifi_delete(request, pk):
     """Delete UniFi connection."""
     org = get_request_organization(request)
@@ -2935,6 +2948,7 @@ def _import_devices_to_assets(org, devices, source_label='Network', connection=N
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def omada_create(request):
     """Create new Omada connection."""
     org = get_request_organization(request)
@@ -2981,6 +2995,7 @@ def omada_detail(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def omada_edit(request, pk):
     """Edit Omada connection."""
     org = get_request_organization(request)
@@ -3000,6 +3015,7 @@ def omada_edit(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def omada_delete(request, pk):
     """Delete Omada connection."""
     org = get_request_organization(request)
@@ -3113,6 +3129,7 @@ def omada_import_assets(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def grandstream_create(request):
     """Create new Grandstream connection."""
     org = get_request_organization(request)
@@ -3159,6 +3176,7 @@ def grandstream_detail(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def grandstream_edit(request, pk):
     """Edit Grandstream connection."""
     org = get_request_organization(request)
@@ -3178,6 +3196,7 @@ def grandstream_edit(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def grandstream_delete(request, pk):
     """Delete Grandstream connection."""
     org = get_request_organization(request)
@@ -3289,6 +3308,7 @@ def grandstream_import_assets(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def m365_create(request):
     """Create new M365 connection."""
     org = get_request_organization(request)
@@ -3337,6 +3357,7 @@ def m365_detail(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def m365_edit(request, pk):
     """Edit M365 connection."""
     org = get_request_organization(request)
@@ -3356,6 +3377,7 @@ def m365_edit(request, pk):
 
 @login_required
 @integration_access('admin')
+@audited_change('integration_settings_change')
 def m365_delete(request, pk):
     """Delete M365 connection."""
     org = get_request_organization(request)
@@ -3837,6 +3859,7 @@ def distributor_list(request):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def distributor_create(request):
     """The old generic "Add" URL: GET opens the provider picker (or the
     ?provider= screen); a POST naming a provider_type is still handled as that
@@ -3854,6 +3877,7 @@ def distributor_create(request):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def distributor_provider_new(request, provider):
     """One distributor's own configuration screen (new connection)."""
     from .provider_catalog import DISTRIBUTORS
@@ -3865,6 +3889,7 @@ def distributor_provider_new(request, provider):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def distributor_edit(request, pk):
     return _distributor_form(request, pk=pk)
 
@@ -3991,6 +4016,7 @@ def _distributor_form(request, pk, spec=None):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def distributor_delete(request, pk):
     from .models import DistributorConnection
     item = get_object_or_404(DistributorConnection, pk=pk)
@@ -4199,6 +4225,7 @@ def accounting_list(request):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def accounting_create(request):
     """The old generic "Add" URL. GET opens the provider picker (or, with
     ?provider=, that provider's screen); a POST naming a provider_type is
@@ -4216,6 +4243,7 @@ def accounting_create(request):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def accounting_provider_new(request, provider):
     """One accounting provider's own configuration screen (new connection)."""
     from .provider_catalog import ACCOUNTING
@@ -4227,6 +4255,7 @@ def accounting_provider_new(request, provider):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def accounting_edit(request, pk):
     return _accounting_form(request, pk=pk)
 
@@ -4395,6 +4424,7 @@ def _accounting_form(request, pk, spec=None):
 
 @login_required
 @user_passes_test(can_manage_platform)
+@audited_change('integration_settings_change')
 def accounting_delete(request, pk):
     item = get_object_or_404(AccountingConnection, pk=pk)
     if request.method == 'POST':
@@ -4716,6 +4746,7 @@ def warranty_list(request):
 
 @login_required
 @user_passes_test(_warranty_staff)
+@audited_change('integration_settings_change')
 def warranty_provider_new(request, provider):
     """One warranty vendor's own configuration screen (new connection)."""
     from core.models import Organization
@@ -4732,6 +4763,7 @@ def warranty_provider_new(request, provider):
 
 @login_required
 @user_passes_test(_warranty_staff)
+@audited_change('integration_settings_change')
 def warranty_edit(request, pk):
     from .models import WarrantyConnection
     from .provider_catalog import WARRANTY
@@ -4801,6 +4833,7 @@ def _warranty_save(request, conn, spec=None):
 @login_required
 @user_passes_test(_warranty_staff)
 @require_POST
+@audited_change('integration_settings_change')
 def warranty_delete(request, pk):
     from .models import WarrantyConnection
     conn = get_object_or_404(WarrantyConnection, pk=pk)

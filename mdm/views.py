@@ -21,6 +21,7 @@ from .models import (ALERT_ACK, ALERT_RESOLVED, COMPLIANCE_CHOICES, OWNERSHIP_CH
 from .providers import PROVIDER_FIELDS, UNAVAILABLE
 from .summary import age_text, customer_summary, customers_with_data, device_counts, device_row, unified_rows
 from .sync import sync_connection, test_and_record
+from audit.guard import audited_change
 
 logger = logging.getLogger('mdm')
 
@@ -311,6 +312,7 @@ def connection_list(request):
 
 @login_required
 @require(MANAGE)
+@audited_change('integration_settings_change')
 def connection_create(request):
     """The old generic "New connection" URL: GET opens the provider picker
     (or, with ?provider=, that provider's screen); a POST naming a provider
@@ -328,6 +330,7 @@ def connection_create(request):
 
 @login_required
 @require(MANAGE)
+@audited_change('integration_settings_change')
 def connection_provider_new(request, provider):
     """One MDM provider's own configuration screen (new connection)."""
     from .provider_screens import MDM
@@ -339,6 +342,7 @@ def connection_provider_new(request, provider):
 
 @login_required
 @require(MANAGE)
+@audited_change('integration_settings_change')
 def connection_form(request, pk=None, spec=None):
     from .provider_screens import MDM
     orgs = allowed_orgs(request.user, MANAGE)
@@ -410,6 +414,7 @@ def connection_sync(request, pk):
 @login_required
 @require(MANAGE)
 @require_POST
+@audited_change('integration_settings_change')
 def connection_delete(request, pk):
     conn = get_object_or_404(MdmConnection.objects.filter(visible(request.user, MANAGE)), pk=pk)
     _audit(request, conn, f'MDM connection "{conn.name}" deleted', 'delete')

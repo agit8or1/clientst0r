@@ -24,7 +24,7 @@ from core.client_ip import get_client_ip
 from .extension_auth import extension_auth_required
 from .models import Password, WebExtensionAuthToken
 from .permissions import RevealDenied, consume_approval, denial_body, gate_reveal
-from .disclosure import DisclosureAuditError, disclose, no_store, record_disclosure
+from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store
 
 
 # ---------------------------------------------------------------------------
@@ -465,21 +465,25 @@ def totp_code(request, pk):
     if denied is not None:
         return denied
 
-    otp_data = password.generate_otp()
-    if otp_data is None:
+    if not password.otp_secret:
         return JsonResponse({'error': 'No TOTP secret configured.'}, status=400)
-    if otp_data.get('error'):
-        return JsonResponse({'error': otp_data.get('message', 'TOTP error.')}, status=400)
+
+    # Audit row first, code generated after it in the same transaction
+    # (117.50): no audit row, no code and nothing decrypted.
+    from .views import OtpUnavailable, _otp_or_raise
+    try:
+        otp_data = disclose(request, password, action='read', consume=False, channel='extension',
+                            field='totp_code', description=f'vault_extension_totp — {password.title}',
+                            extra={'event': 'vault_extension_totp'},
+                            reveal=lambda: _otp_or_raise(password))
+    except DisclosureReadError as e:
+        msg = e.original.message if isinstance(e.original, OtpUnavailable) else 'TOTP error.'
+        return JsonResponse({'error': msg}, status=400)
+    except DisclosureAuditError as e:
+        return no_store(JsonResponse({'error': str(e)}, status=503))
 
     import time as _time
     valid_until = int(_time.time()) + otp_data['time_remaining']
-
-    try:
-        record_disclosure(request, password, action='read', channel='extension', field='totp_code',
-                          description=f'vault_extension_totp — {password.title}',
-                          extra={'event': 'vault_extension_totp'})
-    except DisclosureAuditError as e:
-        return no_store(JsonResponse({'error': str(e)}, status=503))
 
     return no_store(JsonResponse({
         'code': otp_data['code'],
@@ -520,9 +524,16 @@ def reveal(request, pk):
     if denied is not None:
         return denied
 
+    # Audit row and approval use in one transaction before the secret is
+    # decrypted (117.20, 117.50): no audit row, nothing decrypted, no secret,
+    # approval kept. Same action and object type as the web, REST and mobile
+    # reveals. A decrypt failure rolls the row back and is recorded as such.
     try:
-        plaintext = password.get_password()
-    except Exception as e:
+        plaintext = disclose(request, password, channel='extension', field='password',
+                             description=f'vault_extension_reveal — {password.title}',
+                             extra={'event': 'vault_extension_reveal'},
+                             reveal=password.get_password)
+    except DisclosureReadError as e:
         AuditLog.log(
             user=request.user,
             action='read',
@@ -530,20 +541,12 @@ def reveal(request, pk):
             object_type='vault.Password',
             object_id=password.pk,
             object_repr=password.title,
-            description=f'vault_extension_reveal decrypt failed: {type(e).__name__}',
+            description=f'vault_extension_reveal decrypt failed: {e.cause}',
             ip_address=get_client_ip(request),
             extra_data={'event': 'vault_extension_reveal'},
             success=False,
         )
         return JsonResponse({'error': 'Decrypt failed.'}, status=500)
-
-    # Audit row and approval use in one transaction before the secret
-    # leaves (117.20): no audit row, no secret, approval kept. Same action
-    # and object type as the web, REST and mobile reveals.
-    try:
-        disclose(request, password, channel='extension', field='password',
-                 description=f'vault_extension_reveal — {password.title}',
-                 extra={'event': 'vault_extension_reveal'})
     except DisclosureAuditError as e:
         return no_store(JsonResponse({'error': str(e)}, status=e.status))
 

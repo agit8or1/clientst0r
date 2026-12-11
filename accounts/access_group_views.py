@@ -32,6 +32,7 @@ from django.views.decorators.http import require_POST
 from . import access_groups, group_features
 from .models import RoleTemplate
 from .role_audit import record, record_denied
+from audit.guard import audited_change
 
 User = get_user_model()
 
@@ -84,6 +85,7 @@ def access_group_list(request):
 
 
 @login_required
+@audited_change('access_group_change')
 def access_group_edit(request, pk=None):
     if not access_groups.can_manage(request.user):
         return _deny(request, 'Managing access groups needs the roles_manage permission across every customer.')
@@ -224,6 +226,7 @@ def _feature_delta(before, after):
 
 @login_required
 @require_POST
+@audited_change('access_group_features_reset')
 def access_group_reset_defaults(request, pk):
     """Give a default group its default per-feature permissions again."""
     if not access_groups.can_manage(request.user):
@@ -255,6 +258,7 @@ def access_group_reset_defaults(request, pk):
 
 @login_required
 @require_POST
+@audited_change('access_group_delete')
 def access_group_delete(request, pk):
     if not access_groups.can_manage(request.user):
         return _deny(request, 'Managing access groups needs the roles_manage permission across every customer.')

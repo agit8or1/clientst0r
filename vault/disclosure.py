@@ -16,9 +16,11 @@ Credential disclosure: what every channel that hands out a vault secret
   (API keys, browser extension, mobile tokens) can never satisfy it, so such
   entries are refused there.
 
-The central "durable audit" helper of the audit workstream (117.10) may
-replace ``_write_audit`` when the branches are merged; the contract stays
-the same: raise rather than return without a row.
+``_write_audit`` is the central durable-audit helper (audit.guard.require_audit,
+117.10). Since 117.50 every channel (web, extension, REST, mobile, portal)
+passes the read itself as ``reveal=`` so the secret is decrypted only after
+the audit row is written: when the audit log is unavailable nothing is
+decrypted or shown.
 """
 from __future__ import annotations
 
@@ -43,6 +45,19 @@ STEP_UP_SESSIONLESS_MESSAGE = ('An access rule for this entry requires confirmin
 class DisclosureAuditError(Exception):
     """The audit record for a disclosure could not be written."""
     status = 503
+
+
+class DisclosureReadError(Exception):
+    """The secret could not be decrypted or read after the disclosure was
+    recorded; the audit row and the approval use were rolled back, nothing
+    is disclosed. `cause` is the original exception's class name (never the
+    secret)."""
+    status = 500
+
+    def __init__(self, cause='', original=None):
+        super().__init__('The credential could not be read.')
+        self.cause = cause
+        self.original = original
 
 
 class ApprovalAlreadyUsedError(DisclosureAuditError):
@@ -85,7 +100,7 @@ def _write_audit(**fields):
 
 
 def record_disclosure(request, password, *, action='reveal', description, channel,
-                      field='password', extra=None):
+                      field='password', extra=None, object_type='password'):
     """Write the audit row for disclosing `password`'s `field` or raise.
 
     Runs in its own savepoint so a failed write cannot leave the caller's
@@ -103,7 +118,7 @@ def record_disclosure(request, password, *, action='reveal', description, channe
                 organization=password.organization,
                 user=user,
                 action=action,
-                object_type='password',
+                object_type=object_type,
                 object_id=password.pk,
                 object_repr=(password.title or '')[:255],
                 description=description,
@@ -117,14 +132,20 @@ def record_disclosure(request, password, *, action='reveal', description, channe
 
 
 def disclose(request, password, *, description, channel, field='password',
-             action='reveal', consume=True, extra=None):
-    """Audit the disclosure and spend the single-use approval, atomically.
+             action='reveal', consume=True, extra=None, reveal=None, object_type='password'):
+    """Audit the disclosure and spend the single-use approval, atomically,
+    then (with `reveal`) read the secret.
 
     Raises DisclosureAuditError (nothing consumed) when the audit row cannot
     be written, and ApprovalAlreadyUsedError (status 403) when the entry
     needs a single-use approval and a concurrent reveal already spent it.
-    Call it after the secret has been decrypted (so a decrypt failure is
-    not recorded as a reveal) and before it is returned.
+
+    `reveal` (117.50) is a callable that decrypts / reads the secret; it runs
+    only after the audit row is written, in the same transaction, and its
+    result is returned. When it fails the audit row and the approval use are
+    rolled back (a decrypt failure is not recorded as a reveal) and
+    DisclosureReadError is raised. Without `reveal`, call this after the
+    secret has been read and before it is returned.
     """
     from .permissions import ApprovalAlreadyUsed, consume_approval
     try:
@@ -134,7 +155,15 @@ def disclose(request, password, *, description, channel, field='password',
             if consume:
                 consume_approval(password, request.user)
             record_disclosure(request, password, action=action, description=description,
-                              channel=channel, field=field, extra=extra)
+                              channel=channel, field=field, extra=extra, object_type=object_type)
+            if reveal is None:
+                return None
+            try:
+                return reveal()
+            except Exception as exc:
+                logger.error('Credential %s could not be read after its disclosure was recorded '
+                             '(%s); rolled back', password.pk, type(exc).__name__)
+                raise DisclosureReadError(type(exc).__name__, exc) from None
     except ApprovalAlreadyUsed as exc:
         raise ApprovalAlreadyUsedError(exc.detail) from exc
 

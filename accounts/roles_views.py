@@ -44,6 +44,7 @@ from core.middleware import get_request_organization
 from . import permission_registry as registry
 from .models import Membership, RoleReviewItem, RoleTemplate, UserProfile
 from .permission_utils import effective_permissions, explain_access, user_has_org_perm
+from audit.guard import audited_change
 
 
 # --- access helpers ------------------------------------------------------------------
@@ -268,6 +269,7 @@ def _preview(role, values, org, user):
 
 
 @login_required
+@audited_change('role_template_create')
 def role_create(request):
     """Create a custom role template of the selected organization."""
     org = _org_or_redirect(request)
@@ -319,6 +321,7 @@ def role_create(request):
 
 
 @login_required
+@audited_change('role_template_update')
 def role_edit(request, pk):
     """Edit a role. Custom roles: roles_manage at their organization.
     Built-in roles: superusers only (the role becomes customized)."""
@@ -367,6 +370,7 @@ def role_edit(request, pk):
 
 @login_required
 @require_POST
+@audited_change('role_template_clone')
 def role_clone(request, pk):
     org = _org_or_redirect(request)
     if not org:
@@ -399,6 +403,7 @@ def role_clone(request, pk):
 
 @login_required
 @require_POST
+@audited_change('role_template_archive')
 def role_archive(request, pk):
     org = _org_or_redirect(request)
     if not org:
@@ -419,6 +424,7 @@ def role_archive(request, pk):
 
 
 @login_required
+@audited_change('role_template_delete')
 def role_delete(request, pk):
     """Delete an unused custom role template."""
     org = _org_or_redirect(request)
@@ -541,6 +547,7 @@ def permission_catalog(request):
 # --- review list ---------------------------------------------------------------------------
 
 @login_required
+@audited_change('role_review_update')
 def review_list(request):
     if not request.user.is_superuser:
         raise PermissionDenied('Superusers only.')
@@ -610,6 +617,7 @@ def portal_access(request):
 # --- assignment --------------------------------------------------------------------------------
 
 @login_required
+@audited_change('membership_role_change')
 def member_role_assign(request, user_id):
     """Assign a member's primary role, additional roles and record scope.
 

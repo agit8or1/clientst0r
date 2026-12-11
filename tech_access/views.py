@@ -26,6 +26,7 @@ from . import catalog, detection, protected, services
 from .models import (AccessAssignment, AccessPreset, Containment, CustomerAccessPolicy, DetectionSettings,
                      ExplicitDeny, ProtectedChange, ProtectionSettings, TechnicianGroup, TheftAlert)
 from .resolver import effective_access, is_technician
+from audit.guard import audited_change
 
 
 def _admin(user):
@@ -118,6 +119,7 @@ def _context(request, **extra):
 
 @login_required
 @user_passes_test(_admin)
+@audited_change('technician_access_change')
 def index(request):
     services.seed_presets()
     if request.method == 'POST':
@@ -280,6 +282,7 @@ SUPERUSER_KINDS = ('superuser_grant', 'superuser_policy')
 
 @login_required
 @user_passes_test(_admin)
+@audited_change('superuser_policy_change')
 def superuser_policy(request):
     """Admin → Security → Superuser Approval (v3.17.653): the optional policy
     that makes granting superuser take a second administrator, and the
@@ -363,6 +366,7 @@ def why(request):
 
 @login_required
 @user_passes_test(_admin)
+@audited_change('technician_access_assignment')
 def assignment_detail(request, pk):
     """One assignment record: who, where, preset, granted by/at, expiry,
     revocation, the approving protected change and its audit history."""
@@ -382,6 +386,7 @@ def assignment_detail(request, pk):
 
 @login_required
 @user_passes_test(_admin)
+@audited_change('protected_change_decision')
 def change_detail(request, pk):
     """One protected change: requester, confirmation, reviewer, what it
     widened, its status and its audit trail."""

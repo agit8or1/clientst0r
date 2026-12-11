@@ -36,6 +36,11 @@ DECORATORS = {
     'django.views.decorators.cache:never_cache.<locals>._view_wrapper': {},
     # Marks every response Cache-Control: no-store (117.20); adds no access requirement.
     'vault.disclosure:no_store_view.<locals>._wrapped': {},
+    # Runs the view's request as an audited change / writes the export audit entry
+    # first (117.50); may answer 503 when the audit log is unavailable, adds no
+    # access requirement.
+    'audit.guard:audited_change.<locals>.decorator.<locals>.wrapped': {},
+    'audit.guard:audited_export.<locals>.decorator.<locals>.wrapped': {},
     'django.views.decorators.clickjacking:xframe_options_sameorigin.<locals>._view_wrapper': {},
     'django.utils.decorators:_multi_decorate.<locals>._wrapper': {'special': 'method_decorator'},
     'django.utils.decorators:make_middleware_decorator.<locals>._make_decorator.<locals>._decorator.'

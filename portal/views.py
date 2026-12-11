@@ -1026,32 +1026,23 @@ def vault_reveal(request, pk):
         except Exception:
             logger.exception('Portal reveal: could not record blocked reveal of %s', pwd.pk)
         return JsonResponse({'error': denied.detail}, status=denied.status)
-    try:
-        plaintext = pwd.get_password()
-    except Exception:
-        logger.exception('Portal reveal: could not decrypt password %s', pwd.pk)
-        return JsonResponse({'error': 'Could not decrypt this credential.'}, status=500)
     # The single-use approval is claimed with one conditional UPDATE in the
-    # same transaction as the audit row (117.72): a concurrent reveal that
-    # lost the race gets a refusal, and no audit row means no secret.
-    from django.db import transaction
-    from vault.permissions import ApprovalAlreadyUsed
+    # same transaction as the audit row (117.72), through the shared durable
+    # audit, and the secret is decrypted only after the row is written
+    # (117.50): no audit row, nothing decrypted and no secret.
+    from vault.disclosure import (ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureReadError,
+                                  disclose)
     try:
-        with transaction.atomic():
-            consume_approval(pwd, request.user)
-            AuditLog.log(
-                user=request.user, action='reveal',
-                organization=pwd.organization,
-                object_type='vault.Password', object_id=pwd.pk,
-                object_repr=pwd.title,
-                description=f'Portal reveal of {pwd.title} by {request.user.email}',
-                path=request.path,
-                extra_data={'channel': 'portal'},
-            )
-    except ApprovalAlreadyUsed as denied:
-        return JsonResponse({'error': denied.detail}, status=denied.status)
-    except Exception:
-        logger.exception('Portal reveal: audit entry for %s could not be written; not revealing', pwd.pk)
+        plaintext = disclose(request, pwd, channel='portal', field='password', object_type='vault.Password',
+                             description=f'Portal reveal of {pwd.title} by {request.user.email}',
+                             reveal=pwd.get_password)
+    except DisclosureReadError as exc:
+        logger.error('Portal reveal: could not decrypt password %s (%s)', pwd.pk, exc.cause)
+        return JsonResponse({'error': 'Could not decrypt this credential.'}, status=500)
+    except ApprovalAlreadyUsedError as denied:
+        return JsonResponse({'error': str(denied)}, status=denied.status)
+    except DisclosureAuditError:
+        logger.error('Portal reveal: audit entry for %s could not be written; not revealing', pwd.pk)
         return JsonResponse({'error': 'This reveal could not be recorded, so it was not shown. '
                                       'Try again shortly.'}, status=503)
     from vault.disclosure import no_store

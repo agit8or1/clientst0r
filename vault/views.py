@@ -3,6 +3,8 @@ Vault views - Password management and security features
 """
 import logging
 import requests
+
+from django.db import transaction
 from functools import wraps
 
 from django.utils.html import escape
@@ -17,6 +19,7 @@ from core.middleware import get_request_organization
 from core.decorators import require_write, require_organization_context
 from core.org_handoff import org_handoff
 from core.tenancy import get_org_object_or_404
+from audit.guard import AuditUnavailable, require_audit, unavailable_response
 from audit.models import AuditLog
 from .models import Password, PasswordBreachCheck, VaultAccessRule
 from .forms import PasswordForm
@@ -25,7 +28,7 @@ from .encryption import EncryptionError
 from accounts.permission_utils import can_view_row, user_has_org_perm
 from .permissions import (RevealDenied, can_access_password, check_step_up, denial_body,
                           gate_reveal, visible_passwords)
-from .disclosure import DisclosureAuditError, disclose, no_store, no_store_view, record_disclosure
+from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store, no_store_view
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
 from django.conf import settings
@@ -384,24 +387,26 @@ def password_reveal(request, pk):
             return JsonResponse({'error': 'This entry has no license key'}, status=404)
         if reveal_field == 'secure_notes' and not password.has_secure_notes:
             return JsonResponse({'error': 'This entry has no secure notes'}, status=404)
-        try:
+
+        def _read():
             if reveal_field == 'license_key':
-                plaintext = password.license_key
-            elif reveal_field == 'secure_notes':
-                plaintext = password.get_secure_notes()
-            else:
-                plaintext = password.get_password()
-        except Exception as e:
-            # Encryption/decryption errors (the message never carries the secret)
-            logger.error("Error revealing password %s: %s", pk, type(e).__name__)
-            return JsonResponse({'error': 'Failed to decrypt password'}, status=500)
+                return password.license_key
+            if reveal_field == 'secure_notes':
+                return password.get_secure_notes()
+            return password.get_password()
 
         # Audit row filed under the entry's customer (not the selected one,
         # which is None in global view) and the single-use approval spent,
-        # in one transaction. No audit row, no secret.
+        # in one transaction, BEFORE the secret is decrypted (117.50). No
+        # audit row, nothing decrypted and no secret; a decrypt failure
+        # rolls the row and the approval use back.
         try:
-            disclose(request, password, channel='web', field=reveal_field,
-                     description=REVEAL_FIELDS[reveal_field].format(title=password.title))
+            plaintext = disclose(request, password, channel='web', field=reveal_field,
+                                 description=REVEAL_FIELDS[reveal_field].format(title=password.title),
+                                 reveal=_read)
+        except DisclosureReadError as e:
+            logger.error("Error revealing password %s: %s", pk, e.cause)
+            return JsonResponse({'error': 'Failed to decrypt password'}, status=500)
         except DisclosureAuditError as e:
             return JsonResponse({'error': str(e)}, status=e.status)
         return JsonResponse({reveal_field: plaintext})
@@ -471,19 +476,22 @@ def password_request_reveal(request, pk):
     if not justification:
         return JsonResponse({'error': 'Justification is required'}, status=400)
     from .models import VaultRevealRequest
-    req = VaultRevealRequest.objects.create(
-        password=password, requester=request.user,
-        justification=justification[:5000],
-    )
-    AuditLog.objects.create(
-        organization=password.organization,
-        user=request.user, username=request.user.username,
-        action='vault_reveal_requested',
-        object_type='password', object_id=password.pk,
-        object_repr=password.title,
-        description=f'Reveal approval requested: {justification[:200]}',
-        ip_address=get_client_ip(request),
-    )
+    # The audit entry is written first, in the same transaction as the
+    # request (117.50): when it cannot be written nothing is requested.
+    try:
+        with transaction.atomic():
+            require_audit('vault_reveal_requested', request=request,
+                          organization=password.organization, user=request.user,
+                          action='vault_reveal_requested',
+                          object_type='password', object_id=password.pk,
+                          object_repr=password.title,
+                          description=f'Reveal approval requested: {justification[:200]}')
+            req = VaultRevealRequest.objects.create(
+                password=password, requester=request.user,
+                justification=justification[:5000],
+            )
+    except AuditUnavailable:
+        return unavailable_response(request)
     _notify_admins_of_reveal_request(req)
     return JsonResponse({'ok': True, 'request_id': req.pk, 'status': req.status})
 
@@ -520,22 +528,25 @@ def password_break_glass(request, pk):
         }, status=400)
 
     from .models import VaultRevealRequest
-    req = VaultRevealRequest.objects.create(
-        password=password, requester=request.user,
-        justification=justification[:5000],
-        is_break_glass=True,
-    )
-    req.approve(user=request.user,
-                notes='[BREAK-GLASS] self-approved emergency access')
-    AuditLog.objects.create(
-        organization=password.organization,
-        user=request.user, username=request.user.username,
-        action='vault_break_glass',
-        object_type='password', object_id=password.pk,
-        object_repr=password.title,
-        description=f'BREAK-GLASS reveal: {justification[:200]}',
-        ip_address=get_client_ip(request),
-    )
+    # Audit first, in one transaction with the self-approved request (117.50):
+    # no audit entry, no break-glass approval.
+    try:
+        with transaction.atomic():
+            require_audit('vault_break_glass', request=request,
+                          organization=password.organization, user=request.user,
+                          action='vault_break_glass',
+                          object_type='password', object_id=password.pk,
+                          object_repr=password.title,
+                          description=f'BREAK-GLASS reveal: {justification[:200]}')
+            req = VaultRevealRequest.objects.create(
+                password=password, requester=request.user,
+                justification=justification[:5000],
+                is_break_glass=True,
+            )
+            req.approve(user=request.user,
+                        notes='[BREAK-GLASS] self-approved emergency access')
+    except AuditUnavailable:
+        return unavailable_response(request)
     _notify_admins_of_break_glass(req)
     return JsonResponse({'ok': True, 'request_id': req.pk,
                          'status': req.status, 'is_break_glass': True})
@@ -619,30 +630,26 @@ def vault_reveal_request_decide(request, pk):
         return answer({'error': f'Request already {req.status}'}, 400)
     decision = request.POST.get('decision') or ''
     notes = (request.POST.get('notes') or '').strip()[:5000]
-    if decision == 'approve':
-        req.approve(user=request.user, notes=notes)
-        AuditLog.objects.create(
-            organization=req.password.organization,
-            user=request.user, username=request.user.username,
-            action='vault_reveal_approved',
-            object_type='vault.VaultRevealRequest', object_id=req.pk,
-            object_repr=str(req),
-            description=f'Approved reveal request for {req.password.title}',
-            ip_address=get_client_ip(request),
-        )
-    elif decision == 'deny':
-        req.deny(user=request.user, notes=notes)
-        AuditLog.objects.create(
-            organization=req.password.organization,
-            user=request.user, username=request.user.username,
-            action='vault_reveal_denied',
-            object_type='vault.VaultRevealRequest', object_id=req.pk,
-            object_repr=str(req),
-            description=f'Denied reveal request for {req.password.title}',
-            ip_address=get_client_ip(request),
-        )
-    else:
+    if decision not in ('approve', 'deny'):
         return answer({'error': 'decision must be approve or deny'}, 400)
+    # The audit entry is written before the decision, in one transaction
+    # with it (117.50): no entry, no decision.
+    approve = decision == 'approve'
+    try:
+        with transaction.atomic():
+            require_audit('vault_reveal_approved' if approve else 'vault_reveal_denied', request=request,
+                          organization=req.password.organization, user=request.user,
+                          action='vault_reveal_approved' if approve else 'vault_reveal_denied',
+                          object_type='vault.VaultRevealRequest', object_id=req.pk,
+                          object_repr=str(req),
+                          description=(f'Approved reveal request for {req.password.title}' if approve
+                                       else f'Denied reveal request for {req.password.title}'))
+            if approve:
+                req.approve(user=request.user, notes=notes)
+            else:
+                req.deny(user=request.user, notes=notes)
+    except AuditUnavailable:
+        return unavailable_response(request)
     return answer({'ok': True, 'status': req.status})
 
 
@@ -1097,6 +1104,23 @@ def check_password_strength_api(request):
     return JsonResponse(strength_data)
 
 
+class OtpUnavailable(Exception):
+    """No TOTP code could be generated (the message carries no secret)."""
+
+    def __init__(self, message):
+        super().__init__(message)
+        self.message = message
+
+
+def _otp_or_raise(password):
+    data = password.generate_otp()
+    if not data:
+        raise OtpUnavailable('TOTP secret not configured for this password')
+    if data.get('error'):
+        raise OtpUnavailable(data.get('message', 'Failed to generate OTP code'))
+    return data
+
+
 @login_required
 @ratelimit(key='user', rate='100/h', method='GET', block=True)
 @no_store_view
@@ -1124,27 +1148,29 @@ def generate_otp_api(request, pk):
         body['requires_approval'] = denial.requires_approval
         return JsonResponse(body, status=denial.status)
 
+    if not password.otp_secret:
+        return JsonResponse({'error': 'TOTP secret not configured for this password'}, status=400)
     try:
-        otp_data = password.generate_otp()
-        if otp_data:
-            # Check if error dict was returned
-            if otp_data.get('error'):
-                return JsonResponse({'error': otp_data.get('message', 'Failed to generate OTP code')}, status=400)
-
-            # Log TOTP generation for audit; no audit row, no code (117.20).
-            # A code is short-lived, so the approval is not spent by it.
-            try:
-                record_disclosure(request, password, action='read', channel='web', field='totp_code',
-                                  description=f"TOTP code generated for '{password.title}'")
-            except DisclosureAuditError as e:
-                return JsonResponse({'error': str(e)}, status=503)
-            return JsonResponse({
-                'otp': otp_data['code'],
-                'time_remaining': otp_data['time_remaining'],
-                'issuer': otp_data['issuer']
-            })
-        else:
-            return JsonResponse({'error': 'TOTP secret not configured for this password'}, status=400)
+        # The audit row is written first and the code generated after it, in
+        # one transaction (117.50): no audit row, no code and no decryption;
+        # a failed generation rolls the row back. A code is short-lived, so
+        # the approval is not spent by it.
+        try:
+            otp_data = disclose(request, password, action='read', consume=False, channel='web',
+                                field='totp_code', description=f"TOTP code generated for '{password.title}'",
+                                reveal=lambda: _otp_or_raise(password))
+        except DisclosureReadError as e:
+            if isinstance(e.original, OtpUnavailable):
+                return JsonResponse({'error': e.original.message}, status=400)
+            logger.error("Error generating OTP for password %s: %s", pk, e.cause)
+            return JsonResponse({'error': 'Failed to generate OTP code'}, status=500)
+        except DisclosureAuditError as e:
+            return JsonResponse({'error': str(e)}, status=503)
+        return JsonResponse({
+            'otp': otp_data['code'],
+            'time_remaining': otp_data['time_remaining'],
+            'issuer': otp_data['issuer']
+        })
     except (ValueError, AttributeError, KeyError) as e:
         # FIX: Catch specific exceptions for better error handling
         logger.error(f"Error generating OTP for password {pk}: {e}")
@@ -1188,7 +1214,7 @@ def password_qrcode(request, pk):
     if password.password_type != 'otp' or not password.otp_secret:
         return HttpResponse("Not an OTP entry or secret not configured", status=400)
 
-    try:
+    def _qr_png():
         secret = password.get_otp_secret()
         issuer = password.otp_issuer or (password.organization.name if password.organization_id else "")
         account_name = password.username or password.title
@@ -1204,20 +1230,24 @@ def password_qrcode(request, pk):
 
         img = qr.make_image(fill_color="black", back_color="white")
 
-        # Return as PNG
         buffer = BytesIO()
         img.save(buffer, format='PNG')
-        buffer.seek(0)
+        return buffer.getvalue()
 
+    try:
         # The QR code carries the TOTP seed itself: audit it like a reveal
-        # and spend the single-use approval with it, atomically (117.20).
+        # and spend the single-use approval with it, atomically, before the
+        # seed is decrypted (117.20, 117.50).
         try:
-            disclose(request, password, action='reveal', channel='web', field='totp_seed',
-                     description=f"TOTP QR code viewed for '{password.title}'")
+            png = disclose(request, password, action='reveal', channel='web', field='totp_seed',
+                           description=f"TOTP QR code viewed for '{password.title}'", reveal=_qr_png)
+        except DisclosureReadError as e:
+            logger.error("Error generating QR code for password %s: %s", pk, e.cause)
+            return HttpResponse("Failed to generate QR code - invalid TOTP secret", status=500)
         except DisclosureAuditError as e:
             return HttpResponse(str(e), status=e.status, content_type='text/plain')
 
-        return HttpResponse(buffer.getvalue(), content_type='image/png')
+        return HttpResponse(png, content_type='image/png')
     except (ValueError, AttributeError) as e:
         # Decryption or data errors
         logger.error(f"Error generating QR code for password {pk}: {e}")

@@ -44,10 +44,6 @@ from core.client_ip import get_client_ip
 logger = logging.getLogger(__name__)
 
 
-class _ApprovalSpent(Exception):
-    """The single-use approval was spent by a concurrent reveal (117.72)."""
-
-
 def _visible_passwords(user):
     """Password rows `user` may see on mobile.
 
@@ -424,10 +420,20 @@ def vault_reveal_view(request, pk: int):
         return no_store(Response(denial_body(denial, password, message_key='detail'),
                                  status=status.HTTP_403_FORBIDDEN))
 
-    # === Decrypt + audit + mark approval used ===
+    # === Audit + mark approval used, then decrypt (117.50) ===
+    # The single-use approval is claimed with one conditional UPDATE, in
+    # the same transaction as the audit entry (117.72), through the shared
+    # durable audit (vault.disclosure / audit.guard). The entry is written
+    # before the secret is decrypted: if it can't be, nothing is decrypted or
+    # revealed and the approval is kept (v3.17.660). A decrypt failure rolls
+    # the entry back and is recorded as reveal_failed.
+    from vault.disclosure import (ApprovalAlreadyUsedError, DisclosureAuditError, DisclosureReadError,
+                                  disclose)
     try:
-        plaintext = password.get_password()
-    except Exception as exc:
+        plaintext = disclose(request, password, channel='mobile', field='password',
+                             description=f"Password '{password.title}' revealed via mobile",
+                             reveal=password.get_password)
+    except DisclosureReadError as exc:
         try:
             AuditLog.objects.create(
                 organization=password.organization,
@@ -435,7 +441,7 @@ def vault_reveal_view(request, pk: int):
                 action='reveal_failed',
                 object_type='password', object_id=password.pk,
                 object_repr=password.title,
-                description=f'Mobile decrypt failed: {exc}',
+                description=f'Mobile decrypt failed: {exc.cause}',
                 ip_address=ip, user_agent=ua,
                 success=False,
             )
@@ -443,33 +449,11 @@ def vault_reveal_view(request, pk: int):
             pass
         return Response({'detail': 'Failed to decrypt password.'},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    # The single-use approval is claimed with one conditional UPDATE, in
-    # the same transaction as the audit entry (117.72): a concurrent reveal
-    # that lost the race is refused. The audit entry is written before the
-    # secret leaves; if it can't be, nothing is revealed and the approval
-    # is kept (v3.17.660).
-    from django.db import transaction
-    from vault.permissions import claim_approval
-    try:
-        with transaction.atomic():
-            if not claim_approval(password, request.user):
-                raise _ApprovalSpent()
-            AuditLog.objects.create(
-                organization=password.organization,
-                user=request.user, username=request.user.username,
-                action='reveal',
-                object_type='password', object_id=password.pk,
-                object_repr=password.title,
-                description=f"Password '{password.title}' revealed via mobile",
-                ip_address=ip, user_agent=ua,
-                extra_data={'channel': 'mobile'},
-            )
-    except _ApprovalSpent:
+    except ApprovalAlreadyUsedError:
         return Response({'detail': 'This credential requires approval before reveal.',
                          'requires_approval': True}, status=status.HTTP_403_FORBIDDEN)
-    except Exception:
-        logger.exception('Mobile reveal: audit entry for %s could not be written; not revealing', password.pk)
+    except DisclosureAuditError:
+        logger.error('Mobile reveal: audit entry for %s could not be written; not revealing', password.pk)
         return Response({'detail': 'This reveal could not be recorded, so it was not shown. Try again shortly.'},
                         status=status.HTTP_503_SERVICE_UNAVAILABLE)
 

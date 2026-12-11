@@ -3,6 +3,7 @@ Views for Reports and Analytics
 """
 from core import csv_safe
 from django.shortcuts import render, redirect, get_object_or_404
+from audit.guard import audited_export
 from core.safe_redirect import redirect_to_current_path
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
@@ -706,6 +707,7 @@ def generated_detail(request, pk):
 
 @login_required
 @require_perm('reports_view_dashboards')
+@audited_export('report_export:generated_download')
 def generated_download(request, pk):
     """View / download a generated report. PDFs render inline in a new
     window (the calling template uses target=_blank); CSV / XLSX / etc.
@@ -966,6 +968,7 @@ def psa_reports_list(request):
 
 @login_required
 @require_msp_wide_perm('tickets_view', legacy='staff')
+@audited_export('report_export:psa_report_run')
 def psa_report_run(request, report_type):
     """Run an ad-hoc PSA report. URL params:
        ?days=<n>&client=<org_id>
@@ -1144,6 +1147,7 @@ def _totals_margin(summary):
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:psa_profitability_by_client')
 def psa_profitability_by_client(request):
     """
     Per-client profitability report — revenue, cost, margin over a
@@ -1180,6 +1184,7 @@ def psa_profitability_by_client(request):
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:psa_profitability_by_tech')
 def psa_profitability_by_tech(request):
     """Per-tech profitability — hours / cost / attributed revenue / margin /
     utilization %. CSV export via ?format=csv."""
@@ -1211,6 +1216,7 @@ def psa_profitability_by_tech(request):
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:psa_profitability_by_contract')
 def psa_profitability_by_contract(request):
     """Per-contract profitability."""
     from .queries import profitability_by_contract
@@ -1238,6 +1244,7 @@ def psa_profitability_by_contract(request):
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:psa_profitability_by_project')
 def psa_profitability_by_project(request):
     """Per-project profitability."""
     from .queries import profitability_by_project
@@ -1280,6 +1287,7 @@ def _median(vals):
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:psa_effective_hourly_rate')
 def psa_effective_hourly_rate(request):
     """
     Effective hourly rate report — `revenue ÷ billable_hours` per client
@@ -1369,6 +1377,7 @@ def psa_effective_hourly_rate(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial')
+@audited_export('report_export:psa_revenue_leakage')
 def psa_revenue_leakage(request):
     """
     Revenue leakage report — three categories of "money you should have
@@ -1453,6 +1462,7 @@ def psa_revenue_leakage(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_sla')
+@audited_export('report_export:psa_sla_trends')
 def psa_sla_trends(request):
     """
     SLA breach trend report — per-priority response + resolution breach %
@@ -1552,6 +1562,7 @@ def psa_sla_trends(request):
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:psa_margin_analytics')
 def psa_margin_analytics(request):
     """
     Margin grouped by service-line dimension — ticket_type / closure_category
@@ -1927,6 +1938,7 @@ def exec_scorecard(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial')
+@audited_export('report_export:psa_client_health')
 def psa_client_health(request):
     """Composite client-health score report. CSV via ?format=csv."""
     from .queries import client_health_scores_all
@@ -2000,6 +2012,7 @@ def crm_sales_funnel(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_sla')
+@audited_export('report_export:security_alert_mtta_report')
 def security_alert_mtta_report(request):
     """
     Mean Time To Acknowledge for security alerts in a date window,
@@ -2466,6 +2479,7 @@ def wallboard_widget_data(request, pk):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial', legacy='staff')
+@audited_export('report_export:agreement_reconciliation')
 def agreement_reconciliation(request):
     """
     List every active MSP contract with its included-vs-consumed hours
@@ -2637,6 +2651,7 @@ _PNL_CSV_HEADER = ['Recurring fee', 'Overage, extra work & credits', 'Billed rev
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:agreement_profitability')
 def agreement_profitability(request):
     """Phase 36.4: P&L per agreement over a range of months (staff only;
     the viewer's customers only)."""
@@ -2661,6 +2676,7 @@ def agreement_profitability(request):
 
 @login_required
 @require_msp_wide_perm('view_profitability')
+@audited_export('report_export:agreement_profitability_detail')
 def agreement_profitability_detail(request, pk):
     """Phase 36.4: month-by-month P&L for one agreement. 404 for an
     agreement of a customer outside the viewer's scope."""
@@ -2814,6 +2830,7 @@ def saved_query_form(request, pk=None):
 
 
 @login_required
+@audited_export('report_export:saved_query_run')
 def saved_query_run(request, pk):
     """Execute a saved query and render the results (HTML / CSV)."""
     from .models import SavedQuery
@@ -2894,6 +2911,7 @@ def saved_query_delete(request, pk):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial', legacy='staff')
+@audited_export('report_export:agreement_reconciliation_detail')
 def agreement_reconciliation_detail(request, pk):
     """
     Phase 36 v3 (v3.17.248): drill-down view that classifies a contract's
@@ -2995,6 +3013,7 @@ def agreement_reconciliation_detail(request, pk):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial', legacy='staff')
+@audited_export('report_export:accounting_reconciliation')
 def accounting_reconciliation(request):
     """
     Phase 27 v1 (v3.17.255) — accounting reconciliation report.
@@ -3135,6 +3154,7 @@ def accounting_reconciliation(request):
 
 @login_required
 @require_msp_wide_perm('billing_view_aging', legacy='staff')
+@audited_export('report_export:ar_aging_report')
 def ar_aging_report(request):
     """
     Phase 27 v5 (v3.17.269): AR aging tied to QBO. Buckets pushed-but-
@@ -3497,6 +3517,7 @@ def multi_location_report(request):
 
 @login_required
 @require_msp_wide_perm('billing_view_invoices', legacy='staff')
+@audited_export('report_export:billing_reconciliation_report')
 def billing_reconciliation_report(request):
     """
     Phase 15 v6 (v3.17.295): per-client invoiced-vs-paid summary for a
@@ -3598,6 +3619,7 @@ def billing_reconciliation_report(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial', legacy='staff')
+@audited_export('report_export:mrr_forecast_report')
 def mrr_forecast_report(request):
     """
     Phase 15 v9 (v3.17.295): monthly recurring revenue forecast.
@@ -3805,6 +3827,7 @@ def software_compliance_report(request):
 
 @login_required
 @require_msp_wide_perm('tickets_view', legacy='staff')
+@audited_export('report_export:ticket_aging_report')
 def ticket_aging_report(request):
     """
     Phase 19 v1 (v3.17.257): ticket aging analytics. Bucket open
@@ -3890,6 +3913,7 @@ def ticket_aging_report(request):
 
 @login_required
 @require_msp_wide_perm('procurement_view', legacy='staff')
+@audited_export('report_export:procurement_summary')
 def procurement_summary(request):
     """
     Phase 13 v3 (v3.17.258): procurement summary report. Aggregates
@@ -3988,6 +4012,7 @@ def procurement_summary(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial', legacy='staff')
+@audited_export('report_export:vendor_cost_history')
 def vendor_cost_history(request):
     """
     Phase 13 v5 (v3.17.262): vendor cost history. Aggregates
@@ -4104,6 +4129,7 @@ def vendor_cost_history(request):
 
 
 @login_required
+@audited_export('report_export:asset_lifecycle_report')
 def asset_lifecycle_report(request):
     """
     Phase 13 v6 (v3.17.263): asset lifecycle scoring. Computes a
@@ -4185,6 +4211,7 @@ def asset_lifecycle_report(request):
 
 @login_required
 @require_msp_wide_perm('procurement_view', legacy='staff')
+@audited_export('report_export:procurement_forecasting')
 def procurement_forecasting(request):
     """
     Phase 13 v8 (v3.17.268): procurement forecasting. Reads the last
@@ -4286,6 +4313,7 @@ def procurement_forecasting(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial', legacy='staff')
+@audited_export('report_export:hardware_margin_report')
 def hardware_margin_report(request):
     """
     Phase 13 v9 (v3.17.271): hardware-resale margin analytics. For each
@@ -4406,6 +4434,7 @@ def hardware_margin_report(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_sla', legacy='staff')
+@audited_export('report_export:sla_forecast_report')
 def sla_forecast_report(request):
     """
     Phase 19 v2 (v3.17.320): SLA forecasting. Predicts breach risk on
@@ -4512,6 +4541,7 @@ def sla_forecast_report(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_financial', legacy='staff')
+@audited_export('report_export:quote_conversion_report')
 def quote_conversion_report(request):
     """
     Phase 19 v3 (v3.17.321): quote conversion tracking. For sales pipeline
@@ -4645,6 +4675,7 @@ def quote_conversion_report(request):
 
 
 @login_required
+@audited_export('report_export:kpi_dashboard')
 def kpi_dashboard(request):
     """
     Phase 19 v4 (v3.17.322): KPI dashboard. A read-only single-page
@@ -4791,6 +4822,7 @@ def kpi_dashboard(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_capacity', legacy='staff')
+@audited_export('report_export:operational_metrics_report')
 def operational_metrics_report(request):
     """
     Phase 19 v5 (v3.17.323): operational metrics. Per-window aggregates
@@ -4945,6 +4977,7 @@ def operational_metrics_report(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_dashboards', legacy='staff')
+@audited_export('report_export:workflow_performance_report')
 def workflow_performance_report(request):
     """
     Phase 19 v6 (v3.17.324): workflow performance analytics. Rolls up
@@ -5051,6 +5084,7 @@ def workflow_performance_report(request):
 
 @login_required
 @require_msp_wide_perm('reports_view_dashboards', legacy='staff')
+@audited_export('report_export:trends_report')
 def trends_report(request):
     """
     Phase 19 v7 (v3.17.325): trend analysis + capacity forecasting.

@@ -21,6 +21,7 @@ from .models import Membership, UserProfile
 from .context_processors import background_is_locked
 from .forms import OrganizationForm, MembershipForm, UserProfileForm, PasswordChangeForm, UserCreateForm, UserEditForm, UserPasswordResetForm
 from core.client_ip import get_client_ip
+from audit.guard import audited_change
 
 logger = logging.getLogger('accounts')
 
@@ -1239,6 +1240,7 @@ def member_list(request):
 
 
 @login_required
+@audited_change('membership_suspend')
 def member_suspend(request, member_id):
     """Suspend a member (set is_active=False)."""
     from core.middleware import get_request_organization
@@ -1278,6 +1280,7 @@ def member_suspend(request, member_id):
 
 
 @login_required
+@audited_change('membership_reactivate')
 def member_reactivate(request, member_id):
     """Reactivate a suspended member (set is_active=True)."""
     from core.middleware import get_request_organization
@@ -1545,6 +1548,7 @@ def _member_admin_or_redirect(request, org, perm='org_manage_members'):
 
 @login_required
 @require_owner
+@audited_change('membership_add')
 def member_add(request, org_id):
     """
     Add member to organization: needs org_invite_members (or
@@ -1625,6 +1629,7 @@ def member_add(request, org_id):
 
 @login_required
 @require_owner
+@audited_change('membership_role_change')
 def member_edit(request, org_id, member_id):
     """
     Edit a member's roles and scope. Delegation rules (no self-promotion,
@@ -1664,6 +1669,7 @@ def member_edit(request, org_id, member_id):
 
 @login_required
 @require_owner
+@audited_change('membership_remove')
 def member_remove(request, org_id, member_id):
     """
     Remove member from organization: org_manage_members at this
@@ -1697,6 +1703,7 @@ def member_remove(request, org_id, member_id):
 
 
 @login_required
+@audited_change('ownership_transfer')
 def ownership_transfer(request, org_id):
     """Transfer ownership of an organization (accounts.ownership)."""
     from .delegation import DelegationError
@@ -1754,6 +1761,7 @@ _SUPERUSER_PENDING = ('Superuser was not granted yet. Confirm the request under 
 
 
 @login_required
+@audited_change('user_access_create')
 def user_create(request):
     """
     Create new user (superuser only).
@@ -1840,6 +1848,7 @@ def user_detail(request, user_id):
 
 
 @login_required
+@audited_change('user_access_change')
 def user_edit(request, user_id):
     """
     Edit user (superuser only).
@@ -1965,6 +1974,7 @@ def user_password_reset(request, user_id):
 
 
 @login_required
+@audited_change('membership_add')
 def user_add_membership(request, user_id):
     """
     Add user to an organization (superuser only).
