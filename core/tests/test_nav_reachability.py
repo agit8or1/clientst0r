@@ -28,6 +28,7 @@ BASE_HTML = {
 }
 
 ALLOWED_UNLINKED = {
+    'integrations:accounting_removed_history': 'reached from the Accounting Connections page (History of deleted connections link, shown when a removed connection left history) (117.78)',
     'mdm:policy_list': 'reached from the MDM section tabs (mdm/_nav.html "Policy assignments") on every MDM page (63.23)',
     'psa:billing_integrity': 'reached from psa:billing_review (Before posting button) and the invoice integrity card on each draft invoice (102.16)',
     'psa:sla_calendars': 'reached from PSA settings (psa:global_settings, SLA calendars link) and the calendar choice on the contract form (93.1)',
