@@ -1844,6 +1844,8 @@ Guide: `docs/UPGRADE_AND_RECOVERY.md`.
   `scripts/upgrade_rehearsal/`.
   The Docker app's health start period is 30 minutes *(fixed v3.17.890 — found by the CI rehearsal: a fresh
   MariaDB migrate on a slow runner took over the previous 15 and the stack reported the app unhealthy)*.
+  The resume rehearsal on MariaDB accepts the documented refusal when the kill lands inside a multi-step migration
+  (DDL is not rolled back), then restores the verified backup and upgrades *(fixed v3.17.891 — the kill point is timing)*.
 - **59.7 LTS channel** *(planned)*: only once there is a published support
   window and a backport policy for security fixes. Until then there is no
   LTS.

@@ -385,10 +385,30 @@ case "$MODE" in
         interrupt_upgrade 2
         set +e; manage upgrade_status > "$LOGS/status-2.log" 2>&1; code=$?; set -e
         [ "$code" -eq 2 ] || die "expected an interrupted upgrade (exit 2), got $code"
+        set +e
         CLIENTST0R_UPDATE_SANDBOX=1 PYTHONUNBUFFERED=1 manage upgrade_apply --resume \
-            > "$LOGS/resume.log" 2>&1 || { tail -50 "$LOGS/resume.log"; die "resume"; }
-        grep -q "Reusing the pre-upgrade backup" "$LOGS/resume.log" || die "resume did not reuse the verified backup"
-        checks resumed-head
+            > "$LOGS/resume.log" 2>&1
+        code=$?
+        set -e
+        if [ "$code" -eq 0 ]; then
+            grep -q "Reusing the pre-upgrade backup" "$LOGS/resume.log" || die "resume did not reuse the verified backup"
+            checks resumed-head
+        elif [ "$DB" = "mysql" ] && grep -q "Half applied (MySQL/MariaDB" "$LOGS/resume.log" \
+                && grep -q "not migrating" "$LOGS/resume.log"; then
+            # MySQL/MariaDB do not roll back DDL: when the kill lands inside a
+            # migration with several operations, resuming is unsafe and the
+            # documented answer is to restore the verified backup. Whether the
+            # kill lands there is timing, so both outcomes are accepted.
+            ! grep -qE "Applying [a-z_0-9]+\.[0-9]{4}" "$LOGS/resume.log" \
+                || die "resume migrated on top of a half-applied migration"
+            say "  ok    resume refused a half-applied migration (MySQL DDL) and pointed to the backup"
+            manage upgrade_restore --yes > "$LOGS/restore-resume.log"
+            checks "restored-after-refused-resume-$start"
+            legacy_upgrade_to_head
+            checks resumed-head
+        else
+            tail -50 "$LOGS/resume.log"; die "resume (exit $code)"
+        fi
 
         say "== half-applied migration (what a crash leaves on MySQL/MariaDB)"
         manage upgrade_restore --yes > "$LOGS/restore-2.log"
