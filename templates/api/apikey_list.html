@@ -27,6 +27,7 @@
                     {% if can_manage_all %}<th>Owner</th>{% endif %}
                     <th>Role</th>
                     <th>Org Scope</th>
+                    <th>Resources</th>
                     <th>Status</th>
                     <th>Expires</th>
                     <th>Last Used</th>
@@ -61,6 +62,13 @@
                         {% else %}
                         <span class="badge bg-secondary">{{ key.get_scope_display }}</span>
                         {% endif %}
+                    </td>
+                    <td class="small">
+                        {% for label, access in key.resource_scope_summary %}
+                        <span class="badge bg-secondary">{{ label }}: {% if access == 'write' %}read &amp; write{% else %}read{% endif %}</span>
+                        {% empty %}
+                        <span class="text-muted" title="Made before resource limits; edit the key to limit it">All (unrestricted)</span>
+                        {% endfor %}
                     </td>
                     <td>
                         <div class="form-check form-switch">
@@ -150,7 +158,7 @@
 $(document).ready(function() {
     {% if api_keys %}
     $('#apiKeyTable').DataTable({
-        order: [[{% if can_manage_all %}7{% else %}6{% endif %}, 'desc']],  // Sort by created date
+        order: [[{% if can_manage_all %}9{% else %}8{% endif %}, 'desc']],  // Sort by created date
         pageLength: 25,
         language: {
             search: "_INPUT_",

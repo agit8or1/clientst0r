@@ -375,6 +375,7 @@ class Customer360ReadOnlyViewSet(viewsets.ReadOnlyModelViewSet):
     (ISO date or date-time; rows changed at or after it), ``include_archived``
     (archived rows are left out unless true) and ``ordering``.
     """
+    api_resource = 'customer_records'  # API key resource scope (51.85)
     permission_classes = [IsCustomer360Reader]
     filter_backends = [filters.OrderingFilter]
     ordering_fields = ['id', 'created_at', 'updated_at']

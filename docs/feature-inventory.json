@@ -14712,16 +14712,29 @@
    }
   },
   "51.85": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "api/models.py APIKeyScope covers organization reach only (single/descendants/all) plus role; no per-resource scope exists.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/resources.py",
+    "api/authentication.py",
+    "api/models.py",
+    "api/migrations/0008_apikey_resource_scopes.py",
+    "api/key_views.py",
+    "templates/api/_resource_scopes.html"
+   ],
+   "implementation_note": "APIKey.resource_scopes (None = unrestricted, kept by every existing key until edited; else {resource: read|write}); api.authentication.establish refuses a limited key on a resource it lacks or on an endpoint naming no resource (fail closed, audited) after the Read-Only check; viewsets and the lead capture endpoint declare api_resource; create/edit/list UI, edit audit written first, rotation copies scopes. No ticket or invoice endpoint accepts API keys yet; their resources exist for when one does.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-09 security findings register",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "api/tests_resource_scopes.py::TicketsReadKeyTests",
+    "api/tests_resource_scopes.py::ReadWriteTests",
+    "api/tests_resource_scopes.py::LegacyKeyTests",
+    "api/tests_resource_scopes.py::KeyFormTests",
+    "api/tests_resource_scopes.py::RouteMappingTests"
+   ],
+   "testing": "automated",
    "title": "API key per-resource scopes (SR-34)"
   },
   "51.86": {

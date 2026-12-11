@@ -11,7 +11,16 @@ from .views import (
 from .key_views import apikey_list, apikey_create, apikey_delete, apikey_toggle, apikey_edit, apikey_rotate
 
 # Create router and register viewsets
-router = DefaultRouter()
+class _APIRootView(DefaultRouter.APIRootView):
+    # The root page lists the endpoint links only; any key may read it (51.85).
+    api_resource = '__index__'
+
+
+class _Router(DefaultRouter):
+    APIRootView = _APIRootView
+
+
+router = _Router()
 router.register(r'assets', AssetViewSet, basename='asset')
 router.register(r'contacts', ContactViewSet, basename='contact')
 router.register(r'documents', DocumentViewSet, basename='document')

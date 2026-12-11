@@ -180,6 +180,7 @@ class AssetViewSet(OrganizationScopedViewSet):
     Filtering: ?asset_type=server&is_active=true
     Search: ?search=hostname
     """
+    api_resource = 'assets'  # 51.85
     queryset = Asset.objects.all()
     serializer_class = AssetSerializer
     view_perm = 'assets_view'
@@ -207,6 +208,7 @@ class ContactViewSet(OrganizationScopedViewSet):
     API endpoint for contacts. Contacts live in the assets module, so they
     are governed by `assets_view`.
     """
+    api_resource = 'contacts'  # 51.85
     queryset = Contact.objects.all()
     view_perm = 'assets_view'
     create_perm = 'assets_create'
@@ -226,6 +228,7 @@ class DocumentViewSet(OrganizationScopedViewSet):
     Filtering: ?is_published=true&category=sop
     Search: ?search=server
     """
+    api_resource = 'documents'  # 51.85
     queryset = Document.objects.all()
     serializer_class = DocumentSerializer
     view_perm = 'docs_view'
@@ -343,6 +346,7 @@ class PasswordViewSet(OrganizationScopedViewSet):
     Filtering: ?password_type=otp&is_expired=false
     Search: ?search=github
     """
+    api_resource = 'vault'  # 51.85
     queryset = Password.objects.all()
     view_perm = 'vault_view'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -534,6 +538,7 @@ class TagViewSet(OrganizationScopedViewSet):
     """
     API endpoint for tags.
     """
+    api_resource = 'tags'  # 51.85
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -572,6 +577,7 @@ class OrganizationViewSet(viewsets.ReadOnlyModelViewSet):
     (issue #134) this is the full client list, so a single-pane-of-glass
     consumer can discover which organizations to query.
     """
+    api_resource = 'organizations'  # 51.85
     queryset = Organization.objects.all()
     serializer_class = OrganizationSerializer
     permission_classes = [IsAuthenticated]

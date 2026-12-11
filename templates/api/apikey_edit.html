@@ -15,6 +15,7 @@
             <label for="name" class="form-label">Name</label>
             <input type="text" class="form-control" id="name" name="name" maxlength="100" required value="{{ name }}">
           </div>
+          {% include "api/_resource_scopes.html" %}
           {% include "api/_lifecycle_fields.html" %}
           {% if cut_off %}
           <div class="alert alert-warning">
@@ -38,6 +39,7 @@
       <div class="card-body small">
         <dl class="mb-0">
           <dt>Level</dt><dd>{{ api_key.get_role_display }} · {{ api_key.get_scope_display }}</dd>
+          <dt>Resources</dt><dd>{% for label, access in api_key.resource_scope_summary %}{{ label }} ({% if access == 'write' %}read &amp; write{% else %}read{% endif %}){% if not forloop.last %}, {% endif %}{% empty %}All (unrestricted, made before resource limits){% endfor %}</dd>
           <dt>Owner</dt><dd>{{ api_key.user.username }}</dd>
           <dt>Last used</dt><dd>{% if api_key.last_used_at %}{{ api_key.last_used_at|timesince }} ago from <code>{{ api_key.last_used_ip }}</code>{% else %}Never{% endif %}</dd>
           {% if api_key.rotated_from %}<dt>Replaces</dt><dd><code>{{ api_key.rotated_from.key_prefix }}…</code></dd>{% endif %}
