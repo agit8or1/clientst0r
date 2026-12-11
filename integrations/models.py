@@ -125,60 +125,27 @@ class PSAConnection(ConnectionOwnership, BaseModel):
 
     def delete(self, *args, **kwargs):
         """
-        Override delete to clean up imported organizations.
-        When a PSA connection is deleted, automatically delete all organizations
-        that were imported from it (tracked via ExternalObjectMap).
+        Delete the connection, its synced PSA rows (companies, contacts,
+        tickets mirrored from the PSA) and its external-id mappings.
+
+        Roadmap 117.77: customers are never deleted with the connection, not
+        even ones it created that hold nothing else; they keep their local
+        data, tickets, documents, billing and audit records (CLAUDE.md:
+        removing an integration never deletes local customer data). Clearing
+        out imported-only customers is the explicit `cleanup_imported_orgs`
+        command.
         """
-        from audit.models import AuditLog
-
-        # Find all organizations imported from this connection. A
-        # platform-owned connection's mapped organizations are the platform's
-        # customers, not imports of this connection: they are never deleted.
         from django.contrib.contenttypes.models import ContentType
-        imported_orgs = set()
-        mappings = ExternalObjectMap.objects.filter(
-            connection_type=ContentType.objects.get_for_model(type(self)), connection_id=self.pk,
-            local_type='organization')
-        for mapping in (mappings if self.organization_id is not None else mappings.none()):
-            try:
-                org = Organization.objects.get(id=mapping.local_id)
-            except Organization.DoesNotExist:
-                continue
-            if org.id == self.organization_id:
-                continue
-            # Same guard as RMMConnection.delete: only a pure import (nothing
-            # but synced PSA rows) goes with the connection.
-            has_other_data = (org.passwords.exists() or org.assets.exists() or org.documents.exists()
-                              or org.processes.exists() or org.contacts.exists()
-                              or org.website_monitors.exists())
-            # Roadmap 117.75: never one holding finalized billing records.
-            if not has_other_data and not finalized_financial_records(org):
-                imported_orgs.add(org)
+        from django.db import transaction
 
-        # Log the cleanup
-        if imported_orgs:
-            org_names = [org.name for org in imported_orgs]
-            AuditLog.objects.create(
-                action='delete',
-                object_type='PSAConnection',
-                object_id=self.id,
-                object_repr=self.name,
-                description=f'Deleted PSA connection "{self.name}" and {len(imported_orgs)} imported organizations: {", ".join(org_names)}',
-                organization=self.organization,
-                extra_data={
-                    'connection_name': self.name,
-                    'provider_type': self.provider_type,
-                    'imported_org_count': len(imported_orgs),
-                    'imported_org_names': org_names,
-                }
-            )
-
-        # Delete imported organizations (this will cascade delete their data)
-        for org in imported_orgs:
-            org.delete()
-
-        # Now delete the connection (mappings will cascade delete)
-        super().delete(*args, **kwargs)
+        with transaction.atomic():
+            # Unlink this connection's external ids (they name records of a
+            # connection that no longer exists). The local rows they pointed
+            # at stay.
+            ExternalObjectMap.objects.filter(
+                connection_type=ContentType.objects.get_for_model(type(self)),
+                connection_id=self.pk).delete()
+            return super().delete(*args, **kwargs)
 
 
 class ExternalObjectMap(BaseModel):
@@ -462,10 +429,9 @@ class RMMConnection(ConnectionOwnership, BaseModel):
 
     def imported_organizations(self):
         """Customers this connection created from RMM sites that hold nothing
-        but its RMM data; deleting the connection removes them. Never one with
-        tickets or any other local record, and never the connection's owner. A
-        platform-owned connection's customers are the platform's, never
-        deleted with it."""
+        but its RMM data (never the connection's owner). Shown on the delete
+        page for information only: deleting the connection keeps them
+        (roadmap 117.77); `cleanup_imported_orgs` removes them on request."""
         if self.organization_id is None:
             return []
         if self.org_name_prefix:
@@ -494,37 +460,16 @@ class RMMConnection(ConnectionOwnership, BaseModel):
     def delete(self, *args, **kwargs):
         """
         Delete the connection and its mirrored RMM data (devices, alerts,
-        software, snapshots), plus organizations it imported that hold
-        nothing else (`imported_organizations`). Tickets, assets and the
-        alert-to-ticket history are kept (integrations.signals). Ticket RMM
-        requests and analysis jobs protect the connection: ProtectedError,
-        and nothing is removed (one transaction).
+        software, snapshots). Customers are never deleted with it, not even
+        ones it imported that hold nothing else (roadmap 117.77). Tickets,
+        assets and the alert-to-ticket history are kept
+        (integrations.signals). Ticket RMM requests and analysis jobs protect
+        the connection: ProtectedError, and nothing is removed (one
+        transaction).
         """
         from django.db import transaction
 
-        from audit.models import AuditLog
-
         with transaction.atomic():
-            imported_orgs = self.imported_organizations()
-            if imported_orgs:
-                org_names = [org.name for org in imported_orgs]
-                AuditLog.objects.create(
-                    action='delete',
-                    object_type='RMMConnection',
-                    object_id=self.id,
-                    object_repr=self.name,
-                    description=f'Deleted RMM connection "{self.name}" and {len(imported_orgs)} imported organizations: {", ".join(org_names)}',
-                    organization=self.organization,
-                    extra_data={
-                        'connection_name': self.name,
-                        'provider_type': self.provider_type,
-                        'imported_org_count': len(imported_orgs),
-                        'imported_org_names': org_names,
-                    }
-                )
-            # Delete imported organizations (this will cascade delete their RMM devices)
-            for org in imported_orgs:
-                org.delete()
             return super().delete(*args, **kwargs)
 
 

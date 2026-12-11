@@ -4768,7 +4768,7 @@
     "audit/models.py",
     "audit/migrations/0005_auditlog_org_kept_on_customer_delete.py"
    ],
-   "implementation_note": "Revalidated 2026-12-10: Invoice, Payment, PaymentAttempt, PrepaidPosting and Charge cascade from the customer, so a customer delete removed finalized billing records; AuditLog.organization was SET_NULL, which rewrote sealed entries and broke audit chain verification. core.customer_deletion lists finalized records (non-draft invoices, payments, open or settled payment attempts, prepaid postings, credits and invoiced charges); a pre_delete receiver refuses any Organization delete holding them (one transaction, nothing removed), and the Delete page, merge, admin (delete page and bulk action), RMM/PSA connection removal, cleanup_imported_orgs (even --force) and import rollback check first and explain. AuditLog.organization is now DO_NOTHING without a DB constraint (state-preserving table rebuild on SQLite), so entries keep the customer id.",
+   "implementation_note": "Revalidated 2026-12-10: Invoice, Payment, PaymentAttempt, PrepaidPosting and Charge cascade from the customer, so a customer delete removed finalized billing records; AuditLog.organization was SET_NULL, which rewrote sealed entries and broke audit chain verification. core.customer_deletion lists finalized records (non-draft invoices, payments, open or settled payment attempts, prepaid postings, credits and invoiced charges); a pre_delete receiver refuses any Organization delete holding them (one transaction, nothing removed), and the Delete page, merge, admin (delete page and bulk action), RMM/PSA connection removal, cleanup_imported_orgs (even --force) and import rollback check first and explain. AuditLog.organization and AuditLog.user are now DO_NOTHING without a DB constraint (one migration, audit 0005; state-preserving table rebuilds on SQLite), so entries keep the customer and user ids and the chain verifies after either is deleted; pages, dashboard and admin show a dangling id as no customer / the stored username.",
    "phase": "117",
    "readiness": "ready",
    "readiness_gap": "",
@@ -4779,9 +4779,10 @@
     "core/tests/test_customer_deletion.py::DeletePageTests",
     "core/tests/test_customer_deletion.py::MergeTests",
     "core/tests/test_customer_deletion.py::AdminTests",
-    "core/tests/test_customer_deletion.py::IntegrationCleanupTests",
     "core/tests/test_customer_deletion.py::AuditTrailTests",
-    "core/tests/test_customer_deletion.py::ImportRollbackTests"
+    "core/tests/test_customer_deletion.py::ImportRollbackTests",
+    "core/tests/test_customer_deletion.py::AuditTrailPagesTests",
+    "core/tests/test_customer_deletion.py::IntegrationCleanupTests"
    ],
    "testing": "automated",
    "title": "Customer deletion keeps finalized financial and audit records"
@@ -4802,6 +4803,27 @@
    ],
    "testing": "automated",
    "title": "Vault help text matches the implementation"
+  },
+  "117.77": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "integrations/models.py",
+    "templates/integrations/rmm_confirm_delete.html",
+    "templates/integrations/integration_confirm_delete.html",
+    "integrations/management/commands/cleanup_imported_orgs.py"
+   ],
+   "implementation_note": "Revalidated 2026-12-10: PSAConnection.delete and RMMConnection.delete deleted customers they had imported that held no other data (cascading their local records), against the rule that removing an integration never deletes local customer data. Both now delete only the connection and its mirrored rows; PSAConnection also unlinks its ExternalObjectMap rows (they were left orphaned). RMMConnection.imported_organizations() is informational on the delete page. Other connection delete and disable paths delete no customers. cleanup_imported_orgs is the explicit tool and refuses customers with finalized billing records (117.75).",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_customer_deletion.py::IntegrationRemovalKeepsCustomersTests",
+    "integrations/tests_rmm_removal.py::RMMRemovalTests"
+   ],
+   "testing": "automated",
+   "title": "Removing an integration never deletes customers"
   },
   "117.8": {
    "implementation": "complete",

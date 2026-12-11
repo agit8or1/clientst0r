@@ -203,8 +203,7 @@ class AdminTests(TestCase):
         self.assertFalse(Organization.objects.filter(pk=self.org.pk).exists())
 
 
-class IntegrationCleanupTests(TestCase):
-    """Removing an integration, and `cleanup_imported_orgs --force`."""
+class _ImportedCustomerBase(TestCase):
 
     def setUp(self):
         from integrations.models import RMMConnection, RMMDevice
@@ -215,18 +214,7 @@ class IntegrationCleanupTests(TestCase):
         RMMDevice.objects.create(organization=self.imported, connection=self.conn, external_id='d-9',
                                  device_name='SITE-01')
 
-    def test_rmm_connection_delete_keeps_customer_with_finalized_invoice(self):
-        inv = _invoice(self.imported)
-        self.assertEqual(self.conn.imported_organizations(), [])
-        self.conn.delete()
-        self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
-        self.assertTrue(Invoice.objects.filter(pk=inv.pk).exists())
-
-    def test_rmm_connection_delete_still_removes_pure_import(self):
-        self.conn.delete()
-        self.assertFalse(Organization.objects.filter(pk=self.imported.pk).exists())
-
-    def test_psa_connection_delete_keeps_customer_with_finalized_invoice(self):
+    def psa_connection(self):
         from django.contrib.contenttypes.models import ContentType
         from integrations.models import ExternalObjectMap, PSAConnection
         psa = PSAConnection.objects.create(organization=self.msp, provider_type='connectwise', name='Cleanup PSA',
@@ -235,9 +223,12 @@ class IntegrationCleanupTests(TestCase):
             organization=self.imported, connection_type=ContentType.objects.get_for_model(PSAConnection),
             connection_id=psa.pk, external_id='c-1', external_type='company', local_type='organization',
             local_id=self.imported.pk)
-        _invoice(self.imported)
-        psa.delete()
-        self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
+        return psa
+
+
+class IntegrationCleanupTests(_ImportedCustomerBase):
+    """`cleanup_imported_orgs`, the one explicit way to remove imported-only
+    customers, never removes one with finalized billing records."""
 
     def test_cleanup_command_force_keeps_customer_with_finalized_invoice(self):
         _invoice(self.imported)
@@ -245,6 +236,66 @@ class IntegrationCleanupTests(TestCase):
         call_command('cleanup_imported_orgs', '--rmm', '--force', stdout=out)
         self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
         self.assertIn('finalized billing records', out.getvalue())
+
+    def test_cleanup_command_still_removes_imported_only_customer(self):
+        self.conn.org_name_prefix = 'Imported'
+        self.conn.save()
+        call_command('cleanup_imported_orgs', '--rmm', stdout=StringIO())
+        self.assertFalse(Organization.objects.filter(pk=self.imported.pk).exists())
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class IntegrationRemovalKeepsCustomersTests(_ImportedCustomerBase):
+    """Roadmap 117.77: removing an RMM or PSA connection never deletes a
+    customer, not even one it imported that holds nothing else."""
+
+    def setUp(self):
+        super().setUp()
+        from psa.tests._base import _enable_psa_global, _setup_seed
+        _setup_seed()
+        _enable_psa_global()
+        self.su = User.objects.create_superuser('cd_integ', 'ci@x.test', 'pw')
+        _login(self.client, self.su, self.msp)
+
+    def test_rmm_connection_delete_keeps_imported_only_customer(self):
+        self.assertEqual([o.pk for o in self.conn.imported_organizations()], [self.imported.pk])
+        self.conn.delete()
+        self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
+
+    def test_rmm_connection_delete_keeps_customer_with_finalized_invoice(self):
+        inv = _invoice(self.imported)
+        self.conn.delete()
+        self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
+        self.assertTrue(Invoice.objects.filter(pk=inv.pk).exists())
+
+    def test_psa_connection_delete_keeps_customer_and_unlinks_mappings(self):
+        from integrations.models import ExternalObjectMap
+        psa = self.psa_connection()
+        psa_pk = psa.pk
+        psa.delete()
+        self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
+        self.assertFalse(ExternalObjectMap.objects.filter(connection_id=psa_pk, external_id='c-1').exists())
+
+    def test_rmm_delete_page_says_customers_are_kept_and_post_keeps_them(self):
+        url = reverse('integrations:rmm_delete', args=[self.conn.pk])
+        html = self.client.get(url).content.decode()
+        self.assertIn('data-customers-kept', html)
+        self.assertIn('Customers are never removed', html)
+        self.assertNotIn('are removed too', html)
+        self.client.post(url)
+        from integrations.models import RMMConnection
+        self.assertFalse(RMMConnection.objects.filter(pk=self.conn.pk).exists())
+        self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
+
+    def test_psa_delete_page_says_customers_are_kept_and_post_keeps_them(self):
+        from integrations.models import PSAConnection
+        psa = self.psa_connection()
+        url = reverse('integrations:integration_delete', args=[psa.pk])
+        html = self.client.get(url).content.decode()
+        self.assertIn('data-customers-kept', html)
+        self.client.post(url)
+        self.assertFalse(PSAConnection.objects.filter(pk=psa.pk).exists())
+        self.assertTrue(Organization.objects.filter(pk=self.imported.pk).exists())
 
 
 class AuditTrailTests(TestCase):
@@ -264,6 +315,55 @@ class AuditTrailTests(TestCase):
         self.assertTrue(ok, problems)
         # A dangling customer reads as "no customer", never an error.
         self.assertIsNone(AuditLog.objects.select_related('organization').get(pk=rows[0].pk).organization)
+
+    def test_hard_deleted_user_entries_kept_unchanged_and_chain_verifies(self):
+        user = User.objects.create_user('gone_user', 'g@x.test', 'pw')
+        rows = [AuditLog.objects.create(action='update', user=user, description=f'u{i}') for i in range(3)]
+        self.assertEqual(rows[0].username, 'gone_user')
+        chain.seal()
+        user_id = user.pk
+        user.delete()
+        kept = AuditLog.objects.filter(pk__in=[r.pk for r in rows])
+        self.assertEqual(kept.count(), 3)
+        self.assertEqual(set(kept.values_list('user_id', flat=True)), {user_id})
+        self.assertEqual(set(kept.values_list('username', flat=True)), {'gone_user'})
+        ok, problems = chain.verify()
+        self.assertTrue(ok, problems)
+        self.assertIsNone(AuditLog.objects.select_related('user').get(pk=rows[0].pk).user)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class AuditTrailPagesTests(TestCase):
+    """Audit pages and the admin show entries whose user or customer was
+    deleted, without an error."""
+
+    def setUp(self):
+        self.su = User.objects.create_superuser('cd_audit', 'au@x.test', 'pw')
+        self.org = Organization.objects.create(name='Audit Page Co', slug='audit-page-co')
+        gone = User.objects.create_user('gone_tech', 'gt@x.test', 'pw')
+        self.row = AuditLog.objects.create(action='update', user=gone, organization=self.org, description='kept')
+        gone.delete()
+        _login(self.client, self.su, self.org)
+
+    def test_detail_list_and_admin_render(self):
+        r = self.client.get(reverse('audit:audit_log_detail', args=[self.row.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'gone_tech')
+        r = self.client.get(reverse('audit:audit_log_list'))
+        self.assertEqual(r.status_code, 200)
+        r = self.client.get(reverse('admin:audit_auditlog_change', args=[self.row.pk]))
+        self.assertEqual(r.status_code, 200)
+        r = self.client.get(reverse('admin:audit_auditlog_changelist'))
+        self.assertEqual(r.status_code, 200)
+
+    def test_entries_of_deleted_customer_render_in_admin(self):
+        gone_org = Organization.objects.create(name='Gone Org', slug='gone-org')
+        row = AuditLog.objects.create(action='update', username='x', organization=gone_org, description='kept')
+        gone_org.delete()
+        r = self.client.get(reverse('admin:audit_auditlog_change', args=[row.pk]))
+        self.assertEqual(r.status_code, 200)
+        r = self.client.get(reverse('admin:audit_auditlog_changelist'))
+        self.assertEqual(r.status_code, 200)
 
 
 try:

@@ -55,9 +55,7 @@
                     <li>The connection's settings and credentials are removed.</li>
                     <li>Synced device, alert, software and service records from this RMM are removed. Assets are kept; only their link to the RMM device goes.</li>
                     <li>Tickets are never removed. The record of which alert opened or joined which ticket is kept, with this connection's name.</li>
-                    {% if impact.imported_organizations %}
-                    <li>Customers this connection imported that hold nothing else are removed too: {{ impact.imported_organizations|join:", " }}.</li>
-                    {% endif %}
+                    <li data-customers-kept>Customers are never removed{% if impact.imported_organizations %}, including those this connection imported: {{ impact.imported_organizations|join:", " }}{% endif %}. Their local data, tickets, documents, billing and audit records stay.</li>
                 </ul>
                 <form method="post" class="d-flex justify-content-end gap-2">
                     {% csrf_token %}

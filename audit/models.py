@@ -28,7 +28,11 @@ class AuditLog(models.Model):
     ]
 
     # Who
-    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='audit_logs')
+    # Roadmap 117.75: like `organization` below, deleting a user leaves the
+    # entry untouched (id kept, no database constraint): the row is sealed
+    # into the hash chain, and SET NULL would make it read as altered.
+    user = models.ForeignKey(User, on_delete=models.DO_NOTHING, db_constraint=False,
+                             null=True, blank=True, related_name='audit_logs')
     username = models.CharField(max_length=150, blank=True)  # Store username in case user is deleted
 
     # What
