@@ -51,8 +51,9 @@ except ImportError as exc:  # pragma: no cover - depends on the host
 LDAP_MISSING_MESSAGE = (
     'LDAP sign-in needs the optional python-ldap and django-auth-ldap packages, '
     'which are not installed on this server. Install them with '
-    '"pip install -r requirements-optional.txt" (needs libldap2-dev and '
-    'libsasl2-dev), then restart the app.'
+    '"pip install --require-hashes -r requirements-lock.txt '
+    '-r requirements-optional-lock.txt" (needs build-essential, libldap2-dev '
+    'and libsasl2-dev), then restart the app.'
 )
 
 GROUP_TYPES = ('active_directory', 'group_of_names', 'group_of_unique_names', 'posix')

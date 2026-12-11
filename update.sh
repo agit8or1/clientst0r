@@ -203,19 +203,28 @@ success "Core dependencies installed"
 DJANGO_SETTINGS_MODULE=config.settings python -c 'import django; django.setup()' \
     || error_exit "the new release cannot start with this configuration (see above); fix .env and run again"
 
-# Install optional dependencies if they exist
+# Optional dependency sets, hash-locked on top of the core lock (roadmap 117.82). Installed together with
+# requirements-lock.txt so a shared package stays at the core lock's version and hash; non-critical.
+install_optional_lock() {  # install_optional_lock <lock> <requirements file> <label>
+    python scripts/check_requirements_lock.py --lock "$1" --requirements "$2" --core-lock requirements-lock.txt \
+        || { warning "$3: $1 is missing or does not match $2; not installed (non-critical)"; return 0; }
+    if pip install --require-hashes -r requirements-lock.txt -r "$1"; then
+        success "$3 dependencies installed (hash-locked)"
+    else
+        warning "$3 dependencies failed (non-critical; a hash mismatch means a download was not the reviewed file)"
+    fi
+}
+
 if [ -f "requirements-graphql.txt" ]; then
-    info "Installing GraphQL API dependencies..."
-    pip install -r requirements-graphql.txt || warning "GraphQL dependencies failed (non-critical)"
-    success "GraphQL dependencies installed"
+    info "Installing GraphQL API dependencies (hash-locked, requirements-graphql-lock.txt)..."
+    install_optional_lock requirements-graphql-lock.txt requirements-graphql.txt "GraphQL"
 fi
 
 if [ -f "requirements-optional.txt" ]; then
     info "Checking for LDAP/optional dependencies..."
-    # Only attempt if build-essential is available
+    # Only attempt if build-essential is available (python-ldap is built from source)
     if dpkg -l | grep -q build-essential; then
-        pip install -r requirements-optional.txt || warning "Optional dependencies failed (LDAP requires system packages)"
-        success "Optional dependencies installed"
+        install_optional_lock requirements-optional-lock.txt requirements-optional.txt "LDAP/optional"
     else
         warning "Skipping LDAP dependencies (build-essential not installed)"
     fi

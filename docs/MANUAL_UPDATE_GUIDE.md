@@ -333,7 +333,7 @@ After updating, test:
 [ ] Reload Gunicorn: sudo systemctl reload clientst0r-gunicorn.service
 [ ] (Upgrading from before 3.17.599) remove legacy psa_* crontab lines
 [ ] (Upgrading from before 3.17.610) review Administration → Security → Security Settings first — saved values become live
-[ ] (Using LDAP) pip install -r requirements-optional.txt
+[ ] (Using LDAP) pip install --require-hashes -r requirements-lock.txt -r requirements-optional-lock.txt
 [ ] Hard refresh browser
 [ ] Verify version in Administration → System → System Updates
 [ ] Check Administration → Automation → Task Scheduler for job errors

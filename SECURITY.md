@@ -1393,8 +1393,8 @@ Since v3.17.608, configured at **Administration → Users & Access → Directory
 until enabled, and it won't switch on with missing or invalid settings.
 
 - Requires the optional packages `django-auth-ldap` and `python-ldap`
-  (`pip install -r requirements-optional.txt`; `python-ldap` needs the system packages
-  listed in that file). The settings page says if they're missing.
+  (`pip install --require-hashes -r requirements-lock.txt -r requirements-optional-lock.txt`, hash-locked; `python-ldap` needs the system packages
+  listed in requirements-optional.txt). The settings page says if they're missing.
 - Several servers; LDAPS or StartTLS with certificate checking (on by default, optional CA
   file).
 - User search with attribute mapping; a required group (nested Active Directory groups

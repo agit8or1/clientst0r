@@ -10,7 +10,7 @@ POST /api/v2/graphql/
 ```
 
 It is only mounted when the optional dependencies are installed
-(`pip install -r requirements-graphql.txt`). `update.sh` installs them on native
+(`pip install --require-hashes -r requirements-lock.txt -r requirements-graphql-lock.txt`, hash-locked). `update.sh` installs them on native
 installs; the Docker image does not include them. The in-browser GraphiQL IDE is
 served at the same URL only when `DEBUG=True`.
 

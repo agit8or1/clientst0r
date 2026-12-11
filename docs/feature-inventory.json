@@ -5174,11 +5174,11 @@
     "scripts/ci/fetch_tool.sh",
     "scripts/ci/scanner-requirements.txt"
    ],
-   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs still resolve version ranges (117.55).",
+   "implementation_note": "Every workflow has a read-only top-level permissions block and grants write per job (docker-image, security, stale, reopen-on-comment changed); every action is pinned to a full SHA (test-enforced); actionlint runs in CI; the base image is pinned by digest with Dependabot docker updates; scanners install from a hash-locked requirements file or a release binary checked against a pinned SHA-256. Application installs are hash-locked (117.55) and so are the optional LDAP and GraphQL sets (117.82); build dependencies pip fetches for source builds (python-ldap's setuptools) are not hash-checked yet.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Hash-locked application installs (117.55) planned; workflow permission changes take effect only after a push.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Build dependencies of source builds (python-ldap) are not hash-checked; workflow permission changes take effect only after a push.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "core/tests/test_security_scanning.py::RepositoryScanPolicyTests"
@@ -5717,7 +5717,7 @@
    "implementation_note": "requirements-lock.txt (pip-compile --generate-hashes, 91 packages) is the only source the installers use: pip install --require-hashes. scripts/check_requirements_lock.py runs first and refuses a missing lock, an unhashed or unpinned entry, a duplicate, or a lock that no longer satisfies requirements.txt. The in-app update rolls back to the previous release on any of these or on a hash mismatch; rollback and snapshot restore reinstall the previous revision from its own lock (or requirements.txt for releases before the lock). Verified 2026-12-11 in a throwaway venv: the lock installs and satisfies requirements.txt; a changed hash and a missing entry make pip fail.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "The Docker build and the CI jobs that use the lock run only after a push (no Docker locally); optional requirements (LDAP, GraphQL) are not hash-locked yet (117.82).",
+   "readiness_gap": "The Docker build and the CI jobs that use the lock run only after a push (no Docker locally).",
    "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
    "test_evidence": [
@@ -6140,16 +6140,28 @@
    "title": "Redirects back to the current page go through the same-site helper"
   },
   "117.82": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned by the fa-scans workstream: requirements-optional.txt and requirements-graphql.txt still install without hashes after the locked core set.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "requirements-graphql-lock.txt",
+    "requirements-optional-lock.txt",
+    "scripts/lock_requirements.sh",
+    "scripts/check_requirements_lock.py",
+    "update.sh",
+    "deploy/update_instructions.sh",
+    ".github/workflows/authz-inventory.yml",
+    ".oss-scanner/Dockerfile"
+   ],
+   "implementation_note": "Each optional set has its own hashed lock, compiled with pip-compile --generate-hashes using requirements-lock.txt as a constraint (shared packages resolve to the core lock's versions; a conflict fails the compile) and then reduced to the packages the core lock does not pin (GraphQL 10, LDAP 3). The installers run pip install --require-hashes -r requirements-lock.txt -r <optional lock>, after scripts/check_requirements_lock.py --core-lock, which refuses a missing lock, an unhashed or unpinned entry, a package also in the core lock, or a lock that no longer satisfies its requirements file (that set is then skipped with a warning, as a failed optional install was before). The check with no arguments (CI) covers all three locks. Verified 2026-12-11 in throwaway venvs (Python 3.12): core+GraphQL and core+LDAP install with --require-hashes (python-ldap 3.4.8 built from source), pip check clean; a zeroed hash in either optional lock makes pip refuse with 'DO NOT MATCH THE HASHES'.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "pip fetches python-ldap's build requirement (setuptools) for its isolated source build without hash checks (tracked under 117.16); the CI job and the scanner image use the locks only after a push.",
    "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_dependency_lock.py::OptionalLockCheckTests",
+    "core/tests/test_dependency_lock.py::InstallPathsUseTheLockTests"
+   ],
+   "testing": "automated",
    "title": "Hash-locked installs for the optional dependencies (LDAP, GraphQL)"
   },
   "117.83": {

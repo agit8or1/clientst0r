@@ -1,0 +1,23 @@
+# Hash-locked optional LDAP / Active Directory dependencies (roadmap 117.82): every package
+# requirements-optional.txt needs that requirements-lock.txt does not already pin, at an exact version, with the
+# sha256 of every file PyPI publishes for it. python-ldap is published as source only and is built on install
+# (build-essential, python3-dev, libldap2-dev, libsasl2-dev). Installed only together with the core lock:
+#     pip install --require-hashes -r requirements-lock.txt -r requirements-optional-lock.txt
+# requirements-optional.txt stays the place where the version ranges are written; scripts/check_requirements_lock.py
+# refuses this file when it is missing, has an entry without hashes, repeats a package of the core lock, or no
+# longer satisfies requirements-optional.txt.
+#
+# Regenerate (with the core lock) after changing a requirements file: LOCK_PIP_COMPILE=... bash scripts/lock_requirements.sh
+django-auth-ldap==4.6.0 \
+    --hash=sha256:4e82ded9292dc6ac7a75784d81b95174b72ca5e650a76e11317e3b68008e56d8 \
+    --hash=sha256:9ae2bf87f9b6367b6cfd94a0451896cbc728e5400ed81cbfbd58ce743c0909a2
+    # via -r requirements-optional.txt
+pyasn1-modules==0.4.2 \
+    --hash=sha256:29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a \
+    --hash=sha256:677091de870a80aae844b1ca6134f54652fa2c8c5a52aa396440ac3106e941e6
+    # via python-ldap
+python-ldap==3.4.8 \
+    --hash=sha256:18dc7460470c6ff64ed5c04ee21c56dbfee7ab433a53213ba91e407eea44c34c
+    # via
+    #   -r requirements-optional.txt
+    #   django-auth-ldap

@@ -29,8 +29,9 @@ Apply button downloads and runs the same script. The script:
    release tag), and **discards any local modifications to tracked files**. Nothing is
    stashed. Untracked files you added are left alone.
 2. **Installs Python dependencies** from `requirements.txt`. Optional requirement files
-   (`requirements-graphql.txt`, `requirements-optional.txt`) are installed if present; a
-   failure there is logged and does not stop the update.
+   (`requirements-graphql.txt`, `requirements-optional.txt`) are installed if present, from their
+   hash-locked files (`requirements-graphql-lock.txt`, `requirements-optional-lock.txt`) with `--require-hashes`;
+   a missing or stale lock or a failure there is logged and does not stop the update.
 3. **Runs database migrations** (`migrate --noinput`).
 4. **Collects static files** (`collectstatic --noinput`).
 5. **Runs optional maintenance steps.** Failures are logged and do not stop the update.

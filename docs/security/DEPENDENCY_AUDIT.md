@@ -4,6 +4,12 @@ Clientst0r installs its Python packages from `requirements.txt` (core), `require
 `requirements-optional.txt` (LDAP). This page explains how the floors are kept safe, how a release is checked, and
 the result of the 2026-12-09 audit.
 
+Each set is installed from a hash-locked file with `pip install --require-hashes`: `requirements-lock.txt` for the
+core set (117.55), and `requirements-graphql-lock.txt` / `requirements-optional-lock.txt`, locked on top of the core
+lock and installed together with it, for the optional sets (117.82). `scripts/check_requirements_lock.py` refuses a
+lock that is missing, unhashed or out of step with its requirements file; `scripts/lock_requirements.sh` regenerates
+all three.
+
 ## Why floors matter
 
 `pip install -r requirements.txt` — what both update paths run (`deploy/update_instructions.sh` for
