@@ -34,6 +34,8 @@ DECORATORS = {
         'special': 'methods'},
     'django.views.decorators.csrf:csrf_exempt.<locals>._view_wrapper': {'gate': 'csrf_exempt'},
     'django.views.decorators.cache:never_cache.<locals>._view_wrapper': {},
+    # Marks every response Cache-Control: no-store (117.20); adds no access requirement.
+    'vault.disclosure:no_store_view.<locals>._wrapped': {},
     'django.views.decorators.clickjacking:xframe_options_sameorigin.<locals>._view_wrapper': {},
     'django.utils.decorators:_multi_decorate.<locals>._wrapper': {'special': 'method_decorator'},
     'django.utils.decorators:make_middleware_decorator.<locals>._make_decorator.<locals>._decorator.'
@@ -47,6 +49,8 @@ DECORATORS = {
     'django_ratelimit.decorators:ratelimit.<locals>.decorator.<locals>._wrapped': {'gate': 'rate limit'},
     'django.views.decorators.debug:sensitive_post_parameters.<locals>.decorator.<locals>.'
     'sensitive_post_parameters_wrapper': {},
+    'django.views.decorators.debug:sensitive_variables.<locals>.decorator.<locals>.'
+    'sensitive_variables_wrapper': {},
     'django.views.decorators.common:no_append_slash.<locals>._view_wrapper': {},
     # Staff accounts get a short page; everyone else falls through to the
     # wrapped two_factor dispatch (login_required).
