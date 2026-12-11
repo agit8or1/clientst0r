@@ -239,11 +239,28 @@ class StatusPageService(models.Model):
         expiring certificate means the service answered. A page that showed a
         301 as an outage would cry wolf until nobody read it.
         """
+        if not self.result_is_current():
+            return 'unknown'
         return {
             'active': 'operational',
             'warning': 'degraded',
             'down': 'outage',
         }.get(self.monitor.status, 'unknown')
+
+    def result_is_current(self, now=None):
+        """True while the monitor's stored result is fresh evidence: the
+        monitor is on, the Monitoring module is on, and its last check is
+        within three check intervals (plus 15 minutes). An old result is
+        never published as the current state; the page says unknown."""
+        from django.utils import timezone
+
+        from core.component_health import freshness_window
+        from core.feature_gates import feature_on
+        m = self.monitor
+        if not m.is_enabled or not m.last_checked_at or not feature_on('monitoring_enabled'):
+            return False
+        now = now or timezone.now()
+        return now - m.last_checked_at <= freshness_window(m.check_interval_minutes)
 
     def uptime_windows(self):
         """30 / 90 / 365-day uptime, for the page's uptime row.

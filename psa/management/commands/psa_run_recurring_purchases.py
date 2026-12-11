@@ -24,6 +24,9 @@ class Command(BaseCommand):
                             help='Cap catch-up cycles per template (in case the cron was paused).')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_run_recurring_purchases'):
+            return
         dry = options['dry_run']
         cap = options['max_per_template']
         today = date.today()

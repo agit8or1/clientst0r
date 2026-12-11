@@ -27,6 +27,9 @@ class Command(BaseCommand):
         parser.add_argument('--dry-run', action='store_true')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_run_recurring_tickets'):
+            return
         cap = options['max_per_schedule']
         dry = options['dry_run']
         now = timezone.now()

@@ -93,6 +93,8 @@ COMMAND_TASKS = {
     'offhost_backup': ('offhost_backup', ['tick']),
     # Roadmap 52.25: hourly/daily/weekly notification digests.
     'send_email_digests': ('send_email_digests', []),
+    # Import staging retention (imports.retention).
+    'import_staging_cleanup': ('purge_import_staging', []),
 }
 
 

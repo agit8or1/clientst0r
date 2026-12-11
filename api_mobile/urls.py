@@ -180,3 +180,16 @@ gate_patterns(urlpatterns, 'workflows_enabled', only={
     'execution_stage_complete'})
 gate_patterns(urlpatterns, 'field_ops_enabled', only={
     'location_ping', 'dispatch_sharing', 'clock_in', 'clock_out', 'timeclock_me'})
+# Service desk: tickets, their time, billing, policy acknowledgements and
+# checklists, as on the web (psa.feature_flags.require_psa_enabled).
+gate_patterns(urlpatterns, 'psa_enabled', only={
+    'ticket_list', 'ticket_detail', 'ticket_comment', 'ticket_time', 'ticket_time_entry',
+    'ticket_billing', 'ticket_policy_ack', 'ticket_checklist', 'ticket_checklist_apply',
+    'ticket_checklist_step', 'ticket_checklist_subtask'})
+# Scheduling: writing to scheduled tasks. The board, calendar and agenda
+# answer with the slices of the modules that are on (views_dispatch).
+gate_patterns(urlpatterns, 'scheduling_enabled', only={
+    'dispatch_create_task', 'task_acknowledge', 'task_comment'})
+# Read-only views that combine several modules (dashboard, dispatch board,
+# knowledge base, code scan, active ticket) leave out the parts of a module
+# that is off instead of refusing the whole answer.

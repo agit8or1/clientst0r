@@ -688,6 +688,13 @@ def tick(now=None) -> dict:
     """The scheduled task: queue unresolved tickets, write queued notes,
     apply retention."""
     out = {'queued': 0}
+    from psa.feature_flags import is_psa_enabled
+    if not is_psa_enabled():
+        # Service desk module off: no ticket notes; retention still applies.
+        logger.info('si_resolution_tick: ticket notes skipped - the Service Desk module is turned off')
+        out['skipped'] = 'service desk module off'
+        out['purged'] = purge_expired(now)
+        return out
     try:
         out['queued'] = enqueue_unresolved(now)
     except Exception:  # noqa: BLE001

@@ -39,12 +39,13 @@ def scan_resolve_view(request):
         return Response({'detail': 'code is required'}, status=400)
 
     org_ids = list(accessible_org_ids(request.user))
+    from core.feature_gates import feature_on
 
     # 1. Inventory by QR (MSP staff only: inventory is MSP-internal)
     try:
         from inventory.access import is_inventory_staff
         from inventory.models import InventoryItem
-        item = None if not is_inventory_staff(request.user) else (InventoryItem.objects
+        item = None if not (feature_on('inventory_enabled') and is_inventory_staff(request.user)) else (InventoryItem.objects
                 .filter(qr_code__iexact=code, organization_id__in=org_ids)
                 .select_related('organization')
                 .first())
@@ -91,7 +92,7 @@ def scan_resolve_view(request):
         from vehicles.models import VehicleInventoryItem, VehicleAssignment
         my_vehicle_ids = list(VehicleAssignment.objects.filter(
             user=request.user, end_date__isnull=True,
-        ).values_list('vehicle_id', flat=True))
+        ).values_list('vehicle_id', flat=True)) if feature_on('vehicles_enabled') else []
         if my_vehicle_ids:
             vit = (VehicleInventoryItem.objects
                    .filter(qr_code__iexact=code, vehicle_id__in=my_vehicle_ids)

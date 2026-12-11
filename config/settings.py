@@ -460,6 +460,10 @@ if 'test' in _sys_static.argv:
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 UPLOAD_ROOT = Path(os.getenv('UPLOAD_ROOT', '/var/lib/itdocs/uploads'))
+# Days an uploaded import file or a staged migration attachment is kept
+# when its import has not finished (imports.retention; finished imports
+# lose theirs at the next hourly run). Imported records are never deleted.
+IMPORT_STAGING_RETENTION_DAYS = int(os.getenv('IMPORT_STAGING_RETENTION_DAYS', '7'))
 
 # Upload size limits (match nginx client_max_body_size)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10MB in memory

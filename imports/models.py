@@ -6,6 +6,8 @@ from django.contrib.auth import get_user_model
 from core.models import BaseModel, Organization
 from vault.secret_fields import EncryptedJSONField, EncryptedTextField
 
+from .staging_storage import staging_storage
+
 User = get_user_model()
 
 
@@ -62,8 +64,10 @@ class ImportJob(BaseModel):
     )
 
     # File upload (MagicPlan JSON or CSV)
+    # Encrypted at rest, deleted by the retention job (imports.retention).
     source_file = models.FileField(
         upload_to='imports/files/%Y/%m/',
+        storage=staging_storage,
         blank=True,
         null=True,
         help_text="Upload file: MagicPlan JSON export, CSV, or .xlsx spreadsheet"
@@ -578,7 +582,9 @@ class StagedRecord(models.Model):
     secret_data = EncryptedJSONField(blank=True, default=dict)
     content_hash = models.CharField(max_length=64)
     # Attachments: the downloaded file (size-capped, type-checked).
-    blob = models.FileField(upload_to=staged_blob_path, blank=True, max_length=500)
+    # Encrypted at rest, deleted by the retention job (imports.retention).
+    blob = models.FileField(upload_to=staged_blob_path, storage=staging_storage, blank=True,
+                            max_length=500)
     fetched_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

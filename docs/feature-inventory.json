@@ -22438,6 +22438,97 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "117.95": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/feature_gates.py",
+    "psa/feature_flags.py",
+    "psa/management/commands/psa_poll_email.py",
+    "service_intelligence/resolution.py",
+    "core/management/commands/run_scheduler.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — 12 PSA job types mapped to psa_enabled in TASK_SWITCHES, procurement purchases also need psa_enabled (TASK_ALSO_REQUIRES); each scheduled PSA command returns with a log line while the module is off; feature_on fails closed for psa_enabled; si_resolution_tick keeps only retention. Billing obligations policy (owner decision 2) not yet chosen; autopay and accounting sync unchanged.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "psa/tests/test_module_off_jobs.py::PsaJobsSkippedWhileModuleOffTests",
+    "psa/tests/test_module_off_jobs.py::ResolutionTickWhileServiceDeskOffTests"
+   ],
+   "testing": "automated",
+   "title": "Service desk scheduled jobs stop while the Service Desk module is off"
+  },
+  "117.96": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/graphql/schema.py",
+    "api_mobile/urls.py",
+    "api_mobile/views_dispatch.py",
+    "api_mobile/views_dashboard.py",
+    "api_mobile/views_kb.py",
+    "api_mobile/views_scan.py",
+    "api_mobile/views_field_ops.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — mobile ticket routes gated by psa_enabled and task writes by scheduling_enabled (gate_patterns, 404 like web/REST); combined mobile views drop off-module slices; GraphQL monitors/expirations/diagrams raise module_disabled, global KB rows and counts left out. REST /api/ exposes no module-switched resource.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "api_mobile/tests_module_switches.py::MobileModuleSwitchTests",
+    "api/tests_graphql_modules.py::GraphQLModuleSwitchTests"
+   ],
+   "testing": "automated",
+   "title": "GraphQL and the mobile API follow the module switches"
+  },
+  "117.97": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "imports/staging_storage.py",
+    "imports/retention.py",
+    "imports/management/commands/purge_import_staging.py",
+    "imports/models.py",
+    "core/models.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — EncryptedStagingStorage (AES-256-GCM, HKDF purpose key, 0700/0600) for ImportJob.source_file and StagedRecord.blob; hourly import_staging_cleanup deletes files of finished imports, idle ones after IMPORT_STAGING_RETENTION_DAYS (7) and unreferenced files; records kept. Files written before this release are read as plaintext until retention removes them.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "imports/tests_staging_retention.py::EncryptionAtRestTests",
+    "imports/tests_staging_retention.py::RetentionTests"
+   ],
+   "testing": "automated",
+   "title": "Import staging files encrypted at rest with a retention limit"
+  },
+  "117.98": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/component_health.py",
+    "core/settings_views.py",
+    "templates/core/system_status.html",
+    "statuspage/models.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — components (web, database, scheduler, website monitoring, external PSA sync, RMM sync, off-host backups) and scheduled tasks show healthy only with a result inside its freshness window, else degraded/failing/stale/not checked/not configured/off with the result time; public status pages show unknown for a monitor result that is off, never checked or out of date. A full health center (118.12) remains planned work.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_component_health.py::TaskStateTests",
+    "core/tests/test_component_health.py::ComponentTests",
+    "core/tests/test_component_health.py::SystemStatusPageTests",
+    "statuspage/tests.py::StaleResultIsNotPublishedTests"
+   ],
+   "testing": "automated",
+   "title": "System status and public status pages show only evidence-based states"
   }
  },
  "schema": 1

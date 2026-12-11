@@ -260,10 +260,26 @@ def _live_or_editable(queryset, info, live):
     return queryset.filter(live | draft_ok)
 
 
+def _module_on(field):
+    """Settings > Modules, read the same way as the web and the REST API
+    (core.feature_gates)."""
+    from core.feature_gates import feature_on
+    return feature_on(field)
+
+
+def _require_module(field):
+    """Queries of a module that is off fail, as its web pages answer 404."""
+    if not _module_on(field):
+        raise GraphQLError('module_disabled: this module is turned off.')
+
+
 def _visible_documents(info, organization_id=None):
     from docs.permissions import visible_documents
     qs = _scoped_global(Document.objects.all(), info, organization_id,
                         perm='docs_view')
+    if not _module_on('global_kb_enabled'):
+        # Global knowledge base off: its articles are hidden on the web.
+        qs = qs.exclude(is_global=True)
     # Customer users: never internal-only documentation (docs.permissions).
     qs = visible_documents(qs, info.context.user)
     return _live_or_editable(
@@ -274,18 +290,22 @@ def _visible_diagrams(info, organization_id=None):
     # Diagrams live under /docs/ in the web app, so `docs_view` governs them.
     qs = _scoped_global(Diagram.objects.all(), info, organization_id,
                         perm='docs_view')
+    if not _module_on('diagrams_enabled'):
+        return qs.none()
     return _live_or_editable(qs, info, Q(is_published=True))
 
 
 def _visible_monitors(info, organization_id=None):
     # Monitors and expirations live under /monitoring/ in the web app.
-    return _scoped(WebsiteMonitor.objects.all(), info, organization_id,
-                   perm='monitoring_view')
+    qs = _scoped(WebsiteMonitor.objects.all(), info, organization_id,
+                 perm='monitoring_view')
+    return qs if _module_on('monitoring_enabled') else qs.none()
 
 
 def _visible_expirations(info, organization_id=None):
-    return _scoped(Expiration.objects.all(), info, organization_id,
-                   perm='monitoring_view')
+    qs = _scoped(Expiration.objects.all(), info, organization_id,
+                 perm='monitoring_view')
+    return qs if _module_on('monitoring_enabled') else qs.none()
 
 
 def _get_or_none(queryset, pk):
@@ -404,10 +424,12 @@ class Query(graphene.ObjectType):
 
     @login_required
     def resolve_diagram(self, info, id):
+        _require_module('diagrams_enabled')
         return _get_or_none(_visible_diagrams(info), id)
 
     @login_required
     def resolve_diagrams(self, info, organization_id=None):
+        _require_module('diagrams_enabled')
         return _visible_diagrams(info, organization_id)
 
     @login_required
@@ -420,18 +442,22 @@ class Query(graphene.ObjectType):
 
     @login_required
     def resolve_website_monitor(self, info, id):
+        _require_module('monitoring_enabled')
         return _get_or_none(_visible_monitors(info), id)
 
     @login_required
     def resolve_website_monitors(self, info, organization_id=None):
+        _require_module('monitoring_enabled')
         return _visible_monitors(info, organization_id)
 
     @login_required
     def resolve_expirations(self, info, organization_id=None):
+        _require_module('monitoring_enabled')
         return _visible_expirations(info, organization_id)
 
     @login_required
     def resolve_expiring_soon(self, info, days=30):
+        _require_module('monitoring_enabled')
         from datetime import timedelta
         from django.utils import timezone
         now = timezone.now()

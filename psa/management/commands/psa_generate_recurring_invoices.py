@@ -72,6 +72,9 @@ class Command(BaseCommand):
                  'naming each one. The in-app scheduler always passes this.')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_generate_recurring_invoices'):
+            return
         dry = options['dry_run']
         cap = options['max_per_contract']
         no_catch_up = options['no_catch_up']

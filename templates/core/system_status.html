@@ -45,13 +45,14 @@
                         </div>
                     </div>
                     <div class="col-md-4">
-                        <div class="card border-start border-{% if services_status.gunicorn %}success{% else %}danger{% endif %} border-4">
+                        <div class="card border-start border-secondary border-4">
                             <div class="card-body p-3">
-                                <h6 class="mb-2"><i class="fas fa-cogs"></i> Services</h6>
+                                <h6 class="mb-2"><i class="fas fa-cogs"></i> Components</h6>
                                 <div class="small">
-                                    Gunicorn: <span class="badge bg-{% if services_status.gunicorn %}success{% else %}danger{% endif %}">{% if services_status.gunicorn %}Running{% else %}Stopped{% endif %}</span><br>
-                                    PSA Sync: <span class="badge bg-{% if services_status.psa_sync %}success{% else %}secondary{% endif %}">{% if services_status.psa_sync %}Active{% else %}Inactive{% endif %}</span><br>
-                                    Monitor: <span class="badge bg-{% if services_status.monitor %}success{% else %}secondary{% endif %}">{% if services_status.monitor %}Active{% else %}Inactive{% endif %}</span>
+                                    {% for c in components %}
+                                    {{ c.name }}: <span class="badge bg-{{ c.tone }}" data-component="{{ c.key }}" data-state="{{ c.state }}">{{ c.label }}</span><br>
+                                    {% endfor %}
+                                    <span class="text-muted">States come from recorded checks; see Components below.</span>
                                 </div>
                             </div>
                         </div>
@@ -134,6 +135,31 @@
                 </div>
                 {% endif %}
 
+                <!-- Components: state, evidence and time of the last check -->
+                <h6 class="mb-2"><i class="fas fa-heartbeat"></i> Components</h6>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>State</th>
+                                <th>Last checked</th>
+                                <th>Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in components %}
+                            <tr class="small">
+                                <td>{{ c.name }}</td>
+                                <td><span class="badge bg-{{ c.tone }}">{{ c.label }}</span></td>
+                                <td>{% if c.checked_at %}{{ c.checked_at|date:"m/d H:i" }}{% else %}<span class="text-muted">Not checked</span>{% endif %}{% if c.evidence %}<br><span class="text-muted">{{ c.evidence }}</span>{% endif %}</td>
+                                <td>{{ c.detail }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
                 <!-- Scheduled Tasks -->
                 {% if tasks_status %}
                 <h6 class="mb-2"><i class="fas fa-clock"></i> Scheduled Tasks</h6>
@@ -151,7 +177,7 @@
                             {% for task in tasks_status %}
                             <tr class="small">
                                 <td>{{ task.name }}</td>
-                                <td><span class="badge bg-{% if task.enabled %}success{% else %}secondary{% endif %}">{% if task.enabled %}Enabled{% else %}Disabled{% endif %}</span></td>
+                                <td><span class="badge bg-{{ task.state_tone }}" title="{{ task.state_detail }}">{{ task.state_label }}</span>{% if not task.enabled %} <span class="text-muted">(disabled)</span>{% endif %}</td>
                                 <td>
                                     {% if task.last_run %}{{ task.last_run|date:"m/d H:i" }}
                                     {% if task.status %}<span class="badge bg-{% if task.status == 'success' %}success{% else %}danger{% endif %}">{{ task.status }}</span>{% endif %}

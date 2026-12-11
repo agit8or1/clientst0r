@@ -23,6 +23,24 @@ def is_psa_enabled():
         return False
 
 
+def skip_job_while_psa_off(command, job_name):
+    """For a scheduled PSA job (management command): True, after one log
+    line, while the Service Desk module (Settings -> Modules, psa_enabled)
+    is off; the caller returns without doing anything. The scheduler
+    already skips these task types (core.feature_gates.TASK_SWITCHES); this
+    covers a command started by cron, a timer or by hand. Turning the module
+    back on resumes the job on its next run; nothing is lost or deleted."""
+    if is_psa_enabled():
+        return False
+    import logging
+    message = (f'{job_name}: skipped - the Service Desk module is turned off '
+               '(Settings > Modules).')
+    logging.getLogger('psa').info(message)
+    if command is not None:
+        command.stdout.write(message)
+    return True
+
+
 def client_has_external_psa(organization):
     """
     True if this organization is already managed by a third-party PSA

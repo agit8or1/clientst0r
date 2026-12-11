@@ -31,6 +31,9 @@ class Command(BaseCommand):
         parser.add_argument('--dry-run', action='store_true')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_generate_workflow_suggestions'):
+            return
         ss = SystemSetting.get_settings()
         if not getattr(ss, 'psa_ai_enabled', False):
             self.stdout.write(self.style.WARNING(

@@ -43,6 +43,9 @@ class Command(BaseCommand):
         parser.add_argument('--dry-run', action='store_true')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_advance_subscription_lifecycle'):
+            return
         dry = options['dry_run']
         today = date.today()
         resumed = 0

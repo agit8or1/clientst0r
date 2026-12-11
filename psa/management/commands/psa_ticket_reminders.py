@@ -16,5 +16,8 @@ class Command(BaseCommand):
     help = 'Mark due ticket reminders as fired so they notify their owners.'
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_ticket_reminders'):
+            return
         n = fire_due()
         self.stdout.write(f'{n} reminder(s) fired.')

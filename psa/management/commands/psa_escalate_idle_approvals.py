@@ -31,6 +31,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *, dry_run=False, **kwargs):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_escalate_idle_approvals'):
+            return
         now = timezone.now()
         # Fetch pending, non-escalated, with a positive threshold.
         candidates = (PSAApproval.objects

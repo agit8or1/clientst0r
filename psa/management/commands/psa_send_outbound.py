@@ -29,6 +29,9 @@ class Command(BaseCommand):
                             help='Process a single job by id (ignores schedule).')
 
     def handle(self, *args, **options):
+        from psa.feature_flags import skip_job_while_psa_off
+        if skip_job_while_psa_off(self, 'psa_send_outbound'):
+            return
         now = timezone.now()
         qs = EmailOutboundJob.objects.filter(status=EmailOutboundJob.STATUS_QUEUED)
         if options.get('job_id'):

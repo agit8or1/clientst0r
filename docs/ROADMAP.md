@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1010 complete, 4 substantial, 7 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1016 of 1045 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.5%** | 873 of 1045 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1014 complete, 4 substantial, 7 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 1020 of 1049 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.6%** | 877 of 1049 features implemented, tested and without a known gap |
 
-1045 current features counted; 146 future and 3 withdrawn features are excluded (1194 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1049 current features counted; 146 future and 3 withdrawn features are excluded (1198 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 250 | 91.4% | 92.0% | 82.0% |
+| Security | 254 | 91.5% | 92.1% | 82.3% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -4459,6 +4459,10 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.72 Single-use vault reveal approvals consumed atomically before the secret is returned** *(shipped v3.17.NEXT — the approval is claimed with one conditional update in the same transaction as the audit entry on the web, API, extension, portal and mobile reveals; a second reveal racing for the same approval is refused)*
 - **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(shipped v3.17.NEXT — the cross-worker rate-limit cache, with the same in-process fallback; a token can be used once even across workers)*
 - **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(partial — images limited to this server and the dashboard map tiles, other hosts via CSP_IMG_SRC_EXTRA; report-to with Reporting-Endpoints next to report-uri on HTTPS; Google Maps embed allowed only with a key; base layout styles moved to classes; enforced-policy browser sweep clean; inline styles (about 105 style blocks and 950 attributes) still allowed, pending)*
+- **117.95 Service desk scheduled jobs stop while the Service Desk module is off** *(shipped v3.17.NEXT — the scheduler skips every PSA job type (mail in and out, SLA and approval timers, recurring tickets and invoices, late fees, renewals, reminders, stock scans) without claiming it, and each command started outside the scheduler returns with a log line; procurement jobs need the Service Desk too; automatic AI ticket notes pause while retention continues)*
+- **117.96 GraphQL and the mobile API follow the module switches** *(shipped v3.17.NEXT — mobile ticket endpoints and scheduled-task writes answer 404 like the web and REST; combined mobile views (dashboard, dispatch, calendar, agenda, knowledge base, code scan, active ticket) leave out the parts of a module that is off; GraphQL monitor, expiration and diagram queries fail with module_disabled and global articles and counts are left out)*
+- **117.97 Import staging files encrypted at rest with a retention limit** *(shipped v3.17.NEXT — uploaded import files and staged migration attachments sealed with a purpose key, private permissions; an hourly task deletes them when the import finishes or after IMPORT_STAGING_RETENTION_DAYS (7) idle, plus unreferenced files; imported records are kept)*
+- **117.98 System status and public status pages show only evidence-based states** *(shipped v3.17.NEXT — each component shows its last real result and time (healthy, degraded, failing, stale, not checked, not configured, off), never an assumed running; scheduled tasks use the same states; a public status page shows unknown for a monitor result that is off, never checked or out of date)*
 - **117.85 Network scan upload requires asset create/edit rights in a customer within reach; preview and apply use only the scan uploaded for that customer** *(shipped v3.17.NEXT)*
 - **117.86 Audit entries record the client address behind trusted proxies, not the proxy's** *(shipped v3.17.NEXT)*
 - **117.87 Catalog model add page and duplicate technician preset names no longer cause server errors** *(shipped v3.17.NEXT)*
