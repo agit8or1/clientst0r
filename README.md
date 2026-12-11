@@ -29,11 +29,11 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.5%** | 923 complete, 1 substantial, 0 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.2%** | 921 of 957 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.5%** | 818 of 957 features implemented, tested and without a known gap |
+| **Development completion** | **96.3%** | 926 complete, 1 substantial, 0 partial, 0 early, 35 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.0%** | 924 of 962 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.3%** | 821 of 962 features implemented, tested and without a known gap |
 
-957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+962 current features counted; 143 future and 3 withdrawn features are excluded (1108 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -42,7 +42,7 @@ Self-hosted, open-source IT documentation, password vault, service desk and asse
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 216 | 85.6% | 85.6% | 82.9% |
+| Security | 221 | 85.1% | 85.1% | 82.4% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -351,7 +351,7 @@ Known limitations (audit log deletable by superusers, with each deletion recorde
 - Role permissions for passwords, documents, assets, files, monitors and integrations, enforced across the web UI, search, the APIs and the mobile app.
 - Azure AD / Entra ID SSO, LDAP / Active Directory sign-in, and OIDC sign-in (not yet verified against a live provider).
 - API Access Control, API key expiry and mutual TLS, signed webhooks with replay protection, application-level IP and GeoIP rules.
-- Content-Security-Policy with per-request nonces, report-only by default (`CSP_REPORT_ONLY=False` to enforce).
+- Content-Security-Policy with per-request nonces, enforced by default (`CSP_REPORT_ONLY=True` to report only).
 - CodeQL and dependency scanning in CI.
 
 **Found a vulnerability?** Report it privately through [GitHub Security Advisories](https://github.com/agit8or1/clientst0r/security/advisories/new), not a public issue. Policy: [SECURITY.md](SECURITY.md).

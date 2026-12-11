@@ -179,6 +179,8 @@ for _optional_app in ('graphene_django', 'corsheaders'):
         INSTALLED_APPS.append(_optional_app)
 
 MIDDLEWARE = [
+    # First: forwarding headers (X-Forwarded-Proto, ...) only from a trusted proxy.
+    'core.proxy_headers.TrustedProxyHeadersMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'core.security_headers_middleware.SecurityHeadersMiddleware',  # Enhanced security headers
     'core.csp_middleware.ContentSecurityPolicyMiddleware',  # CSP header + per-request nonce
@@ -218,7 +220,8 @@ MIDDLEWARE = [
 try:
     import corsheaders
     # Insert CORS middleware early in the stack (after WhiteNoise, before sessions)
-    MIDDLEWARE.insert(2, 'corsheaders.middleware.CorsMiddleware')
+    MIDDLEWARE.insert(MIDDLEWARE.index('whitenoise.middleware.WhiteNoiseMiddleware'),
+                      'corsheaders.middleware.CorsMiddleware')
 except ImportError:
     pass
 
@@ -337,6 +340,36 @@ CACHES = {
         }
     }
 }
+
+# Rate-limit counters (django-ratelimit decorators and DRF throttles) must be
+# shared by every application worker, or each worker counts separately and a
+# limit is multiplied by the worker count. They live in a file cache in a
+# private directory (0700, owned by the app user; never a shared /tmp, since
+# the file cache unpickles what it reads). If that directory cannot be used,
+# or under `manage.py test`, the per-process cache is used as before.
+def _private_cache_dir(path):
+    try:
+        os.makedirs(path, mode=0o700, exist_ok=True)
+        st = os.stat(path)
+        return st.st_uid == os.getuid() and not (st.st_mode & 0o077)
+    except (OSError, AttributeError):
+        return False
+
+
+import sys as _sys_cache
+RATELIMIT_CACHE_DIR = os.getenv('RATELIMIT_CACHE_DIR', str(BASE_DIR / 'var' / 'ratelimit-cache'))
+if not (len(_sys_cache.argv) > 1 and _sys_cache.argv[1] == 'test') and _private_cache_dir(RATELIMIT_CACHE_DIR):
+    CACHES['ratelimit'] = {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': RATELIMIT_CACHE_DIR,
+        'TIMEOUT': 86400,
+        'OPTIONS': {'MAX_ENTRIES': 20000},
+    }
+else:
+    # Same LOCATION as 'default': one shared in-process store, exactly the
+    # previous behaviour (and cache.clear() in tests resets both).
+    CACHES['ratelimit'] = dict(CACHES['default'])
+RATELIMIT_USE_CACHE = 'ratelimit'
 
 # Password validation & hashing
 # Django reads PASSWORD_HASHERS. Until v3.17.650 this list was assigned to
@@ -520,12 +553,15 @@ elif DEBUG:
         pass
 else:
     # In production, auto-generate from ALLOWED_HOSTS
+    # http:// origins only when the install does not redirect to HTTPS: with the
+    # redirect on, no legitimate form is ever posted from a plain-HTTP page.
+    _https_only = os.getenv('SECURE_SSL_REDIRECT', 'True').lower() == 'true'
     CSRF_TRUSTED_ORIGINS = []
     for host in ALLOWED_HOSTS:
         if host and host != '*':
-            # Add both http and https for each host
             CSRF_TRUSTED_ORIGINS.append(f'https://{host}')
-            CSRF_TRUSTED_ORIGINS.append(f'http://{host}')
+            if not _https_only:
+                CSRF_TRUSTED_ORIGINS.append(f'http://{host}')
 
 # Security Headers - Enhanced for Production
 SECURE_BROWSER_XSS_FILTER = True
@@ -561,15 +597,16 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin' if SECURE_SSL_REDIRECT else No
 # core.csp_middleware.ContentSecurityPolicyMiddleware (uses Django's built-in
 # nonce support; templates put nonce="{{ csp_nonce }}" on inline <script>).
 #
-# CSP_REPORT_ONLY (default True): send Content-Security-Policy-Report-Only so
-# violations are reported/logged but nothing is blocked. Check the
-# `security.csp` log, then set CSP_REPORT_ONLY=False to enforce.
+# CSP_REPORT_ONLY (default False since v3.17.NEXT: enforced): True sends
+# Content-Security-Policy-Report-Only instead, so violations are only reported
+# to the `security.csp` log and nothing is blocked (a temporary fallback if a
+# page breaks; the policy has no 'unsafe-inline' or 'unsafe-eval' for scripts).
 # CSP_REPORT_URI: where browsers POST violation reports (logged, rate
 # limited). Set to an empty string to send no report directive.
 # CSP_ENABLED=False turns the header off entirely (emergency escape hatch).
 from django.utils.csp import CSP as _CSP
 CSP_ENABLED = os.getenv('CSP_ENABLED', 'True').lower() == 'true'
-CSP_REPORT_ONLY = os.getenv('CSP_REPORT_ONLY', 'True').lower() == 'true'
+CSP_REPORT_ONLY = os.getenv('CSP_REPORT_ONLY', 'False').lower() == 'true'
 CSP_REPORT_URI = os.getenv('CSP_REPORT_URI', '/csp-report/')
 
 # Browser push for Field Mode (psa/webpush.py, roadmap 21.9). Empty: the
@@ -636,6 +673,10 @@ AXES_LOCKOUT_URL = '/accounts/locked/'
 # Portal sign-in lockouts get the portal's own page; staff ones still go to
 # AXES_LOCKOUT_URL (portal/auth_views.py).
 AXES_LOCKOUT_CALLABLE = 'portal.auth_views.lockout_response'
+# Lockouts are keyed on the real client behind a trusted proxy (core.client_ip),
+# never on the proxy's own address (one shared bucket for every visitor) and
+# never on a forged X-Forwarded-For.
+AXES_CLIENT_IP_CALLABLE = 'core.proxy_headers.client_ip_for_axes'
 
 # Django Two-Factor Auth
 TWO_FACTOR_PATCH_ADMIN = False
@@ -1021,5 +1062,9 @@ if _LOCAL_APPS_DIR.is_dir():
 
 # Only these reverse-proxy peers may supply a forwarding chain. Add the exact
 # proxy CIDR when running behind a separate container or load balancer.
+# Drop X-Forwarded-Proto/Host/Port and Forwarded from peers that are not
+# trusted proxies (core.proxy_headers). Off by default so an install whose
+# proxy is not in the list yet keeps working; the unlisted peer is logged.
+STRICT_PROXY_HEADERS = os.getenv('STRICT_PROXY_HEADERS', 'False').lower() == 'true'
 TRUSTED_PROXY_CIDRS = [value.strip() for value in os.getenv(
     'TRUSTED_PROXY_CIDRS', '127.0.0.1/32,::1/128').split(',') if value.strip()]

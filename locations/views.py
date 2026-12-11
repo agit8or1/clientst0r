@@ -196,7 +196,7 @@ def location_create(request):
     # #116: Allow creating a location for a specific org via query param
     # (e.g. "Add Location" button on org detail page)
     org_id_param = request.GET.get('organization_id')
-    if org_id_param:
+    if org_id_param and org_id_param.isdigit():
         from core.models import Organization as OrgModel
         try:
             candidate = OrgModel.objects.get(id=org_id_param, is_active=True)

@@ -71,7 +71,11 @@ def office_new_menu(context):
 def office_new_inline(context):
     """The Office formats as a choice on the Add Document page (same check and
     the same create action as office_new_menu)."""
-    return office_new_menu(context)
+    data = office_new_menu(context)
+    # The inline script in this template needs the page's CSP nonce, which an
+    # inclusion tag's fresh context does not carry over by itself.
+    data['csp_nonce'] = context.get('csp_nonce', '')
+    return data
 
 
 @register.inclusion_tag('office/_new_menu.html', takes_context=True)

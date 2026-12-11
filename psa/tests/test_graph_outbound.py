@@ -9,6 +9,8 @@ message ids, and migration safety.
 """
 from __future__ import annotations
 
+from psa import imap_guard
+
 from contextlib import contextmanager
 
 import requests
@@ -501,11 +503,11 @@ class ImapInboundUnchangedTests(TestCase, _OutboundSetup):
             message_id='<i1@x.com>', from_addr='cust@client.com',
             to_addr='support@x.com', subject='New IMAP issue', body='help')
         fake = _FakeIMAP([(b'1', raw)])
-        orig = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        orig = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             call_command('psa_poll_email', config_id=cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = orig
+            imap_guard.open_mailbox = orig
         self.assertTrue(
             Ticket.objects.filter(organization=org, subject='New IMAP issue').exists())

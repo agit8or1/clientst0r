@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.5%** | 923 complete, 1 substantial, 0 partial, 0 early, 33 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.2%** | 921 of 957 features with test evidence; 3 implemented features awaiting tests |
-| **Production readiness** | **85.5%** | 818 of 957 features implemented, tested and without a known gap |
+| **Development completion** | **96.3%** | 926 complete, 1 substantial, 0 partial, 0 early, 35 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.0%** | 924 of 962 features with test evidence; 3 implemented features awaiting tests |
+| **Production readiness** | **85.3%** | 821 of 962 features implemented, tested and without a known gap |
 
-957 current features counted; 143 future and 3 withdrawn features are excluded (1103 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+962 current features counted; 143 future and 3 withdrawn features are excluded (1108 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 99 | 100.0% | 100.0% | 77.8% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 175 | 100.0% | 100.0% | 88.0% |
-| Security | 216 | 85.6% | 85.6% | 82.9% |
+| Security | 221 | 85.1% | 85.1% | 82.4% |
 | Integrations | 85 | 98.8% | 98.8% | 81.2% |
 | Reporting | 37 | 100.0% | 100.0% | 100.0% |
 | Usability | 80 | 98.8% | 98.8% | 87.5% |
@@ -4166,9 +4166,14 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.19 Vault encryption, key derivation and key rotation review** *(planned)*
 - **117.20 Credential disclosure: permission, step-up, cache headers, clipboard and durable audit** *(planned)*
 - **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(planned)*
-- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(planned)*
-- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(planned)*
-- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(planned)*
+- **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(shipped v3.17.NEXT — Content Security Policy enforced by default (CSP_REPORT_ONLY=True is the fallback); API throttles and sign-in lockouts keyed on the real client address behind trusted proxies; rate-limit and lockout counters shared by all workers (private file cache); forwarded scheme/host headers from untrusted peers logged, ignored with STRICT_PROXY_HEADERS; only https:// form origins when HTTPS is enforced; production settings checked by a test)*
+- **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(shipped v3.17.NEXT — authenticated scans as anonymous, technician, superuser and portal user against an isolated local copy with outbound traffic blocked, before and after the fixes; malformed filter values no longer cause server errors, the Office choice on Add Document keeps its script nonce, vendor edit and analytics event pages fixed; reports kept outside the repository)*
+- **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(shipped v3.17.NEXT — document HTML limited to the editor's own attributes and the page action dispatcher refuses code evaluation; rack, closet and vehicle pages escape server values; device SSH and IMAP ingestion connect only to allowed addresses; Microsoft 365 report downloads guarded; import size and decompression limits; read-once links and approval decisions claimed atomically; Snyk fixes limited to scanned versions; follow-ups 117.70–117.73)*
+- **117.70 Ignore forwarded scheme headers from untrusted peers by default (STRICT_PROXY_HEADERS on)** *(planned — after one release of warnings so installs can list their proxy)*
+- **117.71 Settings and integration pages show server error text as text, not markup** *(planned)*
+- **117.72 Single-use vault reveal approvals consumed atomically before the secret is returned** *(planned)*
+- **117.73 Mobile sign-in second-factor tokens kept in the shared cache across workers** *(planned)*
+- **117.74 Content Security Policy without inline styles, with a narrowed image source list and report-to** *(planned)*
 - **117.25 Security report, SECURITY.md and architecture documentation** *(planned)*
 
 **Sizing:** **XL**.

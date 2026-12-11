@@ -1,8 +1,8 @@
 """Content-Security-Policy is sent on every HTML page.
 
 The CSP settings existed for years but nothing sent them. Pinned here:
-  * HTML responses carry a policy (Report-Only by default, enforcing when
-    CSP_REPORT_ONLY=False), non-HTML responses don't;
+  * HTML responses carry a policy (enforced by default since 117.22,
+    Report-Only when CSP_REPORT_ONLY=True), non-HTML responses don't;
   * every inline <script> in a rendered page carries the request's nonce and
     the header lists that same nonce; script-src has no 'unsafe-inline';
   * protected downloads keep their own stricter sandbox policy untouched;
@@ -54,11 +54,11 @@ class CSPHeaderOnPagesTests(TestCase):
         self.assertEqual(r.status_code, 200)
         return r
 
-    def test_report_only_header_by_default(self):
+    def test_enforcing_header_by_default(self):
         r = self._dashboard()
-        self.assertIn(RO, r)
-        self.assertNotIn(ENFORCE, r)
-        d = _directives(r[RO])
+        self.assertIn(ENFORCE, r)
+        self.assertNotIn(RO, r)
+        d = _directives(r[ENFORCE])
         self.assertEqual(d['default-src'], ["'self'"])
         self.assertEqual(d['object-src'], ["'none'"])
         self.assertEqual(d['frame-ancestors'], ["'none'"])
@@ -66,11 +66,11 @@ class CSPHeaderOnPagesTests(TestCase):
         self.assertEqual(d['script-src-attr'], ["'none'"])
         self.assertEqual(d['report-uri'], ['/csp-report/'])
 
-    @override_settings(CSP_REPORT_ONLY=False)
-    def test_enforcing_when_report_only_off(self):
+    @override_settings(CSP_REPORT_ONLY=True)
+    def test_report_only_when_requested(self):
         r = self._dashboard()
-        self.assertIn(ENFORCE, r)
-        self.assertNotIn(RO, r)
+        self.assertIn(RO, r)
+        self.assertNotIn(ENFORCE, r)
 
     @override_settings(CSP_ENABLED=False)
     def test_disabled_sends_nothing(self):
@@ -81,7 +81,7 @@ class CSPHeaderOnPagesTests(TestCase):
     def test_inline_scripts_carry_the_header_nonce(self):
         r = self._dashboard()
         html = r.content.decode()
-        nonce = re.search(r"'nonce-([^']+)'", r[RO]).group(1)
+        nonce = re.search(r"'nonce-([^']+)'", r[ENFORCE]).group(1)
         self.assertGreaterEqual(len(nonce), 16)
 
         inline = [tag for tag in re.findall(r'<script\b[^>]*>', html)
@@ -91,15 +91,15 @@ class CSPHeaderOnPagesTests(TestCase):
             self.assertIn(f'nonce="{nonce}"', tag)
 
     def test_nonce_differs_per_request(self):
-        n1 = re.search(r"'nonce-([^']+)'", self._dashboard()[RO]).group(1)
-        n2 = re.search(r"'nonce-([^']+)'", self._dashboard()[RO]).group(1)
+        n1 = re.search(r"'nonce-([^']+)'", self._dashboard()[ENFORCE]).group(1)
+        n2 = re.search(r"'nonce-([^']+)'", self._dashboard()[ENFORCE]).group(1)
         self.assertNotEqual(n1, n2)
 
     def test_login_page_gets_header_too(self):
         self.client.logout()
         r = self.client.get('/account/login/')
         self.assertEqual(r.status_code, 200)
-        self.assertIn(RO, r)
+        self.assertIn(ENFORCE, r)
 
     def test_json_responses_get_no_csp(self):
         r = self.client.get('/health/')
@@ -141,20 +141,21 @@ class CSPMiddlewareUnitTests(TestCase):
         resp = HttpResponse('<html></html>', content_type='text/html')
         resp['X-Frame-Options'] = 'SAMEORIGIN'
         out = self._run(resp)
-        self.assertEqual(_directives(out[RO])['frame-ancestors'], ["'self'"])
+        self.assertEqual(_directives(out[ENFORCE])['frame-ancestors'], ["'self'"])
 
     def test_no_nonce_in_header_when_page_has_no_inline_script(self):
         out = self._run(HttpResponse('<html></html>', content_type='text/html'))
-        self.assertNotIn("'nonce-", out[RO])
+        self.assertNotIn("'nonce-", out[ENFORCE])
 
     def test_non_html_untouched(self):
         out = self._run(JsonResponse({'ok': True}))
         self.assertNotIn(RO, out)
+        self.assertNotIn(ENFORCE, out)
 
     @override_settings(CSP_REPORT_URI='')
     def test_report_uri_optional(self):
         out = self._run(HttpResponse('<html></html>', content_type='text/html'))
-        self.assertNotIn('report-uri', out[RO])
+        self.assertNotIn('report-uri', out[ENFORCE])
 
     def test_security_headers_keep_sameorigin(self):
         from core.security_headers_middleware import SecurityHeadersMiddleware

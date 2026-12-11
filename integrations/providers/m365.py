@@ -215,7 +215,7 @@ class M365Provider:
             if resp.status_code in (301, 302, 303, 307, 308):
                 redirect_url = resp.headers.get('Location', '')
                 if redirect_url:
-                    resp = requests.get(redirect_url, timeout=60)
+                    resp = _fetch_report_redirect(redirect_url)
 
             if resp.status_code == 403:
                 return [{'permission_error': True, 'required': 'Reports.Read.All'}]
@@ -288,7 +288,7 @@ class M365Provider:
             if resp.status_code in (301, 302, 303, 307, 308):
                 redirect_url = resp.headers.get('Location', '')
                 if redirect_url:
-                    resp = requests.get(redirect_url, timeout=60)
+                    resp = _fetch_report_redirect(redirect_url)
 
             if resp.status_code == 403:
                 return [{'permission_error': True, 'required': 'Reports.Read.All'}]
@@ -739,3 +739,18 @@ def _deanonymize_usage_rows(rows, users):
 
         # Strategy 3: both anonymized — flag for UI hint
         r['_anonymized'] = True
+
+
+def _fetch_report_redirect(redirect_url):
+    """Graph answers report requests with a redirect to a download URL. That
+    URL comes from the network, so it is fetched only over HTTPS through the
+    SSRF guard (public addresses only, no further redirects)."""
+    from urllib.parse import urlsplit
+    from core.safe_http import PUBLIC_WEB, UnsafeURLError, guard_session
+    if urlsplit(redirect_url).scheme != 'https':
+        raise UnsafeURLError('Report download URL is not HTTPS')
+    session = guard_session(requests.Session(), PUBLIC_WEB)
+    try:
+        return session.get(redirect_url, timeout=60, allow_redirects=False)
+    finally:
+        session.close()

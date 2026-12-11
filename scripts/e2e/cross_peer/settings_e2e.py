@@ -78,6 +78,7 @@ AUTHENTICATION_BACKENDS = [
     b for b in AUTHENTICATION_BACKENDS if 'axes' not in b.lower()  # noqa: F405
 ] or ['django.contrib.auth.backends.ModelBackend']
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+CACHES['ratelimit'] = CACHES['default']  # rate-limit counters (RATELIMIT_USE_CACHE)
 RATELIMIT_ENABLE = False
 
 # Rem0te, the LLM stub and this instance all live on loopback.

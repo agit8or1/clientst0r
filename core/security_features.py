@@ -110,10 +110,10 @@ FEATURES = [
         'key': 'csp',
         'group': 'signin',
         'title': 'Content Security Policy',
-        'status': 'partial',
+        'status': 'on_by_default',
         'protects': 'Pages against injected scripts.',
-        'default': 'Report-only: violations are logged, not blocked.',
-        'prerequisites': 'Set CSP_REPORT_ONLY=False to enforce, after checking the security.csp log.',
+        'default': 'Enforced: scripts without the page nonce are blocked and logged.',
+        'prerequisites': 'CSP_REPORT_ONLY=True only reports (temporary fallback); violations go to the security.csp log.',
         'detail': 'Templates use nonces and no inline event handlers.',
         'link': '',
         'doc': 'docs/CLIENT_DATA_PROTECTION.md#limitations',
@@ -500,9 +500,10 @@ def _network_firewall(org):
 
 
 def _csp(org):
+    # Enforced is the default (117.22); report-only is the named override.
     if settings.CSP_REPORT_ONLY:
-        return 'partial', 'Report-only.', (['CSP_REPORT_ONLY'] if 'CSP_REPORT_ONLY' in _environ() else [])
-    return 'on', 'Enforced.', ['CSP_REPORT_ONLY']
+        return 'partial', 'Report-only.', ['CSP_REPORT_ONLY']
+    return 'on', 'Enforced.', (['CSP_REPORT_ONLY'] if 'CSP_REPORT_ONLY' in _environ() else [])
 
 
 def _member_ids(org):

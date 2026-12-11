@@ -1358,8 +1358,12 @@ def approval_decide(request, pk):
         messages.error(request, 'This request needs approval from another '
                                 'approver at your organization.')
         return redirect('portal:approvals_list')
-    approval.decide(user=request.user, approved=(decision == 'approve'),
-                    comment=comment)
+    try:
+        approval.decide(user=request.user, approved=(decision == 'approve'),
+                        comment=comment)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect('portal:approvals_list')
     if approval.object_type == SERVICE_REQUEST_APPROVAL_TYPE:
         try:
             from psa.service_requests import on_approval_decided

@@ -104,6 +104,7 @@ AUTHENTICATION_BACKENDS = [
 ] or ['django.contrib.auth.backends.ModelBackend']
 
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+CACHES['ratelimit'] = CACHES['default']  # rate-limit counters (RATELIMIT_USE_CACHE)
 
 # Uncached template loading, so iterating on a template does not need a restart.
 for _tpl in TEMPLATES:  # noqa: F405
