@@ -23,6 +23,15 @@ def can_access_password(user, password, permission='vault_view_password'):
     return user_has_org_perm(user, password.organization_id, permission)
 
 
+# Stable, machine-readable refusal codes (117.93). Clients (browser
+# extension, mobile app, scripts) branch on `code`, never on the message
+# text. Documented in docs/browser-extension-api.md ("Refusal codes").
+CODE_STEP_UP_REQUIRED = 'step_up_required'
+CODE_APPROVAL_REQUIRED = 'approval_required'
+CODE_POLICY_UNAVAILABLE = 'policy_unavailable'
+CODE_REVEAL_DENIED = 'reveal_denied'
+
+
 class RevealDenied(Exception):
     """A plaintext reveal was refused. `status` is the HTTP status to answer with."""
 
@@ -32,6 +41,43 @@ class RevealDenied(Exception):
         self.detail = detail
         self.requires_approval = requires_approval
         self.step_up_required = step_up_required
+
+    @property
+    def code(self):
+        if self.step_up_required:
+            return CODE_STEP_UP_REQUIRED
+        if self.requires_approval:
+            return CODE_APPROVAL_REQUIRED
+        if self.status == 503:
+            return CODE_POLICY_UNAVAILABLE
+        return CODE_REVEAL_DENIED
+
+
+def web_path_for(password):
+    """Path of the entry's page in the web app (where a step-up can be met)."""
+    from django.urls import reverse
+    if password is None:
+        return None
+    name = 'vault:personal_vault_detail' if password.is_personal else 'vault:password_detail'
+    return reverse(name, args=[password.pk])
+
+
+def denial_body(denial, password=None, message_key='error'):
+    """The JSON body every channel returns for a refused reveal.
+
+    Always carries `code`; the legacy boolean flags stay for older clients.
+    A step-up refusal also names the entry's page in the web app
+    (`web_path`, relative to the server URL) so a bearer client can send the
+    user there.
+    """
+    body = {message_key: denial.detail, 'code': denial.code}
+    if denial.requires_approval:
+        body['requires_approval'] = True
+    if denial.step_up_required:
+        body['step_up_required'] = True
+        if password is not None:
+            body['web_path'] = web_path_for(password)
+    return body
 
 
 def _usable_approval(password, user):

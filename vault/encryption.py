@@ -183,7 +183,7 @@ def decrypt(encrypted: str) -> str:
     try:
         keys = get_decryption_keys()
     except Exception as e:
-        raise EncryptionError(f"Decryption failed: {e}")
+        raise EncryptionError(f"Decryption failed: {type(e).__name__}") from None
     for key in keys:
         try:
             # Legacy Fernet path
@@ -200,7 +200,8 @@ def decrypt(encrypted: str) -> str:
             return plaintext_bytes.decode('utf-8')
         except Exception as e:
             last_error = e
-    raise EncryptionError(f"Decryption failed: {last_error!r}")
+    # Type only (117.92): a decode error's message can quote plaintext bytes.
+    raise EncryptionError(f"Decryption failed: {type(last_error).__name__}") from None
 
 
 def encrypt_dict(data: dict) -> dict:

@@ -1068,7 +1068,14 @@ class ExtensionVerifyMasterTests(TestCase):
         )
         self.c = Client()
 
+    def _pair(self):
+        r = self.c.post('/vault/api/extension/verify-master/pair/',
+                        HTTP_AUTHORIZATION=f'Bearer {self.secret}')
+        self.assertEqual(r.status_code, 201)
+        return bytes.fromhex(r.json()['verification_key'])
+
     def test_happy_path(self):
+        key = self._pair()
         # 1) request a nonce
         r1 = self.c.get(
             '/vault/api/extension/verify-master/nonce/',
@@ -1076,9 +1083,8 @@ class ExtensionVerifyMasterTests(TestCase):
         )
         self.assertEqual(r1.status_code, 200)
         nonce = r1.json()['nonce']
-        # 2) compute the expected HMAC the way the server will validate
+        # 2) HMAC the nonce with the key handed out at pairing (117.90)
         import hashlib, hmac, json as _json
-        key = hashlib.sha256(self.user.password.encode('utf-8')).digest()
         ext_hmac = hmac.new(key, nonce.encode('utf-8'), hashlib.sha256).hexdigest()
         # 3) post it back
         r2 = self.c.post(
@@ -1091,6 +1097,7 @@ class ExtensionVerifyMasterTests(TestCase):
         self.assertTrue(r2.json()['verified'])
 
     def test_wrong_hmac_returns_401(self):
+        self._pair()
         r1 = self.c.get(
             '/vault/api/extension/verify-master/nonce/',
             HTTP_AUTHORIZATION=f'Bearer {self.secret}',

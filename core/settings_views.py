@@ -1379,6 +1379,16 @@ def settings_ai(request):
         openai_key = _submitted_ai_secret(request, 'openai_api_key', current_openai_key)
         openai_model = request.POST.get('openai_model', 'gpt-4o')
         ollama_url = request.POST.get('ollama_base_url', 'http://localhost:11434').strip()
+        if ollama_url:
+            # Same outbound policy the Ollama calls use (117.94); a refused
+            # address keeps what was saved.
+            from docs.services.llm_providers import validate_ollama_url
+            from core.safe_http import UnsafeURLError
+            try:
+                validate_ollama_url(ollama_url)
+            except UnsafeURLError:
+                messages.warning(request, 'That Ollama address is not allowed; the saved address was kept.')
+                ollama_url = current_ollama_url
         ollama_model = request.POST.get('ollama_model', 'llama3.2').strip()
         google_maps_key = _submitted_ai_secret(request, 'google_maps_api_key', current_google_maps_key)
         regrid_key = _submitted_ai_secret(request, 'regrid_api_key', current_regrid_key)

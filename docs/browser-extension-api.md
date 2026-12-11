@@ -29,7 +29,7 @@ working). The extension tokens below have no prefix.
 | Token issuance | **Limited.** The endpoints below exist, but there is no button in the web UI yet; tokens can only be issued by calling `POST /vault/api/extension/tokens/issue/` from a signed-in browser session. |
 | Browser extension | **Separate component, development build.** The extension lives in this repository under [`clientst0r-extension/`](../clientst0r-extension/README.md) (Manifest V3, Chrome/Edge 88+, Firefox 109+). It is unsigned and loads only in developer mode ("Load unpacked" / "Load Temporary Add-on"); it is not published to any browser store. A ZIP of it can be downloaded from `/core/download-browser-extension/`. |
 | Extension ↔ this API | **Planned.** The shipped extension does not call this API yet. It authenticates with a regular REST API key and uses `/api/passwords/`, `/api/assets/` and `/api/organizations/`. Moving it onto these endpoints is planned. |
-| Master-password lock | **Planned.** `verify-master` is a stub (see below); the extension has no lock or idle timeout. |
+| Master-password lock | **Planned.** The server side of `verify-master` (pairing key, nonce, HMAC check) is in place; the extension has no lock or idle timeout yet. |
 | Offline vault | **Planned / undecided.** `sync` returns ciphertext encrypted with the server's key, which the extension cannot decrypt; there is no client-side key design yet. |
 
 Role view permissions apply to this API: since v3.17.600 a role without **View passwords**
@@ -163,6 +163,7 @@ Django staff, or users whose User Type is Staff).
 | `/vault/api/extension/sync/?cursor=&limit=`           | GET    | bearer | `vault_extension_offline_cache`| `vault_extension_sync`      | v3.17.328   |
 | `/vault/api/extension/<pk>/totp/`                     | GET    | bearer | `vault_extension_use`          | `vault_extension_totp`      | v3.17.329   |
 | `/vault/api/extension/<pk>/reveal/`                   | POST   | bearer | `vault_extension_use`          | `vault_extension_reveal`    | v3.17.329   |
+| `/vault/api/extension/verify-master/pair/`            | POST   | bearer | `vault_extension_use`          | `vault_extension_verify_master_pair` | v3.17.NEXT |
 | `/vault/api/extension/verify-master/nonce/`           | GET    | bearer | `vault_extension_use`          | —                           | v3.17.329   |
 | `/vault/api/extension/verify-master/`                 | POST   | bearer | `vault_extension_use`          | `vault_extension_verify_master` | v3.17.329 |
 | `/vault/api/extension/generate/?length=&symbols=&…`   | GET    | bearer | `vault_extension_use`          | —                           | v3.17.330   |
@@ -309,15 +310,56 @@ reveal. Audit-logs success and denial separately.
 Errors:
 
 * `403` — missing `vault_extension_use` OR `requires_approval=true`.
+
+#### Refusal codes
+
+Every refused reveal or TOTP request — here, on the REST API
+(`/api/passwords/<id>/?reveal=true`, `/reveal/`, `/otp/`), in the mobile API
+(`/api/mobile/v1/vault/<id>/reveal/`) and in the web app's JSON endpoints —
+carries a stable `code`. Clients branch on `code`, never on the message text.
+
+| `code` | Meaning | Extra fields |
+|---|---|---|
+| `step_up_required` | An access rule requires confirming identity in a browser session. Bearer clients (extension, API key, mobile app) can never satisfy it; tell the user to reveal the entry in the web app. | `step_up_required: true`, `web_path` (the entry's page, relative to the server URL) |
+| `approval_required` | The entry needs an approved reveal request first. | `requires_approval: true` (mobile: HTTP 202 with `request_url`) |
+| `policy_unavailable` | The access policy could not be evaluated (fails closed). | — |
+| `reveal_denied` | Any other refusal (permission, access rule). | — |
+
+The message is in `error` (mobile: `detail`). The browser extension shows a
+plain message and an "Open in web app" link for `step_up_required` and
+`approval_required`; it only opens `web_path` on the configured server.
 * `404` — password not visible to caller in current org.
 * `500` — decrypt failure (logged).
 
 ### Master-password verify (proof-of-knowledge)
 
-**Stub — not a security control.** This endpoint is a placeholder for a
-future extension lock; nothing in the shipped extension calls it. It is
-intended to be replaced with a proper KDF (PBKDF2 / Argon2) without changing
-the API shape.
+The extension unlocks locally with a master password the server never sees.
+To let the server confirm the unlock, each token pairs once and then answers
+nonce challenges. The extension has no lock yet; nothing in it calls these
+endpoints today.
+
+#### Step 0: pair (once per token)
+
+```
+POST /vault/api/extension/verify-master/pair/
+```
+
+Returns (HTTP 201, `Cache-Control: no-store`):
+
+```json
+{ "verification_key": "<64 hex chars>", "algorithm": "HMAC-SHA256" }
+```
+
+The key is derived on the server from the installation's master key and is
+bound to this user and this token; it is not derived from the user's
+password or its stored hash. The extension keeps it wrapped under its master
+password. A second call on the same token answers 409
+`{"code": "already_paired"}` without a key: to pair again, issue a new token
+and revoke the old one.
+
+Since v3.17.NEXT the earlier stub construction (a key derived from the stored
+password hash) is no longer accepted. A token that has not paired gets 409
+`{"code": "pairing_required", "verified": false}`, never `verified: true`.
 
 #### Step 1: get a nonce
 
@@ -325,50 +367,25 @@ the API shape.
 GET /vault/api/extension/verify-master/nonce/
 ```
 
-Returns:
-
-```json
-{ "nonce": "v1b…snip…", "ttl_seconds": 60 }
-```
-
-The nonce is cached server-side keyed by the bearer token's id.
+Returns `{ "nonce": "…", "ttl_seconds": 60, "paired": true }`. The nonce is
+cached server-side against the bearer token's id.
 
 #### Step 2: prove knowledge
-
-The extension computes `HMAC_SHA256(derived_key, nonce_bytes)` where
-`derived_key` is derived from the user-typed master password using the
-KDF described in the extension docs. The current server-side stub
-expects:
-
-```
-derived_key = SHA256(user.password)  # the Django password hash
-```
-
-(The extension reproduces this by being told the user's password hash
-length / salt — for production-grade impl, replace this with
-PBKDF2/Argon2 over a stored-on-server user salt.)
-
-Then:
 
 ```
 POST /vault/api/extension/verify-master/
 Content-Type: application/json
 
-{ "nonce": "v1b…snip…", "hmac_hex": "<lowercase hex digest>" }
+{ "nonce": "…", "hmac_hex": "<lowercase hex HMAC_SHA256(verification_key, nonce)>" }
 ```
 
-Response on match:
-
-```json
-{ "verified": true }
-```
-
-Response on mismatch / nonce expired:
-
-```json
-HTTP/1.1 401 Unauthorized
-{ "error": "HMAC mismatch." }
-```
+| Result | Status | Body |
+|---|---|---|
+| Match | 200 | `{"verified": true}` |
+| Wrong HMAC | 401 | `{"code": "hmac_mismatch", "verified": false}` |
+| Nonce expired / mismatch | 401 | `{"code": "nonce_invalid", "verified": false}` |
+| Token never paired | 409 | `{"code": "pairing_required", "verified": false}` |
+| No master key configured | 503 | `{"code": "unavailable", "verified": false}` |
 
 The nonce is single-use — it's burned on POST regardless of outcome.
 Audit-logs `vault_extension_verify_master` with `verified: true|false`.

@@ -365,6 +365,7 @@ def vault_reveal_view(request, pk: int):
             # Tell the mobile client to deep-link the user to the web approval UI.
             return Response({
                 'detail': 'This credential requires approval before reveal.',
+                'code': 'approval_required',
                 'request_url': f'/vault/passwords/{password.pk}/request-reveal/',
             }, status=status.HTTP_202_ACCEPTED)
 
@@ -374,7 +375,8 @@ def vault_reveal_view(request, pk: int):
         decision = evaluate_access(password, request.user, request)
     except Exception:
         # A policy outage must never release a protected credential.
-        return Response({'detail': 'Vault access policy is temporarily unavailable'},
+        return Response({'detail': 'Vault access policy is temporarily unavailable',
+                         'code': 'policy_unavailable'},
                         status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
     try:
@@ -403,15 +405,18 @@ def vault_reveal_view(request, pk: int):
     if not decision.get('allowed', False):
         return Response({
             'detail': decision.get('reason', 'Access denied'),
+            'code': 'reveal_denied',
             'matched_rule_id': decision.get('matched_rule_id'),
         }, status=status.HTTP_403_FORBIDDEN)
     # A rule that requires a fresh re-authentication cannot be satisfied by a
     # mobile token (117.20): refuse, never fall through to the secret.
-    from vault.permissions import RevealDenied, check_step_up
+    from vault.permissions import RevealDenied, check_step_up, denial_body
     try:
         check_step_up(request, decision)
     except RevealDenied as denial:
-        return no_store(Response({'detail': denial.detail, 'step_up_required': True},
+        # `code: step_up_required` + `web_path` (117.93) so the app can tell
+        # the user to reveal it in the web app.
+        return no_store(Response(denial_body(denial, password, message_key='detail'),
                                  status=status.HTTP_403_FORBIDDEN))
 
     # === Decrypt + audit + mark approval used ===

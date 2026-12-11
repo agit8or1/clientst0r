@@ -23,7 +23,7 @@ from core.middleware import get_request_organization
 from core.client_ip import get_client_ip
 from .extension_auth import extension_auth_required
 from .models import Password, WebExtensionAuthToken
-from .permissions import RevealDenied, consume_approval, gate_reveal
+from .permissions import RevealDenied, consume_approval, denial_body, gate_reveal
 from .disclosure import DisclosureAuditError, disclose, no_store, record_disclosure
 
 
@@ -243,12 +243,8 @@ def _gate(request, password, event):
             extra_data={'event': event, 'blocked_reason': denial.detail},
             success=False,
         )
-        body = {'error': denial.detail}
-        if denial.requires_approval:
-            body['requires_approval'] = True
-        if denial.step_up_required:
-            body['step_up_required'] = True
-        return JsonResponse(body, status=denial.status)
+        # Stable `code` for the extension (117.93); legacy flags kept.
+        return JsonResponse(denial_body(denial, password), status=denial.status)
     return None
 
 
@@ -555,22 +551,76 @@ def reveal(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Master-password verify (Phase 28 v3.17.329)
+# Master-password verify (Phase 28 v3.17.329; key derivation replaced 117.90)
 #
-# The extension holds a master password the user typed; from it the
-# extension derives an HMAC key. The server issues a per-call nonce, the
-# extension returns HMAC_SHA256(derived_key, nonce_bytes). The server
-# verifies by computing the same HMAC using the user's stored Django
-# password hash (which already encodes the user's password) — this is a
-# minimal, drop-in-replaceable proof-of-knowledge that doesn't require
-# the server to ever see the master.
+# The extension unlocks locally with a master password the server never
+# sees. To prove to the server that it holds that unlock, it pairs once per
+# token: POST verify-master/pair/ returns a verification key derived with
+# HKDF from the install master key and bound to this user and this token.
+# The extension stores the key wrapped under its master password. Later it
+# fetches a nonce and returns HMAC_SHA256(key, nonce).
 #
-# This is intentionally minimal — a real production-grade KDF dance
-# would store an explicit user-master salt + iteration count separate
-# from the Django password hash. This stub gives the extension binary
-# a stable contract to call against and the server a known place to
-# upgrade to a stronger KDF later without changing the API shape.
+# The earlier stub keyed the HMAC with SHA-256 of the user's stored password
+# hash, so anyone with a database copy could compute it. That construction is
+# no longer accepted: a token that has not paired gets a stable
+# `pairing_required` refusal, never `verified: true`.
 # ---------------------------------------------------------------------------
+
+
+def _verify_master_refusal(code, message, status):
+    return no_store(JsonResponse({'error': message, 'code': code, 'verified': False},
+                                 status=status))
+
+
+# CSRF-exempt: bearer token from the Authorization header only (extension_auth.resolve_extension_token); session cookies are never used, so CSRF does not apply.
+@csrf_exempt
+@require_http_methods(['POST'])
+@extension_auth_required
+def verify_master_pair(request):
+    """
+    Hand the extension its master-password verification key, once per token.
+
+    POST /vault/api/extension/verify-master/pair/
+
+    Returns `{verification_key, algorithm}` (hex, 32 bytes). A second call
+    on the same token returns 409 `already_paired`; to pair again, issue a
+    new token from a signed-in session and revoke the old one.
+    """
+    from .encryption import EncryptionError
+
+    token = request.extension_token
+    organization = request.current_organization
+    if not _has_extension_permission(request.user, organization, 'vault_extension_use'):
+        return JsonResponse({'error': 'Extension use permission required.'}, status=403)
+    try:
+        key = token.verify_master_keys()[0]
+    except EncryptionError:
+        return _verify_master_refusal('unavailable', 'Verification is unavailable.', 503)
+
+    # Claim the pairing atomically: two concurrent calls cannot both get it.
+    claimed = (WebExtensionAuthToken.objects
+               .filter(pk=token.pk, master_paired_at__isnull=True)
+               .update(master_paired_at=timezone.now()))
+    if not claimed:
+        return _verify_master_refusal(
+            'already_paired',
+            'This token has already paired. Issue a new token to pair again.', 409)
+
+    AuditLog.log(
+        user=request.user,
+        action='create',
+        organization=organization,
+        object_type='vault.WebExtensionAuthToken',
+        object_id=token.pk,
+        object_repr=token.label or 'extension token',
+        description='vault_extension_verify_master_pair',
+        ip_address=get_client_ip(request),
+        extra_data={'event': 'vault_extension_verify_master_pair'},
+    )
+    return no_store(JsonResponse({
+        'verification_key': key.hex(),
+        'algorithm': 'HMAC-SHA256',
+    }, status=201))
 
 
 # CSRF-exempt: bearer token from the Authorization header only (extension_auth.resolve_extension_token); session cookies are never used, so CSRF does not apply.
@@ -579,22 +629,22 @@ def reveal(request, pk):
 @extension_auth_required
 def verify_master_nonce(request):
     """
-    Issue a per-call nonce the extension will HMAC with its derived key.
+    Issue a per-call nonce the extension will HMAC with its verification key.
 
     GET /vault/api/extension/verify-master/nonce/
 
-    Returns `{nonce}` — a base64-encoded random 32-byte value. Stored
-    against the bearer-token row's `last_used_at` timestamp; the matching
-    POST must arrive within 60 seconds.
+    Returns `{nonce, ttl_seconds}`. The nonce is cached against the bearer
+    token's id; the matching POST must arrive within 60 seconds.
     """
     import secrets
-    nonce = secrets.token_urlsafe(32)
-    request.extension_token._verify_nonce = nonce  # transient — only used in same call
-    # We need to round-trip the nonce, so persist it in the cache for
-    # this token id so the POST can find it.
     from django.core.cache import cache
+    nonce = secrets.token_urlsafe(32)
     cache.set(f'extension_master_nonce:{request.extension_token.pk}', nonce, 60)
-    return JsonResponse({'nonce': nonce, 'ttl_seconds': 60})
+    return no_store(JsonResponse({
+        'nonce': nonce,
+        'ttl_seconds': 60,
+        'paired': request.extension_token.master_paired_at is not None,
+    }))
 
 
 # CSRF-exempt: bearer token from the Authorization header only (extension_auth.resolve_extension_token); session cookies are never used, so CSRF does not apply.
@@ -607,61 +657,67 @@ def verify_master(request):
 
     POST /vault/api/extension/verify-master/
 
-    Body (JSON): `{nonce, hmac_hex}` — the extension returns the same
-    nonce it received from the GET endpoint plus the HMAC computed
-    using its locally-derived key.
+    Body (JSON): `{nonce, hmac_hex}` — HMAC_SHA256(verification_key, nonce)
+    where verification_key came from `verify-master/pair/`.
 
-    Returns 200 `{verified: true}` on match, 401 otherwise. Server
-    never sees the master password, only an HMAC of a server-issued
-    nonce keyed by the user's existing password hash.
-
-    Note: this is a minimal stub for the real KDF dance. It's
-    drop-in-replaceable later without changing the API shape.
+    Returns 200 `{verified: true}` on match; 401 on mismatch or an expired
+    nonce; 409 `pairing_required` when the token never paired. Every
+    failure says `verified: false`.
     """
     import hmac
     import hashlib
     from django.core.cache import cache
+    from .encryption import EncryptionError
 
     payload = _parse_body(request)
     nonce = payload.get('nonce') or ''
     given = payload.get('hmac_hex') or ''
-    if not nonce or not given:
-        return JsonResponse({'error': 'nonce + hmac_hex required.'}, status=400)
+    if not isinstance(nonce, str) or not isinstance(given, str) or not nonce or not given:
+        return _verify_master_refusal('bad_request', 'nonce + hmac_hex required.', 400)
 
-    expected_nonce = cache.get(
-        f'extension_master_nonce:{request.extension_token.pk}'
-    )
+    token = request.extension_token
+    cache_key = f'extension_master_nonce:{token.pk}'
+    expected_nonce = cache.get(cache_key)
+    # Burn the nonce whatever the outcome.
+    cache.delete(cache_key)
     if not expected_nonce or not hmac.compare_digest(expected_nonce, nonce):
-        return JsonResponse({'error': 'Nonce expired or mismatch.'}, status=401)
+        return _verify_master_refusal('nonce_invalid', 'Nonce expired or mismatch.', 401)
 
-    # Derive the same HMAC the extension claims to have computed. Use the
-    # user's stored Django password hash (which encodes their password);
-    # the extension is expected to derive the same HMAC key locally from
-    # the user-typed master password using the same KDF.
-    user = request.user
-    if not user.password:
-        return JsonResponse({'error': 'User has no password set.'}, status=400)
-    key = hashlib.sha256(user.password.encode('utf-8')).digest()
-    expected_hmac = hmac.new(key, nonce.encode('utf-8'), hashlib.sha256).hexdigest()
+    if token.master_paired_at is None:
+        ok = False
+        code = 'pairing_required'
+    else:
+        try:
+            keys = token.verify_master_keys()
+        except EncryptionError:
+            return _verify_master_refusal('unavailable', 'Verification is unavailable.', 503)
+        ok = False
+        for key in keys:
+            expected = hmac.new(key, nonce.encode('utf-8'), hashlib.sha256).hexdigest()
+            if hmac.compare_digest(expected, given.lower()):
+                ok = True
+        code = None if ok else 'hmac_mismatch'
 
-    ok = hmac.compare_digest(expected_hmac, given)
     AuditLog.log(
-        user=user,
+        user=request.user,
         action='read',
         organization=request.current_organization,
         object_type='vault.WebExtensionAuthToken',
-        object_id=request.extension_token.pk,
+        object_id=token.pk,
         description='vault_extension_verify_master',
         ip_address=get_client_ip(request),
-        extra_data={'event': 'vault_extension_verify_master', 'verified': ok},
+        extra_data={'event': 'vault_extension_verify_master', 'verified': ok,
+                    **({'reason': code} if code else {})},
         success=ok,
     )
-    # Burn the nonce.
-    cache.delete(f'extension_master_nonce:{request.extension_token.pk}')
 
+    if code == 'pairing_required':
+        return _verify_master_refusal(
+            'pairing_required',
+            'This token has not paired for master-password verification.', 409)
     if not ok:
-        return JsonResponse({'error': 'HMAC mismatch.'}, status=401)
-    return JsonResponse({'verified': True})
+        return _verify_master_refusal('hmac_mismatch', 'HMAC mismatch.', 401)
+    return no_store(JsonResponse({'verified': True}))
 
 
 # ---------------------------------------------------------------------------

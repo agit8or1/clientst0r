@@ -489,7 +489,7 @@ class AIProviderTimeoutTests(TestCase):
         fake = mock.Mock(status_code=200)
         fake.json.return_value = {'message': {'content': 'hello'}}
         fake.raise_for_status.return_value = None
-        with mock.patch('docs.services.llm_providers.requests.post', return_value=fake) as post:
+        with mock.patch('docs.services.llm_providers.requests.Session.post', return_value=fake) as post:
             result = provider.generate('sys', 'user', max_tokens=256)
         self.assertTrue(result['success'])
         self.assertEqual(post.call_args.kwargs['timeout'], AI_HTTP_TIMEOUT)
@@ -500,7 +500,7 @@ class AIProviderTimeoutTests(TestCase):
         an HTML 500 escape to the browser."""
         provider = OllamaProvider(base_url='http://ollama:11434', model='llama3.2')
         with mock.patch(
-            'docs.services.llm_providers.requests.post',
+            'docs.services.llm_providers.requests.Session.post',
             side_effect=_requests.exceptions.Timeout('timed out'),
         ):
             result = provider.generate('sys', 'user')

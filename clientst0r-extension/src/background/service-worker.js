@@ -37,11 +37,18 @@ async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     let msg = `API error ${response.status}`;
+    let data = null;
     try {
-      const data = await response.json();
+      data = await response.json();
       msg = data.detail || data.error || msg;
     } catch (_) { /* ignore */ }
-    throw new Error(msg);
+    const err = new Error(msg);
+    // Stable refusal code from the server (step_up_required,
+    // approval_required, ...). Branch on this, never on the message text.
+    if (data && typeof data.code === 'string') err.code = data.code;
+    if (data && data.step_up_required && !err.code) err.code = 'step_up_required';
+    err.webUrl = webUrlFor(serverUrl, data && data.web_path);
+    throw err;
   }
 
   // Some PATCH responses may be 204 No Content
@@ -49,11 +56,20 @@ async function apiRequest(path, options = {}) {
   return response.json();
 }
 
+// Only a same-server path is accepted (no scheme, no `//host`), so a response
+// can never send the user to another site.
+function webUrlFor(serverUrl, webPath) {
+  if (typeof webPath !== 'string' || !/^\/(?!\/)[A-Za-z0-9/_-]*$/.test(webPath)) {
+    return serverUrl || null;
+  }
+  return `${serverUrl}${webPath}`;
+}
+
 // ─── Message router ──────────────────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   handleMessage(message).then(sendResponse).catch((err) => {
-    sendResponse({ error: err.message });
+    sendResponse({ error: err.message, code: err.code || null, webUrl: err.webUrl || null });
   });
   return true; // keep channel open for async response
 });

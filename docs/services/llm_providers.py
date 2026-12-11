@@ -656,16 +656,66 @@ class OpenAIProvider(LLMProvider):
             return {'success': False, 'error': str(exc)}
 
 
+# Hostnames that make the loopback range reachable for Ollama — the same
+# set the AI gateway uses (psa_ai.services.gateway._LOOPBACK).
+OLLAMA_LOOPBACK_HOSTS = frozenset({'localhost', '127.0.0.1', '::1', '[::1]'})
+
+
+def ollama_policy(base_url):
+    """Outbound policy for the install-wide Ollama address (117.94).
+
+    The local-AI exception the AI gateway applies to an approved Ollama
+    profile: public and LAN addresses on any port; loopback only when the
+    address itself names the local host. Cloud metadata endpoints and
+    non-unicast addresses stay refused (core.safe_http).
+    """
+    from urllib.parse import urlsplit
+    from core.safe_http import OutboundPolicy
+    try:
+        host = (urlsplit(base_url or '').hostname or '').lower()
+    except ValueError:
+        host = ''
+    return OutboundPolicy(allow_lan=True, allow_local=host in OLLAMA_LOOPBACK_HOSTS,
+                          allowed_ports=None)
+
+
+def validate_ollama_url(base_url):
+    """The URL if the Ollama policy allows it; raises core.safe_http.UnsafeURLError."""
+    from core.safe_http import validate_url
+    return validate_url(base_url, ollama_policy(base_url))
+
+
 class OllamaProvider(LLMProvider):
-    """Ollama on-premises LLM provider. No API key required — just a base URL."""
+    """Ollama on-premises LLM provider. No API key required — just a base URL.
+
+    Every request goes through the outbound guard (core.safe_http) under
+    `ollama_policy`; redirects are not followed and proxies are ignored.
+    """
 
     def __init__(self, base_url: str = 'http://localhost:11434', model: str = 'llama3.2', **kwargs):
-        self.base_url = base_url.rstrip('/')
+        self.base_url = (base_url or '').strip().rstrip('/')
         self.model = model
 
+    def _session(self):
+        """A guarded session, after checking the address text. Raises UnsafeURLError."""
+        from core.safe_http import guard_session
+        policy = ollama_policy(self.base_url)
+        validate_ollama_url(self.base_url)
+        session = requests.Session()
+        session.trust_env = False
+        session.max_redirects = 0
+        return guard_session(session, policy)
+
+    @staticmethod
+    def _refused():
+        return {'success': False,
+                'error': 'This Ollama address is not allowed (cloud metadata, non-http(s) and '
+                         'unusual addresses are refused).'}
+
     def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 4096) -> Dict[str, Any]:
+        from core.safe_http import UnsafeURLError
         try:
-            resp = requests.post(
+            resp = self._session().post(
                 f'{self.base_url}/api/chat',
                 json={
                     'model': self.model,
@@ -681,10 +731,15 @@ class OllamaProvider(LLMProvider):
                 # rather than the worker being SIGKILLed and the browser
                 # getting an HTML 500 ("returned HTML instead of JSON" — #138).
                 timeout=AI_HTTP_TIMEOUT,
+                allow_redirects=False,
             )
+            if 300 <= resp.status_code < 400:
+                return {'success': False, 'error': 'Ollama answered with a redirect; not followed.'}
             resp.raise_for_status()
             content = resp.json().get('message', {}).get('content', '')
             return {'success': True, 'content': content}
+        except UnsafeURLError:
+            return self._refused()
         except requests.exceptions.ConnectionError:
             return {'success': False, 'error': f'Cannot reach Ollama at {self.base_url} — is it running?'}
         except requests.exceptions.Timeout:
@@ -696,12 +751,18 @@ class OllamaProvider(LLMProvider):
         return self.model
 
     def test_connection(self) -> Dict[str, Any]:
+        from core.safe_http import UnsafeURLError
         try:
-            resp = requests.get(f'{self.base_url}/api/tags', timeout=10)
+            resp = self._session().get(f'{self.base_url}/api/tags', timeout=10,
+                                       allow_redirects=False)
+            if 300 <= resp.status_code < 400:
+                return {'success': False, 'error': 'Ollama answered with a redirect; not followed.'}
             resp.raise_for_status()
             models = [m.get('name', '') for m in resp.json().get('models', [])]
             model_list = ', '.join(models[:8]) if models else 'none found'
             return {'success': True, 'message': f'Connected to Ollama. Available models: {model_list}'}
+        except UnsafeURLError:
+            return self._refused()
         except requests.exceptions.ConnectionError:
             return {'success': False, 'error': f'Cannot reach Ollama at {self.base_url} — ensure Ollama is running and accessible.'}
         except Exception as e:
@@ -726,9 +787,11 @@ class OllamaProvider(LLMProvider):
             'format': 'json',  # Ollama JSON-mode — forces parseable output
             'options': {'temperature': 0.1, 'num_predict': 2048},
         }
+        from core.safe_http import UnsafeURLError
         try:
-            resp = requests.post(
+            resp = self._session().post(
                 f'{self.base_url}/api/chat', json=body, timeout=120,
+                allow_redirects=False,
             )
             if resp.status_code != 200:
                 return {
@@ -737,6 +800,8 @@ class OllamaProvider(LLMProvider):
                 }
             text = resp.json().get('message', {}).get('content', '')
             return _parse_receipt_json(text)
+        except UnsafeURLError:
+            return self._refused()
         except requests.exceptions.ConnectionError:
             return {'success': False, 'error': f'Cannot reach Ollama at {self.base_url}'}
         except Exception as exc:
