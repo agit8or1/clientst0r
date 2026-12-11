@@ -5360,19 +5360,19 @@
       "guide": "docs/AI_AUTOMATION_AND_COMMUNICATIONS.md",
       "route": "/core/settings/ai/",
       "theme": "light",
-      "alt": "Administration → AI Configuration → AI & LLM with numbered callouts on the active provider, a key field, its Test button and Save Settings",
+      "alt": "Administration → AI Configuration → AI & LLM with numbered callouts on the provider tiles, a provider's Configure button, the active provider and Save Settings",
       "annotate": [
+        {
+          "selector": ".provider-tile[data-provider=\"anthropic\"]",
+          "note": "One tile per LLM provider: whether it is configured and in use."
+        },
+        {
+          "selector": ".provider-tile[data-provider=\"anthropic\"] .provider-tile-add",
+          "note": "Configure opens the provider's own screen with only its key, model, Test button and setup help. Keys are stored in the .env file as plain text, not encrypted."
+        },
         {
           "selector": "#llm_provider",
           "note": "The active provider for the document, floor-plan, asset and receipt features."
-        },
-        {
-          "selector": "#anthropic_api_key",
-          "note": "The provider key. Stored in the .env file as plain text, not encrypted."
-        },
-        {
-          "selector": "#test-anthropic-btn",
-          "note": "Test sends the key you typed to the provider to check it. Do not use it with a key you are not ready to use."
         },
         {
           "selector": "#saveSettingsBtn",
@@ -5484,27 +5484,19 @@
       "guide": "docs/AI_AUTOMATION_AND_COMMUNICATIONS.md",
       "route": "/core/settings/sms/",
       "theme": "light",
-      "alt": "Administration → Communications → SMS Provider with numbered callouts on the enable switch, the provider, the account fields, the credential test and the From number",
+      "alt": "Administration → Communications → SMS Provider with numbered callouts on the enable switch, the provider tiles and a provider's Configure button",
       "annotate": [
         {
           "selector": "#sms_enabled",
           "note": "Turn SMS on."
         },
         {
-          "selector": "#sms_provider",
-          "note": "Twilio, Plivo, Vonage or Telnyx."
+          "selector": ".provider-tile[data-provider=\"twilio\"]",
+          "note": "One tile per provider: Twilio, Plivo, Vonage or Telnyx. In use marks the one messages are sent through."
         },
         {
-          "selector": "#sms_account_sid",
-          "note": "Account SID or API key."
-        },
-        {
-          "selector": "#sms_auth_token",
-          "note": "Auth token or secret: write-only, leave blank to keep the saved one."
-        },
-        {
-          "selector": "#sms_from_number",
-          "note": "The sending number in international format, such as +15551234567."
+          "selector": ".provider-tile[data-provider=\"telnyx\"] .provider-tile-add",
+          "note": "Configure opens the provider's own screen with only its fields (Telnyx: API key and number; no account SID). The token is write-only; saving makes that provider the sending one."
         }
       ],
       "caption": "Administration → Communications → SMS Provider.",
@@ -6458,7 +6450,7 @@
       "route": "/tax/settings/",
       "theme": "light",
       "max_h": 3000,
-      "alt": "Sales tax settings with numbered callouts on the mode, authoritative system, provider credentials, rates and recent calculations",
+      "alt": "Sales tax settings with numbered callouts on the mode, authoritative system, provider tiles, rates and recent calculations",
       "annotate": [
         {
           "selector": "#mode",
@@ -6469,8 +6461,8 @@
           "note": "Authoritative system: which system calculates and reports the tax."
         },
         {
-          "selector": "h2:text-is(\"Provider credentials\")",
-          "note": "Provider credentials: write-only; the secret fields stay empty after saving."
+          "selector": "h2:text-is(\"Sales tax providers\")",
+          "note": "Avalara and TaxJar tiles: Configure opens each provider's own credentials screen. Secrets are write-only."
         },
         {
           "selector": "h2:text-is(\"Manual jurisdiction rates\")",

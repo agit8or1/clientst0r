@@ -299,7 +299,12 @@ class AISettingsKeyTests(_Base):
         self.assertNotIn(SECRET, html)
         self.assertNotIn(MAPS, html)
         self.assertIn('A key is set', html)
+        self.assertIn('name="clear_google_maps_api_key"', html)
+        # 113.15: each LLM key is on its provider's own screen.
+        html = self.client.get(reverse('core:settings_ai_provider', args=['anthropic'])).content.decode()
+        self.assertNotIn(SECRET, html)
         self.assertIn('name="clear_anthropic_api_key"', html)
+        html = self.client.get(reverse('core:settings_ai_provider', args=['openai'])).content.decode()
         self.assertNotIn('name="clear_openai_api_key"', html)  # no key saved there
 
     def test_blank_submission_keeps_the_key(self):

@@ -352,12 +352,12 @@
         "testing_pct": 100.0
       },
       {
-        "development_pct": 97.5,
+        "development_pct": 98.5,
         "features": 102,
         "implementation": {
-          "complete": 99,
+          "complete": 100,
           "early": 0,
-          "not_started": 2,
+          "not_started": 1,
           "partial": 1,
           "substantial": 0
         },
@@ -366,9 +366,9 @@
         "label": "Usability",
         "readiness_pct": 76.5,
         "ready": 78,
-        "tested": 99,
+        "tested": 100,
         "tested_share_of_implemented_pct": 99.0,
-        "testing_pct": 97.1
+        "testing_pct": 98.0
       }
     ],
     "method": {
@@ -380,12 +380,12 @@
       "unit": "One feature = one roadmap item with a status annotation (numbered N.M, or marked <!-- f:N.M -->), in docs/ROADMAP.md or docs/ROADMAP_HISTORY.md; a phase written without separate items is one feature N.0. Each is counted once."
     },
     "overall": {
-      "development_pct": 97.9,
+      "development_pct": 98.0,
       "features": 1054,
       "implementation": {
-        "complete": 1025,
+        "complete": 1026,
         "early": 0,
-        "not_started": 18,
+        "not_started": 17,
         "partial": 7,
         "substantial": 4
       },
@@ -397,9 +397,9 @@
         "future": 146,
         "withdrawn": 3
       },
-      "tested": 1031,
+      "tested": 1032,
       "tested_share_of_implemented_pct": 99.5,
-      "testing_pct": 97.8,
+      "testing_pct": 97.9,
       "total": 1203
     },
     "source": "docs/feature-inventory.json"

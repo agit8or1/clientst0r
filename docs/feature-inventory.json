@@ -2411,16 +2411,29 @@
    }
   },
   "113.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found by the 113.14 audit 2026-12-09: tax, SMS and the legacy AI settings page show every provider's inputs on one page.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/settings_provider_screens.py",
+    "tax/provider_screens.py",
+    "core/settings_views.py",
+    "tax/views.py",
+    "templates/core/settings_sms.html",
+    "templates/core/settings_ai.html",
+    "tax/templates/tax/provider_settings.html",
+    "templates/integrations/_settings_provider_tiles.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — found by the 113.14 audit 2026-12-09. Sales Tax, SMS and AI & LLM show one tile per provider and open its own screen (tax:provider_settings, core:settings_sms_provider, core:settings_ai_provider) built on integrations/provider_screens.py. Storage unchanged (TaxConnection per provider, SystemSetting sms_* fields, .env keys); a screen saves only its own fields; server-side required-field and E.164 checks; secrets write-only; permissions unchanged; old full-form POSTs still accepted.",
    "phase": "113",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-09 audit",
+   "readiness_gap": "Verified with automated tests only; not yet exercised against real Avalara, TaxJar, SMS or LLM provider accounts or in a browser acceptance pass.",
+   "reviewed": "2026-12-11 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "integrations/tests_provider_screens.py::SmsProviderScreenTests",
+    "integrations/tests_provider_screens.py::AiProviderScreenTests",
+    "integrations/tests_provider_screens.py::TaxProviderScreenTests"
+   ],
+   "testing": "automated",
    "title": "Provider screens for the one-provider settings pages"
   },
   "113.16": {

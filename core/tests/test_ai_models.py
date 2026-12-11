@@ -86,7 +86,8 @@ class SettingsAiViewTests(TestCase):
         self.client.force_login(user)
 
     def html(self):
-        r = self.client.get(reverse('core:settings_ai'))
+        # 113.15: the Claude model is on the Anthropic provider screen.
+        r = self.client.get(reverse('core:settings_ai_provider', args=['anthropic']))
         self.assertEqual(r.status_code, 200)
         return r.content.decode()
 

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Sales tax settings{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="mb-0">Sales tax</h1>
@@ -29,20 +31,17 @@
       <div class="col-md-2"><label class="form-label" for="origin_postal_code">Zip</label><input id="origin_postal_code" name="origin_postal_code" class="form-control" value="{{ row.origin_postal_code }}"></div>
       <div class="col-md-1"><label class="form-label" for="origin_country">Country</label><input id="origin_country" name="origin_country" class="form-control" value="{{ row.origin_country|default:'US' }}" maxlength="2"></div>
 
-      <div class="col-12"><h2 class="h6 mt-2">Provider credentials</h2>
-        <p class="small text-muted mb-1">Stored sealed on the tax connection; secrets are never shown again. Leave a field blank to keep what is stored.{% if connection %} Connection: {{ connection.name }}{% if connection.last_error %} · <span class="text-danger">last error: {{ connection.last_error|truncatechars:200 }}</span>{% endif %}{% endif %}</p></div>
-      <div class="col-md-4"><label class="form-label" for="avalara_account_id">Avalara account ID</label><input id="avalara_account_id" name="avalara_account_id" class="form-control" placeholder="{{ cred_display.account_id|default:'' }}" autocomplete="off"></div>
-      <div class="col-md-4"><label class="form-label" for="avalara_license_key">Avalara license key</label><input id="avalara_license_key" name="avalara_license_key" type="password" class="form-control" placeholder="{{ cred_display.license_key|default:'' }}" autocomplete="new-password"></div>
-      <div class="col-md-4"><label class="form-label" for="avalara_company_code">Avalara company code</label><input id="avalara_company_code" name="avalara_company_code" class="form-control" placeholder="{{ cred_display.company_code|default:'' }}" autocomplete="off"></div>
-      <div class="col-md-6"><label class="form-label" for="taxjar_api_key">TaxJar API token</label><input id="taxjar_api_key" name="taxjar_api_key" type="password" class="form-control" placeholder="{{ cred_display.api_key|default:'' }}" autocomplete="new-password"></div>
-      <div class="col-md-6 form-check mt-4 ms-2"><input class="form-check-input" type="checkbox" id="sandbox" name="sandbox"{% if row.sandbox %} checked{% endif %}><label class="form-check-label" for="sandbox">Use the provider sandbox</label></div>
+      <div class="col-md-6 form-check mt-2 ms-2"><input class="form-check-input" type="checkbox" id="sandbox" name="sandbox"{% if row.sandbox %} checked{% endif %}><label class="form-check-label" for="sandbox">Use the provider sandbox</label><div class="form-text">Avalara and TaxJar credentials are on each provider's own screen below.</div></div>
     </div>
   </div>
   <div class="card-footer d-flex gap-2"><button class="btn btn-primary">Save tax settings</button></div>
 </form>
 {% if row.is_provider_mode and connection %}
+<p class="small text-muted mb-1">Connection: {{ connection.name }}{% if connection.last_error %} · <span class="text-danger">last error: {{ connection.last_error|truncatechars:200 }}</span>{% endif %}</p>
 <form method="post" action="{% url 'tax:test_connection' %}" class="mb-4">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm"><i class="fas fa-plug" aria-hidden="true"></i> Test connection</button></form>
 {% endif %}
+
+{% include "integrations/_settings_provider_tiles.html" %}
 
 <div class="card mb-4"><div class="card-header d-flex justify-content-between align-items-center"><h2 class="h6 mb-0">Manual jurisdiction rates</h2><a class="btn btn-sm btn-outline-primary" href="{% url 'tax:rate_create' %}">Add rate</a></div>
   <div class="card-body"><p class="small text-muted">Used in manual mode. The most specific matching rate wins (zip, then zip prefix, city, county, state, country); rates do not stack, so enter the combined rate.</p>

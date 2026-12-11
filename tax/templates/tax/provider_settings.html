@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static provider_screens %}
+{% block title %}{{ provider.label }} credentials{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
+{% block content %}
+{% comment %}113.15: one tax provider's credentials, only its own fields. Secrets are never rendered.{% endcomment %}
+{% include "integrations/_provider_header.html" %}
+{% if in_use %}
+<div class="alert alert-info" role="note">{{ provider.label }} is the tax mode in use.{% if connection.last_error %} Last test: <span class="text-danger">{{ connection.last_error|truncatechars:200 }}</span>{% endif %}</div>
+{% else %}
+<div class="alert alert-secondary" role="note">Saving stores the credentials only. To calculate tax with {{ provider.label }}, choose it as the tax mode on <a href="{% url 'tax:settings' %}">Sales tax settings</a>.</div>
+{% endif %}
+<form method="post" class="card provider-form mb-3">{% csrf_token %}
+  <div class="card-body">
+    {% for f in provider.fields %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ provider.key }}_{{ f }}">{{ field_labels|lookup:f }}</label>
+      {% if f in provider.secrets %}
+      <input id="{{ provider.key }}_{{ f }}" name="{{ provider.key }}_{{ f }}" type="password" class="form-control font-monospace" autocomplete="new-password"
+             placeholder="{% if secret_set|lookup:f %}Stored. Leave blank to keep it{% endif %}">
+      {% else %}
+      <input id="{{ provider.key }}_{{ f }}" name="{{ provider.key }}_{{ f }}" class="form-control font-monospace" autocomplete="off"
+             value="{{ shown|lookup:f|default:'' }}">
+      {% endif %}
+      {% with h=provider.help|lookup:f %}{% if h %}<div class="form-text">{{ h }}</div>{% endif %}{% endwith %}
+    </div>
+    {% endfor %}
+    <p class="small text-muted mb-0">Stored sealed on the {{ provider.label }} tax connection. The other provider's credentials are not changed.</p>
+  </div>
+  <div class="card-footer d-flex flex-wrap gap-2">
+    <button class="btn btn-primary">Save {{ provider.label }} credentials</button>
+    <a class="btn btn-secondary" href="{% url 'tax:settings' %}">Back to sales tax settings</a>
+  </div>
+</form>
+{% if in_use and connection %}
+<form method="post" action="{% url 'tax:test_connection' %}" class="mb-4">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm"><i class="fas fa-plug" aria-hidden="true"></i> Test connection</button></form>
+{% endif %}
+{% endblock %}

@@ -1,67 +1,39 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}AI & LLM Settings - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+{% block title %}{% if provider %}{{ provider.label }} - {% endif %}AI & LLM Settings - {{ system_settings.custom_company_name|default:system_settings.site_name|default:"Clientst0r" }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provider_screens.css' %}">{% endblock %}
 
 {% block content %}
-
+{% comment %}
+113.15: the overview (no provider) holds the active provider, one tile per LLM
+provider and the mapping / property-data keys; each provider's screen
+(provider set) shows only its own key, model and help. Saved keys are never
+rendered: the page says one is set.
+{% endcomment %}
 <div class="row">
-
     <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="fas fa-robot"></i> AI & LLM Settings</h5>
-            </div>
+{% if provider %}
+        {% include "integrations/_provider_header.html" %}
+        <div class="card provider-form">
             <div class="card-body">
-                <div class="alert alert-info">
-                    <i class="fas fa-info-circle"></i>
-                    <strong>Multi-LLM Provider Support:</strong> Clientst0r now supports multiple LLM providers for AI documentation generation! Choose from Anthropic Claude, Moonshot AI (Kimi), MiniMax, or OpenAI. Each provider offers different capabilities, pricing, and language support.
-                </div>
-
-                <form method="post">
+                <form method="post" class="ai-settings-form" data-ai-provider="{{ provider.key }}">
                     {% csrf_token %}
-
-                    <!-- LLM Provider Selection -->
-                    <h5 class="mb-3"><i class="fas fa-network-wired"></i> LLM Provider Selection</h5>
-
-                    <div class="mb-4">
-                        <label for="llm_provider" class="form-label fw-bold">Active LLM Provider</label>
-                        <select class="form-select form-select-lg" id="llm_provider" name="llm_provider" data-on-change="toggleProviderSections">
-                            <option value="anthropic" {% if current_llm_provider == 'anthropic' %}selected{% endif %}>🇺🇸 Anthropic Claude (English, Multilingual)</option>
-                            <option value="moonshot" {% if current_llm_provider == 'moonshot' %}selected{% endif %}>🇨🇳 Moonshot AI - Kimi (Chinese, English)</option>
-                            <option value="minimax" {% if current_llm_provider == 'minimax' %}selected{% endif %}>🇨🇳 MiniMax Chat API (Chinese, English)</option>
-                            <option value="minimax_coding" {% if current_llm_provider == 'minimax_coding' %}selected{% endif %}>🇨🇳 MiniMax Coding Plan M2.5 (Code Generation)</option>
-                            <option value="openai" {% if current_llm_provider == 'openai' %}selected{% endif %}>🇺🇸 OpenAI GPT (English, Multilingual)</option>
-                            <option value="ollama" {% if current_llm_provider == 'ollama' %}selected{% endif %}>🏠 Ollama (On-Premises / Self-Hosted)</option>
-                        </select>
-                        <div class="form-text">
-                            Select which LLM provider to use for AI documentation generation, floor plans, and content enhancement.
-                        </div>
-                    </div>
-
-                    <hr class="my-4">
-
-                    <!-- Anthropic Claude Section -->
-                    <div id="anthropic-section" class="provider-section">
-                        <h5 class="mb-3"><i class="fas fa-robot"></i> Anthropic Claude</h5>
-
+{% if provider.key == 'anthropic' %}
                     <div class="mb-3">
-                        <label for="anthropic_api_key" class="form-label">Anthropic API Key</label>
+                        <label for="anthropic_api_key" class="form-label">{{ field_labels.anthropic_api_key }}</label>
                         <div class="input-group">
-                            <input type="password" class="form-control font-monospace" id="anthropic_api_key" name="anthropic_api_key" value="" autocomplete="new-password" placeholder="{% if key_set.anthropic_api_key %}A key is set. Leave blank to keep it{% else %}sk-ant-api03-...{% endif %}"{% if key_set.anthropic_api_key %} data-key-set="1"{% endif %}>
-                            <button type="button" class="btn btn-outline-secondary" id="test-anthropic-btn" data-action="testAnthropicKey">
-                                <i class="fas fa-vial"></i> Test
+                            <input type="password" class="form-control font-monospace" id="anthropic_api_key" name="anthropic_api_key" value="" autocomplete="new-password" data-test="api_key" placeholder="{% if key_set.anthropic_api_key %}A key is set. Leave blank to keep it{% else %}sk-ant-api03-...{% endif %}"{% if key_set.anthropic_api_key %} data-key-set="1"{% endif %}>
+                            <button type="button" class="btn btn-outline-secondary" id="test-ai-btn" data-action="testAiProvider">
+                                <i class="fas fa-vial" aria-hidden="true"></i> Test
                             </button>
                         </div>
-                        <div id="anthropic-test-result" class="mt-2" style="display: none;"></div>
                         {% include "core/_ai_key_state.html" with field="anthropic_api_key" is_set=key_set.anthropic_api_key %}
-                        <div class="form-text">
-                            Required for AI floor plan generation and documentation. Get your API key at <a href="https://console.anthropic.com/" target="_blank">console.anthropic.com</a>
-                        </div>
+                        <div class="form-text">Required for AI floor plan generation and documentation. Get your API key at <a href="https://console.anthropic.com/" target="_blank" rel="noopener noreferrer">console.anthropic.com</a></div>
                     </div>
-
                     <div class="mb-3">
-                        <label for="claude_model" class="form-label">Claude Model</label>
-                        <select class="form-select" id="claude_model" name="claude_model">
+                        <label for="claude_model" class="form-label">{{ field_labels.claude_model }}</label>
+                        <select class="form-select" id="claude_model" name="claude_model" data-test="model">
                             {% if not claude_model_listed %}
                             <option value="{{ current_claude_model }}" selected>{{ current_claude_model }} (currently saved)</option>
                             {% endif %}
@@ -81,184 +53,152 @@
                             Fable 5.1 needs an Anthropic organization with 30-day data retention.
                         </div>
                     </div>
+{% elif provider.key == 'moonshot' %}
+                    <div class="mb-3">
+                        <label for="moonshot_api_key" class="form-label">{{ field_labels.moonshot_api_key }}</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control font-monospace" id="moonshot_api_key" name="moonshot_api_key" value="" autocomplete="new-password" data-test="api_key" placeholder="{% if key_set.moonshot_api_key %}A key is set. Leave blank to keep it{% else %}sk-...{% endif %}"{% if key_set.moonshot_api_key %} data-key-set="1"{% endif %}>
+                            <button type="button" class="btn btn-outline-secondary" id="test-ai-btn" data-action="testAiProvider">
+                                <i class="fas fa-vial" aria-hidden="true"></i> Test
+                            </button>
+                        </div>
+                        {% include "core/_ai_key_state.html" with field="moonshot_api_key" is_set=key_set.moonshot_api_key %}
+                        <div class="form-text">Get your API key at <a href="https://platform.moonshot.cn/" target="_blank" rel="noopener noreferrer">platform.moonshot.cn</a></div>
                     </div>
-
-                    <!-- Moonshot AI (Kimi) Section -->
-                    <div id="moonshot-section" class="provider-section" style="display: none;">
-                        <h5 class="mb-3"><i class="fas fa-moon"></i> Moonshot AI (Kimi)</h5>
-
-                        <div class="mb-3">
-                            <label for="moonshot_api_key" class="form-label">Moonshot API Key</label>
-                            <div class="input-group">
-                                <input type="password" class="form-control font-monospace" id="moonshot_api_key" name="moonshot_api_key" value="" autocomplete="new-password" placeholder="{% if key_set.moonshot_api_key %}A key is set. Leave blank to keep it{% else %}sk-...{% endif %}"{% if key_set.moonshot_api_key %} data-key-set="1"{% endif %}>
-                                <button type="button" class="btn btn-outline-secondary" id="test-moonshot-btn" data-action="testMoonshotKey">
-                                    <i class="fas fa-vial"></i> Test
-                                </button>
-                            </div>
-                            <div id="moonshot-test-result" class="mt-2" style="display: none;"></div>
-                            {% include "core/_ai_key_state.html" with field="moonshot_api_key" is_set=key_set.moonshot_api_key %}
-                            <div class="form-text">
-                                Get your API key at <a href="https://platform.moonshot.cn/" target="_blank">platform.moonshot.cn</a>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="moonshot_model" class="form-label">Kimi Model</label>
-                            <select class="form-select" id="moonshot_model" name="moonshot_model">
-                                <option value="moonshot-v1-8k" {% if current_moonshot_model == 'moonshot-v1-8k' %}selected{% endif %}>Kimi v1 8K (Standard)</option>
-                                <option value="moonshot-v1-32k" {% if current_moonshot_model == 'moonshot-v1-32k' %}selected{% endif %}>Kimi v1 32K (Extended Context)</option>
-                                <option value="moonshot-v1-128k" {% if current_moonshot_model == 'moonshot-v1-128k' %}selected{% endif %}>Kimi v1 128K (Maximum Context)</option>
-                            </select>
-                            <div class="form-text">
-                                Excellent for Chinese language documentation. Supports both Chinese and English.
-                            </div>
-                        </div>
+                    <div class="mb-3">
+                        <label for="moonshot_model" class="form-label">{{ field_labels.moonshot_model }}</label>
+                        <select class="form-select" id="moonshot_model" name="moonshot_model" data-test="model">
+                            <option value="moonshot-v1-8k" {% if current_moonshot_model == 'moonshot-v1-8k' %}selected{% endif %}>Kimi v1 8K (Standard)</option>
+                            <option value="moonshot-v1-32k" {% if current_moonshot_model == 'moonshot-v1-32k' %}selected{% endif %}>Kimi v1 32K (Extended Context)</option>
+                            <option value="moonshot-v1-128k" {% if current_moonshot_model == 'moonshot-v1-128k' %}selected{% endif %}>Kimi v1 128K (Maximum Context)</option>
+                        </select>
+                        <div class="form-text">Excellent for Chinese language documentation. Supports both Chinese and English.</div>
                     </div>
-
-                    <!-- MiniMax Section -->
-                    <div id="minimax-section" class="provider-section" style="display: none;">
-                        <h5 class="mb-3"><i class="fas fa-dragon"></i> MiniMax</h5>
-
-                        <div class="mb-3">
-                            <label for="minimax_api_key" class="form-label">MiniMax API Key</label>
-                            <div class="input-group">
-                                <input type="password" class="form-control font-monospace" id="minimax_api_key" name="minimax_api_key" value="" autocomplete="new-password" placeholder="{% if key_set.minimax_api_key %}A key is set. Leave blank to keep it{% else %}...{% endif %}"{% if key_set.minimax_api_key %} data-key-set="1"{% endif %}>
-                                <button type="button" class="btn btn-outline-secondary" id="test-minimax-btn" data-action="testMinimaxKey">
-                                    <i class="fas fa-vial"></i> Test
-                                </button>
-                            </div>
-                            <div id="minimax-test-result" class="mt-2" style="display: none;"></div>
-                            {% include "core/_ai_key_state.html" with field="minimax_api_key" is_set=key_set.minimax_api_key %}
-                            <div class="form-text">
-                                Get your API key at <a href="https://api.minimax.chat/" target="_blank">api.minimax.chat</a> or <a href="https://platform.minimax.io/" target="_blank">platform.minimax.io</a>
-                            </div>
+{% elif provider.key == 'minimax' %}
+                    <div class="mb-3">
+                        <label for="minimax_api_key" class="form-label">{{ field_labels.minimax_api_key }}</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control font-monospace" id="minimax_api_key" name="minimax_api_key" value="" autocomplete="new-password" data-test="api_key" placeholder="{% if key_set.minimax_api_key %}A key is set. Leave blank to keep it{% else %}...{% endif %}"{% if key_set.minimax_api_key %} data-key-set="1"{% endif %}>
+                            <button type="button" class="btn btn-outline-secondary" id="test-ai-btn" data-action="testAiProvider">
+                                <i class="fas fa-vial" aria-hidden="true"></i> Test
+                            </button>
                         </div>
-
-                        <div class="mb-3">
-                            <label for="minimax_group_id" class="form-label">MiniMax Group ID</label>
-                            <input type="text" class="form-control font-monospace" id="minimax_group_id" name="minimax_group_id" value="{{ current_minimax_group_id }}" placeholder="Group ID from MiniMax console">
-                            <div class="form-text">
-                                Required for MiniMax API. Find this in your MiniMax console dashboard.
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="minimax_model" class="form-label">MiniMax Model</label>
-                            <select class="form-select" id="minimax_model" name="minimax_model">
-                                <option value="abab6.5-chat" {% if current_minimax_model == 'abab6.5-chat' %}selected{% endif %}>abab6.5-chat (Latest)</option>
-                                <option value="abab6.5s-chat" {% if current_minimax_model == 'abab6.5s-chat' %}selected{% endif %}>abab6.5s-chat (Speed Optimized)</option>
-                                <option value="abab5.5-chat" {% if current_minimax_model == 'abab5.5-chat' %}selected{% endif %}>abab5.5-chat (Legacy)</option>
-                            </select>
-                            <div class="form-text">
-                                Strong Chinese language support with competitive pricing.
-                            </div>
-                        </div>
+                        {% include "core/_ai_key_state.html" with field="minimax_api_key" is_set=key_set.minimax_api_key %}
+                        <div class="form-text">Get your API key at <a href="https://api.minimax.chat/" target="_blank" rel="noopener noreferrer">api.minimax.chat</a> or <a href="https://platform.minimax.io/" target="_blank" rel="noopener noreferrer">platform.minimax.io</a></div>
                     </div>
-
-                    <!-- MiniMax Coding Plan Section -->
-                    <div id="minimax_coding-section" class="provider-section" style="display: none;">
-                        <h5 class="mb-3"><i class="fas fa-code"></i> MiniMax Coding Plan (M2.5)</h5>
-
-                        <div class="alert alert-info mb-3">
-                            <i class="fas fa-info-circle"></i>
-                            <strong>Note:</strong> This is for the MiniMax Coding Plan API from platform.minimax.io, which is different from the Chat API. If you have a Coding Plan subscription with M2.5 model, use this option.
+                    <div class="mb-3">
+                        <label for="minimax_group_id" class="form-label">{{ field_labels.minimax_group_id }}</label>
+                        <input type="text" class="form-control font-monospace" id="minimax_group_id" name="minimax_group_id" value="{{ current_minimax_group_id }}" placeholder="Group ID from MiniMax console" data-test="group_id">
+                        <div class="form-text">Required for the MiniMax API. Find it in your MiniMax console dashboard.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="minimax_model" class="form-label">{{ field_labels.minimax_model }}</label>
+                        <select class="form-select" id="minimax_model" name="minimax_model" data-test="model">
+                            <option value="abab6.5-chat" {% if current_minimax_model == 'abab6.5-chat' %}selected{% endif %}>abab6.5-chat (Latest)</option>
+                            <option value="abab6.5s-chat" {% if current_minimax_model == 'abab6.5s-chat' %}selected{% endif %}>abab6.5s-chat (Speed Optimized)</option>
+                            <option value="abab5.5-chat" {% if current_minimax_model == 'abab5.5-chat' %}selected{% endif %}>abab5.5-chat (Legacy)</option>
+                        </select>
+                        <div class="form-text">Strong Chinese language support with competitive pricing.</div>
+                    </div>
+{% elif provider.key == 'minimax_coding' %}
+                    <div class="mb-3">
+                        <label for="minimax_coding_api_key" class="form-label">{{ field_labels.minimax_coding_api_key }}</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control font-monospace" id="minimax_coding_api_key" name="minimax_coding_api_key" value="" autocomplete="new-password" data-test="api_key" placeholder="{% if key_set.minimax_coding_api_key %}A key is set. Leave blank to keep it{% else %}Your Coding Plan API key{% endif %}"{% if key_set.minimax_coding_api_key %} data-key-set="1"{% endif %}>
+                            <button type="button" class="btn btn-outline-secondary" id="test-ai-btn" data-action="testAiProvider">
+                                <i class="fas fa-vial" aria-hidden="true"></i> Test
+                            </button>
                         </div>
-
-                        <div class="mb-3">
-                            <label for="minimax_coding_api_key" class="form-label">MiniMax Coding API Key</label>
-                            <div class="input-group">
-                                <input type="password" class="form-control font-monospace" id="minimax_coding_api_key" name="minimax_coding_api_key" value="" autocomplete="new-password" placeholder="{% if key_set.minimax_coding_api_key %}A key is set. Leave blank to keep it{% else %}Your Coding Plan API key{% endif %}"{% if key_set.minimax_coding_api_key %} data-key-set="1"{% endif %}>
-                                <button type="button" class="btn btn-outline-secondary" id="test-minimax-coding-btn" data-action="testMinimaxCodingKey">
-                                    <i class="fas fa-vial"></i> Test
-                                </button>
-                            </div>
-                            <div id="minimax-coding-test-result" class="mt-2" style="display: none;"></div>
-                            {% include "core/_ai_key_state.html" with field="minimax_coding_api_key" is_set=key_set.minimax_coding_api_key %}
-                            <div class="form-text">
-                                Get your Coding Plan API key at <a href="https://platform.minimax.io/user-center/basic-information/interface-key" target="_blank">platform.minimax.io</a>. This key is different from the Chat API key.
-                            </div>
+                        {% include "core/_ai_key_state.html" with field="minimax_coding_api_key" is_set=key_set.minimax_coding_api_key %}
+                        <div class="form-text">Get your Coding Plan API key at <a href="https://platform.minimax.io/user-center/basic-information/interface-key" target="_blank" rel="noopener noreferrer">platform.minimax.io</a>. This key is different from the Chat API key.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="minimax_coding_model" class="form-label">{{ field_labels.minimax_coding_model }}</label>
+                        <select class="form-select" id="minimax_coding_model" name="minimax_coding_model" data-test="model">
+                            <option value="MiniMax-M2.5" {% if current_minimax_coding_model == 'MiniMax-M2.5' %}selected{% endif %}>MiniMax-M2.5 (Coding Optimized)</option>
+                        </select>
+                        <div class="form-text">M2.5 model optimized for code generation and documentation.</div>
+                    </div>
+{% elif provider.key == 'openai' %}
+                    <div class="mb-3">
+                        <label for="openai_api_key" class="form-label">{{ field_labels.openai_api_key }}</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control font-monospace" id="openai_api_key" name="openai_api_key" value="" autocomplete="new-password" data-test="api_key" placeholder="{% if key_set.openai_api_key %}A key is set. Leave blank to keep it{% else %}sk-...{% endif %}"{% if key_set.openai_api_key %} data-key-set="1"{% endif %}>
+                            <button type="button" class="btn btn-outline-secondary" id="test-ai-btn" data-action="testAiProvider">
+                                <i class="fas fa-vial" aria-hidden="true"></i> Test
+                            </button>
                         </div>
-
-                        <div class="mb-3">
-                            <label for="minimax_coding_model" class="form-label">Model</label>
-                            <select class="form-select" id="minimax_coding_model" name="minimax_coding_model">
-                                <option value="MiniMax-M2.5" {% if current_minimax_coding_model == 'MiniMax-M2.5' %}selected{% endif %}>MiniMax-M2.5 (Coding Optimized)</option>
-                            </select>
-                            <div class="form-text">
-                                M2.5 model optimized for code generation and documentation.
-                            </div>
+                        {% include "core/_ai_key_state.html" with field="openai_api_key" is_set=key_set.openai_api_key %}
+                        <div class="form-text">Get your API key at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com</a></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="openai_model" class="form-label">{{ field_labels.openai_model }}</label>
+                        <select class="form-select" id="openai_model" name="openai_model" data-test="model">
+                            <option value="gpt-4o" {% if current_openai_model == 'gpt-4o' %}selected{% endif %}>GPT-4o (Latest, Multimodal)</option>
+                            <option value="gpt-4-turbo" {% if current_openai_model == 'gpt-4-turbo' %}selected{% endif %}>GPT-4 Turbo (Fast)</option>
+                            <option value="gpt-3.5-turbo" {% if current_openai_model == 'gpt-3.5-turbo' %}selected{% endif %}>GPT-3.5 Turbo (Budget)</option>
+                        </select>
+                        <div class="form-text">Industry-standard models with excellent multilingual support.</div>
+                    </div>
+{% elif provider.key == 'ollama' %}
+                    <div class="mb-3">
+                        <label for="ollama_base_url" class="form-label">{{ field_labels.ollama_base_url }}</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control font-monospace" id="ollama_base_url" name="ollama_base_url" value="{{ current_ollama_url }}" placeholder="http://localhost:11434" data-test="base_url">
+                            <button type="button" class="btn btn-outline-secondary" id="test-ai-btn" data-action="testAiProvider">
+                                <i class="fas fa-vial" aria-hidden="true"></i> Test
+                            </button>
+                        </div>
+                        <div class="form-text">URL where Ollama is listening. Use <code>http://localhost:11434</code> for local installs, or your server's IP/hostname for remote.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="ollama_model" class="form-label">{{ field_labels.ollama_model }}</label>
+                        <input type="text" class="form-control font-monospace" id="ollama_model" name="ollama_model" value="{{ current_ollama_model }}" placeholder="llama3.2" data-test="model">
+                        <div class="form-text">
+                            Name of the model to use (must already be pulled: <code>ollama pull llama3.2</code>).
+                            Recommended: <code>llama3.2</code>, <code>mistral</code>, <code>qwen2.5</code>, <code>phi3</code>.
                         </div>
                     </div>
-
-                    <!-- OpenAI Section -->
-                    <div id="openai-section" class="provider-section" style="display: none;">
-                        <h5 class="mb-3"><i class="fas fa-brain"></i> OpenAI GPT</h5>
-
-                        <div class="mb-3">
-                            <label for="openai_api_key" class="form-label">OpenAI API Key</label>
-                            <div class="input-group">
-                                <input type="password" class="form-control font-monospace" id="openai_api_key" name="openai_api_key" value="" autocomplete="new-password" placeholder="{% if key_set.openai_api_key %}A key is set. Leave blank to keep it{% else %}sk-...{% endif %}"{% if key_set.openai_api_key %} data-key-set="1"{% endif %}>
-                                <button type="button" class="btn btn-outline-secondary" id="test-openai-btn" data-action="testOpenAIKey">
-                                    <i class="fas fa-vial"></i> Test
-                                </button>
-                            </div>
-                            <div id="openai-test-result" class="mt-2" style="display: none;"></div>
-                            {% include "core/_ai_key_state.html" with field="openai_api_key" is_set=key_set.openai_api_key %}
-                            <div class="form-text">
-                                Get your API key at <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="openai_model" class="form-label">OpenAI Model</label>
-                            <select class="form-select" id="openai_model" name="openai_model">
-                                <option value="gpt-4o" {% if current_openai_model == 'gpt-4o' %}selected{% endif %}>GPT-4o (Latest, Multimodal)</option>
-                                <option value="gpt-4-turbo" {% if current_openai_model == 'gpt-4-turbo' %}selected{% endif %}>GPT-4 Turbo (Fast)</option>
-                                <option value="gpt-3.5-turbo" {% if current_openai_model == 'gpt-3.5-turbo' %}selected{% endif %}>GPT-3.5 Turbo (Budget)</option>
-                            </select>
-                            <div class="form-text">
-                                Industry-standard models with excellent multilingual support.
-                            </div>
-                        </div>
+{% endif %}
+                    <div id="ai-test-result" class="mb-3" role="status" hidden></div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="make_active" name="make_active"{% if current_llm_provider == provider.key %} checked disabled{% endif %}>
+                        <label class="form-check-label" for="make_active">{% if current_llm_provider == provider.key %}{{ provider.label }} is the active provider{% else %}Make {{ provider.label }} the active provider{% endif %}</label>
                     </div>
+                    <p class="small text-muted">Saving writes these values to the .env file and restarts the application (about 2-3 seconds). Other providers' keys and models are not changed.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary" id="saveSettingsBtn"><i class="fas fa-save" aria-hidden="true"></i> Save {{ provider.label }}</button>
+                        <a href="{% url 'core:settings_ai' %}" class="btn btn-secondary">Back to AI &amp; LLM settings</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+{% else %}
+        <div class="card">
+            <div class="card-header">
+                <h1 class="h5 mb-0"><i class="fas fa-robot" aria-hidden="true"></i> AI & LLM Settings</h1>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Choose the LLM provider used for AI documentation generation, floor plans and content enhancement. Each provider's key and model are on its own screen.</p>
 
-                    <!-- Ollama Section -->
-                    <div id="ollama-section" class="provider-section" style="display: none;">
-                        <h5 class="mb-3"><i class="fas fa-server"></i> Ollama (On-Premises)</h5>
+                {% include "integrations/_settings_provider_tiles.html" %}
 
-                        <div class="alert alert-success mb-3">
-                            <i class="fas fa-lock"></i>
-                            <strong>Privacy First:</strong> Ollama runs entirely on your own infrastructure — no data leaves your network.
-                            Install from <a href="https://ollama.com" target="_blank" class="alert-link">ollama.com</a> and pull a model (e.g. <code>ollama pull llama3.2</code>).
-                        </div>
+                <form method="post" class="ai-settings-form">
+                    {% csrf_token %}
 
-                        <div class="mb-3">
-                            <label for="ollama_base_url" class="form-label">Ollama Base URL</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control font-monospace" id="ollama_base_url" name="ollama_base_url" value="{{ current_ollama_url }}" placeholder="http://localhost:11434">
-                                <button type="button" class="btn btn-outline-secondary" id="test-ollama-btn" data-action="testOllamaConnection">
-                                    <i class="fas fa-vial"></i> Test
-                                </button>
-                            </div>
-                            <div id="ollama-test-result" class="mt-2" style="display: none;"></div>
-                            <div class="form-text">
-                                URL where Ollama is listening. Use <code>http://localhost:11434</code> for local installs, or your server's IP/hostname for remote.
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="ollama_model" class="form-label">Model Name</label>
-                            <input type="text" class="form-control font-monospace" id="ollama_model" name="ollama_model" value="{{ current_ollama_model }}" placeholder="llama3.2">
-                            <div class="form-text">
-                                Name of the model to use (must already be pulled: <code>ollama pull llama3.2</code>).
-                                Recommended: <code>llama3.2</code>, <code>mistral</code>, <code>qwen2.5</code>, <code>phi3</code>.
-                            </div>
-                        </div>
+                    <div class="mb-4">
+                        <label for="llm_provider" class="form-label fw-bold">Active LLM Provider</label>
+                        <select class="form-select" id="llm_provider" name="llm_provider">
+                            {% for p in llm_providers %}
+                            <option value="{{ p.key }}" {% if current_llm_provider == p.key %}selected{% endif %}>{{ p.label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Configure a provider's key on its screen before making it active.</div>
                     </div>
 
                     <hr class="my-4">
 
-                    <h5 class="mb-3"><i class="fas fa-map"></i> Mapping & Geocoding (Optional)</h5>
+                    <h2 class="h5 mb-3"><i class="fas fa-map" aria-hidden="true"></i> Mapping & Geocoding (Optional)</h2>
 
                     <div class="mb-3">
                         <label for="google_maps_api_key" class="form-label">Google Maps API Key</label>
@@ -268,7 +208,7 @@
                                 <i class="fas fa-vial"></i> Test
                             </button>
                         </div>
-                        <div id="googlemaps-test-result" class="mt-2" style="display: none;"></div>
+                        <div id="googlemaps-test-result" class="mt-2" role="status" hidden></div>
                         {% include "core/_ai_key_state.html" with field="google_maps_api_key" is_set=key_set.google_maps_api_key %}
                         <div class="form-text">
                             Optional. Used for geocoding addresses and fetching satellite imagery.
@@ -298,7 +238,7 @@
 
                     <hr class="my-4">
 
-                    <h5 class="mb-3">Property Data APIs (Optional)</h5>
+                    <h2 class="h5 mb-3">Property Data APIs (Optional)</h2>
 
                     <div class="alert alert-success">
                         <i class="fas fa-check-circle"></i>
@@ -333,23 +273,21 @@
                     <hr class="my-4">
 
                     <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
+                        <i class="fas fa-info-circle" aria-hidden="true"></i>
                         <strong>Automatic Restart:</strong> When you save settings, the application will automatically restart to apply the new API keys. This takes about 2-3 seconds.
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center">
-                        <small class="text-muted">
-                            Changes are saved to .env file
-                        </small>
+                        <small class="text-muted">Changes are saved to .env file</small>
                         <button type="submit" class="btn btn-primary" id="saveSettingsBtn">
-                            <i class="fas fa-save"></i> Save Settings
+                            <i class="fas fa-save" aria-hidden="true"></i> Save Settings
                         </button>
                     </div>
                 </form>
 
                 <hr class="my-4">
 
-                <h5 class="mb-3">Usage Information</h5>
+                <h2 class="h5 mb-3">Usage Information</h2>
                 <div class="table-responsive">
                     <table class="table table-sm">
                         <thead>
@@ -397,7 +335,7 @@
                     </table>
                 </div>
 
-                <div class="card bg-light mt-3">
+                <div class="card mt-3">
                     <div class="card-body">
                         <h6 class="card-title"><i class="fas fa-lightbulb"></i> Cost Estimates</h6>
                         <p class="card-text small mb-2">
@@ -415,454 +353,141 @@
     </div>
 </div>
 
+{% endif %}
+    </div>
+</div>
+
 <!-- Restart Loading Overlay -->
-<div id="restartOverlay" class="restart-overlay" style="display: none;">
-    <div class="restart-modal">
-        <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+<div id="restartOverlay" class="restart-overlay" hidden>
+    <div class="restart-modal" role="status">
+        <div class="spinner-border text-primary mb-3 restart-spinner">
             <span class="visually-hidden">Loading...</span>
         </div>
-        <h4 class="text-primary mb-2">Now restarting services...</h4>
-        <p class="text-muted mb-0">Applying your API key changes</p>
-        <div class="progress mt-3" style="height: 4px; width: 250px;">
-            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
-        </div>
+        <p class="h4 restart-title mb-2">Now restarting services...</p>
+        <p class="restart-note mb-0">Applying your API key changes</p>
     </div>
 </div>
 
 <style>
 .restart-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(5px);
-    z-index: 9999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: fadeIn 0.3s ease-in-out;
+    position: fixed; inset: 0; z-index: var(--cs-z-backdrop);
+    background: var(--cs-color-bg-backdrop);
+    display: flex; align-items: center; justify-content: center;
 }
-
+.restart-overlay[hidden] { display: none; }
 .restart-modal {
-    background: white;
-    padding: 40px 60px;
-    border-radius: 15px;
-    text-align: center;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-    animation: slideUp 0.4s ease-out;
+    background: var(--cs-color-bg-surface); color: var(--cs-color-text-primary);
+    padding: var(--cs-space-6); border-radius: var(--cs-radius-lg);
+    box-shadow: var(--cs-shadow-3); text-align: center; max-width: calc(100vw - 2rem);
 }
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes slideUp {
-    from {
-        transform: translateY(30px);
-        opacity: 0;
-    }
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
-}
-
-/* Dark theme support */
-[data-bs-theme="dark"] .restart-modal {
-    background: #2d3748;
-    color: #e2e8f0;
-}
-
-[data-bs-theme="dark"] .restart-modal h4 {
-    color: #90cdf4 !important;
-}
-
-[data-bs-theme="dark"] .restart-modal .text-muted {
-    color: #a0aec0 !important;
-}
+.restart-spinner { width: 3rem; height: 3rem; }
+.restart-title { color: var(--cs-color-accent-text); }
+.restart-note { color: var(--cs-color-text-secondary); }
 </style>
 
 <script nonce="{{ csp_nonce }}">
-// Server and error text is shown as text, never as markup.
-function _e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
-// Toggle provider sections based on selection
-function toggleProviderSections() {
-    const provider = document.getElementById('llm_provider').value;
-    const sections = ['anthropic', 'moonshot', 'minimax', 'minimax_coding', 'openai', 'ollama'];
-
-    sections.forEach(section => {
-        const element = document.getElementById(section + '-section');
-        if (element) {
-            element.style.display = (section === provider) ? 'block' : 'none';
-        }
-    });
+// Server and error text is shown as text, never as markup (113.15): alerts
+// are built with createElement and the message set with textContent.
+function _aiAlert(div, level, icon, text) {
+    const box = document.createElement('div');
+    box.className = 'alert alert-' + level + ' small mb-0';
+    const i = document.createElement('i');
+    i.className = 'fas ' + icon;
+    i.setAttribute('aria-hidden', 'true');
+    box.appendChild(i);
+    box.appendChild(document.createTextNode(' ' + String(text == null ? '' : text)));
+    div.replaceChildren(box);
+    div.hidden = false;
 }
-
-// Initialize on page load
-document.addEventListener('DOMContentLoaded', function() {
-    toggleProviderSections();
-});
-
-// API Key Testing Functions
-function testAnthropicKey() {
-    const apiKey = document.getElementById('anthropic_api_key').value;
-    const keySaved = !!document.getElementById('anthropic_api_key').dataset.keySet;
-    const btn = document.getElementById('test-anthropic-btn');
-    const resultDiv = document.getElementById('anthropic-test-result');
-
-    if (!apiKey && !keySaved) {
-        resultDiv.innerHTML = '<div class="alert alert-warning small mb-0"><i class="fas fa-exclamation-circle"></i> Please enter an API key first</div>';
-        resultDiv.style.display = 'block';
-        return;
-    }
-
-    // Show loading
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-    resultDiv.innerHTML = '<div class="alert alert-info small mb-0"><i class="fas fa-spinner fa-spin"></i> Testing API key...</div>';
-    resultDiv.style.display = 'block';
-
-    // Call validation endpoint
-    fetch('{% url "core:validate_anthropic_key" %}', {
+function _aiButton(btn, busy) {
+    btn.disabled = busy;
+    const i = document.createElement('i');
+    i.className = busy ? 'fas fa-spinner fa-spin' : 'fas fa-vial';
+    i.setAttribute('aria-hidden', 'true');
+    btn.replaceChildren(i, document.createTextNode(busy ? ' Testing...' : ' Test'));
+}
+function _aiTest(url, body, btn, resultDiv) {
+    _aiButton(btn, true);
+    _aiAlert(resultDiv, 'info', 'fa-spinner fa-spin', 'Testing...');
+    fetch(url, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
-        },
-        body: JSON.stringify({ api_key: apiKey })
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify(body)
     })
     .then(response => response.json())
     .then(data => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-
+        _aiButton(btn, false);
         if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
+            _aiAlert(resultDiv, 'success', 'fa-check-circle', data.message);
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.message)}</div>`;
+            _aiAlert(resultDiv, 'danger', 'fa-times-circle', data.error || data.message);
         }
-        resultDiv.style.display = 'block';
     })
     .catch(error => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
+        _aiButton(btn, false);
+        _aiAlert(resultDiv, 'danger', 'fa-times-circle', 'Error: ' + error.message);
     });
 }
-
+{% if provider %}
+// One provider's Test button: a blank key field tests the saved key.
+function testAiProvider() {
+    const form = document.querySelector('form[data-ai-provider]');
+    const provider = form.dataset.aiProvider;
+    const value = name => { const el = form.querySelector('[data-test="' + name + '"]'); return el ? el.value : ''; };
+    const keyEl = form.querySelector('[data-test="api_key"]');
+    const btn = document.getElementById('test-ai-btn');
+    const resultDiv = document.getElementById('ai-test-result');
+    if (keyEl && !keyEl.value && !keyEl.dataset.keySet) {
+        _aiAlert(resultDiv, 'warning', 'fa-exclamation-circle', 'Enter an API key first.');
+        return;
+    }
+    if (provider === 'minimax' && !value('group_id')) {
+        _aiAlert(resultDiv, 'warning', 'fa-exclamation-circle', 'Enter both the API key and the group ID.');
+        return;
+    }
+    if (provider === 'ollama' && !value('base_url')) {
+        _aiAlert(resultDiv, 'warning', 'fa-exclamation-circle', 'Enter the Ollama URL first.');
+        return;
+    }
+    if (provider === 'anthropic') {
+        _aiTest('{% url "core:validate_anthropic_key" %}', {api_key: value('api_key')}, btn, resultDiv);
+        return;
+    }
+    _aiTest('{% url "core:test_llm_connection" %}',
+            {provider: provider, api_key: value('api_key'), model: value('model'),
+             group_id: value('group_id'), base_url: value('base_url')}, btn, resultDiv);
+}
+{% else %}
 function testGoogleMapsKey() {
-    const apiKey = document.getElementById('google_maps_api_key').value;
-    const keySaved = !!document.getElementById('google_maps_api_key').dataset.keySet;
-    const btn = document.getElementById('test-googlemaps-btn');
+    const field = document.getElementById('google_maps_api_key');
     const resultDiv = document.getElementById('googlemaps-test-result');
-
-    if (!apiKey && !keySaved) {
-        resultDiv.innerHTML = '<div class="alert alert-warning small mb-0"><i class="fas fa-exclamation-circle"></i> Please enter an API key first</div>';
-        resultDiv.style.display = 'block';
+    if (!field.value && !field.dataset.keySet) {
+        _aiAlert(resultDiv, 'warning', 'fa-exclamation-circle', 'Enter an API key first.');
         return;
     }
-
-    // Show loading
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-    resultDiv.innerHTML = '<div class="alert alert-info small mb-0"><i class="fas fa-spinner fa-spin"></i> Testing API key...</div>';
-    resultDiv.style.display = 'block';
-
-    // Call validation endpoint
-    fetch('{% url "core:validate_google_maps_key" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
-        },
-        body: JSON.stringify({ api_key: apiKey })
-    })
-    .then(response => response.json())
-    .then(data => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-
-        if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
-        } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.message)}</div>`;
-        }
-        resultDiv.style.display = 'block';
-    })
-    .catch(error => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
-    });
+    _aiTest('{% url "core:validate_google_maps_key" %}', {api_key: field.value},
+            document.getElementById('test-googlemaps-btn'), resultDiv);
 }
-
-function testMoonshotKey() {
-    const apiKey = document.getElementById('moonshot_api_key').value;
-    const keySaved = !!document.getElementById('moonshot_api_key').dataset.keySet;
-    const model = document.getElementById('moonshot_model').value;
-    const btn = document.getElementById('test-moonshot-btn');
-    const resultDiv = document.getElementById('moonshot-test-result');
-
-    if (!apiKey && !keySaved) {
-        resultDiv.innerHTML = '<div class="alert alert-warning small mb-0"><i class="fas fa-exclamation-circle"></i> Please enter an API key first</div>';
-        resultDiv.style.display = 'block';
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-    resultDiv.innerHTML = '<div class="alert alert-info small mb-0"><i class="fas fa-spinner fa-spin"></i> Testing Moonshot connection...</div>';
-    resultDiv.style.display = 'block';
-
-    fetch('{% url "core:test_llm_connection" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
-        },
-        body: JSON.stringify({ provider: 'moonshot', api_key: apiKey, model: model })
-    })
-    .then(response => response.json())
-    .then(data => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-
-        if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
-        } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
-        }
-        resultDiv.style.display = 'block';
-    })
-    .catch(error => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
-    });
-}
-
-function testMinimaxKey() {
-    const apiKey = document.getElementById('minimax_api_key').value;
-    const keySaved = !!document.getElementById('minimax_api_key').dataset.keySet;
-    const groupId = document.getElementById('minimax_group_id').value;
-    const model = document.getElementById('minimax_model').value;
-    const btn = document.getElementById('test-minimax-btn');
-    const resultDiv = document.getElementById('minimax-test-result');
-
-    if ((!apiKey && !keySaved) || !groupId) {
-        resultDiv.innerHTML = '<div class="alert alert-warning small mb-0"><i class="fas fa-exclamation-circle"></i> Please enter both API key and Group ID</div>';
-        resultDiv.style.display = 'block';
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-    resultDiv.innerHTML = '<div class="alert alert-info small mb-0"><i class="fas fa-spinner fa-spin"></i> Testing MiniMax connection...</div>';
-    resultDiv.style.display = 'block';
-
-    fetch('{% url "core:test_llm_connection" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
-        },
-        body: JSON.stringify({ provider: 'minimax', api_key: apiKey, group_id: groupId, model: model })
-    })
-    .then(response => response.json())
-    .then(data => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-
-        if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
-        } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
-        }
-        resultDiv.style.display = 'block';
-    })
-    .catch(error => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
-    });
-}
-
-function testOpenAIKey() {
-    const apiKey = document.getElementById('openai_api_key').value;
-    const keySaved = !!document.getElementById('openai_api_key').dataset.keySet;
-    const model = document.getElementById('openai_model').value;
-    const btn = document.getElementById('test-openai-btn');
-    const resultDiv = document.getElementById('openai-test-result');
-
-    if (!apiKey && !keySaved) {
-        resultDiv.innerHTML = '<div class="alert alert-warning small mb-0"><i class="fas fa-exclamation-circle"></i> Please enter an API key first</div>';
-        resultDiv.style.display = 'block';
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-    resultDiv.innerHTML = '<div class="alert alert-info small mb-0"><i class="fas fa-spinner fa-spin"></i> Testing OpenAI connection...</div>';
-    resultDiv.style.display = 'block';
-
-    fetch('{% url "core:test_llm_connection" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
-        },
-        body: JSON.stringify({ provider: 'openai', api_key: apiKey, model: model })
-    })
-    .then(response => response.json())
-    .then(data => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-
-        if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
-        } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
-        }
-        resultDiv.style.display = 'block';
-    })
-    .catch(error => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
-    });
-}
-
-function testMinimaxCodingKey() {
-    const apiKey = document.getElementById('minimax_coding_api_key').value;
-    const keySaved = !!document.getElementById('minimax_coding_api_key').dataset.keySet;
-    const model = document.getElementById('minimax_coding_model').value;
-    const btn = document.getElementById('test-minimax-coding-btn');
-    const resultDiv = document.getElementById('minimax-coding-test-result');
-
-    if (!apiKey && !keySaved) {
-        resultDiv.innerHTML = '<div class="alert alert-warning small mb-0"><i class="fas fa-exclamation-circle"></i> Please enter an API key first</div>';
-        resultDiv.style.display = 'block';
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-    resultDiv.innerHTML = '<div class="alert alert-info small mb-0"><i class="fas fa-spinner fa-spin"></i> Testing MiniMax Coding connection...</div>';
-    resultDiv.style.display = 'block';
-
-    fetch('{% url "core:test_llm_connection" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
-        },
-        body: JSON.stringify({ provider: 'minimax_coding', api_key: apiKey, model: model })
-    })
-    .then(response => response.json())
-    .then(data => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-
-        if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
-        } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
-        }
-        resultDiv.style.display = 'block';
-    })
-    .catch(error => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
-    });
-}
-
-function testOllamaConnection() {
-    const baseUrl = document.getElementById('ollama_base_url').value;
-    const model = document.getElementById('ollama_model').value;
-    const btn = document.getElementById('test-ollama-btn');
-    const resultDiv = document.getElementById('ollama-test-result');
-
-    if (!baseUrl) {
-        resultDiv.innerHTML = '<div class="alert alert-warning small mb-0"><i class="fas fa-exclamation-circle"></i> Please enter the Ollama URL first</div>';
-        resultDiv.style.display = 'block';
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
-    resultDiv.innerHTML = '<div class="alert alert-info small mb-0"><i class="fas fa-spinner fa-spin"></i> Testing Ollama connection...</div>';
-    resultDiv.style.display = 'block';
-
-    fetch('{% url "core:test_llm_connection" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
-        },
-        body: JSON.stringify({ provider: 'ollama', base_url: baseUrl, model: model })
-    })
-    .then(response => response.json())
-    .then(data => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-
-        if (data.success) {
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}</div>`;
-        } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.error)}</div>`;
-        }
-        resultDiv.style.display = 'block';
-    })
-    .catch(error => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-vial"></i> Test';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
-    });
-}
+{% endif %}
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Issue #147, same fault as `psa/contract_form.html`:
-    // `document.querySelector('form')` returns the first form in the whole
-    // document, and base.html renders the navbar — which contains the search
-    // form — before the content block. The restart overlay and the
-    // double-submit guard were bound to the search box and never ran when
-    // these settings were saved. Reach the settings form through the save
-    // button that lives inside it.
+    // Issue #147: reach the settings form through its save button, not
+    // document.querySelector('form') (the navbar search form comes first).
     const overlay = document.getElementById('restartOverlay');
     const saveBtn = document.getElementById('saveSettingsBtn');
     const form = saveBtn ? saveBtn.closest('form') : null;
     if (!form) return;
-
-    form.addEventListener('submit', function(e) {
-        // Show the restart overlay
-        overlay.style.display = 'flex';
-
-        // Disable the save button to prevent double submission
+    form.addEventListener('submit', function() {
+        overlay.hidden = false;
         saveBtn.disabled = true;
-        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-
-        // The form will submit normally, and the page will reload after restart
-        // If the reload takes longer than expected, show a message
+        const i = document.createElement('i');
+        i.className = 'fas fa-spinner fa-spin';
+        i.setAttribute('aria-hidden', 'true');
+        saveBtn.replaceChildren(i, document.createTextNode(' Saving...'));
         setTimeout(function() {
-            if (overlay.style.display !== 'none') {
-                // Still waiting after 10 seconds - add a message
-                const modal = document.querySelector('.restart-modal p');
-                modal.innerHTML = 'Taking longer than expected. Please wait...<br><small>If this continues, refresh the page manually.</small>';
+            if (!overlay.hidden) {
+                overlay.querySelector('.restart-note').textContent =
+                    'Taking longer than expected. Please wait. If this continues, refresh the page manually.';
             }
         }, 10000);
     });
