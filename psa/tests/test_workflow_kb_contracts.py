@@ -1846,7 +1846,7 @@ class TicketRouteUrlsTests(TestCase):
             state='TX', postal_code='78701',
         )
         # Directions to the customer's site are for technicians (v3.17.650).
-        self.user = _make_msp_tech(User.objects.create_user('rt-user', 'r@x.com', 'pw'))
+        self.user = _make_msp_tech(User.objects.create_user('rt-user', 'r@x.com', 'pw'), explicit_role=False)
         Membership.objects.create(
             user=self.user, organization=self.org,
             role=Role.OWNER, is_active=True,
@@ -2132,11 +2132,13 @@ class AdminCanAssignTests(TestCase):
             user=self.editor_a, organization=self.org_a,
             defaults={'role': Role.EDITOR, 'is_active': True},
         )
-        # MSP side: a dispatcher (Django staff) and a technician (User Type
-        # Staff, no membership).
-        self.staff_user = User.objects.create_user(
+        # MSP side: a dispatcher (User Type Staff with an explicit global
+        # role; the Django staff flag alone is no grant since 117.3) and a
+        # technician (User Type Staff, no membership).
+        from accounts.testing import technician_role
+        self.staff_user = _make_msp_tech(User.objects.create_user(
             username='staff_u', password='pw', email='su@x.com', is_staff=True,
-        )
+        ), global_role=technician_role())
         Membership.objects.create(user=self.staff_user, organization=self.org_a,
                                   role=Role.EDITOR, is_active=True)
         self.tech = _make_msp_tech(

@@ -74,15 +74,21 @@ def grants_for(user, perm_name) -> List[Grant]:
 
 
 def _direct_grants_for(user, perm_name) -> List[Grant]:
-    from .permission_utils import (MEMBERSHIP_SCOPED_PREFIXES, _active, _has_other_sources, _membership_rows,
-                                   _profile_staff, direct_client_org_ids, is_msp_staff, legacy_staff_holds)
+    """Grants from the global role (MSP staff, inside the client scope, with
+    the profile's record scope) or, without one, from each membership at its
+    own customer and subsidiaries (inside the client scope for staff). No
+    source, no grant (117.1 / 117.3: nothing is inherited across customers
+    and no account holds anything by default)."""
+    from .permission_utils import (_active, _membership_reach, _membership_rows, _profile_staff,
+                                   client_scope_org_ids, is_msp_staff)
     if not _active(user):
         return []
     if user.is_superuser:
         return [Grant('Superuser', None, ORGANIZATION, 'superuser')]
     profile = _profile_staff(user)
+    scope = None
     if profile is not None:
-        scope = direct_client_org_ids(user)
+        scope = client_scope_org_ids(user, profile)
         org_ids = None if scope is None else frozenset(scope)
         role = profile.get_global_permissions()
         if role is not None:
@@ -90,22 +96,13 @@ def _direct_grants_for(user, perm_name) -> List[Grant]:
                 return [Grant(f'Global role {role.name}', org_ids, profile.record_scope or ORGANIZATION,
                               'global_role')]
             return []
-        if not perm_name.startswith(MEMBERSHIP_SCOPED_PREFIXES):
-            # Staff without a global role: their memberships act as one
-            # (accounts.permission_utils.legacy_staff_holds).
-            if legacy_staff_holds(user, perm_name) or not _has_other_sources(user):
-                return [Grant('MSP staff without a global role (memberships)', org_ids, ORGANIZATION,
-                              'legacy_staff')]
-            return []
     elif perm_name in STAFF_ONLY_KEYS and not is_msp_staff(user):
         return []
-    from core.utils import descendant_org_ids
     out = []
-    scope = direct_client_org_ids(user) if profile is not None else None
     for m in _membership_rows(user):
         if not getattr(m.get_permissions(), perm_name, False):
             continue
-        ids = set(descendant_org_ids(m.organization_id))
+        ids = set(_membership_reach(m))
         if scope is not None:
             ids &= set(scope)
         out.append(Grant(f'Membership in {m.organization.name}', frozenset(ids),
@@ -167,6 +164,19 @@ def can_access_object(user, perm_name, obj, org_attr='organization', owner_field
         if any(getattr(obj, f'{f}_id', None) == user.pk for f in fields):
             return True
     return False
+
+
+OWNER_FIELD_CANDIDATES = ('created_by',)
+ASSIGNEE_FIELD_CANDIDATES = ('assigned_to',)
+
+
+def model_record_fields(model):
+    """(owner_fields, assignee_fields) present on `model`: the same choice as
+    the REST API (117.8). A model with neither gives an 'own' / 'assigned'
+    grant nothing on it (deny by default)."""
+    names = {f.name for f in model._meta.get_fields()}
+    return (tuple(f for f in OWNER_FIELD_CANDIDATES if f in names),
+            tuple(f for f in ASSIGNEE_FIELD_CANDIDATES if f in names))
 
 
 def reachable_org_ids(user, perm_name) -> Optional[Set[int]]:

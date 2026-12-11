@@ -125,6 +125,8 @@ def index(request):
     extra = {}
     if request.GET.get('preview_user') and request.GET.get('preview_org'):
         u = _user(request.GET['preview_user'])
+        if not request.GET['preview_org'].isdigit():
+            raise Http404()
         org = get_object_or_404(Organization, pk=request.GET['preview_org'])
         extra['effective'] = {'user': u, 'organization': org, 'rows': effective_access(u, org)}
     return render(request, 'tech_access/index.html', _context(request, **extra))

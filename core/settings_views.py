@@ -2223,6 +2223,25 @@ def _pip_upgrade_refusal(package, version):
     return None
 
 
+def snyk_fix_index(recent=5):
+    """{package name (lower case): {fix versions}} from the latest completed
+    Snyk scans. The remediation views install only a version a scan reported
+    as the fix for that package, never one the request names on its own."""
+    from .models import SnykScan
+    index = {}
+    for data in SnykScan.objects.filter(status='completed').order_by('-started_at') \
+            .values_list('vulnerabilities', flat=True)[:recent]:
+        vulns = data.get('vulnerabilities', []) if isinstance(data, dict) else []
+        for vuln in vulns:
+            if not isinstance(vuln, dict):
+                continue
+            name = str(vuln.get('moduleName') or vuln.get('packageName') or '').lower()
+            fixed = vuln.get('fixedIn') or []
+            if name and isinstance(fixed, list):
+                index.setdefault(name, set()).update(str(v) for v in fixed)
+    return index
+
+
 @login_required
 @user_passes_test(is_superuser)
 def apply_snyk_remediation(request):
@@ -2261,6 +2280,11 @@ def apply_snyk_remediation(request):
             'message': 'Invalid version format'
         })
 
+    if version not in snyk_fix_index().get(package.lower(), set()):
+        return JsonResponse({
+            'success': False,
+            'message': f'{version} is not a fix version reported for {package} by a recent Snyk scan.'
+        })
     refusal = _pip_upgrade_refusal(package, version)
     if refusal:
         return JsonResponse({'success': False, 'message': refusal})
@@ -2358,8 +2382,11 @@ def fix_all_snyk_vulnerabilities(request):
         })
 
     results = []
+    fix_index = snyk_fix_index()
 
     for vuln in vulnerabilities:
+        if not isinstance(vuln, dict):
+            continue
         package = vuln.get('package')
         version = vuln.get('version')
 
@@ -2389,6 +2416,13 @@ def fix_all_snyk_vulnerabilities(request):
             })
             continue
 
+        if version not in fix_index.get(package.lower(), set()):
+            results.append({
+                'success': False,
+                'package': package,
+                'message': 'Not a fix version reported by a recent Snyk scan'
+            })
+            continue
         refusal = _pip_upgrade_refusal(package, version)
         if refusal:
             results.append({'success': False, 'package': package, 'message': refusal})

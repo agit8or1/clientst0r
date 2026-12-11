@@ -127,7 +127,7 @@ class VaultAuthzTechTests(TestCase):
         requester = User.objects.create_user('authz-vault-req', password='pw')
         req = VaultRevealRequest.objects.create(password=self.otp, requester=requester,
                                                 justification='need it')
-        tech = _make_msp_tech(User.objects.create_user('authz-vault-tech', password='pw'))
+        tech = _make_msp_tech(User.objects.create_user('authz-vault-tech', password='pw'), explicit_role=False)
         _login(self.c, tech, self.a)
         resp = self.c.post(reverse('vault:reveal_request_decide', args=[req.pk]),
                            {'decision': 'approve'})
@@ -145,7 +145,7 @@ class VaultAuthzTechTests(TestCase):
         requester = User.objects.create_user('authz-vault-req2', password='pw')
         b_entry = Password.objects.create(organization=self.b, title='Clinic payroll admin')
         VaultRevealRequest.objects.create(password=b_entry, requester=requester, justification='x')
-        tech = _make_msp_tech(User.objects.create_user('authz-vault-tech2', password='pw'))
+        tech = _make_msp_tech(User.objects.create_user('authz-vault-tech2', password='pw'), explicit_role=False)
         Membership.objects.create(user=tech, organization=self.a, role=Role.READONLY,
                                   role_template=self.viewer)
         _login(self.c, tech, self.a)

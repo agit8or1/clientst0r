@@ -130,6 +130,12 @@ class ResponseReviewAITests(_AIBase):
 
     def test_no_ai_without_ai_access_at_that_customer(self):
         # The technician has Ticket AI access at Alpha only: at Beta the built-in review runs, no AI call.
+        # Working on Beta's tickets at all needs an explicit grant there (117.1): a global role that
+        # holds the ticket permissions and nothing of the AI.
+        from accounts.models import RoleTemplate
+        self.tech.profile.global_role_template = RoleTemplate.objects.create(
+            name='SI tickets only', tickets_view=True, tickets_edit=True, tickets_view_internal=True)
+        self.tech.profile.save()
         other = make_ticket(self.b, subject='Beta ticket')
         r = self.c.post(reverse('service_intelligence:response_review', args=[other.ticket_number]),
                         {'body': 'Please recieve the file.'})

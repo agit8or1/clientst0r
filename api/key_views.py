@@ -79,7 +79,7 @@ def apikey_create(request):
     if org is None:
         messages.error(request, 'Select a customer before creating an API key.')
         return redirect('api:apikey_list')
-    if not has_perm_for_org(request.user, org, 'api_access'):
+    if not user_has_org_perm(request.user, org, 'api_access'):
         messages.error(request, 'Your role does not include API access for this customer.')
         return redirect('api:apikey_list')
     max_level = _max_key_level(request.user, org)

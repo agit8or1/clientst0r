@@ -5,6 +5,7 @@ Acceptance scenarios run through the real intake paths: the email poller
 reply views. Routing runs after the intake transaction commits, so intake
 calls are wrapped in `captureOnCommitCallbacks(execute=True)`.
 """
+from psa import imap_guard
 import threading
 from datetime import timedelta
 from unittest import mock
@@ -137,13 +138,13 @@ class RoutingFixture:
     def poll(self, cfg, *raws):
         from psa.management.commands import psa_poll_email
         fake = _FakeIMAP([(str(i + 1).encode(), raw) for i, raw in enumerate(raws)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: fake
         try:
             with self.captureOnCommitCallbacks(execute=True):
                 call_command('psa_poll_email', config_id=cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
     def portal_ticket(self, user, subject='Printer is jammed', description='Paper stuck'):
         c = Client()

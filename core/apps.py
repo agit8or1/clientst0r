@@ -11,6 +11,10 @@ class CoreConfig(AppConfig):
         # (v3.17.629). Must run before any upload is validated.
         from core.image_safety import restrict_decoders
         restrict_decoders()
+        # API throttles key anonymous clients on the trusted-proxy-aware
+        # address (core.client_ip), not on a client-supplied X-Forwarded-For.
+        from core.proxy_headers import install_throttle_ident
+        install_throttle_ident()
         # Outbound webhook events (asset/document/password/location/user/
         # organization/workflow). Monitor and integration events are fired
         # from their service code.

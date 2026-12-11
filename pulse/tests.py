@@ -35,6 +35,10 @@ def _make_msp_tech(user):
     except UserProfile.DoesNotExist:
         profile = UserProfile.objects.create(user=user)
     profile.user_type = UserType.STAFF
+    if profile.global_role_template_id is None:
+        # 117.1 / 117.3: a technician needs an explicit grant.
+        from accounts.testing import full_access_role
+        profile.global_role_template = full_access_role()
     profile.save()
     return user
 

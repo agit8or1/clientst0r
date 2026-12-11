@@ -10,7 +10,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_http_methods
 from django_ratelimit.decorators import ratelimit
 from core.middleware import get_request_organization
@@ -22,7 +22,7 @@ from .models import Password, PasswordBreachCheck, VaultAccessRule
 from .forms import PasswordForm
 from .breach_checker import PasswordBreachChecker
 from .encryption import EncryptionError
-from accounts.permission_utils import user_has_org_perm
+from accounts.permission_utils import can_view_row, user_has_org_perm
 from .permissions import RevealDenied, can_access_password, check_step_up, gate_reveal, visible_passwords
 from .disclosure import DisclosureAuditError, disclose, no_store, no_store_view, record_disclosure
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
@@ -193,6 +193,8 @@ def password_detail(request, pk):
     else:
         # Organization view: filter by current org
         password = get_org_object_or_404(Password, org, pk=pk)
+    if not password.is_personal and not can_view_row(request.user, password, 'vault_view'):
+        raise Http404   # same rule as the list (117.4)
 
     # v3.17.163: VaultAccessRule gate -- GeoIP / IP / time-of-day check.
     decision = _evaluate_vault_access(password, request.user, request)
@@ -885,6 +887,8 @@ def _password_for_change(request, pk, permission):
         org = password.organization
     else:
         password = get_org_object_or_404(Password, org, pk=pk)
+    if not password.is_personal and not can_view_row(request.user, password, 'vault_view'):
+        raise Http404   # same rule as the list (117.4)
     # Everyone is checked on the entry itself. Until this release only MSP
     # staff were: a customer member passed on @require_write alone, i.e. any
     # one of vault/assets/docs/files/monitoring *_create, so a role without
@@ -898,14 +902,9 @@ def _password_for_change(request, pk, permission):
 
 
 def _vault_full_reach(user):
-    """Superusers, and Django `is_staff` accounts that are not profile-type
-    MSP staff (no global role to consult; @require_write always passed them)."""
-    if user.is_superuser:
-        return True
-    if not user.is_staff:
-        return False
-    profile = getattr(user, 'profile', None)
-    return not (profile is not None and profile.is_staff_user())
+    """Superusers only. A Django `is_staff` account that is not User Type
+    Staff is checked like everyone else, by its explicit grants (117.3)."""
+    return bool(user.is_superuser)
 
 
 def _write_or_msp_staff(view_func):

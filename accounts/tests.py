@@ -34,7 +34,7 @@ class ReportsPermissionTests(TestCase):
         # memberships decide the report flags. /reports/ is MSP staff only
         # since v3.17.618, so a plain member is a customer user (403).
         from psa.tests._base import _make_msp_tech
-        _make_msp_tech(self.tech)
+        _make_msp_tech(self.tech, explicit_role=False)
 
     def test_customer_owner_cannot_open_reports(self):
         """v3.17.618: an Owner membership grants reports_view_financial, and

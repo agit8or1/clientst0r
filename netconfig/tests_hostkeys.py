@@ -91,6 +91,9 @@ def fp_of(key):
     return hostkeys.fingerprint(key.asbytes())
 
 
+# The disposable SSH server listens on loopback, which device connections may
+# reach only with the private-address opt-in (117.24).
+@override_settings(ALLOW_PRIVATE_IP_INTEGRATIONS=True)
 class HostKeyPinningTests(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -264,3 +267,40 @@ class HostKeyViewPermissionTests(TestCase):
         self.assertEqual(self.target.host_key_fingerprint, fp_of(self.key))
         log = AuditLog.objects.get(extra_data__event='host_key_approved')
         self.assertEqual(log.user, self.editor)
+
+
+class DeviceAddressPolicyTests(TestCase):
+    """117.24: a device address set by an asset editor cannot point the SSH
+    connection at loopback or cloud metadata; LAN devices stay reachable."""
+
+    def _target(self, host):
+        from types import SimpleNamespace
+        return SimpleNamespace(host=host, port=22)
+
+    @override_settings(ALLOW_PRIVATE_IP_INTEGRATIONS=False)
+    def test_loopback_and_metadata_are_refused_without_connecting(self):
+        from netconfig import hostkeys
+        from unittest import mock
+        with mock.patch('netconfig.hostkeys.socket.create_connection') as connect:
+            for host in ('127.0.0.1', 'localhost', '169.254.169.254', '[::1]'):
+                with self.assertRaises(hostkeys.HostKeyError):
+                    hostkeys.open_transport(self._target(host), timeout=1)
+        connect.assert_not_called()
+
+    @override_settings(ALLOW_PRIVATE_IP_INTEGRATIONS=True)
+    def test_metadata_is_refused_even_with_the_opt_in(self):
+        from netconfig import hostkeys
+        from unittest import mock
+        with mock.patch('netconfig.hostkeys.socket.create_connection') as connect:
+            with self.assertRaises(hostkeys.HostKeyError):
+                hostkeys.open_transport(self._target('169.254.169.254'), timeout=1)
+        connect.assert_not_called()
+
+    @override_settings(ALLOW_PRIVATE_IP_INTEGRATIONS=False)
+    def test_lan_device_connects_to_the_checked_address(self):
+        from netconfig import hostkeys
+        from unittest import mock
+        with mock.patch('netconfig.hostkeys.socket.create_connection', side_effect=OSError('refused')) as connect:
+            with self.assertRaises(hostkeys.HostKeyError):
+                hostkeys.open_transport(self._target('10.0.0.9'), timeout=1)
+        connect.assert_called_once_with(('10.0.0.9', 22), timeout=1)

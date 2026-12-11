@@ -7,7 +7,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.utils.text import slugify
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
+from accounts.permission_utils import can_view_row, filter_by_org_perm
 from django.views.decorators.http import require_http_methods
 from core.middleware import get_request_organization
 from core.decorators import require_write, require_admin, require_organization_context
@@ -43,6 +44,7 @@ def _require_full_source(request, document):
 
 import os  # noqa: E402
 import mimetypes  # noqa: E402
+from core.tenancy import is_cross_tenant_user
 
 
 def _docs_flag(action):
@@ -126,9 +128,7 @@ def document_list(request):
     from django.db.models import Q
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: show all documents across all organizations
@@ -148,6 +148,8 @@ def document_list(request):
 
     # Customer users never list internal-only documentation.
     documents = visible_documents(documents, request.user)
+    # The rows the user's grants reach, with their record scope (117.4).
+    documents = filter_by_org_perm(documents, request.user, 'docs_view')
 
     # Filter by category
     category_id = request.GET.get('category')
@@ -269,9 +271,7 @@ def document_detail(request, slug):
     """
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: access document from any organization
@@ -282,6 +282,8 @@ def document_detail(request, slug):
     else:
         # Organization view: filter by current org
         document = get_org_object_or_404(Document, org, slug=slug)
+    if not document.is_global and not can_view_row(request.user, document, 'docs_view'):
+        raise Http404   # same rule as the list (117.4)
     _require_customer_visible(request, document)
     _require_live_or_editor(request, document)
 
@@ -549,9 +551,10 @@ def document_edit(request, slug):
             messages.info(request, f"Editing document from organization: {org.name if org else 'Global KB'}")
         else:
             # Regular user can't access documents outside their org
-            from django.http import Http404
             raise Http404("No Document matches the given query.")
 
+    if not document.is_global and not can_view_row(request.user, document, 'docs_view'):
+        raise Http404   # same rule as the list (117.4)
     _require_full_source(request, document)
     if not can_edit(request.user, document):
         raise PermissionDenied("Your role does not include the 'docs_edit' permission for this customer.")
@@ -1199,10 +1202,8 @@ def global_kb_create(request):
 
     if template_id:
         try:
-            selected_template = Document.objects.get(
-                id=template_id,
-                is_template=True
-            )
+            selected_template = _staff_docs_in_reach(Document.objects.filter(is_template=True),
+                                                     request.user).get(id=template_id)
             initial_data = {
                 'title': '',  # Leave title empty for new document
                 'body': selected_template.body,
@@ -1265,7 +1266,7 @@ def global_kb_create(request):
         form = DocumentForm(initial=initial_data, **form_kwargs)
 
     # Get available templates for dropdown (from any org for global KB)
-    templates = Document.objects.filter(is_template=True).order_by('title')
+    templates = _staff_docs_in_reach(Document.objects.filter(is_template=True), request.user).order_by('title')
 
     return render(request, 'docs/global_kb_form.html', {
         'form': form,
@@ -1476,9 +1477,7 @@ def diagram_list(request):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: show ALL diagrams across all organizations
@@ -1548,9 +1547,7 @@ def diagram_detail(request, slug):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = hasattr(request, 'is_staff_user') and request.is_staff_user
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: can access any diagram
@@ -2267,6 +2264,8 @@ def kb_review_queue(request):
     if scope == 'mine' or not is_staff:
         qs = qs.filter(owner=request.user)
         scope = 'mine'  # force scope label when non-staff
+    else:
+        qs = _staff_docs_in_reach(qs, request.user)
 
     overdue = []
     due_soon = []
@@ -2339,6 +2338,17 @@ def _document_for_action(request, slug):
     return document
 
 
+def _staff_docs_in_reach(qs, user):
+    """Global KB rows plus customer rows where `user` holds docs_view
+    (client scope and access groups included); every row for full reach."""
+    from django.db.models import Q
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(user, 'docs_view')
+    if allowed is None:
+        return qs
+    return qs.filter(Q(is_global=True) | Q(is_global=False, organization_id__in=allowed))
+
+
 def _get_accessible_document(request, pk):
     """A document by pk, scoped like the detail pages: the current
     organization and its descendants; MSP staff may open any document (the
@@ -2349,6 +2359,11 @@ def _get_accessible_document(request, pk):
         Document.objects.select_related('organization', 'owner', 'source_template'), pk=pk)
     staff = _is_staff_request(request)
     if staff:
+        # MSP staff: customer documents only where they hold docs_view
+        # (client scope and access groups included), as the lists show.
+        from accounts.permission_utils import has_perm_for_org
+        if not document.is_global and not has_perm_for_org(request.user, document.organization_id, 'docs_view'):
+            raise Http404('No Document matches the given query.')
         return _require_live_or_editor(request, document)
     if document.is_global:
         raise Http404('No Document matches the given query.')
@@ -2387,6 +2402,8 @@ def kb_approval_queue(request):
         'owner', 'organization')
     if not is_staff:
         qs = filter_by_org_perm(qs.filter(is_global=False), request.user, 'docs_view')
+    else:
+        qs = _staff_docs_in_reach(qs, request.user)
     drafts = list(qs.order_by('-updated_at')[:500])
     for d in drafts:
         d.user_can_publish = can_publish(request.user, d)
@@ -2877,8 +2894,7 @@ def _export_response(payload, filename, content_type, *, inline=False):
 def _resolve_document_for_export(request, slug):
     """Same org-scoping rules as `document_detail`, reused by the exporters."""
     org = get_request_organization(request)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
     if in_global_view:
         document = _any_org_document(slug)
     else:
@@ -2979,8 +2995,7 @@ def document_export_bulk(request, fmt):
         raise Http404(f'Unknown export format: {fmt}')
 
     org = get_request_organization(request)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     documents = Document.objects.published().filter(
         is_global=False, is_template=False,

@@ -2185,6 +2185,10 @@ class TicketKBLink(models.Model):
 # AI actions, distributor orders, etc.
 # ---------------------------------------------------------------------------
 
+class ApprovalAlreadyDecided(ValueError):
+    """PSAApproval.decide on a row that is no longer pending."""
+
+
 class PSAApproval(models.Model):
     """
     Generic approval record. Any PSA workflow that needs a manager sign-off
@@ -2289,11 +2293,19 @@ class PSAApproval(models.Model):
         if self.status == 'blocked':
             raise ValueError('This approval is waiting on an earlier stage; '
                              'approve the prior stage first.')
-        self.status = 'approved' if approved else 'denied'
+        status = 'approved' if approved else 'denied'
+        decided_at = timezone.now()
+        # One conditional UPDATE: of two decisions sent at the same time (an
+        # approve and a deny, or two approvers), only the first is recorded
+        # and only that one runs the follow-ups below and in the callers.
+        claimed = type(self).objects.filter(pk=self.pk, status='pending').update(
+            status=status, decided_by=user, decided_at=decided_at, decision_comment=comment[:5000])
+        if not claimed:
+            raise ApprovalAlreadyDecided('This approval has already been decided.')
+        self.status = status
         self.decided_by = user
-        self.decided_at = timezone.now()
+        self.decided_at = decided_at
         self.decision_comment = comment[:5000]
-        self.save(update_fields=['status', 'decided_by', 'decided_at', 'decision_comment'])
 
         # Phase 20 v6 (v3.17.274): write the decision to AuditLog so the
         # trail is complete regardless of caller (UI / API / signal).

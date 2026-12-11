@@ -1,0 +1,42 @@
+# Authorization inventory gate (roadmap 117.6).
+#
+# Fails when an endpoint has no recognized authentication or authorization
+# (UNKNOWN), when a public endpoint is not on the reviewed allowlist
+# (docs/security/authz-public-allowlist.json, reason and owner required), when
+# an allowlist entry no longer matches anything, or when the committed
+# docs/security/authz-inventory.json is out of date. Then every protected
+# endpoint is requested without credentials and must refuse.
+name: Authorization inventory
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  authz-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Dependencies
+        run: |
+          python -m venv venv
+          venv/bin/pip install --quiet -r requirements.txt
+      - name: Throwaway keys for this run
+        run: |
+          for name in SECRET_KEY API_KEY_SECRET APP_MASTER_KEY; do
+            value=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "DB_ENGINE=sqlite3" >> "$GITHUB_ENV"
+      - name: Inventory is current and has no UNKNOWN or unreviewed public endpoint
+        run: venv/bin/python scripts/security/authz_inventory.py --check
+      - name: Gate and anonymous probe tests
+        run: venv/bin/python manage.py test core.tests.security.test_authz_inventory

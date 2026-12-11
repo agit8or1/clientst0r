@@ -870,7 +870,7 @@ function loadClosetBoardDevices() {
         });
     })
     .catch(e => {
-        canvas.innerHTML = `<div class="alert alert-danger m-3">Failed to load: ${e.message}</div>`;
+        canvas.innerHTML = `<div class="alert alert-danger m-3">Failed to load: ${RackElevation.esc(e.message)}</div>`;
     });
 }
 
@@ -1115,11 +1115,11 @@ document.getElementById('closetEditPortsTabBtn').addEventListener('shown.bs.tab'
     })
     .then(r => r.json())
     .then(data => {
-        if (!data.success) { container.innerHTML = `<div class="alert alert-warning">${data.error}</div>`; return; }
+        if (!data.success) { container.innerHTML = `<div class="alert alert-warning">${RackElevation.esc(data.error)}</div>`; return; }
         _closetPorts = data.ports;
         renderClosetPortsPanel(data.device, data.ports);
     })
-    .catch(e => { container.innerHTML = `<div class="alert alert-danger">Failed: ${e.message}</div>`; });
+    .catch(e => { container.innerHTML = `<div class="alert alert-danger">Failed: ${RackElevation.esc(e.message)}</div>`; });
 });
 
 function renderClosetPortsPanel(deviceInfo, ports) {
@@ -1128,13 +1128,13 @@ function renderClosetPortsPanel(deviceInfo, ports) {
     let squares = '';
     ports.forEach(port => {
         const color = statusColors[port.status] || '#475569';
-        squares += `<div class="rack-port-square" data-port="${port.port_number}"
-            title="Port ${port.port_number}${port.description ? ': '+port.description : ''}"
-            style="background:${color};" data-action="selectClosetPort" data-args='[${port.port_number}]'>${port.port_number}</div>`;
+        squares += `<div class="rack-port-square" data-port="${RackElevation.esc(port.port_number)}"
+            title="Port ${RackElevation.esc(port.port_number)}${port.description ? ': '+RackElevation.esc(port.description) : ''}"
+            style="background:${color};" data-action="selectClosetPort" data-args='[${Number(port.port_number)}]'>${RackElevation.esc(port.port_number)}</div>`;
     });
     container.innerHTML = `
       <div class="rack-port-faceplate mb-3">
-        <div class="rack-port-brand">${deviceInfo.asset_name}</div>
+        <div class="rack-port-brand">${RackElevation.esc(deviceInfo.asset_name)}</div>
         <div class="rack-port-grid">${squares}</div>
       </div>
       <div class="rack-port-legend mb-3 d-flex gap-3 flex-wrap">
@@ -1272,17 +1272,17 @@ function loadAssetInfo(assetId, containerId, prefix) {
     .then(data => renderAssetInfoPanel(data, containerId, prefix))
     .catch(e => {
         document.getElementById(containerId).innerHTML =
-            `<div class="alert alert-danger">Failed to load asset info: ${e.message}</div>`;
+            `<div class="alert alert-danger">Failed to load asset info: ${RackElevation.esc(e.message)}</div>`;
     });
 }
 
 function renderAssetInfoPanel(asset, containerId, prefix) {
     const container = document.getElementById(containerId);
-    const esc = v => String(v || '').replace(/"/g, '&quot;');
+    const esc = v => RackElevation.esc(v || '');
     container.innerHTML = `
       <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <span class="fw-semibold text-truncate me-2">${asset.name || '—'}</span>
-        <a href="/assets/${asset.id}/" target="_blank" class="btn btn-sm btn-outline-secondary flex-shrink-0">
+        <span class="fw-semibold text-truncate me-2">${RackElevation.esc(asset.name || '—')}</span>
+        <a href="/assets/${Number(asset.id)}/" target="_blank" class="btn btn-sm btn-outline-secondary flex-shrink-0">
           <i class="fas fa-external-link-alt me-1"></i>Full Details
         </a>
       </div>
@@ -1320,7 +1320,7 @@ function renderAssetInfoPanel(asset, containerId, prefix) {
         </div>
         <div class="col-md-6">
           <label class="form-label small mb-1">RAM (GB)</label>
-          <input type="number" class="form-control form-control-sm" id="${prefix}RamGb" value="${asset.ram_gb || ''}">
+          <input type="number" class="form-control form-control-sm" id="${prefix}RamGb" value="${RackElevation.esc(asset.ram_gb || '')}">
         </div>
         <div class="col-md-6">
           <label class="form-label small mb-1">Storage</label>
@@ -1329,7 +1329,7 @@ function renderAssetInfoPanel(asset, containerId, prefix) {
       </div>
       <div id="${prefix}SaveError" class="alert alert-danger d-none mb-2"></div>
       <div id="${prefix}SaveSuccess" class="alert alert-success d-none mb-2"></div>
-      <button type="button" class="btn btn-sm btn-primary" id="${prefix}SaveBtn" data-action="saveAssetInfo" data-args='[${asset.id}, ${JSON.stringify(String(prefix))}]'>
+      <button type="button" class="btn btn-sm btn-primary" id="${prefix}SaveBtn" data-action="saveAssetInfo" data-args='[${Number(asset.id)}, ${JSON.stringify(String(prefix))}]'>
         <i class="fas fa-save me-1"></i>Update Asset Info
       </button>`;
 }

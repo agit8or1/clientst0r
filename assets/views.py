@@ -7,7 +7,8 @@ from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.views.decorators.http import require_POST
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
+from accounts.permission_utils import can_view_row, filter_by_org_perm
 from core.middleware import get_request_organization
 from core.decorators import require_write, require_organization_context
 from core.org_handoff import org_handoff
@@ -16,6 +17,7 @@ from .models import Asset, Contact, Relationship, ContactRating, ContactNote
 from .forms import AssetForm, ContactForm
 from .views_custom import can_manage_asset_catalog, require_catalog_manager
 from monitoring.access import org_flag_required, owner
+from core.tenancy import is_cross_tenant_user
 
 
 @login_required
@@ -32,9 +34,7 @@ def asset_list(request):
 
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
     staff_filters = bool(is_msp_staff(request.user))
 
     if in_global_view:
@@ -43,6 +43,8 @@ def asset_list(request):
     else:
         # Organization view: show only assets for current org
         all_assets = Asset.objects.for_organization(org)
+    # The rows the user's grants reach, with their record scope (117.4).
+    all_assets = filter_by_org_perm(all_assets, request.user, 'assets_view')
     assets = all_assets.select_related(
         'organization', 'primary_contact', 'equipment_model__vendor', 'artwork_model', 'hardware',
     ).prefetch_related('tags')
@@ -195,9 +197,7 @@ def asset_detail(request, pk):
     """
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: access asset from any organization
@@ -207,6 +207,8 @@ def asset_detail(request, pk):
         # Organization view: filter by current org
         asset = get_org_object_or_404(Asset, org, pk=pk)
         asset_org = org
+    if not can_view_row(request.user, asset, 'assets_view'):   # same rule as the list (117.4)
+        raise Http404
 
     # Get relationships for this asset's organization
     relationships = list(Relationship.objects.filter(
@@ -388,6 +390,8 @@ def asset_edit(request, pk):
         org = asset.organization
     else:
         asset = get_org_object_or_404(Asset, org, pk=pk)
+    if not can_view_row(request.user, asset, 'assets_view'):   # same rule as the list (117.4)
+        raise Http404
 
     if request.method == 'POST':
         form = AssetForm(request.POST, request.FILES, instance=asset, organization=org)
@@ -430,9 +434,7 @@ def contact_list(request):
     """
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: show all contacts across all organizations
@@ -1290,6 +1292,7 @@ def vendor_create(request):
 def vendor_edit(request, pk):
     """Edit existing vendor."""
     from .forms import VendorForm
+    from .models import Vendor
     vendor = get_object_or_404(Vendor, pk=pk)
 
     if request.method == 'POST':
@@ -1468,15 +1471,20 @@ def network_scan_upload(request):
         return JsonResponse({'error': 'No file uploaded'}, status=400)
 
     scan_file = request.FILES['scan_file']
+    max_bytes, max_devices = 5 * 1024 * 1024, 5000
+    if scan_file.size > max_bytes:
+        return JsonResponse({'error': 'The scan file is larger than 5 MB.'}, status=400)
 
     try:
         # Parse JSON
         scan_data = json.load(scan_file)
 
-        if 'devices' not in scan_data:
+        if not isinstance(scan_data, dict) or not isinstance(scan_data.get('devices'), list):
             return JsonResponse({'error': 'Invalid scan file format'}, status=400)
 
-        devices = scan_data['devices']
+        devices = [d for d in scan_data['devices'] if isinstance(d, dict)]
+        if len(devices) > max_devices:
+            return JsonResponse({'error': f'The scan file lists more than {max_devices} devices.'}, status=400)
 
         # Batch-fetch all org assets once before the matching loop
         org_assets_cache = list(Asset.objects.for_organization(org))
@@ -1951,8 +1959,7 @@ def serial_search(request):
     from .models import SerialEvent, RMAReturn
     from . import serial_lifecycle
     org = get_request_organization(request)
-    is_staff = getattr(request, 'is_staff_user', False)
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
     if in_global_view:
         events, assets, rmas = SerialEvent.objects.all(), Asset.objects.all(), RMAReturn.objects.all()
     else:

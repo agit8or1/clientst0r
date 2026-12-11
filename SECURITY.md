@@ -176,8 +176,8 @@ SESSION_COOKIE_SECURE=True
 CSRF_COOKIE_SECURE=True
 # Optional. If set, overrides Administration → Security and locks the field there.
 REQUIRE_2FA=True
-# Content-Security-Policy: report-only by default; set False to enforce
-CSP_REPORT_ONLY=True
+# Content-Security-Policy: enforced by default; True = report only (temporary fallback)
+CSP_REPORT_ONLY=False
 
 # ===== ALLOWED HOSTS =====
 ALLOWED_HOSTS=clientst0r.example.com,www.clientst0r.example.com
@@ -371,7 +371,7 @@ REQUIRE_2FA=True
 # CONTENT-SECURITY-POLICY
 # ========================================
 CSP_ENABLED=True       # False turns the header off entirely
-CSP_REPORT_ONLY=True   # False enforces; check the security.csp log first
+CSP_REPORT_ONLY=False  # default: enforce; True = report only (fallback)
 
 # ========================================
 # KEY ROTATION (only while rotating, or to restore older backups)
@@ -900,7 +900,7 @@ to the `security.csp` logger; nothing is blocked. Once the log is quiet, enforce
 
 ```bash
 # .env
-CSP_REPORT_ONLY=False   # enforce (default True = report only)
+CSP_REPORT_ONLY=True    # report only (default False = enforce)
 CSP_ENABLED=False       # emergency switch: send no CSP header at all
 CSP_REPORT_URI=         # empty = no report directive
 ```
@@ -1538,7 +1538,7 @@ See separate section below for copy/paste implementation guide.
 - SSL redirect enabled in production
 - Proxy SSL header configured
 - Referrer-Policy: strict-origin-when-cross-origin
-- Content-Security-Policy with per-request script nonces, report-only by default (`CSP_REPORT_ONLY`, `CSP_ENABLED`); frame-ancestors 'none', object-src 'none', base-uri 'self', form-action 'self'
+- Content-Security-Policy with per-request script nonces, enforced by default (`CSP_REPORT_ONLY=True` reports only, `CSP_ENABLED`); frame-ancestors 'none', object-src 'none', base-uri 'self', form-action 'self'
 - Permissions-Policy defaults deny sensitive browser capabilities
 - Custom header middleware: `core/security_headers_middleware.py`
 
@@ -1577,7 +1577,7 @@ See separate section below for copy/paste implementation guide.
 - Run isolation tests: `python manage.py test core.tests.test_tenant_isolation -v 2`
 
 ### Header Verification
-- Validate response headers after deployment. CSP ships in report-only mode: watch the `security.csp` log, then set `CSP_REPORT_ONLY=False` to enforce
+- Validate response headers after deployment. CSP is enforced by default; watch the `security.csp` log for violations (`CSP_REPORT_ONLY=True` reports only, as a temporary fallback)
 
 ---
 

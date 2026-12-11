@@ -10,8 +10,8 @@ actually used it.
 Settings (config/settings.py):
   CSP_ENABLED      -- False sends no CSP header at all.
   CSP_POLICY       -- directive -> list of sources (django.utils.csp.CSP values).
-  CSP_REPORT_ONLY  -- True (default) sends Content-Security-Policy-Report-Only
-                      so nothing is blocked; False enforces.
+  CSP_REPORT_ONLY  -- False (default) enforces; True sends
+                      Content-Security-Policy-Report-Only so nothing is blocked.
   CSP_REPORT_URI   -- violation report endpoint ('' = none).
 
 Responses that already carry a CSP header (protected file downloads set a
@@ -47,7 +47,7 @@ def build_csp_header(request, response, policy=None):
             config['report-to'] = [REPORT_GROUP]
             extra['Reporting-Endpoints'] = f'{REPORT_GROUP}="{request.build_absolute_uri(report_uri)}"'
 
-    header = CSP.HEADER_REPORT_ONLY if getattr(settings, 'CSP_REPORT_ONLY', True) else CSP.HEADER_ENFORCE
+    header = CSP.HEADER_REPORT_ONLY if getattr(settings, 'CSP_REPORT_ONLY', False) else CSP.HEADER_ENFORCE
     return str(header), build_policy(config, getattr(request, '_csp_nonce', None)), extra
 
 

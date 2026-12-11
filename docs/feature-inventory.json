@@ -2888,6 +2888,29 @@
    "testing": "none",
    "title": "Setup controls in context, not in daily navigation"
   },
+  "113.36": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "README.md",
+    "COMPARISON.md",
+    "docs/ux/README_DESIGN_GUIDE.md",
+    "scripts/demo/seed_ai_fixture.py",
+    "scripts/capture_walkthrough.py",
+    "scripts/screenshot_manifest.json"
+   ],
+   "implementation_note": "Documentation and presentation only; no application behaviour changed. Owner brief 2026-12-10.",
+   "phase": "113",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 README overhaul",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/test_doc_integrity.py::DocumentReferenceTests",
+    "core/tests/test_screenshot_manifest.py::ScreenshotManifestHeadingTests"
+   ],
+   "testing": "automated",
+   "title": "README and product presentation standard"
+  },
   "113.4": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -4967,16 +4990,30 @@
    }
   },
   "117.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/permission_utils.py",
+    "accounts/scope.py",
+    "core/tenancy.py",
+    "core/decorators.py",
+    "psa/views.py",
+    "core/navigation.py"
+   ],
+   "implementation_note": "Grants are evaluated one at a time: global role inside the client scope with its record scope; without a global role each membership at its own customer and subsidiaries; access groups per group. Memberships never add to a global role; user_has_perm answers at the selected customer; org-level filters count only organization-wide record scope; decorators decide MSP staff by grants at the target customer.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::StaffWithoutGlobalRoleTests",
+    "accounts/tests_authz_explicit_grants.py::StaffWithoutGlobalRoleHttpTests",
+    "accounts/tests_authz_explicit_grants.py::GlobalRoleTests",
+    "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
+    "accounts/tests_roles_access.py::StaffRuleTests",
+    "psa/tests/test_staff_tech_access.py::StaffTechAccessTests"
+   ],
+   "testing": "automated",
    "title": "C01: Permissions from one customer membership no longer apply to other customers"
   },
   "117.10": {
@@ -5119,6 +5156,7 @@
    "scope": "current",
    "test_evidence": [
     "core/tests/test_production_secrets.py::ProductionSecretTests",
+    "core/tests/test_production_secrets.py::GunicornFixMigrationTests",
     "core/tests/test_private_tempfiles.py::PackageScannerSudoersTempFileTests",
     "core/tests/test_private_tempfiles.py::MobileBuildNodeSetupTests",
     "core/tests/test_update_progress.py::ProgressLocationTests",
@@ -5224,16 +5262,27 @@
    "title": "Vault encryption, key derivation and key rotation review"
   },
   "117.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/authz_review.py",
+    "accounts/authz_review_views.py",
+    "accounts/management/commands/authz_impact.py",
+    "accounts/lockout.py",
+    "accounts/migrations/0077_authorization_review.py",
+    "accounts/migrations/0078_authorization_review_items.py"
+   ],
+   "implementation_note": "Upgrade grants nothing and records affected accounts as review items; authz_impact report (read-only) with explicit recorded restore / assign-role / revert; superuser-only Authorization review screen with a confirmation step and audit; last active superuser protected by pre_save / pre_delete signals.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Impact report run against a production copy only; restore flow not yet exercised by an administrator on a real install; browser check pending owner review.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::ImpactAndRestoreTests",
+    "accounts/tests_authz_explicit_grants.py::ReviewScreenTests",
+    "accounts/tests_authz_explicit_grants.py::LockoutTests"
+   ],
+   "testing": "automated",
    "title": "C01: Safe upgrade for existing accounts, authorization review screen and lockout protection"
   },
   "117.20": {
@@ -5303,42 +5352,92 @@
    "title": "OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution"
   },
   "117.22": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/proxy_headers.py",
+    "core/client_ip.py",
+    "core/csp_middleware.py",
+    "config/settings.py",
+    "core/apps.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — CSP enforced by default (report-only is the opt-out); DRF throttles and django-axes keyed on the trusted-proxy-aware client address (core.client_ip); rate-limit and lockout counters in a private file cache shared by all workers (RATELIMIT_CACHE_DIR, falls back to the in-process store); TrustedProxyHeadersMiddleware first: forwarded scheme/host headers from untrusted peers warned (STRICT_PROXY_HEADERS drops them; default flip tracked as 117.70); http:// CSRF origins only without the HTTPS redirect. Headers (HSTS, nosniff, frame-ancestors/XFO DENY, Referrer-Policy, Permissions-Policy, COOP), Secure/HttpOnly/SameSite cookies and the /api/-only CORS allowlist verified unchanged.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_web_hardening_117.py::ThrottleClientAddressTests",
+    "core/tests/test_web_hardening_117.py::ForwardedProtoTests",
+    "core/tests/test_web_hardening_117.py::ProductionSettingsTests"
+   ],
+   "testing": "automated",
    "title": "HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits"
   },
   "117.23": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/test_web_hardening_117.py",
+    "security_alerts/views.py",
+    "vehicles/views.py",
+    "tech_access/views.py",
+    "office/templatetags/office_tags.py"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — authenticated dynamic scan (ZAP 2.17.1 automation: spider, passive and active scan) of an isolated 127.0.0.1 copy of the demo instance with DEBUG off and the production middleware, outbound network and child processes blocked; anonymous, staff technician, superuser and customer portal sessions, before and after the fixes. Findings fixed: malformed filter values causing server errors, a lost script nonce under the enforced policy, two page crashes; false positives and accepted policy notes recorded (reports kept outside git). Policy narrowing tracked as 117.74.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Authenticated dynamic scan (DAST) against an isolated local deployment"
+   "test_evidence": [
+    "core/tests/test_web_hardening_117.py::MalformedFilterTests",
+    "core/tests/test_web_hardening_117.py::InclusionTagNonceTests"
+   ],
+   "testing": "automated",
+   "title": "Authenticated dynamic scan (DAST) against an isolated local deployment",
+   "verification": {
+    "by": "Claude Code (OWASP ZAP 2.17.1, headless Chromium)",
+    "date": "2026-12-10",
+    "note": "Isolated 127.0.0.1 deployment of a demo database copy (DEBUG off, production middleware, sockets limited to loopback, child processes refused, mail to memory). Baseline and authenticated scans as anonymous, technician, superuser and portal user before (v3.17.889) and after the fixes; enforced-CSP browser sweep of 600 staff and 16 portal pages with no remaining violations."
+   }
   },
   "117.24": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/models.py",
+    "static/js/csp-events.js",
+    "netconfig/hostkeys.py",
+    "psa/imap_guard.py",
+    "integrations/providers/m365.py",
+    "docs/services/document_import.py",
+    "imports/services/tabular.py",
+    "assets/views.py",
+    "core/securenotes_views.py",
+    "psa/models.py",
+    "core/settings_views.py",
+    "templates/monitoring/rack_detail.html"
+   ],
+   "implementation_note": "shipped v3.17.NEXT — manual review of SQL/command injection, XSS, CSRF exemptions, SSRF/DNS rebinding, redirects, path traversal, deserialization, uploads, archives, resource exhaustion, races and crypto; confirmed findings fixed: document data-* attributes and the markup dispatcher, DOM escaping on rack/closet/vehicle pages, device SSH and IMAP address policy, M365 redirect guard, import decompression/size limits, atomic read-once links and approval decisions, Snyk fix versions, report day clamp, fail2ban jail names. Follow-ups 117.71-117.73.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "docs/tests_web_security_117.py::DocumentDataAttributeTests",
+    "docs/tests_web_security_117.py::ImportLimitTests",
+    "core/tests/test_web_hardening_117.py::ClientSideEscapingTests",
+    "core/tests/test_web_hardening_117.py::SecureLinkRaceTests",
+    "core/tests/test_web_hardening_117.py::SnykRemediationVersionTests",
+    "core/tests/test_web_hardening_117.py::M365ReportRedirectTests",
+    "core/tests/test_web_hardening_117.py::Fail2banJailNameTests",
+    "netconfig/tests_hostkeys.py::DeviceAddressPolicyTests",
+    "psa/tests/test_web_security_117.py::ImapDestinationTests",
+    "psa/tests/test_web_security_117.py::ApprovalDecisionRaceTests",
+    "imports/tests_web_security_117.py::SpreadsheetLimitTests",
+    "assets/tests_web_security_117.py::ScanUploadLimitTests"
+   ],
+   "testing": "automated",
    "title": "Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion"
   },
   "117.25": {
@@ -5355,42 +5454,206 @@
    "title": "Security report, SECURITY.md and architecture documentation"
   },
   "117.3": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/middleware.py",
+    "accounts/permission_utils.py",
+    "accounts/scope.py",
+    "api/authentication.py",
+    "api/scoping.py",
+    "docs/permissions.py",
+    "integrations/ownership.py",
+    "readiness/permissions.py",
+    "service_intelligence/workflows.py",
+    "vault/views.py"
+   ],
+   "implementation_note": "No grant means no reach and no capability: the no-sources fallback and the Django-staff-without-profile defaults are removed; the section gate denies accounts with no grant; staff_client_org_ids is None only for superusers and global-role staff with client scope all.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::NoGrantTests",
+    "accounts/tests_view_permissions.py::SectionPermissionMiddlewareTests",
+    "accounts/tests_section_flags.py::SectionGateTests",
+    "accounts/tests_enforcement_648.py::InternalNotesTests",
+    "api/tests.py::APIKeyRevocationOnOffboardTests"
+   ],
+   "testing": "automated",
    "title": "C02: Staff without an explicit grant see no customer records (deny by default)"
   },
   "117.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "accounts/scope.py",
+    "core/tenancy.py",
+    "accounts/authz_cache.py",
+    "accounts/signals.py",
+    "accounts/permission_utils.py",
+    "assets/views.py",
+    "docs/views.py",
+    "vault/views.py",
+    "accounts/middleware.py"
+   ],
+   "implementation_note": "Core helpers agree between object and list checks and revocations apply to the next check; web asset, documentation and vault list/detail/edit pages apply the grant's record scope (filter_by_org_perm / can_view_row). Views that return every row for any MSP staff member outside the per-grant helpers, and other web pages without record scope, are not yet all migrated.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness_gap": "Remaining is_msp_staff \"every row\" branches outside core.tenancy / orgs_with_perm and web pages other than assets, documents and vault need the authorization inventory to migrate; navigation links may lag a time-based expiry by up to 30 s.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "accounts/tests_authz_explicit_grants.py::RevocationTests",
+    "accounts/tests_authz_explicit_grants.py::HierarchyAndGroupTests",
+    "accounts/tests_authz_explicit_grants.py::WebRecordScopeTests"
+   ],
+   "testing": "automated",
    "title": "Record checks match list checks; revoked and expired access ends immediately"
   },
-  "117.5": {
+  "117.40": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation_note": "Found during 117.3 (2026-12-10): psa.visibility.is_msp_staff / msp_staff_q still count the Django admin-site flag; customer reach no longer follows from it, the internal-content classification does.",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
+   "title": "The Django admin-site flag no longer classifies an account as MSP staff for internal content (internal notes, internal documents); only User Type Staff does"
+  },
+  "117.41": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found during the 117.4 merge (2026-12-11): has_perm_for_org answers organization-wide row access, so callers that use it as a capability check refuse members with an own / assigned record scope (fails closed). API key access (api_access) already uses the capability check.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope"
+  },
+  "117.45": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tenancy.py",
+    "core/middleware.py",
+    "assets/views.py",
+    "docs/views.py",
+    "locations/views.py",
+    "locations/wan_views.py",
+    "monitoring/views.py",
+    "processes/views.py",
+    "core/search_views.py"
+   ],
+   "implementation_note": "Global View is derived from core.tenancy.is_cross_tenant_user (superuser or staff reaching every customer); the middleware auto-selects among navigable customers including access groups.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "vault/views.py still uses the old Global View test (vault workstream).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::NoCustomerTechnicianTests",
+    "core/tests/security/test_role_matrix.py::WebListAndDetailTests"
+   ],
+   "testing": "automated",
+   "title": "Technicians without any customer in reach no longer fall into Global View"
+  },
+  "117.46": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/scoping.py"
+   ],
+   "implementation_note": "api.scoping._user_reach_ids intersects staff reach with navigable_org_ids.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::ApiReachTests",
+    "core/tests/security/test_role_matrix.py::ApiAndGraphQLTests"
+   ],
+   "testing": "automated",
+   "title": "REST API and GraphQL reach follows the technician's client scope and access groups"
+  },
+  "117.47": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/views.py",
+    "reports/widget_sources.py"
+   ],
+   "implementation_note": "Staff document access by id, approval and review queues and template lists need docs_view at the customer; widget viewer bounded by reports.access.viewer_client_scope.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::DocsAndWidgetReachTests"
+   ],
+   "testing": "automated",
+   "title": "Documentation and report widgets follow the technician's client scope"
+  },
+  "117.48": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/views.py",
+    "psa/routing/alert_views.py",
+    "crm/views.py",
+    "processes/views.py",
+    "core/webhook_views.py",
+    "api/views.py",
+    "accounts/views.py"
+   ],
+   "implementation_note": "Customer pickers and Global View lists in the service desk use the request reach; routing rules and windows check routing_manage_rules at the customer; CRM activity, runbook dashboard and executions check reach; webhook deliveries need an administrator; API global KB articles use the KB rules; service info lists readable documents.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_fixes.py::BoundaryFixTests",
+    "core/tests/security/test_role_matrix.py::SearchCountExportWriteTests"
+   ],
+   "testing": "automated",
+   "title": "Customer boundary fixes from the authorization inventory: service desk, routing, CRM, processes, webhooks, API knowledge base"
+  },
+  "117.49": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: remaining review items from the authorization inventory (vault Global View, purchase orders, compliance pack role flag, integration ownership, service catalog, pricing, endpoints without a detected record check).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Remaining authorization inventory review items (vault Global View, records without a detected record check)"
+  },
+  "117.5": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/authz_inventory/detector.py",
+    "core/authz_inventory/background.py",
+    "scripts/security/authz_inventory.py",
+    "docs/security/authz-inventory.json",
+    "docs/security/authz-public-allowlist.json"
+   ],
+   "implementation_note": "Generated from the URL resolver, decorators, DRF classes and view bodies: route, view, methods, authentication, permissions, customer boundary, record check and classification for every endpoint; GraphQL fields, background tasks and AI workflows in separate sections. No endpoint is UNKNOWN.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Static detection: 314 endpoints have no detected record check and 39 are flagged for review (117.49).",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests"
+   ],
+   "testing": "automated",
    "title": "Machine-readable authorization inventory of every endpoint"
   },
   "117.50": {
@@ -5459,16 +5722,23 @@
    "title": "Wider Semgrep rule sets (default, Django, JavaScript, secrets) blocking in CI after triage"
   },
   "117.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/security/test_authz_inventory.py",
+    "core/authz_inventory/probe.py",
+    "scripts/security/authz_inventory.py"
+   ],
+   "implementation_note": "The test suite (run in CI) fails on an UNKNOWN endpoint, a public endpoint missing from the reviewed list (reason and owner required), an unused list entry or a stale inventory; every protected endpoint is requested without credentials and must refuse.",
    "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/security/test_authz_inventory.py::AuthzInventoryGateTests",
+    "core/tests/security/test_authz_inventory.py::AnonymousProbeTests"
+   ],
+   "testing": "automated",
    "title": "CI check that blocks new endpoints without mandatory authorization"
   },
   "117.65": {
@@ -5498,17 +5768,92 @@
    "title": "OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)"
   },
   "117.7": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "core/tests/security/test_role_matrix.py",
+    "core/tests/security/test_authz_fixes.py"
+   ],
+   "implementation_note": "Role matrix over list, detail, search, count, export and write on web, REST, GraphQL, mobile and portal for anonymous, customer roles, subsidiary, revoked membership, MSP, restricted, expired-assignment and access-group technicians, superuser and API keys; access removed between two requests.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Two cases (legacy staff without a global role, staff without any grant) wait for 117.1 / 117.3.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "core/tests/security/test_role_matrix.py::WebListAndDetailTests",
+    "core/tests/security/test_role_matrix.py::SearchCountExportWriteTests",
+    "core/tests/security/test_role_matrix.py::ApiAndGraphQLTests",
+    "core/tests/security/test_role_matrix.py::PortalTests",
+    "core/tests/security/test_role_matrix.py::ConcurrentRevocationTests",
+    "core/tests/security/test_role_matrix.py::PendingCentralAuthorizationTests"
+   ],
+   "testing": "automated",
+   "title": "Security regression suite across roles, customers, subsidiaries, API identities and revoked users"
+  },
+  "117.70": {
    "implementation": "not_started",
    "implementation_evidence": [],
-   "implementation_note": "Planned from the security audit of v3.17.889 (2026-12-10); finding to be revalidated against the code.",
+   "implementation_note": "Planned: STRICT_PROXY_HEADERS exists (117.22) but is off by default so installs whose proxy is not yet listed do not loop on the HTTPS redirect; flip after one release of warnings.",
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.889",
+   "reviewed": "2026-12-10 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
-   "title": "Security regression suite across roles, customers, subsidiaries, API identities and revoked users"
+   "title": "Ignore forwarded scheme headers from untrusted peers by default (STRICT_PROXY_HEADERS on)"
+  },
+  "117.71": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: integration_detail, settings_ai, settings_sms, settings_snyk and settings_kb_import put server or remote error text into innerHTML; mitigated by the enforced CSP (117.22).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Settings and integration pages show server error text as text, not markup"
+  },
+  "117.72": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: vault/permissions.py marks a single-use approval revealed after the reveal; parallel requests by the same user can reveal more than once.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Single-use vault reveal approvals consumed atomically before the secret is returned"
+  },
+  "117.73": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned: api_mobile/auth_utils.py keeps MFA step tokens in the per-process default cache, so the second step fails when it reaches another worker.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Mobile sign-in second-factor tokens kept in the shared cache across workers"
+  },
+  "117.74": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Planned from the 117.23 scan: the enforced policy still allows inline styles and images from any https: source and reports with report-uri only; move inline styles to classes or hashes, limit img-src to the hosts in use and add report-to.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Content Security Policy without inline styles, with a narrowed image source list and report-to"
   },
   "117.75": {
    "implementation": "complete",
@@ -21849,29 +22194,6 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
-  },
-  "113.36": {
-   "implementation": "complete",
-   "implementation_evidence": [
-    "README.md",
-    "COMPARISON.md",
-    "docs/ux/README_DESIGN_GUIDE.md",
-    "scripts/demo/seed_ai_fixture.py",
-    "scripts/capture_walkthrough.py",
-    "scripts/screenshot_manifest.json"
-   ],
-   "implementation_note": "Documentation and presentation only; no application behaviour changed. Owner brief 2026-12-10.",
-   "phase": "113",
-   "readiness": "ready",
-   "readiness_gap": "",
-   "reviewed": "2026-12-10 README overhaul",
-   "scope": "current",
-   "test_evidence": [
-    "core/tests/test_doc_integrity.py::DocumentReferenceTests",
-    "core/tests/test_screenshot_manifest.py::ScreenshotManifestHeadingTests"
-   ],
-   "testing": "automated",
-   "title": "README and product presentation standard"
   }
  },
  "schema": 1

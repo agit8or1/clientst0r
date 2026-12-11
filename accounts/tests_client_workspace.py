@@ -85,7 +85,10 @@ class ClientWorkspaceTests(TestCase):
         cls.pw_b.save()
 
         cls.su = User.objects.create_superuser('ws_su', 'su@x.test', 'pw')
-        cls.tech = _make_msp_tech(User.objects.create_user('ws_tech', 't@x.test', 'pw'))
+        # An explicit global role (117.3: a technician with no grant reaches
+        # no customer).
+        cls.tech = _make_msp_tech(User.objects.create_user('ws_tech', 't@x.test', 'pw'),
+                                  global_role=RoleTemplate.objects.get(seed_key='tech_l1', organization__isnull=True))
         cls.owner_b = User.objects.create_user('ws_owner_b', 'b@x.test', 'pw')
         Membership.objects.create(user=cls.owner_b, organization=cls.b, role='owner')
 

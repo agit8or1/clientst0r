@@ -75,8 +75,10 @@ class SearchScope:
         self.request = request
         self.user = request.user
         self.org = get_request_organization(request)
-        is_staff = getattr(request, 'is_staff_user', False)
-        self.in_global_view = not self.org and (self.user.is_superuser or is_staff)
+        # Global View (every customer) only for superusers and unscoped MSP
+        # staff: a scoped technician with no customer selected sees nothing.
+        from core.tenancy import is_cross_tenant_user
+        self.in_global_view = not self.org and is_cross_tenant_user(request)
         self._staff_user = None
 
     @property

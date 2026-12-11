@@ -690,11 +690,11 @@ production readiness means implemented, tested and with no known gap. They are n
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.8%** | 985 complete, 3 substantial, 5 partial, 0 early, 29 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.8%** | 989 of 1022 features with test evidence; 4 implemented features awaiting tests |
-| **Production readiness** | **83.7%** | 855 of 1022 features implemented, tested and without a known gap |
+| **Development completion** | **97.0%** | 998 complete, 3 substantial, 6 partial, 0 early, 27 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.0%** | 1003 of 1034 features with test evidence; 4 implemented features awaiting tests |
+| **Production readiness** | **83.6%** | 864 of 1034 features implemented, tested and without a known gap |
 
-1022 current features counted; 146 future and 3 withdrawn features are excluded (1171 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
+1034 current features counted; 146 future and 3 withdrawn features are excluded (1183 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](docs/DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -703,7 +703,7 @@ production readiness means implemented, tested and with no known gap. They are n
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 227 | 88.9% | 89.4% | 82.4% |
+| Security | 239 | 90.1% | 90.8% | 82.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -768,8 +768,7 @@ Status comes from the [roadmap](docs/ROADMAP.md); nothing below has a date. Idea
 - **Search matches every word** in document, ticket and asset text, but body-only matches are ordered by title, not
   by a relevance score.
 - **Known security limitations** (audit log deletable by superusers with each deletion recorded and a second
-  administrator required; Azure AD sign-in skips local TOTP; mobile tokens last until revoked; CSP report-only by
-  default): [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations).
+  administrator required; Azure AD sign-in skips local TOTP; mobile tokens last until revoked): [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md#limitations).
 
 ## Security
 
@@ -783,8 +782,10 @@ Status comes from the [roadmap](docs/ROADMAP.md); nothing below has a date. Idea
 - **Encryption:** vault passwords, TOTP seeds and stored integration credentials use AES-256-GCM with per-purpose
   keys; tokens are stored as HMAC-SHA256 hashes. Ticket text and attachments are not encrypted by the app.
   `manage.py rotate_encryption_key` and `manage.py check_secrets_storage` are provided.
-- **Content-Security-Policy** with per-request nonces, report-only by default (`CSP_REPORT_ONLY=False` to enforce).
-- **CodeQL and dependency scanning** run in CI.
+- **Content-Security-Policy** with per-request nonces, enforced by default (`CSP_REPORT_ONLY=True` falls back to
+  report-only).
+- **Access comes only from explicit grants**, with every endpoint listed in an authorization inventory that CI checks.
+- **CodeQL, Semgrep, Bandit, dependency, secret and container scans** run in CI and fail when a scan is incomplete.
 
 Full walkthrough with evidence and known gaps: [docs/CLIENT_DATA_PROTECTION.md](docs/CLIENT_DATA_PROTECTION.md).
 Administrators can check each protection per customer under **Administration → Security → Security Features**.

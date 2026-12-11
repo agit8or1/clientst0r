@@ -31,6 +31,10 @@ def _make_msp_tech(user, global_role=None):
     except UserProfile.DoesNotExist:
         profile = UserProfile.objects.create(user=user)
     profile.user_type = UserType.STAFF
+    if global_role is None:
+        # 117.1 / 117.3: a technician needs an explicit grant.
+        from accounts.testing import full_access_role
+        global_role = full_access_role()
     profile.global_role_template = global_role
     profile.save()
     return user
@@ -253,10 +257,17 @@ class CustomerOpsTests(TestCase):
         self.assertNotIn('Other breached', html)
         self.assertNotIn('Other server', html)
 
-    def test_msp_tech_without_global_role_sees_every_section(self):
+    def test_msp_tech_with_every_permission_sees_every_section(self):
         html = self._get(self.tech, self.page()).content.decode()
         for key in ('sla', 'uptime', 'renewals', 'invoices', 'assets'):
             self.assertIsNotNone(_total(html, key), key)
+
+    def test_msp_tech_without_any_grant_is_refused(self):
+        """117.1 / 117.3: no global role, membership or group, no customer."""
+        from accounts.models import UserProfile, UserType
+        bare = User.objects.create_user('ops_bare', 'b@x.com', 'pw')
+        UserProfile.objects.update_or_create(user=bare, defaults={'user_type': UserType.STAFF})
+        self.assertIn(self._get(bare, self.page()).status_code, (302, 403, 404))
 
     def test_msp_tech_global_role_without_billing_sees_no_invoices(self):
         from accounts.models import RoleTemplate

@@ -543,6 +543,8 @@ class ViewTests(TestCase):
     def _staff(self):
         user = User.objects.create_user('rd_staff', 's@x.com', 'pw')
         user.profile.user_type = UserType.STAFF
+        from accounts.testing import full_access_role
+        user.profile.global_role_template = full_access_role()   # explicit grant (117.1)
         user.profile.save()
         return user
 
@@ -754,6 +756,8 @@ class BrokenRelationshipTests(TestCase):
     def test_report_view_and_delete(self):
         staff = User.objects.create_user('rd_bstaff', 'b@x.com', 'pw')
         staff.profile.user_type = UserType.STAFF
+        from accounts.testing import full_access_role
+        staff.profile.global_role_template = full_access_role()   # explicit grant (117.1)
         staff.profile.save()
         self.client.force_login(staff)
         url = reverse('readiness:broken_relationships')

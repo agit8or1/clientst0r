@@ -3,7 +3,7 @@ Accounts URL configuration
 """
 from django.urls import path
 from . import views
-from . import access_group_views, roles_views
+from . import access_group_views, authz_review_views, roles_views
 from . import quick_views
 from . import shortcut_views
 from . import oauth_views
@@ -126,6 +126,9 @@ urlpatterns = [
     path('roles/why/', roles_views.access_explain, name='access_explain'),
     path('roles/catalog/', roles_views.permission_catalog, name='permission_catalog'),
     path('roles/review/', roles_views.review_list, name='role_review'),
+    path('roles/authorization-review/', authz_review_views.authorization_review, name='authorization_review'),
+    path('roles/authorization-review/action/', authz_review_views.authorization_review_action,
+         name='authorization_review_action'),
     path('roles/portal-access/', roles_views.portal_access, name='portal_access'),
     path('roles/access-groups/', access_group_views.access_group_list, name='access_group_list'),
     path('roles/access-groups/new/', access_group_views.access_group_edit, name='access_group_create'),

@@ -135,7 +135,14 @@ class CurrentOrganizationMiddleware:
                         # Superusers and staff users: select first active organization
                         candidates = Organization.objects.filter(is_active=True)
                         if scope is not None:
-                            candidates = candidates.filter(pk__in=scope)
+                            # Customers they may select: client scope plus
+                            # access-group customers. With none at all the
+                            # technician stays without a customer, which is
+                            # not Global View (core.tenancy.is_cross_tenant_user).
+                            from accounts.permission_utils import navigable_org_ids
+                            reach = navigable_org_ids(request.user)
+                            if reach is not None:
+                                candidates = candidates.filter(pk__in=reach)
                         first_org = candidates.first()
                         if first_org:
                             request.current_organization = first_org

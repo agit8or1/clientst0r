@@ -18,6 +18,7 @@ from core.middleware import get_request_organization
 logger = logging.getLogger('processes')
 from .models import Process, ProcessStage, ProcessExecution, ProcessStageCompletion, ProcessExecutionAuditLog
 from .forms import ProcessForm, ProcessStageFormSet, ProcessExecutionForm
+from core.tenancy import is_cross_tenant_user
 
 
 def is_superuser(user):
@@ -67,9 +68,7 @@ def process_list(request):
     """List all processes (org + global) or all processes across all orgs in global view"""
     org = get_request_organization(request)
 
-    # Check if user is in global view mode (no org but is superuser/staff)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if in_global_view:
         # Global view: show all processes across all organizations
@@ -121,8 +120,7 @@ def process_list(request):
 def process_detail(request, slug):
     """View process details with all stages"""
     org = get_request_organization(request)
-    is_staff = request.is_staff_user if hasattr(request, 'is_staff_user') else False
-    in_global_view = not org and (request.user.is_superuser or is_staff)
+    in_global_view = not org and is_cross_tenant_user(request)
 
     if not org and not in_global_view:
         # v3.17.169 — clearer message for non-staff in Global view (which
@@ -805,7 +803,7 @@ def execution_list(request):
 
     # Allow superusers/staff to view all executions in global view
     if not org:
-        if request.user.is_superuser or request.is_staff_user:
+        if is_cross_tenant_user(request):
             executions = ProcessExecution.objects.all().select_related(
                 'process', 'assigned_to', 'started_by', 'organization'
             ).prefetch_related(
@@ -888,7 +886,7 @@ def execution_detail(request, pk):
     # Allow superusers/staff to view any execution in global view
     if org:
         execution = get_object_or_404(ProcessExecution, pk=pk, organization=org)
-    elif request.user.is_superuser or request.is_staff_user:
+    elif is_cross_tenant_user(request):
         execution = get_object_or_404(ProcessExecution, pk=pk)
     else:
         execution = get_object_or_404(ProcessExecution, pk=pk, organization=org)
@@ -926,7 +924,7 @@ def execution_audit_log(request, pk):
     # Allow superusers/staff to view any execution in global view
     if org:
         execution = get_object_or_404(ProcessExecution, pk=pk, organization=org)
-    elif request.user.is_superuser or request.is_staff_user:
+    elif is_cross_tenant_user(request):
         execution = get_object_or_404(ProcessExecution, pk=pk)
     else:
         execution = get_object_or_404(ProcessExecution, pk=pk, organization=org)
@@ -1301,12 +1299,17 @@ def runbook_dashboard(request, org_id=None):
     from core.models import Organization
     if org_id is not None:
         org = get_object_or_404(Organization, pk=org_id)
-        if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
-            if not request.user.memberships.filter(
-                organization=org, is_active=True,
-            ).exists():
-                from django.http import Http404
+        from django.http import Http404
+        if request.user.is_superuser or getattr(request, 'is_staff_user', False):
+            # MSP staff: only customers in their reach (client scope).
+            from core.tenancy import accessible_org_ids
+            reach = accessible_org_ids(request, 'docs_view')
+            if reach is not None and org.pk not in reach:
                 raise Http404('Organization not visible')
+        elif not request.user.memberships.filter(
+                organization=org, is_active=True,
+        ).exists():
+            raise Http404('Organization not visible')
     else:
         org = get_request_organization(request)
         if org is None:
@@ -1377,7 +1380,7 @@ def execution_access_verification(request, pk):
     qs = ProcessExecution.objects.select_related('process', 'subject_user', 'organization')
     if org:
         execution = get_object_or_404(qs, pk=pk, organization=org)
-    elif request.user.is_superuser or getattr(request, 'is_staff_user', False):
+    elif is_cross_tenant_user(request):
         execution = get_object_or_404(qs, pk=pk)
     else:
         raise Http404()

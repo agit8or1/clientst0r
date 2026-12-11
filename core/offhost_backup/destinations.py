@@ -156,7 +156,8 @@ def _transport(cfg, timeout=30):
     ip = _resolve(cfg.sftp_host, cfg.sftp_port or 22)
     proxy = types.SimpleNamespace(host=ip, port=cfg.sftp_port or 22)
     try:
-        transport = hostkeys.open_transport(proxy, timeout=timeout, pinned_type=cfg.host_key_type)
+        transport = hostkeys.open_transport(proxy, timeout=timeout, pinned_type=cfg.host_key_type,
+                                           policy=_superuser_destination_policy())
     except hostkeys.HostKeyError as e:
         raise DestinationError(str(e)) from None
     return transport
@@ -271,3 +272,10 @@ def open_destination(cfg):
     if cfg.destination_type == cfg.DEST_SFTP:
         return SFTPDestination(cfg)
     raise DestinationError(f'Unknown destination type {cfg.destination_type!r}.')
+
+
+def _superuser_destination_policy():
+    """The off-host destination is set by a superuser and may be any host,
+    loopback included; cloud metadata stays refused (core.safe_http)."""
+    from core.safe_http import OutboundPolicy
+    return OutboundPolicy(allow_lan=True, allow_local=True, allowed_ports=None)

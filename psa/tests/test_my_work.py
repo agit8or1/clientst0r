@@ -5,6 +5,7 @@ and the dashboard schedule's ticket links.
 
 Queue definitions are in psa/my_work.py; these tests pin them.
 """
+from psa import imap_guard
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -324,12 +325,12 @@ class CustomerReplyBookkeepingTests(TestCase):
             message_id=f'<in-{ticket.pk}-{sender}>', from_addr=sender,
             to_addr='help@mwmail.example.com', subject='Re: your ticket',
             in_reply_to=f'<out-{ticket.pk}@msp.test>', body='Here is the info.')
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **kw: _FakeIMAP([(b'1', raw)])
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **kw: _FakeIMAP([(b'1', raw)])
         try:
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
         ticket.refresh_from_db()
 
     def test_customer_email_reply_leaves_waiting_on_client(self):

@@ -42,7 +42,7 @@ def _staff_with_role(user, org=None, **flags):
               if isinstance(f, dj.BooleanField) and f.name != 'is_system_template'}
     values.update(flags)
     role = RT.objects.create(name=f'role-{user.username}', **values)
-    _make_msp_tech(user)
+    _make_msp_tech(user, explicit_role=False)
     user.profile.global_role_template = role
     user.profile.save()
     if org is not None:

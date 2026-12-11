@@ -54,6 +54,9 @@ class OffboardingTests(_Base):
         from tech_access.models import TechnicianGroup
         from vault.models import Password
         self.membership = Membership.objects.create(user=self.tech, organization=self.org, role=Role.EDITOR)
+        # The colleague taking over the tickets holds an explicit grant at the
+        # customer (117.3: no grant, no access).
+        Membership.objects.create(user=self.tech2, organization=self.org, role=Role.EDITOR)
         self.group = TechnicianGroup.objects.create(name='L1', all_customers=True)
         self.group.members.add(self.tech)
         self.key, _ = APIKey.create_key(organization=self.org, user=self.tech, name='k')

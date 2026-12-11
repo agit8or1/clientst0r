@@ -927,7 +927,7 @@ def analytics_events(request):
 
     context = {
         'events': events,
-        'categories': AnalyticsEvent.CATEGORY_CHOICES,
+        'categories': AnalyticsEvent.EVENT_CATEGORIES,
     }
 
     return render(request, 'reports/analytics_events.html', context)
@@ -3487,7 +3487,7 @@ def billing_reconciliation_report(request):
     from collections import defaultdict
 
     try:
-        days = max(7, int(request.GET.get('days') or 90))
+        days = min(3650, max(7, int(request.GET.get('days') or 90)))
     except (TypeError, ValueError):
         days = 90
     cutoff = date.today() - timedelta(days=days)
@@ -4092,7 +4092,10 @@ def asset_lifecycle_report(request):
     from assets.models import Asset
     from core.middleware import get_request_organization
 
-    threshold = int(request.GET.get('threshold') or 50)
+    try:
+        threshold = min(10000, max(0, int(request.GET.get('threshold') or 50)))
+    except (TypeError, ValueError):
+        threshold = 50
 
     org = get_request_organization(request)
     if org is None:
@@ -4283,7 +4286,7 @@ def hardware_margin_report(request):
         raise Http404('Procurement reports are staff-only')
 
     try:
-        days = max(7, int(request.GET.get('days') or 365))
+        days = min(3650, max(7, int(request.GET.get('days') or 365)))
     except (TypeError, ValueError):
         days = 365
     cutoff = _date.today() - _td(days=days)

@@ -4,6 +4,7 @@ A new emailed ticket is linked to the sender's existing Contact and customer
 user at the customer the message was assigned to, never at another customer.
 Runs through the `psa_poll_email` command with a fake IMAP server.
 """
+from psa import imap_guard
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import TestCase
@@ -34,12 +35,12 @@ class EmailContactAssociationTests(TestCase, _EmailPollerSetup):
             from_addr=from_addr, to_addr='help@assoc-a.example.com',
             subject=kw.pop('subject', 'Printer broken'), **kw)
         fake = _FakeIMAP([(b'1', raw)])
-        original = psa_poll_email.imaplib.IMAP4_SSL
-        psa_poll_email.imaplib.IMAP4_SSL = lambda *a, **k: fake
+        original = imap_guard.open_mailbox
+        imap_guard.open_mailbox = lambda *a, **k: fake
         try:
             call_command('psa_poll_email', config_id=self.cfg.pk, verbosity=0)
         finally:
-            psa_poll_email.imaplib.IMAP4_SSL = original
+            imap_guard.open_mailbox = original
 
     def _new_ticket(self, org=None):
         return Ticket.objects.filter(organization=org or self.org).latest('pk')

@@ -518,7 +518,7 @@ class QuickActionGateTests(_Base):
         # turned away by the create pages, so the tiles aren't offered.
         self.assertNotIn('new_quote', keys)
         self.assertNotIn('new_ticket', keys)
-        member = _make_msp_tech(User.objects.create_user('dash_tech_m', 'tm@x.com', 'pw'))
+        member = _make_msp_tech(User.objects.create_user('dash_tech_m', 'tm@x.com', 'pw'), explicit_role=False)
         Membership.objects.create(user=member, organization=self.org_a, role=Role.EDITOR)
         keys = self._keys(member)
         self.assertIn('new_quote', keys)

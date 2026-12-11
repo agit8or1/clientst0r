@@ -62,6 +62,12 @@ their next run.
 
 Read these before applying an update that crosses them:
 
+- **3.17.NEXT — the Content-Security-Policy is enforced.** Pages that relied on blocked inline script stop
+  running it; if a page misbehaves, set `CSP_REPORT_ONLY=True` in `.env` as a temporary fallback and report the
+  page (the `security.csp` log names it). Sign-in lockouts and API rate limits now count per real client address
+  behind the proxies in `TRUSTED_PROXY_CIDRS`; behind a Docker Compose nginx container, add that container's
+  address there or every visitor shares one address. Rate-limit counters are kept in `var/ratelimit-cache` in the
+  application folder (`RATELIMIT_CACHE_DIR`); if it cannot be created, the previous per-worker counters are used.
 - **3.17.610 — saved Security settings become live.** Before updating, open
   **Administration → Security → Security Settings** and check the values. Idle timeout, maximum session length,
   require 2FA, password policy, failed-login limit and lockout duration now come from that

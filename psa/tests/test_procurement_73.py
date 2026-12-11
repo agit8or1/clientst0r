@@ -36,7 +36,7 @@ class _Base(TestCase):
                                                        quantity=Decimal('10'), unit_price=Decimal('3'))
 
     def _user(self, name, flags, org=None):
-        u = _make_msp_tech(User.objects.create_user(username=name, password='pw', email=f'{name}@x.com'))
+        u = _make_msp_tech(User.objects.create_user(username=name, password='pw', email=f'{name}@x.com'), explicit_role=False)
         Membership.objects.create(user=u, organization=org or self.org, role=Role.ADMIN,
                                   role_template=_role(f'r-{name}', **flags), is_active=True)
         return u
@@ -237,6 +237,10 @@ class DistributorOrderingTests(_Base):
 
     def test_order_of_another_customer_context_is_404(self):
         fake = FakeDistributor()
+        # The buyer works for the other customer too (117.1: a membership
+        # covers its own customer only), so that context can be selected.
+        Membership.objects.create(user=self.user, organization=self.other, role=Role.ADMIN,
+                                  role_template=_role('r-buyer-other', **FULL), is_active=True)
         r = self._submit(fake, current=self.other)
         self.assertEqual(r.status_code, 404)
         self.assertEqual(fake.placed, [])

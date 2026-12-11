@@ -1,6 +1,7 @@
 """
 Views for Service Vehicles
 """
+from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -476,6 +477,8 @@ def inventory_list(request):
     all_vehicles = ServiceVehicle.objects.order_by('name')
     selected_vehicle = None
     if vehicle_id:
+        if not vehicle_id.isdigit():
+            raise Http404()
         selected_vehicle = get_object_or_404(ServiceVehicle, pk=vehicle_id)
         view = 'by_vehicle'
 

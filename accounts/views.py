@@ -1439,7 +1439,11 @@ def organization_service_info(request, org_id, service_slug):
 
     # Documents — match by keyword in title or tag name
     doc_q = kw_q(['title', 'tags__name', 'category__name'])
-    documents = Document.objects.filter(organization=org).filter(doc_q).distinct().order_by('title')
+    # Published documents the user may read (internal-only articles hidden
+    # from customer users, drafts left out), as the documentation list shows.
+    from docs.permissions import visible_documents
+    documents = visible_documents(Document.objects.published().filter(organization=org, is_global=False),
+                                  request.user).filter(doc_q).distinct().order_by('title')
 
     # Assets — match by keyword in name, notes, asset_type (CharField), tags
     asset_q = kw_q(['name', 'notes', 'asset_type', 'tags__name'])
@@ -1884,7 +1888,12 @@ def user_edit(request, user_id):
                     else:
                         form.cleaned_data['global_role_template'] = old_role
             if not form.errors:
-                user = form.save()
+                from .lockout import LastAdministratorError
+                try:
+                    user = form.save()
+                except LastAdministratorError as exc:
+                    form.add_error(None, exc.messages[0])
+            if not form.errors:
                 messages.success(request, f"User '{user.username}' updated successfully.")
                 if grant:
                     messages.warning(request, _SUPERUSER_PENDING)
@@ -2049,7 +2058,12 @@ def user_delete(request, user_id):
         username = user.username
         # Deactivate instead of delete to preserve data integrity
         user.is_active = False
-        user.save()
+        from .lockout import LastAdministratorError
+        try:
+            user.save()
+        except LastAdministratorError as exc:
+            messages.error(request, exc.messages[0])
+            return redirect('accounts:user_detail', user_id=user.id)
         messages.success(request, f"User '{username}' has been deactivated.")
         return redirect('accounts:user_list')
 

@@ -29,7 +29,7 @@ class _Customers(TestCase):
         cls.everywhere = RoleTemplate.objects.create(name='Global vault', vault_view=True,
                                                      vault_view_password=True)
         # A technician assigned only to Customer A, with no global role.
-        cls.tech = _make_msp_tech(User.objects.create_user('tech-a', 'a@msp.test', 'pw-653-tech!'))
+        cls.tech = _make_msp_tech(User.objects.create_user('tech-a', 'a@msp.test', 'pw-653-tech!'), explicit_role=False)
         Membership.objects.create(user=cls.tech, organization=cls.a, role=Role.READONLY,
                                   role_template=cls.see_only, is_active=True)
         # A technician explicitly given every customer by a global role.
@@ -61,8 +61,10 @@ class TitleVisibilityTests(_Customers):
         self.assertEqual(orgs_with_perm(self.tech, 'vault_view_password'), set())
         self.assertIsNone(orgs_with_perm(self.global_tech, 'vault_view'))
         self.assertIsNone(orgs_with_perm(self.su, 'vault_view'))
-        # Outside the vault, staff without a global role keep their reach.
-        self.assertIsNone(orgs_with_perm(self.tech, 'docs_view'))
+        # Outside the vault too, staff without a global role reach only the
+        # customers their memberships grant it at (117.1).
+        self.assertEqual(orgs_with_perm(self.tech, 'docs_view'),
+                         {self.a.pk} if self.see_only.docs_view else set())
 
     def test_vault_list_and_counts_leave_out_other_customers(self):
         self._global_view(self.tech)
@@ -91,7 +93,13 @@ class TitleVisibilityTests(_Customers):
         s = self.client.session
         s['current_organization_id'] = self.b.pk
         s.save()
-        self.assertEqual(self.client.get(reverse('vault:password_list')).status_code, 403)
+        r = self.client.get(reverse('vault:password_list'))
+        # Refused (403), or - since 117.1 the technician does not reach the
+        # other customer at all - the selection is not honoured.
+        self.assertIn(r.status_code, (200, 302, 403))
+        if r.status_code == 200:
+            self.assertNotEqual(self.client.session.get('current_organization_id'), self.b.pk)
+            self.assertNotContains(r, 'Payroll Administrator')
 
     def test_global_search_leaves_out_other_customers(self):
         self._global_view(self.tech)

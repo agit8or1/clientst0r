@@ -10,6 +10,7 @@ from accounts.models import Membership, Role
 from core.models import Organization, SystemSetting
 from psa.models import (Queue, Ticket, TicketPriority, TicketStatus, TicketTimeEntry, TicketType,
                         TimeEntryAuditEvent, TimesheetSubmission)
+from accounts.testing import technician_role
 from psa.tests._base import TEST_MIDDLEWARE, _make_msp_tech, _setup_seed
 
 
@@ -20,7 +21,8 @@ class TimesheetAuditTrailTests(TestCase):
         s = SystemSetting.get_settings(); s.psa_enabled = True; s.save()
         self.org = Organization.objects.create(name='Trail Co', slug='trail-co-25')
         self.tech = _make_msp_tech(User.objects.create_user('trail-tech', password='pw'))
-        self.manager = _make_msp_tech(User.objects.create_user('trail-mgr', password='pw', is_staff=True))
+        self.manager = _make_msp_tech(User.objects.create_user('trail-mgr', password='pw', is_staff=True),
+                                      global_role=technician_role())  # explicit grant (117.1)
         self.root = User.objects.create_user('trail-root', password='pw', is_superuser=True, is_staff=True)
         self.other = User.objects.create_user('trail-other', password='pw')  # a customer user
         for u in (self.tech, self.manager, self.root, self.other):

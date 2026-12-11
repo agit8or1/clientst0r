@@ -58,7 +58,11 @@ class _Fixture:
 
     @classmethod
     def _tech(cls, name, role):
-        u = _make_msp_tech(User.objects.create_user(name, f'{name}@msp.test', 'pw'))
+        # The membership's role, held at every customer through an explicit
+        # global role (117.1: a membership alone covers its own customer).
+        from accounts.testing import role_like_membership
+        u = _make_msp_tech(User.objects.create_user(name, f'{name}@msp.test', 'pw'),
+                           global_role=role_like_membership(role))
         Membership.objects.create(user=u, organization=cls.org, role=role, is_active=True)
         return u
 

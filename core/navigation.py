@@ -192,14 +192,17 @@ def _check_workflow_manager(u, ctx):
 
 
 def _check_org_admin(u, ctx):
-    """core.decorators.require_admin: superuser, Django staff, or an
-    Owner/Admin membership of the current customer."""
-    if u.is_superuser or u.is_staff:
+    """core.decorators.require_admin: superuser, MSP staff whose grants hold
+    organization settings / roles management here, or an Owner/Admin
+    membership of the current customer (117.3: not the Django staff flag)."""
+    if u.is_superuser:
         return True
     request = ctx.get('request')
     if request is None:
         return False
-    from core.decorators import get_user_membership
+    from core.decorators import ADMIN_PERMS, _staff_grant, get_user_membership
+    if _staff_grant(request, None, ADMIN_PERMS):
+        return True
     membership = get_user_membership(request)
     return bool(membership and membership.can_admin())
 
@@ -1001,7 +1004,7 @@ SECTIONS = (
         Tab(_('Roles'), 'accounts:role_list', 'fa-id-badge', gate=_roles_reader,
             keywords='permissions templates', also=('accounts:role_review', 'accounts:role_compare',
                                                     'accounts:permission_catalog', 'accounts:portal_access',
-                                                    'accounts:access_explain')),
+                                                    'accounts:access_explain', 'accounts:authorization_review')),
         Tab(_('Access groups'), 'accounts:access_group_list', 'fa-people-group', gate=_access_group_manager,
             keywords='groups teams l1 l2 l3 tech manager sales owner billing auditor',
             also=('accounts:access_group_create', 'accounts:access_group_edit')),

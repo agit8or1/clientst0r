@@ -134,11 +134,12 @@ class SectionGateTests(_Base):
                 staff = self._staff(f'sf_staff_{perm}', role)
                 self.assertEqual(self._get(staff, path, self.org_a).status_code, 403)
 
-    def test_staff_without_global_role_passes(self):
+    def test_staff_without_any_grant_is_denied(self):
+        # 117.3: no global role, membership or access group - deny by default.
         staff = self._staff('sf_staff_plain')
         for path in SECTIONS.values():
             with self.subTest(path=path):
-                self.assertNotEqual(self._get(staff, path, self.org_a).status_code, 403)
+                self.assertEqual(self._get(staff, path, self.org_a).status_code, 403)
 
     def test_distributor_webhook_is_exempt(self):
         user = self._customer('sf_webhook', self.no_flag_a['integrations_view'])

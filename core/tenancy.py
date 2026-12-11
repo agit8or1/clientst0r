@@ -34,9 +34,15 @@ def is_cross_tenant_user(request) -> bool:
         return True
     if not getattr(request, 'is_staff_user', False):
         return False
-    # A technician whose client scope is narrowed is bounded by it.
+    # A technician whose client scope is narrowed is bounded by it; one
+    # without a global role reaches only their memberships' customers, and
+    # a global role limited to assigned / own records is not a reach over
+    # every record (117.1 / 117.3).
     from accounts.permission_utils import staff_client_org_ids
-    return staff_client_org_ids(user) is None
+    if staff_client_org_ids(user) is not None:
+        return False
+    profile = getattr(user, 'profile', None)
+    return (getattr(profile, 'record_scope', 'organization') or 'organization') == 'organization'
 
 
 def accessible_org_ids(request, perm: str | None = None) -> set[int] | None:
@@ -47,23 +53,24 @@ def accessible_org_ids(request, perm: str | None = None) -> set[int] | None:
     rows at all.
 
     Without `perm` this is the direct reach only (client scope, or
-    memberships) and never includes access-group customers: callers apply
-    it as the row scope of a permission they checked once, and a group's role
-    may not grant that permission at its customers. Pass `perm` - the
-    permission the rows are read under - to add the customers where an
-    access group grants exactly that permission.
+    memberships) and never includes access-group customers. Pass `perm` -
+    the permission the rows are read under - to get exactly the customers
+    where one single grant (global role, membership or access group) holds
+    that permission over every record (accounts.permission_utils.
+    orgs_with_perm, 117.1).
     """
+    user = getattr(request, 'user', None)
+    if perm:
+        # Exactly the customers where one single grant holds `perm` over
+        # every record (117.1): never one grant's permission with another
+        # grant's customers.
+        if user is None or not user.is_authenticated:
+            return set()
+        from accounts.permission_utils import orgs_with_perm
+        return orgs_with_perm(user, perm)
     if is_cross_tenant_user(request):
         return None
-    ids = _direct_accessible_org_ids(request)
-    if perm and ids is not None:
-        user = getattr(request, 'user', None)
-        from accounts import access_groups
-        extra = access_groups.orgs_with_perm(user, perm)
-        if extra is None:
-            return None
-        ids = set(ids) | extra
-    return ids
+    return _direct_accessible_org_ids(request)
 
 
 def _direct_accessible_org_ids(request):
@@ -71,7 +78,7 @@ def _direct_accessible_org_ids(request):
     if user is None or not user.is_authenticated or not hasattr(user, 'memberships'):
         return set()
 
-    if getattr(request, 'is_staff_user', False):
+    if getattr(request, 'is_staff_user', False) and not getattr(user, 'is_superuser', False):
         from accounts.permission_utils import staff_client_org_ids
         scope = staff_client_org_ids(user)
         if scope is not None:

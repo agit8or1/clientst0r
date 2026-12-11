@@ -127,14 +127,13 @@ class SectionPermissionMiddlewareTests(TestCase):
             with self.subTest(path=path):
                 self.assertNotEqual(self._get(user, path, self.org_a).status_code, 403)
 
-    def test_user_with_no_membership_is_left_to_view_scoping(self):
-        """No role anywhere: nothing to consult, so no 403 from the gate —
-        the views' own scoping (which shows such users nothing org-owned)
-        decides, as before."""
+    def test_user_with_no_membership_is_denied(self):
+        """No role anywhere: no grant, so the gate denies (117.3, deny by
+        default; it used to leave such users to the views' own scoping)."""
         user = get_user_model().objects.create_user('vp_nomember', 'nm@x.com', 'pw')
         for path in SECTIONS.values():
             with self.subTest(path=path):
-                self.assertNotEqual(self._get(user, path).status_code, 403)
+                self.assertEqual(self._get(user, path).status_code, 403)
 
     def test_inactive_membership_with_flag_off_elsewhere_still_403s(self):
         user = self._customer('vp_mixed', self.no_flag_role['vault_view'])
@@ -153,14 +152,13 @@ class SectionPermissionMiddlewareTests(TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self._get(self.superuser, path, self.org_a).status_code, 200)
 
-    def test_staff_without_global_role_passes(self):
-        # Outside the vault, staff with no global role keep their full reach.
-        # The vault follows memberships since v3.17.653: a vault title alone
-        # can say something about a customer.
+    def test_staff_without_global_role_follows_memberships(self):
+        # 117.1 / 117.3: staff with no global role hold only what their
+        # memberships grant, at those customers - like the vault since
+        # v3.17.653. No membership at org_b: every section is closed there.
         for perm, path in SECTIONS.items():
             with self.subTest(path=path):
-                self.assertEqual(self._get(self.staff_plain, path, self.org_b).status_code,
-                                 403 if perm == 'vault_view' else 200)
+                self.assertEqual(self._get(self.staff_plain, path, self.org_b).status_code, 403)
 
     def test_staff_with_global_role_lacking_flag_is_forbidden(self):
         for perm, path in SECTIONS.items():

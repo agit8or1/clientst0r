@@ -31,9 +31,10 @@ def _note_password_ok(request, note, password):
     Returns (ok, locked_out).
     """
     from django.contrib.auth.hashers import check_password, identify_hasher, make_password
-    from django.core.cache import cache
     from django.utils.crypto import constant_time_compare
+    from core.proxy_headers import shared_counter_cache
 
+    cache = shared_counter_cache()  # shared by all workers (config/settings.py)
     key = f'securenote_pw_fail:{note.pk}:{get_client_ip(request)}'
     if cache.get(key, 0) >= NOTE_PASSWORD_MAX_FAILURES:
         return False, True
@@ -411,6 +412,26 @@ def secure_note_analytics(request, pk):
     })
 
 
+def _claim_link_view(note):
+    """Count one view of a link and retire the note when this was its last
+    allowed view, atomically. False when the view is no longer available."""
+    from django.db.models import F
+    from .models import SecureNote
+    qs = SecureNote.objects.filter(pk=note.pk, is_deleted=False)
+    if note.max_views:
+        qs = qs.filter(read_count__lt=note.max_views)
+    changes = {'read_count': F('read_count') + 1}
+    if note.read_once:
+        changes['is_deleted'] = True  # same statement: a second reader finds it gone
+    if not qs.update(**changes):
+        return False
+    note.refresh_from_db(fields=['read_count'])
+    if note.read_once or (note.max_views and note.read_count >= note.max_views):
+        SecureNote.objects.filter(pk=note.pk).update(is_deleted=True)
+        note.is_deleted = True
+    return True
+
+
 def secure_note_view_link(request, token):
     """
     View secure note via unique access token (Issue #47 Phase 1, 3).
@@ -454,6 +475,13 @@ def secure_note_view_link(request, token):
         else:
             return render(request, 'core/secure_note_password.html', {'note': note, 'is_link_access': True})
 
+    # Claim this view with one conditional UPDATE before anything is shown:
+    # of several requests sent at once for a read-once or view-limited link,
+    # only as many as the link allows may succeed.
+    if not _claim_link_view(note):
+        messages.error(request, 'This secret link has reached its maximum view limit.')
+        return render(request, 'core/secure_note_expired.html')
+
     # Phase 3: Log access
     from .models import SecureNoteAccessLog
     SecureNoteAccessLog.objects.create(
@@ -462,15 +490,6 @@ def secure_note_view_link(request, token):
         user_agent=request.META.get('HTTP_USER_AGENT', '')[:255],
         user=request.user if request.user.is_authenticated else None
     )
-
-    # Mark as read (increment counter, but no user to track)
-    note.read_count += 1
-    note.save(update_fields=['read_count'])
-
-    # Delete if read_once is enabled OR max_views reached
-    if note.read_once or (note.max_views and note.read_count >= note.max_views):
-        note.is_deleted = True
-        note.save(update_fields=['is_deleted'])
 
     # Decrypt content
     try:

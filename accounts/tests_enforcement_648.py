@@ -77,10 +77,11 @@ class InternalNotesTests(TestCase):
         tech = _staff('e648-tech', tickets_view_internal=True)
         self.assertEqual(set(visible_comments(self.ticket, tech)), {self.reply, self.note})
 
-    def test_staff_without_any_role_unchanged(self):
+    def test_staff_without_any_role_sees_no_internal_notes(self):
+        # 117.3: the Django staff flag alone is no grant.
         from psa.visibility import can_see_internal
         legacy = User.objects.create_user('e648-legacy', 'l@msp.example', 'pw', is_staff=True)
-        self.assertTrue(can_see_internal(legacy, self.ticket))
+        self.assertFalse(can_see_internal(legacy, self.ticket))
 
     def test_customer_never(self):
         from psa.visibility import can_see_internal
