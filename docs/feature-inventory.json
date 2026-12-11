@@ -5302,7 +5302,7 @@
    "implementation_note": "Every response carrying a vault secret is Cache-Control: no-store (web, extension, REST, mobile, portal, TOTP, QR, personal vault). Web/extension/REST reveals, TOTP codes and QR seeds write the audit row (and spend the single-use approval) in one transaction before the secret leaves; an audit failure returns 503 with no secret and keeps the approval (local fail-closed writer vault.disclosure._write_audit, to be swapped for the central durable-audit helper of 117.10 on merge). VaultAccessRule.require_reauth asks for a fresh password (+ authenticator) confirmation via /vault/confirm-identity/; bearer channels are refused. QR shown on demand and spends the approval; clipboard cleared after 30 s, revealed secrets hidden after 60 s and on page hide; vault import superuser-only and audited.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "The confirmation dialog, QR on demand and no-store reveal were checked in a headless browser (scripts/ux/vault_disclosure_acceptance.py, 24/24, 2026-12-10) but clipboard clearing has no automated check; the mobile app and browser extension show only the server's refusal for entries that require identity confirmation.",
+   "readiness_gap": "The confirmation dialog, QR on demand and no-store reveal were checked in a headless browser (scripts/ux/vault_disclosure_acceptance.py, 24/24, 2026-12-10) but clipboard clearing has no automated check. The extension/mobile step-up message is tracked by 117.93.",
    "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
@@ -5538,6 +5538,32 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope"
+  },
+  "117.42": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found in the v3.17.890 release run (2026-12-11): @require_write in front of psa quote_form / invoice_form / contract_form needs one of vault/assets/docs/files/monitoring create in the global role; a finance-only global role is refused before the form's own quotes_edit / billing_send_invoices check. The Django staff flag used to bypass the gate (117.3); no production account is affected (no Django-staff non-superusers).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.890",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate"
+  },
+  "117.43": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Found in the v3.17.890 release run (2026-12-11): compliance._user_can_access_pack admits any MSP staff member whose grants reach the customer, without a dedicated permission flag.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.890",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Compliance evidence packs require a compliance permission in addition to customer reach"
   },
   "117.45": {
    "implementation": "complete",
@@ -6009,6 +6035,110 @@
    ],
    "testing": "automated",
    "title": "API key lifecycle: rotation, expiry, revocation, concurrency, no plaintext key in logs"
+  },
+  "117.90": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/extension_views.py",
+    "vault/models.py",
+    "vault/urls.py",
+    "vault/migrations/0018_webextensionauthtoken_master_paired_at.py",
+    "docs/browser-extension-api.md"
+   ],
+   "implementation_note": "POST verify-master/pair/ hands out HKDF(master key, purpose|user|token|created) once per token (WebExtensionAuthToken.master_paired_at, claimed atomically); verify-master accepts HMAC under the current or previous master key only; unpaired tokens get 409 pairing_required, the old sha256(password hash) key never verifies.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "The shipped extension has no master-password lock yet, so the pairing flow has no client; checked only through API tests.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_fa_vault.py::ExtensionVerificationKeyTests",
+    "vault/tests.py::ExtensionVerifyMasterTests"
+   ],
+   "testing": "automated",
+   "title": "Browser-extension master-password verification key derived from the installation key, bound to the user and token"
+  },
+  "117.91": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/extension_auth.py",
+    "vault/extension_views.py"
+   ],
+   "implementation_note": "Reviewed every csrf_exempt extension endpoint (autofill, sync, totp, reveal, verify-master nonce/verify/pair, generate): extension_auth_required resolves only the Authorization bearer token and replaces request.user; a session cookie alone gets 401. Token issue/list/revoke stay session-authenticated with CSRF.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_fa_vault.py::ExtensionEndpointsRefuseCookieOnlyTests"
+   ],
+   "testing": "automated",
+   "title": "Browser-extension endpoints authenticate by extension token only"
+  },
+  "117.92": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/encryption_v2.py",
+    "vault/encryption.py",
+    "vault/models.py",
+    "vault/secret_fields.py"
+   ],
+   "implementation_note": "decrypt_v2 logs nothing on success and the exception type only on failure; v1 decrypt and envelope errors carry the exception type, not its message (a decode error can quote plaintext bytes); TOTP parsing logs no seed length, characters, padding or URI parameters, and the user-facing TOTP error no longer lists invalid seed characters.",
+   "phase": "117",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_fa_vault.py::DecryptLoggingTests"
+   ],
+   "testing": "automated",
+   "title": "No secret material in vault decryption and TOTP logs"
+  },
+  "117.93": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/permissions.py",
+    "api/views.py",
+    "vault/extension_views.py",
+    "api_mobile/views_vault.py",
+    "vault/views.py",
+    "clientst0r-extension/src/background/service-worker.js",
+    "clientst0r-extension/src/popup/popup.js",
+    "clientst0r-extension/src/content/content.js",
+    "docs/browser-extension-api.md"
+   ],
+   "implementation_note": "RevealDenied.code + denial_body(): code step_up_required (with web_path), approval_required, policy_unavailable, reveal_denied on REST, extension, mobile and web JSON refusals; legacy boolean flags kept. Extension popup and autofill bar show a plain message with an Open in web app link (same-server path only).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "The extension message was not checked in a real browser with the unpacked extension; the mobile app source is not in this repository and still has to read the code.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "vault/tests_fa_vault.py::StepUpRefusalCodeTests"
+   ],
+   "testing": "automated",
+   "title": "Stable refusal code for vault entries that need identity confirmation; browser extension explains it"
+  },
+  "117.94": {
+   "implementation": "partial",
+   "implementation_evidence": [
+    "docs/services/llm_providers.py",
+    "core/settings_views.py"
+   ],
+   "implementation_note": "OllamaProvider uses a guarded requests session (core.safe_http, ollama_policy = the AI gateway's Ollama exception: LAN on any port, loopback only for a local address, metadata refused, no proxies, redirects refused) for test connection, generate and receipt reading; AI settings keep the saved address when a new one is refused. Not done: per-customer budget for documentation AI (no price data for the install-wide provider; owner decision).",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Documentation AI has no per-customer budget or rate limit yet (owner decision); not checked against a real Ollama host.",
+   "reviewed": "2026-12-10 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [
+    "docs/tests_ollama_outbound.py::OllamaOutboundPolicyTests",
+    "docs/tests_ollama_outbound.py::OllamaTestConnectionViewTests"
+   ],
+   "testing": "automated",
+   "title": "OPTIONAL AI: install-wide Ollama address goes through the outbound guard"
   },
   "12.1": {
    "implementation": "complete",
@@ -22197,32 +22327,6 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
-  },
-  "117.42": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found in the v3.17.890 release run (2026-12-11): @require_write in front of psa quote_form / invoice_form / contract_form needs one of vault/assets/docs/files/monitoring create in the global role; a finance-only global role is refused before the form's own quotes_edit / billing_send_invoices check. The Django staff flag used to bypass the gate (117.3); no production account is affected (no Django-staff non-superusers).",
-   "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.890",
-   "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate"
-  },
-  "117.43": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Found in the v3.17.890 release run (2026-12-11): compliance._user_can_access_pack admits any MSP staff member whose grants reach the customer, without a dedicated permission flag.",
-   "phase": "117",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.890",
-   "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
-   "title": "Compliance evidence packs require a compliance permission in addition to customer reach"
   }
  },
  "schema": 1

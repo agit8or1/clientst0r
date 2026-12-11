@@ -33,6 +33,34 @@ function openInTab(url) {
   chrome.tabs.create({ url });
 }
 
+// Refusals the user can act on get a clear message instead of "Error".
+const REFUSAL_MESSAGES = {
+  step_up_required: 'This entry needs you to confirm your identity. Reveal it in the Clientst0r web app.',
+  approval_required: 'This entry needs an approval before it can be revealed. Request it in the Clientst0r web app.',
+};
+
+// Show a refusal under the entry's row; returns true when it handled `res`.
+function showRefusal(row, res) {
+  const text = res && REFUSAL_MESSAGES[res.code];
+  if (!text) return false;
+  let note = row.querySelector('.pw-notice');
+  if (!note) {
+    note = document.createElement('div');
+    note.className = 'pw-notice';
+    note.setAttribute('role', 'status');
+    row.querySelector('.pw-info').appendChild(note);
+  }
+  note.textContent = text + ' ';
+  if (res.webUrl) {
+    const link = document.createElement('a');
+    link.href = '#';
+    link.textContent = 'Open in web app';
+    link.addEventListener('click', (e) => { e.preventDefault(); openInTab(res.webUrl); });
+    note.appendChild(link);
+  }
+  return true;
+}
+
 function getCurrentTabHostname() {
   return new Promise((resolve) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -195,6 +223,7 @@ function renderPasswords(list) {
       pwBtn.disabled = true;
       try {
         const res = await msg('revealPassword', { id: pw.id });
+        if (res.error && showRefusal(row, res)) return;
         if (res.error) throw new Error(res.error);
         await copyToClipboard(res.password, pwBtn);
       } catch (err) {
@@ -212,6 +241,7 @@ function renderPasswords(list) {
         otpBtn.disabled = true;
         try {
           const res = await msg('getOtp', { id: pw.id });
+          if (res.error && showRefusal(row, res)) return;
           if (res.error) throw new Error(res.error);
           await copyToClipboard(res.otp, otpBtn);
         } catch (err) {

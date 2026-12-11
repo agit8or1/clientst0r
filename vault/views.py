@@ -23,7 +23,8 @@ from .forms import PasswordForm
 from .breach_checker import PasswordBreachChecker
 from .encryption import EncryptionError
 from accounts.permission_utils import can_view_row, user_has_org_perm
-from .permissions import RevealDenied, can_access_password, check_step_up, gate_reveal, visible_passwords
+from .permissions import (RevealDenied, can_access_password, check_step_up, denial_body,
+                          gate_reveal, visible_passwords)
 from .disclosure import DisclosureAuditError, disclose, no_store, no_store_view, record_disclosure
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
@@ -340,6 +341,7 @@ def password_reveal(request, pk):
                 )
                 return JsonResponse({
                     'error': 'This credential requires approval before reveal. Request approval or use break-glass.',
+                    'code': 'approval_required',
                     'requires_approval': True,
                 }, status=403)
         # v3.17.163: VaultAccessRule gate -- GeoIP / IP / time-of-day check.
@@ -372,13 +374,14 @@ def password_reveal(request, pk):
         if not decision['allowed']:
             return JsonResponse({
                 'error': decision['reason'],
+                'code': 'reveal_denied',
                 'access_denied': True,
                 'matched_rule_id': decision.get('matched_rule_id'),
             }, status=403)
         try:
             check_step_up(request, decision)
         except RevealDenied as denial:
-            return JsonResponse({'error': denial.detail, 'step_up_required': True}, status=403)
+            return JsonResponse(denial_body(denial, password), status=403)
 
         if reveal_field == 'license_key' and not password.license_key:
             return JsonResponse({'error': 'This entry has no license key'}, status=404)
@@ -1120,9 +1123,9 @@ def generate_otp_api(request, pk):
     try:
         gate_reveal(request, password)
     except RevealDenied as denial:
-        return JsonResponse({'error': denial.detail,
-                             'requires_approval': denial.requires_approval},
-                            status=denial.status)
+        body = denial_body(denial, password)
+        body['requires_approval'] = denial.requires_approval
+        return JsonResponse(body, status=denial.status)
 
     try:
         otp_data = password.generate_otp()
@@ -1181,9 +1184,9 @@ def password_qrcode(request, pk):
     try:
         gate_reveal(request, password)
     except RevealDenied as denial:
-        return JsonResponse({'error': denial.detail,
-                             'requires_approval': denial.requires_approval},
-                            status=denial.status)
+        body = denial_body(denial, password)
+        body['requires_approval'] = denial.requires_approval
+        return JsonResponse(body, status=denial.status)
 
     if password.password_type != 'otp' or not password.otp_secret:
         return HttpResponse("Not an OTP entry or secret not configured", status=400)

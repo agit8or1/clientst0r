@@ -102,6 +102,30 @@
     document.getElementById('__cs_close').addEventListener('click', removeBar);
   }
 
+  // A refusal the user can act on replaces the credential list with a clear
+  // message (text only; the link opens the entry on the configured server).
+  function showBarNotice(res) {
+    if (!barEl) return;
+    const text = res.code === 'step_up_required'
+      ? 'This entry needs you to confirm your identity. Reveal it in the Clientst0r web app.'
+      : 'This entry needs an approval before it can be revealed. Request it in the Clientst0r web app.';
+    const note = document.createElement('div');
+    note.setAttribute('role', 'status');
+    note.setAttribute('style', 'color:#e3b341;font-size:12px;line-height:1.4;padding:2px 2px 4px;');
+    note.textContent = text + ' ';
+    if (res.webUrl) {
+      const link = document.createElement('a');
+      link.href = res.webUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open in web app';
+      link.setAttribute('style', 'color:#58a6ff;');
+      note.appendChild(link);
+    }
+    Array.from(barEl.children).slice(1).forEach((el) => el.remove());
+    barEl.appendChild(note);
+  }
+
   function removeBar() {
     if (barEl) { barEl.remove(); barEl = null; }
   }
@@ -109,6 +133,10 @@
   async function fillCredential(cred, pwField, userField) {
     try {
       const res = await chrome.runtime.sendMessage({ action: 'revealPassword', payload: { id: cred.id } });
+      if (res.error && (res.code === 'step_up_required' || res.code === 'approval_required')) {
+        showBarNotice(res);
+        return;
+      }
       if (res.error) throw new Error(res.error);
 
       if (userField && cred.username) {

@@ -235,6 +235,11 @@ def decrypt_v2(
     import logging
     logger = logging.getLogger('vault')
 
+    # Logging rule (117.92): nothing derived from the value is logged — no
+    # plaintext or its length, no ciphertext bytes, lengths or version byte,
+    # no key context, and exception *types* only (an exception message can
+    # quote input bytes, e.g. a UnicodeDecodeError).
+
     # FIX: Raise explicit error for None instead of silent handling
     if encrypted is None:
         raise ValueError("Cannot decrypt None value - encrypted must be a string")
@@ -248,31 +253,26 @@ def decrypt_v2(
     # to the v1 path which now handles Fernet via cryptography.fernet.
     # 5 entries on prod were created this way (id 103-107).
     if isinstance(encrypted, str) and encrypted.startswith('gAAAAA'):
-        logger.debug(f"Decryption: Fernet signature detected, using v1 path")
         from .encryption import decrypt as v1_decrypt
         try:
             return v1_decrypt(encrypted)
         except Exception as e:
-            logger.error(f"Decryption: v1 (Fernet) failed: {e}")
-            raise EncryptionError(f"Decryption failed: {e}")
+            logger.error("Decryption: legacy Fernet value could not be decrypted (%s)", type(e).__name__)
+            raise EncryptionError(f"Decryption failed: {type(e).__name__}") from None
 
     try:
         # Decode from base64
         try:
             combined = base64.b64decode(encrypted)
-            logger.debug(f"Decryption: Successfully decoded base64, length={len(combined)}")
         except Exception as e:
-            logger.error(f"Decryption: Base64 decode failed: {e}")
-            raise EncryptionError(f"Invalid base64 encoding: {e}")
+            raise EncryptionError(f"Invalid base64 encoding: {type(e).__name__}") from None
 
         # Check if this is versioned (version 2)
         if len(combined) > 13:  # min: 1 byte version + 12 byte nonce + 1 byte ciphertext
             version = struct.unpack('B', combined[:1])[0]
-            logger.debug(f"Decryption: Detected version byte: {version}")
 
             if version == ENCRYPTION_VERSION:
                 # Version 2: Enhanced encryption
-                logger.debug(f"Decryption: Using v2 decryption with context={context}, org_id={org_id}, record_type={record_type}")
                 nonce = combined[1:13]
                 ciphertext = combined[13:]
                 aad = build_aad(org_id, record_type, record_id)
@@ -283,30 +283,20 @@ def decrypt_v2(
                         key = derive_key(context, master)
                         aesgcm = AESGCM(key)
                         plaintext_bytes = aesgcm.decrypt(nonce, ciphertext, aad if aad else None)
-                        result = plaintext_bytes.decode('utf-8')
-                        logger.debug(f"Decryption: v2 successful, plaintext length={len(result)}")
-                        return result
+                        return plaintext_bytes.decode('utf-8')
                     except Exception:
                         continue
                 # Not raised: a v1 ciphertext whose random nonce happens to
                 # start with 0x02 (1 in 256) looks versioned. Before this
                 # fallback those values could never be decrypted here.
-                logger.debug("Decryption: v2 failed; trying v1 in case the version byte was a nonce byte")
 
         # Fall back to legacy v1 decryption (no version byte)
-        logger.debug(f"Decryption: Falling back to v1 decryption")
         from .encryption import decrypt
-        try:
-            result = decrypt(encrypted)
-            logger.debug(f"Decryption: v1 successful, plaintext length={len(result)}")
-            return result
-        except Exception as e:
-            logger.error(f"Decryption: v1 decrypt failed: {e}")
-            raise
+        return decrypt(encrypted)
 
     except Exception as e:
-        logger.error(f"Decryption: Final error: {e}", exc_info=True)
-        raise EncryptionError(f"Decryption failed: {e}")
+        logger.error("Decryption failed (%s)", type(e).__name__)
+        raise EncryptionError(f"Decryption failed: {type(e).__name__}") from None
     finally:
         # Clear sensitive data from memory
         if 'key' in locals():

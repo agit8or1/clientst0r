@@ -110,7 +110,7 @@ def unseal(value: str, aad: str) -> str:
     try:
         blob = base64.b64decode(value[len(ENVELOPE_PREFIX):], validate=True)
     except (binascii.Error, ValueError) as e:
-        raise SecretFieldError(f'Malformed envelope: {e}')
+        raise SecretFieldError(f'Malformed envelope: {type(e).__name__}') from None
     if len(blob) < 1 + 12 + 16 or blob[0] != ENVELOPE_VERSION:
         raise SecretFieldError('Malformed envelope')
     nonce, ct = blob[1:13], blob[13:]
@@ -462,7 +462,7 @@ def unseal_hex(value: str, aad: str) -> str:
     try:
         blob = base64.urlsafe_b64decode(body + '=' * (-len(body) % 4))
     except (binascii.Error, ValueError) as e:
-        raise SecretFieldError(f'Malformed envelope: {e}')
+        raise SecretFieldError(f'Malformed envelope: {type(e).__name__}') from None
     if len(blob) < 12 + 16:
         raise SecretFieldError('Malformed envelope')
     for master in get_decryption_keys():
@@ -709,7 +709,7 @@ def seal_existing_rows(apps, schema_editor, app_label, model_name, field_name,
         try:
             plaintext = decode_legacy(value, legacy)
         except Exception as e:
-            logger.error('seal_existing_rows: %s pk=%s left unchanged: %s', aad, row_pk, e)
+            logger.error('seal_existing_rows: %s pk=%s left unchanged: %s', aad, row_pk, type(e).__name__)
             continue
         if plaintext in (None, ''):
             new_value = ''

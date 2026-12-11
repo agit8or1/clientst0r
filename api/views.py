@@ -20,7 +20,7 @@ from docs.models import Document
 from vault.models import Password
 from vault.disclosure import DisclosureAuditError, disclose, no_store, record_disclosure
 from vault.permissions import (
-    RevealDenied, can_access_password, gate_reveal,
+    RevealDenied, can_access_password, denial_body, gate_reveal,
 )
 from core.models import Tag, Organization
 
@@ -387,12 +387,8 @@ class PasswordViewSet(OrganizationScopedViewSet):
             description=f"API {channel} blocked: {denial.detail}",
             success=False,
         )
-        body = {'error': denial.detail}
-        if denial.requires_approval:
-            body['requires_approval'] = True
-        if getattr(denial, 'step_up_required', False):
-            body['step_up_required'] = True
-        return Response(body, status=denial.status)
+        # Stable `code` for clients (117.93); legacy flags kept.
+        return Response(denial_body(denial, password), status=denial.status)
 
     def _require_key(self, perm, what):
         if not key_role_allows(self.request, perm):

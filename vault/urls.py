@@ -18,6 +18,7 @@ urlpatterns = [
     # TOTP / reveal / master-password verify (Phase 28 v3.17.329)
     path('api/extension/<int:pk>/totp/', extension_views.totp_code, name='extension_totp'),
     path('api/extension/<int:pk>/reveal/', extension_views.reveal, name='extension_reveal'),
+    path('api/extension/verify-master/pair/', extension_views.verify_master_pair, name='extension_verify_master_pair'),
     path('api/extension/verify-master/nonce/', extension_views.verify_master_nonce, name='extension_verify_master_nonce'),
     path('api/extension/verify-master/', extension_views.verify_master, name='extension_verify_master'),
     # Strong-password generator (Phase 28 v3.17.330)

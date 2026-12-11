@@ -243,7 +243,7 @@ class Password(BaseModel):
                 self.save(update_fields=['otp_secret'])
                 logger.info(f"Password {self.id}: TOTP secret re-encrypted successfully")
             except Exception as e:
-                logger.error(f"Password {self.id}: Failed to re-encrypt TOTP secret: {e}")
+                logger.error("Password %s: failed to re-encrypt TOTP secret (%s)", self.id, type(e).__name__)
             return plaintext_secret  # Return the plaintext URI for parsing
 
         # Check for corrupted encrypted data (less than minimum viable length)
@@ -251,21 +251,20 @@ class Password(BaseModel):
             import base64
             encrypted_bytes = base64.b64decode(self.otp_secret)
             if len(encrypted_bytes) < 28:  # Minimum: 12 (nonce) + 16 (tag for empty plaintext)
-                logger.error(f"Password {self.id}: TOTP secret is corrupted (only {len(encrypted_bytes)} bytes, expected 28+)")
+                logger.error("Password %s: TOTP secret is corrupted (too short to be an encrypted value)", self.id)
                 logger.error(f"Password {self.id}: This appears to be incomplete encrypted data from a failed import")
                 # Mark the field as corrupted so it can be identified
                 return None
         except Exception as e:
-            logger.warning(f"Password {self.id}: Could not check encrypted data length: {e}")
+            logger.warning("Password %s: could not check encrypted TOTP value (%s)", self.id, type(e).__name__)
 
         try:
-            logger.debug(f"Password {self.id}: Attempting TOTP decryption with org_id={self.organization_id}")
             return decrypt_totp_secret(
                 self.otp_secret,
                 org_id=self.organization_id
             )
         except Exception as e:
-            logger.error(f"Password {self.id}: TOTP decryption failed: {e}", exc_info=True)
+            logger.error("Password %s: TOTP decryption failed (%s)", self.id, type(e).__name__)
             raise
 
     def generate_otp(self):
@@ -291,25 +290,22 @@ class Password(BaseModel):
 
             # Handle otpauth:// URI format from Bitwarden
             if secret.startswith('otpauth://'):
-                logger.debug(f"Password {self.id}: TOTP secret is otpauth:// URI, parsing...")
                 try:
                     parsed = urllib.parse.urlparse(secret)
                     params = urllib.parse.parse_qs(parsed.query)
-                    logger.debug(f"Password {self.id}: Parsed parameters: {list(params.keys())}")
                     if 'secret' in params:
                         secret = params['secret'][0]
-                        logger.info(f"Password {self.id}: Extracted secret from otpauth:// URI")
                     else:
-                        logger.error(f"Password {self.id}: otpauth:// URI missing 'secret' parameter. Available params: {list(params.keys())}")
+                        logger.error("Password %s: otpauth:// URI has no secret parameter", self.id)
                         return {
                             'error': True,
-                            'message': f'Invalid TOTP URI format (missing secret parameter). Found: {", ".join(params.keys()) if params else "no parameters"}'
+                            'message': 'Invalid TOTP URI format (missing secret parameter).'
                         }
                 except Exception as e:
-                    logger.error(f"Password {self.id}: Failed to parse otpauth:// URI: {e}")
+                    logger.error("Password %s: could not parse otpauth:// URI (%s)", self.id, type(e).__name__)
                     return {
                         'error': True,
-                        'message': f'Failed to parse TOTP URI: {str(e)}'
+                        'message': f'Failed to parse TOTP URI ({type(e).__name__}).'
                     }
 
             # Clean the secret (remove spaces, dashes, underscores)
@@ -317,23 +313,19 @@ class Password(BaseModel):
 
             # Handle URL encoding (e.g., %3D for =)
             if '%' in secret:
-                logger.debug(f"Password {self.id}: Secret contains URL encoding, decoding...")
                 import urllib.parse
                 try:
                     secret = urllib.parse.unquote(secret)
-                    logger.info(f"Password {self.id}: URL-decoded secret")
                 except Exception as e:
-                    logger.warning(f"Password {self.id}: URL decode failed: {e}")
+                    logger.warning("Password %s: URL decode of TOTP secret failed (%s)", self.id, type(e).__name__)
 
-            # Log secret characteristics (without exposing the full secret)
-            # Length only: any slice of a TOTP seed is part of the secret.
-            logger.debug(f"Password {self.id}: Secret length={len(secret)}")
+            # Nothing about the seed is logged (117.92): not a slice, not
+            # its length, not which characters it contains.
 
             # Add base32 padding if needed (must be multiple of 8)
             padding_needed = len(secret) % 8
             if padding_needed:
                 secret += '=' * (8 - padding_needed)
-                logger.debug(f"Password {self.id}: Added {8 - padding_needed} characters of base32 padding")
 
             # Validate base32 format
             try:
@@ -343,16 +335,16 @@ class Password(BaseModel):
                 # Check for common issues
                 invalid_chars = set(c for c in secret if c not in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567=')
                 if invalid_chars:
-                    logger.error(f"Password {self.id}: Secret contains invalid base32 characters: {invalid_chars}")
+                    logger.error("Password %s: TOTP secret contains characters that are not base32", self.id)
                     return {
                         'error': True,
-                        'message': f'Invalid TOTP secret: contains invalid characters ({", ".join(sorted(invalid_chars))})'
+                        'message': 'Invalid TOTP secret: it contains characters that are not valid base32 (A–Z, 2–7).'
                     }
                 else:
-                    logger.error(f"Password {self.id}: Invalid base32 secret: {e}")
+                    logger.error("Password %s: TOTP secret is not valid base32 (%s)", self.id, type(e).__name__)
                     return {
                         'error': True,
-                        'message': f'Invalid TOTP secret format (base32 decode error: {str(e)[:50]})'
+                        'message': 'Invalid TOTP secret format (not valid base32).'
                     }
 
             totp = pyotp.TOTP(secret)
@@ -369,10 +361,10 @@ class Password(BaseModel):
             }
 
         except Exception as e:
-            logger.error(f"Password {self.id} ({self.title}): OTP generation failed: {e}", exc_info=True)
+            logger.error("Password %s: OTP generation failed (%s)", self.id, type(e).__name__)
             return {
                 'error': True,
-                'message': f'OTP generation error: {str(e)}'
+                'message': f'OTP generation error ({type(e).__name__}).'
             }
 
     @property
@@ -968,6 +960,11 @@ class WebExtensionAuthToken(models.Model):
         help_text='Hard expiry. Tokens past this point cannot authenticate.',
     )
     revoked_at = models.DateTimeField(null=True, blank=True)
+    master_paired_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the extension collected its master-password '
+                  'verification key (once per token; re-pair = new token).',
+    )
 
     class Meta:
         db_table = 'vault_webextension_tokens'
@@ -1026,6 +1023,26 @@ class WebExtensionAuthToken(models.Model):
         if self.expires_at and self.expires_at <= timezone.now():
             return False
         return True
+
+    # Master-password verification key (117.90). Derived with HKDF from the
+    # install master key, bound to this user and this token, so it can be
+    # neither computed from a database copy (the old construction used the
+    # stored password hash) nor reused across tokens or users.
+    VERIFY_MASTER_CONTEXT = b'vault_extension_verify_master_v1'
+
+    def verify_master_keys(self):
+        """Candidate keys: current master key first, then any previous key
+        still configured for rotation. Raises EncryptionError when no
+        master key is configured (callers fail closed)."""
+        from .encryption import get_decryption_keys
+        from .encryption_v2 import derive_key
+        info = b'|'.join([
+            self.VERIFY_MASTER_CONTEXT,
+            b'user:%d' % self.user_id,
+            b'token:%d' % self.pk,
+            self.created_at.isoformat().encode('ascii'),
+        ])
+        return [derive_key(info, master) for master in get_decryption_keys()]
 
     def touch(self):
         """Bump last_used_at to now. Cheap single-field save."""

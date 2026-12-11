@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.9%** | 999 complete, 3 substantial, 6 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.8%** | 1003 of 1036 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.4%** | 864 of 1036 features implemented, tested and without a known gap |
+| **Development completion** | **96.9%** | 1003 complete, 3 substantial, 7 partial, 0 early, 28 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.8%** | 1008 of 1041 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.2%** | 866 of 1041 features implemented, tested and without a known gap |
 
-1036 current features counted; 146 future and 3 withdrawn features are excluded (1185 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1041 current features counted; 146 future and 3 withdrawn features are excluded (1190 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 241 | 89.7% | 90.0% | 81.3% |
+| Security | 246 | 89.7% | 90.2% | 80.5% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -4446,6 +4446,11 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.21 OPTIONAL AI: untrusted input, data minimization, validated responses, no automatic execution** *(shipped v3.17.890 — a customer's stored vault secrets are removed from every AI request and stored evidence; documentation AI follows the customer's AI policy and refuses text with credentials; property import checks the AI switch, delimits fetched pages and validates the answer; suggested workflows stay inside the ticket's customer with server-set risk; queued analysis stops when the policy turns it off; endpoint output and Customer 360 facts redacted; model output still needs a human to apply)*
 - **117.65 OPTIONAL AI: document import review saves a draft to accept instead of replacing the document** *(planned)*
 - **117.66 OPTIONAL AI: optional second approver for high-impact AI-suggested actions (start workflow, escalate)** *(planned)*
+- **117.90 Browser-extension master-password verification key derived from the installation key, bound to the user and token** *(shipped v3.17.NEXT — the extension pairs once per token and receives a key derived from the installation's master key for this user and token; the earlier construction from the stored password hash is no longer accepted and unpaired tokens are refused with a stable code, never verified)*
+- **117.91 Browser-extension endpoints authenticate by extension token only** *(shipped v3.17.NEXT — reviewed: every CSRF-exempt extension endpoint requires the bearer token and ignores a signed-in session; regression test sends cookie-only requests to each endpoint and expects a refusal)*
+- **117.92 No secret material in vault decryption and TOTP logs** *(shipped v3.17.NEXT — decryption and authenticator-code logs record the entry and the error type only: no plaintext or its length, no ciphertext bytes, version byte or key context, no characters of an authenticator seed; error messages shown to the user no longer quote seed characters)*
+- **117.93 Stable refusal code for vault entries that need identity confirmation; browser extension explains it** *(shipped v3.17.NEXT — REST, extension, mobile and web refusals carry `code` (`step_up_required`, `approval_required`, `policy_unavailable`, `reveal_denied`) and, for a step-up, the entry's web path; the browser extension tells the user to reveal the entry in the web app with a link; the mobile app (not in this repository) can use the documented code)*
+- **117.94 OPTIONAL AI: install-wide Ollama address goes through the outbound guard** *(partial — test connection, document AI and receipt reading use the guarded session with the AI gateway's local-model exception (LAN allowed, loopback only for a local address, metadata refused, no redirects) and a refused address is not saved, shipped v3.17.NEXT; a per-customer spend or request budget for documentation AI is planned and needs an owner decision because the install-wide provider has no price data to charge against the ticket AI budget)*
 - **117.22 HTTP security headers, CSP, cookies, trusted proxies, CORS and rate limits** *(shipped v3.17.890 — Content Security Policy enforced by default (CSP_REPORT_ONLY=True is the fallback); API throttles and sign-in lockouts keyed on the real client address behind trusted proxies; rate-limit and lockout counters shared by all workers (private file cache); forwarded scheme/host headers from untrusted peers logged, ignored with STRICT_PROXY_HEADERS; only https:// form origins when HTTPS is enforced; production settings checked by a test)*
 - **117.23 Authenticated dynamic scan (DAST) against an isolated local deployment** *(shipped v3.17.890 — authenticated scans as anonymous, technician, superuser and portal user against an isolated local copy with outbound traffic blocked, before and after the fixes; malformed filter values no longer cause server errors, the Office choice on Add Document keeps its script nonce, vendor edit and analytics event pages fixed; reports kept outside the repository)*
 - **117.24 Vulnerability classes: SSRF, redirects, uploads, archives, path traversal, deserialization, resource exhaustion** *(shipped v3.17.890 — document HTML limited to the editor's own attributes and the page action dispatcher refuses code evaluation; rack, closet and vehicle pages escape server values; device SSH and IMAP ingestion connect only to allowed addresses; Microsoft 365 report downloads guarded; import size and decompression limits; read-once links and approval decisions claimed atomically; Snyk fixes limited to scanned versions; follow-ups 117.70–117.73)*
