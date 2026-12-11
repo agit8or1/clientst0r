@@ -9,6 +9,7 @@ import csv
 from datetime import date, datetime, timedelta
 
 from django.contrib.auth.decorators import login_required
+from audit.guard import audited_export
 from django.contrib import messages
 from django.db.models import Sum
 from django.http import HttpResponse, HttpResponseForbidden
@@ -107,6 +108,7 @@ def timeclock_dashboard(request):
 
 
 @login_required
+@audited_export('payroll_export')
 def timeclock_payroll_export(request):
     """
     `/timeclock/payroll-export.csv` — per-pay-period CSV. Columns

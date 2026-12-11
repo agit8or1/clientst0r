@@ -37,6 +37,7 @@ from .models import (
     SecurityVendorConnection,
     SIEMWebhookEndpoint,
 )
+from audit.guard import audited_change
 
 
 def _reach(user, perm=None):
@@ -350,6 +351,7 @@ def connection_list(request):
 
 @login_required
 @require_perm('security_alerts_manage_connections')
+@audited_change('integration_settings_change')
 def connection_create(request):
     """The old generic "New Connection" URL: GET opens the vendor picker (or,
     with ?provider=, that vendor's screen); a POST naming a provider is still
@@ -367,6 +369,7 @@ def connection_create(request):
 
 @login_required
 @require_perm('security_alerts_manage_connections')
+@audited_change('integration_settings_change')
 def connection_provider_new(request, provider):
     """One vendor's own configuration screen (new connection)."""
     from .provider_screens import SECURITY
@@ -378,6 +381,7 @@ def connection_provider_new(request, provider):
 
 @login_required
 @require_perm('security_alerts_manage_connections')
+@audited_change('integration_settings_change')
 def connection_form(request, pk=None):
     if pk is None:
         return connection_create(request)

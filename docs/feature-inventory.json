@@ -5053,10 +5053,10 @@
     "api/views.py",
     "core/system_warnings.py"
    ],
-   "implementation_note": "Revalidated 2026-12-10: the except/pass around the api_call AuditLog in api/authentication.py was a silent failure. audit.guard.require_audit (durable, in the caller transaction, AuditUnavailable -> 503) now precedes API writes, API reveal/OTP, API key changes, audit export and prune; audit_or_report for reads. audit.health: CRITICAL log, rate-limited superuser e-mail, catch-up audit_write_failed entry, system warning. correlation_id on every entry (X-Request-ID). Not yet: web vault reveals (117.20), permission/role and integration changes elsewhere (117.50).",
+   "implementation_note": "Revalidated 2026-12-10: the except/pass around the api_call AuditLog in api/authentication.py was a silent failure. audit.guard.require_audit (durable, in the caller transaction, AuditUnavailable -> 503) now precedes API writes, API reveal/OTP, API key changes, audit export and prune; audit_or_report for reads. audit.health: CRITICAL log, rate-limited superuser e-mail, catch-up audit_write_failed entry, system warning. correlation_id on every entry (X-Request-ID). Web vault reveals, permission/role changes, integration settings and exports: main paths 117.50 (2026-12-11), remaining 117.99.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Web-side sensitive operations outside the API and audit subsystem do not use the guard yet (117.50, 117.20).",
+   "readiness_gap": "The main web-side sensitive operations use the guard since 117.50; the remaining paths are 117.99.",
    "reviewed": "2026-12-10 v3.17.890",
    "scope": "current",
    "test_evidence": [
@@ -5782,16 +5782,38 @@
    "title": "Machine-readable authorization inventory of every endpoint"
   },
   "117.50": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Added 2026-12-10 by the apikeys workstream: audit.guard.require_audit exists; web vault reveals, role/permission changes, integration settings and other exports still write audit entries after the fact or best-effort.",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "audit/guard.py",
+    "audit/models.py",
+    "vault/disclosure.py",
+    "vault/views.py",
+    "vault/extension_views.py",
+    "api_mobile/views_vault.py",
+    "portal/views.py",
+    "accounts/roles_views.py",
+    "accounts/views.py",
+    "accounts/access_group_views.py",
+    "tech_access/views.py",
+    "integrations/settings_audit.py",
+    "integrations/views.py",
+    "reports/views.py",
+    "core/settings_views.py"
+   ],
+   "implementation_note": "2026-12-11: audit.guard.required_audit_scope / audited_change make every audit entry inside a sensitive web change required (AuditLog.save routes through guard.store_entry; a failed write marks the change failed even when the caller swallows it, and the transaction rolls back; 503 via guard.unavailable_response). vault.disclosure.disclose(reveal=...) decrypts only after the audit row (web reveal, OTP, QR, extension, REST POST reveal, mobile, portal). Break-glass, reveal requests and decisions call require_audit before the change. Role/membership/profile signals, access groups and tech_access services audit inside audited_change views. integrations.settings_audit writes integration.created/updated/deleted (changed field names only) through require_audit in pre_save/pre_delete for 15 connection models inside audited_change pages. audited_export writes an export entry before the file leaves (data export, ~33 report views, backup protection report, payroll export). No web download of application backups exists. Remaining paths are 117.99.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-10 v3.17.890",
+   "readiness_gap": "Other exports, pairing / OAuth connect pages, LDAP/OIDC mapping and portal admin member changes are not audited first yet (117.99).",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "audit/tests_audit_first_web.py::GuardScopeTests",
+    "audit/tests_audit_first_web.py::VaultRevealTests",
+    "audit/tests_audit_first_web.py::PermissionChangeTests",
+    "audit/tests_audit_first_web.py::IntegrationSettingsTests",
+    "audit/tests_audit_first_web.py::ExportTests"
+   ],
+   "testing": "automated",
    "title": "Remaining sensitive web operations write their audit entry first through the shared audit guard"
   },
   "117.55": {
@@ -23214,6 +23236,19 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "117.99": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "Added 2026-12-11 with 117.50: the shared audited_change / audited_export guards exist; these paths do not use them yet.",
+   "phase": "117",
+   "readiness": "not_ready",
+   "readiness_gap": "Not implemented.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Audit-first for the remaining sensitive web paths (other exports, pairing and OAuth connect, mapping pages, portal admin member changes)"
   }
  },
  "schema": 1

@@ -94,7 +94,9 @@ class AuditLog(models.Model):
                 cid = correlation_id()
                 if cid:
                     self.extra_data = dict(self.extra_data, correlation_id=cid)
-        super().save(*args, **kwargs)
+        # Inside an audited change (audit.guard, 117.50) the write is required.
+        from .guard import store_entry
+        store_entry(lambda: super(AuditLog, self).save(*args, **kwargs), adding=adding)
         if adding:
             from .health import after_successful_write
             after_successful_write()

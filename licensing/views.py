@@ -17,6 +17,7 @@ from .forms import AssignmentForm, CustomerMapForm, GoogleWorkspaceConnectionFor
 from .models import ExternalCustomerMap, GoogleWorkspaceConnection, LicenseAssignment, LicenseSubscription
 from .sync import sync_all
 from core.client_ip import get_client_ip
+from audit.guard import audited_change
 
 
 def _audit(request, action, obj, description, organization=None):
@@ -281,6 +282,7 @@ def _gws_for(request, org_id, pk=None):
 
 
 @login_required
+@audited_change('integration_settings_change')
 def google_workspace_edit(request, org_id, pk=None):
     org, conn = _gws_for(request, org_id, pk)
     form = GoogleWorkspaceConnectionForm(request.POST or None, instance=conn)
@@ -300,6 +302,7 @@ def google_workspace_edit(request, org_id, pk=None):
 
 @login_required
 @require_POST
+@audited_change('integration_settings_change')
 def google_workspace_delete(request, org_id, pk):
     org, conn = _gws_for(request, org_id, pk)
     _audit(request, 'delete', conn, f'Google Workspace license connection {conn.name} removed', org)

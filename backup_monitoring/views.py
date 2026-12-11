@@ -2,6 +2,7 @@ import json
 import logging
 
 from django.contrib import messages
+from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,6 +23,7 @@ from .models import (ALERT_ACK, ALERT_RESOLVED, BackupAlert, BackupAlertPolicy, 
                      ProtectedSystem, RestoreTest)
 from .recording import poll_connection
 from .summary import customer_summary, customers_with_data
+from audit.guard import audited_change
 
 logger = logging.getLogger('backup_monitoring')
 
@@ -209,6 +211,7 @@ def connection_list(request):
 
 @login_required
 @require_perm_any_org(MANAGE)
+@audited_change('integration_settings_change')
 def connection_create(request):
     """The old generic "New connection" URL: GET opens the source picker (or,
     with ?provider=, that source's screen); a POST naming a provider is still
@@ -226,6 +229,7 @@ def connection_create(request):
 
 @login_required
 @require_perm_any_org(MANAGE)
+@audited_change('integration_settings_change')
 def connection_provider_new(request, provider):
     """One backup source's own configuration screen (new connection)."""
     from .provider_screens import BACKUP
@@ -237,6 +241,7 @@ def connection_provider_new(request, provider):
 
 @login_required
 @require_perm_any_org(MANAGE)
+@audited_change('integration_settings_change')
 def connection_form(request, pk=None, spec=None):
     from .provider_screens import BACKUP
     orgs = allowed_orgs(request.user, MANAGE)
@@ -337,6 +342,7 @@ def connection_poll(request, pk):
 @login_required
 @require_perm_any_org(MANAGE)
 @require_POST
+@audited_change('integration_settings_change')
 def connection_delete(request, pk):
     conn = get_object_or_404(BackupConnection.objects.filter(visible(request.user, MANAGE)), pk=pk)
     name = conn.name
@@ -571,6 +577,7 @@ def connection_groups(request, pk):
 
 @login_required
 @require_perm_any_org(VIEW)
+@audited_export('backup_report_export')
 def customer_report(request, org_id):
     from django.http import HttpResponse
     from .report import as_csv, as_pdf, protection_report

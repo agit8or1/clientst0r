@@ -19,7 +19,10 @@ as the X-Request-ID response header by audit.middleware).
 """
 from __future__ import annotations
 
+import contextvars
 import uuid
+from contextlib import contextmanager
+from functools import wraps
 
 from django.db import transaction
 
@@ -96,6 +99,8 @@ def require_audit(operation, **fields):
     try:
         with transaction.atomic():
             return _write(fields)
+    except AuditUnavailable:
+        raise  # an audited change's own write failed: already reported
     except Exception as exc:
         health.note_failure(exc, operation=operation, required=True)
         raise AuditUnavailable(operation) from None
@@ -111,3 +116,197 @@ def audit_or_report(operation, **fields):
     except Exception as exc:
         health.note_failure(exc, operation=operation, required=False)
         return None
+
+
+# --- audited changes (roadmap 117.50) -----------------------------------------
+#
+# Sensitive web operations whose audit entries are written by shared code
+# (role and membership signals, technician-access services, integration
+# connection signals, a view's own AuditLog call) run inside an audited
+# change: one transaction in which EVERY audit entry is required. An entry
+# that cannot be written raises AuditUnavailable (and is reported through
+# audit.health); even when the calling code swallows that exception the
+# change is marked failed and the whole transaction is rolled back at the end,
+# so nothing is committed without its audit entry. Views use the
+# `audited_change` decorator, which answers the refusal with the same 503 as
+# 117.10; exports use `audited_export`, which writes the entry before the
+# file leaves.
+
+class _Scope:
+    __slots__ = ('operation', 'failed', 'written')
+
+    def __init__(self, operation):
+        self.operation = operation
+        self.failed = False
+        self.written = 0
+
+
+_SCOPE = contextvars.ContextVar('audit_required_scope', default=None)
+
+UNSAFE_METHODS = ('POST', 'PUT', 'PATCH', 'DELETE')
+
+
+def current_scope():
+    """The audited change in progress, or None."""
+    return _SCOPE.get()
+
+
+def _store(save):
+    """The single low-level write of an audit entry inside an audited change
+    (tests patch it to simulate an unavailable audit log)."""
+    save()
+
+
+def store_entry(save, adding=True):
+    """Called by AuditLog.save. Outside an audited change: just save. Inside:
+    save in a savepoint; on failure mark the change failed, report it and
+    raise AuditUnavailable."""
+    scope = _SCOPE.get()
+    if scope is None or not adding:
+        return save()
+    try:
+        with transaction.atomic():
+            _store(save)
+    except Exception as exc:
+        scope.failed = True
+        health.note_failure(exc, operation=scope.operation, required=True)
+        raise AuditUnavailable(scope.operation) from None
+    scope.written += 1
+    return None
+
+
+@contextmanager
+def required_audit_scope(operation):
+    """Run a sensitive change in one transaction in which every audit entry is
+    required; raise AuditUnavailable (rolling everything back) when one could
+    not be written. Nested scopes join the outer one."""
+    outer = _SCOPE.get()
+    if outer is not None:
+        with transaction.atomic():
+            yield outer
+        return
+    scope = _Scope(operation)
+    token = _SCOPE.set(scope)
+    try:
+        with transaction.atomic():
+            yield scope
+            if scope.failed:
+                raise AuditUnavailable(operation)
+    finally:
+        _SCOPE.reset(token)
+
+
+def _wants_json(request):
+    req = _django_request(request)
+    accept = req.META.get('HTTP_ACCEPT', '') or ''
+    return (req.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in accept
+            or (req.content_type or '').startswith('application/json'))
+
+
+def unavailable_response(request):
+    """The 117.10 refusal: HTTP 503 with UNAVAILABLE_MESSAGE (JSON for script
+    calls, plain text otherwise). Messages queued by the refused view are
+    dropped: they described a change that did not happen."""
+    from django.http import HttpResponse, JsonResponse
+    req = _django_request(request)
+    try:
+        from django.contrib.messages import get_messages
+        storage = get_messages(req)
+        for _m in storage:
+            pass
+        storage.used = True
+    except Exception:  # pragma: no cover - no message storage on this request
+        pass
+    if _wants_json(req):
+        response = JsonResponse({'error': UNAVAILABLE_MESSAGE, 'success': False}, status=503)
+    else:
+        response = HttpResponse(UNAVAILABLE_MESSAGE, status=503, content_type='text/plain; charset=utf-8')
+    response['Retry-After'] = '30'
+    return response
+
+
+def audited_change(operation, methods=UNSAFE_METHODS):
+    """View decorator: run the view's changing requests (`methods`) as an
+    audited change; when an audit entry cannot be written nothing is
+    committed and the answer is the 117.10 503. Safe requests run as before."""
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapped(request, *args, **kwargs):
+            if request.method not in methods:
+                return view_func(request, *args, **kwargs)
+            correlation_id(request)
+            try:
+                with required_audit_scope(operation):
+                    return view_func(request, *args, **kwargs)
+            except AuditUnavailable:
+                return unavailable_response(request)
+        wrapped.audited_change = operation
+        return wrapped
+    return decorator
+
+
+def is_export_response(response):
+    """A file handed out to the browser: an attachment, or CSV / spreadsheet /
+    archive content."""
+    disposition = (response.get('Content-Disposition') or '').lower() if hasattr(response, 'get') else ''
+    ctype = (response.get('Content-Type') or '').lower() if hasattr(response, 'get') else ''
+    return ('attachment' in disposition or ctype.startswith('text/csv')
+            or 'spreadsheet' in ctype or 'ms-excel' in ctype or ctype.startswith('application/zip')
+            or 'filename=' in disposition)
+
+
+def audited_export(operation, object_type='export'):
+    """View decorator for exports and downloads: when the view answers with a
+    file (is_export_response), an `export` audit entry (actor, customer,
+    path, query, file name, correlation id) is written before the file
+    leaves; when it cannot be written the file is not sent (117.10 503).
+    Entries the view writes itself are required too (audited change)."""
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapped(request, *args, **kwargs):
+            correlation_id(request)
+            response = None
+            try:
+                with required_audit_scope(operation):
+                    response = view_func(request, *args, **kwargs)
+                    if response is not None and getattr(response, 'status_code', 200) < 300 \
+                            and is_export_response(response):
+                        _record_export(request, operation, object_type, response, kwargs)
+            except AuditUnavailable:
+                if response is not None and hasattr(response, 'close'):
+                    try:
+                        response.close()  # never stream the refused file
+                    except Exception:  # pragma: no cover
+                        pass
+                return unavailable_response(request)
+            return response
+        wrapped.audited_export = operation
+        return wrapped
+    return decorator
+
+
+def _record_export(request, operation, object_type, response, view_kwargs):
+    req = _django_request(request)
+    user = getattr(req, 'user', None)
+    if user is not None and not getattr(user, 'is_authenticated', False):
+        user = None
+    org = getattr(req, 'current_organization', None)
+    if org is None:
+        try:
+            from core.middleware import get_request_organization
+            org = get_request_organization(req)
+        except Exception:
+            org = None
+    disposition = response.get('Content-Disposition') or ''
+    filename = ''
+    if 'filename=' in disposition:
+        filename = disposition.split('filename=', 1)[1].strip().strip('"')[:200]
+    from .middleware import is_sensitive_field
+    query = {k: v[:200] for k, v in req.GET.items() if not is_sensitive_field(k, req.path)}
+    object_id = next((v for v in view_kwargs.values() if isinstance(v, int)), None)
+    require_audit(operation, request=req, user=user, action='export', organization=org,
+                  object_type=object_type, object_id=object_id,
+                  object_repr=(filename or operation)[:255],
+                  description=f'Export: {operation}' + (f' ({filename})' if filename else ''),
+                  extra_data={'event': 'export', 'filename': filename, 'query': query,
+                              'content_type': (response.get('Content-Type') or '')[:100]})

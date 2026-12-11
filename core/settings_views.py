@@ -7,6 +7,7 @@ from core.ai_models import (
     CLAUDE_MODEL_IDS, CURRENT_CLAUDE_MODELS, PREVIOUS_CLAUDE_MODELS, is_valid_claude_model,
 )
 from django.shortcuts import render, redirect, get_object_or_404
+from audit.guard import audited_export
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
@@ -2826,6 +2827,7 @@ def settings_data_export(request):
 
 @login_required
 @user_passes_test(is_superuser)
+@audited_export('data_export')
 def export_data(request):
     """Export data in specified format."""
     from django.http import JsonResponse, HttpResponse
