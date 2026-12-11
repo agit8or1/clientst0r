@@ -113,7 +113,15 @@
         flushDraft();
         stopPoll();
         current = number;
-        body.innerHTML = '<p class="text-muted small m-3"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading ' + number + '…</p>';
+        // The ticket number is set as text, never as markup (117.83).
+        var wait = document.createElement('p');
+        wait.className = 'text-muted small m-3';
+        var spin = document.createElement('i');
+        spin.className = 'fas fa-spinner fa-spin';
+        spin.setAttribute('aria-hidden', 'true');
+        wait.appendChild(spin);
+        wait.appendChild(document.createTextNode(' Loading ' + number + '…'));
+        body.replaceChildren(wait);
         var req = loading = fetch(row.getAttribute('data-pane-url'), {
             credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}
         }).then(function (r) {

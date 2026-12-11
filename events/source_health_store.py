@@ -128,7 +128,8 @@ def record_collection(conn, kind: str, result: sh.CollectionResult, *, legacy_st
             _transition(row, fields_of(row, name=getattr(conn, 'name', '')), result.attempted_at)
             return row
     except Exception:
-        logger.exception('could not record source health for %s', conn)
+        # The connection's id only: its text form can carry configuration (117.83).
+        logger.exception('could not record source health for connection %s', getattr(conn, 'pk', None))
         return None
 
 

@@ -31,12 +31,13 @@ SETTINGS_PAGES = ('core/settings_ai.html', 'core/settings_kb_import.html', 'core
 
 
 class SettingsPageEscapingTests(SimpleTestCase):
-    """117.71: server and error text reaches innerHTML only through _e()."""
+    """117.71: server and error text reaches innerHTML only through _e() -- or, since 117.83 on the
+    SMS page, is set with textContent."""
 
     def test_every_interpolation_in_markup_is_escaped(self):
         for name in SETTINGS_PAGES:
             text = (ROOT / 'templates' / name).read_text()
-            self.assertIn('function _e(v)', text, name)
+            self.assertTrue('function _e(v)' in text or 'textContent' in text, name)
             for m in re.finditer(r'\$\{([^}]*)\}', text):
                 expr = m.group(1).strip()
                 if re.match(r'(data|error|status|stats|provider)\b', expr) and ' ? ' not in expr:

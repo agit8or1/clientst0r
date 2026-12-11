@@ -1128,3 +1128,77 @@ count = 2
 reason = "Superuser-only: the data export writes stored record fields (including saved last-error texts) into the file the superuser asked for; the APP_MASTER_KEY step shows MasterKeySetupError, whose messages are fixed operator texts."
 owner = "security maintainers"
 expires = 2027-06-10
+
+# ---- Reviewed CodeQL alerts outside the 117.80 pass (2026-12-11, roadmap 117.83) ----
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "hardware/static/hardware/device.js"
+count = 3
+reason = "Link targets, not markup: the label-print and trace links are server-reversed same-site paths from the page's JSON (json_script) joined with numeric record ids."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "static/js/app_nav.js"
+count = 2
+reason = "Navigation to server-rendered addresses: data-search-url and data-href are written by the navigation template from reversed URLs (the query is passed through encodeURIComponent); no user text reaches them."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "static/js/office-onlyoffice-probe.js"
+count = 1
+reason = "Superuser-only reachability probe: the script address is the editor instance's configured browser address plus a fixed path, rendered by the server as JSON; the page's Content-Security-Policy allows scripts only from that instance's origin."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "js/xss-through-dom"
+path = "templates/office/_new_inline.html"
+count = 1
+reason = "The form action is copied from the selected option's data-action attribute, which the template fills with a reversed office:new_document URL for a fixed format list."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "contracts/models.py"
+count = 1
+reason = "Integrity digest, not password storage: SHA-256 fingerprints contract content, snapshots and PDFs for tamper evidence; the flagged inputs are demo-data documents whose text mentions passwords."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "py/weak-sensitive-data-hashing"
+path = "vault/breach_checker.py"
+count = 1
+reason = "The breached-password range API defines SHA-1 for its k-anonymity lookup; only a five-character prefix of the digest leaves the server and the digest is never stored or used for verification (usedforsecurity=False)."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "psa_ai/services/secret_scrub.py"
+count = 1
+reason = "Logs only how many vault-secret occurrences were removed and the customer's primary key; no secret text or length is logged."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "codeql"
+rule = "py/clear-text-logging-sensitive-data"
+path = "office/test_data/managed/fake-docker"
+count = 1
+reason = "Test fixture: a stand-in docker command that prints a dummy value from the test's environment so the office log-redaction tests can check it is removed; never installed or run outside tests."
+owner = "security maintainers"
+expires = 2027-06-11

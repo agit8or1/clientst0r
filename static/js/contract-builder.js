@@ -61,7 +61,6 @@
         var holder = section.querySelector('.cd-editor');
         if (!hasQuill || !ta || !holder || holder.getAttribute('data-ready')) return;
         holder.setAttribute('data-ready', '1');
-        holder.innerHTML = ta.value || '<p></p>';   // server-sanitised HTML
         holder.hidden = false;
         var quill = new Quill(holder, {
             theme: 'snow',
@@ -80,6 +79,13 @@
                 }
             }
         });
+        // Load the stored (server-sanitised) body through Quill's clipboard,
+        // which parses it in a detached document and keeps only the formats
+        // the editor knows -- the same conversion Quill applies to a
+        // pre-filled container, without parsing the text in the live page
+        // (117.83).
+        quill.setContents(quill.clipboard.convert({ html: (ta.value || '<p></p>') + '<p><br></p>', text: '\n' }));
+        quill.history.clear();
         var tb = holder.previousElementSibling;
         if (tb && tb.classList.contains('ql-toolbar')) {
             var pb = tb.querySelector('.ql-pagebreak');

@@ -115,6 +115,13 @@
 </div>
 
 <script nonce="{{ csp_nonce }}">
+function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+}
+
 function updatePreview() {
     const count = parseInt(document.getElementById('id_count').value) || 1;
     const portCount = parseInt(document.getElementById('id_port_count').value) || 24;
@@ -126,7 +133,7 @@ function updatePreview() {
     const rackUnits = rackUnitsMap[portCount] || 1;
 
     const preview = document.getElementById('preview-container');
-    preview.innerHTML = '<h6 class="mb-3">Will create:</h6>';
+    preview.replaceChildren(el('h6', 'mb-3', 'Will create:'));
 
     const list = document.createElement('div');
     list.className = 'list-group';
@@ -135,19 +142,19 @@ function updatePreview() {
     for (let i = 1; i <= count; i++) {
         const item = document.createElement('div');
         item.className = 'list-group-item';
-        item.innerHTML = `
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <strong>${prefix}-${i.toString().padStart(2, '0')}</strong>
-                    <br>
-                    <small class="text-muted">${portCount} ports</small>
-                </div>
-                <div class="text-end">
-                    <span class="badge bg-secondary">Position: ${currentPos}U</span>
-                    <span class="badge bg-info">${rackUnits}U Height</span>
-                </div>
-            </div>
-        `;
+        // The name prefix is typed into the form: it is set as text, never as markup (117.83).
+        const row = el('div', 'd-flex justify-content-between align-items-center');
+        const left = el('div');
+        left.appendChild(el('strong', '', prefix + '-' + i.toString().padStart(2, '0')));
+        left.appendChild(document.createElement('br'));
+        left.appendChild(el('small', 'text-muted', portCount + ' ports'));
+        const right = el('div', 'text-end');
+        right.appendChild(el('span', 'badge bg-secondary', 'Position: ' + currentPos + 'U'));
+        right.appendChild(document.createTextNode(' '));
+        right.appendChild(el('span', 'badge bg-info', rackUnits + 'U Height'));
+        row.appendChild(left);
+        row.appendChild(right);
+        item.appendChild(row);
         list.appendChild(item);
         currentPos += rackUnits;
     }
@@ -157,10 +164,10 @@ function updatePreview() {
     // Add summary
     const summary = document.createElement('div');
     summary.className = 'alert alert-info mt-3 mb-0';
-    summary.innerHTML = `
-        <strong>Total:</strong> ${count} patch panels, ${count * portCount} total ports,
-        ${count * rackUnits}U total height (${startPos}U to ${currentPos - 1}U)
-    `;
+    summary.appendChild(el('strong', '', 'Total:'));
+    summary.appendChild(document.createTextNode(
+        ' ' + count + ' patch panels, ' + (count * portCount) + ' total ports, ' +
+        (count * rackUnits) + 'U total height (' + startPos + 'U to ' + (currentPos - 1) + 'U)'));
     preview.appendChild(summary);
 }
 

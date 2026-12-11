@@ -112,8 +112,18 @@
 
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">
-// Server and error text is shown as text, never as markup.
-function _e(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
+// Server, error and form text is shown as text, never as markup (117.83):
+// the alert is built with createElement and the message set with textContent.
+function _smsAlert(div, level, icon, text) {
+    const box = document.createElement('div');
+    box.className = 'alert alert-' + level + ' small mb-0';
+    const i = document.createElement('i');
+    i.className = 'fas ' + icon;
+    box.appendChild(i);
+    box.appendChild(document.createTextNode(' ' + String(text == null ? '' : text)));
+    div.replaceChildren(box);
+    div.style.display = 'block';
+}
 function testSMSCredentials() {
     const provider = document.getElementById('sms_provider').value;
     const accountSid = document.getElementById('sms_account_sid').value;
@@ -150,8 +160,8 @@ function testSMSCredentials() {
             api_secret: authToken
         };
     } else {
-        resultDiv.innerHTML = `<div class="alert alert-info small mb-0"><i class="fas fa-info-circle"></i> Automatic validation not yet available for ${_e(provider)}. Please test by sending a message.</div>`;
-        resultDiv.style.display = 'block';
+        _smsAlert(resultDiv, 'info', 'fa-info-circle',
+                  'Automatic validation not yet available for ' + provider + '. Please test by sending a message.');
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test SMS Credentials';
         return;
@@ -172,23 +182,22 @@ function testSMSCredentials() {
         btn.innerHTML = '<i class="fas fa-vial"></i> Test SMS Credentials';
 
         if (data.success) {
-            let detailsHtml = '';
-            if (data.details.account_status) {
-                detailsHtml = ` (Account: ${_e(data.details.account_status)})`;
-            } else if (data.details.balance) {
-                detailsHtml = ` (Balance: ${_e(data.details.balance)})`;
+            const details = data.details || {};
+            let detailsText = '';
+            if (details.account_status) {
+                detailsText = ' (Account: ' + details.account_status + ')';
+            } else if (details.balance) {
+                detailsText = ' (Balance: ' + details.balance + ')';
             }
-            resultDiv.innerHTML = `<div class="alert alert-success small mb-0"><i class="fas fa-check-circle"></i> ${_e(data.message)}${detailsHtml}</div>`;
+            _smsAlert(resultDiv, 'success', 'fa-check-circle', (data.message || '') + detailsText);
         } else {
-            resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> ${_e(data.message)}</div>`;
+            _smsAlert(resultDiv, 'danger', 'fa-times-circle', data.message);
         }
-        resultDiv.style.display = 'block';
     })
     .catch(error => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-vial"></i> Test SMS Credentials';
-        resultDiv.innerHTML = `<div class="alert alert-danger small mb-0"><i class="fas fa-times-circle"></i> Error: ${_e(error.message)}</div>`;
-        resultDiv.style.display = 'block';
+        _smsAlert(resultDiv, 'danger', 'fa-times-circle', 'Error: ' + error.message);
     });
 }
 </script>

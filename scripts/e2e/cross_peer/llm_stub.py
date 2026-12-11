@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CALLS = []
 DELAY = {'seconds': 0.0}
-REF = re.compile(r'\[((?:ticket|endpoint):[^\]\s]+)\]')
+REF = re.compile(r'\[((?:ticket|endpoint):[^\[\]\s]+)\]')  # no '[' inside: linear scan
 
 
 def answer(user_text):

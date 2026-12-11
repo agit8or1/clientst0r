@@ -448,7 +448,11 @@ import sys as _sys
 
 
 _PACKAGE_NAME_RE = _re_remediate.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
-_VERSION_RE = _re_remediate.compile(r'^\d+(\.\d+)*([a-z0-9.+-]*)?$')
+# A release number, then an optional suffix that starts with a letter, '+', '-'
+# or '.letter' (1.0rc1, 2.0.0.post1, 1.0+local). The two parts cannot overlap,
+# so matching stays linear (117.83).
+_VERSION_RE = _re_remediate.compile(r'^\d+(?:\.\d+)*(?:(?:[a-z+-]|\.[a-z])[a-z0-9.+-]*)?$')
+_MAX_SPEC_LEN = 128
 
 
 def _safe_package_and_version(name: str, version: str):
@@ -459,9 +463,9 @@ def _safe_package_and_version(name: str, version: str):
     list to subprocess and double-check both fields match strict regex
     so an attacker who somehow controls the POST can't inject flags.
     """
-    if not name or not _PACKAGE_NAME_RE.match(name):
+    if not name or len(name) > _MAX_SPEC_LEN or not _PACKAGE_NAME_RE.match(name):
         raise ValueError('Invalid package name')
-    if not version or not _VERSION_RE.match(version):
+    if not version or len(version) > _MAX_SPEC_LEN or not _VERSION_RE.match(version):
         raise ValueError('Invalid version string')
     return name, version
 

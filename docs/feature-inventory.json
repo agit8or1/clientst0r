@@ -6165,16 +6165,32 @@
    "title": "Hash-locked installs for the optional dependencies (LDAP, GraphQL)"
   },
   "117.83": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "Planned by the fa-scans workstream: high-severity local CodeQL results not on the 117.80 list (js/xss-through-dom in hardware/device.js, app_nav.js, contract-builder.js, office-onlyoffice-probe.js and three templates; vault logging/hashing results routed to the vault workstream; contracts/models.py hashing, core/security_views.py and scripts/e2e regexes, itflow.py and secret_scrub.py logging).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "templates/monitoring/patch_panel_quick_create.html",
+    "templates/core/settings_sms.html",
+    "static/js/contract-builder.js",
+    "integrations/providers/itflow.py",
+    "core/security_views.py",
+    "scripts/e2e/cross_peer/llm_stub.py",
+    "static/js/service_desk.js",
+    "core/search_aliases.py",
+    "events/source_health_store.py",
+    ".github/security-exceptions.toml"
+   ],
+   "implementation_note": "Local CodeQL 2.27.6 (same suites and paths-ignore as 117.80) on dev/rm-117-83, 2026-12-11: python 113 -> 112 results, javascript-typescript 12 -> 10. Of the 21 listed results: 6 fixed in code, 4 already fixed by 117.90/117.92 (no longer reported), 11 false positives registered with reasons (device.js 3, app_nav.js 2, office probe, office new-document form action, contracts integrity digest, breached-password range lookup, secret-scrub count log, fake-docker test fixture). Three later results from code merged after that scan (service_desk.js, search_aliases.py, source_health_store.py) fixed. No high/critical result outside test code is left without a register entry.",
    "phase": "117",
    "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
+   "readiness_gap": "The GitHub code-scanning alerts close only after the next push is analysed.",
    "reviewed": "2026-12-11 v3.17.891",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_scan_triage_117_83.py::PreviewTextIsNotMarkupTests",
+    "core/tests/test_scan_triage_117_83.py::ITFlowRequestLogTests",
+    "core/tests/test_scan_triage_117_83.py::LinearPatternTests",
+    "core/tests/test_scan_triage_117_83.py::LaterFindingsTests"
+   ],
+   "testing": "automated",
    "title": "Triage of the code-scanning results outside the 117.80 pass (DOM text inserted as HTML in eight scripts and templates, password-vault logging and hashing, two regexes, ITFlow request logging)"
   },
   "117.85": {
