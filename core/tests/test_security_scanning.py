@@ -73,6 +73,17 @@ class RepositoryScanPolicyTests(SimpleTestCase):
         self.assertIn('trufflehog git', sec)
         self.assertIn('--require-hashes', sec)
 
+    def test_semgrep_runs_the_wider_rule_sets_in_both_scans(self):
+        """117.58: default, Django, JavaScript and secrets rules block next to OWASP Top 10 and Python."""
+        sec = (ROOT / '.github' / 'workflows' / 'security.yml').read_text()
+        m = re.search(r'^\s*SEMGREP_RULESETS:\s*(.+)$', sec, re.M)
+        self.assertIsNotNone(m, 'the semgrep job names its rule sets in SEMGREP_RULESETS')
+        self.assertEqual(set(m.group(1).split()), {'p/default', 'p/django', 'p/javascript', 'p/secrets',
+                                                  'p/owasp-top-ten', 'p/python'})
+        # Both the baseline scan and the weekly full-tree scan build their arguments from that list.
+        self.assertEqual(sec.count('read -ra SETS <<< "$SEMGREP_RULESETS"'), 2)
+        self.assertNotIn('--block-severity WARNING', sec)
+
     def test_image_is_scanned_before_it_is_pushed(self):
         text = (ROOT / '.github' / 'workflows' / 'docker-image.yml').read_text()
         self.assertLess(text.index('trivy image'), text.index('Build (+ push on main / tag)'))

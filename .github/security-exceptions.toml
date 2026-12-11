@@ -120,8 +120,8 @@ expires = 2027-06-10
 tool = "semgrep"
 rule = "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
 path = "scripts/capture_walkthrough.py"
-count = 1
-reason = "Developer tool run from a shell: it starts its own helper processes with an argv list (no shell); environment values come from the developer's own environment, not from the application."
+count = 2
+reason = "Developer tool run from a shell: it starts its own helper processes and ffmpeg with an argv list (no shell); the ffmpeg path and environment values come from the developer's own environment, not from the application."
 owner = "security maintainers"
 expires = 2027-06-10
 
@@ -1200,5 +1200,268 @@ rule = "py/clear-text-logging-sensitive-data"
 path = "office/test_data/managed/fake-docker"
 count = 1
 reason = "Test fixture: a stand-in docker command that prints a dummy value from the test's environment so the office log-redaction tests can check it is removed; never installed or run outside tests."
+owner = "security maintainers"
+expires = 2027-06-11
+
+# ---- Wider Semgrep rule sets: p/default, p/django, p/javascript, p/secrets (2026-12-11, roadmap 117.58) ----
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "accounts/migrations/0036_encrypt_otp_secrets.py"
+count = 6
+reason = "Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "trailofbits.python.tarfile-extractall-traversal.tarfile-extractall-traversal"
+path = "core/management/commands/restore.py"
+count = 1
+reason = "Extraction uses tarfile's 'data' filter, which refuses absolute paths, parent-directory components, links leaving the destination and special files; members are also checked before extraction, and the archive is an authenticated, encrypted backup the operator supplies."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/management/commands/rotate_encryption_key.py"
+count = 1
+reason = "Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/migrations/0076_hash_share_link_tokens.py"
+count = 3
+reason = "Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/offhost_backup/archive.py"
+count = 2
+reason = "Reads a private copy of the backup database opened read-only; table names come from its sqlite_master or the KEY_TABLES constant and are double-quoted with embedded quotes doubled. No request data reaches the SQL."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/search_fulltext.py"
+count = 3
+reason = "Identifiers only: FTS5 table, source table, column and trigger names come from the INDEXES constant in this module and are checked as plain identifiers at import; the search words are always a bound parameter (MATCH %s)."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.django.security.injection.tainted-sql-string.tainted-sql-string"
+path = "core/security_views.py"
+count = 1
+reason = "Not SQL: the flagged string is an instruction line in the JSON response ('Update requirements.txt: pin ...'); the package name and version in it were validated against the latest scan's fix list."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/settings_views.py"
+count = 6
+reason = "Superuser maintenance actions: table names come from the database's own catalog (SHOW TABLES / sqlite_master / pg_tables), are quoted with quote_name and, for optimize/analyze, must be letters, digits and underscores; no request data reaches the SQL."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "core/upgrade/snapshot.py"
+count = 7
+reason = "Identifiers only: table names come from the database catalog or the snapshot's own verified manifest and are quoted; the scratch verification database name is a setting that must differ from the live one and may not contain a backtick. No request data reaches the SQL."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "trailofbits.python.tarfile-extractall-traversal.tarfile-extractall-traversal"
+path = "core/upgrade/snapshot.py"
+count = 1
+reason = "Extraction uses tarfile's 'data' filter, which refuses absolute paths, parent-directory components, links leaving the destination and special files; members are also checked before extraction, and the archive is an authenticated, encrypted backup the operator supplies."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "docs/agit8or-connect/test-vectors/jwks.json"
+count = 1
+reason = "Published conformance test vector: the tokens are signed with the TEST-ONLY keys derived from fixed public seeds (agit8or_connect/tools/generate_vectors.py) so a peer can reproduce them; no installation trusts these keys."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "docs/agit8or-connect/test-vectors/pairing.json"
+count = 4
+reason = "Published conformance test vector: the tokens are signed with the TEST-ONLY keys derived from fixed public seeds (agit8or_connect/tools/generate_vectors.py) so a peer can reproduce them; no installation trusts these keys."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "docs/agit8or-connect/test-vectors/qc-diagnostics.json"
+count = 8
+reason = "Published conformance test vector: the tokens are signed with the TEST-ONLY keys derived from fixed public seeds (agit8or_connect/tools/generate_vectors.py) so a peer can reproduce them; no installation trusts these keys."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "docs/agit8or-connect/test-vectors/qc-exchange.json"
+count = 53
+reason = "Published conformance test vector: the tokens are signed with the TEST-ONLY keys derived from fixed public seeds (agit8or_connect/tools/generate_vectors.py) so a peer can reproduce them; no installation trusts these keys."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "docs/agit8or-connect/test-vectors/qc-invitation.json"
+count = 23
+reason = "Published conformance test vector: the tokens are signed with the TEST-ONLY keys derived from fixed public seeds (agit8or_connect/tools/generate_vectors.py) so a peer can reproduce them; no installation trusts these keys."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "docs/agit8or-connect/test-vectors/qc-transcript.json"
+count = 3
+reason = "Published conformance test vector: the tokens are signed with the TEST-ONLY keys derived from fixed public seeds (agit8or_connect/tools/generate_vectors.py) so a peer can reproduce them; no installation trusts these keys."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "docs/agit8or-connect/test-vectors/tokens.json"
+count = 6
+reason = "Published conformance test vector: the tokens are signed with the TEST-ONLY keys derived from fixed public seeds (agit8or_connect/tools/generate_vectors.py) so a peer can reproduce them; no installation trusts these keys."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/action-proposal.json"
+count = 1
+reason = "Recorded contract example signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/error.paused-business.json"
+count = 1
+reason = "Recorded contract example signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/job-result.json"
+count = 1
+reason = "Recorded contract example signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/job-submit.json"
+count = 1
+reason = "Recorded contract example signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "integrations/rem0te/contract/examples/job-submit.replayed.json"
+count = 1
+reason = "Recorded contract example signed with the TEST-ONLY example keys in examples/keys (published on purpose, see the contract README); the application never loads or trusts those keys, only the contract tests do."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-private-key.detected-private-key"
+path = "integrations/rem0te/contract/examples/keys/clientst0r-delegation.TEST-ONLY.pem"
+count = 1
+reason = "TEST-ONLY private key published with the Rem0te contract examples so a peer can reproduce the example signatures; fixed public seed, read only by the contract tests, never used by a running installation."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-private-key.detected-private-key"
+path = "integrations/rem0te/contract/examples/keys/clientst0r-request.TEST-ONLY.pem"
+count = 1
+reason = "TEST-ONLY private key published with the Rem0te contract examples so a peer can reproduce the example signatures; fixed public seed, read only by the contract tests, never used by a running installation."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-private-key.detected-private-key"
+path = "integrations/rem0te/contract/examples/keys/rem0te-self.TEST-ONLY.pem"
+count = 1
+reason = "TEST-ONLY private key published with the Rem0te contract examples so a peer can reproduce the example signatures; fixed public seed, read only by the contract tests, never used by a running installation."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "generic.secrets.security.detected-jwt-token.detected-jwt-token"
+path = "office/test_data/managed/fake-docker"
+count = 1
+reason = "Test fixture: a stand-in docker command for office/test_managed_helper.py; the token-shaped header is a dummy value (no key signs it) used to check log redaction; never installed or run outside tests."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket"
+path = "office/views.py"
+count = 1
+reason = "CSP source list, not a connection: the WebSocket origin mirrors the scheme of the administrator-configured editor URL (wss for https); a plain ws source is allowed only when that editor itself is configured over http."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "vault/migrations/0015_hash_extension_tokens_encrypt_license.py"
+count = 1
+reason = "Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption."
+owner = "security maintainers"
+expires = 2027-06-11
+
+[[finding]]
+tool = "semgrep"
+rule = "python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query"
+path = "vault/secret_fields.py"
+count = 11
+reason = "Identifiers only: table, column and primary-key names come from Django model metadata and pass through the backend's quote_name; every value is a bound parameter (%s). Raw SQL so the stored column is read and written without the field's transparent encryption."
 owner = "security maintainers"
 expires = 2027-06-11
