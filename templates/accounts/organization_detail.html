@@ -46,7 +46,7 @@
             <i class="fas fa-route" aria-hidden="true"></i> Start change
         </a>
         {% endif %}
-        {% if user_membership.role == 'owner' or user_membership.role == 'admin' or user.is_superuser or user.is_staff %}
+        {% if can_evidence_pack %}
         <a href="{% url 'compliance:evidence_pack' organization.id %}" class="btn btn-sm btn-outline-secondary"
            title="One-click compliance evidence packet — 2FA status, user access, password access history, asset inventory, ticket/SLA history">
             <i class="fas fa-shield-halved" aria-hidden="true"></i> Evidence pack

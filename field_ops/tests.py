@@ -595,9 +595,13 @@ class FieldOpsSettingsViewTests(TestCase):
 
     def setUp(self):
         self.org = Organization.objects.create(name='Set Org')
-        self.staff = User.objects.create_user(
+        # MSP staff whose global role holds org_manage_settings (117.44: the
+        # Django staff flag alone no longer administers every customer).
+        from accounts.testing import every_permission_role
+        from psa.tests._base import _make_msp_tech
+        self.staff = _make_msp_tech(User.objects.create_user(
             'fset-staff', password='x', is_staff=True,
-        )
+        ), global_role=every_permission_role())
         self.guest = User.objects.create_user('fset-guest', password='x')
         self.client = Client()
 

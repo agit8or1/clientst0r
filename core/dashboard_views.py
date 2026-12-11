@@ -83,8 +83,7 @@ def global_dashboard(request):
     Customer users don't get it.
     """
     from django.core.exceptions import PermissionDenied
-    if not (request.user.is_superuser or request.user.is_staff
-            or getattr(request, 'is_staff_user', False)):
+    if not (request.user.is_superuser or getattr(request, 'is_staff_user', False)):
         raise PermissionDenied("MSP staff only")
     stale = _drop_layout_param(request)
     if stale:

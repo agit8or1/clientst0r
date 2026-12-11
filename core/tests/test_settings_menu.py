@@ -194,17 +194,27 @@ class SettingsWorkspaceOnPagesTests(TestCase):
         self.assertNotIn(reverse('core:settings_psa'), index_hrefs(self.get('core:settings_general')))
 
     def test_django_staff_gets_only_their_pages(self):
-        """Django is_staff (not superuser) opens Mobile Apps, not Access
-        Management (superuser-only in the view; the old menu showed it)."""
-        staff = User.objects.create_user('ws-staff', 'st@x.com', 'x', is_staff=True)
+        """The Django admin-site flag alone is not MSP staff (117.40 /
+        117.44): it opens neither Mobile Apps (superuser-only) nor the MSP
+        staff pages, such as workflow rule templates. A User Type Staff
+        technician without grants is offered only pages that open, and not
+        Mobile Apps, Access Management or Integrations."""
+        from psa.tests._base import _make_msp_tech
+        flag_only = User.objects.create_user('ws-flag', 'fl@x.com', 'x', is_staff=True)
+        self.login(flag_only, org=False)
+        self.assertNotEqual(self.client.get(reverse('core:mobile_apps_admin')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('psa:workflow_template_list')).status_code, 403)
+
+        staff = _make_msp_tech(User.objects.create_user('ws-staff', 'st@x.com', 'x'),
+                               explicit_role=False)
         self.login(staff, org=False)
-        hrefs = index_hrefs(self.get('core:mobile_apps_admin'))
-        self.assertIn(reverse('core:mobile_apps_admin'), hrefs)
-        for name in ('core:settings_general', 'accounts:access_management'):
+        hrefs = index_hrefs(self.get('psa:workflow_template_list'))
+        self.assertIn(reverse('psa:workflow_template_list'), hrefs)
+        for name in ('core:settings_general', 'accounts:access_management', 'core:mobile_apps_admin'):
             self.assertNotIn(reverse(name), hrefs, name)
-        # The Django staff flag alone is no grant (117.3): Integrations
-        # (integrations.ownership.can_view_platform) is not offered any more;
-        # the loop below checks every page that is offered really opens.
+        # Being staff is no grant (117.3): Integrations
+        # (integrations.ownership.can_view_platform) is not offered; the loop
+        # below checks every page that is offered really opens.
         self.assertNotIn(reverse('integrations:integration_list'), hrefs)
         for href in hrefs:
             with self.subTest(href=href):

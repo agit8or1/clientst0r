@@ -1,7 +1,8 @@
 """Who may see / manage readiness.
 
 * Managing standards, exceptions, the repair queue and the broken-relationship
-  report: MSP staff only (superuser, Django is_staff, or a Staff profile).
+  report: MSP staff only (superusers and User Type Staff; the Django admin-site
+  flag alone is not MSP staff, 117.44).
 * Viewing a customer's readiness: anyone holding docs_view in that customer
   (`accounts.permission_utils.orgs_with_perm`). Customer users see it
   read-only.
@@ -14,11 +15,8 @@ from accounts.permission_utils import orgs_with_perm
 def is_msp_staff(user):
     if not user or not user.is_authenticated or not user.is_active:
         return False
-    if user.is_superuser or user.is_staff:
-        return True
-    profile = getattr(user, 'profile', None)
-    check = getattr(profile, 'is_staff_user', None)
-    return bool(check()) if callable(check) else False
+    from psa.visibility import is_msp_staff as _staff
+    return bool(_staff(user))
 
 
 def readable_org_ids(user):
@@ -67,9 +65,7 @@ class LinkPerms:
     checks are set lookups."""
 
     def __init__(self, user):
-        profile = getattr(user, 'profile', None)
-        staff_profile = bool(profile is not None and profile.is_staff_user())
-        self._staff = bool(user.is_superuser or user.is_staff or staff_profile)
+        self._staff = is_msp_staff(user)
         perms = set(_KIND_PERMS.values())
         if self._staff:
             perms |= {p for ps in _C360_KIND_PERMS.values() for p in ps}

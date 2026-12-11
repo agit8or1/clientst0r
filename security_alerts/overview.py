@@ -314,9 +314,9 @@ def _monitoring_widget(request, link, now):
         active=Count('id', filter=Q(status='active')),
         maintenance=Count('id', filter=Q(status='maintenance')),
     )
-    # expiration_list's global view follows Django's is_staff, not the
-    # MSP-staff profile type.
-    exp_global = org is None and (user.is_superuser or user.is_staff)
+    # expiration_list's global view: superusers and MSP staff (117.44: not
+    # the Django admin-site flag).
+    exp_global = staff_global
     exp = scoped(Expiration.objects.all(), exp_global).aggregate(
         total=Count('id'),
         expired=Count('id', filter=Q(expires_at__lt=now)),

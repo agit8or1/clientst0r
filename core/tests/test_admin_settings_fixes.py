@@ -86,11 +86,15 @@ class PackageScannerSuperuserOnlyTests(_Base):
         self.assertEqual(r.status_code, 200)
         cc.assert_called_once()
 
-    def test_python_scanner_hides_os_link_for_staff_flag(self):
+    def test_python_scanner_is_superuser_only(self):
+        # 117.44: the Python dependency scanner follows the OS package
+        # scanner's rule; the Django staff flag alone no longer opens it.
         _login(self.client, self.staff)
         r = self.client.get(reverse('core:python_scanner_dashboard'))
+        self.assertEqual(r.status_code, 302)
+        _login(self.client, self.su)
+        r = self.client.get(reverse('core:python_scanner_dashboard'))
         self.assertEqual(r.status_code, 200)
-        self.assertNotContains(r, reverse('core:package_scanner_dashboard'))
 
 
 # ---------------------------------------------------------------------------

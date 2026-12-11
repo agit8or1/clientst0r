@@ -28,10 +28,11 @@ from .forms import (
 
 
 def _may_use_fleet(user):
-    """Vehicles belong to the MSP, not to a customer: MSP staff (and Django
-    staff) may open them, as the Vehicles section itself allows."""
+    """Vehicles belong to the MSP, not to a customer: MSP staff (superusers
+    and User Type Staff; 117.44: not the Django admin-site flag) may open
+    them, as the Vehicles section itself allows."""
     from psa.visibility import is_msp_staff
-    return bool(user.is_staff or user.is_superuser or is_msp_staff(user))
+    return bool(is_msp_staff(user))
 
 
 def _files_perm_here(request, perm):

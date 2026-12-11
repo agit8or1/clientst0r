@@ -242,12 +242,8 @@ def password_detail(request, pk):
 
     # Same rule as @require_write on password_edit, for the "Add notes" /
     # "Add 2FA" links on the empty Notes and Two-factor cards.
-    if request.user.is_superuser or request.user.is_staff:
-        can_edit_password = True
-    else:
-        from core.decorators import get_user_membership
-        membership = get_user_membership(request)
-        can_edit_password = bool(membership and membership.can_write())
+    from core.decorators import passes_require_write
+    can_edit_password = passes_require_write(request)
 
     return render(request, 'vault/password_detail.html', {
         'password': password,

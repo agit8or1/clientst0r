@@ -15,7 +15,7 @@ from .forms import VLANForm
 def vlan_list(request):
     """List all VLANs."""
     org = get_request_organization(request)
-    is_staff = getattr(request.user, 'is_staff', False) or getattr(request, 'is_staff_user', False)
+    is_staff = getattr(request, 'is_staff_user', False)  # not the Django admin-site flag (117.44)
     if not org and (request.user.is_superuser or is_staff):
         from .views import _global_rows
         vlans = _global_rows(request, VLAN.objects.all()).select_related('organization').order_by('organization__name', 'vlan_id')

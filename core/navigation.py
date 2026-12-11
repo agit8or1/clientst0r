@@ -62,10 +62,11 @@ def _app_connections_viewer(ctx):
 
 
 def _msp_staff(ctx):
-    """base.html's `is_staff_user or user.is_superuser or user.is_staff`."""
+    """MSP staff: superusers and User Type Staff (psa.visibility.is_msp_staff;
+    117.44: not the Django admin-site flag)."""
     u = _user(ctx)
     return bool(ctx.get('is_staff_user')
-                or (u is not None and (u.is_superuser or u.is_staff)))
+                or (u is not None and u.is_superuser))
 
 
 def _staff_user_or_superuser(ctx):
@@ -73,11 +74,15 @@ def _staff_user_or_superuser(ctx):
     return bool(ctx.get('is_staff_user') or _superuser(ctx))
 
 
-def _django_staff_or_superuser(ctx):
-    """`user_passes_test(lambda u: u.is_staff or u.is_superuser)`: Django's
-    is_staff flag, not the MSP-staff profile type."""
+def _platform_admin(ctx):
+    """integrations.ownership.can_manage_platform: the accounting,
+    distributor and warranty-lookup pages (117.44: superusers or a global
+    integrations_configure grant, not the Django admin-site flag)."""
     u = _user(ctx)
-    return bool(u is not None and (u.is_staff or u.is_superuser))
+    if u is None:
+        return False
+    from integrations.ownership import can_manage_platform
+    return bool(can_manage_platform(u))
 
 
 def _flag(name):
@@ -285,17 +290,17 @@ def _msp_wide(name, legacy='membership'):
 
 def _check_integrations(u, ctx):
     """integrations.views.integration_list, as integrations.ownership rules
-    it: in global view the platform viewers (superuser, Django staff, or an
+    it: in global view the platform viewers (superuser or an
     MSP technician whose global role grants integrations_configure, _sync or
     _view); inside a customer, integrations_view for that customer. Both
     also pass the /integrations/ section rule (SectionPermissionMiddleware,
     integrations_view). Rows and actions keep their own checks. The
-    Administration link stays with MSP staff (superuser, Django staff or
-    technician), as before; customer users are not offered it."""
+    Administration link stays with MSP staff (superuser or technician;
+    117.44: not the Django admin-site flag); customer users are not offered it."""
     from types import SimpleNamespace
     from accounts.middleware import SectionPermissionMiddleware
     from integrations.ownership import _org_flag_allowed, can_view_platform
-    if not (u.is_superuser or u.is_staff or _is_msp_staff(u)):
+    if not (u.is_superuser or _is_msp_staff(u)):
         return False
     org = _current_org(ctx)
     if SectionPermissionMiddleware.denial(SimpleNamespace(current_organization=org), u,
@@ -387,7 +392,7 @@ def _check_timesheet_approver(u, ctx):
 def _check_payroll_reader(u, ctx):
     """field_ops.views._payroll_ok (64.8)."""
     from accounts.permission_utils import staff_holds_everywhere
-    return (u.is_staff or u.is_superuser) and staff_holds_everywhere(u, 'resourcing_view_payroll')
+    return staff_holds_everywhere(u, 'resourcing_view_payroll')
 
 
 def _check_fleet_reader(u, ctx):
@@ -1075,17 +1080,17 @@ SECTIONS = (
         Tab(_('Connected Applications'), 'connect:index', 'fa-link', gate=_app_connections_viewer,
             keywords='agit8or connect app pairing rem0te keys kill switch',
             also=('connect:connect_app', 'connect:invite', 'connect:request_review', 'connect:detail')),
-        Tab(_('Accounting'), 'integrations:accounting_list', 'fa-calculator', gate=_django_staff_or_superuser,
+        Tab(_('Accounting'), 'integrations:accounting_list', 'fa-calculator', gate=_platform_admin,
             keywords='quickbooks xero sync queue retry webhooks',
             also=('integrations:accounting_queue', 'integrations:accounting_provider_new')),
         Tab(_('Sales Tax'), 'tax:settings', 'fa-percent', gate=_perm_any_org('manage_tax_settings'),
             keywords='sales tax avalara avatax taxjar rates exemptions nexus vat',
             also=('tax:rate_create', 'tax:rate_edit', 'tax:category_create', 'tax:category_edit')),
         Tab(_('Distributors'), 'integrations:distributor_list', 'fa-warehouse',
-            gate=_django_staff_or_superuser, keywords='pricing stock suppliers ingram synnex pax8',
+            gate=_platform_admin, keywords='pricing stock suppliers ingram synnex pax8',
             also=('integrations:distributor_provider_new',)),
         Tab(_('Warranty lookups'), 'integrations:warranty_list', 'fa-shield-alt',
-            gate=_django_staff_or_superuser, keywords='warranty dell hp lenovo expiry',
+            gate=_platform_admin, keywords='warranty dell hp lenovo expiry',
             also=('integrations:warranty_edit', 'integrations:warranty_provider_new')),
         Tab(_('Webhooks'), 'core:webhook_list', 'fa-bolt', gate=_org_admin,
             keywords='events callbacks http notifications api', also=('core:webhook_create', 'core:webhook_edit', 'core:webhook_delete',
@@ -1137,7 +1142,7 @@ SECTIONS = (
             keywords='health services disk'),
         Tab(_('System Updates'), 'core:system_updates', 'fa-sync-alt', gate=_superuser,
             keywords='update upgrade version release'),
-        Tab(_('Mobile Apps'), 'core:mobile_apps_admin', 'fa-mobile-alt', gate=_django_staff_or_superuser,
+        Tab(_('Mobile Apps'), 'core:mobile_apps_admin', 'fa-mobile-alt', gate=_superuser,
             keywords='android apk builds'),
         Tab(_('Interface components'), 'core:component_showcase', 'fa-swatchbook', gate=_superuser,
             keywords='ui style guide design system components showcase theme density'),

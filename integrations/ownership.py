@@ -11,8 +11,9 @@ Platform-owned connections are managed only from global view (no customer
 selected) and only by platform administrators:
 
 * manage (create, edit, delete, test, mappings, "Make platform-owned"):
-  a superuser, a Django staff account, or an MSP technician (user type
-  Staff) whose *global* role grants ``integrations_configure``;
+  a superuser, or an MSP technician (user type Staff) whose *global* role
+  grants ``integrations_configure`` (117.44: the Django admin-site flag
+  alone is not a platform administrator);
 * sync / import: the above, or an MSP technician whose global role grants
   ``integrations_sync``;
 * view (list, detail pages, review queues of unassigned data): the above, or
@@ -73,7 +74,7 @@ def _global_flag(user, flag):
 def can_manage_platform(user):
     if not _active(user):
         return False
-    return bool(user.is_superuser or user.is_staff or _global_flag(user, 'integrations_configure'))
+    return bool(user.is_superuser or _global_flag(user, 'integrations_configure'))
 
 
 def can_sync_platform(user):

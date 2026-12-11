@@ -120,13 +120,10 @@ def decorate_sla(tickets, now=None):
 
 def _write_ok(request) -> bool:
     """core.decorators.require_write, as it applies to a POST without an
-    org_id in the URL (approval_decide, ticket_quick_action, dispatch_assign)."""
-    user = request.user
-    if user.is_superuser or user.is_staff:
-        return True
-    from core.decorators import get_user_membership
-    membership = get_user_membership(request)
-    return bool(membership is not None and membership.can_write())
+    org_id in the URL (approval_decide, ticket_quick_action, dispatch_assign).
+    117.44: the Django admin-site flag is no write grant."""
+    from core.decorators import passes_require_write
+    return passes_require_write(request)
 
 
 def decorate_assign(request, tickets):

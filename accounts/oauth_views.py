@@ -289,7 +289,7 @@ def azure_status(request):
     }
 
     # Add diagnostic info for admins/superusers
-    if request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff):
+    if request.user.is_authenticated and request.user.is_superuser:
         response['debug'] = {
             'azure_ad_enabled': client.config.get('enabled', False),
             'has_tenant_id': bool(client.config.get('tenant_id')),

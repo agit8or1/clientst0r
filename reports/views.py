@@ -42,6 +42,14 @@ def get_user_primary_organization(user):
     return membership.organization if membership else None
 
 
+def _global_templates_ok(user):
+    """Global report templates (shared by every customer): superusers and
+    MSP staff holding reports_manage_dashboards for every customer (117.44:
+    not the Django admin-site flag)."""
+    from accounts.permission_utils import staff_holds_everywhere
+    return bool(user.is_authenticated and staff_holds_everywhere(user, 'reports_manage_dashboards'))
+
+
 def _working_org(request):
     """The organization selected in the session, else the first membership."""
     from core.middleware import get_request_organization
@@ -63,7 +71,7 @@ def _template_from_post(request, template, org):
         errors.append('Enter a name.')
     if template.report_type not in dict(_generatable_types()):
         errors.append('Choose a report type.')
-    template.is_global = request.POST.get('is_global') == 'on' and request.user.is_staff
+    template.is_global = request.POST.get('is_global') == 'on' and _global_templates_ok(request.user)
     template.organization = None if template.is_global else org
     if template.query_template is None:
         template.query_template = ''
@@ -442,9 +450,14 @@ def template_list(request):
             templates_by_type[report_type] = []
         templates_by_type[report_type].append(template)
 
+    from accounts.permission_utils import user_has_perm
     context = {
         'templates': templates,
         'templates_by_type': templates_by_type,
+        # template_create's own rule (117.44: not the Django admin-site flag).
+        'can_create_template': bool(
+            user_has_perm(request.user, 'reports_manage_dashboards')
+            and (_working_org(request) is not None or _global_templates_ok(request.user))),
     }
 
     return render(request, 'reports/template_list.html', context)
@@ -485,7 +498,7 @@ def template_detail(request, pk):
 def template_create(request):
     """Create a new report template"""
     org = _working_org(request)
-    if not org and not request.user.is_staff:
+    if not org and not _global_templates_ok(request.user):
         messages.error(request, 'You must be a member of an organization to create templates.')
         return redirect('reports:template_list')
 
@@ -505,6 +518,7 @@ def template_create(request):
         'template': template,
         'action': 'Create',
         'report_types': _generatable_types(),
+        'can_make_global': _global_templates_ok(request.user),
     }
 
     return render(request, 'reports/template_form.html', context)
@@ -535,6 +549,7 @@ def template_edit(request, pk):
         'template': template,
         'action': 'Edit',
         'report_types': _generatable_types(),
+        'can_make_global': _global_templates_ok(request.user),
     }
 
     return render(request, 'reports/template_form.html', context)
@@ -1036,10 +1051,6 @@ def _psa_report_csv(report_type, data):
 # ---------------------------------------------------------------------------
 # Phase 3.1 — Profitability by Client (PSA)
 # ---------------------------------------------------------------------------
-
-def _is_staff_or_super(user):
-    return user.is_authenticated and (user.is_superuser or user.is_staff)
-
 
 def _parse_date(s, fallback):
     """Parse YYYY-MM-DD safely; fall back when missing or invalid."""
@@ -1708,9 +1719,9 @@ def wallboard_data(request):
 
     # On-shift techs — uses UserProfile.is_working_now()
     techs_on_shift = []
-    for u in User.objects.filter(
-        is_active=True, is_staff=True
-    ).exclude(username='AnonymousUser'):
+    from psa.visibility import msp_staff_q
+    for u in User.objects.filter(msp_staff_q(), is_active=True  # 117.44
+                                 ).exclude(username='AnonymousUser'):
         profile = getattr(u, 'profile', None)
         if profile is None:
             continue
@@ -2028,21 +2039,34 @@ def security_alert_mtta_report(request):
 # v3.17.211 — Configurable wallboards
 # ---------------------------------------------------------------------------
 
+def _global_wallboards_ok(user):
+    """Global wallboards (no customer): superusers and MSP staff holding
+    reports_view_dashboards for every customer (117.44)."""
+    from accounts.permission_utils import staff_holds_everywhere
+    return bool(user.is_authenticated and staff_holds_everywhere(user, 'reports_view_dashboards'))
+
+
 def _user_can_see_wallboards(user, organization):
     """
     Wallboards are visible to:
-      - superuser / staff users — always (any org board, plus globals).
+      - superusers — always (any org board, plus globals).
+      - MSP staff — global boards when they hold reports_view_dashboards
+        for every customer (_global_wallboards_ok); a customer's board when
+        their grants hold it at that customer.
       - any other user — only their own active-membership orgs.
 
-    `organization=None` means a v3.17.216 "global" board: visible
-    only to staff/superuser. Plain org members never see globals.
+    `organization=None` means a v3.17.216 "global" board. Plain org members
+    never see globals. 117.44: the Django admin-site flag grants nothing.
     """
     if not user.is_authenticated:
         return False
-    if user.is_superuser or getattr(user, 'is_staff', False):
+    if user.is_superuser:
         return True
     if organization is None:
-        return False
+        return _global_wallboards_ok(user)
+    from accounts.permission_utils import staff_holds_at
+    if staff_holds_at(user, getattr(organization, 'pk', organization), 'reports_view_dashboards'):
+        return True
     return user.memberships.filter(
         organization=organization, is_active=True,
     ).exists()
@@ -2054,11 +2078,11 @@ def wallboard_list(request):
     """
     List wallboards. Org-scoped boards are filtered to the user's accessible
     orgs; global boards (organization=NULL, v3.17.216) are added for
-    staff/superusers only.
+    _global_wallboards_ok only.
     """
     orgs = get_user_organizations(request.user)
     user = request.user
-    is_staff_like = user.is_superuser or getattr(user, 'is_staff', False)
+    is_staff_like = _global_wallboards_ok(user)
     qs = Wallboard.objects.filter(
         Q(organization__in=orgs) | (Q(organization__isnull=True) if is_staff_like else Q(pk__in=[]))
     ).select_related('organization')
@@ -2194,7 +2218,7 @@ def wallboard_form(request, pk=None):
             raise Http404('Wallboard not found')
 
     orgs = get_user_organizations(request.user)
-    is_staff_like = request.user.is_superuser or getattr(request.user, 'is_staff', False)
+    is_staff_like = _global_wallboards_ok(request.user)
 
     if request.method == 'POST':
         org_id = request.POST.get('organization')

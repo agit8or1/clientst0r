@@ -209,7 +209,9 @@ def _user_post_save(sender, instance, created, raw=False, **kwargs):
 def _is_customer_user(user):
     from psa.visibility import is_msp_staff
     try:
-        return not (user.is_superuser or user.is_staff or is_msp_staff(user))
+        # 117.44: an account with only the Django admin-site flag is a
+        # customer user here too.
+        return not is_msp_staff(user)
     except Exception:
         return False
 

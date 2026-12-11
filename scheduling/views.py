@@ -9,7 +9,7 @@ from django.db.models import Q
 from datetime import timedelta
 from collections import defaultdict
 from core.middleware import get_request_organization
-from core.decorators import require_admin, require_write
+from core.decorators import passes_require_admin, require_admin, require_write
 from core.tenancy import get_org_object_or_404
 from .models import (
     ScheduledTask, SchedulerWallboard, TaskAssignment, TaskComment,
@@ -170,6 +170,9 @@ def task_detail(request, pk):
         'user_assignment': user_assignment,
         'sign_off_form': sign_off_form,
         'comment_form': comment_form,
+        # The rule of @require_admin on edit / complete / cancel (117.44:
+        # not the Django admin-site flag).
+        'can_manage_task': passes_require_admin(request),
     })
 
 

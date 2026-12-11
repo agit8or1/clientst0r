@@ -999,6 +999,9 @@ def organization_detail(request, org_id):
         context['ws'] = workspace.tab_data(tab)
     from onboarding.access import can_use as _can_onboard
     context['can_start_change'] = _can_onboard(request.user, org)
+    # The evidence pack's own rule (117.44: not the Django admin-site flag).
+    from compliance.views import _user_can_access_pack
+    context['can_evidence_pack'] = _user_can_access_pack(request.user, org)
     return render(request, 'accounts/organization_detail.html', context)
 
 

@@ -80,7 +80,9 @@ class HardwareErrTests(SimpleTestCase):
 
 class ConnectionTestViewTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user('st', password='x', is_staff=True)
+        # A platform administrator (117.44: the Django staff flag alone no
+        # longer opens the accounting and distributor pages).
+        self.user = get_user_model().objects.create_superuser('st', 'st@x.test', 'x')
         self.rf = RequestFactory()
 
     def _call(self, view):

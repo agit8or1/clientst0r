@@ -1591,8 +1591,15 @@ def report_bug(request):
         }, status=500)
 
 
+def _superuser_test(user):
+    """The mobile-app admin pages (build status and sideload builds):
+    superusers. 117.44: the Django admin-site flag no longer opens them, and
+    no technician grant covers installation builds."""
+    return bool(user.is_active and user.is_superuser)
+
+
 @login_required
-@user_passes_test(lambda u: u.is_staff or u.is_superuser)
+@user_passes_test(_superuser_test)
 def mobile_app_build_progress(request, app_type):
     """
     JSON progress endpoint for the live build status page (v3.17.431).
@@ -1678,7 +1685,7 @@ def mobile_app_build_progress(request, app_type):
 
 
 @login_required
-@user_passes_test(lambda u: u.is_staff or u.is_superuser)
+@user_passes_test(_superuser_test)
 def mobile_apps_admin(request):
     """
     Admin landing page for mobile-app sideload distribution.

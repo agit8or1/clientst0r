@@ -170,35 +170,36 @@ def _setting(request, name, default=True):
 
 
 def write_ok(request):
-    """core.decorators.require_write for the selected customer."""
+    """core.decorators.require_write for the selected customer: superusers,
+    MSP staff whose grants hold a write permission there, or a membership
+    there that can write (117.44: the Django admin-site flag is no write
+    grant)."""
     user = request.user
-    if user.is_superuser or user.is_staff:
+    if user.is_superuser:
         return True
     org = current_org(request)
     if org is None:
         return False
 
     def compute():
-        from core.decorators import get_user_membership
-        m = get_user_membership(request, org.pk)
-        return bool(m and m.can_write())
+        from core.decorators import passes_require_write
+        return passes_require_write(request, org.pk)
     return _memo(request, 'write', compute)
 
 
 def admin_ok(request):
     """core.decorators.require_admin for the selected customer (the audit log
-    pages use it)."""
+    pages use it). 117.44: no Django admin-site flag shortcut."""
     user = request.user
-    if user.is_superuser or user.is_staff:
+    if user.is_superuser:
         return True
     org = current_org(request)
     if org is None:
         return False
 
     def compute():
-        from core.decorators import get_user_membership
-        m = get_user_membership(request, org.pk)
-        return bool(m and m.can_admin())
+        from core.decorators import passes_require_admin
+        return passes_require_admin(request, org.pk)
     return _memo(request, 'admin', compute)
 
 
@@ -1975,8 +1976,6 @@ def preset_for_user(user, organization=None):
             builtin = builtin_preset_for_role(role)
             if builtin:
                 return builtin
-        if user.is_staff and (profile is None or not profile.is_staff_user()):
-            return PRESET_ADMIN  # Django staff without a role: full reach
         return PRESET_L2
     return PRESET_CUSTOMER
 

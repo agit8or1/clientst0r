@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1024 complete, 4 substantial, 7 partial, 0 early, 19 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.7%** | 1030 of 1054 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.8%** | 883 of 1054 features implemented, tested and without a known gap |
+| **Development completion** | **97.9%** | 1025 complete, 4 substantial, 7 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.8%** | 1031 of 1054 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **83.9%** | 884 of 1054 features implemented, tested and without a known gap |
 
 1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 259 | 93.6% | 94.2% | 83.0% |
+| Security | 259 | 94.0% | 94.6% | 83.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 97.5% | 97.1% | 76.5% |
@@ -4487,7 +4487,7 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 - **117.41 Members limited to their own or assigned records keep the per-customer capabilities of their role (upload, create, API access) on every page, with records limited by that scope** *(planned)*
 - **117.42 PSA quote, invoice and contract forms admit MSP staff by the form's own permission (quotes, billing) instead of the generic create-permission gate** *(shipped v3.17.NEXT — `require_form_write`: quotes by quotes_edit, invoices and contracts from a quote by billing_send_invoices, billing contracts by billing_send_invoices or the earlier create permissions, now also checked at the contract's own customer when it is saved; customer users keep the writing-membership rule; quick actions follow)*
 - **117.43 Compliance evidence packs require a compliance permission in addition to customer reach** *(shipped v3.17.NEXT — new `compliance_evidence` permission at the customer for evidence packs and the compliance framework pages that share their gate, on top of client scope (MSP staff) or an Owner / Admin membership (customer users); accounts 0079 grants it to every role that reached packs and moves untouched built-in roles to their new definition, simple roles derive it, superusers unchanged; not given through access groups, which never reached packs)*
-- **117.44 Remaining Django admin-site flag shortcuts follow User Type Staff and explicit grants (write-permission emulation in quick actions and the ticket workspace, documentation write buttons, readiness reach, global KB, resourcing, integration and task pages)** *(planned)*
+- **117.44 Remaining Django admin-site flag shortcuts follow User Type Staff and explicit grants (write-permission emulation in quick actions and the ticket workspace, documentation write buttons, readiness reach, global KB, resourcing, integration and task pages)** *(shipped v3.17.NEXT — core.decorators.passes_require_write / passes_require_admin give quick actions, dashboard widgets, the ticket and client workspaces, documentation, vault, asset, scheduled-task and integration buttons the decorators' own rule; readiness, the global KB, vehicles, navigation and session sign-out classify by User Type Staff; resourcing view-as and edits need resourcing_view_team, leave cancel resourcing_approve_leave; accounting, distributor and warranty pages need a platform administrator (global integrations_configure); global report templates and wallboards need reports_manage_dashboards / reports_view_dashboards for every customer; assignment pools, rosters and staff-activity queries use msp_staff_q; the Python dependency scanner and the Mobile Apps admin pages are superuser-only. Kept on purpose: the firewall's documented bypass_for_staff switch, refusals that protect flag holders (portal invites, customer member pickers) and review / audit tooling)*
 - **117.45 Technicians without any customer in reach no longer fall into Global View** *(shipped v3.17.890)*
 - **117.46 REST API and GraphQL reach follows the technician's client scope and access groups** *(shipped v3.17.890)*
 - **117.47 Documentation and report widgets follow the technician's client scope** *(shipped v3.17.890)*

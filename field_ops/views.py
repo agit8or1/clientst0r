@@ -22,15 +22,12 @@ from audit.models import AuditLog
 from .models import OrganizationFieldOpsSettings, TechnicianLocation, TimeclockEntry
 
 
-def _staff_only(user):
-    return user.is_authenticated and (user.is_staff or user.is_superuser)
-
-
 def _payroll_ok(user):
-    """Timeclock dashboard and payroll export: staff holding
-    resourcing_view_payroll (64.8; before it, any Django staff account)."""
+    """Timeclock dashboard and payroll export: superusers and MSP staff
+    holding resourcing_view_payroll for every customer (64.8; 117.44: the
+    Django admin-site flag alone is not MSP staff)."""
     from accounts.permission_utils import staff_holds_everywhere
-    return _staff_only(user) and staff_holds_everywhere(user, 'resourcing_view_payroll')
+    return bool(user.is_authenticated and staff_holds_everywhere(user, 'resourcing_view_payroll'))
 
 
 def _audit(user, event: str, extra: dict | None = None):
@@ -214,15 +211,24 @@ def my_location_delete_all(request):
 
 def _admin_org_ids(user):
     """Organizations whose field-ops settings `user` may change: every one for
-    superusers and Django staff, otherwise those where an active membership
-    can administer the organization (`Membership.can_admin`: Owner/Admin or a
-    role with org_manage_settings), including that organization's
-    subsidiaries. None means every organization."""
-    if user.is_superuser or user.is_staff:
+    superusers; for MSP staff those where their grants hold
+    org_manage_settings (117.44: not the Django admin-site flag); and those
+    where an active membership can administer the organization
+    (`Membership.can_admin`: Owner/Admin or a role with org_manage_settings),
+    including that organization's subsidiaries. None means every
+    organization."""
+    if user.is_superuser:
         return None
     from accounts.models import Membership
     from core.utils import descendant_org_ids
     ids = set()
+    from psa.visibility import is_msp_staff
+    if is_msp_staff(user):
+        from accounts.permission_utils import orgs_with_perm
+        granted = orgs_with_perm(user, 'org_manage_settings')
+        if granted is None:
+            return None
+        ids |= set(granted)
     for m in (Membership.objects.filter(user=user, is_active=True, organization__is_active=True)
               .select_related('role_template')):
         if m.can_admin():
@@ -231,8 +237,8 @@ def _admin_org_ids(user):
 
 
 def _org_admin_only(user):
-    """Org-admin gate: superuser, is_staff, or an organization the user can
-    administer."""
+    """Org-admin gate: superuser, or an organization the user can
+    administer (_admin_org_ids)."""
     if not user.is_authenticated:
         return False
     allowed = _admin_org_ids(user)

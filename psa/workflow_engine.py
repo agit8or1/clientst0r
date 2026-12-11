@@ -206,6 +206,13 @@ class LoopRefused(ValueError):
     deep (a ValueError, as before)."""
 
 
+def _staff_q():
+    """The assignment pools: MSP staff (superusers and User Type Staff, not
+    the Django admin-site flag, 117.44)."""
+    from .visibility import msp_staff_q
+    return msp_staff_q()
+
+
 def _assignable(ticket, users):
     """Users from ``users`` who may be given this ticket (SR-03)."""
     from .routing.engine import assignment_problem
@@ -256,7 +263,7 @@ def pick_round_robin(ticket, action) -> User:
     lowest pk. Raises ActionSkipped when nobody qualifies. Reads only."""
     from .models import Ticket as _T
     from django.db.models import Max
-    candidates = User.objects.filter(is_active=True, is_staff=True)
+    candidates = User.objects.filter(_staff_q(), is_active=True)
     grp = action.get('group')
     if grp:
         candidates = candidates.filter(groups__name=grp)
@@ -292,7 +299,7 @@ def pick_skill_match(ticket, action) -> User:
     skill = (action.get('skill_group') or '').strip()
     if not skill:
         raise ValueError('assign_skill_match requires "skill_group"')
-    candidates = User.objects.filter(is_active=True, is_staff=True, groups__name=skill)
+    candidates = User.objects.filter(_staff_q(), is_active=True, groups__name=skill)
     allowed = [u.pk for u in _assignable(ticket, candidates)]
     if not allowed:
         raise ActionSkipped('assign_skill_match: no technician in the group may be given this customer\'s tickets')
@@ -302,7 +309,7 @@ def pick_skill_match(ticket, action) -> User:
 def pick_load_balanced(ticket, action) -> User:
     """The active staff user (optionally in `group`) with the fewest open
     tickets who may be given this ticket. Reads only."""
-    candidates = User.objects.filter(is_active=True, is_staff=True)
+    candidates = User.objects.filter(_staff_q(), is_active=True)
     grp = action.get('group')
     if grp:
         candidates = candidates.filter(groups__name=grp)

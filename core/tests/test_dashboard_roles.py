@@ -337,7 +337,14 @@ class HeaderActionTests(_Base):
         self.assertEqual(self._keys(self.root), ['add_client'])
 
     def test_technician_without_write(self):
-        tech = _make_msp_tech(User.objects.create_user('role_nowrite', 'nw@x.com', 'pw'))
+        # A technician whose role holds no write permission (vault, asset,
+        # document, file or monitoring create): @require_write turns it away
+        # (117.44: the header follows the decorator's rule).
+        role = RoleTemplate(name='117.44 no write', organization=None, audience='internal')
+        for f in RoleTemplate.permission_field_names():
+            setattr(role, f, f in ('tickets_view', 'tickets_create', 'tickets_edit'))
+        role.save()
+        tech = _make_msp_tech(User.objects.create_user('role_nowrite', 'nw@x.com', 'pw'), global_role=role)
         keys = self._keys(User.objects.get(pk=tech.pk))
         self.assertNotIn('new_ticket', keys)
         self.assertNotIn('create_project', keys)

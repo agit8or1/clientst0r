@@ -514,7 +514,9 @@ class SavedQuery(models.Model):
     def visible_to(self, user) -> bool:
         if self.owner_id == user.id:
             return True
-        if user.is_superuser or getattr(user, 'is_staff', False):
+        # Someone else's unshared query: superusers only (117.44: the Django
+        # admin-site flag no longer opens it).
+        if user.is_superuser:
             return True
         if self.is_shared and self.organization_id and user.is_authenticated:
             return user.memberships.filter(
