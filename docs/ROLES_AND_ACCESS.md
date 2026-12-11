@@ -518,6 +518,7 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | **Audit logs** | | | | | | | | | | | | |
 | `audit_view` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  | ✔ |
 | `audit_export` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| `compliance_evidence` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | **AI assistance (OPTIONAL AI)** | | | | | | | | | | | | |
 | `psa_ai_view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |
 | `psa_ai_request_triage` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |  |  |
@@ -574,6 +575,8 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | `procurement_view` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | **Reports & dashboards** | | | | | | | | | | | | |
 | `reports_view_dashboards` | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
+| **Audit logs** | | | | | | | | | | | | |
+| `compliance_evidence` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | **Customer portal** | | | | | | | | | | | | |
 | `portal_tickets_view_org` | ✔ | ✔ |  |  |  |  |  |  |  | ✔ |  |  |
 | `portal_tickets_create` | ✔ | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |
@@ -910,6 +913,7 @@ Audit trail viewing and export.
 |---|---|---|---|---|---|
 | `audit_view` | View audit history | elevated | no | enforced | View audit logs |
 | `audit_export` | Export / bulk export | sensitive | no | enforced | Export audit logs |
+| `compliance_evidence` | Export / bulk export | sensitive | yes | enforced | Compliance evidence packs, frameworks, attestations and reports for the customer (customer users: owners and administrators only) |
 
 ### AI assistance (OPTIONAL AI)
 
@@ -995,7 +999,7 @@ What a customer user may do in the portal beyond the basics.
 | `crm` | crm_* (MSP staff only section) |
 | `security_alerts` | security_alerts_* (MSP staff only section) |
 | `backup_monitoring` | view_backup_status / manage_backup_integrations per customer (MSP staff only section) |
-| `compliance` | membership role per customer |
+| `compliance` | compliance_evidence per customer (+ client scope for MSP staff, Owner / Admin membership for customer users) |
 | `field_ops` | MSP staff + tickets_* |
 | `statuspage` | membership admin role |
 | `netconfig` | MSP staff + per-customer lookups |

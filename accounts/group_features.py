@@ -79,12 +79,16 @@ KEY_LEVEL = {
 
 EXCLUDED_MODULES = frozenset({'portal'})
 CUSTOMER_ONLY_KEYS = frozenset({'docs_view_internal', 'office_edit_in_m365'})
+# Permissions an access group cannot give: compliance evidence packs follow
+# the technician's own client scope, never an access group's customers
+# (compliance._user_can_access_pack, 117.43).
+OWN_SCOPE_ONLY_KEYS = frozenset({'compliance_evidence'})
 
 GRANTABLE_KEYS = frozenset(
     p.key for p in registry.PERMISSIONS
     if p.key not in registry.PRIVILEGED_KEYS and p.key not in registry.TRANSFER_ONLY_KEYS
     and p.status != registry.UNIMPLEMENTED and p.module not in EXCLUDED_MODULES
-    and p.key not in CUSTOMER_ONLY_KEYS)
+    and p.key not in CUSTOMER_ONLY_KEYS and p.key not in OWN_SCOPE_ONLY_KEYS)
 
 
 def key_level(key: str) -> Optional[str]:

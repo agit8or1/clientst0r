@@ -136,6 +136,7 @@ _ORG_ADMIN = _on(
     'reports_export', 'vehicles_view', 'vehicles_manage', 'scheduling_manage_wallboard',
     'psa_manage_workflow_rules', 'timesheets_approve', 'resourcing_view_payroll',
     'integrations_view_synced_psa', 'view_backup_status', 'manage_backup_integrations', 'manage_licensing', 'manage_customer_onboarding',
+    'compliance_evidence',  # accounts 0079 (117.43)
 )
 
 _SERVICE_MANAGER = _on(
@@ -156,12 +157,14 @@ _SERVICE_MANAGER = _on(
     'psa_ai_approve_reply', 'psa_ai_approve_action',
     'reports_export', 'vehicles_view', 'vehicles_manage', 'scheduling_manage_wallboard',
     'psa_manage_workflow_rules', 'timesheets_approve', 'view_backup_status',
+    'compliance_evidence',  # accounts 0079 (117.43)
 )
 
 _SALES_REP = _on(
     *VIEW_BASICS, 'crm_view', 'crm_create_lead', 'crm_manage_pipeline',
     'quotes_view', 'quotes_edit', 'contracts_view', 'contracts_view_pricing', 'contracts_edit_draft',
     'contracts_submit_approval', 'tickets_view', 'tickets_create', 'files_view', 'files_upload',
+    'compliance_evidence',  # accounts 0079 (117.43): every MSP role reached evidence packs before
 )
 
 _SALES_MANAGER = dict(_SALES_REP, **_on(
@@ -183,6 +186,7 @@ _BILLING = _on(
     'pricing_manage_labor_rate_cards', 'pricing_approve_discounts',
     # v5 (accounts 0059): pricing advisor.
     'act_on_pricing_recommendations',
+    'compliance_evidence',  # accounts 0079 (117.43)
 )
 
 _AUDITOR = _on(
@@ -190,7 +194,7 @@ _AUDITOR = _on(
     'assets_view', 'docs_view', 'monitoring_view', 'integrations_view', 'security_alerts_view',
     'change_view', 'problem_view', 'release_view', 'procurement_view', 'crm_view', 'quotes_view',
     'contracts_view', 'reports_view_sla', 'reports_view_capacity', 'vehicles_view',
-    'view_backup_status',
+    'view_backup_status', 'compliance_evidence',
 )
 
 
@@ -202,7 +206,8 @@ def _rmm_flags():
 def _tech(tier):
     """(the RMM template name the role was adopted from, flags)."""
     name, flags = _rmm_flags()[tier]
-    extra = dict(tickets_view_internal=True, vehicles_view=True, view_backup_status=True)
+    extra = dict(tickets_view_internal=True, vehicles_view=True, view_backup_status=True,
+                 compliance_evidence=True)  # accounts 0079 (117.43)
     if tier != 'l1':
         extra['reports_export'] = True
     return name, dict(flags, **extra)
@@ -217,7 +222,8 @@ _CUSTOMER_MANAGER = dict(_CUSTOMER_USER, **_on(
     'tickets_close', 'portal_tickets_view_org', 'assets_view', 'reports_view_dashboards', 'change_view',
     'release_view', 'org_view_members', 'portal_approve_requests', 'portal_agreements_view_org'))
 _CUSTOMER_ADMIN = dict(_CUSTOMER_MANAGER, **_on(
-    'org_invite_members', 'org_manage_members', 'files_upload', 'procurement_view'))
+    'org_invite_members', 'org_manage_members', 'files_upload', 'procurement_view',
+    'compliance_evidence'))  # accounts 0079 (117.43)
 
 
 # --- security operations (accounts 0064) ----------------------------------------
@@ -226,6 +232,7 @@ _SECURITY_ANALYST = _on(
     *VIEW_BASICS, 'security_alerts_view', 'security_alerts_acknowledge', 'events_view', 'events_link',
     'tickets_view', 'tickets_create', 'tickets_edit', 'tickets_view_internal',
     'assets_view', 'docs_view', 'files_view', 'monitoring_view', 'integrations_view', 'view_backup_status',
+    'compliance_evidence',  # accounts 0079 (117.43)
 )
 _SECURITY_ADMIN = dict(_SECURITY_ANALYST, **_on(
     'security_alerts_manage_connections', 'security_alerts_create_rules', 'events_manage_ingestion',
@@ -261,59 +268,59 @@ def _definitions() -> List[RoleDef]:
         RoleDef('org_owner', 'Owner', 'internal',
                 'Organization owner: full business administration, users and administrators, billing, '
                 'security policy and ownership transfer. Not a platform superuser.',
-                _OWNER, version=10, adopt=('Owner',), spec_name='Organization Owner'),
+                _OWNER, version=11, adopt=('Owner',), spec_name='Organization Owner'),
         RoleDef('org_admin', 'Organization Administrator', 'internal',
                 'Manages users, roles, configuration and authorized integrations. No ownership transfer or '
-                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=6),
+                'owner-only operations; stored secrets need explicit vault permissions.', _ORG_ADMIN, version=7),
         RoleDef('service_manager', 'Manager', 'internal',
                 'Service operations: queues, assignment, escalation, change / problem / release and service '
                 'reports for authorized clients. No billing administration, secrets or security settings.',
-                _SERVICE_MANAGER, version=3, spec_name='Service Manager', former_names=('Service Manager',)),
+                _SERVICE_MANAGER, version=4, spec_name='Service Manager', former_names=('Service Manager',)),
         RoleDef('tech_l1', 'L1 Tech', 'internal',
                 'Level 1 Technician: assigned tickets and authorized client records, approved documentation '
                 'and basic asset information. No stored passwords, remote shell, scripts, exports, '
                 'integrations, user administration or destructive operations.',
-                l1, adopt=(l1_name,), rmm_tier='l1', spec_name='Level 1 Technician', version=3,
+                l1, adopt=(l1_name,), rmm_tier='l1', spec_name='Level 1 Technician', version=4,
                 former_names=(l1_name,)),
         RoleDef('tech_l2', 'L2 Tech', 'internal',
                 'Level 2 Technician: Level 1 plus troubleshooting and asset-management actions. Remote '
                 'access and credentials stay separate permissions.',
-                l2, adopt=(l2_name,), rmm_tier='l2', spec_name='Level 2 Technician', version=3,
+                l2, adopt=(l2_name,), rmm_tier='l2', spec_name='Level 2 Technician', version=4,
                 former_names=(l2_name,)),
         RoleDef('tech_l3', 'L3 Tech', 'internal',
                 'Level 3 Technician: advanced technical work for authorized clients. Scripts, remote shell, '
                 'credentials and destructive actions stay explicit permissions; no organization '
                 'administration.',
-                l3, adopt=(l3_name,), rmm_tier='l3', spec_name='Level 3 Technician', version=3,
+                l3, adopt=(l3_name,), rmm_tier='l3', spec_name='Level 3 Technician', version=4,
                 former_names=(l3_name,)),
         RoleDef('security_analyst', 'Security Analyst', 'internal',
                 'Triage of security alerts and the shared event list for authorized clients: acknowledge, '
                 'link tickets and incidents, open tickets. No vendor connections, rules, ingestion settings, '
-                'credentials or remote tools.', _SECURITY_ANALYST),
+                'credentials or remote tools.', _SECURITY_ANALYST, version=2),
         RoleDef('security_admin', 'Security Administrator', 'internal',
                 'Security Analyst plus vendor connections, SIEM endpoints, auto-ticket rules, event ingestion '
                 'and retention, and the audit log. No billing, user administration or stored secrets.',
-                _SECURITY_ADMIN),
+                _SECURITY_ADMIN, version=2),
         RoleDef('sales_rep', 'Sales', 'internal',
                 'Leads, opportunities, quotes and contract drafts. No technical credentials, remote access, '
                 'internal technical notes or security administration; sending contracts, approving '
-                'discounts and countersigning are separate.', _SALES_REP, spec_name='Sales Representative',
+                'discounts and countersigning are separate.', _SALES_REP, version=2, spec_name='Sales Representative',
                 former_names=('Sales Representative',)),
         RoleDef('sales_manager', 'Sales Manager', 'internal',
                 "The sales team's pipeline, quotes, pricing exceptions and forecast. Approving or sending "
-                'contracts only when explicitly added.', _SALES_MANAGER, version=2),
+                'contracts only when explicitly added.', _SALES_MANAGER, version=3),
         RoleDef('billing_finance', 'Billing / Finance', 'internal',
                 'Billing records, invoices, payment status and financial reports; reads commercial '
                 'agreements and configures sales tax. No credentials, remote tools or security settings.',
-                _BILLING, version=5),
+                _BILLING, version=6),
         RoleDef('auditor', 'Auditor', 'internal',
                 'Reads authorized records, reports and the audit log. No editing or operational actions; '
-                'secret reveal, file downloads and exports stay separate.', _AUDITOR, version=3,
+                'secret reveal, file downloads and exports stay separate.', _AUDITOR, version=4,
                 spec_name='Internal Read-Only / Auditor', former_names=('Internal Read-Only / Auditor',)),
         RoleDef('customer_admin', 'Customer Administrator', 'customer',
                 "Manages the customer's portal users and contacts with approved customer roles; sees the "
                 "organization's tickets and customer-visible documents and assets. Not a contract signer "
-                'unless the Authorized Contract Signer role is added.', _CUSTOMER_ADMIN),
+                'unless the Authorized Contract Signer role is added.', _CUSTOMER_ADMIN, version=2),
         RoleDef('customer_manager', 'Customer Manager', 'customer',
                 "Views and coordinates the organization's tickets, submits requests, sees customer-visible "
                 'reports and documents. No user administration.', _CUSTOMER_MANAGER),

@@ -26,6 +26,7 @@ from psa.models import Ticket
 
 from psa.tests._base import (
     TEST_MIDDLEWARE,
+    _make_msp_tech,
     _setup_seed,
     _enable_psa_global,
     _enable_psa_for,
@@ -1056,9 +1057,9 @@ class TicketConversationViewTests(TestCase, _EmailPollerSetup):
 
         # Staff user with current org pinned in session.
         from accounts.models import Membership, Role
-        self.user = User.objects.create_user(
+        self.user = _make_msp_tech(User.objects.create_user(
             'conv-user', email='c@x.com', password='pw', is_staff=True,
-        )
+        ))
         Membership.objects.create(
             user=self.user, organization=self.org, role=Role.OWNER, is_active=True,
         )

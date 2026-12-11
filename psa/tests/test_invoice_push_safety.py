@@ -11,7 +11,7 @@ from django.test import TestCase, override_settings
 from accounts.models import Membership, Role
 from core.models import Organization, SystemSetting
 from psa.models import Contract, Invoice
-from psa.tests._base import TEST_MIDDLEWARE, _setup_seed
+from psa.tests._base import TEST_MIDDLEWARE, _make_msp_tech, _setup_seed
 
 
 class ContractPeriodUniquenessTests(TestCase):
@@ -98,8 +98,8 @@ class ForceRepushPermissionTests(TestCase):
         s = SystemSetting.get_settings(); s.psa_enabled = True; s.save()
         self.org = Organization.objects.create(name='ForceMSP', slug='force-msp')
         self.client_org = Organization.objects.create(name='ForceClient', slug='force-c')
-        self.staff = User.objects.create_user('force-staff', password='pw',
-                                              email='fs@x.com', is_staff=True)
+        self.staff = _make_msp_tech(User.objects.create_user('force-staff', password='pw',
+                                              email='fs@x.com', is_staff=True))
         Membership.objects.update_or_create(
             user=self.staff, organization=self.org,
             defaults={'role': Role.OWNER, 'is_active': True})

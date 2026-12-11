@@ -513,10 +513,11 @@ class QuickActionGateTests(_Base):
     def test_tech(self):
         keys = self._keys(self.tech)
         self.assertIn('scan_receipt', keys)
-        # @require_write wants an Editor-or-above membership (or Django
-        # is_staff) in the selected customer; a technician without one is
-        # turned away by the create pages, so the tiles aren't offered.
-        self.assertNotIn('new_quote', keys)
+        # @require_write wants an Editor-or-above membership in the selected
+        # customer; a technician without one is turned away by the ticket
+        # create page, so that tile isn't offered. The quote form admits MSP
+        # staff by quotes_edit (117.42), which the technician role holds.
+        self.assertIn('new_quote', keys)
         self.assertNotIn('new_ticket', keys)
         member = _make_msp_tech(User.objects.create_user('dash_tech_m', 'tm@x.com', 'pw'), explicit_role=False)
         Membership.objects.create(user=member, organization=self.org_a, role=Role.EDITOR)

@@ -409,6 +409,9 @@ PERMISSIONS: List[Permission] = [
     _p('api_keys_manage', 'api', 'settings', C, False, 'Create / manage API keys'),
     _p('audit_view', 'audit', 'audit', E, False, 'View audit logs'),
     _p('audit_export', 'audit', 'export', X, False, 'Export audit logs'),
+    _p('compliance_evidence', 'audit', 'export', X, True,
+       'Compliance evidence packs, frameworks, attestations and reports for the customer (customer users: '
+       'owners and administrators only)'),
 
     # --- AI (OPTIONAL AI) -------------------------------------------------------
     _p('psa_ai_view', 'ai', 'view', S, False, 'View AI suggestions and the AI inbox', staff_only=True),
@@ -592,7 +595,7 @@ MODULE_COVERAGE = {
     'crm': 'crm_* (MSP staff only section)',
     'security_alerts': 'security_alerts_* (MSP staff only section)',
     'backup_monitoring': 'view_backup_status / manage_backup_integrations per customer (MSP staff only section)',
-    'compliance': 'membership role per customer',
+    'compliance': 'compliance_evidence per customer (+ client scope for MSP staff, Owner / Admin membership for customer users)',
     'field_ops': 'MSP staff + tickets_*',
     'statuspage': 'membership admin role',
     'netconfig': 'MSP staff + per-customer lookups',

@@ -109,14 +109,18 @@ def _can_receipt(request):
 
 
 def _can_quote(request):
-    # psa:quote_create: @require_write, PSA on, MSP staff only
-    # (_require_quote_writer).
-    return _w().write_ok(request) and _w().is_staff(request)
+    # psa:quote_create: @require_form_write('quotes_edit') (117.42), PSA on,
+    # MSP staff only (_require_quote_writer), quotes_edit for the customer.
+    return _w().is_staff(request) and _any_org_perm(request, 'quotes_edit')
 
 
 def _can_invoice(request):
-    # psa:invoice_create: @require_write and billing_send_invoices somewhere.
-    return _w().write_ok(request) and _any_org_perm(request, 'billing_send_invoices')
+    # psa:invoice_create: @require_form_write('billing_send_invoices')
+    # (117.42): MSP staff by billing_send_invoices, customer users by a
+    # writing membership; billing_send_invoices somewhere either way.
+    if not _any_org_perm(request, 'billing_send_invoices'):
+        return False
+    return _w().is_staff(request) or _w().write_ok(request)
 
 
 def _can_evidence(request):

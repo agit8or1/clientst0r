@@ -27,11 +27,22 @@ from core.models import Organization
 from psa.models import Ticket
 
 
+COMPLIANCE_PERM = 'compliance_evidence'
+
+
 def _user_can_access_pack(user, org):
-    if not user.is_authenticated:
+    """Evidence packs (and the compliance pages that share this gate):
+    superusers; MSP staff (User Type Staff) whose client scope reaches the
+    customer AND who hold `compliance_evidence` there; customer users with an
+    Owner or Admin membership at the customer whose role holds
+    `compliance_evidence` (117.43: customer reach alone no longer opens a
+    pack; accounts 0079 granted the permission to every role that reached
+    one, so nobody lost access on upgrade)."""
+    if not user.is_authenticated or not user.is_active:
         return False
     if user.is_superuser:
         return True
+    from accounts.permission_utils import user_has_org_perm
     profile = getattr(user, 'profile', None)
     if profile and getattr(profile, 'is_staff_user', None):
         try:
@@ -46,11 +57,14 @@ def _user_can_access_pack(user, org):
             # by changing the id in the URL.
             from accounts.permission_utils import staff_client_org_ids
             scope = staff_client_org_ids(user)
-            return scope is None or org.pk in scope
-    return Membership.objects.filter(
-        user=user, organization=org, is_active=True,
-        role__in=['owner', 'admin'],
-    ).exists()
+            if not (scope is None or org.pk in scope):
+                return False
+            return user_has_org_perm(user, org, COMPLIANCE_PERM)
+    if not Membership.objects.filter(
+            user=user, organization=org, is_active=True,
+            role__in=['owner', 'admin']).exists():
+        return False
+    return user_has_org_perm(user, org, COMPLIANCE_PERM)
 
 
 def _section_two_factor(org):
