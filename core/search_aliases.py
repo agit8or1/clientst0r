@@ -104,12 +104,17 @@ def whole_query_aliases(query: str) -> tuple[str, ...]:
 
 # Ticket numbers are PSA-YYYY-NNNNNN. People type "#123", "T-123", "t123",
 # "ticket 123", "PSA-123" or just "123".
-_TICKET = re.compile(r'^\s*(?:#|t-?|tkt-?|ticket\s*#?\s*|psa-?)?\s*0*(\d{1,6})\s*$', re.IGNORECASE)
+# The prefix and the spaces after it cannot overlap, so matching is linear (117.83).
+# Matched against the stripped query.
+_TICKET = re.compile(r'^(?:#|t-?|tkt-?|ticket(?:\s*#)?|psa-?)?\s*0*(\d{1,6})$', re.IGNORECASE)
+_TICKET_MAX_LEN = 64
 
 
 def ticket_number(query: str) -> int | None:
     """The ticket sequence number a short form refers to, or None."""
-    m = _TICKET.match(query or '')
+    if len(query or '') > _TICKET_MAX_LEN:
+        return None
+    m = _TICKET.match((query or '').strip())
     if not m:
         return None
     n = int(m.group(1))

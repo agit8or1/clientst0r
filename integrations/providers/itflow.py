@@ -72,13 +72,14 @@ class ITFlowProvider(BaseProvider):
         # Add api_key query parameter for authentication
         # ITFlow accepts both X-API-KEY header and ?api_key= query param
         # Query param is more reliable with some security configurations
+        # Logged before the key is added: the request line never carries it (117.83).
+        logger.debug("ITFlow API request: %s %s%s", method, self.base_url, api_endpoint)
+
         api_key = self.credentials.get('api_key', '')
         if api_key:
             # Add api_key to query parameters
             separator = '&' if '?' in api_endpoint else '?'
             api_endpoint = f"{api_endpoint}{separator}api_key={api_key}"
-
-        logger.debug(f"ITFlow API request: {method} {self.base_url}{api_endpoint}")
 
         # Call parent _make_request with the full API path
         return super()._make_request(method, api_endpoint, **kwargs)
