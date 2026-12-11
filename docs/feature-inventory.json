@@ -14366,16 +14366,30 @@
    "title": "Cut-over for unsigned security webhooks (SR-08 residual)"
   },
   "51.89": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "security_tests/test_vault_and_proxy.py: 11 of 16 tests error against current code (run 2026-12-09); not run by CI.",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "vault/tests_reveal_permissions.py",
+    "api_mobile/tests_reveal_fail_closed.py",
+    "core/tests/test_client_ip.py",
+    "accounts/tests_release_650.py",
+    ".github/workflows/authz-inventory.yml"
+   ],
+   "implementation_note": "security_tests/ removed; its vault, mobile and proxy checks rewritten as Django tests against real users, memberships and views (no test doubles) and run by the authz-inventory workflow; the v3.17.650 module moved to accounts/.",
    "phase": "51",
-   "readiness": "not_ready",
-   "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-09 security findings register",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-11 implementation",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "vault/tests_reveal_permissions.py::CanAccessPasswordTests",
+    "vault/tests_reveal_permissions.py::WebSecretPathsDenyReadonlyTests",
+    "vault/tests_reveal_permissions.py::WebOtpAndQrHonorVaultPolicyTests",
+    "api_mobile/tests_reveal_fail_closed.py::MobileRevealFailClosedTests",
+    "core/tests/test_client_ip.py::ProxyChainEdgeTests",
+    "accounts/tests_release_650.py::PasswordHasherTests",
+    "accounts/tests_release_650.py::CustomRoleRevealDefaultTests"
+   ],
+   "testing": "automated",
    "title": "Offline security tests repaired or retired (REG-01)"
   },
   "51.90": {

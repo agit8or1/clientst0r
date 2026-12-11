@@ -17,6 +17,10 @@
 python -m unittest discover -s security_tests -v
 ```
 
+*(2026-12-11, roadmap 51.89: the offline `security_tests/` suite was retired; its checks now run as Django
+tests in `vault/tests_reveal_permissions.py`, `api_mobile/tests_reveal_fail_closed.py`,
+`core/tests/test_client_ip.py` and `accounts/tests_release_650.py`.)*
+
 16 offline regression tests cover real permission/address helpers and isolated handler bodies with database doubles. Full Django/MySQL integration, mobile device behavior and deployed reverse-proxy topology were not exercised.
 
 ## Rollout

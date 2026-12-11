@@ -170,9 +170,9 @@ Owner sign-off on the CR review and its accepted residuals is recorded in §7 of
 
 | ID | Title | Status | Evidence (current code · tests) | Remaining work | Fixed in |
 |---|---|---|---|---|---|
-| OCT-1 | Reveal, OTP and QR enforce `vault_view_password` on the target organization; personal secrets need their owner | **fixed** | `vault/permissions.py` `can_access_password`, `vault/views.py` · `vault/tests_authz_tech.py::VaultAuthzTechTests` | The offline doubles in `security_tests/` are stale (REG-01) | v3.17.592 |
-| OCT-2 | Mobile reveal fails closed on policy errors | **fixed** (code read only) | `api_mobile/views_vault.py` `vault_reveal_view` | Its only test is the stale offline one (REG-01) | v3.17.592 |
-| OCT-3 | Client address only through trusted proxies; malformed chains fail closed | **fixed** | `core/client_ip.py`, `TRUSTED_PROXY_CIDRS` · `core/tests/test_client_ip.py::ClientIPTests`, `::FirewallLANExemptionTests`; `security_tests/test_vault_and_proxy.py::ProxyResolution` (5 pass) | — | v3.17.592 |
+| OCT-1 | Reveal, OTP and QR enforce `vault_view_password` on the target organization; personal secrets need their owner | **fixed** | `vault/permissions.py` `can_access_password`, `vault/views.py` · `vault/tests_authz_tech.py::VaultAuthzTechTests` | Also `vault/tests_reveal_permissions.py::CanAccessPasswordTests`, `::WebSecretPathsDenyReadonlyTests`, `::WebOtpAndQrHonorVaultPolicyTests` (51.89) | v3.17.592 |
+| OCT-2 | Mobile reveal fails closed on policy errors | **fixed** | `api_mobile/views_vault.py` `vault_reveal_view` · `api_mobile/tests_reveal_fail_closed.py::MobileRevealFailClosedTests` (51.89) | — | v3.17.592 |
+| OCT-3 | Client address only through trusted proxies; malformed chains fail closed | **fixed** | `core/client_ip.py`, `TRUSTED_PROXY_CIDRS` · `core/tests/test_client_ip.py::ClientIPTests`, `::FirewallLANExemptionTests`, `::ProxyChainEdgeTests` (moved from the retired offline suite, 51.89) | — | v3.17.592 |
 | OCT-4 | Bundled Nginx templates overwrite `X-Forwarded-For` | **fixed** (configuration) | `deploy/` Nginx templates | Multi-hop deployments must configure their proxies deliberately (documented in the review) | v3.17.592 |
 
 ### Critical release and findings from this reconciliation
@@ -180,7 +180,7 @@ Owner sign-off on the CR review and its accepted residuals is recorded in §7 of
 | ID | Title | Sev. | Status | Evidence | Remaining work | Fixed in |
 |---|---|---|---|---|---|---|
 | CRIT-688 | Microsoft sign-in matched on e-mail allowed account takeover | Critical | **fixed** | `accounts/azure_auth.py` identity match · `accounts/tests_azure_sso.py::AccountMatchingTests`, `::SignInFlowTests`, `::IdTokenVerificationTests`, `::AdminConfirmedLinkTests` | — | v3.17.688 |
-| REG-01 | Offline suite `security_tests/test_vault_and_proxy.py` is stale: all 11 `VaultPermissions` tests error (17 errors with sub-tests) because the test doubles lack attributes the permission code now reads (for example `is_staff`); CI does not run it | Low (assurance) | **open** | Run 2026-12-09: `Ran 16 tests … FAILED (errors=17)`; `ProxyResolution` passes. Equivalent Django coverage exists (`vault/tests_authz_tech.py`, `core/tests/test_client_ip.py`) except mobile fail-closed (OCT-2) | Rewrite as Django tests (including mobile reveal fail-closed) or retire, and run in CI → roadmap **51.89** | — |
+| REG-01 | Offline suite `security_tests/test_vault_and_proxy.py` is stale: all 11 `VaultPermissions` tests error (17 errors with sub-tests) because the test doubles lack attributes the permission code now reads (for example `is_staff`); CI does not run it | Low (assurance) | **fixed** (2026-12-11, 51.89: suite retired, checks rewritten as Django tests and run by the authorization-inventory workflow) | Run 2026-12-09: `Ran 16 tests … FAILED (errors=17)`; `ProxyResolution` passes. Equivalent Django coverage exists (`vault/tests_authz_tech.py`, `core/tests/test_client_ip.py`) except mobile fail-closed (OCT-2) | Rewrite as Django tests (including mobile reveal fail-closed) or retire, and run in CI → roadmap **51.89** | — |
 | DEP-01 | Deployed venv has filelock 4.2.4 (30 advisories, fixed in 4.3.0) while CI resolves a clean version | Low (filelock is a pip-audit/cachecontrol dependency; the advisories need a local account) | **fixed in the code; installations fixed on update** (v3.17.888) | `requirements.txt` `filelock>=4.3.0` (was 4.2.1); `scripts/verify_requirements.py` after the update install; floors audited in CI (`scripts/ci/requirement_floors.py`); `core/tests/test_dependency_floors.py::DependencyFloorTests`; see `docs/security/DEPENDENCY_AUDIT.md` | Each installation is fixed when it applies v3.17.888; the release-image audit runs in CI on the next push | v3.17.888 |
 
 ## Open items and where they are tracked
@@ -191,7 +191,7 @@ Owner sign-off on the CR review and its accepted residuals is recorded in §7 of
 | CR-M2 residual: total deadline in `core/safe_http` body reads | Roadmap 51.86 (planned) |
 | SR-12 residual: network discovery collector throttles | Roadmap 51.87 (planned) |
 | SR-08 residual: legacy unsigned security webhooks | Roadmap 51.88 (planned) |
-| REG-01 stale offline security tests | Roadmap 51.89 (planned) |
+| REG-01 stale offline security tests | Roadmap 51.89 (shipped v3.17.NEXT) |
 | DEP-01 filelock floor | Batch 1 item 1 (dependency floors): fixed, `filelock>=4.3.0` |
 | SR-21; SR-24 (receiving the kinds) | Roadmap 63.16 (conditional on Rem0te) |
 | SR-27, SR-28, SR-29, SR-30, SR-31, SR-33 | Roadmap 63.19 (conditional on Rem0te; coordination file) |

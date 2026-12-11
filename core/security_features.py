@@ -77,7 +77,7 @@ FEATURES = [
         'detail': 'Common-password and similarity checks also apply.',
         'link': 'core:settings_security',
         'doc': 'docs/CLIENT_DATA_PROTECTION.md#sign-in',
-        'tests': ['security_tests.test_release_650'],
+        'tests': ['accounts.tests_release_650'],
     },
     {
         'key': 'sessions',
@@ -247,7 +247,8 @@ FEATURES = [
                   'reveals are limited to 30 per hour per user.',
         'link': 'accounts:role_list',
         'doc': 'docs/CLIENT_DATA_PROTECTION.md#revealing-a-vault-credential',
-        'tests': ['vault.tests', 'security_tests.test_vault_and_proxy', 'security_tests.test_release_650'],
+        'tests': ['vault.tests', 'vault.tests_reveal_permissions', 'api_mobile.tests_reveal_fail_closed',
+                  'accounts.tests_release_650'],
     },
     {
         'key': 'reveal_approval',

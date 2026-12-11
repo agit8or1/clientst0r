@@ -20,9 +20,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.0%** | 1026 complete, 4 substantial, 7 partial, 0 early, 17 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1032 of 1054 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **83.9%** | 884 of 1054 features implemented, tested and without a known gap |
+| **Development completion** | **98.1%** | 1027 complete, 4 substantial, 7 partial, 0 early, 16 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **98.0%** | 1033 of 1054 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **84.0%** | 885 of 1054 features implemented, tested and without a known gap |
 
 1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.3% | 99.5% | 86.9% |
-| Security | 259 | 94.0% | 94.6% | 83.4% |
+| Security | 259 | 94.4% | 95.0% | 83.8% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1568,7 +1568,13 @@ reconciling every historical review against the code):**
 - **51.88 Cut-over for unsigned security webhooks (SR-08 residual)** *(shipped v3.17.NEXT — a "Require signatures from" date on each security vendor connection and SIEM endpoint, set by staff who manage connections; empty on upgrade so nothing changes until it is set; before the date token-only posts are still accepted and the connection form, the connection and endpoint lists and the Security Overview warn with the date; from the date unsigned posts are refused with the generic response and counted; setting, changing or clearing the date is audited)* — vendor and SIEM connections
   created before signatures were required still accept token-only posts; offer a dated switch to required
   signatures, warn before the date, audit the change. Test: after the cut-over an unsigned post is refused.
-- **51.89 Offline security tests repaired or retired (REG-01)** *(planned)* — 11 of 16 tests in
+- **51.89 Offline security tests repaired or retired (REG-01)** *(shipped v3.17.NEXT — `security_tests/` retired; its
+  checks run as Django tests: `vault/tests_reveal_permissions.py` (reveal permission per customer, parent customers,
+  personal owner, disabled admin, global role; all six browser secret paths refuse a read-only member before
+  decrypting; web TOTP and QR return 403 on a denial or empty decision and 503 on a policy outage),
+  `api_mobile/tests_reveal_fail_closed.py` (mobile reveal: read-only 403, policy outage 503, empty or denying decision
+  403, never decrypted), three proxy-chain cases added to `core/tests/test_client_ip.py`, and the v3.17.650 hashing and
+  role-default checks moved to `accounts/tests_release_650.py`; the authorization-inventory workflow runs them in CI)* — 11 of 16 tests in
   `security_tests/test_vault_and_proxy.py` error against the current permission code and CI does not run them;
   move the mobile reveal fail-closed checks into Django tests and run them in CI, or retire the file.
 - **51.90 RMM data follows one customer and device rule everywhere** *(shipped v3.17.888 — `integrations/rmm_visibility.py` scopes devices, alerts, software, device maps and every count built from them before counting: the device lists, alert and software pages, device detail and console link, both device maps (the global one returned every customer's device locations to any staff member), the connection page and ownership review, the global and customer dashboard widgets, search and the command palette, recent devices, My Work panels, the client workspace RMM tab, asset list RMM columns and filters, the asset and ticket RMM summaries, the Device Workspace and its events, customer operations (customer users with `integrations_view` got alert texts), the software compliance report, the MDM device report and CSV, RMM-sourced events and the RMM health-score signals; effective customer reach (`integrations_view` grants or a live technician-access assignment), parent/child customers, explicit denies and deny overrides (a deny at a parent now also covers its subsidiaries, in the decision engine too), containment, single-customer connections and unresolved ownership, re-read on every request; the generate-profile document no longer copies RMM data for users who can't see it; compliance evidence packs follow the staff member's client scope. Audit: `docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`)* — customer and device permissions applied before rows, summaries or counts are returned, with a tenant-scoping matrix test.
