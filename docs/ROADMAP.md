@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **98.4%** | 1031 complete, 4 substantial, 7 partial, 0 early, 12 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **98.4%** | 1037 of 1054 features with test evidence; 5 implemented features awaiting tests |
-| **Production readiness** | **84.3%** | 888 of 1054 features implemented, tested and without a known gap |
+| **Development completion** | **95.9%** | 1031 complete, 4 substantial, 7 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.8%** | 1037 of 1082 features with test evidence; 5 implemented features awaiting tests |
+| **Production readiness** | **82.1%** | 888 of 1082 features implemented, tested and without a known gap |
 
-1054 current features counted; 146 future and 3 withdrawn features are excluded (1203 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1082 current features counted; 146 future and 3 withdrawn features are excluded (1231 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 259 | 95.2% | 95.8% | 84.2% |
+| Security | 287 | 85.9% | 86.4% | 76.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -49,11 +49,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Latest release | ![Latest release](https://img.shields.io/github/v/release/agit8or1/clientst0r?label=release) — see the [changelog](../CHANGELOG.md) |
 | Last roadmap audit | 2026-11-20 |
 | Active stage | Stage 1 — core completion (P0) |
-| Phases | **114** in total |
-| Phases complete (records) | **49.1%** — 56 of 114 phases ([how this is counted](#maintaining)) |
+| Phases | **115** in total |
+| Phases complete (records) | **48.7%** — 56 of 115 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 31 |
+| 🔵 In progress | 32 |
 | 🟡 Partial | 6 |
 | ⬜ Planned | 18 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
@@ -150,6 +150,7 @@ Work being implemented now or approved as the next P0 task.
 | 4 | 115 — [Clientst0r Service Intelligence](#phase-115) | P2 | 🔵 In progress | 115.16 phone-layout acceptance by field technicians | 52, 56, 63, 114 |
 | 5 | 116 — [Customer 360 IT intelligence profile](#phase-116) | P2 | 🔵 In progress | owner checks: 116.13 site sheet on a phone, 116.26 corrections queue choice, 116.30 live-model trial | 53, 74, 78, 93, 115 |
 | 6 | 117 — [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 117.1 explicit grants | 51, 53 |
+| 7 | 118 — [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 118.2 data model, permissions and switches; 118.3 scoring engine | 116, 117 |
 
 <!-- /generated:now -->
 
@@ -331,6 +332,7 @@ unchanged. Click a feature for its details.
 | 80 | [Agit8or Identity: single sign-on for people](#phase-80) | — | 🔵 In progress | Keycloak | 80.4 Keycloak deployment; 80.5; 80.6 |
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
 | 117 | [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 51, 53 | 117.1 explicit grants |
+| 118 | [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 116, 117 | 118.2 data model, permissions and switches; 118.3 scoring engine |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -4522,6 +4524,65 @@ Exploitable details are not published here; a summary is in [SECURITY.md](../SEC
 </details>
 
 ---
+
+<a id="phase-118"></a>
+
+## Phase 118 — Threat & Exposure Assessment **(XL · P1 · security)** [in progress]
+<!-- phase: ws=F area=security view=now deps="116, 117" next="118.2 data model, permissions and switches; 118.3 scoring engine" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security · **Depends on:** 116, 117  
+**Next:** 118.2 data model, permissions and switches; 118.3 scoring engine
+
+
+<details markdown="1">
+<summary>Details and acceptance criteria</summary>
+
+Requested 2026-12-11. A continuously maintained security and exposure profile for every customer, built into
+Customer 360, the customer and MSP dashboards, reports, tickets, projects and quotes: what the customer has, what is
+exposed and where it is hosted, which safeguards are really enforced, which threats are relevant, what is missing,
+what it would cost to fix and how much risk that removes. **Higher score means higher risk** (0 minimal, 100
+maximum) everywhere; an empty or insufficient assessment shows "Insufficient data", never zero. The score comes from
+a deterministic, versioned engine and is kept independent of the customer health score. Works with no integration
+and no AI; integrations are read-only evidence sources; no offensive scanning or probing. The module is off by
+default and turning it off keeps its data. AI parts are **OPTIONAL AI**, gated by `psa_ai_enabled`. The owner's
+specification, the architecture review and the requirement checklist:
+[docs/threat_exposure/](threat_exposure/REQUIREMENTS.md) ([architecture](threat_exposure/ARCHITECTURE.md),
+[checklist](threat_exposure/CHECKLIST.md)).
+
+- **118.1 Architecture review, design documents and requirement checklist** *(planned)* — review of what exists (Customer 360, health score, compliance and security, assets, domains, network, Microsoft 365 and RMM, backups, reports, PSA, permissions, scheduler, design system) with a reuse map; the data model, permissions, switches, background jobs, evidence model, scoring adapter and migration notes; a persistent checklist of every requirement.
+- **118.2 Data model, permissions, feature switches and settings** *(planned)* — the `threat_exposure` app: assessments, business profile, data classification, criticality, control catalog and control assessments (12 control states, coverage, protection ladder, effectiveness kept apart from exceptions), observations, external services, findings, risk exceptions, immutable snapshots, industry templates and scoring configuration, every record bound to its customer; provenance on every answer (AI suggested, manual, customer self-reported, integration observed, technician verified) with a confirmation trail; storage for AI score adjustments; the section 27 permissions plus drafting with AI, confirming AI values and approving AI score adjustments; the module switch (off by default) and every section 27 setting; one access helper every later page uses; audit of settings and decisions.
+- **118.3 Scoring engine (pure, deterministic, versioned)** *(planned)* — inherent and residual risk, assessment completeness and evidence confidence kept apart; category weights, normalization for not-applicable categories, critical overrides, unknown handling, provisional scores and "Insufficient data"; no double counting; "Why this score?" data; bounds for AI score adjustments enforced in the engine.
+- **118.4 Business risk profile, data classification, criticality, dependencies and industry templates** *(planned)*
+- **118.5 External exposure inventory with per-service scores** *(planned)*
+- **118.6 Internal network, content filtering, segmentation and the protection coverage matrix** *(planned)*
+- **118.7 Identity and authentication coverage** *(planned)*
+- **118.8 Endpoint and server security with protection states** *(planned)*
+- **118.9 Remote access inventory** *(planned)*
+- **118.10 Email security** *(planned)*
+- **118.11 Cloud, SaaS and data protection** *(planned)*
+- **118.12 Backup and disaster recovery** *(planned)*
+- **118.13 Monitoring and incident response, incident timelines** *(planned)*
+- **118.14 Physical, third-party, human risk and governance** *(planned)*
+- **118.15 Assessment wizard, questionnaires and portal responses** *(planned)* — runs inside customer onboarding (the existing `onboarding/` flow and Customer 360 setup): asks the profile and assessment questions conditionally, pre-fills from existing records (and from AI suggestions when OPTIONAL AI is on), can be saved partly and finished later; every profile and assessment item stays editable at any time from the customer's Customer 360 profile, each edit audited, recalculated in the background and recorded in history as a posture change.
+- **118.16 Customer 360 risk section, overview summary and visuals** *(planned)*
+- **118.17 Findings and remediation lifecycle with ticket, project and quote actions** *(planned)*
+- **118.18 Historical snapshots and change tracking** *(planned)*
+- **118.19 MSP-wide dashboard and saved filters** *(planned)*
+- **118.20 Threat scenario engine and heatmap** *(planned)*
+- **118.21 What-if remediation planner** *(planned)*
+- **118.22 Risk acceptance and customer decisions** *(planned)*
+- **118.23 Customer-facing and technical reports, PDF and quarterly business review integration** *(planned)*
+- **118.24 Integration adapter architecture, observations and conflict detection** *(planned)*
+- **118.25 Threat intelligence correlation** *(planned)*
+- **118.26 OPTIONAL AI assistance** *(planned)* — gated by `psa_ai_enabled` and the module's AI switches. AI drafts the business profile and assessment answers (data classification, control states and coverage, external-service details) from existing records and onboarding answers, or a full suggested assessment in one action; drafted values carry the provenance AI suggested with their source records, count in the score labelled, lower evidence confidence and keep the result provisional until a technician confirms them (one at a time or in bulk, audited); they never count as verified effective, and the engine never takes a number from AI. Selectable AI score adjustment (Off by default, Suggest, Auto-apply; per-customer override; maximum 0–25 points, default 10): a signed adjustment with a reason citing records, bounded by the engine (never below a critical-override floor, clamped 0–100), stored and shown beside the engine score and the final score, audited on every decision, dropped when stale. AI never invents evidence, marks a control verified, accepts a risk, closes a finding or sends anything to the customer.
+- **118.27 Optional contribution to the customer health score** *(planned)*
+- **118.28 Demo data, documentation, screenshots and README highlight** *(planned)*
+
+**Sizing:** **XL**.
+
+</details>
+
+---
+
 
 <a id="release-history"></a>
 
