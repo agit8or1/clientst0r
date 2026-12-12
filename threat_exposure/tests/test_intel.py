@@ -206,9 +206,11 @@ class EngineHookTests(_Base):
     def setUp(self):
         super().setUp()
         switch(True)
-        self.svc = ExternalService.objects.create(organization=self.a, name='Exchange Server',
+        # The service name carries the vendor, so the match is vendor-confirmed (a name match
+        # alone would only be potentially affected; audit B7).
+        self.svc = ExternalService.objects.create(organization=self.a, name='Microsoft Exchange Server',
                                                   app_version='15.2', exposure=C.EXPOSURE_INTERNET_FACING)
-        adv(key='KEV-1', product='Exchange Server', affected_versions='<15.3', exploited=True)
+        adv(key='KEV-1', product='Exchange Server', vendor='Microsoft', affected_versions='<15.3', exploited=True)
         intel.correlate_org(self.a)
 
     def test_matches_feed_the_engine_deterministically(self):
