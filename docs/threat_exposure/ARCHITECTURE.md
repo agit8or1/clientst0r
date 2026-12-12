@@ -483,6 +483,7 @@ sends the reminders (section 14), and expires approved assessments (118.15). It 
 | `threat_exposure 0005_wizard` | Wizard section states, comments, reusable answer sets, questionnaires and AI drafts (118.15, 118.26) |
 | `threat_exposure 0005_findings` | Finding lifecycle fields: origin, source reference, condition cleared, review date, customer approval request (118.17); retention help text (118.18) |
 | `core 0145_threat_exposure_findings_snapshot_tasks` | Scheduler task types `threat_exposure_findings` and `threat_exposure_snapshots` (118.17, 118.18) |
+| `threat_exposure 0008_reports` | `ThreatReport`: generated reports with frozen content, review and release (118.23) |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.
@@ -596,7 +597,7 @@ Code: `threat_exposure/coverage/`.
 - **Scheduling.** `threat_exposure.jobs.SCHEDULED_TASKS`: `threat_exposure_recalc` (queue, every 15 minutes) and
   `threat_exposure_recalc_all` (`--all`, daily) in `ScheduledTask.TASK_TYPES` (core 0144), `run_scheduler.COMMAND_TASKS`
   and the defaults. The command does nothing while the module or "Automated scoring" is off.
-## 13. Findings and history (118.17, 118.18)
+## 14. Findings and history (118.17, 118.18)
 
 **Findings** (`threat_exposure/findings_generate.py`, `remediation.py`, `views_findings.py`; pages under
 `/threat-exposure/<customer>/findings/` and `/threat-exposure/findings/` for every customer the user may see).
@@ -638,7 +639,7 @@ Code: `threat_exposure/coverage/`.
   customer's newest and those linked from an `IncidentRecord`; QuerySet deletion is the only path past the model's
   immutability guard.
 
-## 13. MSP-wide dashboard and saved filters (118.19)
+## 15. MSP-wide dashboard and saved filters (118.19)
 
 `/threat-exposure/dashboard/` (`threat_exposure.views_dashboard`, data in `threat_exposure.dashboard`, the named
 queries in `threat_exposure.dashboard_queries`). Access: login, the module switch, the "MSP risk dashboard" switch
@@ -674,7 +675,7 @@ Monitoring → Threat & Exposure, drawn only under the same conditions.
 - **Saved filters** reuse `core.SavedView` (list `threat_dashboard` in `core.workspace.SAVED_VIEW_LISTS`): a saved
   view stores the filters and the query, never access; each viewer's rows come from their own scope.
 
-## 14. Risk acceptance and customer decisions (118.22)
+## 16. Risk acceptance and customer decisions (118.22)
 
 `threat_exposure/acceptance.py` is the workflow; `views_acceptance.py`, `urls_acceptance.py`, `forms_acceptance.py`,
 `templates/threat_exposure/acceptance/`; migration `0008_acceptance` (fields only), core `0147_acceptance` (task type).
@@ -716,3 +717,32 @@ There is no parallel model: everything is a `RiskException`.
 - **Register** (`/threat-exposure/<customer>/acceptance/`, `threat_view_details`; the Customer 360 "Risk acceptance and
   exceptions" section): one aggregate query for the tiles, filters by decision group, acknowledgement, source and text,
   paginated; budgets in `core/tests/test_page_budgets.py::ThreatAcceptanceBudgetTests`.
+## 17. Reports (118.23)
+
+`/threat-exposure/<customer>/reports/` (`views_reports.py`, `urls_reports.py`, templates under
+`templates/threat_exposure/reports/`); the Customer 360 "Reports" entry links it.
+
+- **Built from stored rows, frozen.** `report_builder.build(org, report_type, audience, ...)` reads the latest
+  `ScoreResult` and breakdown through `overview.dashboard` (the same numbers as the Executive overview), the result at
+  the start of the reporting period, findings, the foundation `RiskException` fields, `snapshots.comparison` and the
+  business profile, and returns JSON content stored on a `ThreatReport`. Viewing, printing and downloading read that
+  content and compute nothing. Seven types: executive (page 1 plus the 15 spec pages), technical, findings, external
+  exposure, risk acceptance register, quarterly business review, per-category detail; configurable sections; MSP,
+  customer or white-label branding.
+- **Audiences.** `customer`: final score only (no engine score, no AI adjustment line), no addresses, ports, host
+  names, evidence, scopes or internal notes; needs "Customer reports"; drafts until a holder of
+  `threat_publish_reports` confirms the review and releases them; the portal (`portal:te_reports`, `te_report`,
+  `te_report_pdf`) lists released reports for users with `threat_view_scores` while customer-facing visibility is on.
+  `internal`: needs "Technical reports" and `threat_view_details`; sensitive sections only when the generator held
+  `threat_view_sensitive` and only shown to viewers who hold it (`report_builder.strip_for_viewer`).
+- **Exports.** Staff PDF needs `threat_export`; staff and portal PDFs go through `audit.guard.audited_export` and write a
+  `threat_report_exported` entry. The PDF uses `reports.pdf_export.build_pdf` (coloured band cells from the light-theme
+  `color.risk` tokens, `report_builder.BAND_PRINT_COLORS`).
+- **OPTIONAL AI.** Only a stored `AIDraft` (118.26) of a kind the report type allows, chosen by staff, labelled
+  "AI-drafted" and dropped from display while AI is off. The report code never calls an AI.
+- **Later items.** `report_builder.register_provider('scenarios' | 'roadmap' | 'projected', fn)`: 118.20 and 118.21
+  fill those sections without changes here; until then they show "Not available".
+- **Scheduled delivery.** `report_schedule.register()` adds `threat_exposure_technical` (fresh, never sensitive) and
+  `threat_exposure_customer` (the newest released customer report) to the reports app
+  (`reports.generators.register_report_type`), so `run_scheduled_reports` delivers them with its owner rechecks. There
+  is no QBR feature in the codebase to extend; the QBR is a standalone report type.

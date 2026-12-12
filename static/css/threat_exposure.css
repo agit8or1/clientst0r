@@ -201,3 +201,18 @@ a.te-count:hover { background: var(--cs-color-bg-hover); }
 .te-meter__l { min-width: 8.5rem; color: var(--cs-color-text-secondary); font-size: var(--cs-font-size-xs, .75rem); }
 .te-count--wide { grid-column: 1 / -1; }
 .te-eyebrow, .card .card-body .te-eyebrow { margin: 0 0 .25rem; font-size: var(--cs-font-size-xs, .75rem); font-weight: var(--cs-font-weight-semibold, 600); letter-spacing: .04em; text-transform: uppercase; color: var(--cs-color-text-secondary); }
+
+/* ---- reports (118.23): print-friendly, band colours kept when printed ------------------------- */
+.te-report__head { margin-bottom: 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--cs-color-border-default); }
+.te-report__logos { display: flex; gap: 1rem; align-items: center; margin-bottom: .5rem; }
+.te-report__logo { max-height: 48px; max-width: 200px; object-fit: contain; }
+.te-report__section { margin-bottom: 1.25rem; }
+.te-report__table td, .te-report__table th { vertical-align: top; }
+@media print {
+    .te-report .te-badge, .te-report .te-bar__fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .te-report__section { break-inside: avoid-page; }
+    .te-report__section--cover { break-after: page; }
+    body * { visibility: hidden; }
+    .te-report, .te-report * { visibility: visible; }
+    .te-report { position: absolute; left: 0; top: 0; width: 100%; }
+}

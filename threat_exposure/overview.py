@@ -93,7 +93,7 @@ SECTION_GROUPS = (
         ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'page',
          ('threat_exposure:acceptance_register', {})),
         ('history', 'Assessment history', 'fa-clock-rotate-left', 'later', '118.18'),
-        ('reports', 'Reports', 'fa-file-lines', 'later', '118.23'),
+        ('reports', 'Reports', 'fa-file-lines', 'page', ('threat_exposure:reports', {})),  # 118.23
     )),
 )
 LATER_TEXT = {
@@ -102,7 +102,6 @@ LATER_TEXT = {
                 'lifecycle.',
     'roadmap': 'The what-if remediation planner and the projected risk after remediation.',
     'history': 'Daily, weekly and monthly snapshots and the change history, with methodology changes told apart.',
-    'reports': 'Customer-facing and technical reports, PDF export and the quarterly business review section.',
 }
 
 # Category -> where its controls are captured (stage B pages).

@@ -741,6 +741,22 @@ PSA_REPORT_DEFINITIONS = [
 ]
 
 
+# Report types registered by optional apps (118.23 Threat & Exposure): key ->
+# (label, visible) where `visible()` says whether the type may be offered now
+# (e.g. its module is on). Their generators go in REPORT_GENERATORS and their
+# view flag in reports.access.REPORT_TYPE_PERMS, from the app's ready().
+EXTRA_REPORT_TYPES = {}
+
+
+def register_report_type(key, label, generator, perm=None, visible=None):
+    """Register a scheduled-report type from another app."""
+    from .access import REPORT_TYPE_PERMS
+    EXTRA_REPORT_TYPES[key] = (label, visible)
+    REPORT_GENERATORS[key] = generator
+    if perm:
+        REPORT_TYPE_PERMS[key] = perm
+
+
 def get_report_generator(report_type):
     """Get report generator class by type"""
     return REPORT_GENERATORS.get(report_type)

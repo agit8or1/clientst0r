@@ -63,6 +63,9 @@ def portal_risk(request):
     ctx = {'organization': org, 'current': 'te_risk', 's': d, 'g': d['gauge'], 'staff': False,
            'trend': d['trend'], 'categories': _customer_categories(d.get('categories') or []),
            'bands': d['bands']}
+    # 118.23: link to the released customer reports.
+    from .views_reports import portal_reports_visible
+    ctx['reports_visible'] = portal_reports_visible(request)
     response = render(request, 'threat_exposure/overview/portal.html', ctx)
     response['Cache-Control'] = 'no-store, private'
     return response

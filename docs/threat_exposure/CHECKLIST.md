@@ -61,7 +61,7 @@ Status values: **planned** · **partial** · **done**.
 | 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.21 |
 | 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.22 |
 | 2.23 | | Provide the following sections: Assessment History | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.18 (the trend and changes read stored results meanwhile) |
-| 2.24 | | Provide the following sections: Reports | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.23 |
+| 2.24 | | Provide the following sections: Reports | 118.16 | done v3.17.NEXT — the Customer 360 entry opens the reports page (118.23) |
 | 2.25 | | Use organized secondary navigation, grouped sections or a compact sidebar. | 118.16 | done v3.17.NEXT |
 | 2.26 | | Avoid creating an excessively long horizontal row of tabs. | 118.16 | done v3.17.NEXT |
 
@@ -1122,52 +1122,52 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 22.1 | | This is a high-priority requirement. | 118.23 | planned |
-| 22.2 | | Integrate the assessment directly into existing client reports, monthly reports and quarterly business review reports. | 118.23 | planned |
-| 22.3 | | Create a dedicated professional Security & Risk Assessment report. | 118.23 | planned |
-| 22.4 | | Support: Customer portal presentation | 118.23 | planned |
-| 22.5 | | Support: Printable HTML | 118.23 | planned |
-| 22.6 | | Support: PDF | 118.23 | planned |
-| 22.7 | | Support: Scheduled reports | 118.23 | planned |
-| 22.8 | | Support: Customer-branded reports | 118.23 | planned |
-| 22.9 | | Support: MSP-branded reports | 118.23 | planned |
-| 22.10 | | Support: White-label reports | 118.23 | planned |
-| 22.11 | | Support: Configurable report sections | 118.23 | planned |
-| 22.12 | | Support: Executive summary | 118.23 | planned |
-| 22.13 | | Support: Detailed technical appendix | 118.23 | planned |
-| 22.14 | Customer Executive Report | Page 1 should be visually impressive, concise and immediately understandable. | 118.23 | planned |
-| 22.15 | Customer Executive Report | Include: Customer logo | 118.23 | planned |
-| 22.16 | Customer Executive Report | Include: MSP logo | 118.23 | planned |
-| 22.17 | Customer Executive Report | Include: Reporting period | 118.23 | planned |
-| 22.18 | Customer Executive Report | Include: Overall risk score | 118.23 | planned |
-| 22.19 | Customer Executive Report | Include: Risk classification | 118.23 | planned |
-| 22.20 | Customer Executive Report | Include: Previous risk score | 118.23 | planned |
-| 22.21 | Customer Executive Report | Include: Improvement or deterioration | 118.23 | planned |
-| 22.22 | Customer Executive Report | Include: Industry and business profile summary | 118.23 | planned |
-| 22.23 | Customer Executive Report | Include: Category risk bars | 118.23 | planned |
-| 22.24 | Customer Executive Report | Include: Historical risk trend | 118.23 | planned |
-| 22.25 | Customer Executive Report | Include: Critical findings | 118.23 | planned |
-| 22.26 | Customer Executive Report | Include: Top five business risks | 118.23 | planned |
-| 22.27 | Customer Executive Report | Include: Top five recommended improvements | 118.23 | planned |
-| 22.28 | Customer Executive Report | Include: Assessment completeness | 118.23 | planned |
-| 22.29 | Customer Executive Report | Include: Evidence confidence | 118.23 | planned |
-| 22.30 | Customer Executive Report | Include: Last verification date | 118.23 | planned |
-| 22.31 | Customer Executive Report | 1. Business and technology exposure summary 2. External application exposure 3. Internal protection coverage 4. Identity and MFA coverage 5. Endpoint and server protection 6. Email and cloud protection 7. Data protection and backup readiness 8. Threat likelihood and impact matrix 9. Improvements completed during reporting period 10. Outstanding recommendations 11. Proposed remediation roadmap 12. Estimated implementation costs 13. Projected risk reduction 14. Customer decisions and accepted risks 15. Next assessment and review date | 118.23 | planned |
-| 22.32 | Customer Report Language | Explain findings in straightforward business language. | 118.23 | planned |
-| 22.33 | Customer Report Language | "Three business applications are accessible from the internet without geographic access restrictions. Two are intended only for employees located in the United States. Restricting access to approved regions would reduce unnecessary exposure." | 118.23 | planned |
-| 22.34 | Customer Report Language | Provide: What we found | 118.23 | planned |
-| 22.35 | Customer Report Language | Provide: Why it matters | 118.23 | planned |
-| 22.36 | Customer Report Language | Provide: What is currently protecting you | 118.23 | planned |
-| 22.37 | Customer Report Language | Provide: What we recommend | 118.23 | planned |
-| 22.38 | Customer Report Language | Provide: What it will cost | 118.23 | planned |
-| 22.39 | Customer Report Language | Provide: How it affects your risk | 118.23 | planned |
-| 22.40 | Customer Report Language | Avoid unnecessary technical jargon and fear-based sales language. | 118.23 | planned |
-| 22.41 | Internal Technical Report | Include detailed evidence, configuration references, affected assets, control status, technical remediation, integration sources, verification history and technician responsibilities. | 118.23 | planned |
-| 22.42 | Internal Technical Report | Protect sensitive infrastructure details. | 118.23 | planned |
-| 22.43 | Internal Technical Report | Customer-facing reports must not expose internal-only notes, credentials, sensitive configuration, unauthorized customer data or unnecessary infrastructure information. | 118.23 | planned |
-| 22.44 | Internal Technical Report | Provide a report preview before generation. | 118.23 | planned |
-| 22.45 | Internal Technical Report | Ensure clean PDF pagination, readable charts, proper margins, no clipped content and no split headings. | 118.23 | planned |
-| 22.46 | Internal Technical Report | Reports must look professionally designed and suitable for presentation to business owners, executives and boards. | 118.23 | planned |
+| 22.1 | | This is a high-priority requirement. | 118.23 | done v3.17.NEXT |
+| 22.2 | | Integrate the assessment directly into existing client reports, monthly reports and quarterly business review reports. | 118.23 | partial v3.17.NEXT — no QBR or monthly client-report feature exists in the codebase: the assessment is a standalone "Quarterly business review" report type and two report types (technical assessment, latest released customer report) registered with the existing scheduled reports (reports.ScheduledReport) |
+| 22.3 | | Create a dedicated professional Security & Risk Assessment report. | 118.23 | done v3.17.NEXT |
+| 22.4 | | Support: Customer portal presentation | 118.23 | done v3.17.NEXT |
+| 22.5 | | Support: Printable HTML | 118.23 | done v3.17.NEXT |
+| 22.6 | | Support: PDF | 118.23 | done v3.17.NEXT |
+| 22.7 | | Support: Scheduled reports | 118.23 | done v3.17.NEXT — registered with the reports app scheduler (`threat_exposure_technical`, `threat_exposure_customer`); a schedule only ever sends a released customer report. The scheduled PDF is the reports app's plain text PDF |
+| 22.8 | | Support: Customer-branded reports | 118.23 | done v3.17.NEXT |
+| 22.9 | | Support: MSP-branded reports | 118.23 | done v3.17.NEXT |
+| 22.10 | | Support: White-label reports | 118.23 | done v3.17.NEXT |
+| 22.11 | | Support: Configurable report sections | 118.23 | done v3.17.NEXT |
+| 22.12 | | Support: Executive summary | 118.23 | done v3.17.NEXT |
+| 22.13 | | Support: Detailed technical appendix | 118.23 | done v3.17.NEXT |
+| 22.14 | Customer Executive Report | Page 1 should be visually impressive, concise and immediately understandable. | 118.23 | done v3.17.NEXT |
+| 22.15 | Customer Executive Report | Include: Customer logo | 118.23 | done v3.17.NEXT |
+| 22.16 | Customer Executive Report | Include: MSP logo | 118.23 | done v3.17.NEXT |
+| 22.17 | Customer Executive Report | Include: Reporting period | 118.23 | done v3.17.NEXT |
+| 22.18 | Customer Executive Report | Include: Overall risk score | 118.23 | done v3.17.NEXT |
+| 22.19 | Customer Executive Report | Include: Risk classification | 118.23 | done v3.17.NEXT |
+| 22.20 | Customer Executive Report | Include: Previous risk score | 118.23 | done v3.17.NEXT |
+| 22.21 | Customer Executive Report | Include: Improvement or deterioration | 118.23 | done v3.17.NEXT |
+| 22.22 | Customer Executive Report | Include: Industry and business profile summary | 118.23 | done v3.17.NEXT |
+| 22.23 | Customer Executive Report | Include: Category risk bars | 118.23 | done v3.17.NEXT |
+| 22.24 | Customer Executive Report | Include: Historical risk trend | 118.23 | done v3.17.NEXT |
+| 22.25 | Customer Executive Report | Include: Critical findings | 118.23 | done v3.17.NEXT |
+| 22.26 | Customer Executive Report | Include: Top five business risks | 118.23 | done v3.17.NEXT |
+| 22.27 | Customer Executive Report | Include: Top five recommended improvements | 118.23 | done v3.17.NEXT |
+| 22.28 | Customer Executive Report | Include: Assessment completeness | 118.23 | done v3.17.NEXT |
+| 22.29 | Customer Executive Report | Include: Evidence confidence | 118.23 | done v3.17.NEXT |
+| 22.30 | Customer Executive Report | Include: Last verification date | 118.23 | done v3.17.NEXT |
+| 22.31 | Customer Executive Report | 1. Business and technology exposure summary 2. External application exposure 3. Internal protection coverage 4. Identity and MFA coverage 5. Endpoint and server protection 6. Email and cloud protection 7. Data protection and backup readiness 8. Threat likelihood and impact matrix 9. Improvements completed during reporting period 10. Outstanding recommendations 11. Proposed remediation roadmap 12. Estimated implementation costs 13. Projected risk reduction 14. Customer decisions and accepted risks 15. Next assessment and review date | 118.23 | partial v3.17.NEXT — all 15 pages are sections of the executive report; the threat likelihood and impact matrix (118.20), proposed remediation roadmap and projected risk reduction (118.21) show "Not available" until those items register a section provider |
+| 22.32 | Customer Report Language | Explain findings in straightforward business language. | 118.23 | done v3.17.NEXT |
+| 22.33 | Customer Report Language | "Three business applications are accessible from the internet without geographic access restrictions. Two are intended only for employees located in the United States. Restricting access to approved regions would reduce unnecessary exposure." | 118.23 | done v3.17.NEXT |
+| 22.34 | Customer Report Language | Provide: What we found | 118.23 | done v3.17.NEXT |
+| 22.35 | Customer Report Language | Provide: Why it matters | 118.23 | done v3.17.NEXT |
+| 22.36 | Customer Report Language | Provide: What is currently protecting you | 118.23 | done v3.17.NEXT |
+| 22.37 | Customer Report Language | Provide: What we recommend | 118.23 | done v3.17.NEXT |
+| 22.38 | Customer Report Language | Provide: What it will cost | 118.23 | done v3.17.NEXT |
+| 22.39 | Customer Report Language | Provide: How it affects your risk | 118.23 | done v3.17.NEXT |
+| 22.40 | Customer Report Language | Avoid unnecessary technical jargon and fear-based sales language. | 118.23 | done v3.17.NEXT |
+| 22.41 | Internal Technical Report | Include detailed evidence, configuration references, affected assets, control status, technical remediation, integration sources, verification history and technician responsibilities. | 118.23 | done v3.17.NEXT |
+| 22.42 | Internal Technical Report | Protect sensitive infrastructure details. | 118.23 | done v3.17.NEXT |
+| 22.43 | Internal Technical Report | Customer-facing reports must not expose internal-only notes, credentials, sensitive configuration, unauthorized customer data or unnecessary infrastructure information. | 118.23 | done v3.17.NEXT |
+| 22.44 | Internal Technical Report | Provide a report preview before generation. | 118.23 | done v3.17.NEXT — a generated report is a draft shown as an HTML preview; it is reviewed before it is released to the portal, and the PDF is built from the same frozen content |
+| 22.45 | Internal Technical Report | Ensure clean PDF pagination, readable charts, proper margins, no clipped content and no split headings. | 118.23 | partial v3.17.NEXT — ReportLab layout with letter margins, wrapped cells and repeated table headers; category bars and the trend are coloured tables, not charts; headings are not yet kept with the table that follows |
+| 22.46 | Internal Technical Report | Reports must look professionally designed and suitable for presentation to business owners, executives and boards. | 118.23 | partial v3.17.NEXT — structured, band-coloured HTML and PDF; no manual design review on a live install yet |
 
 ## 23. Msp-Wide Security Dashboard
 

@@ -59,7 +59,16 @@ def _working_org(request):
 
 def _generatable_types():
     """Report types a template can use: the ones with a generator."""
-    return [(k, label) for k, label in ReportTemplate.REPORT_TYPES if k in REPORT_GENERATORS]
+    from .generators import EXTRA_REPORT_TYPES
+    out = [(k, label) for k, label in ReportTemplate.REPORT_TYPES if k in REPORT_GENERATORS]
+    for key, (label, visible) in EXTRA_REPORT_TYPES.items():
+        try:
+            shown = visible is None or visible()
+        except Exception:  # noqa: BLE001 - an optional app never breaks the form
+            shown = False
+        if shown and key in REPORT_GENERATORS:
+            out.append((key, label))
+    return out
 
 
 def _template_from_post(request, template, org):
