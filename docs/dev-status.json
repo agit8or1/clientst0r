@@ -1703,13 +1703,13 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": null,
+      "last_activity_version": "3.17.894",
       "number": "118",
       "title": "Threat & Exposure Assessment",
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.893",
+  "reference_version": "3.17.894",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

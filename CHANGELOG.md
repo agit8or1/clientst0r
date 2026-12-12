@@ -5,6 +5,40 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.894] - 2026-12-12
+
+### Upgrade notes
+- **Threat & Exposure Assessment (Phase 118) arrives switched off.** Nothing changes until an administrator turns it on in Settings → Modules → Threat & Exposure. The upgrade adds its tables and permissions. While it is off, its pages answer 404, its menu entries are hidden and its jobs do nothing.
+- This release has the assessment itself: the profile and category pages, and the scoring engine. The risk score on the Customer 360 page, findings, history, the MSP-wide dashboard and the onboarding wizard come in the next release.
+
+### Added
+- **Threat & Exposure Assessment, first part** (off by default):
+  - **Scoring engine (model tea-2026.1):** deterministic and versioned. The score runs from 0 to 100, and higher means more risk.
+    - Every result is explained by category, control and evidence, with completeness and confidence shown.
+    - An unknown answer is never counted as secure, and a customer with no answers is "Insufficient data", never 0.
+    - An active compromise sets the score to 100. Accepting a risk never lowers its score.
+    - Category weights are set in Settings → Threat & Exposure, and changing them is recorded as a methodology change.
+  - **Business risk profile:** industry, data classes and regulated data, critical systems and dependencies, plus industry templates.
+  - **External exposure inventory:** one record per internet-facing service, each with its own score.
+  - **Assessment pages per customer:**
+    - internal network, with a protection coverage matrix by scope;
+    - identity and authentication;
+    - endpoints and servers;
+    - remote access, with approved tools and detections;
+    - email security;
+    - cloud, SaaS and data protection;
+    - backup and disaster recovery;
+    - monitoring and incident response, with incident timelines;
+    - physical, third-party and human risk, and governance.
+  - **Pre-fill:** answers are pre-filled from records the customer already has: Customer 360 records, assets, RMM and endpoint data, monitoring, backup monitoring, security alerts and device management. Every answer records where it came from and when it was last confirmed.
+  - **Category "not applicable":** someone with `threat_edit_assessments` requests it with a justification, and a different person with `threat_approve_exceptions` approves it. Every step is audited.
+  - **Recalculation:** a save recalculates a small customer's score right after it is stored; larger customers are queued for `manage.py threat_exposure_recalculate` (`--all` for every customer). The scheduled job that works through the queue comes in the next release.
+  - **Permissions and switches:** 25 new `threat_*` permissions, and per-feature switches in Settings → Threat & Exposure. The customer-facing switches (risk visibility, questionnaires and customer reports) are off by default, as are AI assistance and automated tickets.
+- The roadmap records Phase 118 items 118.1 and 118.3–118.14 as shipped, and 118.2 as partial.
+
+### Fixed
+- The Threat & Exposure settings entry appears in Settings only while the module is on.
+
 ## [3.17.893] - 2026-12-12
 
 ### Upgrade notes

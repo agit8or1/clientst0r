@@ -62,6 +62,7 @@ class EveryTabOpensTests(NavbarTestBase):
     def setUp(self):
         super().setUp()
         self.flags(psa_ai_enabled=True)  # so the AI Inbox tab and page exist
+        self.flags(threat_exposure_enabled=True)  # off for a new install (Phase 118)
         self.su = self.make_superuser()
         self.client.force_login(self.su)
         s = self.client.session
