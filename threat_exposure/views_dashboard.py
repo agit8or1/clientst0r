@@ -13,7 +13,6 @@ export covers only the customers where the viewer holds that permission
 """
 from __future__ import annotations
 
-import csv
 from functools import wraps
 from urllib.parse import urlencode
 
@@ -24,6 +23,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
+from core import csv_safe
 from . import access
 from . import dashboard as D
 from . import dashboard_queries as Q
@@ -130,7 +130,7 @@ def _export_csv(request):
     _rows, filtered, _sort, _params_, _query_, _m = _table(request, allowed, now)
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="threat-exposure-customers-{now:%Y%m%d}.csv"'
-    w = csv.writer(response)
+    w = csv_safe.writer(response)  # customer names and labels are user-entered: neutralise formulas
     w.writerow(EXPORT_COLUMNS)
     for r in filtered:
         cats = [c[3] if c[3] is not None else c[5] for c in r.categories]

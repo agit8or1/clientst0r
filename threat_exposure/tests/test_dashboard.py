@@ -428,6 +428,17 @@ class ScopeTests(_Base):
         self.assertNotIn('DB-Charlie', body)
         self.assertEqual(AuditLog.objects.filter(action='export').count(), before + 1)
 
+    def test_export_neutralises_spreadsheet_formulas(self):
+        """Customer names are user-entered; a name starting with = must not
+        reach the spreadsheet as a formula."""
+        from core.models import Organization
+        Organization.objects.filter(name='DB-Delta').update(name='=HYPERLINK("http://x")')
+        body = self.client_for(self.su).get(reverse('threat_exposure:dashboard_export')).content.decode()
+        self.assertNotIn('\n=HYPERLINK', body)
+        self.assertNotIn(',=HYPERLINK', body)
+        self.assertNotIn('"=HYPERLINK', body)
+        self.assertIn("'=HYPERLINK", body)
+
     def test_superuser_export_has_every_customer(self):
         body = self.client_for(self.su).get(reverse('threat_exposure:dashboard_export')).content.decode()
         for name in ('DB-Alpha', 'DB-Bravo', 'DB-Charlie', 'DB-Delta'):

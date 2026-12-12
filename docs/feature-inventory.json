@@ -15246,6 +15246,25 @@
    "testing": "automated",
    "title": "Legacy unrestricted API keys: review, guided migration and retirement"
   },
+  "51.95": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "assets/models.py",
+    "threat_exposure/views_dashboard.py"
+   ],
+   "implementation_note": "create_remediation_ticket filters affected assets to the target customer, omits customer names and reuses the open ticket for the same vulnerability and customer; the dashboard CSV export uses core.csv_safe.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "assets/tests.py::VulnerabilityTests",
+    "threat_exposure/tests/test_dashboard.py::ScopeTests"
+   ],
+   "testing": "automated",
+   "title": "Vulnerability remediation tickets and the Threat & Exposure export stay within the customer"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [

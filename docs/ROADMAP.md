@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.9%** | 1052 complete, 6 substantial, 9 partial, 0 early, 17 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.9%** | 1061 of 1084 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **82.2%** | 891 of 1084 features implemented, tested and without a known gap |
+| **Development completion** | **97.9%** | 1053 complete, 6 substantial, 9 partial, 0 early, 17 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 1062 of 1085 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **82.2%** | 892 of 1085 features implemented, tested and without a known gap |
 
-1084 current features counted; 146 future and 3 withdrawn features are excluded (1233 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1085 current features counted; 146 future and 3 withdrawn features are excluded (1234 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 289 | 93.4% | 94.1% | 76.5% |
+| Security | 290 | 93.4% | 94.1% | 76.6% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1606,6 +1606,7 @@ reconciling every historical review against the code):**
   everyday records); a URL-pattern walk checks every key endpoint declares a resource or is refused)* — existing
   unrestricted keys move to granular scopes through a reviewed, audited workflow instead of a silent revoke, with
   an optional retirement date.
+- **51.95 Vulnerability remediation tickets and the Threat & Exposure export stay within the customer** *(shipped v3.17.NEXT — `Vulnerability.create_remediation_ticket` lists only the target customer's affected assets (a global vulnerability matched assets at every customer and named them, with their customer, in one customer's ticket) and returns the open ticket for the same vulnerability and customer instead of creating another; the Threat & Exposure dashboard CSV export writes through `core.csv_safe`, so user-entered names cannot inject spreadsheet formulas. Found by the Phase 119 audit)*
 
 </details>
 
