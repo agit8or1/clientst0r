@@ -243,6 +243,43 @@ secret is shown once. Only the owner rotates, because the new secret acts as the
 Read-only versus write-capable keys are the key levels (Read-Only, Editor, Admin, Owner), enforced since
 v3.17.618.
 
+### Resources and legacy unrestricted keys
+
+A key reaches only the resources chosen for it (tickets, assets and hardware, documents, contacts, customer
+records, customers, tags, sales leads, billing, vault), each with read or read and write, on top of its level and
+organization scope. New keys start with **no** resources: the form preselects nothing and a key is created only
+when at least one resource is chosen. An endpoint that declares no resource is refused to every limited key
+(`403`); `api.tests_resource_scopes` and `api.tests_legacy_keys` walk the URL patterns so a new endpoint cannot
+slip through.
+
+Keys made before resource limits (v3.17.893) have no resource list and reach every resource their level allows.
+They keep working; the **Legacy unrestricted keys** page (`/api/keys/legacy/`, linked from the API Keys page and
+the API Access Control buttons) takes them through a controlled migration:
+
+1. **List.** Owner, customer, created, last used (and from where), expiry, review status, the resources seen in
+   its calls and the clients (user agent and address) that used it. Keys are shown by prefix only; the full
+   secret is never stored. Superusers see every key; someone who manages a customer's API keys sees that
+   customer's keys only.
+2. **Usage.** Every call made with an unrestricted key is counted per endpoint pattern and read / write, with the
+   last address and user agent (no query strings, bodies, headers or keys). Calls made before this was recorded
+   are read from the last 90 days of the audit log.
+3. **Guided migration.** Open a key: the resource table is prefilled from the observed usage (read and write
+   where a write was seen, read otherwise). Adjust it, tick "I reviewed these resources" and approve. The audit
+   log records who approved, the resources before (unrestricted) and after, and the suggestion. Endpoints the key
+   called that declare no resource are listed, because they are refused once it is limited.
+4. **Keep for now.** If a key really needs every resource, record a review with a reason (audited). It is due
+   again after the review interval (90 days by default). Keys never reviewed or past their interval are flagged
+   on the page and in the system warnings (the warning list and daily digest).
+5. **Rotate and expire.** Set an expiry (audited, before and after) or rotate the key (owner or superuser; the
+   new secret is shown once and the review carries over).
+
+**Retirement** (superusers, bottom of the page) is off by default. "Warn only" adds `Warning: 299 - "…"` and
+`Deprecation: true` to every response to an unrestricted key. "Retire on a date" does the same plus a `Sunset`
+header until that date (which must be in the future and, while active unrestricted keys exist, needs a
+confirmation), then refuses those calls with `403` ("unrestricted keys are retired on this install") and an
+audit entry (`refused: legacy_unrestricted_key`). A system warning shows the coming date and, after it, the
+number of keys being refused. Limited keys are never affected. Every policy change is audited.
+
 ## Limits per source address
 
 On the API Access Control page, for the API and for webhooks separately:
