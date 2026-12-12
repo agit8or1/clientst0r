@@ -13,26 +13,26 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 1.1 | | Before implementing anything: Review the existing Customer 360 implementation. | 118.1 | planned |
-| 1.2 | | Before implementing anything: Review existing customer health scoring. | 118.1 | planned |
-| 1.3 | | Before implementing anything: Review existing security controls and assessments. | 118.1 | planned |
-| 1.4 | | Before implementing anything: Review existing asset management. | 118.1 | planned |
-| 1.5 | | Before implementing anything: Review existing application and hosting documentation. | 118.1 | planned |
-| 1.6 | | Before implementing anything: Review existing domains, DNS and certificate functionality. | 118.1 | planned |
-| 1.7 | | Before implementing anything: Review existing network and firewall documentation. | 118.1 | planned |
-| 1.8 | | Before implementing anything: Review existing Microsoft 365 integrations. | 118.1 | planned |
-| 1.9 | | Before implementing anything: Review existing RMM and security integrations. | 118.1 | planned |
-| 1.10 | | Before implementing anything: Review existing backup and disaster recovery functionality. | 118.1 | planned |
-| 1.11 | | Before implementing anything: Review existing reporting and PDF generation. | 118.1 | planned |
-| 1.12 | | Before implementing anything: Review existing ticketing, projects and quoting. | 118.1 | planned |
-| 1.13 | | Before implementing anything: Review existing permissions and feature toggles. | 118.1 | planned |
-| 1.14 | | Before implementing anything: Review the existing UI design system and themes. | 118.1 | planned |
-| 1.15 | | Reuse and extend existing functionality wherever possible. | 118.1 | planned |
-| 1.16 | | Do not create duplicate records or require technicians to enter information already stored elsewhere in ClientSt0r. | 118.1 | planned |
-| 1.17 | | Preserve existing functionality, permissions, API compatibility, customer boundaries, historical data and integrations. | 118.1 | planned |
-| 1.18 | | Keep the threat risk score independent from the existing customer health score. | 118.1 | planned |
+| 1.1 | | Before implementing anything: Review the existing Customer 360 implementation. | 118.1 | done v3.17.NEXT |
+| 1.2 | | Before implementing anything: Review existing customer health scoring. | 118.1 | done v3.17.NEXT |
+| 1.3 | | Before implementing anything: Review existing security controls and assessments. | 118.1 | done v3.17.NEXT |
+| 1.4 | | Before implementing anything: Review existing asset management. | 118.1 | done v3.17.NEXT |
+| 1.5 | | Before implementing anything: Review existing application and hosting documentation. | 118.1 | done v3.17.NEXT |
+| 1.6 | | Before implementing anything: Review existing domains, DNS and certificate functionality. | 118.1 | done v3.17.NEXT |
+| 1.7 | | Before implementing anything: Review existing network and firewall documentation. | 118.1 | done v3.17.NEXT |
+| 1.8 | | Before implementing anything: Review existing Microsoft 365 integrations. | 118.1 | done v3.17.NEXT |
+| 1.9 | | Before implementing anything: Review existing RMM and security integrations. | 118.1 | done v3.17.NEXT |
+| 1.10 | | Before implementing anything: Review existing backup and disaster recovery functionality. | 118.1 | done v3.17.NEXT |
+| 1.11 | | Before implementing anything: Review existing reporting and PDF generation. | 118.1 | done v3.17.NEXT |
+| 1.12 | | Before implementing anything: Review existing ticketing, projects and quoting. | 118.1 | done v3.17.NEXT |
+| 1.13 | | Before implementing anything: Review existing permissions and feature toggles. | 118.1 | done v3.17.NEXT |
+| 1.14 | | Before implementing anything: Review the existing UI design system and themes. | 118.1 | done v3.17.NEXT |
+| 1.15 | | Reuse and extend existing functionality wherever possible. | 118.1 | done v3.17.NEXT |
+| 1.16 | | Do not create duplicate records or require technicians to enter information already stored elsewhere in ClientSt0r. | 118.1 | done v3.17.NEXT |
+| 1.17 | | Preserve existing functionality, permissions, API compatibility, customer boundaries, historical data and integrations. | 118.1 | done v3.17.NEXT |
+| 1.18 | | Keep the threat risk score independent from the existing customer health score. | 118.1 | done v3.17.NEXT |
 | 1.19 | | Allow an optional, configurable contribution to the customer health score, accounting for the opposite scoring directions. | 118.27 | planned |
-| 1.20 | | Build this as a modular feature that can operate independently without requiring any external integration or paid service. | 118.1 | planned |
+| 1.20 | | Build this as a modular feature that can operate independently without requiring any external integration or paid service. | 118.1 | done v3.17.NEXT |
 
 ## 2. Customer 360 — Risk Profile
 
@@ -1313,74 +1313,74 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 27.1 | | All major features must be independently configurable. | 118.2 | planned |
-| 27.2 | | Add administrative settings for: Threat assessment module | 118.2 | planned |
-| 27.3 | | Add administrative settings for: Customer risk dashboard | 118.2 | planned |
-| 27.4 | | Add administrative settings for: MSP risk dashboard | 118.2 | planned |
-| 27.5 | | Add administrative settings for: Assessment wizard | 118.2 | planned |
-| 27.6 | | Add administrative settings for: External exposure inventory | 118.2 | planned |
-| 27.7 | | Add administrative settings for: Threat intelligence | 118.2 | planned |
-| 27.8 | | Add administrative settings for: Automated scoring | 118.2 | planned |
-| 27.9 | | Add administrative settings for: Historical snapshots | 118.2 | planned |
-| 27.10 | | Add administrative settings for: Customer questionnaires | 118.2 | planned |
-| 27.11 | | Add administrative settings for: Customer-facing risk visibility | 118.2 | planned |
-| 27.12 | | Add administrative settings for: Customer reports | 118.2 | planned |
-| 27.13 | | Add administrative settings for: Technical reports | 118.2 | planned |
-| 27.14 | | Add administrative settings for: AI assistance | 118.2 | planned |
-| 27.15 | | Add administrative settings for: Automated findings | 118.2 | planned |
-| 27.16 | | Add administrative settings for: Automated ticket creation | 118.2 | planned |
-| 27.17 | | Add administrative settings for: Remediation planning | 118.2 | planned |
-| 27.18 | | Add administrative settings for: Cost recommendations | 118.2 | planned |
-| 27.19 | | Add administrative settings for: Risk acceptance | 118.2 | planned |
-| 27.20 | | Add administrative settings for: Electronic acknowledgement | 118.2 | planned |
-| 27.21 | | Add administrative settings for: Scheduled assessments | 118.2 | planned |
-| 27.22 | | Add administrative settings for: Notification rules | 118.2 | planned |
-| 27.23 | | Add administrative settings for: Integration adapters | 118.2 | planned |
-| 27.24 | | Provide granular permissions for: View risk scores | 118.2 | planned |
-| 27.25 | | Provide granular permissions for: View assessment details | 118.2 | planned |
-| 27.26 | | Provide granular permissions for: View sensitive infrastructure | 118.2 | planned |
-| 27.27 | | Provide granular permissions for: Create assessments | 118.2 | planned |
-| 27.28 | | Provide granular permissions for: Edit assessments | 118.2 | planned |
-| 27.29 | | Provide granular permissions for: Verify controls | 118.2 | planned |
-| 27.30 | | Provide granular permissions for: Manage evidence | 118.2 | planned |
-| 27.31 | | Provide granular permissions for: Manage findings | 118.2 | planned |
-| 27.32 | | Provide granular permissions for: Resolve findings | 118.2 | planned |
-| 27.33 | | Provide granular permissions for: Approve exceptions | 118.2 | planned |
-| 27.34 | | Provide granular permissions for: Accept risk | 118.2 | planned |
-| 27.35 | | Provide granular permissions for: Manage scoring | 118.2 | planned |
-| 27.36 | | Provide granular permissions for: Manage templates | 118.2 | planned |
-| 27.37 | | Provide granular permissions for: Manage integrations | 118.2 | planned |
-| 27.38 | | Provide granular permissions for: View internal recommendations | 118.2 | planned |
-| 27.39 | | Provide granular permissions for: View costs | 118.2 | planned |
-| 27.40 | | Provide granular permissions for: Generate reports | 118.2 | planned |
-| 27.41 | | Provide granular permissions for: Publish customer reports | 118.2 | planned |
-| 27.42 | | Provide granular permissions for: View historical assessments | 118.2 | planned |
-| 27.43 | | Provide granular permissions for: Manage notifications | 118.2 | planned |
-| 27.44 | | Provide granular permissions for: Export data | 118.2 | planned |
-| 27.45 | | Provide granular permissions for: View global dashboard | 118.2 | planned |
-| 27.46 | | Enforce permissions server-side throughout UI, API, exports, reports, notifications, search and background processing. | 118.2 | planned |
-| 27.47 | | Follow existing tenant isolation and customer access models. | 118.2 | planned |
-| 27.48 | | Disabling a module must preserve existing data. | 118.2 | planned |
+| 27.1 | | All major features must be independently configurable. | 118.2 | done v3.17.NEXT |
+| 27.2 | | Add administrative settings for: Threat assessment module | 118.2 | done v3.17.NEXT |
+| 27.3 | | Add administrative settings for: Customer risk dashboard | 118.2 | done v3.17.NEXT |
+| 27.4 | | Add administrative settings for: MSP risk dashboard | 118.2 | done v3.17.NEXT |
+| 27.5 | | Add administrative settings for: Assessment wizard | 118.2 | done v3.17.NEXT |
+| 27.6 | | Add administrative settings for: External exposure inventory | 118.2 | done v3.17.NEXT |
+| 27.7 | | Add administrative settings for: Threat intelligence | 118.2 | done v3.17.NEXT |
+| 27.8 | | Add administrative settings for: Automated scoring | 118.2 | done v3.17.NEXT |
+| 27.9 | | Add administrative settings for: Historical snapshots | 118.2 | done v3.17.NEXT |
+| 27.10 | | Add administrative settings for: Customer questionnaires | 118.2 | done v3.17.NEXT |
+| 27.11 | | Add administrative settings for: Customer-facing risk visibility | 118.2 | done v3.17.NEXT |
+| 27.12 | | Add administrative settings for: Customer reports | 118.2 | done v3.17.NEXT |
+| 27.13 | | Add administrative settings for: Technical reports | 118.2 | done v3.17.NEXT |
+| 27.14 | | Add administrative settings for: AI assistance | 118.2 | done v3.17.NEXT |
+| 27.15 | | Add administrative settings for: Automated findings | 118.2 | done v3.17.NEXT |
+| 27.16 | | Add administrative settings for: Automated ticket creation | 118.2 | done v3.17.NEXT |
+| 27.17 | | Add administrative settings for: Remediation planning | 118.2 | done v3.17.NEXT |
+| 27.18 | | Add administrative settings for: Cost recommendations | 118.2 | done v3.17.NEXT |
+| 27.19 | | Add administrative settings for: Risk acceptance | 118.2 | done v3.17.NEXT |
+| 27.20 | | Add administrative settings for: Electronic acknowledgement | 118.2 | done v3.17.NEXT |
+| 27.21 | | Add administrative settings for: Scheduled assessments | 118.2 | done v3.17.NEXT |
+| 27.22 | | Add administrative settings for: Notification rules | 118.2 | done v3.17.NEXT |
+| 27.23 | | Add administrative settings for: Integration adapters | 118.2 | done v3.17.NEXT |
+| 27.24 | | Provide granular permissions for: View risk scores | 118.2 | done v3.17.NEXT |
+| 27.25 | | Provide granular permissions for: View assessment details | 118.2 | done v3.17.NEXT |
+| 27.26 | | Provide granular permissions for: View sensitive infrastructure | 118.2 | done v3.17.NEXT |
+| 27.27 | | Provide granular permissions for: Create assessments | 118.2 | done v3.17.NEXT |
+| 27.28 | | Provide granular permissions for: Edit assessments | 118.2 | done v3.17.NEXT |
+| 27.29 | | Provide granular permissions for: Verify controls | 118.2 | done v3.17.NEXT |
+| 27.30 | | Provide granular permissions for: Manage evidence | 118.2 | done v3.17.NEXT |
+| 27.31 | | Provide granular permissions for: Manage findings | 118.2 | done v3.17.NEXT |
+| 27.32 | | Provide granular permissions for: Resolve findings | 118.2 | done v3.17.NEXT |
+| 27.33 | | Provide granular permissions for: Approve exceptions | 118.2 | done v3.17.NEXT |
+| 27.34 | | Provide granular permissions for: Accept risk | 118.2 | done v3.17.NEXT |
+| 27.35 | | Provide granular permissions for: Manage scoring | 118.2 | done v3.17.NEXT |
+| 27.36 | | Provide granular permissions for: Manage templates | 118.2 | done v3.17.NEXT |
+| 27.37 | | Provide granular permissions for: Manage integrations | 118.2 | done v3.17.NEXT |
+| 27.38 | | Provide granular permissions for: View internal recommendations | 118.2 | done v3.17.NEXT |
+| 27.39 | | Provide granular permissions for: View costs | 118.2 | done v3.17.NEXT |
+| 27.40 | | Provide granular permissions for: Generate reports | 118.2 | done v3.17.NEXT |
+| 27.41 | | Provide granular permissions for: Publish customer reports | 118.2 | done v3.17.NEXT |
+| 27.42 | | Provide granular permissions for: View historical assessments | 118.2 | done v3.17.NEXT |
+| 27.43 | | Provide granular permissions for: Manage notifications | 118.2 | done v3.17.NEXT |
+| 27.44 | | Provide granular permissions for: Export data | 118.2 | done v3.17.NEXT |
+| 27.45 | | Provide granular permissions for: View global dashboard | 118.2 | done v3.17.NEXT |
+| 27.46 | | Enforce permissions server-side throughout UI, API, exports, reports, notifications, search and background processing. | 118.2 | partial v3.17.NEXT — access helper (threat_exposure/access.py) guards every 118.2 page and helper; API, exports, reports, search and jobs apply it as later items build them |
+| 27.47 | | Follow existing tenant isolation and customer access models. | 118.2 | done v3.17.NEXT |
+| 27.48 | | Disabling a module must preserve existing data. | 118.2 | done v3.17.NEXT |
 
 ## 28. Security, Performance And Architecture
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 28.1 | | Use established ClientSt0r architecture and coding conventions. | 118.2 | planned |
-| 28.2 | | Requirements: Strict tenant and customer isolation | 118.2 | planned |
-| 28.3 | | Requirements: Secure evidence storage | 118.2 | planned |
-| 28.4 | | Requirements: Granular authorization | 118.2 | planned |
-| 28.5 | | Requirements: Audit logging | 118.2 | planned |
-| 28.6 | | Requirements: Input validation | 118.2 | planned |
-| 28.7 | | Requirements: Secure file handling | 118.2 | planned |
-| 28.8 | | Requirements: Protection against unauthorized object access | 118.2 | planned |
+| 28.1 | | Use established ClientSt0r architecture and coding conventions. | 118.2 | done v3.17.NEXT |
+| 28.2 | | Requirements: Strict tenant and customer isolation | 118.2 | done v3.17.NEXT |
+| 28.3 | | Requirements: Secure evidence storage | 118.2 | partial v3.17.NEXT — evidence links files.Attachment (private storage) or docs.Document; the upload flow comes with 118.18/118.20 |
+| 28.4 | | Requirements: Granular authorization | 118.2 | done v3.17.NEXT |
+| 28.5 | | Requirements: Audit logging | 118.2 | done v3.17.NEXT |
+| 28.6 | | Requirements: Input validation | 118.2 | done v3.17.NEXT |
+| 28.7 | | Requirements: Secure file handling | 118.2 | partial v3.17.NEXT — no new file fields; uploads go through files.Attachment when the evidence UI is built |
+| 28.8 | | Requirements: Protection against unauthorized object access | 118.2 | done v3.17.NEXT |
 | 28.9 | | Requirements: Secure report generation | 118.2 | planned |
-| 28.10 | | Requirements: Credential redaction | 118.2 | planned |
+| 28.10 | | Requirements: Credential redaction | 118.2 | partial v3.17.NEXT — raw observation payloads are documented as stored redacted; the adapters that write them are 118.24 |
 | 28.11 | | Requirements: Safe handling of integration data | 118.2 | planned |
-| 28.12 | | Requirements: Secure background jobs | 118.2 | planned |
-| 28.13 | | Requirements: Transactional updates | 118.2 | planned |
+| 28.12 | | Requirements: Secure background jobs | 118.2 | partial v3.17.NEXT — the maintenance command does nothing while the module is off; scheduled jobs come with 118.18/118.22/118.24 |
+| 28.13 | | Requirements: Transactional updates | 118.2 | done v3.17.NEXT |
 | 28.14 | | Requirements: Idempotent synchronization | 118.2 | planned |
-| 28.15 | | Requirements: Database indexing | 118.2 | planned |
+| 28.15 | | Requirements: Database indexing | 118.2 | done v3.17.NEXT |
 | 28.16 | | Requirements: Efficient aggregation | 118.2 | planned |
 | 28.17 | | Requirements: Pagination | 118.2 | planned |
 | 28.18 | | Requirements: Caching where appropriate | 118.2 | planned |
@@ -1388,8 +1388,8 @@ Status values: **planned** · **partial** · **done**.
 | 28.20 | | Requirements: Avoid N+1 queries | 118.2 | planned |
 | 28.21 | | Requirements: Avoid unnecessary full inventory recalculations | 118.2 | planned |
 | 28.22 | | Requirements: Graceful handling of unavailable integrations | 118.2 | planned |
-| 28.23 | | Requirements: Configurable evidence retention | 118.2 | planned |
-| 28.24 | | Requirements: Migration and rollback documentation | 118.2 | planned |
+| 28.23 | | Requirements: Configurable evidence retention | 118.2 | partial v3.17.NEXT — retention setting stored; the pruning job is not built |
+| 28.24 | | Requirements: Migration and rollback documentation | 118.2 | done v3.17.NEXT |
 | 28.25 | | Existing customer screens must remain fast. | 118.2 | planned |
 | 28.26 | | Do not initiate slow external integration calls during normal customer page rendering. | 118.2 | planned |
 | 28.27 | | Use background processing for synchronization and expensive recalculations. | 118.2 | planned |
@@ -1457,46 +1457,46 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 30.1 | | Create and maintain a detailed implementation roadmap. | 118.1 | planned |
-| 30.2 | | Phase 1 Existing architecture review, data models, permissions, feature flags, business profiles and scoring foundation. | 118.1 | planned |
-| 30.3 | | Phase 2 Assessment wizard, external exposure inventory, internal network assessment and all remaining security categories. | 118.1 | planned |
-| 30.4 | | Phase 3 Customer 360 dashboard, MSP dashboard, visualizations, findings and historical assessments. | 118.1 | planned |
-| 30.5 | | Phase 4 Customer-facing reports, technical reports, PDF presentation and quarterly business reviews. | 118.1 | planned |
-| 30.6 | | Phase 5 Remediation planner, ticketing, projects, quotes, customer decisions and risk acceptance. | 118.1 | planned |
-| 30.7 | | Phase 6 Integration adapters, automated evidence collection and threat intelligence correlation. | 118.1 | planned |
-| 30.8 | | Phase 7 Optional AI assistance, optimization, accessibility, testing, documentation and final UI refinement. | 118.1 | planned |
-| 30.9 | | Complete each phase with appropriate testing before marking it complete. | 118.1 | planned |
-| 30.10 | | Maintain a persistent checklist of all requirements and update it as implementation progresses. | 118.1 | planned |
-| 30.11 | | Document: Feature architecture | 118.1 | planned |
-| 30.12 | | Document: Data model | 118.1 | planned |
-| 30.13 | | Document: Scoring methodology | 118.1 | planned |
-| 30.14 | | Document: Category weights | 118.1 | planned |
-| 30.15 | | Document: Critical overrides | 118.1 | planned |
-| 30.16 | | Document: Control definitions | 118.1 | planned |
-| 30.17 | | Document: Assessment templates | 118.1 | planned |
-| 30.18 | | Document: Integration capabilities | 118.1 | planned |
-| 30.19 | | Document: Evidence verification | 118.1 | planned |
-| 30.20 | | Document: Permissions | 118.1 | planned |
-| 30.21 | | Document: Customer portal behavior | 118.1 | planned |
-| 30.22 | | Document: Report generation | 118.1 | planned |
-| 30.23 | | Document: Administrative configuration | 118.1 | planned |
-| 30.24 | | Document: API endpoints | 118.1 | planned |
-| 30.25 | | Document: Migration procedures | 118.1 | planned |
-| 30.26 | | Document: Testing results | 118.1 | planned |
-| 30.27 | | Document: Known limitations | 118.1 | planned |
-| 30.28 | | Update the GitHub README, feature documentation, product roadmap, changelog and screenshots after functionality is implemented and verified. | 118.1 | planned |
-| 30.29 | | Do not claim planned features are implemented. | 118.1 | planned |
-| 30.30 | | Do not remove existing screenshots, walkthroughs, completion tracking or existing functionality. | 118.1 | planned |
-| 30.31 | | Provide a final implementation summary that identifies: Completed functionality | 118.1 | planned |
-| 30.32 | | Provide a final implementation summary that identifies: Modified components | 118.1 | planned |
-| 30.33 | | Provide a final implementation summary that identifies: Database migrations | 118.1 | planned |
-| 30.34 | | Provide a final implementation summary that identifies: New permissions | 118.1 | planned |
-| 30.35 | | Provide a final implementation summary that identifies: New feature toggles | 118.1 | planned |
-| 30.36 | | Provide a final implementation summary that identifies: Test results | 118.1 | planned |
-| 30.37 | | Provide a final implementation summary that identifies: Screenshots | 118.1 | planned |
-| 30.38 | | Provide a final implementation summary that identifies: Performance results | 118.1 | planned |
-| 30.39 | | Provide a final implementation summary that identifies: Remaining work | 118.1 | planned |
-| 30.40 | | Provide a final implementation summary that identifies: Known limitations | 118.1 | planned |
+| 30.1 | | Create and maintain a detailed implementation roadmap. | 118.1 | done v3.17.NEXT |
+| 30.2 | | Phase 1 Existing architecture review, data models, permissions, feature flags, business profiles and scoring foundation. | 118.28 | planned |
+| 30.3 | | Phase 2 Assessment wizard, external exposure inventory, internal network assessment and all remaining security categories. | 118.28 | planned |
+| 30.4 | | Phase 3 Customer 360 dashboard, MSP dashboard, visualizations, findings and historical assessments. | 118.28 | planned |
+| 30.5 | | Phase 4 Customer-facing reports, technical reports, PDF presentation and quarterly business reviews. | 118.28 | planned |
+| 30.6 | | Phase 5 Remediation planner, ticketing, projects, quotes, customer decisions and risk acceptance. | 118.28 | planned |
+| 30.7 | | Phase 6 Integration adapters, automated evidence collection and threat intelligence correlation. | 118.28 | planned |
+| 30.8 | | Phase 7 Optional AI assistance, optimization, accessibility, testing, documentation and final UI refinement. | 118.28 | planned |
+| 30.9 | | Complete each phase with appropriate testing before marking it complete. | 118.28 | planned |
+| 30.10 | | Maintain a persistent checklist of all requirements and update it as implementation progresses. | 118.1 | done v3.17.NEXT |
+| 30.11 | | Document: Feature architecture | 118.1 | done v3.17.NEXT |
+| 30.12 | | Document: Data model | 118.1 | done v3.17.NEXT |
+| 30.13 | | Document: Scoring methodology | 118.28 | planned |
+| 30.14 | | Document: Category weights | 118.28 | planned |
+| 30.15 | | Document: Critical overrides | 118.28 | planned |
+| 30.16 | | Document: Control definitions | 118.1 | partial v3.17.NEXT — the control catalog is seeded from threat_exposure/seed_data.py and described in ARCHITECTURE.md; a per-control reference page is 118.28 |
+| 30.17 | | Document: Assessment templates | 118.28 | planned |
+| 30.18 | | Document: Integration capabilities | 118.28 | planned |
+| 30.19 | | Document: Evidence verification | 118.28 | planned |
+| 30.20 | | Document: Permissions | 118.1 | done v3.17.NEXT |
+| 30.21 | | Document: Customer portal behavior | 118.28 | planned |
+| 30.22 | | Document: Report generation | 118.28 | planned |
+| 30.23 | | Document: Administrative configuration | 118.1 | partial v3.17.NEXT — settings page documented in ARCHITECTURE.md section 5; the admin guide comes with 118.28 |
+| 30.24 | | Document: API endpoints | 118.28 | planned |
+| 30.25 | | Document: Migration procedures | 118.1 | done v3.17.NEXT |
+| 30.26 | | Document: Testing results | 118.28 | planned |
+| 30.27 | | Document: Known limitations | 118.28 | planned |
+| 30.28 | | Update the GitHub README, feature documentation, product roadmap, changelog and screenshots after functionality is implemented and verified. | 118.28 | planned |
+| 30.29 | | Do not claim planned features are implemented. | 118.1 | done v3.17.NEXT |
+| 30.30 | | Do not remove existing screenshots, walkthroughs, completion tracking or existing functionality. | 118.1 | done v3.17.NEXT |
+| 30.31 | | Provide a final implementation summary that identifies: Completed functionality | 118.28 | planned |
+| 30.32 | | Provide a final implementation summary that identifies: Modified components | 118.28 | planned |
+| 30.33 | | Provide a final implementation summary that identifies: Database migrations | 118.28 | planned |
+| 30.34 | | Provide a final implementation summary that identifies: New permissions | 118.28 | planned |
+| 30.35 | | Provide a final implementation summary that identifies: New feature toggles | 118.28 | planned |
+| 30.36 | | Provide a final implementation summary that identifies: Test results | 118.28 | planned |
+| 30.37 | | Provide a final implementation summary that identifies: Screenshots | 118.28 | planned |
+| 30.38 | | Provide a final implementation summary that identifies: Performance results | 118.28 | planned |
+| 30.39 | | Provide a final implementation summary that identifies: Remaining work | 118.28 | planned |
+| 30.40 | | Provide a final implementation summary that identifies: Known limitations | 118.28 | planned |
 
 ## Owner directions, 2026-12-11
 
@@ -1504,14 +1504,14 @@ Status values: **planned** · **partial** · **done**.
 |---|---|---|---|---|
 | OD.1 | AI drafts the assessment | AI (OPTIONAL AI, gated by psa_ai_enabled and the module AI switch) drafts the business profile, data classifications, control states and coverage, and external-service details from existing records and onboarding answers, or a full suggested assessment in one action. | 118.26 | planned |
 | OD.2 | AI drafts the assessment | The number is always computed by the deterministic engine from the answers; the engine never uses an AI-proposed number directly. | 118.3 | planned |
-| OD.3 | Provenance | Every answer, control state, coverage figure and profile field carries a provenance: ai_suggested (with source records), manual, customer_self_reported, integration_observed or technician_verified, plus who confirmed it and when. | 118.2 | planned |
+| OD.3 | Provenance | Every answer, control state, coverage figure and profile field carries a provenance: ai_suggested (with source records), manual, customer_self_reported, integration_observed or technician_verified, plus who confirmed it and when. | 118.2 | partial v3.17.NEXT — provenance, sources and confirmation trail on every answer model; the answer forms are 118.4-118.15 |
 | OD.4 | Provenance | AI-suggested values count in the score, labelled, lower evidence confidence, keep the result provisional until confirmed and never count as verified effective. | 118.3 | planned |
 | OD.5 | Provenance | A technician confirms values one at a time or in bulk; confirming changes the provenance to technician_verified and is audited. | 118.26 | planned |
 | OD.6 | Hard limits | AI never invents evidence, marks a control verified, accepts a risk, closes a finding or sends anything to the customer; everything works without AI. | 118.26 | planned |
 | OD.7 | Onboarding wizard | The assessment wizard runs inside customer onboarding (onboarding/ and Customer 360 setup), asks conditional questions, pre-fills from records and AI suggestions, and saves partly to finish later. | 118.15 | planned |
 | OD.8 | Edit anytime | Every profile and assessment item is editable at any time from Customer 360; each edit is audited, recalculated in the background and recorded in history as a posture change. | 118.15 | planned |
-| OD.9 | AI score adjustment | Setting Off (default) / Suggest / Auto-apply with a per-customer override and a maximum of 0-25 points (default 10), gated by psa_ai_enabled and the module AI switch. | 118.2 | planned |
-| OD.10 | AI score adjustment | Storage of the engine score, adjustment points, reason, cited sources, AI model and prompt version, status (proposed / accepted / rejected / auto-applied / reverted / stale), decider and time, and the final score on results and snapshots. | 118.2 | planned |
-| OD.11 | AI score adjustment | Permission to approve AI score adjustments; audit of setting changes and every adjustment decision. | 118.2 | planned |
+| OD.9 | AI score adjustment | Setting Off (default) / Suggest / Auto-apply with a per-customer override and a maximum of 0-25 points (default 10), gated by psa_ai_enabled and the module AI switch. | 118.2 | partial v3.17.NEXT — install setting, per-customer override storage, effective-mode helper and psa_ai_enabled gate; the per-customer override UI is 118.16 |
+| OD.10 | AI score adjustment | Storage of the engine score, adjustment points, reason, cited sources, AI model and prompt version, status (proposed / accepted / rejected / auto-applied / reverted / stale), decider and time, and the final score on results and snapshots. | 118.2 | done v3.17.NEXT |
+| OD.11 | AI score adjustment | Permission to approve AI score adjustments; audit of setting changes and every adjustment decision. | 118.2 | done v3.17.NEXT |
 | OD.12 | AI score adjustment | Bounds enforced in the engine: maximum points, never below a triggered critical-override floor, clamped 0-100, direction unchanged. | 118.3 | planned |
 | OD.13 | AI score adjustment | The AI call, Suggest / Auto-apply flow and UI; staff views show engine score, adjustment and final score, customer views the final score; "Why this score?" shows the adjustment line; a stale adjustment is dropped and requested again; switching the setting is a methodology change. | 118.26 | planned |

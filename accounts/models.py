@@ -434,6 +434,29 @@ LEGACY_ROLE_PORTAL_FLAGS = {
 }
 
 
+
+THREAT_VIEW_KEYS = ('threat_view_scores', 'threat_view_details', 'threat_view_history',
+                    'threat_view_recommendations')
+THREAT_WORK_KEYS = ('threat_create_assessments', 'threat_edit_assessments', 'threat_manage_evidence',
+                    'threat_manage_findings')
+THREAT_MANAGE_KEYS = ('threat_view_sensitive', 'threat_verify_controls', 'threat_resolve_findings',
+                      'threat_approve_exceptions', 'threat_accept_risk', 'threat_manage_scoring',
+                      'threat_manage_templates', 'threat_view_costs', 'threat_generate_reports',
+                      'threat_publish_reports', 'threat_export', 'threat_view_global_dashboard',
+                      'threat_confirm_ai', 'threat_ai_generate')
+THREAT_EXPLICIT_ONLY_KEYS = ('threat_manage_integrations', 'threat_manage_notifications',
+                             'threat_approve_ai_adjustments')
+
+
+def _threat_legacy_flags(owner, admin, writer):
+    manage = owner or admin
+    out = {k: True for k in THREAT_VIEW_KEYS}
+    out.update({k: bool(manage or writer) for k in THREAT_WORK_KEYS})
+    out.update({k: bool(manage) for k in THREAT_MANAGE_KEYS})
+    out.update({k: False for k in THREAT_EXPLICIT_ONLY_KEYS})
+    return out
+
+
 def derive_legacy_flags(ns, role):
     """Permissions added after the simple roles were defined, derived from
     what the simple role could already do (same rule accounts 0046 applies to
@@ -493,6 +516,14 @@ def derive_legacy_flags(ns, role):
         # Pricing Advisor (accounts 0051): whoever could already send
         # invoices and read financial reports may act on recommendations.
         'act_on_pricing_recommendations': g('reports_view_financial') and g('billing_send_invoices'),
+        # Threat & Exposure Assessment (accounts 0080, Phase 118): a new
+        # module, so nothing to preserve. Simple roles: Owner / Admin
+        # (organization settings) manage it, writers work assessments,
+        # everyone reads scores and history. Customer users hold only the
+        # customer-assignable keys and only while customer-facing risk
+        # visibility is on (threat_exposure.access); AI adjustment approval,
+        # integrations and notifications stay explicit grants.
+        **_threat_legacy_flags(owner, g('org_manage_settings'), writer),
         # Shared event layer (accounts 0064): follows the security alert flags.
         'events_view': g('security_alerts_view'),
         'events_link': g('security_alerts_acknowledge'),
@@ -1353,6 +1384,33 @@ class RoleTemplate(BaseModel):
     compliance_evidence = models.BooleanField(default=False,
         help_text='Compliance: generate and download evidence packs and manage the customer\'s compliance '
                   'frameworks, attestations and reports (customer users: owners and administrators only).')
+    # Threat & Exposure Assessment (Phase 118, accounts 0080): see
+    # accounts.permission_registry for the description of each.
+    threat_view_scores = models.BooleanField(default=False)
+    threat_view_details = models.BooleanField(default=False)
+    threat_view_sensitive = models.BooleanField(default=False)
+    threat_create_assessments = models.BooleanField(default=False)
+    threat_edit_assessments = models.BooleanField(default=False)
+    threat_verify_controls = models.BooleanField(default=False)
+    threat_manage_evidence = models.BooleanField(default=False)
+    threat_manage_findings = models.BooleanField(default=False)
+    threat_resolve_findings = models.BooleanField(default=False)
+    threat_approve_exceptions = models.BooleanField(default=False)
+    threat_accept_risk = models.BooleanField(default=False)
+    threat_manage_scoring = models.BooleanField(default=False)
+    threat_manage_templates = models.BooleanField(default=False)
+    threat_manage_integrations = models.BooleanField(default=False)
+    threat_view_recommendations = models.BooleanField(default=False)
+    threat_view_costs = models.BooleanField(default=False)
+    threat_generate_reports = models.BooleanField(default=False)
+    threat_publish_reports = models.BooleanField(default=False)
+    threat_view_history = models.BooleanField(default=False)
+    threat_manage_notifications = models.BooleanField(default=False)
+    threat_export = models.BooleanField(default=False)
+    threat_view_global_dashboard = models.BooleanField(default=False)
+    threat_ai_generate = models.BooleanField(default=False)
+    threat_confirm_ai = models.BooleanField(default=False)
+    threat_approve_ai_adjustments = models.BooleanField(default=False)
     manage_customer_onboarding = models.BooleanField(default=False,
         help_text='Run the customer onboarding and lifecycle change wizards (MSP staff only). Commercial '
                   'changes are drafts that still go through approval.')

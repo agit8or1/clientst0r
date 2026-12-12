@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.9%** | 1031 complete, 4 substantial, 7 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.8%** | 1037 of 1082 features with test evidence; 5 implemented features awaiting tests |
+| **Development completion** | **96.0%** | 1032 complete, 5 substantial, 7 partial, 0 early, 38 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.9%** | 1038 of 1082 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **82.1%** | 888 of 1082 features implemented, tested and without a known gap |
 
 1082 current features counted; 146 future and 3 withdrawn features are excluded (1231 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 287 | 85.9% | 86.4% | 76.0% |
+| Security | 287 | 86.5% | 86.8% | 76.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4548,8 +4548,8 @@ specification, the architecture review and the requirement checklist:
 [docs/threat_exposure/](threat_exposure/REQUIREMENTS.md) ([architecture](threat_exposure/ARCHITECTURE.md),
 [checklist](threat_exposure/CHECKLIST.md)).
 
-- **118.1 Architecture review, design documents and requirement checklist** *(planned)* — review of what exists (Customer 360, health score, compliance and security, assets, domains, network, Microsoft 365 and RMM, backups, reports, PSA, permissions, scheduler, design system) with a reuse map; the data model, permissions, switches, background jobs, evidence model, scoring adapter and migration notes; a persistent checklist of every requirement.
-- **118.2 Data model, permissions, feature switches and settings** *(planned)* — the `threat_exposure` app: assessments, business profile, data classification, criticality, control catalog and control assessments (12 control states, coverage, protection ladder, effectiveness kept apart from exceptions), observations, external services, findings, risk exceptions, immutable snapshots, industry templates and scoring configuration, every record bound to its customer; provenance on every answer (AI suggested, manual, customer self-reported, integration observed, technician verified) with a confirmation trail; storage for AI score adjustments; the section 27 permissions plus drafting with AI, confirming AI values and approving AI score adjustments; the module switch (off by default) and every section 27 setting; one access helper every later page uses; audit of settings and decisions.
+- **118.1 Architecture review, design documents and requirement checklist** *(shipped v3.17.NEXT)* — review of what exists (Customer 360, health score, compliance and security, assets, domains, network, Microsoft 365 and RMM, backups, reports, PSA, permissions, scheduler, design system) with a reuse map; the data model, permissions, switches, background jobs, evidence model, scoring adapter and migration notes; a persistent checklist of every requirement.
+- **118.2 Data model, permissions, feature switches and settings** *(partial — models, seed catalog, permissions and role defaults, switches, settings and template pages, access helper, provenance confirmation and AI adjustment decisions shipped v3.17.NEXT; per-template control emphasis editing and the per-customer AI override form (118.16) not built)* — the `threat_exposure` app: assessments, business profile, data classification, criticality, control catalog and control assessments (12 control states, coverage, protection ladder, effectiveness kept apart from exceptions), observations, external services, findings, risk exceptions, immutable snapshots, industry templates and scoring configuration, every record bound to its customer; provenance on every answer (AI suggested, manual, customer self-reported, integration observed, technician verified) with a confirmation trail; storage for AI score adjustments; the section 27 permissions plus drafting with AI, confirming AI values and approving AI score adjustments; the module switch (off by default) and every section 27 setting; one access helper every later page uses; audit of settings and decisions.
 - **118.3 Scoring engine (pure, deterministic, versioned)** *(planned)* — inherent and residual risk, assessment completeness and evidence confidence kept apart; category weights, normalization for not-applicable categories, critical overrides, unknown handling, provisional scores and "Insufficient data"; no double counting; "Why this score?" data; bounds for AI score adjustments enforced in the engine.
 - **118.4 Business risk profile, data classification, criticality, dependencies and industry templates** *(planned)*
 - **118.5 External exposure inventory with per-service scores** *(planned)*

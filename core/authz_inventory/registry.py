@@ -135,6 +135,14 @@ DECORATORS = {
     'pulse.portal_views:pulse_required.<locals>.wrapped': {'gate': 'Pulse switch'},
     'payments.views:staff_required.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     'health_score.views:staff_required.<locals>.wrapped': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
+    # Threat & Exposure Assessment (Phase 118): threat_exposure.access is the module's only gate.
+    'threat_exposure.access:require_module.<locals>.wrapped': {'gate': 'Threat & Exposure module switch'},
+    'threat_exposure.access:require_org_perm.<locals>.decorator.<locals>.wrapped': {
+        'auth': SESSION, 'perm_vars': ('perm',), 'gate': 'Threat & Exposure module switch',
+        'boundary': 'permission at the customer in the URL (404 otherwise)'},
+    'threat_exposure.access:require_install_perm.<locals>.decorator.<locals>.wrapped': {
+        'auth': SESSION, 'perm_vars': ('perm',), 'gate': 'Threat & Exposure module switch',
+        'boundary': 'permission for every customer, or superuser'},
     'statuspage.views:require_msp_staff.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     'mdm.views:require.<locals>.deco.<locals>.inner': {'auth': SESSION, 'perm_vars': ('perm',)},
     'service_intelligence.quality_views:_write_on_post.<locals>.wrapper': {'perm': 'write role on POST'},

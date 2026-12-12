@@ -545,6 +545,32 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | `portal_tickets_reply` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | `portal_approve_requests` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | `portal_agreements_view_org` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| **Threat & exposure** | | | | | | | | | | | | |
+| `threat_view_scores` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
+| `threat_view_details` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
+| `threat_view_sensitive` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_create_assessments` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_edit_assessments` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_verify_controls` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_manage_evidence` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_manage_findings` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_resolve_findings` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_approve_exceptions` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `threat_accept_risk` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `threat_manage_scoring` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `threat_manage_templates` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `threat_manage_integrations` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `threat_view_recommendations` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_view_costs` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `threat_generate_reports` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_publish_reports` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `threat_view_history` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
+| `threat_manage_notifications` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `threat_export` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `threat_view_global_dashboard` | ✔ | ✔ | ✔ |  |  |  | ✔ | ✔ |  |  |  | ✔ |
+| `threat_ai_generate` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `threat_confirm_ai` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_approve_ai_adjustments` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
 
 ### Customer roles and add-ons
 
@@ -586,6 +612,9 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | `portal_billing_contact` |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | `portal_contract_review` |  |  |  |  |  | ✔ | ✔ |  |  |  |  |  |
 | `portal_contract_sign` |  |  |  |  |  |  | ✔ |  |  |  |  |  |
+| **Threat & exposure** | | | | | | | | | | | | |
+| `threat_view_scores` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| `threat_view_history` | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 
 ## Built-in role mapping
 
@@ -962,6 +991,38 @@ What a customer user may do in the portal beyond the basics.
 | `portal_contract_review` | View / list | elevated | yes | unimplemented | Contract reviewer: read contracts sent to the customer (reserved: no customer contract page exists yet) |
 | `portal_contract_sign` | Sign / countersign | sensitive | yes | enforced | Authorized contract signer: sign contracts for the customer |
 
+### Threat & exposure
+
+Threat & Exposure Assessment (Phase 118): risk scores, assessments, evidence, findings, exceptions and their reports.
+
+| Key | Action | Sensitivity | Customer | Status | Description |
+|---|---|---|---|---|---|
+| `threat_view_scores` | View / list | standard | yes | enforced | See risk scores, classification and summary (customer users: only while customer-facing risk visibility is on) |
+| `threat_view_details` | View / list | elevated | staff only | enforced | See assessment details, control states and evidence |
+| `threat_view_sensitive` | View / list | sensitive | staff only | enforced | See sensitive infrastructure detail (public IPs, firewall and NAT rules, internal destinations) |
+| `threat_create_assessments` | Create | elevated | staff only | enforced | Start assessments |
+| `threat_edit_assessments` | Edit | elevated | staff only | enforced | Edit assessment answers, profiles, control states and external services |
+| `threat_verify_controls` | Approve | elevated | staff only | enforced | Mark controls verified |
+| `threat_manage_evidence` | Edit | elevated | staff only | enforced | Add and manage observations and evidence |
+| `threat_manage_findings` | Edit | elevated | staff only | enforced | Create, assign and update findings |
+| `threat_resolve_findings` | Approve | elevated | staff only | enforced | Resolve findings and verify their remediation |
+| `threat_approve_exceptions` | Approve | sensitive | staff only | enforced | Approve risk exceptions |
+| `threat_accept_risk` | Approve | sensitive | yes | enforced | Record a risk acceptance (never lowers the technical risk score) |
+| `threat_manage_scoring` | Manage settings | sensitive | staff only | enforced | Change the module settings, category weights, thresholds and critical overrides |
+| `threat_manage_templates` | Manage settings | elevated | staff only | enforced | Manage industry templates and the control catalog |
+| `threat_manage_integrations` | Manage settings | sensitive | staff only | enforced | Manage integration adapters |
+| `threat_view_recommendations` | View / list | standard | staff only | enforced | See internal recommendations |
+| `threat_view_costs` | View / list | sensitive | staff only | enforced | See remediation cost estimates |
+| `threat_generate_reports` | Create | elevated | staff only | enforced | Generate assessment reports |
+| `threat_publish_reports` | Send / publish | sensitive | staff only | enforced | Publish reports to the customer |
+| `threat_view_history` | View / list | standard | yes | enforced | See historical assessments and snapshots (customer users: only while customer-facing risk visibility is on) |
+| `threat_manage_notifications` | Manage settings | elevated | staff only | enforced | Manage notification rules |
+| `threat_export` | Export / bulk export | sensitive | staff only | enforced | Export assessment data |
+| `threat_view_global_dashboard` | View / list | elevated | staff only | enforced | See the MSP-wide Threat & Exposure dashboard (only the customers the user reaches) |
+| `threat_ai_generate` | Create | elevated | staff only | enforced | OPTIONAL AI: draft profile and assessment answers with AI (labelled AI suggested; never verified) |
+| `threat_confirm_ai` | Approve | elevated | staff only | enforced | Confirm AI-suggested and self-reported values, one at a time or in bulk |
+| `threat_approve_ai_adjustments` | Approve | sensitive | staff only | enforced | OPTIONAL AI: accept, reject or revert AI score adjustments |
+
 ## Module coverage
 
 | Application | Governed by |
@@ -1008,5 +1069,6 @@ What a customer user may do in the portal beyond the basics.
 | `contracts` | contracts_* (staff) and portal_contract_* (customer) via accounts.contract_access |
 | `payments` | manage_payment_providers / process_refunds (MSP staff); portal_billing_contact (customer) |
 | `connect` | view_app_connections / manage_app_connections (MSP staff); app API by DPoP token + tenant grant |
+| `threat_exposure` | threat_* per customer (threat_exposure.access; module threat_exposure_enabled; customer users only threat_view_scores / threat_view_history while customer visibility is on) |
 
 <!-- END GENERATED: manage.py roles_matrix -->

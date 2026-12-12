@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ template_obj.name }} · Industry templates{% endblock %}
+{% block content %}
+{% page_header title=template_obj.name icon="fas fa-layer-group" %}
+{% ph_subtitle %}Industry template. Leave every weight empty to use the install weights. Changes are audited.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:template_list' %}">All templates</a>
+{% endpage_header %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="card mb-3"><div class="card-body">
+    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for f in form %}
+    <div class="mb-3">
+      {% if f.field.widget.input_type == 'checkbox' %}
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.value %} checked{% endif %}><label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+      {% else %}
+      <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+      {{ f }}
+      {% endif %}
+      {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+      {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors|join:' ' }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div></div>
+  <div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Weights and bands</h2></div>
+    <div class="card-body">
+      {% if weights_form.non_field_errors %}<div class="alert alert-danger" role="alert">{% for e in weights_form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <div class="row g-2">
+        {% for f in weights_form.weight_fields %}
+        <div class="col-6 col-md-4 col-xl-3"><label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label><input class="form-control form-control-sm" type="number" min="0" max="100" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default_if_none:'' }}"></div>
+        {% endfor %}
+      </div>
+      <h3 class="h6 mt-3">Band lower bounds</h3>
+      <div class="row g-2">
+        {% for f in weights_form.band_fields %}
+        <div class="col-6 col-md-4 col-xl-2"><label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label><input class="form-control form-control-sm" type="number" min="0" max="100" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default_if_none:'' }}"></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% if control_overrides %}
+  <div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">Control emphasis</h2></div>
+    <ul class="list-group list-group-flush small">
+      {% for key, spec in control_overrides %}<li class="list-group-item">{{ key }}: {{ spec.applicability|default:'' }}{% if spec.weight %}, weight {{ spec.weight }}{% endif %}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">Save template</button>
+</form>
+{% endblock %}

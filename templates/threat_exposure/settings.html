@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Threat &amp; Exposure settings{% endblock %}
+{% block content %}
+{% page_header title="Threat & Exposure settings" icon="fas fa-shield-halved" %}
+{% ph_subtitle %}Install-wide settings of Threat &amp; Exposure Assessment. Higher scores mean higher risk. Every change is audited.{% end_ph_subtitle %}
+  {% if can_manage_templates %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:template_list' %}">Industry templates</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'core:settings_modules' %}">Optional modules</a>
+{% endpage_header %}
+
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Features</h2></div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="section" value="settings">
+      {% if settings_form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ settings_form.non_field_errors }}</div>{% endif %}
+      <fieldset class="mb-3">
+        <legend class="h6">Feature switches</legend>
+        <p class="small text-muted">A switch takes effect only while the module is on. Features that reach customers, automate actions, call out or use AI start off. AI features also need AI to be enabled for the install{% if not ai_available %} (currently off){% endif %}.</p>
+        <div class="row row-cols-1 row-cols-md-2 g-1">
+          {% for f in settings_form.switch_fields %}
+          <div class="col">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.value %} checked{% endif %}>
+              <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="h6">Scoring and evidence</legend>
+        <div class="row g-3">
+          {% for f in settings_form.other_fields %}
+          <div class="col-12 col-md-6 col-xl-4">
+            <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+            {% if f.field.widget.input_type == 'select' or f.field.choices %}
+              <select class="form-select" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.errors %} aria-invalid="true" aria-describedby="{{ f.id_for_label }}_err"{% endif %}>
+                {% for value, label in f.field.choices %}<option value="{{ value }}"{% if value|stringformat:'s' == f.value|stringformat:'s' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            {% else %}
+              <input class="form-control" type="number" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default_if_none:'' }}"{% if f.errors %} aria-invalid="true" aria-describedby="{{ f.id_for_label }}_err"{% endif %}>
+            {% endif %}
+            {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+            {% if f.errors %}<div class="invalid-feedback d-block" id="{{ f.id_for_label }}_err">{{ f.errors|join:' ' }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <p class="small text-muted mt-2 mb-0">The AI score adjustment (OPTIONAL AI) is off by default. In Suggest mode a technician holding "Approve AI score adjustments" accepts or rejects each proposal; in Auto-apply mode it is applied, labelled and can be reverted. It never exceeds the largest adjustment, never goes below a critical-override minimum, and the engine score is always kept beside it.</p>
+      </fieldset>
+      <button class="btn btn-primary mt-3" type="submit">Save settings</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Category weights and risk bands</h2></div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="section" value="weights">
+      {% if weights_form.non_field_errors %}<div class="alert alert-danger" role="alert">{% for e in weights_form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <p class="small text-muted">Weights are whole numbers and must total exactly 100 (saved total: {{ weight_total }}). Configuration revision {{ config.revision }}; every saved change raises it, so a score change caused by configuration is told apart from a posture change.</p>
+      <div class="row g-2">
+        {% for f in weights_form.weight_fields %}
+        <div class="col-6 col-md-4 col-xl-3">
+          <label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>
+          <input class="form-control form-control-sm" type="number" min="0" max="100" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default_if_none:'' }}">
+        </div>
+        {% endfor %}
+      </div>
+      <h3 class="h6 mt-3">Band lower bounds</h3>
+      <div class="row g-2">
+        {% for f in weights_form.band_fields %}
+        <div class="col-6 col-md-4 col-xl-2">
+          <label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>
+          <input class="form-control form-control-sm" type="number" min="0" max="100" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default_if_none:'' }}">
+        </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-primary mt-3" type="submit">Save weights and bands</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Critical overrides</h2></div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="section" value="overrides">
+    {{ overrides.management_form }}
+    {% if overrides.non_form_errors %}<div class="alert alert-danger m-3" role="alert">{{ overrides.non_form_errors }}</div>{% endif %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <caption class="visually-hidden">Critical override rules</caption>
+        <thead><tr><th scope="col">Condition</th><th scope="col">Minimum risk</th><th scope="col">Enabled</th></tr></thead>
+        <tbody>
+          {% for form in overrides.forms %}
+          <tr>
+            <th scope="row" class="fw-normal">{{ form.id }}{{ form.instance.condition }}<div class="small text-muted">{{ form.instance.remediation }}</div></th>
+            <td><label class="visually-hidden" for="{{ form.floor.id_for_label }}">Minimum risk for {{ form.instance.condition }}</label>{{ form.floor }}{% if form.floor.errors %}<div class="invalid-feedback d-block">{{ form.floor.errors|join:' ' }}</div>{% endif %}</td>
+            <td><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="{{ form.enabled.html_name }}" id="{{ form.enabled.id_for_label }}"{% if form.enabled.value %} checked{% endif %}><label class="visually-hidden" for="{{ form.enabled.id_for_label }}">Enable {{ form.instance.condition }}</label></div></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-muted small">No override rules are installed.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-body"><p class="small text-muted">A confirmed critical condition raises the overall risk to at least its minimum. Accepting a risk never suppresses an override.</p><button class="btn btn-primary" type="submit">Save overrides</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -102,6 +102,8 @@ MODULES = {
     'ai': ('AI assistance (OPTIONAL AI)', 'AI suggestions, replies and actions; gated by psa_ai_enabled.'),
     'operations': ('Operations', 'Fleet vehicles, scheduling wallboard, workflow rules, timesheets, payroll.'),
     'portal': ('Customer portal', 'What a customer user may do in the portal beyond the basics.'),
+    'threat': ('Threat & exposure', 'Threat & Exposure Assessment (Phase 118): risk scores, assessments, '
+                                    'evidence, findings, exceptions and their reports.'),
 }
 
 
@@ -413,6 +415,58 @@ PERMISSIONS: List[Permission] = [
        'Compliance evidence packs, frameworks, attestations and reports for the customer (customer users: '
        'owners and administrators only)'),
 
+    # --- Threat & Exposure Assessment (Phase 118, accounts 0080) ------------------
+    # Every page also needs the module (threat_exposure_enabled) and is
+    # scoped by threat_exposure.access. Customer users hold only the three
+    # customer-assignable keys, and only while customer-facing visibility is on.
+    _p('threat_view_scores', 'threat', 'view', S, True,
+       'See risk scores, classification and summary (customer users: only while customer-facing risk '
+       'visibility is on)'),
+    _p('threat_view_details', 'threat', 'view', E, False, 'See assessment details, control states and evidence',
+       staff_only=True),
+    _p('threat_view_sensitive', 'threat', 'view', X, False,
+       'See sensitive infrastructure detail (public IPs, firewall and NAT rules, internal destinations)',
+       staff_only=True),
+    _p('threat_create_assessments', 'threat', 'create', E, False, 'Start assessments', staff_only=True),
+    _p('threat_edit_assessments', 'threat', 'edit', E, False,
+       'Edit assessment answers, profiles, control states and external services', staff_only=True),
+    _p('threat_verify_controls', 'threat', 'approve', E, False, 'Mark controls verified', staff_only=True),
+    _p('threat_manage_evidence', 'threat', 'edit', E, False, 'Add and manage observations and evidence',
+       staff_only=True),
+    _p('threat_manage_findings', 'threat', 'edit', E, False, 'Create, assign and update findings',
+       staff_only=True),
+    _p('threat_resolve_findings', 'threat', 'approve', E, False,
+       'Resolve findings and verify their remediation', staff_only=True),
+    _p('threat_approve_exceptions', 'threat', 'approve', X, False, 'Approve risk exceptions', staff_only=True),
+    _p('threat_accept_risk', 'threat', 'approve', X, True,
+       'Record a risk acceptance (never lowers the technical risk score)'),
+    _p('threat_manage_scoring', 'threat', 'settings', X, False,
+       'Change the module settings, category weights, thresholds and critical overrides', staff_only=True),
+    _p('threat_manage_templates', 'threat', 'settings', E, False,
+       'Manage industry templates and the control catalog', staff_only=True),
+    _p('threat_manage_integrations', 'threat', 'settings', X, False, 'Manage integration adapters',
+       staff_only=True),
+    _p('threat_view_recommendations', 'threat', 'view', S, False, 'See internal recommendations',
+       staff_only=True),
+    _p('threat_view_costs', 'threat', 'view', X, False, 'See remediation cost estimates', staff_only=True),
+    _p('threat_generate_reports', 'threat', 'create', E, False, 'Generate assessment reports', staff_only=True),
+    _p('threat_publish_reports', 'threat', 'send', X, False, 'Publish reports to the customer', staff_only=True),
+    _p('threat_view_history', 'threat', 'view', S, True,
+       'See historical assessments and snapshots (customer users: only while customer-facing risk visibility '
+       'is on)'),
+    _p('threat_manage_notifications', 'threat', 'settings', E, False, 'Manage notification rules',
+       staff_only=True),
+    _p('threat_export', 'threat', 'export', X, False, 'Export assessment data', staff_only=True),
+    _p('threat_view_global_dashboard', 'threat', 'view', E, False,
+       'See the MSP-wide Threat & Exposure dashboard (only the customers the user reaches)', staff_only=True),
+    _p('threat_ai_generate', 'threat', 'create', E, False,
+       'OPTIONAL AI: draft profile and assessment answers with AI (labelled AI suggested; never verified)',
+       staff_only=True),
+    _p('threat_confirm_ai', 'threat', 'approve', E, False,
+       'Confirm AI-suggested and self-reported values, one at a time or in bulk', staff_only=True),
+    _p('threat_approve_ai_adjustments', 'threat', 'approve', X, False,
+       'OPTIONAL AI: accept, reject or revert AI score adjustments', staff_only=True),
+
     # --- AI (OPTIONAL AI) -------------------------------------------------------
     _p('psa_ai_view', 'ai', 'view', S, False, 'View AI suggestions and the AI inbox', staff_only=True),
     _p('psa_ai_request_triage', 'ai', 'view', S, False, 'Request read-only AI triage guidance', staff_only=True),
@@ -604,4 +658,6 @@ MODULE_COVERAGE = {
     'contracts': 'contracts_* (staff) and portal_contract_* (customer) via accounts.contract_access',
     'payments': 'manage_payment_providers / process_refunds (MSP staff); portal_billing_contact (customer)',
     'connect': 'view_app_connections / manage_app_connections (MSP staff); app API by DPoP token + tenant grant',
+    'threat_exposure': 'threat_* per customer (threat_exposure.access; module threat_exposure_enabled; customer '
+                       'users only threat_view_scores / threat_view_history while customer visibility is on)',
 }

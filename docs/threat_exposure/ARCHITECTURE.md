@@ -67,9 +67,9 @@ Install-wide reference data has no customer. An install serves one MSP, and an O
 
 | Model | Fields | Notes |
 |---|---|---|
-| `ThreatExposureSettings` (pk=1) | one boolean per `FEATURE_SWITCHES` entry (section 5), `ai_adjustment_mode` (off / suggest / auto_apply, default off), `ai_adjustment_max_points` (0–25, default 10), `unknown_treatment` (conservative / neutral), `min_completeness_for_score` (40), `provisional_below_confidence` (60), `default_evidence_freshness_days` (90), `reassessment_interval_days` (365), `evidence_retention_days` (1095) | `get()` returns an unsaved default when no row exists. |
+| `ThreatExposureSettings` (pk=1) | one boolean per `FEATURE_SWITCHES` entry (section 5), `ai_adjustment_mode` (off / suggest / auto, default off), `ai_adjustment_max_points` (0–25, default 10), `unknown_treatment` (pessimistic / conservative / neutral, default conservative), `insufficient_completeness` (25), `insufficient_confidence` (15), `provisional_completeness` (70), `provisional_confidence` (50), `default_freshness_days` (90), `reassessment_interval_days` (365), `evidence_retention_days` (1095) | `get()` returns an unsaved default when no row exists. The thresholds carry the engine's `ScoringModel` field names and defaults. |
 | `ScoringConfig` (pk=1) | `category_weights` (all 13 categories, whole numbers, total exactly 100), `band_thresholds` (Minimal 0, Low 20, Moderate 35, Elevated 50, High 70, Critical 85; strictly increasing), `revision` | `revision` goes up on every saved change and is stored with results and snapshots, so a methodology change can be told apart from a posture change. |
-| `CriticalOverrideRule` | `key`, `label`, `minimum_score`, `enabled`, `remediation_requirement`, `is_builtin` | Seeded with the 7 defaults of section 15. |
+| `CriticalOverrideRule` | `key`, `condition`, `floor`, `remediation`, `enabled`, `suppressed_by_compensating`, `is_builtin` | The engine's `OverrideRule` field for field (`to_engine()`). Seeded from the engine's `DEFAULT_OVERRIDE_RULES` (the 7 defaults of section 15). |
 | `IndustryTemplate` | `key`, `name`, `description`, `category_weights` (empty means the install weights), `band_thresholds`, `control_overrides` (`{control_key: {applicability, weight}}`), `review_interval_days`, `regulatory_notes`, `is_builtin`, `is_active`, `sort_order` | Seeded with the 13 templates of section 4. A template is a starting point and never a compliance claim. |
 | `ControlDefinition` | `key`, `category`, `group`, `title`, `description`, `guidance`, `applies_when` (applicability facts), `default_scope`, `weight` (1–10), `measures_coverage`, `uses_protection_ladder`, `customer360_area`, `critical_override`, `detail_schema`, `model_version`, `is_builtin`, `is_active`, `sort_order` | 347 built-in controls, seeded from the specification's lists for the 13 scored categories plus governance (`threat_exposure/seed_data.py`). |
 
@@ -86,18 +86,18 @@ An unknown fact keeps the control applicable, so a missing answer never hides a 
 | `DataClassificationRecord` (Provenanced; unique per customer and class) | classification (13 classes), present (unknown allowed), residence, backup locations, access, external sharing, encryption, retention, impact of disclosure / destruction / unavailability | `applications` → `assets.Service`, `systems` → `assets.Asset` |
 | `BusinessProcess` (Provenanced) | name, description, maximum downtime | services, assets, locations, `customer360.CustomerVendorAccount` |
 | `CriticalityRating` (Provenanced) | criticality (mission critical … low impact), rationale | exactly one of asset / service / location / vendor account / process (check constraint); at most one rating per target |
-| `ControlAssessment` (Provenanced) | control, scope (customer / location / zone / service / remote workers / asset / population) with `scope_key`; `effectiveness` (10 technical states) and `exception_state` (none / compensating control / accepted risk) kept apart; `display_state` gives the 12 states of section 15 and reads stale after `fresh_until`; coverage numerator / denominator (check: numerator ≤ denominator); `protection_states` (protection ladder `{state: true/false/null}`); not-applicable reason and who; confidence; last verified and by whom; evidence summary; `detail` (category JSON) | `assessment`, `locations.Location`, `monitoring.VLAN` (zone), `ExternalService`, `assets.Asset`, `RiskException` |
+| `ControlAssessment` (Provenanced) | control, scope (customer / location / zone / service / remote workers / asset / population) with `scope_key`. The engine's `ControlResult` fields: `state` (the technical state: the 12 states of section 15 except accepted risk), coverage numerator / denominator (check: numerator ≤ denominator), `enforcement`, `protection_states` (list of ladder steps reached), `evidence_confidence` (0–1), `evidence_source`, `observed_at` (gives `evidence_age_days`), `freshness_limit_days`, `source_connected`, `compensating`, `accepted_risk` (a flag; the technical state is kept and passed as `underlying_state`), `justification` (required for not applicable). Also who marked it not applicable, last verified and by whom, evidence summary and `detail` (category JSON). `to_control_result()` returns the engine input; `display_state` reads stale like the engine. | `assessment`, `locations.Location`, `monitoring.VLAN` (zone), `ExternalService`, `assets.Asset`, `RiskException` |
 | `Observation` (append-only) | source (manual / customer self-reported / technician verification / integration / Clientst0r record), adapter key, observed at, last successful sync, raw status, raw payload (stored redacted), normalized status, confidence, confirmed or estimate, fresh until, evidence reference, superseded by | control, control assessment, `assets.Asset`, external service, `docs.Document`, `files.Attachment` |
 | `ValueConfirmation` (immutable) | target (content type and id), from / to provenance, sources, bulk batch id, note | the confirmed record |
-| `ExternalService` (Provenanced) | the general, hosting and network fields of section 5; audience; justification; support status and end of life; responsibilities; ports, public IPs and countries as JSON; cached `risk_score` (NULL = not scored), `risk_scored_at`, `risk_model_version`; `detail` | contacts (owners), vendor account, technician, location, `customer360.HostingService`, `CloudService`, `BusinessApplication`, `assets.Service`, assets, `CustomerDomain`, `CustomerHostname`, `monitoring.WebsiteMonitor`, firewall asset, `monitoring.VLAN`. External safeguards are `ControlAssessment` rows with `scope_kind='service'`. |
-| `Finding` | `uid` (UUID), `dedup_key` (unique per customer), title, description, category, severity, risk contribution, business impact, evidence, detection source, first identified, last observed, responsible technician and party, remediation, labour, one-time and monthly cost, target date, status (13 statuses), resolution evidence, verified at/by, resolved at, reopened count | control, control assessment, external service, override rule, assets, locations, observations, `psa.Ticket`, `psa.Project`, `psa.Quote`. Remediated only with `verified_at`. |
+| `ExternalService` (Provenanced) | the general, hosting and network fields of section 5; the engine's `Scope.exposure` (internet-facing, partner, remote access, internal, isolated; default internet-facing) and `Scope.public_access_purpose` (worldwide public, customer-facing, employees only, partners only, vendor access; empty = not documented); justification; support status and end of life; responsibilities; ports, public IPs and countries as JSON; cached `risk_score` (NULL = not scored), `risk_scored_at`, `risk_model_version`; `detail` | contacts (owners), vendor account, technician, location, `customer360.HostingService`, `CloudService`, `BusinessApplication`, `assets.Service`, assets, `CustomerDomain`, `CustomerHostname`, `monitoring.WebsiteMonitor`, firewall asset, `monitoring.VLAN`. External safeguards are `ControlAssessment` rows with `scope_kind='service'`. |
+| `Finding` | `uid` (UUID), `dedup_key` (unique per customer; the engine's `Finding.dedup_key`), title, description, category, severity, risk contribution, business impact, evidence, detection source, first identified, last observed, responsible technician and party, remediation, labour, one-time and monthly cost, target date, status (13 workflow statuses; `vocab.FINDING_ENGINE_STATUS` maps each to the engine's open / reopened / in progress / resolved unverified / remediated verified / false positive, and accepted risk keeps counting), resolution evidence, verified at/by, resolved at, reopened count | control, control assessment, external service, override rule, assets, locations, observations, `psa.Ticket`, `psa.Project`, `psa.Quote`. Remediated only with `verified_at`. |
 | `RiskException` (never deleted) | identified risk, business impact, remediation, estimated cost, decision (8 statuses), decline reason, compensating controls, customer representative, technician, approved / accepted / expires / next review dates, acknowledgement (name, time, IP), correspondence, revoked at/by/reason | finding, `customer360.SecurityException`, assets, `assets.Contact`, `docs.Document` |
 | `CustomerThreatSettings` | per-customer overrides: `ai_adjustment_mode` (empty = inherit), `ai_adjustment_max_points` | — |
-| `ScoreResult` (append-only) | model version, config revision, inputs hash, `engine_score` (NULL = insufficient data), inherent score, completeness, confidence, insufficient_data, provisional, override floor, breakdown ("Why this score?"), adjustment, `final_score` | assessment, `ScoreAdjustment` |
-| `ScoreAdjustment` | engine score, signed points, max points, override floor, reason, sources, AI model, prompt version, inputs hash, status (proposed / accepted / rejected / auto_applied / reverted / stale), decided by/at, `final_score` (bounded on save) | result |
+| `ScoreResult` (append-only) | the engine's `AssessmentResult`: model version (`tea-2026.1`), config revision, inputs hash (`inputs_fingerprint`), `engine_score` (NULL = insufficient data), inherent score, residual estimate, uncertainty low / high, band and technical band, completeness, confidence, insufficient_data, provisional and its reasons, override floor, breakdown ("Why this score?"), adjustment and the engine's adjustment status, applied adjustment, clamped, `final_score`. `from_engine()` builds a row from a result. | assessment, `ScoreAdjustment` |
+| `ScoreAdjustment` | the engine's `ScoreAdjustment` input (points, reason, source, decision pending / accepted / rejected / reverted, model version, prompt version, decided by / at, cited records, `based_on` fingerprint; `to_engine()`), plus the mode at proposal, engine score, max points, override floor, the stored status (proposed / accepted / rejected / auto_applied / reverted / stale) and `final_score` (bounded on save) | result |
 | `AssessmentSnapshot` (immutable: save after create and delete both raise) | kind (daily / weekly / monthly / manual / before / after remediation / QBR / incident), reason, model version, config revision, engine / inherent / final score, the adjustment copied field by field, completeness, confidence, insufficient_data, change kind (posture / methodology / both / initial), payload JSON and its SHA-256 | assessment, result, previous snapshot |
 
-Indexes cover each customer-scoped query: organization with status, severity, category, effectiveness, control and
+Indexes cover each customer-scoped query: organization with status, severity, category, state, control and
 time.
 
 **Design for extension.** The core is typed. Category-specific detail goes in `ControlAssessment.detail` and
@@ -120,11 +120,12 @@ The engine in `threat_exposure/scoring/` (118.3) is pure: plain data in, plain d
    `band_thresholds`, enabled `CriticalOverrideRule`s, `ThreatExposureSettings.unknown_treatment` and the
    thresholds, plus `config_revision`.
 3. **Controls.** For every active `ControlDefinition` that applies under the facts and the template overrides: the
-   customer's `ControlAssessment` rows. Missing rows count as unknown. Each row passes on `effectiveness` (never
-   `exception_state`), coverage, protection ladder, confidence, provenance, freshness (a lapsed `fresh_until` means
-   stale), the scope and its criticality (`CriticalityRating`, else `Service.criticality`), and whether the scope is
+   customer's `ControlAssessment` rows. Missing rows count as unknown. Each row passes on its technical `state` (an
+   accepted risk becomes `state=accepted_risk` with the technical state as `underlying_state`, so it never earns
+   credit), coverage, protection ladder, evidence confidence and source, provenance, evidence age and freshness
+   limit, whether the source is connected, the scope and its criticality (`CriticalityRating`, else `Service.criticality`), and whether the scope is
    internet-facing (external service).
-4. **Exposure and impact.** External services with audience, required countries and criticality. This makes the
+4. **Exposure and impact.** External services with exposure, public-access purpose, required countries and criticality. This makes the
    scoring context-aware: a public website meant for worldwide access is not penalised for having no geographic
    restriction. Data classification impacts and business profile dependency are also passed on.
 5. **Evidence.** The newest unsuperseded observation per control and scope: source, confidence and freshness. A
@@ -132,6 +133,13 @@ The engine in `threat_exposure/scoring/` (118.3) is pure: plain data in, plain d
 6. **Override triggers.** Confirmed conditions only: an open `SecurityIncident`, a control with
    `critical_override` that is missing or failed and confirmed, and so on.
 7. **Exceptions.** Passed only so the output can list them. They never change the technical inputs.
+
+The configuration maps to the engine's `ScoringModel` through `threat_exposure.models.config.build_scoring_model()`
+(weights, bands, override rules, unknown mode, data sufficiency thresholds and the effective AI adjustment mode and
+maximum from `threat_exposure.adjustments.effective_ai_adjustment(org)`). Each control row maps to a `ControlResult`
+through `ControlAssessment.to_control_result()`, each external service to a `Scope` (`exposure`,
+`public_access_purpose`, criticality through `vocab.CRITICALITY_LEVEL`), and each finding to the engine's `Finding`
+(`dedup_key`, status through `vocab.FINDING_ENGINE_STATUS`).
 
 The output is stored as a `ScoreResult`: engine score, inherent score, completeness, confidence, insufficient
 data, provisional, override floor and breakdown. `inputs_hash` is a SHA-256 of the canonical inputs. It detects
@@ -243,7 +251,7 @@ job uses it.
 
   The internal working parts default on, so turning the module on gives a working module. Anything that reaches
   customers, automates an action, costs money, calls out or uses AI defaults off.
-- **AI score adjustment:** Off (default) / Suggest / Auto-apply, maximum 0–25 points (default 10). A customer can
+- **AI score adjustment:** Off (default) / Suggest / Auto-apply (`auto`), maximum 0–25 points (default 10). A customer can
   override both (`CustomerThreatSettings`). The setting is effective only with `psa_ai_enabled` and the AI
   assistance switch.
 - **Weights and thresholds:** `ScoringConfig`. The weights must total 100.
@@ -276,7 +284,8 @@ their expiry date to Expired, with audit. It does nothing while the module is of
   answer is `customer_self_reported`, and it stays self-reported until a technician confirms it. An existing
   Clientst0r record is a `clientst0r_record` (for example a Customer 360 `SecurityControl` or a backup restore
   test).
-- Freshness: `fresh_until` defaults to `default_evidence_freshness_days`. An expired observation makes the control
+- Freshness: an observation's `fresh_until` defaults to `default_freshness_days`; a control row's freshness is its
+  `observed_at` against `freshness_limit_days` (or the engine limit per evidence source). An expired observation makes the control
   read as stale. It is never read as healthy.
 - Conflicts (118.24): when the newest manual and integration observations of the same control and scope disagree,
   a review task is created, and both stay visible.
@@ -314,7 +323,8 @@ their expiry date to Expired, with audit. It does nothing while the module is of
    - by `history.bounded_final_score` on save;
    - by the engine, which owns the authoritative rule: |points| ≤ maximum, never below a triggered critical-override
      floor, clamped to 0–100.
-5. In Suggest mode, a holder of `threat_approve_ai_adjustments` accepts or rejects it. In Auto-apply mode it is
+5. In Suggest mode, a holder of `threat_approve_ai_adjustments` accepts or rejects it
+   (`threat_exposure.adjustments.decide()`, audited). In Auto-apply mode it is
    applied as `auto_applied` and can be reverted. Every decision is audited.
 6. When the inputs change, the adjustment becomes `stale`, is dropped and is requested again. It never blocks a
    recalculation.
@@ -355,6 +365,7 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 |---|---|
 | `core 0143_systemsetting_threat_exposure_enabled` | Adds the module switch (default off) |
 | `accounts 0080_roletemplate_threat_exposure` | Adds 25 role booleans and grants them to untouched built-in roles; customized roles are not changed |
+| `tech_access 0013_owners_group_threat_exposure` | Gives the default Owners access group the new keys its Owner role now grants (nothing is widened) |
 | `threat_exposure 0001_initial` | All tables, indexes and constraints |
 | `threat_exposure 0002_seed_catalog` | Controls, templates, overrides, weights and the settings row; idempotent; only creates missing rows |
 
@@ -362,7 +373,7 @@ Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.
 - **Full schema rollback,** after a backup:
   1. Run `manage.py migrate threat_exposure zero`. This drops the module's tables and deletes the module's data.
-  2. Run `manage.py migrate accounts 0079`. This removes the 25 role fields. The seed versions moved by 0080 stay
+  2. Run `manage.py migrate tech_access 0012`, then `manage.py migrate accounts 0079`. This removes the 25 role fields. The seed versions moved by 0080 stay
      at the new number, so run `manage.py seed_roles` after re-applying.
   3. Run `manage.py migrate core 0142`. This removes the switch.
 

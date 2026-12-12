@@ -123,6 +123,8 @@ urlpatterns = [
     # Payment processing: staff pages + provider webhooks; customer pages are /portal/billing/.
     path('payments/', include('payments.urls')),
     path('client-health/', include('health_score.urls')),
+    # Threat & Exposure Assessment (Phase 118): staff pages, off by default.
+    path('threat-exposure/', include('threat_exposure.urls')),
     path('security/events/', include('events.urls')),  # shared event layer (Phase 82)
     path('security/', include('security_alerts.urls')),
     path('backup-monitoring/', include('backup_monitoring.urls')),

@@ -6592,13 +6592,17 @@
    "title": "System status and public status pages show only evidence-based states"
   },
   "118.1": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "docs/threat_exposure/ARCHITECTURE.md",
+    "docs/threat_exposure/CHECKLIST.md",
+    "docs/threat_exposure/REQUIREMENTS.md"
+   ],
+   "implementation_note": "Review of existing modules with a reuse map, the data model, permissions, switches, jobs, scoring adapter, evidence model, AI drafting / adjustment flow, onboarding hook and migration notes (ARCHITECTURE.md); persistent requirement checklist (CHECKLIST.md); roadmap Phase 118.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Documentation item: no automated test applies beyond the roadmap checks; no recorded review.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -6735,16 +6739,35 @@
    "title": "MSP-wide dashboard and saved filters"
   },
   "118.2": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/models/",
+    "threat_exposure/migrations/0001_initial.py",
+    "threat_exposure/migrations/0002_seed_catalog.py",
+    "threat_exposure/access.py",
+    "threat_exposure/views.py",
+    "threat_exposure/provenance.py",
+    "threat_exposure/adjustments.py",
+    "accounts/migrations/0080_roletemplate_threat_exposure.py",
+    "core/migrations/0143_systemsetting_threat_exposure_enabled.py"
+   ],
+   "implementation_note": "substantial — app with customer-bound models mapped to the 118.3 engine inputs, seeded catalog (347 controls, 13 templates, overrides, weights), 25 permissions with role defaults, module switch (off) and 22 feature switches, settings and template pages with audit, access helper, provenance confirmation and AI adjustment decisions; per-template control emphasis editing and the per-customer AI override form are not built.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Per-template control emphasis editing and the per-customer AI adjustment override form (118.16) not built.",
+   "reviewed": "2026-12-11 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_foundation.py::SeedTests",
+    "threat_exposure/tests/test_foundation.py::ModelTests",
+    "threat_exposure/tests/test_foundation.py::SwitchTests",
+    "threat_exposure/tests/test_foundation.py::PermissionTests",
+    "threat_exposure/tests/test_foundation.py::AccessIsolationTests",
+    "threat_exposure/tests/test_foundation.py::ProvenanceAndAdjustmentTests",
+    "threat_exposure/tests/test_foundation.py::SettingsPageTests",
+    "threat_exposure/tests/test_foundation.py::MaintenanceCommandTests"
+   ],
+   "testing": "automated",
    "title": "Data model, permissions, feature switches and settings"
   },
   "118.20": {

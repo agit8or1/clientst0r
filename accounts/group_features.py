@@ -75,6 +75,8 @@ KEY_LEVEL = {
     'view_app_connections': FULL,       # connected applications sit with their settings
     'contracts_download_signed': FULL,
     'audit_view': VIEW,                 # reading the audit trail; exporting it stays Full
+    'threat_view_sensitive': FULL,      # public IPs, firewall / NAT rules
+    'threat_view_costs': FULL,          # remediation cost estimates
 }
 
 EXCLUDED_MODULES = frozenset({'portal'})
