@@ -1085,38 +1085,38 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 21.1 | | Implement formal risk acceptance and exception management. | 118.22 | planned |
-| 21.2 | | Record: Identified risk | 118.22 | planned |
-| 21.3 | | Record: Affected assets | 118.22 | planned |
-| 21.4 | | Record: Business impact | 118.22 | planned |
-| 21.5 | | Record: Recommended remediation | 118.22 | planned |
-| 21.6 | | Record: Estimated cost | 118.22 | planned |
-| 21.7 | | Record: Customer decision | 118.22 | planned |
-| 21.8 | | Record: Reason for declining | 118.22 | planned |
-| 21.9 | | Record: Compensating controls | 118.22 | planned |
-| 21.10 | | Record: Responsible customer representative | 118.22 | planned |
-| 21.11 | | Record: Technician | 118.22 | planned |
-| 21.12 | | Record: Approval date | 118.22 | planned |
-| 21.13 | | Record: Acceptance date | 118.22 | planned |
-| 21.14 | | Record: Expiration date | 118.22 | planned |
-| 21.15 | | Record: Next review date | 118.22 | planned |
-| 21.16 | | Record: Supporting documents | 118.22 | planned |
-| 21.17 | | Record: Electronic acknowledgement | 118.22 | planned |
-| 21.18 | | Record: Associated correspondence | 118.22 | planned |
-| 21.19 | | Record: Full change history | 118.22 | planned |
-| 21.20 | | Support: Approved | 118.22 | planned |
-| 21.21 | | Support: Declined | 118.22 | planned |
-| 21.22 | | Support: Deferred | 118.22 | planned |
-| 21.23 | | Support: Accepted risk | 118.22 | planned |
-| 21.24 | | Support: Temporary exception | 118.22 | planned |
-| 21.25 | | Support: Pending approval | 118.22 | planned |
-| 21.26 | | Support: Expired | 118.22 | planned |
-| 21.27 | | Support: Revoked | 118.22 | planned |
-| 21.28 | | Accepted risks must remain visible in the residual risk score. | 118.22 | planned |
-| 21.29 | | Risk acceptance is an administrative decision and does not automatically reduce the underlying technical risk. | 118.22 | planned |
-| 21.30 | | Generate reminders for expiring exceptions and overdue reviews. | 118.22 | planned |
-| 21.31 | | Support customer-facing risk acknowledgement documents. | 118.22 | planned |
-| 21.32 | | Do not represent these documents as guaranteed legal protection or automatic regulatory compliance. | 118.22 | planned |
+| 21.1 | | Implement formal risk acceptance and exception management. | 118.22 | done v3.17.NEXT — threat_exposure/acceptance.py on the RiskException record: request, approval by another approver, re-review, renewal, revoke, expiry |
+| 21.2 | | Record: Identified risk | 118.22 | done v3.17.NEXT — identified_risk (filled from the finding or control) |
+| 21.3 | | Record: Affected assets | 118.22 | done v3.17.NEXT — affected assets (from the finding, or chosen on the request form) |
+| 21.4 | | Record: Business impact | 118.22 | done v3.17.NEXT — business impact |
+| 21.5 | | Record: Recommended remediation | 118.22 | done v3.17.NEXT — recommended remediation |
+| 21.6 | | Record: Estimated cost | 118.22 | done v3.17.NEXT — estimated cost (shown and entered only with threat_view_costs) |
+| 21.7 | | Record: Customer decision | 118.22 | done v3.17.NEXT — requested decision and the decision in force; the register filters by decision |
+| 21.8 | | Record: Reason for declining | 118.22 | done v3.17.NEXT — decline_reason from the justification of a Declined request |
+| 21.9 | | Record: Compensating controls | 118.22 | done v3.17.NEXT — compensating controls |
+| 21.10 | | Record: Responsible customer representative | 118.22 | done v3.17.NEXT — customer representative (contact or name) and business owner |
+| 21.11 | | Record: Technician | 118.22 | done v3.17.NEXT — technician (requester); approver, reviewer and revoker are recorded too |
+| 21.12 | | Record: Approval date | 118.22 | done v3.17.NEXT — approval date and time, approver |
+| 21.13 | | Record: Acceptance date | 118.22 | done v3.17.NEXT — acceptance date set on approval |
+| 21.14 | | Record: Expiration date | 118.22 | done v3.17.NEXT — expiry date, always required |
+| 21.15 | | Record: Next review date | 118.22 | done v3.17.NEXT — next review date; overdue reviews raise a reminder |
+| 21.16 | | Record: Supporting documents | 118.22 | done v3.17.NEXT — supporting documents (customer documents) |
+| 21.17 | | Record: Electronic acknowledgement | 118.22 | done v3.17.NEXT — portal acknowledgement behind "Electronic acknowledgement": name, time, IP, browser and the exact text with its SHA-256 |
+| 21.18 | | Record: Associated correspondence | 118.22 | done v3.17.NEXT — associated correspondence; review outcomes are appended |
+| 21.19 | | Record: Full change history | 118.22 | done v3.17.NEXT — every step audited; the decision page lists the change history |
+| 21.20 | | Support: Approved | 118.22 | done v3.17.NEXT — approval of a request; the Approved status is kept for existing records |
+| 21.21 | | Support: Declined | 118.22 | done v3.17.NEXT — Declined (customer declined the recommendation) |
+| 21.22 | | Support: Deferred | 118.22 | done v3.17.NEXT — Deferred (the finding stays open with a review date) |
+| 21.23 | | Support: Accepted risk | 118.22 | done v3.17.NEXT — Accepted risk |
+| 21.24 | | Support: Temporary exception | 118.22 | done v3.17.NEXT — Temporary exception (also from "Document exception" on a finding) |
+| 21.25 | | Support: Pending approval | 118.22 | done v3.17.NEXT — Pending approval for every request |
+| 21.26 | | Support: Expired | 118.22 | done v3.17.NEXT — Expired by the scheduled job; a past-date decision reads Expired before the job runs |
+| 21.27 | | Support: Revoked | 118.22 | done v3.17.NEXT — Revoked (and Request rejected, Transferred added) |
+| 21.28 | | Accepted risks must remain visible in the residual risk score. | 118.22 | done v3.17.NEXT — the finding keeps counting and a control keeps its technical state; "Accepted risks" shown beside the score |
+| 21.29 | | Risk acceptance is an administrative decision and does not automatically reduce the underlying technical risk. | 118.22 | done v3.17.NEXT — decisions never change engine inputs; tested (scenario 3) |
+| 21.30 | | Generate reminders for expiring exceptions and overdue reviews. | 118.22 | done v3.17.NEXT — manage.py threat_exposure_maintenance on the scheduler: expiry within 14 days and overdue reviews, once per date, e-mail through the existing notification settings |
+| 21.31 | | Support customer-facing risk acknowledgement documents. | 118.22 | done v3.17.NEXT — staff write and review the text, the portal user reads and acknowledges it (Risk decisions in the portal) |
+| 21.32 | | Do not represent these documents as guaranteed legal protection or automatic regulatory compliance. | 118.22 | done v3.17.NEXT — the portal page and the staff form state that it is not legal protection or proof of compliance |
 
 ## 22. Customer-Facing Reports
 

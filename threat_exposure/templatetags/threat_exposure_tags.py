@@ -3,6 +3,7 @@
     {% threat_risk_summary organization %}   compact risk summary on the Customer 360
                                               overview (MSP staff with threat_view_scores)
     request|te_portal_risk                    True when the portal shows "Security risk"
+    request|te_portal_decisions               True when the portal shows "Risk decisions" (118.22)
 """
 from django import template
 from django.urls import reverse
@@ -43,5 +44,15 @@ def te_portal_risk(request):
     from threat_exposure.portal_views import portal_risk_visible
     try:
         return portal_risk_visible(request)
+    except Exception:  # noqa: BLE001 - a portal link never breaks the page
+        return False
+
+
+@register.filter
+def te_portal_decisions(request):
+    """118.22: True when risk decisions await or were addressed to this portal user."""
+    from threat_exposure.portal_views import portal_decisions_visible
+    try:
+        return portal_decisions_visible(request)
     except Exception:  # noqa: BLE001 - a portal link never breaks the page
         return False

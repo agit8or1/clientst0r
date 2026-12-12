@@ -104,6 +104,8 @@ COMMAND_TASKS = {
     'threat_exposure_snapshots': ('threat_exposure_snapshots', []),
     # 118.26 OPTIONAL AI: does nothing unless the module, psa_ai_enabled and AI assistance are on.
     'threat_exposure_ai_adjust': ('threat_exposure_ai_adjust', []),
+    # 118.22: risk decision expiry and reminders (does nothing while the module is off).
+    'threat_exposure_maintenance': ('threat_exposure_maintenance', []),
 }
 
 

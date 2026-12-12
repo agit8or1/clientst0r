@@ -112,6 +112,9 @@ urlpatterns = [
          name='threat_questionnaires'),
     path('security-questionnaires/<int:pk>/', views.portal_required(_te_portal.portal_questionnaire),
          name='threat_questionnaire'),
+    # 118.22: risk decisions addressed to the portal user for acknowledgement.
+    path('risk-decisions/', views.portal_required(_te_portal.portal_decisions), name='threat_decisions'),
+    path('risk-decisions/<int:pk>/', views.portal_required(_te_portal.portal_decision), name='threat_decision'),
     # Customer switcher for users who belong to several customers.
     path('switch/', views.switch_customer, name='switch_customer'),
 ]

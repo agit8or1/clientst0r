@@ -290,6 +290,8 @@ DECISION_STATUSES = (
     ('pending_approval', 'Pending approval'), ('approved', 'Approved'), ('declined', 'Declined'),
     ('deferred', 'Deferred'), ('accepted_risk', 'Accepted risk'), ('temporary_exception', 'Temporary exception'),
     ('expired', 'Expired'), ('revoked', 'Revoked'),
+    # 118.22: a decision to transfer the risk (cyber insurance, a third party), and a request the approver refused.
+    ('transferred', 'Transferred (insurance)'), ('rejected', 'Request rejected'),
 )
 
 # --- assessments and snapshots ---------------------------------------------------------

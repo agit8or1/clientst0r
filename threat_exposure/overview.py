@@ -89,7 +89,9 @@ SECTION_GROUPS = (
         ('scenarios', 'Threat scenarios', 'fa-diagram-project', 'later', '118.20'),
         ('findings', 'Findings and recommendations', 'fa-list-check', 'later', '118.17'),
         ('roadmap', 'Remediation roadmap', 'fa-route', 'later', '118.21'),
-        ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'later', '118.22'),
+        # 118.22: the customer decisions register.
+        ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'page',
+         ('threat_exposure:acceptance_register', {})),
         ('history', 'Assessment history', 'fa-clock-rotate-left', 'later', '118.18'),
         ('reports', 'Reports', 'fa-file-lines', 'later', '118.23'),
     )),
@@ -99,7 +101,6 @@ LATER_TEXT = {
     'findings': 'Findings with severity, owners, due dates, tickets, projects and quotes, and their remediation '
                 'lifecycle.',
     'roadmap': 'The what-if remediation planner and the projected risk after remediation.',
-    'acceptance': 'Formal risk acceptance, temporary exceptions and customer decisions with acknowledgement.',
     'history': 'Daily, weekly and monthly snapshots and the change history, with methodology changes told apart.',
     'reports': 'Customer-facing and technical reports, PDF export and the quarterly business review section.',
 }
@@ -255,9 +256,17 @@ def _counts(org, today):
                                      target_date__lt=today)),
         remediated=Count('pk', filter=Q(status='remediated')),
     )
-    accepted = (RiskException.objects.filter(organization=org, decision__in=ACTIVE_EXCEPTION_DECISIONS,
-                                             revoked_at__isnull=True)
-                .filter(Q(expires_on__isnull=True) | Q(expires_on__gte=today)).count())
+    # 118.22: one query for the accepted risks in force and the decisions past their expiry (shown as
+    # expired, never silently kept, until renewed).
+    exc = RiskException.objects.filter(organization=org).aggregate(
+        accepted=Count('pk', distinct=True,
+                       filter=Q(decision__in=ACTIVE_EXCEPTION_DECISIONS, revoked_at__isnull=True)
+                       & (Q(expires_on__isnull=True) | Q(expires_on__gte=today))),
+        expired=Count('pk', distinct=True, filter=(Q(decision='expired') | Q(
+            decision__in=('accepted_risk', 'temporary_exception', 'declined', 'deferred', 'transferred'),
+            revoked_at__isnull=True, expires_on__lt=today)) & Q(renewals__isnull=True)))
+    accepted = exc['accepted']
+    agg['acceptance_expired'] = exc['expired']
     assessment = (Assessment.objects.filter(organization=org).order_by('-created_at')
                   .only('pk', 'status', 'completed_at', 'approved_at', 'next_review_on', 'created_at').first())
     return agg, accepted, assessment
@@ -325,7 +334,7 @@ def risk_summary(org, *, staff, now=None, result=None, _history_rows=None):
         'org': org, 'staff': staff, 'result': result, 'computed_at': getattr(result, 'computed_at', None),
         'findings_tracked': bool(agg['total']),
         'findings': {'critical': agg['critical'], 'high': agg['high'], 'open': agg['open']},
-        'overdue': agg['overdue'], 'accepted': accepted,
+        'overdue': agg['overdue'], 'accepted': accepted, 'acceptance_expired': agg['acceptance_expired'],
         'last_assessment': last_assessed, 'next_assessment': getattr(assessment, 'next_review_on', None),
         'assessment': assessment, 'agg': agg,
     }

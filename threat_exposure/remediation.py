@@ -10,8 +10,8 @@ a recalculation (threat_exposure.recalc.request).
   record, never a new one. Skipped (ActionUnavailable) while the native PSA is
   off for the customer, which includes customers with an external PSA.
 * assign, schedule_review, set_status, request_customer_approval.
-* document_exception / accept_risk create the foundation RiskException
-  (pending approval / accepted risk). The full decision workflow is 118.22.
+* document_exception / accept_risk create a RiskException request awaiting
+  approval through the 118.22 workflow (threat_exposure.acceptance).
   Accepting a risk never lowers the technical score: the finding keeps
   counting and a linked control keeps its technical state (flagged accepted).
 * attach_evidence: a private files.Attachment (upload rules checked) and an
@@ -41,7 +41,7 @@ VIEW_PERM = 'threat_view_details'
 # severity -> psa.TicketPriority code
 PRIORITY_CODES = {'critical': 'P1', 'high': 'P2', 'medium': 'P3', 'low': 'P4', 'info': 'P4'}
 # Statuses a person may set directly. Remediated only through verify(),
-# accepted risk only through accept_risk().
+# accepted risk only through an approved decision (threat_exposure.acceptance).
 MANUAL_STATUSES = ('new', 'under_review', 'confirmed', 'assigned', 'scheduled', 'in_progress', 'awaiting_customer',
                    'awaiting_vendor', 'pending_verification', 'false_positive', 'reopened')
 TERMINAL = ('remediated', 'false_positive')
@@ -310,68 +310,50 @@ def request_customer_approval(finding, user, note):
     return locked
 
 
-def _exception_for(locked, user, decision, data):
-    from .models import RiskException
-    exc = RiskException(
-        organization=locked.organization, finding=locked, identified_risk=locked.title[:255],
-        business_impact=data.get('business_impact') or locked.business_impact,
-        recommended_remediation=locked.recommended_remediation, estimated_cost=locked.estimated_one_time_cost,
-        decision=decision, compensating_controls=data.get('compensating_controls', ''),
-        customer_representative_name=data.get('customer_representative_name', ''),
-        technician=user, expires_on=data.get('expires_on'), next_review_on=data.get('next_review_on'),
-        correspondence=data.get('note', ''), created_by=user, updated_by=user)
-    if decision == 'accepted_risk':
-        exc.accepted_on = timezone.localdate()
-    exc.full_clean()
-    exc.save()
-    assets = list(locked.affected_assets.all())
-    if assets:
-        exc.affected_assets.add(*assets)
-    return exc
-
+# --- 118.22: exceptions and risk acceptance go through the decision workflow ---------------------------------
+# (threat_exposure.acceptance). Both create a request awaiting approval by a holder of threat_accept_risk who
+# is not the requester; approval puts the finding in Accepted risk. The technical score never changes.
 
 def document_exception(finding, user, data):
-    """A RiskException awaiting approval (118.22 decides it)."""
+    """A temporary exception request awaiting approval (118.22)."""
+    from . import acceptance
     _require(user, finding, MANAGE_PERM)
-    if not (data.get('note') or data.get('compensating_controls') or '').strip():
+    note = (data.get('note') or '').strip()
+    if not (note or (data.get('compensating_controls') or '').strip()):
         raise ValidationError('Describe the exception (reason or compensating controls).')
-    with transaction.atomic():
-        locked = _locked(finding)
-        exc = _exception_for(locked, user, 'pending_approval', data)
-        audit.record(user, 'create', exc, f'Exception documented for finding "{locked.title}" (awaiting approval)',
-                     organization=locked.organization, event='threat_finding_exception_documented',
-                     extra={'finding_id': locked.pk})
+    try:
+        exc = acceptance.request(user, finding.organization, {
+            **data, 'requested_decision': 'temporary_exception',
+            'justification': note or data.get('compensating_controls'),
+            'correspondence': note}, finding=finding)
+    except acceptance.AcceptanceUnavailable as e:
+        raise ActionUnavailable(str(e)) from e
+    audit.record(user, 'update', finding, f'Exception documented for finding "{finding.title}" (awaiting approval)',
+                 event='threat_finding_exception_documented', extra={'exception_id': exc.pk})
     return exc
 
 
 def accept_risk(finding, user, data):
-    """Formally accept the risk: a RiskException with decision accepted risk
-    and an expiry. The technical contribution is kept (scenario 3): the
-    finding keeps counting in the engine, a linked control keeps its state."""
-    _require(user, finding, ACCEPT_PERM)
+    """Request formal acceptance of the risk (118.22): a RiskException
+    awaiting approval with an expiry. The technical contribution is kept
+    (scenario 3) before and after approval."""
+    from . import acceptance
+    _require(user, finding, MANAGE_PERM)
     if not access.feature_enabled('risk_acceptance_enabled'):
         raise ActionUnavailable('Risk acceptance is turned off in the module settings.')
     if not data.get('expires_on'):
         raise ValidationError('Every accepted risk expires: set an expiry date.')
-    if not (data.get('note') or '').strip():
+    note = (data.get('note') or '').strip()
+    if not note:
         raise ValidationError('Record why the risk is accepted.')
-    with transaction.atomic():
-        locked = _locked(finding)
-        if locked.status in TERMINAL:
-            raise ValidationError('This finding is closed.')
-        exc = _exception_for(locked, user, 'accepted_risk', data)
-        before = locked.status
-        locked.status = 'accepted_risk'
-        locked.updated_by = user
-        locked.save(update_fields=['status', 'updated_by', 'updated_at'])
-        if locked.control_assessment_id:
-            from .models import ControlAssessment
-            ControlAssessment.objects.filter(pk=locked.control_assessment_id, organization=locked.organization).update(
-                accepted_risk=True, exception=exc, updated_at=timezone.now())
-        audit.record(user, 'create', exc, f'Risk accepted for finding "{locked.title}" until {exc.expires_on}',
-                     organization=locked.organization, event='threat_finding_risk_accepted',
-                     extra={'finding_id': locked.pk, 'from': before})
-    _queue_recalc(locked, user, 'risk accepted')
+    if finding.status in TERMINAL:
+        raise ValidationError('This finding is closed.')
+    exc = acceptance.request(user, finding.organization, {
+        **data, 'requested_decision': data.get('requested_decision') or 'accepted_risk', 'justification': note,
+        'correspondence': note}, finding=finding)
+    audit.record(user, 'update', finding, f'Risk acceptance requested for finding "{finding.title}" until '
+                 f'{exc.expires_on} (awaiting approval)', event='threat_finding_risk_acceptance_requested',
+                 extra={'exception_id': exc.pk})
     return exc
 
 

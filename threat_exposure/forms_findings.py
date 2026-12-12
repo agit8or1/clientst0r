@@ -63,5 +63,6 @@ class AcceptRiskForm(forms.Form):
 class ExceptionForm(forms.Form):
     note = forms.CharField(label='Exception', widget=forms.Textarea(attrs={'rows': 2}))
     compensating_controls = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 2}))
-    expires_on = forms.DateField(label='Proposed expiry', required=False,
+    # 118.22: every decision expires, so the proposed expiry is required.
+    expires_on = forms.DateField(label='Proposed expiry',
                                  widget=forms.DateInput(attrs={'type': 'date'}))

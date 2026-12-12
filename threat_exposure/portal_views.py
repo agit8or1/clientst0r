@@ -121,3 +121,60 @@ def portal_questionnaire(request, pk):
         'revenue_choices': [c for c in BusinessProfile.REVENUE_DEPENDENCY if c[0] != 'unknown']})
     response['Cache-Control'] = 'no-store, private'
     return response
+
+
+# --- Risk decision acknowledgements (118.22) ---
+# 404 unless the module and its "Electronic acknowledgement" switch are on. A
+# portal user sees only the decisions addressed to them at their active
+# customer (threat_exposure.acceptance.for_portal_user), with the exact text
+# staff reviewed and sent; nothing else of the record.
+
+def portal_decisions_visible(request):
+    m = getattr(request, 'portal_membership', None)
+    if m is None:
+        return False
+    memo = getattr(request, '_te_portal_decisions', None)
+    if memo is None:
+        from . import acceptance
+        memo = bool(acceptance.ack_enabled() and acceptance.for_portal_user(request.user, m.organization).exists())
+        try:
+            request._te_portal_decisions = memo
+        except AttributeError:
+            pass
+    return memo
+
+
+def _decisions_org(request):
+    from . import acceptance
+    if not acceptance.ack_enabled():
+        raise Http404('Not available')
+    return request.portal_membership.organization
+
+
+def portal_decisions(request):
+    from . import acceptance
+    org = _decisions_org(request)
+    response = render(request, 'threat_exposure/acceptance/portal_list.html', {
+        'organization': org, 'current': 'threat_decisions', 'rows': acceptance.for_portal_user(request.user, org)})
+    response['Cache-Control'] = 'no-store, private'
+    return response
+
+
+def portal_decision(request, pk):
+    from . import acceptance
+    org = _decisions_org(request)
+    exc = get_object_or_404(acceptance.for_portal_user(request.user, org), pk=pk)
+    if request.method == 'POST':
+        try:
+            acceptance.respond(request.user, exc, accept=request.POST.get('answer') == 'acknowledge',
+                               name=request.POST.get('name', ''), shown_hash=request.POST.get('text_hash', ''),
+                               note=request.POST.get('note', ''), http_request=request)
+            messages.success(request, 'Thank you. Your answer was recorded.')
+            return redirect('portal:threat_decision', pk=exc.pk)
+        except (PermissionDenied, ValidationError, acceptance.AcceptanceUnavailable) as e:
+            messages.error(request, ' '.join(getattr(e, 'messages', None) or [str(e)]))
+    response = render(request, 'threat_exposure/acceptance/portal_detail.html', {
+        'organization': org, 'current': 'threat_decisions', 'e': exc, 'disclaimer': acceptance.DISCLAIMER,
+        'open': exc.ack_status == 'requested' and exc.in_force})
+    response['Cache-Control'] = 'no-store, private'
+    return response
