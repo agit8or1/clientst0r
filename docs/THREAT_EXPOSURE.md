@@ -176,13 +176,15 @@ Open a customer and choose **Threat & Exposure** (Customer 360, visible to staff
   authentication, endpoint and server security, remote access, email security, cloud and SaaS security and data
   protection, backup and disaster recovery, monitoring and incident response, and physical, third-party, human and
   governance risk.
+- **Findings and recommendations** and **Assessment history** open their pages (below), and **Remediation
+  progress** on the overview shows remediated against open findings with the overdue count.
 - Threat scenarios, the remediation roadmap, risk acceptance and reports show "available in a later release".
 
 ## Findings
 
 A finding is a gap that needs action. The customer's findings are at `/threat-exposure/<customer>/findings/` and
-the findings of every customer you can reach at `/threat-exposure/findings/`. Links from the Customer 360
-section are planned.
+the findings of every customer you can reach at `/threat-exposure/findings/`. The Customer 360 section links
+the customer's list.
 
 - With *Automated findings* on, findings are generated hourly (or with **Generate**) from stored records only:
   safeguards recorded as missing, failed, misconfigured or stale, triggered critical overrides, endpoint
