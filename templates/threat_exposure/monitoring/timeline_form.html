@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Timeline event - {{ record.display_title }}{% endblock %}
+{% block content %}
+{% with area='monitoring' %}{% include "threat_exposure/resilience/_area_nav.html" %}{% endwith %}
+{% page_header title="Timeline event" icon="fas fa-satellite-dish" %}
+{% ph_subtitle %}{{ record.display_title }}. Say whether the time is confirmed, estimated or an unverified observation, and where it comes from.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:incident_detail' org.pk record.pk %}">Back</a>
+{% endpage_header %}
+<form method="post" novalidate class="card">{% csrf_token %}
+  <fieldset class="card-body row g-3" {% if not can_edit %}disabled{% endif %}>
+    {% if form.non_field_errors %}<div class="alert alert-danger col-12" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% include "threat_exposure/resilience/_field.html" with f=form.milestone %}
+    {% include "threat_exposure/resilience/_field.html" with f=form.occurred_at %}
+    {% include "threat_exposure/resilience/_field.html" with f=form.certainty %}
+    {% include "threat_exposure/resilience/_field.html" with f=form.evidence_source %}
+    {% include "threat_exposure/resilience/_field.html" with f=form.evidence_reference %}
+    {% include "threat_exposure/resilience/_field.html" with f=form.evidence_document %}
+    {% include "threat_exposure/resilience/_field.html" with f=form.note col='col-12' %}
+    {% if can_edit %}<div class="col-12"><button type="submit" class="btn btn-primary">Save</button></div>{% endif %}
+  </fieldset>
+</form>
+{% endblock %}

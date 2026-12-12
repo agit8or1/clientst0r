@@ -1,0 +1,9 @@
+{# 118.4 / 118.5: section tabs of a customer's Threat & Exposure assessment pages. #}
+<nav class="mb-3" aria-label="Threat and exposure assessment sections">
+  <ul class="nav nav-tabs small">
+    <li class="nav-item"><a class="nav-link{% if active == 'profile' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:profile' org.pk %}">Business risk profile</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'criticality' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:profile_criticality' org.pk %}">Criticality</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'dependencies' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:profile_dependencies' org.pk %}">Dependencies</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'exposure' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:exposure_list' org.pk %}">External exposure</a></li>
+  </ul>
+</nav>

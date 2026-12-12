@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ record.display_title }} - {{ org.name }}{% endblock %}
+{% block content %}
+{% with area='monitoring' %}{% include "threat_exposure/resilience/_area_nav.html" %}{% endwith %}
+{% page_header title=record.display_title icon="fas fa-satellite-dish" %}
+{% ph_subtitle %}{{ org.name }} · {{ record.get_severity_display }} · {{ record.effective_status|capfirst }}{% if record.security_incident_id %} · linked security incident{% endif %}{% end_ph_subtitle %}
+  {% if record.security_incident_id %}<a class="btn btn-outline-secondary" href="{% url 'security_alerts:incident_detail' record.security_incident_id %}">Security incident</a>{% endif %}
+  {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:incident_edit' org.pk record.pk %}">Edit</a>{% endif %}
+{% endpage_header %}
+{% if record.triggers_active_compromise %}<div class="alert alert-danger" role="alert"><strong>Confirmed compromise, unresolved.</strong> The critical floor of 100 applies until the incident is resolved. Confirmed by {{ record.compromise_confirmed_by.get_username|default:'—' }} on {{ record.compromise_confirmed_at|date:"Y-m-d H:i" }}: {{ record.compromise_evidence }}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-12 col-xl-8">
+    <section class="card mb-3" aria-labelledby="tl-h">
+      <div class="card-header d-flex flex-wrap gap-2 align-items-center"><h2 class="h6 mb-0 me-auto" id="tl-h">Timeline</h2>
+        {% if can_edit and record.security_incident_id %}<form method="post" action="{% url 'threat_exposure:timeline_derive' org.pk record.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Add milestones from the security incident</button></form>{% endif %}
+        {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:timeline_event_new' org.pk record.pk %}">Add an event</a>{% endif %}</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <caption class="visually-hidden">Incident timeline, oldest first</caption>
+          <thead><tr><th scope="col">When</th><th scope="col">Milestone</th><th scope="col">Certainty</th><th scope="col">Evidence source</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+          {% for e in events %}
+            <tr data-milestone="{{ e.milestone }}" data-certainty="{{ e.certainty }}"><td class="small text-nowrap">{{ e.occurred_at|date:"Y-m-d H:i" }}</td>
+              <th scope="row" class="fw-normal">{{ e.get_milestone_display }}{% if e.note %}<div class="small text-muted">{{ e.note }}</div>{% endif %}</th>
+              <td class="small">{% if e.certainty == 'confirmed' %}<span class="ui-badge ui-badge--done">Confirmed</span>{% elif e.certainty == 'estimated' %}<span class="ui-badge ui-badge--warn">Estimated</span>{% else %}<span class="ui-badge ui-badge--neutral">Unverified</span>{% endif %}</td>
+              <td class="small">{{ e.get_evidence_source_display }}{% if e.evidence_reference %}<div class="text-muted">{{ e.evidence_reference }}</div>{% endif %}{% if e.evidence_document %}<div><a href="{% url 'docs:document_detail' e.evidence_document.slug %}">{{ e.evidence_document.title }}</a></div>{% endif %}</td>
+              <td class="text-end">{% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:timeline_event_edit' org.pk record.pk e.pk %}">Edit<span class="visually-hidden"> {{ e.get_milestone_display }}</span></a>{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="5" class="small text-muted">No timeline events recorded.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if missing_milestones %}<div class="card-footer small text-muted">Not recorded: {% for k, label in missing_milestones %}{% if can_edit %}<a href="{% url 'threat_exposure:timeline_event_new' org.pk record.pk %}?milestone={{ k }}">{{ label }}</a>{% else %}{{ label }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
+    </section>
+  </div>
+  <div class="col-12 col-xl-4">
+    <section class="card mb-3" aria-labelledby="met-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="met-h">Elapsed times</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for m in metrics %}<li class="list-group-item d-flex"><span class="me-auto">{{ m.label }}</span>{{ m.hours }} h {% if m.confirmed %}<span class="ui-badge ui-badge--done ms-1">Confirmed</span>{% else %}<span class="ui-badge ui-badge--warn ms-1">Estimate</span>{% endif %}</li>
+        {% empty %}<li class="list-group-item text-muted">Record at least two milestones to see elapsed times.</li>{% endfor %}
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="lnk-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="lnk-h">Affected records</h2></div>
+      <div class="card-body small">
+        {% if record.summary %}<p>{{ record.summary }}</p>{% endif %}
+        {% if can_sensitive and record.security_incident.asset_hint %}<p><strong>Asset hint:</strong> {{ record.security_incident.asset_hint }}</p>{% endif %}
+        <dl class="mb-0">
+          <dt>Applications</dt><dd>{% for x in record.applications.all %}{{ x }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>Assets</dt><dd>{% for x in record.assets.all %}{{ x }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>Controls</dt><dd>{% for x in record.controls.all %}{{ x.title }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>Findings</dt><dd>{% for x in record.findings.all %}{{ x.title }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>Tickets</dt><dd>{% for x in record.tickets.all %}<a href="{% url 'psa:ticket_detail' x.ticket_number %}">{{ x }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>Change in risk</dt><dd>{% for x in record.risk_snapshots.all %}{{ x.get_kind_display }} {{ x.created_at|date:"Y-m-d" }}: {% if x.final_score is not None %}{{ x.final_score }}{% else %}Insufficient data{% endif %}{% if not forloop.last %}; {% endif %}{% empty %}—{% endfor %}{% if record.risk_change_note %}<div>{{ record.risk_change_note }}</div>{% endif %}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

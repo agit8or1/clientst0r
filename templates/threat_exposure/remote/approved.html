@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Approved remote access software · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Approved remote access software" icon="fas fa-list-check" %}
+{% ph_subtitle %}{{ org.name }}: the remote access tools this customer allows (or prohibits). Tools in the RMM inventory that are not on the approved list are reported as unauthorized for review.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:remote_list' org.pk %}">Remote access inventory</a>
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Approved and prohibited remote access software</caption>
+      <thead><tr><th scope="col">Tool</th><th scope="col">Matches</th><th scope="col">Status</th><th scope="col">Purpose</th><th scope="col">Approved</th><th scope="col">Review</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Edit</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for t in tools %}
+        <tr>
+          <th scope="row" class="fw-normal">{{ t.name }}{% if not t.is_active %} <span class="ui-badge ui-badge--done">Inactive</span>{% endif %}</th>
+          <td><code>{{ t.pattern }}</code></td>
+          <td>{% if t.status == 'approved' %}<span class="ui-badge ui-badge--active">Approved</span>{% else %}<span class="ui-badge ui-badge--danger">Prohibited</span>{% endif %}</td>
+          <td>{{ t.business_purpose }}</td>
+          <td>{{ t.approved_by }}{% if t.approved_on %}, {{ t.approved_on|date:"Y-m-d" }}{% endif %}</td>
+          <td>{{ t.review_on|date:"Y-m-d" }}</td>
+          {% if can_edit %}<td><a href="?edit={{ t.pk }}">Edit<span class="visually-hidden"> {{ t.name }}</span></a></td>{% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-muted">The list is empty. Without it, tools found in the inventory are reported as undocumented, never as unauthorized.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if can_edit %}
+<div class="card">
+  <div class="card-header"><h2 class="h6 mb-0">{% if editing %}Edit {{ editing.name }}{% else %}Add a tool{% endif %}</h2></div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if editing %}<input type="hidden" name="id" value="{{ editing.pk }}">{% endif %}
+      {% if form.non_field_errors %}<div class="alert alert-danger small" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="row g-2">{% for f in form %}{% include "threat_exposure/network/_field.html" %}{% endfor %}</div>
+      <button class="btn btn-primary btn-sm mt-2" type="submit">Save</button>
+    </form>
+    <details class="mt-3 small"><summary>Remote access tools the detection recognises</summary>
+      <ul class="mb-0">{% for key, label, mtype, patterns in catalog %}<li>{{ label }}: <code>{{ patterns|join:", " }}</code></li>{% endfor %}</ul>
+    </details>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

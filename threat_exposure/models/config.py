@@ -1,0 +1,345 @@
+"""Install-wide configuration: switches, scoring configuration, critical
+overrides, industry templates and the control catalog (118.2)."""
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+from .. import vocab
+
+# Every section 27 setting (plus the owner's AI-generated assessment switch),
+# (field, label, default). The module switch itself is
+# core.SystemSetting.threat_exposure_enabled (Settings -> Modules, default
+# off); a feature is on only when the module is on and its own switch is on
+# (threat_exposure.access.feature_enabled). Features that reach customers,
+# automate actions, cost money, call out or use AI default off; the internal
+# working parts default on so turning the module on gives a working module.
+FEATURE_SWITCHES = (
+    ('customer_dashboard_enabled', 'Customer risk dashboard', True),
+    ('msp_dashboard_enabled', 'MSP risk dashboard', True),
+    ('wizard_enabled', 'Assessment wizard', True),
+    ('external_inventory_enabled', 'External exposure inventory', True),
+    ('threat_intel_enabled', 'Threat intelligence', False),
+    ('automated_scoring_enabled', 'Automated scoring', True),
+    ('snapshots_enabled', 'Historical snapshots', True),
+    ('questionnaires_enabled', 'Customer questionnaires', False),
+    ('customer_visibility_enabled', 'Customer-facing risk visibility', False),
+    ('customer_reports_enabled', 'Customer reports', False),
+    ('technical_reports_enabled', 'Technical reports', True),
+    ('ai_assistance_enabled', 'AI assistance (OPTIONAL AI)', False),
+    ('ai_generated_assessment_enabled', 'AI-generated assessment drafts (OPTIONAL AI)', False),
+    ('automated_findings_enabled', 'Automated findings', True),
+    ('automated_tickets_enabled', 'Automated ticket creation', False),
+    ('remediation_planning_enabled', 'Remediation planning', True),
+    ('cost_recommendations_enabled', 'Cost recommendations', False),
+    ('risk_acceptance_enabled', 'Risk acceptance', True),
+    ('electronic_ack_enabled', 'Electronic acknowledgement', False),
+    ('scheduled_assessments_enabled', 'Scheduled assessments', False),
+    ('notifications_enabled', 'Notification rules', False),
+    ('integration_adapters_enabled', 'Integration adapters', False),
+)
+AI_SWITCHES = frozenset({'ai_assistance_enabled', 'ai_generated_assessment_enabled'})
+UNKNOWN_TREATMENT = vocab.UNKNOWN_MODES
+
+
+class ThreatExposureSettings(models.Model):
+    """Singleton (pk=1). Read with `ThreatExposureSettings.get()`."""
+    # One field per FEATURE_SWITCHES entry (a test keeps them in step).
+    customer_dashboard_enabled = models.BooleanField(default=True, help_text='Customer risk dashboard')
+    msp_dashboard_enabled = models.BooleanField(default=True, help_text='MSP risk dashboard')
+    wizard_enabled = models.BooleanField(default=True, help_text='Assessment wizard')
+    external_inventory_enabled = models.BooleanField(default=True, help_text='External exposure inventory')
+    threat_intel_enabled = models.BooleanField(default=False, help_text='Threat intelligence')
+    automated_scoring_enabled = models.BooleanField(default=True, help_text='Automated scoring')
+    snapshots_enabled = models.BooleanField(default=True, help_text='Historical snapshots')
+    questionnaires_enabled = models.BooleanField(default=False, help_text='Customer questionnaires')
+    customer_visibility_enabled = models.BooleanField(default=False, help_text='Customer-facing risk visibility')
+    customer_reports_enabled = models.BooleanField(default=False, help_text='Customer reports')
+    technical_reports_enabled = models.BooleanField(default=True, help_text='Technical reports')
+    ai_assistance_enabled = models.BooleanField(default=False, help_text='AI assistance (OPTIONAL AI)')
+    ai_generated_assessment_enabled = models.BooleanField(default=False, help_text='AI-generated assessment drafts (OPTIONAL AI)')
+    automated_findings_enabled = models.BooleanField(default=True, help_text='Automated findings')
+    automated_tickets_enabled = models.BooleanField(default=False, help_text='Automated ticket creation')
+    remediation_planning_enabled = models.BooleanField(default=True, help_text='Remediation planning')
+    cost_recommendations_enabled = models.BooleanField(default=False, help_text='Cost recommendations')
+    risk_acceptance_enabled = models.BooleanField(default=True, help_text='Risk acceptance')
+    electronic_ack_enabled = models.BooleanField(default=False, help_text='Electronic acknowledgement')
+    scheduled_assessments_enabled = models.BooleanField(default=False, help_text='Scheduled assessments')
+    notifications_enabled = models.BooleanField(default=False, help_text='Notification rules')
+    integration_adapters_enabled = models.BooleanField(default=False, help_text='Integration adapters')
+    ai_adjustment_mode = models.CharField(
+        max_length=12, default='off', choices=vocab.AI_ADJUSTMENT_MODES,
+        help_text='OPTIONAL AI score adjustment; needs psa_ai_enabled and AI assistance. A customer may override it.')
+    ai_adjustment_max_points = models.PositiveSmallIntegerField(
+        default=10, validators=[MaxValueValidator(25)],
+        help_text='Largest adjustment either way, 0-25 points.')
+    unknown_treatment = models.CharField(max_length=12, choices=UNKNOWN_TREATMENT, default='conservative')
+    # Data sufficiency thresholds (%), the engine's ScoringModel fields of the same name.
+    insufficient_completeness = models.PositiveSmallIntegerField(
+        default=25, validators=[MaxValueValidator(100)],
+        help_text='Below this completeness (%) the score shows "Insufficient data".')
+    insufficient_confidence = models.PositiveSmallIntegerField(
+        default=15, validators=[MaxValueValidator(100)],
+        help_text='Below this confidence (%) the score shows "Insufficient data".')
+    provisional_completeness = models.PositiveSmallIntegerField(
+        default=70, validators=[MaxValueValidator(100)],
+        help_text='Below this completeness (%) the score is labelled provisional.')
+    provisional_confidence = models.PositiveSmallIntegerField(
+        default=50, validators=[MaxValueValidator(100)],
+        help_text='Below this confidence (%) the score is labelled provisional.')
+    default_freshness_days = models.PositiveSmallIntegerField(
+        default=90, validators=[MinValueValidator(1), MaxValueValidator(1825)])
+    reassessment_interval_days = models.PositiveSmallIntegerField(
+        default=365, validators=[MinValueValidator(7), MaxValueValidator(1825)])
+    evidence_retention_days = models.PositiveIntegerField(
+        default=1095, validators=[MinValueValidator(30)],
+        help_text='Observations older than this (and superseded) may be pruned; snapshots are kept.')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        verbose_name = 'threat & exposure settings'
+
+    def __str__(self):
+        return 'Threat & Exposure settings'
+
+    def clean(self):
+        errors = {}
+        if self.insufficient_completeness > self.provisional_completeness:
+            errors['insufficient_completeness'] = 'Must not exceed the provisional completeness threshold.'
+        if self.insufficient_confidence > self.provisional_confidence:
+            errors['insufficient_confidence'] = 'Must not exceed the provisional confidence threshold.'
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get(cls):
+        obj = cls.objects.filter(pk=1).first()
+        return obj if obj is not None else cls(pk=1)
+
+
+def validate_category_weights(weights):
+    """Every scored category, integers 0-100, total exactly 100."""
+    if not isinstance(weights, dict):
+        raise ValidationError('Category weights must be a mapping.')
+    unknown = set(weights) - set(vocab.CATEGORY_KEYS)
+    if unknown:
+        raise ValidationError(f'Unknown categories: {", ".join(sorted(unknown))}.')
+    missing = set(vocab.CATEGORY_KEYS) - set(weights)
+    if missing:
+        raise ValidationError(f'Missing categories: {", ".join(sorted(missing))}.')
+    for k, v in weights.items():
+        if not isinstance(v, int) or isinstance(v, bool) or v < 0 or v > 100:
+            raise ValidationError(f'{vocab.CATEGORY_LABELS[k]}: the weight must be a whole number from 0 to 100.')
+    total = sum(weights.values())
+    if total != 100:
+        raise ValidationError(f'Category weights must total 100 (they total {total}).')
+
+
+def validate_band_thresholds(th):
+    keys = [k for k, _l, _lo in vocab.DEFAULT_BANDS]
+    if not isinstance(th, dict) or set(th) != set(keys):
+        raise ValidationError('Every risk band needs a lower bound.')
+    values = [th[k] for k in keys]
+    if values[0] != 0:
+        raise ValidationError('The lowest band must start at 0.')
+    for v in values:
+        if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= 100:
+            raise ValidationError('Band bounds must be whole numbers from 0 to 100.')
+    if any(b <= a for a, b in zip(values, values[1:])):
+        raise ValidationError('Band bounds must increase from Minimal to Critical.')
+
+
+class ScoringConfig(models.Model):
+    """The install's scoring configuration (pk=1). `revision` goes up on every
+    change and is stored with each snapshot, so a score change caused by a
+    configuration change is told apart from a posture change (118.18)."""
+    category_weights = models.JSONField(default=dict, validators=[validate_category_weights])
+    band_thresholds = models.JSONField(default=dict, validators=[validate_band_thresholds])
+    revision = models.PositiveIntegerField(default=1, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        verbose_name = 'threat scoring configuration'
+
+    def __str__(self):
+        return f'Scoring configuration r{self.revision}'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        if not self.category_weights:
+            self.category_weights = dict(vocab.DEFAULT_CATEGORY_WEIGHTS)
+        if not self.band_thresholds:
+            self.band_thresholds = dict(vocab.DEFAULT_BAND_THRESHOLDS)
+        validate_category_weights(self.category_weights)
+        validate_band_thresholds(self.band_thresholds)
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get(cls):
+        obj = cls.objects.filter(pk=1).first()
+        if obj is None:
+            obj = cls(pk=1, category_weights=dict(vocab.DEFAULT_CATEGORY_WEIGHTS),
+                      band_thresholds=dict(vocab.DEFAULT_BAND_THRESHOLDS))
+        return obj
+
+
+class CriticalOverrideRule(models.Model):
+    """A configurable minimum overall risk for a confirmed critical condition.
+    Risk acceptance never suppresses one (118.3 / 118.22)."""
+    # The engine's OverrideRule, field for field.
+    key = models.SlugField(max_length=60, unique=True)
+    condition = models.CharField(max_length=255)
+    floor = models.PositiveSmallIntegerField(validators=[MaxValueValidator(100)],
+                                             help_text='Minimum overall risk while the condition is confirmed.')
+    remediation = models.TextField(blank=True)
+    enabled = models.BooleanField(default=True)
+    suppressed_by_compensating = models.BooleanField(
+        default=False, help_text='An effective compensating protection on the same scope suppresses it.')
+    is_builtin = models.BooleanField(default=False, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['-floor', 'key']
+
+    def __str__(self):
+        return f'{self.condition} (minimum {self.floor})'
+
+    def to_engine(self):
+        from ..scoring import OverrideRule
+        return OverrideRule(self.key, int(self.floor), self.condition, self.remediation, enabled=self.enabled,
+                            suppressed_by_compensating=self.suppressed_by_compensating)
+
+
+class IndustryTemplate(models.Model):
+    """An assessment starting point for an industry. Never a compliance claim.
+    Empty `category_weights` = the install's weights; otherwise a full set
+    totalling 100. `control_overrides` maps control keys to
+    {"applicability": "required" | "recommended" | "not_applicable",
+    "weight": n}."""
+    key = models.SlugField(max_length=60, unique=True)
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    category_weights = models.JSONField(default=dict, blank=True)
+    band_thresholds = models.JSONField(default=dict, blank=True)
+    control_overrides = models.JSONField(default=dict, blank=True)
+    review_interval_days = models.PositiveSmallIntegerField(
+        default=365, validators=[MinValueValidator(7), MaxValueValidator(1825)])
+    regulatory_notes = models.TextField(
+        blank=True, help_text='Regulations commonly relevant to the industry. Informational: the template is a '
+                              'starting point and never claims compliance.')
+    is_builtin = models.BooleanField(default=False, editable=False)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveSmallIntegerField(default=100)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+
+    class Meta:
+        ordering = ['sort_order', 'name']
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        if self.category_weights:
+            validate_category_weights(self.category_weights)
+        if self.band_thresholds:
+            validate_band_thresholds(self.band_thresholds)
+        for key, spec in (self.control_overrides or {}).items():
+            if not isinstance(spec, dict) or spec.get('applicability') not in (
+                    None, 'required', 'recommended', 'not_applicable'):
+                raise ValidationError({'control_overrides': f'{key}: invalid override.'})
+
+    def effective_weights(self, config=None):
+        return dict(self.category_weights or (config or ScoringConfig.get()).category_weights)
+
+
+class ControlDefinition(models.Model):
+    """One control of the catalog. `applies_when` lists applicability facts
+    (vocab.APPLICABILITY_FACTS); all must hold (empty = always). Category
+    detail that the typed fields do not hold lives in the control
+    assessment's `detail` JSON, described by `detail_schema`."""
+    key = models.SlugField(max_length=80, unique=True)
+    category = models.CharField(max_length=24, choices=vocab.CATEGORY_CHOICES, db_index=True)
+    group = models.CharField(max_length=80, blank=True,
+                             help_text='Sub-group inside the category, e.g. "Content filtering".')
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    guidance = models.TextField(blank=True, help_text='What good looks like and how to verify it.')
+    applies_when = models.JSONField(default=list, blank=True)
+    default_scope = models.CharField(max_length=16, choices=vocab.SCOPE_KINDS, default='customer')
+    weight = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(10)])
+    measures_coverage = models.BooleanField(
+        default=False, help_text='Assessed as a numerator / denominator (e.g. users with MFA enforced).')
+    uses_protection_ladder = models.BooleanField(
+        default=False, help_text='Assessed on the protection-state ladder (purchased ... alert delivery validated).')
+    customer360_area = models.CharField(
+        max_length=30, blank=True,
+        help_text='customer360.SecurityControl area whose documented / verified state is read as an observation.')
+    critical_override = models.CharField(max_length=60, blank=True,
+                                         help_text='CriticalOverrideRule key this control can trigger.')
+    detail_schema = models.JSONField(default=dict, blank=True)
+    model_version = models.CharField(max_length=20, default='1')
+    is_builtin = models.BooleanField(default=False, editable=False)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=1000)
+
+    class Meta:
+        ordering = ['category', 'sort_order', 'key']
+        indexes = [models.Index(fields=['category', 'is_active'], name='te_ctl_cat_active')]
+
+    def __str__(self):
+        return self.title
+
+    def clean(self):
+        bad = [f for f in (self.applies_when or []) if f not in vocab.APPLICABILITY_FACT_KEYS]
+        if bad:
+            raise ValidationError({'applies_when': f'Unknown facts: {", ".join(bad)}'})
+
+    def applies_to(self, facts):
+        """True unless a listed fact is known to be false (unknown = applies)."""
+        return all(facts.get(f) is not False for f in (self.applies_when or []))
+
+
+def engine_band_thresholds(thresholds):
+    """{band: lower bound} -> the engine's ((lower bound, band), ...), highest first."""
+    return tuple(sorted(((int(lo), band) for band, lo in thresholds.items()), reverse=True))
+
+
+def build_scoring_model(template=None, settings_obj=None, config=None, rules=None, ai_mode=None, ai_max=None):
+    """The engine's ScoringModel from the stored configuration (a straight
+    mapping; the engine validates it). `ai_mode` / `ai_max` are the effective
+    per-customer values (threat_exposure.adjustments.effective_ai_adjustment)."""
+    from ..scoring import DEFAULT_MODEL
+    settings_obj = settings_obj or ThreatExposureSettings.get()
+    config = config or ScoringConfig.get()
+    weights = template.effective_weights(config) if template is not None else dict(config.category_weights)
+    bands = (template.band_thresholds if template is not None and template.band_thresholds
+             else config.band_thresholds)
+    if rules is None:
+        rules = list(CriticalOverrideRule.objects.all()) if CriticalOverrideRule.objects.exists() else None
+    changes = dict(
+        category_weights={k: float(v) for k, v in weights.items()},
+        band_thresholds=engine_band_thresholds(bands),
+        unknown_mode=settings_obj.unknown_treatment,
+        default_freshness_days=int(settings_obj.default_freshness_days),
+        insufficient_completeness=float(settings_obj.insufficient_completeness),
+        insufficient_confidence=float(settings_obj.insufficient_confidence),
+        provisional_completeness=float(settings_obj.provisional_completeness),
+        provisional_confidence=float(settings_obj.provisional_confidence),
+        ai_adjustment_mode=ai_mode if ai_mode is not None else vocab.C.AI_ADJUST_OFF,
+        ai_adjustment_max=float(ai_max if ai_max is not None else settings_obj.ai_adjustment_max_points),
+    )
+    if rules is not None:
+        changes['override_rules'] = tuple(r.to_engine() for r in rules)
+    return DEFAULT_MODEL.with_changes(**changes)

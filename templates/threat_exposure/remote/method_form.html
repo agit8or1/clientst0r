@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{% if method %}{{ method.name }}{% else %}New remote access method{% endif %} · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=page_title icon="fas fa-display" %}
+{% ph_subtitle %}{{ org.name }} · remote access inventory. Unknown is always an answer; it never counts as secure.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:remote_list' org.pk %}">Back</a>
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger small" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for title, fields in form.grouped %}
+  <fieldset class="card mb-3">
+    <div class="card-header"><legend class="h6 mb-0">{{ title }}</legend></div>
+    <div class="card-body"><div class="row g-2">{% for f in fields %}{% include "threat_exposure/network/_field.html" %}{% endfor %}</div></div>
+  </fieldset>
+  {% endfor %}
+  {% if can_edit %}<button class="btn btn-primary" type="submit">Save</button>{% else %}<p class="small text-muted">Changing the inventory needs the Edit assessments permission.</p>{% endif %}
+</form>
+{% if detections %}
+<div class="card mt-3"><div class="card-header"><h2 class="h6 mb-0">Linked detections</h2></div>
+  <ul class="list-group list-group-flush small">{% for d in detections %}<li class="list-group-item">{{ d.tool_name }}: {{ d.get_classification_display }} ({{ d.get_status_display }})</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

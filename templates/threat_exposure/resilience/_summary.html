@@ -1,0 +1,12 @@
+{# Answer counts and the pre-fill action. Unknown is never shown as secure. #}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3" data-te-summary>
+  <span class="ui-badge ui-badge--info">{{ counts.answered }} of {{ counts.total }} answered</span>
+  <span class="ui-badge ui-badge--neutral">{{ counts.unknown }} unknown</span>
+  {% if counts.stale %}<span class="ui-badge ui-badge--warn">{{ counts.stale }} stale</span>{% endif %}
+  {% if counts.not_applicable %}<span class="ui-badge ui-badge--neutral">{{ counts.not_applicable }} not applicable</span>{% endif %}
+  {% if can_edit and suggestions %}
+  <form method="post" action="{% url 'threat_exposure:resilience_prefill' org.pk area %}" class="d-inline">{% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Writes the {{ suggestions|length }} suggested answers read from existing records. Answers a person entered are kept.">Apply {{ suggestions|length }} pre-fill suggestion{{ suggestions|length|pluralize }}</button>
+  </form>
+  {% endif %}
+</div>

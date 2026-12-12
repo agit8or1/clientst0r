@@ -381,6 +381,12 @@ def _check_field_ops_admin(u, ctx):
     return _org_admin_only(u)
 
 
+def _check_threat_exposure_admin(u, ctx):
+    """threat_exposure.views.settings_view: access.require_install_perm('threat_manage_scoring')."""
+    from threat_exposure.access import can_manage_install
+    return can_manage_install(u, 'threat_manage_scoring')
+
+
 def _check_timesheet_approver(u, ctx):
     """psa.views._may_approve_timesheets."""
     if u.is_superuser:
@@ -442,6 +448,7 @@ _access_group_manager = _view_check(lambda u, ctx: _can_manage_access_groups(u))
 _office_org_manager = _view_check(_check_office_org_manager)
 _office_templates = _view_check(_check_office_templates)
 _field_ops_admin = _view_check(_check_field_ops_admin)
+_threat_exposure_admin = _view_check(_check_threat_exposure_admin)
 _timesheet_approver = _view_check(_check_timesheet_approver)
 _payroll_reader = _view_check(_check_payroll_reader)
 _fleet_reader = _view_check(_check_fleet_reader)
@@ -1141,6 +1148,9 @@ SECTIONS = (
         Tab(_('Optional Modules'), 'core:settings_modules', 'fa-puzzle-piece', gate=_superuser),
         Tab(_('Field Ops'), 'field_ops:settings', 'fa-location-crosshairs', gate=_field_ops_admin,
             keywords='gps geofence retention'),
+        Tab(_('Threat & Exposure'), 'threat_exposure:settings', 'fa-shield-halved', gate=_threat_exposure_admin,
+            keywords='threat exposure risk assessment weights scoring templates',
+            also=('threat_exposure:template_list', 'threat_exposure:endpoint_freshness')),
     )),
     Section('settings_system', 'settings', _('System'), icon='fa-server', render_tabs=False, tabs=(
         Tab(_('System Status'), 'core:system_status', 'fa-heartbeat', gate=_superuser,

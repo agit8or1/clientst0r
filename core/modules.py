@@ -163,6 +163,17 @@ MODULES = (
         field='client_health_enabled', works_better_with=('psa',), group='Business',
     ),
     Module(
+        'threat_exposure', 'Threat & Exposure Assessment', 'fa-shield-virus',
+        'Per-customer security and exposure profile with a deterministic, explainable risk score '
+        '(higher means more risk). Off for a new install; turning it off hides it and stops its jobs '
+        'but keeps every record.',
+        shows=('Settings → Modules → Threat & Exposure for administrators',
+               'Assessment pages as they are added (Phase 118)'),
+        settings_links=(('Threat & Exposure settings', 'threat_exposure:settings'),),
+        field='threat_exposure_enabled', works_better_with=('security_alerts', 'client_health'),
+        group='Business',
+    ),
+    Module(
         'security_alerts', 'Security alerts and incidents', 'fa-shield-halved',
         'Alerts from security vendors, incidents, playbooks, SIEM endpoints and weekly digests.',
         shows=('Security & Monitoring → Security Overview, Security Alerts and Security Incidents for MSP staff',

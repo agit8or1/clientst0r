@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Business risk profile · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Business risk profile" icon="fas fa-building-shield" %}
+{% ph_subtitle %}{{ org.name }} · Threat &amp; Exposure Assessment. The profile sets the customer's inherent business risk. Every change is audited and recalculates the score.{% end_ph_subtitle %}
+  {% if can_edit %}
+  <a class="btn btn-primary" href="{% url 'threat_exposure:profile_edit' org.pk %}">Edit profile</a>
+  <form method="post" action="{% url 'threat_exposure:prefill' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit">Pre-fill from records</button></form>
+  {% endif %}
+{% endpage_header %}
+{% include "threat_exposure/profile/_nav.html" with active="profile" %}
+{% include "threat_exposure/profile/_score.html" %}
+
+<div class="row g-3">
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Business information</h2></div>
+      <div class="card-body small">
+        {% if profile %}
+        <p class="mb-2">Industry template: <strong>{{ profile.industry_template|default:"Not chosen" }}</strong> <span class="text-muted">(a starting point for weights and control emphasis, never a compliance claim)</span></p>
+        <p class="mb-2">Answers: {{ profile.get_provenance_display }}{% if profile.confirmed_at %} · confirmed {{ profile.confirmed_at|date:"Y-m-d" }}{% endif %}</p>
+        {% else %}
+        <p class="text-muted">No business profile yet. Counts below come from existing records.</p>
+        {% endif %}
+        <table class="table table-sm mb-2">
+          <caption class="visually-hidden">Counts of the customer</caption>
+          <thead><tr><th scope="col">Count</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
+          <tbody>
+          {% for c in counts %}
+          <tr><th scope="row" class="fw-normal">{{ c.label }}</th>
+            <td>{% if c.value is not None %}{{ c.value }}{% else %}<span class="text-muted">Unknown</span>{% endif %}</td>
+            <td>{% if c.source == 'override' %}<span class="ui-badge ui-badge--info">Overridden</span> <span class="text-muted">records: {{ c.records|default_if_none:"none" }}</span>{% elif c.source == 'records' %}<span class="ui-badge ui-badge--neutral">From records</span>{% else %}<span class="text-muted">Not recorded</span>{% endif %}</td></tr>
+          {% endfor %}
+          {% if profile %}<tr><th scope="row" class="fw-normal">Remote employees</th><td>{{ profile.remote_employee_count|default_if_none:"Unknown" }}</td><td><span class="text-muted">Profile</span></td></tr>{% endif %}
+          </tbody>
+        </table>
+        {% if profile %}
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Revenue dependency</dt><dd class="col-sm-7">{{ profile.get_revenue_dependency_display }}</dd>
+          <dt class="col-sm-5">Maximum tolerable downtime</dt><dd class="col-sm-7">{% if profile.max_tolerable_downtime_hours is not None %}{{ profile.max_tolerable_downtime_hours }} h{% else %}Unknown{% endif %}</dd>
+          <dt class="col-sm-5">Operating hours</dt><dd class="col-sm-7">{{ profile.operating_hours|default:"Not recorded" }}</dd>
+          <dt class="col-sm-5">Cyber insurance</dt><dd class="col-sm-7">{% if profile.has_cyber_insurance is None %}Unknown{% elif profile.has_cyber_insurance %}Yes{% if profile.cyber_insurance_carrier %} ({{ profile.cyber_insurance_carrier }}){% endif %}{% else %}No{% endif %}</dd>
+          <dt class="col-sm-5">Regulatory requirements</dt><dd class="col-sm-7">{{ profile.regulatory_requirements|join:", "|default:"None recorded" }}</dd>
+        </dl>
+        {% endif %}
+        {% if security_refs %}
+        <h3 class="h6 mt-3">Existing documentation (Customer 360 security profile)</h3>
+        <ul class="mb-0">{% for s in security_refs %}<li>{{ s.get_area_display }}: {{ s.get_requirement_display }}{% if s.required_level %} · {{ s.required_level }}{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><h2 class="h6 mb-0">Applicability facts</h2></div>
+      <div class="card-body small">
+        <p class="text-muted">Derived from records and the profile. Unknown never hides a control.</p>
+        <ul class="list-unstyled row row-cols-1 row-cols-md-2 mb-0">
+          {% for label, value in facts %}<li class="col">{% if value is None %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% elif value %}<span class="ui-badge ui-badge--active">Yes</span>{% else %}<span class="ui-badge ui-badge--done">No</span>{% endif %} {{ label }}</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card my-3">
+  <div class="card-header"><h2 class="h6 mb-0">Data classification</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Data classifications held by the customer</caption>
+      <thead><tr><th scope="col">Classification</th><th scope="col">Held</th><th scope="col">Where</th><th scope="col">Encryption</th><th scope="col">Impact (disclosure / destruction / unavailability)</th><th scope="col">Source</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for c in classifications %}
+      <tr>
+        <th scope="row" class="fw-normal">{{ c.label }}</th>
+        {% with r=c.record %}
+        <td>{% if not r or r.present is None %}<span class="text-muted">Unknown</span>{% elif r.present %}Yes{% else %}No{% endif %}</td>
+        <td>{{ r.residence|default:""|truncatechars:60 }}{% if r and r.applications.all %}<div class="text-muted">{{ r.applications.all|join:", "|truncatechars:60 }}</div>{% endif %}</td>
+        <td>{% if r %}{{ r.get_encryption_display }}{% endif %}</td>
+        <td>{% if r %}{{ r.get_impact_disclosure_display }} / {{ r.get_impact_destruction_display }} / {{ r.get_impact_unavailability_display }}{% endif %}</td>
+        <td>{% if r %}{{ r.get_provenance_display }}{% endif %}</td>
+        <td class="text-end">{% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:profile_classification' org.pk c.key %}">Edit<span class="visually-hidden"> {{ c.label }}</span></a>{% endif %}</td>
+        {% endwith %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h6 mb-0">Critical business processes</h2>{% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:profile_process_new' org.pk %}">Add process</a>{% endif %}</div>
+      <ul class="list-group list-group-flush small">
+        {% for p in processes %}
+        <li class="list-group-item"><a href="{% url 'threat_exposure:profile_process_edit' org.pk p.pk %}">{{ p.name }}</a> <span class="ui-badge ui-badge--neutral">{{ p.crit_label }}</span>{% if p.max_tolerable_downtime_hours is not None %} · max downtime {{ p.max_tolerable_downtime_hours }} h{% endif %}
+          <div class="text-muted">Depends on: {{ p.services.all|join:", "|default:"no applications" }}; {{ p.assets.all|length }} system(s), {{ p.locations.all|length }} location(s), {{ p.vendor_accounts.all|length }} vendor(s)</div></li>
+        {% empty %}
+        <li class="list-group-item text-muted">No business processes recorded.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h6 mb-0">Criticality ratings</h2><a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:profile_criticality' org.pk %}">Rate records</a></div>
+      <ul class="list-group list-group-flush small">
+        {% for label, n in crit_summary %}<li class="list-group-item d-flex justify-content-between"><span>{{ label }}</span><span>{{ n }}</span></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card my-3">
+  <div class="card-header"><h2 class="h6 mb-0">Categories not applicable</h2></div>
+  <div class="card-body small">
+    <p class="text-muted">A whole category is removed from the score only with a justification and an approval by someone holding "Approve risk exceptions" other than the requester. The remaining weights are renormalized.</p>
+    {% if decisions %}
+    <table class="table table-sm mb-3">
+      <caption class="visually-hidden">Not-applicable decisions</caption>
+      <thead><tr><th scope="col">Category</th><th scope="col">Justification</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for d in decisions %}
+      <tr><td>{{ d.get_category_display }}</td><td>{{ d.justification|truncatechars:120 }}<div class="text-muted">Requested by {{ d.requested_by|default:d.created_by|default:"unknown" }} {{ d.created_at|date:"Y-m-d" }}{% if d.decided_by %}; {{ d.get_status_display|lower }} by {{ d.decided_by }} {{ d.decided_at|date:"Y-m-d" }}{% endif %}</div></td>
+        <td><span class="ui-badge ui-badge--{% if d.status == 'approved' %}active{% elif d.status == 'pending' %}info{% else %}done{% endif %}">{{ d.get_status_display }}</span></td>
+        <td class="text-end">{% if d.status == 'pending' and can_approve %}
+          <form method="post" action="{% url 'threat_exposure:profile_applicability' org.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="decision" value="{{ d.pk }}"><button class="btn btn-sm btn-outline-success" name="action" value="approve" type="submit">Approve</button> <button class="btn btn-sm btn-outline-secondary" name="action" value="reject" type="submit">Reject</button></form>
+          {% elif d.status == 'approved' and can_edit %}
+          <form method="post" action="{% url 'threat_exposure:profile_applicability' org.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="decision" value="{{ d.pk }}"><button class="btn btn-sm btn-outline-secondary" name="action" value="revoke" type="submit">Revoke</button></form>
+          {% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if can_edit %}
+    <form method="post" action="{% url 'threat_exposure:profile_applicability' org.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+      <input type="hidden" name="action" value="request">
+      <div class="col-12 col-md-4"><label class="form-label small mb-0" for="na-category">Category</label><select class="form-select form-select-sm" id="na-category" name="category">{% for k, label in category_choices %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-6"><label class="form-label small mb-0" for="na-justification">Justification (required)</label><input class="form-control form-control-sm" id="na-justification" name="justification" required maxlength="2000"></div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Request</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

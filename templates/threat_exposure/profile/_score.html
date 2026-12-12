@@ -1,0 +1,25 @@
+{# Stored customer score (staff view): engine score, AI adjustment line, final score. Higher = more risk. #}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h2 class="h6 mb-0">Risk score <span class="small text-muted fw-normal">0-100, higher means more risk</span></h2>
+    {% if can_edit %}
+    <form method="post" action="{% url 'threat_exposure:recalculate' org.pk %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ next|default:'' }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Recalculate now</button></form>
+    {% endif %}
+  </div>
+  <div class="card-body small">
+    {% if result %}
+      {% if result.insufficient_data %}
+        <p class="mb-1"><span class="ui-badge ui-badge--neutral">Insufficient data</span> Not enough of the assessment is answered for a score. Unknown answers are neither secure nor failures.</p>
+        {% if result.residual_estimate is not None %}<p class="mb-1 text-muted">Conservative estimate (staff only): {{ result.residual_estimate }}</p>{% endif %}
+      {% else %}
+        <p class="mb-1"><strong class="fs-5">{{ result.final_score }}</strong>/100 <span class="ui-badge ui-badge--neutral">{{ result_band }}</span>{% if result.provisional %} <span class="ui-badge ui-badge--warn">Provisional</span>{% endif %}</p>
+        <p class="mb-1">Engine score {{ result.engine_score }}{% if result.adjustment_status == 'applied' %} · AI score adjustment (OPTIONAL AI) {{ result.applied_adjustment|floatformat:0 }} points{% endif %}{% if result.inherent_score is not None %} · inherent {{ result.inherent_score }}{% endif %}</p>
+      {% endif %}
+      <p class="mb-0 text-muted">Completeness {{ result.completeness|floatformat:0 }}% · evidence confidence {{ result.confidence|floatformat:0 }}% · model {{ result.model_version }} · computed {{ result.computed_at|date:"Y-m-d H:i" }}</p>
+      {% if result.provisional_reasons %}<p class="mb-0 text-muted">Provisional because: {{ result.provisional_reasons|join:"; " }}</p>{% endif %}
+    {% else %}
+      <p class="mb-0 text-muted">No score has been calculated yet.</p>
+    {% endif %}
+    {% if queued %}<p class="mb-0 mt-1"><span class="ui-badge ui-badge--info">Recalculation queued</span> since {{ queued.requested_at|date:"Y-m-d H:i" }}{% if queued.last_error %} (last attempt failed){% endif %}</p>{% endif %}
+  </div>
+</div>

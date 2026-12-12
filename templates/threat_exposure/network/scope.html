@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ scope.label }} · network controls{% endblock %}
+{% block content %}
+{% page_header title=scope.label icon="fas fa-network-wired" %}
+{% ph_subtitle %}{{ org.name }} · {{ scope.kind_label }}: record every network control of this scope. Unknown is always available.{% end_ph_subtitle %}
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+
+<form method="get" class="d-flex gap-2 align-items-end mb-3" action="">
+  <div>
+    <label class="form-label small mb-0" for="te-scope">Scope</label>
+    <select class="form-select form-select-sm" id="te-scope" name="go" data-te-scope-nav>
+      {% for s in scopes %}<option value="{% url 'threat_exposure:network_scope' org.pk s.token %}"{% if s.token == scope.token %} selected{% endif %}>{{ s.kind_label }}: {{ s.label }}</option>{% endfor %}
+    </select>
+  </div>
+  <noscript><span class="small text-muted">Pick a scope from the matrix column headers.</span></noscript>
+</form>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="section" value="controls">
+  <div class="card mb-3">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <caption class="visually-hidden">Network controls of {{ scope.label }}</caption>
+        <thead><tr><th scope="col">Control</th><th scope="col">Current</th><th scope="col">State</th><th scope="col">Covered / total</th><th scope="col">Configuration and evidence</th><th scope="col"><span class="visually-hidden">Details</span></th></tr></thead>
+        <tbody>
+          {% for g, rows in items %}
+          <tr><th scope="rowgroup" colspan="6" class="bg-body-tertiary">{{ g }}</th></tr>
+          {% for it in rows %}
+          <tr{% if it.error %} class="table-danger"{% endif %}>
+            <th scope="row" class="fw-normal">{{ it.control.title }}{% if it.error %}<div class="text-danger" role="alert">{{ it.error }}</div>{% endif %}</th>
+            <td class="text-nowrap"><span class="ui-badge ui-badge--{{ it.badge }}">{{ it.label }}</span>{% if it.row and it.row.is_unconfirmed %} <span class="text-muted">(unconfirmed)</span>{% endif %}</td>
+            <td>{% if can_edit %}<label class="visually-hidden" for="{{ it.form.state.id_for_label }}">State of {{ it.control.title }}</label>{{ it.form.state }}{% else %}{{ it.row.get_state_display|default:"Unknown" }}{% endif %}</td>
+            <td class="text-nowrap">{% if can_edit and it.control.measures_coverage %}<label class="visually-hidden" for="{{ it.form.coverage_numerator.id_for_label }}">Covered</label>{{ it.form.coverage_numerator }} <label class="visually-hidden" for="{{ it.form.coverage_denominator.id_for_label }}">Total</label>{{ it.form.coverage_denominator }}{% elif it.row.coverage_denominator is not None %}{{ it.row.coverage_numerator }} / {{ it.row.coverage_denominator }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if can_edit %}<label class="visually-hidden" for="{{ it.form.evidence_summary.id_for_label }}">Evidence for {{ it.control.title }}</label>{{ it.form.evidence_summary }}{% else %}{{ it.row.evidence_summary|truncatechars:120 }}{% endif %}</td>
+            <td><a href="{{ it.url }}">Details<span class="visually-hidden"> of {{ it.control.title }}</span></a></td>
+          </tr>
+          {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if can_edit %}
+  <p class="small text-muted">Not applicable needs a justification and Verified effective needs the Verify controls permission: record those on the control's detail page.</p>
+  <button class="btn btn-primary btn-sm mb-4" type="submit">Save changed controls</button>
+  {% endif %}
+</form>
+
+<div class="card" id="detail">
+  <div class="card-header"><h2 class="h6 mb-0">Network detail</h2></div>
+  <div class="card-body">
+    {% if detail %}<p class="small text-muted">Provenance: {{ detail.get_provenance_display }}{% if detail.source_observed_at %}, source data from {{ detail.source_observed_at|date:"Y-m-d H:i" }}{% endif %}.</p>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="section" value="detail">
+      {% if detail_form.non_field_errors %}<div class="alert alert-danger small" role="alert">{{ detail_form.non_field_errors|join:" " }}</div>{% endif %}
+      <fieldset class="mb-3"><legend class="h6">Network infrastructure</legend>
+        <div class="row g-2">{% for f in detail_form.infra_fields %}{% include "threat_exposure/network/_field.html" %}{% endfor %}</div>
+      </fieldset>
+      <fieldset class="mb-3"><legend class="h6">Filtering policy</legend>
+        <div class="row g-2">{% for f in detail_form.filtering_fields %}{% include "threat_exposure/network/_field.html" %}{% endfor %}</div>
+      </fieldset>
+      <fieldset class="mb-3"><legend class="h6">Other{% if can_sensitive %} (management address and rule notes are sensitive){% endif %}</legend>
+        <div class="row g-2">{% for f in detail_form.other_fields %}{% include "threat_exposure/network/_field.html" %}{% endfor %}</div>
+      </fieldset>
+      {% if can_edit %}<button class="btn btn-primary btn-sm" type="submit">Save network detail</button>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll('[data-te-scope-nav]').forEach(function (el) {
+  el.addEventListener('change', function () { if (el.value.charAt(0) === '/') { window.location.href = el.value; } });
+});
+</script>
+{% endblock %}

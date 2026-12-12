@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ label }} · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=label icon="fas fa-tags" %}
+{% ph_subtitle %}{{ org.name }} · data classification. Saving is audited and recalculates the score.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:profile' org.pk %}">Back to profile</a>
+{% endpage_header %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card mb-3"><div class="card-body"><div class="row g-2">
+    {% for f in form %}<div class="col-12 col-md-6">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}
+  </div></div></div>
+  <button class="btn btn-primary" type="submit">Save</button>
+</form>
+{% endblock %}

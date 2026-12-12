@@ -1096,6 +1096,11 @@ class SystemSetting(models.Model):
                   '(and refused by the server). 1 to 72.')
     diagrams_enabled = models.BooleanField(default=True, help_text='Diagrams in documentation (drawings and floor plans)')
     readiness_enabled = models.BooleanField(default=True, help_text='Documentation readiness checks')
+    # Phase 118: a new module, off by default (owner rule). Not one of the
+    # always-on MODULE_SWITCHES: Settings -> Modules -> Optional modules
+    # switches it; threat_exposure.access reads it.
+    threat_exposure_enabled = models.BooleanField(
+        default=False, help_text='Threat & Exposure Assessment (off by default; turning it off keeps the data)')
     psa_csat_enabled = models.BooleanField(
         default=False,
         help_text='Email a 1-5 star CSAT survey link to the requester when '

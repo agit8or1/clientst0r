@@ -1,0 +1,2 @@
+{# One matrix cell: text label + icon, never colour alone. #}
+<span class="ui-badge ui-badge--{{ cell.badge }}"><i class="fas {{ cell.icon }}" aria-hidden="true"></i> {{ cell.short }}</span>{% if cell.accepted %} <span class="small text-muted">(accepted)</span>{% endif %}{% if cell.unconfirmed %} <span class="small text-muted">(unconfirmed)</span>{% endif %}

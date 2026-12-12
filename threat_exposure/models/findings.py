@@ -1,0 +1,142 @@
+"""Findings (section 19) and risk exceptions / customer decisions
+(section 21). 118.2 holds the records; 118.17 builds the lifecycle and the
+ticket / project / quote actions, 118.22 the decision workflow."""
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+
+from .. import vocab
+from .base import CustomerScoped
+
+
+class Finding(CustomerScoped):
+    """One actionable finding. `dedup_key` is unique per customer: the same
+    condition found again (by any category or integration) updates or reopens
+    this row instead of adding a duplicate. Closing a linked ticket never
+    marks it remediated; only verification does (118.17)."""
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    assessment = models.ForeignKey('threat_exposure.Assessment', on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='findings')
+    dedup_key = models.CharField(max_length=200)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    category = models.CharField(max_length=24, choices=vocab.CATEGORY_CHOICES)
+    severity = models.CharField(max_length=10, choices=vocab.SEVERITIES, default='medium', db_index=True)
+    risk_contribution = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True,
+                                            help_text='Points of residual risk attributed by the engine.')
+    control = models.ForeignKey('threat_exposure.ControlDefinition', on_delete=models.SET_NULL, null=True,
+                                blank=True, related_name='+')
+    control_assessment = models.ForeignKey('threat_exposure.ControlAssessment', on_delete=models.SET_NULL,
+                                           null=True, blank=True, related_name='findings')
+    external_service = models.ForeignKey('threat_exposure.ExternalService', on_delete=models.SET_NULL, null=True,
+                                         blank=True, related_name='findings')
+    override_rule = models.ForeignKey('threat_exposure.CriticalOverrideRule', on_delete=models.SET_NULL,
+                                      null=True, blank=True, related_name='+')
+    affected_assets = models.ManyToManyField('assets.Asset', blank=True, related_name='+')
+    affected_locations = models.ManyToManyField('locations.Location', blank=True, related_name='+')
+    business_impact = models.TextField(blank=True)
+    evidence = models.TextField(blank=True)
+    observations = models.ManyToManyField('threat_exposure.Observation', blank=True, related_name='findings')
+    detection_source = models.CharField(max_length=16, choices=vocab.DETECTION_SOURCES, default='manual')
+    first_identified_at = models.DateTimeField(auto_now_add=True)
+    last_observed_at = models.DateTimeField(null=True, blank=True)
+    responsible_technician = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                               blank=True, related_name='+')
+    responsible_party = models.CharField(max_length=10, choices=vocab.RESPONSIBILITY_CHOICES, default='unknown')
+    recommended_remediation = models.TextField(blank=True)
+    estimated_labor_hours = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    estimated_one_time_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    estimated_monthly_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    target_date = models.DateField(null=True, blank=True)
+    ticket = models.ForeignKey('psa.Ticket', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    project = models.ForeignKey('psa.Project', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    quote = models.ForeignKey('psa.Quote', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    status = models.CharField(max_length=20, choices=vocab.FINDING_STATUSES, default='new', db_index=True)
+    resolution_evidence = models.TextField(blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+')
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    reopened_count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['organization', '-first_identified_at']
+        indexes = [models.Index(fields=['organization', 'status', 'severity'], name='te_find_org_st_sev'),
+                   models.Index(fields=['organization', 'category'], name='te_find_org_cat')]
+        constraints = [models.UniqueConstraint(fields=['organization', 'dedup_key'], name='te_find_dedup')]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_open(self):
+        return self.status in vocab.OPEN_FINDING_STATUSES
+
+    def clean(self):
+        if self.status == 'remediated' and not self.verified_at:
+            raise ValidationError({'status': 'A finding is remediated only once the remediation is verified.'})
+        self.check_same_customer(control_assessment=self.control_assessment,
+                                 external_service=self.external_service)
+
+
+class RiskException(CustomerScoped):
+    """A formal risk exception, acceptance or customer decision. Accepting a
+    risk is an administrative decision: it never lowers the technical score
+    and never suppresses a critical override. Rows are never deleted;
+    revoking or expiring keeps them, and every change is audited."""
+    finding = models.ForeignKey(Finding, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='exceptions')
+    legacy_security_exception = models.ForeignKey(
+        'customer360.SecurityException', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text='The Customer 360 security exception this formalizes, when one exists.')
+    identified_risk = models.CharField(max_length=255)
+    affected_assets = models.ManyToManyField('assets.Asset', blank=True, related_name='+')
+    business_impact = models.TextField(blank=True)
+    recommended_remediation = models.TextField(blank=True)
+    estimated_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    decision = models.CharField(max_length=20, choices=vocab.DECISION_STATUSES, default='pending_approval',
+                                db_index=True)
+    decline_reason = models.TextField(blank=True)
+    compensating_controls = models.TextField(blank=True)
+    customer_representative = models.ForeignKey('assets.Contact', on_delete=models.SET_NULL, null=True,
+                                                blank=True, related_name='+')
+    customer_representative_name = models.CharField(max_length=200, blank=True)
+    technician = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    approved_on = models.DateField(null=True, blank=True)
+    accepted_on = models.DateField(null=True, blank=True)
+    expires_on = models.DateField(null=True, blank=True)
+    next_review_on = models.DateField(null=True, blank=True)
+    supporting_documents = models.ManyToManyField('docs.Document', blank=True, related_name='+')
+    acknowledged_name = models.CharField(max_length=200, blank=True)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_ip = models.GenericIPAddressField(null=True, blank=True)
+    correspondence = models.TextField(blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    revoke_reason = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['organization', '-created_at']
+        indexes = [models.Index(fields=['organization', 'decision'], name='te_exc_org_decision'),
+                   models.Index(fields=['expires_on'], name='te_exc_expires')]
+
+    def __str__(self):
+        return self.identified_risk
+
+    def clean(self):
+        errors = {}
+        if self.decision in ('accepted_risk', 'temporary_exception') and not self.expires_on:
+            errors['expires_on'] = 'Every accepted risk and temporary exception expires.'
+        if self.decision == 'declined' and not (self.decline_reason or '').strip():
+            errors['decline_reason'] = 'Record why the recommendation was declined.'
+        if errors:
+            raise ValidationError(errors)
+        self.check_same_customer(finding=self.finding, legacy_security_exception=self.legacy_security_exception,
+                                 customer_representative=self.customer_representative)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('Risk exceptions are kept as history: revoke instead of deleting.')

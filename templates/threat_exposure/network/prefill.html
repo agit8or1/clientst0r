@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Network pre-fill · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Pre-fill from existing records" icon="fas fa-wand-magic-sparkles" %}
+{% ph_subtitle %}{{ org.name }}: what the records Clientst0r already holds say about the network. Nothing here calls an outside service. Writing never replaces an answer a person recorded.{% end_ph_subtitle %}
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Proposed control values</caption>
+      <thead><tr><th scope="col">Scope</th><th scope="col">Control</th><th scope="col">Proposed</th><th scope="col">Source and freshness</th><th scope="col">Current answer</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.p.scope.label }}</td>
+          <td>{% if r.url %}<a href="{{ r.url }}">{{ r.p.control_title }}</a>{% else %}{{ r.p.control_title }}{% endif %}</td>
+          <td>{{ r.p.state_label }}{% if r.p.coverage %} ({{ r.p.coverage.0 }} of {{ r.p.coverage.1 }}){% endif %}<div class="text-muted">{{ r.p.note }}</div></td>
+          <td>{{ r.p.source_label }} · {% if r.p.provenance == 'integration_observed' %}observed by an integration{% else %}documentation{% endif %}{% if r.p.observed_at %}, {{ r.p.observed_at|date:"Y-m-d H:i" }}{% endif %}{% if r.p.stale %} <span class="ui-badge ui-badge--warn">Stale or disconnected: will not count as healthy</span>{% endif %}</td>
+          <td>{% if r.row %}{{ r.row.get_state_display }} ({{ r.row.get_provenance_display }}){% else %}No answer{% endif %}{% if not r.writable %} <span class="ui-badge ui-badge--neutral">Kept: answered by a person</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-muted">The records held for this customer (firewall assets, configuration backups, VLAN documentation, UniFi controller data) say nothing about these controls yet. They stay Unknown.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if details %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Network detail</h2></div>
+  <ul class="list-group list-group-flush small">
+    {% for d in details %}
+    <li class="list-group-item">{{ d.scope.label }} — {{ d.source_label }}: {% for label, v in d.display %}{{ label }}: {{ v }}{% if not forloop.last %}; {% endif %}{% endfor %} <span class="text-muted">(fills empty fields only)</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% if can_edit and rows or can_edit and details %}
+<form method="post">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Write where nobody has answered</button></form>
+{% endif %}
+{% endblock %}

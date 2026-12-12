@@ -1,0 +1,16 @@
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Coverage by application and population</h2></div>
+  <div class="card-body small">
+    <p class="text-muted">Record each application, platform, account type or user population as its own row with covered and total numbers, for example Microsoft 365 MFA 48/50, administrative MFA 4/5 or VPN MFA 22/22. Choose whether MFA is enforced, only enrolled or only available: enrollment alone never earns full credit. Administrative accounts without MFA trigger the "privileged cloud accounts without MFA" minimum when confirmed.</p>
+    {% if can_edit %}
+    <form method="post" action="{% url 'threat_exposure:coverage_add' org.pk area.slug %}" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <div class="col-12 col-md-5"><label class="form-label" for="cov_control">Control</label>
+        <select class="form-select form-select-sm" id="cov_control" name="control">{% for value, label in coverage_form.fields.control.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-5"><label class="form-label" for="cov_population">Population</label>
+        <input class="form-control form-control-sm" id="cov_population" name="population" maxlength="80" placeholder="e.g. VPN users" required></div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Add row</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
