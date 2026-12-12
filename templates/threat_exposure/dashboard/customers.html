@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}{% if query %}{{ query.label }} · {% endif %}Threat &amp; Exposure customers{% endblock %}
+{% block extra_css %}{% include "threat_exposure/dashboard/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title="Threat & Exposure customers" icon="fas fa-shield-virus" %}
+{% ph_subtitle %}{% if query %}{{ query.label }}: {{ query.description }}{% else %}Every customer you have access to, with its stored risk scores (0-100, higher means more risk).{% endif %}{% end_ph_subtitle %}
+  {% if can_export %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:dashboard_export' %}{% if full_query %}?{{ full_query }}{% endif %}">Export CSV</a>{% endif %}
+{% endpage_header %}
+<div class="te-dash">
+{% include "threat_exposure/dashboard/_nav.html" with active="customers" %}
+
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the customer table">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3"><label class="form-label mb-0" for="f-query">Query</label>
+      <select class="form-select form-select-sm" id="f-query" name="query"><option value="">All customers</option>{% for q in queries %}<option value="{{ q.key }}"{% if params.query == q.key %} selected{% endif %}>{{ q.label }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-2"><label class="form-label mb-0" for="f-q">Customer</label><input class="form-control form-control-sm" id="f-q" name="q" value="{{ params.q|default:'' }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-band">Risk band</label>
+      <select class="form-select form-select-sm" id="f-band" name="band"><option value="">Any</option>{% for k, l in bands %}<option value="{{ k }}"{% if params.band == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-ind">Industry</label>
+      <select class="form-select form-select-sm" id="f-ind" name="industry"><option value="">Any</option>{% for i in industries %}<option value="{{ i }}"{% if params.industry == i %} selected{% endif %}>{{ i }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-1"><label class="form-label mb-0" for="f-chg">Change</label>
+      <select class="form-select form-select-sm" id="f-chg" name="change"><option value="">Any</option><option value="improving"{% if params.change == 'improving' %} selected{% endif %}>Improving</option><option value="deteriorating"{% if params.change == 'deteriorating' %} selected{% endif %}>Deteriorating</option></select></div>
+    <div class="col-6 col-md-1"><label class="form-label mb-0" for="f-ass">Scored</label>
+      <select class="form-select form-select-sm" id="f-ass" name="assessed"><option value="">Any</option><option value="yes"{% if params.assessed == 'yes' %} selected{% endif %}>Yes</option><option value="no"{% if params.assessed == 'no' %} selected{% endif %}>No</option></select></div>
+    <div class="col-6 col-md-1"><label class="form-label mb-0" for="f-tech">Technician</label><input class="form-control form-control-sm" id="f-tech" name="tech" value="{{ params.tech|default:'' }}"></div>
+    {% if params.sort %}<input type="hidden" name="sort" value="{{ params.sort }}">{% endif %}
+    <div class="col-6 col-md-auto"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+
+<p class="small text-muted mb-2" data-count="{{ total }}">{{ total }} of {{ all_total }} customer{{ all_total|pluralize }}{% if query %} · {{ matched_count }} match{{ matched_count|pluralize:"es" }} the query{% endif %}.</p>
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Customers with their risk scores; select a column heading to sort</caption>
+      <thead><tr>
+        {% with q=base_query %}
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == 'name' %}-{% endif %}name">Customer</a></th>
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == 'industry' %}-{% endif %}industry">Industry</a></th>
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == '-overall' %}{% else %}-{% endif %}overall">Overall risk</a></th>
+        {% for key, cat, label in columns %}<th scope="col"><a href="?{{ q }}&amp;sort={% if sort == '-'|add:key %}{% else %}-{% endif %}{{ key }}">{{ label }}</a></th>{% endfor %}
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == '-critical' %}{% else %}-{% endif %}critical">Critical findings</a></th>
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == 'completeness' %}-{% endif %}completeness">Assessment completeness</a></th>
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == 'confidence' %}-{% endif %}confidence">Confidence</a></th>
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == '-change' %}{% else %}-{% endif %}change">{{ window_days }}-day change</a></th>
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == '-last' %}{% else %}-{% endif %}last">Last assessment</a></th>
+        <th scope="col"><a href="?{{ q }}&amp;sort={% if sort == 'tech' %}-{% endif %}tech">Assigned technician</a></th>
+        {% endwith %}
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr data-org="{{ r.org_id }}">
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:profile' r.org_id %}">{{ r.name }}</a></th>
+        <td>{{ r.industry|default:"-" }}</td>
+        <td>{% include "threat_exposure/dashboard/_score.html" %}</td>
+        {% for key, cat, label, value, band, text in r.categories %}<td>{% if value is not None %}{{ value }} <span class="text-muted">{{ text }}</span>{% else %}<span class="text-muted">{{ text }}</span>{% endif %}</td>{% endfor %}
+        <td>{{ r.critical_findings }}</td>
+        <td>{% if r.completeness is not None %}{{ r.completeness|floatformat:0 }}%{% else %}-{% endif %}</td>
+        <td>{% if r.confidence is not None %}{{ r.confidence|floatformat:0 }}%{% else %}-{% endif %}</td>
+        <td>{% include "threat_exposure/dashboard/_change.html" %}</td>
+        <td>{{ r.last_assessment|date:"Y-m-d"|default:"Never" }}</td>
+        <td>{{ r.technician|default:"-" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="14" class="text-muted">No customers match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page.has_other_pages %}
+<nav aria-label="Customer table pages" class="mb-3">
+  <ul class="pagination pagination-sm">
+    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ full_query }}&amp;page={{ page.previous_page_number }}">Previous</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+    {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ full_query }}&amp;page={{ page.next_page_number }}">Next</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% if query %}
+<section class="card mb-3" aria-labelledby="te-rec-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="te-rec-h">Matching records <span class="small text-muted fw-normal">· {{ records|length }}</span></h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Records matching {{ query.label }}</caption>
+      <thead><tr><th scope="col">Customer</th><th scope="col">Record</th><th scope="col">Item</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+      {% for rec in records %}
+      <tr><td>{{ rec.organization_name }}</td><td>{{ rec.kind }}</td><td>{% if rec.url %}<a href="{{ rec.url }}">{{ rec.title }}</a>{% else %}{{ rec.title }}{% endif %}</td><td>{{ rec.detail }}</td></tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-muted">No records match. Unknown answers never count as a match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+</div>
+{% endblock %}

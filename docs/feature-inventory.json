@@ -6825,16 +6825,34 @@
    "title": "Historical snapshots and change tracking"
   },
   "118.19": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/dashboard.py",
+    "threat_exposure/dashboard_queries.py",
+    "threat_exposure/views_dashboard.py",
+    "threat_exposure/urls_dashboard.py",
+    "threat_exposure/migrations/0005_dashboard.py",
+    "templates/threat_exposure/dashboard/home.html",
+    "templates/threat_exposure/dashboard/customers.html",
+    "core/navigation.py",
+    "core/workspace.py"
+   ],
+   "implementation_note": "complete — MSP-wide dashboard with every section 23 widget from stored ScoreResult rows (per-category residuals in ScoreResult.category_scores) and aggregates; sortable paginated customer table with every column and an audited CSV export (threat_export); 19 named queries over stored rows opening customers and records; saved filters via core.SavedView; scoped through access.org_ids; fixed query budget; nav entry under Security & Monitoring.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Findings-based widgets and the new-advisories query read only foundation Finding / RiskException fields until 118.17 (findings lifecycle) and 118.25 (threat intelligence) populate them; no manual verification on a live install yet.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_dashboard.py::CategoryScoresTests",
+    "threat_exposure/tests/test_dashboard.py::WidgetTests",
+    "threat_exposure/tests/test_dashboard.py::CustomerTableTests",
+    "threat_exposure/tests/test_dashboard.py::NamedQueryTests",
+    "threat_exposure/tests/test_dashboard.py::ScopeTests",
+    "threat_exposure/tests/test_dashboard.py::SwitchTests",
+    "core/tests/test_page_budgets.py::ThreatDashboardBudgetTests"
+   ],
+   "testing": "automated",
    "title": "MSP-wide dashboard and saved filters"
   },
   "118.2": {

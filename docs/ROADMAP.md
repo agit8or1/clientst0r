@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1045 complete, 6 substantial, 8 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1053 of 1083 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **97.4%** | 1046 complete, 6 substantial, 8 partial, 0 early, 23 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.3%** | 1054 of 1083 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **82.2%** | 890 of 1083 features implemented, tested and without a known gap |
 
 1083 current features counted; 146 future and 3 withdrawn features are excluded (1232 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 288 | 91.1% | 91.7% | 76.4% |
+| Security | 288 | 91.5% | 92.0% | 76.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4574,7 +4574,7 @@ specification, the architecture review and the requirement checklist:
 - **118.16 Customer 360 risk section, overview summary and visuals** *(planned)*
 - **118.17 Findings and remediation lifecycle with ticket, project and quote actions** *(planned)*
 - **118.18 Historical snapshots and change tracking** *(planned)*
-- **118.19 MSP-wide dashboard and saved filters** *(planned)*
+- **118.19 MSP-wide dashboard and saved filters** *(shipped v3.17.NEXT — `/threat-exposure/dashboard/` under Security & Monitoring → Threat & Exposure (module and "MSP risk dashboard" switches, `threat_view_global_dashboard`): totals, assessed, without a current assessment, average residual risk, critical- and high-risk customers, improving and deteriorating customers from stored score history (a lower score is an improvement; a methodology change is labelled and not counted), critical unresolved findings, overdue remediation, expiring accepted risks, stale assessments, unverified safeguards, integration failures (stale or disconnected sources), risk distribution, most common gaps, highest-risk applications and locations (locations ranked by weighted open gaps, no location score is stored), recent significant changes; the sortable, paginated customer table with every section 23 column and an audit-first CSV export (`threat_export`); the 19 named queries over stored rows, each opening the matching customers and records; saved filters through the existing saved views; every count, list, export and search limited to the viewer's customers; pre-computed rows only with a fixed query budget. Remaining: the findings-based widgets read only the foundation fields until the findings lifecycle (118.17) and threat intelligence (118.25) fill them)*
 - **118.20 Threat scenario engine and heatmap** *(planned)*
 - **118.21 What-if remediation planner** *(planned)*
 - **118.22 Risk acceptance and customer decisions** *(planned)*

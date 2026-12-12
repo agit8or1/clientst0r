@@ -535,3 +535,39 @@ Code: `threat_exposure/coverage/`.
   engine input.
 - `engine_map.build_inputs(org, areas)` is the slice of the one adapter (`inputs.build_inputs`) for these areas
   (section 3).
+
+## 13. MSP-wide dashboard and saved filters (118.19)
+
+`/threat-exposure/dashboard/` (`threat_exposure.views_dashboard`, data in `threat_exposure.dashboard`, the named
+queries in `threat_exposure.dashboard_queries`). Access: login, the module switch, the "MSP risk dashboard" switch
+(`msp_dashboard_enabled`) and `threat_view_global_dashboard` at one customer or more. Navigation: Security &
+Monitoring → Threat & Exposure, drawn only under the same conditions.
+
+- **Scope.** Every widget, table row, query result and export is limited to
+  `access.org_ids(user, 'threat_view_global_dashboard')`; the CSV export further to the customers where the user
+  holds `threat_export` (`audit.guard.audited_export`, entry written before the file leaves).
+- **Pre-computed rows only.** The latest stored `ScoreResult` per customer (a correlated subquery, no id lists),
+  its per-category residuals in `ScoreResult.category_scores` (filled on save from the breakdown; migration
+  `0005_dashboard` back-fills existing rows) and aggregates over findings, risk exceptions, assessments, control
+  assessments, observations and the category records. No engine run and no outbound call while a page renders;
+  the query count is fixed whatever the number of customers (`core/tests/test_page_budgets.py`).
+- **Direction and unknowns.** Higher means more risk; the 30-day change compares the latest score with the
+  latest sufficient score at or before 30 days ago (else the first sufficient one inside the window). A negative
+  change is an improvement. A change across a model version or configuration revision is labelled a
+  methodology change and is not counted as improving or deteriorating. Customers without enough data show
+  "Insufficient data" (never 0), are left out of the average and sort last. A category cell shows a number
+  only when the overall score is sufficient, the category applies and its own completeness reaches the
+  insufficient-data threshold.
+- **Definitions.** Assessed = a stored score that is not "Insufficient data". Current assessment = the latest
+  approved assessment, not expired, review date not passed, younger than the reassessment interval; one that is
+  no longer current is stale. Unverified safeguards = controls "enabled, unverified" plus positive answers with
+  unconfirmed provenance (AI suggested, customer self-reported). Integration failures = rows from a disconnected
+  source (control answers, endpoint protection, remote tool detections, Secure Score) plus integration
+  observations past their freshness. Highest-risk locations rank open gaps weighted by control importance (no
+  location score is stored, so none is shown).
+- **Named queries.** 19 definitions over stored rows (`dashboard_queries.QUERIES`); confirmed gaps only
+  (missing, misconfigured, failed; partial where the query is about coverage), unknown never matches. Each
+  opens `dashboard/customers/?query=<key>`: the matching customers in the table plus the matching records.
+  "Customers affected by new advisories" reads open findings from threat intelligence (118.25 fills them).
+- **Saved filters** reuse `core.SavedView` (list `threat_dashboard` in `core.workspace.SAVED_VIEW_LISTS`): a saved
+  view stores the filters and the query, never access; each viewer's rows come from their own scope.

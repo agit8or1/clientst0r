@@ -1173,47 +1173,47 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 23.1 | | Create a global Threat & Exposure dashboard. | 118.19 | planned |
-| 23.2 | | Display: Total customers | 118.19 | planned |
-| 23.3 | | Display: Customers assessed | 118.19 | planned |
-| 23.4 | | Display: Customers without current assessments | 118.19 | planned |
-| 23.5 | | Display: Average residual risk | 118.19 | planned |
-| 23.6 | | Display: Critical-risk customers | 118.19 | planned |
-| 23.7 | | Display: High-risk customers | 118.19 | planned |
-| 23.8 | | Display: Customers improving | 118.19 | planned |
-| 23.9 | | Display: Customers deteriorating | 118.19 | planned |
-| 23.10 | | Display: Critical unresolved findings | 118.19 | planned |
-| 23.11 | | Display: Overdue remediation | 118.19 | planned |
-| 23.12 | | Display: Expiring accepted risks | 118.19 | planned |
-| 23.13 | | Display: Stale assessments | 118.19 | planned |
-| 23.14 | | Display: Unverified safeguards | 118.19 | planned |
-| 23.15 | | Display: Integration failures | 118.19 | planned |
-| 23.16 | | Display: Risk distribution | 118.19 | planned |
-| 23.17 | | Display: Most common security gaps | 118.19 | planned |
-| 23.18 | | Display: Highest-risk applications | 118.19 | planned |
-| 23.19 | | Display: Highest-risk locations | 118.19 | planned |
-| 23.20 | | Display: Recent significant changes | 118.19 | planned |
-| 23.21 | | Customer Industry Overall risk External risk Internal risk Identity risk Endpoint risk Remote access risk Critical findings Assessment completeness Confidence 30-day change Last assessment Assigned technician | 118.19 | planned |
-| 23.22 | | Provide saved filters and clickable queries for: Public-facing applications | 118.19 | planned |
-| 23.23 | | Provide saved filters and clickable queries for: Missing inbound reputation filtering | 118.19 | planned |
-| 23.24 | | Provide saved filters and clickable queries for: Missing outbound reputation filtering | 118.19 | planned |
-| 23.25 | | Provide saved filters and clickable queries for: Missing geographic restrictions | 118.19 | planned |
-| 23.26 | | Provide saved filters and clickable queries for: Unsupported external systems | 118.19 | planned |
-| 23.27 | | Provide saved filters and clickable queries for: Public remote desktop exposure | 118.19 | planned |
-| 23.28 | | Provide saved filters and clickable queries for: Incomplete MFA | 118.19 | planned |
-| 23.29 | | Provide saved filters and clickable queries for: Missing administrative MFA | 118.19 | planned |
-| 23.30 | | Provide saved filters and clickable queries for: Stale antivirus updates | 118.19 | planned |
-| 23.31 | | Provide saved filters and clickable queries for: Failed security updates | 118.19 | planned |
-| 23.32 | | Provide saved filters and clickable queries for: Missing EDR | 118.19 | planned |
-| 23.33 | | Provide saved filters and clickable queries for: Unresponsive security agents | 118.19 | planned |
-| 23.34 | | Provide saved filters and clickable queries for: Missing backup coverage | 118.19 | planned |
-| 23.35 | | Provide saved filters and clickable queries for: Overdue restore tests | 118.19 | planned |
-| 23.36 | | Provide saved filters and clickable queries for: Unauthorized remote access software | 118.19 | planned |
-| 23.37 | | Provide saved filters and clickable queries for: High-risk vendor access | 118.19 | planned |
-| 23.38 | | Provide saved filters and clickable queries for: Customers affected by new advisories | 118.19 | planned |
-| 23.39 | | Provide saved filters and clickable queries for: Declined recommendations | 118.19 | planned |
-| 23.40 | | Provide saved filters and clickable queries for: Overdue customer reviews | 118.19 | planned |
-| 23.41 | | Respect existing customer access restrictions on all results, counts, charts, exports, search results and background jobs. | 118.19 | planned |
+| 23.1 | | Create a global Threat & Exposure dashboard. | 118.19 | done v3.17.NEXT |
+| 23.2 | | Display: Total customers | 118.19 | done v3.17.NEXT |
+| 23.3 | | Display: Customers assessed | 118.19 | done v3.17.NEXT |
+| 23.4 | | Display: Customers without current assessments | 118.19 | done v3.17.NEXT |
+| 23.5 | | Display: Average residual risk | 118.19 | done v3.17.NEXT |
+| 23.6 | | Display: Critical-risk customers | 118.19 | done v3.17.NEXT |
+| 23.7 | | Display: High-risk customers | 118.19 | done v3.17.NEXT |
+| 23.8 | | Display: Customers improving | 118.19 | done v3.17.NEXT |
+| 23.9 | | Display: Customers deteriorating | 118.19 | done v3.17.NEXT |
+| 23.10 | | Display: Critical unresolved findings | 118.19 | done v3.17.NEXT |
+| 23.11 | | Display: Overdue remediation | 118.19 | done v3.17.NEXT |
+| 23.12 | | Display: Expiring accepted risks | 118.19 | done v3.17.NEXT |
+| 23.13 | | Display: Stale assessments | 118.19 | done v3.17.NEXT |
+| 23.14 | | Display: Unverified safeguards | 118.19 | done v3.17.NEXT |
+| 23.15 | | Display: Integration failures | 118.19 | done v3.17.NEXT |
+| 23.16 | | Display: Risk distribution | 118.19 | done v3.17.NEXT |
+| 23.17 | | Display: Most common security gaps | 118.19 | done v3.17.NEXT |
+| 23.18 | | Display: Highest-risk applications | 118.19 | done v3.17.NEXT |
+| 23.19 | | Display: Highest-risk locations | 118.19 | done v3.17.NEXT |
+| 23.20 | | Display: Recent significant changes | 118.19 | done v3.17.NEXT |
+| 23.21 | | Customer Industry Overall risk External risk Internal risk Identity risk Endpoint risk Remote access risk Critical findings Assessment completeness Confidence 30-day change Last assessment Assigned technician | 118.19 | done v3.17.NEXT |
+| 23.22 | | Provide saved filters and clickable queries for: Public-facing applications | 118.19 | done v3.17.NEXT |
+| 23.23 | | Provide saved filters and clickable queries for: Missing inbound reputation filtering | 118.19 | done v3.17.NEXT |
+| 23.24 | | Provide saved filters and clickable queries for: Missing outbound reputation filtering | 118.19 | done v3.17.NEXT |
+| 23.25 | | Provide saved filters and clickable queries for: Missing geographic restrictions | 118.19 | done v3.17.NEXT |
+| 23.26 | | Provide saved filters and clickable queries for: Unsupported external systems | 118.19 | done v3.17.NEXT |
+| 23.27 | | Provide saved filters and clickable queries for: Public remote desktop exposure | 118.19 | done v3.17.NEXT |
+| 23.28 | | Provide saved filters and clickable queries for: Incomplete MFA | 118.19 | done v3.17.NEXT |
+| 23.29 | | Provide saved filters and clickable queries for: Missing administrative MFA | 118.19 | done v3.17.NEXT |
+| 23.30 | | Provide saved filters and clickable queries for: Stale antivirus updates | 118.19 | done v3.17.NEXT |
+| 23.31 | | Provide saved filters and clickable queries for: Failed security updates | 118.19 | done v3.17.NEXT |
+| 23.32 | | Provide saved filters and clickable queries for: Missing EDR | 118.19 | done v3.17.NEXT |
+| 23.33 | | Provide saved filters and clickable queries for: Unresponsive security agents | 118.19 | done v3.17.NEXT |
+| 23.34 | | Provide saved filters and clickable queries for: Missing backup coverage | 118.19 | done v3.17.NEXT |
+| 23.35 | | Provide saved filters and clickable queries for: Overdue restore tests | 118.19 | done v3.17.NEXT |
+| 23.36 | | Provide saved filters and clickable queries for: Unauthorized remote access software | 118.19 | done v3.17.NEXT |
+| 23.37 | | Provide saved filters and clickable queries for: High-risk vendor access | 118.19 | done v3.17.NEXT |
+| 23.38 | | Provide saved filters and clickable queries for: Customers affected by new advisories | 118.19 | done v3.17.NEXT |
+| 23.39 | | Provide saved filters and clickable queries for: Declined recommendations | 118.19 | done v3.17.NEXT |
+| 23.40 | | Provide saved filters and clickable queries for: Overdue customer reviews | 118.19 | done v3.17.NEXT |
+| 23.41 | | Respect existing customer access restrictions on all results, counts, charts, exports, search results and background jobs. | 118.19 | done v3.17.NEXT (results, counts, charts, exports and search of the dashboard; the dashboard runs no background job) |
 
 ## 24. Historical Reporting And Change Tracking
 

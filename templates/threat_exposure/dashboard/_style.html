@@ -1,0 +1,26 @@
+{# 118.19 dashboard styles: semantic tokens only (static/css/tokens.css), so dark and light mode follow the theme. #}
+<style>
+.te-dash .dash-kpis { margin-bottom: var(--cs-space-3, 12px); }
+.te-dash .dash-kpi { --tone: var(--cs-color-accent-graphic, currentColor); }
+.te-dash .dash-tone-danger { --tone: var(--cs-color-status-danger-graphic, currentColor); }
+.te-dash .dash-tone-warning { --tone: var(--cs-color-status-warning-graphic, currentColor); }
+.te-dash .dash-tone-success { --tone: var(--cs-color-status-success-graphic, currentColor); }
+.te-dash .dash-tone-neutral { --tone: var(--cs-color-status-neutral-graphic, currentColor); }
+.te-dash .te-dist { display: flex; height: 18px; border-radius: var(--cs-radius-md, 6px); overflow: hidden;
+  border: 1px solid var(--cs-color-border-strong, currentColor); }
+.te-dash .te-dist span { display: block; min-width: 2px; }
+.te-dash .te-seg-critical, .te-dash .te-key-critical { background: var(--cs-color-status-danger-solid); }
+.te-dash .te-seg-high, .te-dash .te-key-high { background: var(--cs-color-status-danger-graphic); }
+.te-dash .te-seg-elevated, .te-dash .te-key-elevated { background: var(--cs-color-status-warning-solid); }
+.te-dash .te-seg-moderate, .te-dash .te-key-moderate { background: var(--cs-color-status-info-graphic); }
+.te-dash .te-seg-low, .te-dash .te-key-low { background: var(--cs-color-status-success-graphic); }
+.te-dash .te-seg-minimal, .te-dash .te-key-minimal { background: var(--cs-color-status-success-solid); }
+.te-dash .te-seg-insufficient_data, .te-dash .te-key-insufficient_data,
+.te-dash .te-seg-not_scored, .te-dash .te-key-not_scored { background: var(--cs-color-status-neutral-graphic); }
+.te-dash .te-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px;
+  vertical-align: baseline; }
+.te-dash .te-up { color: var(--cs-color-status-danger-text); }
+.te-dash .te-down { color: var(--cs-color-status-success-text); }
+.te-dash .te-query-list { columns: 3 220px; column-gap: var(--cs-space-4, 16px); }
+.te-dash .te-query-list li { break-inside: avoid; }
+</style>

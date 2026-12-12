@@ -91,6 +91,12 @@ def _flag(name):
     return gate
 
 
+def _threat_exposure_on(ctx):
+    """Threat & Exposure (Phase 118) is off for a new install, so it is not a
+    core.feature_gates.MODULE_SWITCHES entry: read the setting itself."""
+    return bool(getattr(ctx.get('system_settings'), 'threat_exposure_enabled', False))
+
+
 def _ai_enabled(ctx):
     """OPTIONAL AI: the AI pages 404 or stay empty unless `psa_ai_enabled` is on."""
     return bool(getattr(ctx.get('system_settings'), 'psa_ai_enabled', False))
@@ -387,6 +393,20 @@ def _check_threat_exposure_admin(u, ctx):
     return can_manage_install(u, 'threat_manage_scoring')
 
 
+def _check_threat_dashboard(u, ctx):
+    """threat_exposure.views_dashboard.require_dashboard: the "MSP risk
+    dashboard" switch and threat_view_global_dashboard at a customer."""
+    # The module switch itself is the section's _threat_exposure_on gate.
+    from threat_exposure.models import ThreatExposureSettings
+    if not ThreatExposureSettings.get().msp_dashboard_enabled:
+        return False
+    if u.is_superuser:
+        return True
+    from accounts.permission_utils import orgs_with_perm
+    allowed = orgs_with_perm(u, 'threat_view_global_dashboard')
+    return allowed is None or bool(allowed)
+
+
 def _check_timesheet_approver(u, ctx):
     """psa.views._may_approve_timesheets."""
     if u.is_superuser:
@@ -449,6 +469,7 @@ _office_org_manager = _view_check(_check_office_org_manager)
 _office_templates = _view_check(_check_office_templates)
 _field_ops_admin = _view_check(_check_field_ops_admin)
 _threat_exposure_admin = _view_check(_check_threat_exposure_admin)
+_threat_dashboard = _view_check(_check_threat_dashboard)
 _timesheet_approver = _view_check(_check_timesheet_approver)
 _payroll_reader = _view_check(_check_payroll_reader)
 _fleet_reader = _view_check(_check_fleet_reader)
@@ -910,6 +931,13 @@ SECTIONS = (
             gate=_security_reader),
         Tab(_('Alert Response Times'), 'reports:security_alert_mtta', 'fa-stopwatch',
             gate=_msp_wide('reports_view_sla'), keywords='mtta security response analytics'),
+    )),
+    # Threat & Exposure (Phase 118): the MSP-wide dashboard (118.19), MSP
+    # staff with threat_view_global_dashboard while the module is on.
+    Section('mod_threat_exposure', 'modules', _('Threat & Exposure'),
+            gate=_all(_msp_staff, _threat_exposure_on, _threat_dashboard), render_tabs=False, tabs=(
+        Tab(_('Threat & Exposure Dashboard'), 'threat_exposure:dashboard', 'fa-shield-virus',
+            also=('threat_exposure:dashboard_customers', 'threat_exposure:dashboard_export')),
     )),
     Section('ops_monitoring', 'ops', _('Monitoring'), gate=_flag('monitoring_enabled'), tabs=(
         Tab(_('Website Monitors'), 'monitoring:website_monitor_list', 'fa-globe'),
@@ -1635,6 +1663,8 @@ PRIMARY = (
               keywords='edr siem vendor connections auto-ticket rules digest'),
         Entry(_('Security Incidents'), section='mod_security_ops', icon='fa-fire',
               keywords='incidents playbooks threats mtta response'),
+        Entry(_('Threat & Exposure'), section='mod_threat_exposure', icon='fa-shield-virus', nest=False,
+              keywords='threat exposure risk score assessment dashboard customers mfa edr backup queries'),
         Entry(_('RMM Alerts'), url_name='integrations:rmm_alerts', icon='fa-bell',
               gate=_all(_msp_staff, _rmm_present), keywords='monitoring rmm alerts'),
         # Which RMM / monitoring alerts open tickets, and maintenance windows.
