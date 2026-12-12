@@ -6822,7 +6822,7 @@
    "implementation_note": "complete — Customer 360 Threat & Exposure section with grouped navigation of the 22 sections (category pages linked; later sections show empty states), compact overview summary of every section 3 field from stored ScoreResult rows, server-rendered gauge, category bars, trend, severity distribution, heatmap, coverage summary, freshness, contributors and significant changes; risk band design tokens (spec 1.1.0); \"Why this score?\"; per-customer AI adjustment override (audited); scheduler registration of threat_exposure_recalculate; portal summary behind customer-facing visibility. Remediation progress and projected risk are empty states owned by 118.17 / 118.21.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet verified by hand in a browser against a live customer (final screenshot pass is 118.28); remediation progress and projected risk wait for 118.17 / 118.21.",
+   "readiness_gap": "Not yet verified by hand in a browser against a live customer (final screenshot pass is 118.28); projected risk after remediation waits for the what-if planner (118.21).",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [

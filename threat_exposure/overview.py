@@ -87,20 +87,18 @@ SECTION_GROUPS = (
     )),
     ('Decisions and reporting', (
         ('scenarios', 'Threat scenarios', 'fa-diagram-project', 'later', '118.20'),
-        ('findings', 'Findings and recommendations', 'fa-list-check', 'later', '118.17'),
+        # 118.17 / 118.18: their own pages.
+        ('findings', 'Findings and recommendations', 'fa-list-check', 'page', ('threat_exposure:findings_home', {})),
         ('roadmap', 'Remediation roadmap', 'fa-route', 'later', '118.21'),
         ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'later', '118.22'),
-        ('history', 'Assessment history', 'fa-clock-rotate-left', 'later', '118.18'),
+        ('history', 'Assessment history', 'fa-clock-rotate-left', 'page', ('threat_exposure:history_home', {})),
         ('reports', 'Reports', 'fa-file-lines', 'later', '118.23'),
     )),
 )
 LATER_TEXT = {
     'scenarios': 'Threat scenarios with likelihood, impact and the scenario heatmap.',
-    'findings': 'Findings with severity, owners, due dates, tickets, projects and quotes, and their remediation '
-                'lifecycle.',
     'roadmap': 'The what-if remediation planner and the projected risk after remediation.',
     'acceptance': 'Formal risk acceptance, temporary exceptions and customer decisions with acknowledgement.',
-    'history': 'Daily, weekly and monthly snapshots and the change history, with methodology changes told apart.',
     'reports': 'Customer-facing and technical reports, PDF export and the quarterly business review section.',
 }
 
@@ -627,6 +625,13 @@ def dashboard(org, *, staff, now=None):
         severity = {'total': total, 'rows': [
             {'key': s, 'label': SEVERITY_LABELS.get(s, s), 'n': agg[s], 'css': SEVERITY_CSS[s],
              'pct': round(100.0 * agg[s] / total, 2) if total else 0} for s in SEVERITY_ORDER]}
+    # Remediation progress (118.17): remediated against remediated + still open, from the counts above.
+    remediation = None
+    if summary['findings_tracked']:
+        done, still_open = agg['remediated'], agg['open']
+        base = done + still_open
+        remediation = {'remediated': done, 'open': still_open, 'overdue': agg['overdue'], 'total': base,
+                       'pct': round(100.0 * done / base, 1) if base else None}
     ctl = summary['controls']
     freshness = {
         'fresh': ctl['fresh'], 'stale': ctl['stale'], 'unknown': ctl['unknown'], 'total': ctl['total'],
@@ -638,6 +643,7 @@ def dashboard(org, *, staff, now=None):
     summary.update(
         trend=trend(history, result, staff=staff, now=now, thresholds=thresholds), categories=cats,
         heat=heat_cells(cats), changes_since=significant_changes(cats, result, previous), severity=severity,
+        remediation=remediation,
         all_contributors=top_contributors(org, breakdown, 10), freshness=freshness,
         coverage_totals=[{'key': k, 'label': label, 'n': coverage_totals[k], 'css': STATUS_CSS[k]}
                          for k, label in STATUS_ORDER],
