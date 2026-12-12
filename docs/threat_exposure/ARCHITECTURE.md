@@ -747,7 +747,10 @@ There is no parallel model: everything is a `RiskException`.
   `threat_exposure_customer` (the newest released customer report) to the reports app
   (`reports.generators.register_report_type`), so `run_scheduled_reports` delivers them with its owner rechecks. There
   is no QBR feature in the codebase to extend; the QBR is a standalone report type.
-## 14. Threat scenarios and the what-if planner (118.20, 118.21)
+
+**Section providers (integration, 118.20 / 118.21).** `threat_exposure/report_providers.py` registers the `scenarios`, `roadmap` and `projected` providers from `apps.ready()`. They read the scenarios stored with the latest `ScoreResult` and the latest active `RemediationPlan` (only while Remediation planning is on); customer reports list scenario titles and ratings only, never scope names. Scheduled report PDFs use `report_pdf.render` through the reports app's `render_pdf` generator hook.
+
+## 18. Threat scenarios and the what-if planner (118.20, 118.21)
 
 **Scenario model** (`threat_exposure/scoring/scenarios.py`, version `tea-scen-2026.1`; pure, no ORM, no clock).
 - The 16 scenarios of spec section 16, each with preventive and recovery safeguards (catalog control keys with a

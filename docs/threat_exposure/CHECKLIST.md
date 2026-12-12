@@ -304,7 +304,7 @@ Status values: **planned** · **partial** · **done**.
 | 5.92 | Network And Access Documentation | For every service document: Approved devices | 118.5 | done v3.17.NEXT |
 | 5.93 | Network And Access Documentation | For every service document: Access schedules | 118.5 | done v3.17.NEXT |
 | 5.94 | Network And Access Documentation | For every service document: Vendor access requirements | 118.5 | done v3.17.NEXT |
-| 5.95 | Network And Access Documentation | For every service document: Associated exceptions | 118.5 | partial v3.17.NEXT — findings and accepted controls of a service are linked; a direct service-to-exception link comes with 118.22 |
+| 5.95 | Network And Access Documentation | For every service document: Associated exceptions | 118.5 | partial v3.17.NEXT — findings and accepted controls of a service are linked; risk exceptions (118.22) attach to findings and controls; a direct service-to-exception link is not built yet |
 | 5.96 | Network And Access Documentation | For every service document: Last rule review | 118.5 | done v3.17.NEXT |
 | 5.97 | External Safeguards | For every service document: Public exposure justified | 118.5 | done v3.17.NEXT |
 | 5.98 | External Safeguards | For every service document: Source IP restrictions | 118.5 | done v3.17.NEXT |
@@ -1045,8 +1045,8 @@ Status values: **planned** · **partial** · **done**.
 | 19.43 | | Provide actions: Create quote | 118.17 | done v3.17.NEXT |
 | 19.44 | | Provide actions: Assign technician | 118.17 | done v3.17.NEXT |
 | 19.45 | | Provide actions: Schedule review | 118.17 | done v3.17.NEXT |
-| 19.46 | | Provide actions: Request customer approval | 118.17 | partial v3.17.NEXT — the request is recorded on the finding (who, when, what) and the finding moves to Awaiting customer; the customer decision workflow is 118.22 |
-| 19.47 | | Provide actions: Document exception | 118.17 | done v3.17.NEXT — creates a RiskException awaiting approval; approval itself is 118.22 |
+| 19.46 | | Provide actions: Request customer approval | 118.17 | done v3.17.NEXT — the request is recorded on the finding (who, when, what) and the finding moves to Awaiting customer; the customer decides in the decisions register and the portal risk decisions page (118.22) |
+| 19.47 | | Provide actions: Document exception | 118.17 | done v3.17.NEXT — creates a RiskException awaiting approval; approved, rejected, renewed or revoked in the decisions register (118.22) |
 | 19.48 | | Provide actions: Accept risk | 118.17 | done v3.17.NEXT — RiskException with decision accepted risk and an expiry; the technical score is unchanged (finding keeps counting, a linked control keeps its state); renewal and customer acknowledgement are 118.22 |
 | 19.49 | | Provide actions: Attach evidence | 118.17 | done v3.17.NEXT |
 | 19.50 | | Provide actions: Verify remediation | 118.17 | done v3.17.NEXT |

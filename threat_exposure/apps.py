@@ -19,3 +19,6 @@ class ThreatExposureConfig(AppConfig):
         # 118.23: report types for the existing scheduled-report delivery.
         from .report_schedule import register as register_report_types
         register_report_types()
+        # 118.20 / 118.21: scenario, roadmap and projected-risk report sections.
+        from .report_providers import register as register_report_sections
+        register_report_sections()

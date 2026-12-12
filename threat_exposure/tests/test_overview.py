@@ -249,7 +249,8 @@ class PagesAndIsolationTests(_Base):
         html = r.content.decode()
         self.assertIn('Provisional', html)
         self.assertIn('Engine score', html)
-        self.assertIn('Available in a later release', html)  # projected risk (118.21)
+        self.assertIn('No saved remediation plan.', html)  # projected risk (118.21) without a plan
+        self.assertNotIn('vailable in a later release', html)
         self.assertIn('No findings to remediate yet.', html)
 
     def test_remediation_progress(self):
@@ -282,12 +283,12 @@ class PagesAndIsolationTests(_Base):
             self.assertIn(label, html)
         self.assertIn(reverse('threat_exposure:area', args=[self.a.pk, 'identity']), html)
         self.assertIn(reverse('threat_exposure:backup_home', args=[self.a.pk]), html)
-        # Findings and history (118.17 / 118.18) link to their own pages; scenarios are still to come.
+        # Findings and history (118.17 / 118.18) link to their own pages; scenarios (118.20) draw in place.
         self.assertIn(reverse('threat_exposure:findings_home', args=[self.a.pk]), html)
         self.assertIn(reverse('threat_exposure:history_home', args=[self.a.pk]), html)
         r = self.client.get(base + '?tab=threat&te=scenarios')
-        self.assertContains(r, 'available in a later release')
-        self.assertContains(r, '118.20')
+        self.assertNotContains(r, 'available in a later release')
+        self.assertContains(r, 'The stored score predates threat scenarios.')  # make_result stores none
 
     def test_overview_tab_shows_summary(self):
         make_result(self.a, 55)

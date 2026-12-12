@@ -6822,7 +6822,7 @@
    "implementation_note": "complete — Customer 360 Threat & Exposure section with grouped navigation of the 22 sections (category pages linked; later sections show empty states), compact overview summary of every section 3 field from stored ScoreResult rows, server-rendered gauge, category bars, trend, severity distribution, heatmap, coverage summary, freshness, contributors and significant changes; risk band design tokens (spec 1.1.0); \"Why this score?\"; per-customer AI adjustment override (audited); scheduler registration of threat_exposure_recalculate; portal summary behind customer-facing visibility. Remediation progress and projected risk are empty states owned by 118.17 / 118.21.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not yet verified by hand in a browser against a live customer (final screenshot pass is 118.28); projected risk after remediation waits for the what-if planner (118.21).",
+   "readiness_gap": "Not yet verified by hand in a browser against a live customer (final screenshot pass is 118.28).",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -6855,7 +6855,7 @@
    "implementation_note": "complete — every section 19 field and the 13 statuses; generation from control gaps (missing/failed/misconfigured/stale on applicable controls), triggered overrides, endpoint candidates, remote tool detections and unrecoverable critical systems behind the Automated findings switch (scheduled command and a button); dedup per customer, reopen on return, pending verification when the source clears or the ticket closes; ticket/project/quote through the PSA records once per finding; assign, review, status, customer approval request (recorded), exception and accepted risk (RiskException, score unchanged), evidence (private attachments), verify (threat_resolve_findings, evidence, source cleared), recalculate; mirror findings are not engine inputs; audited.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "The customer decision and exception approval workflow is 118.22; links from Customer 360 (118.16) and the MSP dashboard (118.19); not yet verified by hand in a browser.",
+   "readiness_gap": "No link from the MSP dashboard (118.19) to a customer's findings; not yet verified by hand in a browser.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -7066,7 +7066,7 @@
    "implementation_note": "complete — seven report types (executive with all 15 spec pages, technical, findings, external exposure, risk acceptance register, QBR, per-category) built from stored rows and frozen on generation; configurable sections and branding; HTML preview and ReportLab PDF with coloured band labels; customer reports (final score only, no sensitive detail) released after staff review and shown in the portal; internal technical reports for threat_view_details; audited exports; OPTIONAL AI narrative from a chosen AIDraft; scheduled delivery through the reports app; optional section providers for 118.20 / 118.21.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "No QBR or monthly client-report feature exists to extend (QBR is a standalone type); scenario, roadmap and projected-risk sections wait for 118.20 / 118.21 providers; scheduled PDFs use the reports app plain text PDF; PDF headings not kept with tables; no manual verification on a live install yet.",
+   "readiness_gap": "No QBR or monthly client-report feature exists to extend (QBR is a standalone type); PDF headings not kept with tables; no manual verification on a live install yet.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [

@@ -164,6 +164,7 @@ class BuilderTests(_Base):
         for key in ('scenarios', 'roadmap', 'projected'):
             self.assertTrue(by_key[key]['not_available'])
             self.assertIn('Not available', by_key[key]['empty'])
+        previous = rb.PROVIDERS.get('scenarios')
         rb.register_provider('scenarios', lambda org, audience: {'intro': 'Ransomware likely',
                                                                  'header': ['Scenario', 'Risk'],
                                                                  'rows': [['Ransomware', 'High']]})
@@ -173,7 +174,42 @@ class BuilderTests(_Base):
             self.assertFalse(s['not_available'])
             self.assertEqual(s['tables'][0]['rows'], [['Ransomware', 'High']])
         finally:
-            rb.PROVIDERS.pop('scenarios', None)
+            if previous is None:
+                rb.PROVIDERS.pop('scenarios', None)
+            else:
+                rb.PROVIDERS['scenarios'] = previous
+
+    def test_scenario_roadmap_and_projected_sections_read_stored_data(self):
+        """118.20 / 118.21 register their providers: the sections fill from the
+        scenarios stored with the latest result and the latest active plan."""
+        from threat_exposure.models import RemediationPlan
+        self.scored()
+        res = ScoreResult.objects.filter(organization=self.a).order_by('-computed_at', '-pk').first()
+        ScoreResult.objects.filter(pk=res.pk).update(breakdown={'scenarios': {'items': [
+            {'key': 'ransomware', 'title': 'Ransomware', 'applicable': True, 'insufficient': False,
+             'likelihood_level': 4, 'impact_level': 5, 'residual': 71.4, 'scopes': {'s1': 'HOST-SECRET'}},
+            {'key': 'bec', 'title': 'Business email compromise', 'applicable': True, 'insufficient': True},
+            {'key': 'ot', 'title': 'OT attack', 'applicable': False}]}})
+        switches(remediation_planning_enabled=True)
+        RemediationPlan.objects.create(organization=self.a, name='Q1 plan', items=[{'label': 'Enforce MFA'}],
+                                       current_score=64, projected_score=41, current_band='elevated',
+                                       projected_band='moderate', reduction=23.0)
+        content = rb.build(self.a, report_type='executive', audience=rb.CUSTOMER)
+        by_key = {s['key']: s for s in content['sections']}
+        for key in ('scenarios', 'roadmap', 'projected'):
+            self.assertFalse(by_key[key]['not_available'], key)
+        self.assertEqual(by_key['scenarios']['tables'][0]['rows'], [['Ransomware', 'High', 'Very high', '71']])
+        text = dumps(content)
+        self.assertIn('Business email compromise', text)  # listed as not yet rated
+        self.assertNotIn('OT attack', text)
+        self.assertNotIn('HOST-SECRET', text)
+        self.assertIn('Enforce MFA', text)
+        self.assertIn('41', dumps(by_key['projected']))
+        switches(remediation_planning_enabled=False)
+        content = rb.build(self.a, report_type='executive', audience=rb.CUSTOMER)
+        by_key = {s['key']: s for s in content['sections']}
+        self.assertTrue(by_key['roadmap']['not_available'])
+        self.assertTrue(by_key['projected']['not_available'])
 
     def test_ai_narrative_is_a_chosen_draft_labelled_and_dropped_while_ai_is_off(self):
         self.scored()
