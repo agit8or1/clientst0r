@@ -1254,60 +1254,60 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 25.1 | | Integrate with existing optional Clientst0r AI functionality. | 118.26 | planned |
-| 25.2 | | Allow AI assistance with: Executive summaries | 118.26 | planned |
-| 25.3 | | Allow AI assistance with: Plain-English explanations | 118.26 | planned |
-| 25.4 | | Allow AI assistance with: Technician recommendations | 118.26 | planned |
-| 25.5 | | Allow AI assistance with: Customer recommendations | 118.26 | planned |
-| 25.6 | | Allow AI assistance with: Identifying documentation gaps | 118.26 | planned |
-| 25.7 | | Allow AI assistance with: Summarizing evidence | 118.26 | planned |
-| 25.8 | | Allow AI assistance with: Remediation planning | 118.26 | planned |
-| 25.9 | | Allow AI assistance with: Quarterly business review narratives | 118.26 | planned |
-| 25.10 | | Allow AI assistance with: Drafting customer communications | 118.26 | planned |
-| 25.11 | | Allow AI assistance with: Explaining score changes | 118.26 | planned |
-| 25.12 | | Allow AI assistance with: Prioritizing confirmed findings | 118.26 | planned |
-| 25.13 | | AI must not: Independently determine numerical risk scores | 118.26 | planned |
-| 25.14 | | AI must not: Invent security findings | 118.26 | planned |
-| 25.15 | | AI must not: Invent evidence | 118.26 | planned |
-| 25.16 | | AI must not: Mark controls verified | 118.26 | planned |
-| 25.17 | | AI must not: Approve exceptions | 118.26 | planned |
-| 25.18 | | AI must not: Accept risks | 118.26 | planned |
-| 25.19 | | AI must not: Close findings | 118.26 | planned |
-| 25.20 | | AI must not: Make production configuration changes | 118.26 | planned |
-| 25.21 | | AI must not: Automatically send customer communications | 118.26 | planned |
-| 25.22 | | Reference the underlying records supporting generated statements. | 118.26 | planned |
-| 25.23 | | Use existing credential redaction, privacy protections and customer isolation. | 118.26 | planned |
-| 25.24 | | All core functionality must work without AI. | 118.26 | planned |
+| 25.1 | | Integrate with existing optional Clientst0r AI functionality. | 118.26 | done v3.17.NEXT |
+| 25.2 | | Allow AI assistance with: Executive summaries | 118.26 | done v3.17.NEXT |
+| 25.3 | | Allow AI assistance with: Plain-English explanations | 118.26 | done v3.17.NEXT |
+| 25.4 | | Allow AI assistance with: Technician recommendations | 118.26 | done v3.17.NEXT |
+| 25.5 | | Allow AI assistance with: Customer recommendations | 118.26 | done v3.17.NEXT |
+| 25.6 | | Allow AI assistance with: Identifying documentation gaps | 118.26 | done v3.17.NEXT |
+| 25.7 | | Allow AI assistance with: Summarizing evidence | 118.26 | done v3.17.NEXT |
+| 25.8 | | Allow AI assistance with: Remediation planning | 118.26 | done v3.17.NEXT |
+| 25.9 | | Allow AI assistance with: Quarterly business review narratives | 118.26 | done v3.17.NEXT |
+| 25.10 | | Allow AI assistance with: Drafting customer communications | 118.26 | done v3.17.NEXT |
+| 25.11 | | Allow AI assistance with: Explaining score changes | 118.26 | done v3.17.NEXT |
+| 25.12 | | Allow AI assistance with: Prioritizing confirmed findings | 118.26 | done v3.17.NEXT |
+| 25.13 | | AI must not: Independently determine numerical risk scores | 118.26 | done v3.17.NEXT |
+| 25.14 | | AI must not: Invent security findings | 118.26 | done v3.17.NEXT |
+| 25.15 | | AI must not: Invent evidence | 118.26 | done v3.17.NEXT |
+| 25.16 | | AI must not: Mark controls verified | 118.26 | done v3.17.NEXT |
+| 25.17 | | AI must not: Approve exceptions | 118.26 | done v3.17.NEXT |
+| 25.18 | | AI must not: Accept risks | 118.26 | done v3.17.NEXT |
+| 25.19 | | AI must not: Close findings | 118.26 | done v3.17.NEXT |
+| 25.20 | | AI must not: Make production configuration changes | 118.26 | done v3.17.NEXT — the module has no configuration-change path; AI only writes ai_suggested answers and drafts |
+| 25.21 | | AI must not: Automatically send customer communications | 118.26 | done v3.17.NEXT |
+| 25.22 | | Reference the underlying records supporting generated statements. | 118.26 | done v3.17.NEXT |
+| 25.23 | | Use existing credential redaction, privacy protections and customer isolation. | 118.26 | done v3.17.NEXT |
+| 25.24 | | All core functionality must work without AI. | 118.26 | done v3.17.NEXT |
 
 ## 26. Assessment Wizard
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 26.1 | | Create a guided assessment wizard for new and existing customers. | 118.15 | planned |
-| 26.2 | | Automatically populate information already known to Clientst0r. | 118.15 | planned |
-| 26.3 | | Ask conditional questions. | 118.15 | planned |
-| 26.4 | | If no externally hosted applications exist, skip irrelevant external application questions after verification. | 118.15 | planned |
-| 26.5 | | If the customer uses Microsoft 365, show relevant Microsoft 365 security questions. | 118.15 | planned |
-| 26.6 | | If remote access exists, request the access methods, authorized users, safeguards and MFA enforcement. | 118.15 | planned |
-| 26.7 | | If a customer handles regulated data, present the relevant additional assessment requirements. | 118.15 | planned |
-| 26.8 | | Support: Save and resume | 118.15 | planned |
-| 26.9 | | Support: Progress indicator | 118.15 | planned |
-| 26.10 | | Support: Assigned sections | 118.15 | planned |
-| 26.11 | | Support: Multiple technicians | 118.15 | planned |
-| 26.12 | | Support: Evidence attachments | 118.15 | planned |
-| 26.13 | | Support: Comments | 118.15 | planned |
-| 26.14 | | Support: Unknown responses | 118.15 | planned |
-| 26.15 | | Support: Not applicable with justification | 118.15 | planned |
-| 26.16 | | Support: Bulk updates | 118.15 | planned |
-| 26.17 | | Support: Reusable location profiles | 118.15 | planned |
-| 26.18 | | Support: Reusable security standards | 118.15 | planned |
-| 26.19 | | Support: Customer questionnaires | 118.15 | planned |
-| 26.20 | | Support: Customer portal responses | 118.15 | planned |
-| 26.21 | | Support: Technician verification | 118.15 | planned |
-| 26.22 | | Support: Review and approval | 118.15 | planned |
-| 26.23 | | Support: Assessment expiration | 118.15 | planned |
-| 26.24 | | Customer-provided answers should remain identified as self-reported until appropriately verified. | 118.15 | planned |
-| 26.25 | | Allow technicians to complete the assessment incrementally during onboarding and normal support work. | 118.15 | planned |
+| 26.1 | | Create a guided assessment wizard for new and existing customers. | 118.15 | done v3.17.NEXT |
+| 26.2 | | Automatically populate information already known to Clientst0r. | 118.15 | done v3.17.NEXT |
+| 26.3 | | Ask conditional questions. | 118.15 | done v3.17.NEXT |
+| 26.4 | | If no externally hosted applications exist, skip irrelevant external application questions after verification. | 118.15 | done v3.17.NEXT |
+| 26.5 | | If the customer uses Microsoft 365, show relevant Microsoft 365 security questions. | 118.15 | done v3.17.NEXT |
+| 26.6 | | If remote access exists, request the access methods, authorized users, safeguards and MFA enforcement. | 118.15 | done v3.17.NEXT — wizard remote section with the method inventory (users, safeguards, MFA) from 118.9; "no" files a category not-applicable request |
+| 26.7 | | If a customer handles regulated data, present the relevant additional assessment requirements. | 118.15 | done v3.17.NEXT |
+| 26.8 | | Support: Save and resume | 118.15 | done v3.17.NEXT |
+| 26.9 | | Support: Progress indicator | 118.15 | done v3.17.NEXT |
+| 26.10 | | Support: Assigned sections | 118.15 | done v3.17.NEXT |
+| 26.11 | | Support: Multiple technicians | 118.15 | done v3.17.NEXT |
+| 26.12 | | Support: Evidence attachments | 118.15 | done v3.17.NEXT |
+| 26.13 | | Support: Comments | 118.15 | done v3.17.NEXT |
+| 26.14 | | Support: Unknown responses | 118.15 | done v3.17.NEXT |
+| 26.15 | | Support: Not applicable with justification | 118.15 | done v3.17.NEXT |
+| 26.16 | | Support: Bulk updates | 118.15 | done v3.17.NEXT |
+| 26.17 | | Support: Reusable location profiles | 118.15 | done v3.17.NEXT |
+| 26.18 | | Support: Reusable security standards | 118.15 | done v3.17.NEXT |
+| 26.19 | | Support: Customer questionnaires | 118.15 | done v3.17.NEXT |
+| 26.20 | | Support: Customer portal responses | 118.15 | done v3.17.NEXT |
+| 26.21 | | Support: Technician verification | 118.15 | done v3.17.NEXT |
+| 26.22 | | Support: Review and approval | 118.15 | done v3.17.NEXT |
+| 26.23 | | Support: Assessment expiration | 118.15 | done v3.17.NEXT |
+| 26.24 | | Customer-provided answers should remain identified as self-reported until appropriately verified. | 118.15 | done v3.17.NEXT |
+| 26.25 | | Allow technicians to complete the assessment incrementally during onboarding and normal support work. | 118.15 | done v3.17.NEXT |
 
 ## 27. Settings And Permissions
 
@@ -1502,16 +1502,16 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| OD.1 | AI drafts the assessment | AI (OPTIONAL AI, gated by psa_ai_enabled and the module AI switch) drafts the business profile, data classifications, control states and coverage, and external-service details from existing records and onboarding answers, or a full suggested assessment in one action. | 118.26 | planned |
+| OD.1 | AI drafts the assessment | AI (OPTIONAL AI, gated by psa_ai_enabled and the module AI switch) drafts the business profile, data classifications, control states and coverage, and external-service details from existing records and onboarding answers, or a full suggested assessment in one action. | 118.26 | done v3.17.NEXT |
 | OD.2 | AI drafts the assessment | The number is always computed by the deterministic engine from the answers; the engine never uses an AI-proposed number directly. | 118.3 | planned |
 | OD.3 | Provenance | Every answer, control state, coverage figure and profile field carries a provenance: ai_suggested (with source records), manual, customer_self_reported, integration_observed or technician_verified, plus who confirmed it and when. | 118.2 | partial v3.17.NEXT — provenance, sources and confirmation trail on every answer model; the answer forms are 118.4-118.15 |
 | OD.4 | Provenance | AI-suggested values count in the score, labelled, lower evidence confidence, keep the result provisional until confirmed and never count as verified effective. | 118.3 | planned |
-| OD.5 | Provenance | A technician confirms values one at a time or in bulk; confirming changes the provenance to technician_verified and is audited. | 118.26 | planned |
-| OD.6 | Hard limits | AI never invents evidence, marks a control verified, accepts a risk, closes a finding or sends anything to the customer; everything works without AI. | 118.26 | planned |
-| OD.7 | Onboarding wizard | The assessment wizard runs inside customer onboarding (onboarding/ and Customer 360 setup), asks conditional questions, pre-fills from records and AI suggestions, and saves partly to finish later. | 118.15 | planned |
-| OD.8 | Edit anytime | Every profile and assessment item is editable at any time from Customer 360; each edit is audited, recalculated in the background and recorded in history as a posture change. | 118.15 | planned |
+| OD.5 | Provenance | A technician confirms values one at a time or in bulk; confirming changes the provenance to technician_verified and is audited. | 118.26 | done v3.17.NEXT |
+| OD.6 | Hard limits | AI never invents evidence, marks a control verified, accepts a risk, closes a finding or sends anything to the customer; everything works without AI. | 118.26 | done v3.17.NEXT |
+| OD.7 | Onboarding wizard | The assessment wizard runs inside customer onboarding (onboarding/ and Customer 360 setup), asks conditional questions, pre-fills from records and AI suggestions, and saves partly to finish later. | 118.15 | done v3.17.NEXT |
+| OD.8 | Edit anytime | Every profile and assessment item is editable at any time from Customer 360; each edit is audited, recalculated in the background and recorded in history as a posture change. | 118.15 | partial v3.17.NEXT — every wizard value is stored in the category records, editable from the category pages, audited and recalculated; the Customer 360 entry point is 118.16 and posture-change history is 118.18 |
 | OD.9 | AI score adjustment | Setting Off (default) / Suggest / Auto-apply with a per-customer override and a maximum of 0-25 points (default 10), gated by psa_ai_enabled and the module AI switch. | 118.2 | partial v3.17.NEXT — install setting, per-customer override storage, effective-mode helper and psa_ai_enabled gate; the per-customer override UI is 118.16 |
 | OD.10 | AI score adjustment | Storage of the engine score, adjustment points, reason, cited sources, AI model and prompt version, status (proposed / accepted / rejected / auto-applied / reverted / stale), decider and time, and the final score on results and snapshots. | 118.2 | done v3.17.NEXT |
 | OD.11 | AI score adjustment | Permission to approve AI score adjustments; audit of setting changes and every adjustment decision. | 118.2 | done v3.17.NEXT |
 | OD.12 | AI score adjustment | Bounds enforced in the engine: maximum points, never below a triggered critical-override floor, clamped 0-100, direction unchanged. | 118.3 | planned |
-| OD.13 | AI score adjustment | The AI call, Suggest / Auto-apply flow and UI; staff views show engine score, adjustment and final score, customer views the final score; "Why this score?" shows the adjustment line; a stale adjustment is dropped and requested again; switching the setting is a methodology change. | 118.26 | planned |
+| OD.13 | AI score adjustment | The AI call, Suggest / Auto-apply flow and UI; staff views show engine score, adjustment and final score, customer views the final score; "Why this score?" shows the adjustment line; a stale adjustment is dropped and requested again; switching the setting is a methodology change. | 118.26 | partial v3.17.NEXT — AI call, Suggest / Auto-apply, accept / reject / revert, stale re-request (manage.py threat_exposure_ai_adjust) and the staff AI page with engine score, adjustment and final score; the "Why this score?" adjustment line and customer views come with the score pages (118.16, 118.17) |

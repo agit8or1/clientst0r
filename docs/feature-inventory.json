@@ -6773,16 +6773,35 @@
    "title": "Physical, third-party, human risk and governance"
   },
   "118.15": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/wizard/",
+    "threat_exposure/views_wizard.py",
+    "threat_exposure/urls_wizard.py",
+    "threat_exposure/onboarding_steps.py",
+    "threat_exposure/forms_wizard.py",
+    "threat_exposure/portal_views.py",
+    "threat_exposure/models/wizard.py",
+    "threat_exposure/migrations/0005_wizard.py",
+    "templates/threat_exposure/wizard/"
+   ],
+   "implementation_note": "complete — onboarding steps plus the full wizard for new and existing customers: conditional sections, stage B pre-fill, save/resume with progress, multi-technician assignment, Unknown, N/A with justification, verification, bulk updates, comments and private evidence, reusable location profiles and security standards, review/approval, expiration, portal questionnaires stored as customer self-reported; writes into the category records, audited and recalculated.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Not yet linked from Customer 360 (118.16); posture-change history is 118.18.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_wizard.py::ConditionalSectionTests",
+    "threat_exposure/tests/test_wizard.py::SaveResumeTests",
+    "threat_exposure/tests/test_wizard.py::PrefillTests",
+    "threat_exposure/tests/test_wizard.py::BulkCommentEvidenceTests",
+    "threat_exposure/tests/test_wizard.py::WorkflowTests",
+    "threat_exposure/tests/test_wizard.py::QuestionnaireTests",
+    "threat_exposure/tests/test_wizard.py::IsolationAndSwitchTests",
+    "threat_exposure/tests/test_wizard.py::OnboardingStepTests"
+   ],
+   "testing": "automated",
    "title": "Assessment wizard, questionnaires and portal responses"
   },
   "118.16": {
@@ -6948,16 +6967,28 @@
    "title": "Threat intelligence correlation"
   },
   "118.26": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/ai/",
+    "threat_exposure/views_ai.py",
+    "templates/threat_exposure/ai/",
+    "threat_exposure/management/commands/threat_exposure_ai_adjust.py",
+    "threat_exposure/models/wizard.py"
+   ],
+   "implementation_note": "substantial — OPTIONAL AI: assessment drafting validated against the catalog (ai_suggested with sources; invalid output dropped and logged), confirm/reject single and bulk, AI score adjustment Suggest/Auto with accept/reject/revert and stale re-request command, eleven on-demand drafts with cited records; all gated by psa_ai_enabled and the module AI switches.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Re-request command not yet registered with the scheduler; the 'Why this score?' adjustment line comes with 118.16/118.17.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_ai.py::AIOffTests",
+    "threat_exposure/tests/test_ai.py::DraftingTests",
+    "threat_exposure/tests/test_ai.py::ConfirmationTests",
+    "threat_exposure/tests/test_ai.py::AssistTests",
+    "threat_exposure/tests/test_ai.py::AdjustmentTests"
+   ],
+   "testing": "automated",
    "title": "OPTIONAL AI assistance"
   },
   "118.27": {

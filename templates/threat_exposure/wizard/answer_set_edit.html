@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ set.name }}{% endblock %}
+{% block content %}
+{% page_header title=set.name icon="fas fa-layer-group" %}
+{% ph_subtitle %}{{ set.get_kind_display }}. Leave a control on Unknown to leave it out of the set.{% end_ph_subtitle %}
+{% endpage_header %}
+<p><a href="{% url 'threat_exposure:answer_sets' %}">All sets</a></p>
+<form method="post">{% csrf_token %}
+  <div class="mb-2"><label class="form-label small" for="s-desc">Description</label><textarea class="form-control form-control-sm" id="s-desc" name="description" rows="2">{{ set.description }}</textarea></div>
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="is_active" id="s-active" value="1"{% if set.is_active %} checked{% endif %}><label class="form-check-label" for="s-active">Active</label></div>
+  <div class="table-responsive"><table class="table table-sm align-middle">
+    <caption class="visually-hidden">Answers of the set</caption>
+    <thead><tr><th scope="col">Control</th><th scope="col">Answer</th><th scope="col">Justification (not applicable)</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><th scope="row" class="fw-normal small">{{ r.control.title }} <span class="text-muted">({{ r.control.get_category_display }})</span></th>
+      <td><label class="visually-hidden" for="c-{{ r.control.key }}">Answer for {{ r.control.title }}</label><select class="form-select form-select-sm" id="c-{{ r.control.key }}" name="ctl-{{ r.control.key }}">{% for k, label in state_choices %}<option value="{{ k }}"{% if r.value.state == k %} selected{% elif not r.value.state and k == 'unknown' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+      <td><label class="visually-hidden" for="j-{{ r.control.key }}">Justification for {{ r.control.title }}</label><input class="form-control form-control-sm" id="j-{{ r.control.key }}" name="just-{{ r.control.key }}" value="{{ r.value.justification|default:'' }}"></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <button class="btn btn-sm btn-primary">Save</button>
+</form>
+{% endblock %}

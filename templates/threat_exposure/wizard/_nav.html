@@ -1,0 +1,9 @@
+{# 118.15: breadcrumb of the assessment wizard pages. #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0 small">
+    <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'threat_exposure:profile' org.pk %}">Threat &amp; Exposure</a></li>
+    <li class="breadcrumb-item{% if not crumb %} active" aria-current="page{% endif %}">{% if crumb %}<a href="{% url 'threat_exposure:wizard' org.pk %}">Assessment wizard</a>{% else %}Assessment wizard{% endif %}</li>
+    {% if crumb %}<li class="breadcrumb-item active" aria-current="page">{{ crumb }}</li>{% endif %}
+  </ol>
+</nav>

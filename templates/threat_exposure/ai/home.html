@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}AI assistance - {{ org.name }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-2"><ol class="breadcrumb mb-0 small"><li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li><li class="breadcrumb-item"><a href="{% url 'threat_exposure:profile' org.pk %}">Threat &amp; Exposure</a></li><li class="breadcrumb-item active" aria-current="page">AI assistance</li></ol></nav>
+{% page_header title="AI assistance (optional)" icon="fas fa-wand-magic-sparkles" %}
+{% ph_subtitle %}Drafts for a person to review. AI never sets a score, creates a finding or evidence, marks anything verified, accepts a risk, closes a finding or sends anything to the customer. Every draft lists the records it is based on.{% end_ph_subtitle %}
+{% endpage_header %}
+<section class="card mb-3" aria-labelledby="gen-h"><div class="card-body">
+  <h2 class="h6" id="gen-h">Generate assessment with AI</h2>
+  <p class="small text-muted">Drafts profile, data classification, control and external-service answers from the customer's records and onboarding answers. Drafted values are marked AI suggested with their sources, count in the score labelled and keep it provisional until a technician confirms them. Answers a person, the customer or an integration gave are never replaced.</p>
+  {% if can_draft %}<form method="post" action="{% url 'threat_exposure:ai_generate' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary">Generate assessment with AI</button></form>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:wizard_confirm' org.pk %}">Review and confirm values</a>
+  {% else %}<p class="small mb-0">Needs the "AI-generated assessment drafts" switch and the "Draft with AI" permission.</p>{% endif %}
+</div></section>
+<section class="card mb-3" aria-labelledby="adj-h"><div class="card-body">
+  <h2 class="h6" id="adj-h">AI score adjustment</h2>
+  <p class="small">Mode: <strong>{% if mode == 'off' %}Off{% elif mode == 'suggest' %}Suggest{% else %}Auto-apply{% endif %}</strong>, at most {{ max_points }} points either way. The engine bounds every adjustment (never below a critical-override floor, 0-100).
+  {% if result %}Engine score {% if result.engine_score is None %}insufficient data{% else %}{{ result.engine_score }}{% endif %}; final score {% if result.final_score is None %}insufficient data{% else %}{{ result.final_score }}{% endif %}{% if result.applied_adjustment %} (AI adjustment {{ result.applied_adjustment|floatformat:0 }}){% endif %}.{% endif %}</p>
+  {% if can_generate and mode != 'off' and due %}<form method="post" action="{% url 'threat_exposure:ai_adjust_request' org.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Request an adjustment now</button></form>{% endif %}
+  {% if adjustments %}<div class="table-responsive mt-2"><table class="table table-sm align-middle mb-0">
+    <caption class="visually-hidden">AI score adjustments</caption>
+    <thead><tr><th scope="col">Proposed</th><th scope="col">Points</th><th scope="col">Engine / final</th><th scope="col">Reason and cited records</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Decide</span></th></tr></thead>
+    <tbody>{% for a in adjustments %}<tr data-adjustment="{{ a.pk }}" data-status="{{ a.status }}">
+      <td class="small">{{ a.created_at|date:"Y-m-d H:i" }}<div class="text-muted">{{ a.model_version }} / {{ a.prompt_version }}</div></td>
+      <td class="small">{{ a.points|floatformat:"-1" }}</td>
+      <td class="small">{{ a.engine_score }} / {{ a.final_score }}</td>
+      <td class="small">{{ a.reason|truncatechars:300 }}<div class="text-muted">{{ a.cited_records|join:", " }}</div></td>
+      <td class="small"><span class="ui-badge ui-badge--{% if a.status == 'proposed' %}warn{% elif a.status == 'accepted' or a.status == 'auto_applied' %}info{% else %}neutral{% endif %}">{{ a.get_status_display }}</span>{% if a.decided_by %}<div class="text-muted">{{ a.decided_by.get_username }}, {{ a.decided_at|date:"Y-m-d" }}</div>{% endif %}</td>
+      <td class="text-end">{% if can_approve %}<form method="post" action="{% url 'threat_exposure:ai_adjust_decide' org.pk a.pk %}" class="d-flex gap-1 justify-content-end">{% csrf_token %}
+        {% if a.status == 'proposed' %}<button class="btn btn-sm btn-outline-primary" name="action" value="accept">Accept</button><button class="btn btn-sm btn-outline-secondary" name="action" value="reject">Reject</button>{% endif %}
+        {% if a.status == 'accepted' or a.status == 'auto_applied' %}<button class="btn btn-sm btn-outline-secondary" name="action" value="revert">Revert</button>{% endif %}
+      </form>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+</div></section>
+<section class="card mb-3" aria-labelledby="as-h"><div class="card-body">
+  <h2 class="h6" id="as-h">Drafts</h2>
+  {% if can_generate %}<form method="post" class="d-flex flex-wrap gap-2 mb-2" action="#" id="assist-form">{% csrf_token %}
+    {% for k, label in assist_kinds %}<button class="btn btn-sm btn-outline-secondary" formaction="{% url 'threat_exposure:ai_assist' org.pk k %}">{{ label }}</button>{% endfor %}
+  </form><p class="small text-muted">A customer communication is a draft only; it is never sent automatically.</p>{% endif %}
+  <ul class="list-group list-group-flush small">{% for d in drafts %}<li class="list-group-item d-flex"><a class="me-auto" href="{% url 'threat_exposure:ai_draft' org.pk d.pk %}">{{ d.get_kind_display }}</a><span class="text-muted">{{ d.get_status_display }}, {{ d.created_at|date:"Y-m-d H:i" }}, {{ d.created_by.get_username }}</span></li>{% empty %}<li class="list-group-item text-muted">No drafts yet.</li>{% endfor %}</ul>
+</div></section>
+{% endblock %}

@@ -14,3 +14,5 @@ from .remote import ApprovedRemoteTool, RemoteAccessMethod, RemoteToolDetection 
 from .coverage import (EmailSecurityProfile, EndpointFreshnessPolicy, EndpointProtectionState,  # noqa: F401
                        SecureScoreRecord)
 from .resilience import BackupSystemRecord, IncidentRecord, IncidentTimelineEvent  # noqa: F401
+from .wizard import (AIDraft, Questionnaire, ReusableAnswerSet, WizardComment,  # noqa: F401  (118.15 / 118.26)
+                     WizardSectionState)
