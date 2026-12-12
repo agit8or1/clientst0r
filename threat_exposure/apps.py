@@ -16,3 +16,6 @@ class ThreatExposureConfig(AppConfig):
         if apps.is_installed('onboarding'):
             from .onboarding_steps import register
             register()
+        # 118.23: report types for the existing scheduled-report delivery.
+        from .report_schedule import register as register_report_types
+        register_report_types()

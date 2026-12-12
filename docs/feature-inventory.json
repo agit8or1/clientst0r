@@ -6997,16 +6997,36 @@
    "title": "Risk acceptance and customer decisions"
   },
   "118.23": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/report_builder.py",
+    "threat_exposure/report_pdf.py",
+    "threat_exposure/report_schedule.py",
+    "threat_exposure/views_reports.py",
+    "threat_exposure/urls_reports.py",
+    "threat_exposure/models/reports.py",
+    "threat_exposure/migrations/0008_reports.py",
+    "templates/threat_exposure/reports/list.html",
+    "templates/threat_exposure/reports/detail.html",
+    "templates/threat_exposure/reports/_content.html",
+    "templates/threat_exposure/reports/portal_list.html",
+    "reports/pdf_export.py",
+    "reports/generators.py"
+   ],
+   "implementation_note": "complete — seven report types (executive with all 15 spec pages, technical, findings, external exposure, risk acceptance register, QBR, per-category) built from stored rows and frozen on generation; configurable sections and branding; HTML preview and ReportLab PDF with coloured band labels; customer reports (final score only, no sensitive detail) released after staff review and shown in the portal; internal technical reports for threat_view_details; audited exports; OPTIONAL AI narrative from a chosen AIDraft; scheduled delivery through the reports app; optional section providers for 118.20 / 118.21.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "No QBR or monthly client-report feature exists to extend (QBR is a standalone type); scenario, roadmap and projected-risk sections wait for 118.20 / 118.21 providers; scheduled PDFs use the reports app plain text PDF; PDF headings not kept with tables; no manual verification on a live install yet.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_reports.py::BuilderTests",
+    "threat_exposure/tests/test_reports.py::StaffViewTests",
+    "threat_exposure/tests/test_reports.py::PortalTests",
+    "threat_exposure/tests/test_reports.py::ScheduledDeliveryTests",
+    "core/tests/test_page_budgets.py::ThreatReportsBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Customer-facing and technical reports, PDF and quarterly business review integration"
   },
   "118.24": {

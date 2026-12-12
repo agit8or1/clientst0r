@@ -1,0 +1,39 @@
+{# 118.23 frozen report content (threat_exposure.report_builder), already stripped for the viewer. Print-friendly. #}
+{% load static %}<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">
+<article class="te-report" aria-labelledby="te-report-title">
+  <header class="te-report__head">
+    {% if logos %}<div class="te-report__logos">{% for url, _path, alt in logos %}<img src="{{ url }}" alt="{{ alt }}" class="te-report__logo">{% endfor %}</div>{% endif %}
+    <h1 class="h3 mb-1" id="te-report-title">{{ c.meta.title }}</h1>
+    <p class="te-sub mb-1">{{ c.meta.customer }} · reporting period {{ c.meta.period_start }} to {{ c.meta.period_end }}{% if msp_name %} · prepared by {{ msp_name }}{% endif %} · generated {{ c.meta.generated_at }}</p>
+    <p class="te-sub mb-0">{{ c.meta.direction_note }}{% if c.meta.audience == 'internal' %} <strong>Internal technical report: not for distribution to the customer.</strong>{% endif %}</p>
+  </header>
+  {% for s in c.sections %}
+  <section class="te-report__section{% if s.key == 'cover' %} te-report__section--cover{% endif %}" aria-labelledby="te-rs-{{ forloop.counter }}">
+    <h2 class="h5" id="te-rs-{{ forloop.counter }}">{{ s.title }}</h2>
+    {% if s.intro %}<p>{{ s.intro }}</p>{% endif %}
+    {% for p in s.paragraphs %}<p class="small">{{ p }}</p>{% endfor %}
+    {% if s.empty %}<p class="te-muted small mb-2"{% if s.not_available %} data-te-not-available="1"{% endif %}>{{ s.empty }}</p>{% endif %}
+    {% if s.kv %}<dl class="te-kv mb-3">{% for row in s.kv %}<dt>{{ row.0 }}</dt><dd>{% include "threat_exposure/reports/_cell.html" with cell=row.1 %}</dd>{% endfor %}</dl>{% endif %}
+    {% if s.bars %}<h3 class="h6">Risk by area</h3><ul class="te-bars mb-3">{% for b in s.bars %}
+      <li class="te-bar te-b--{{ b.band }}"><span class="te-bar__label">{{ b.label }}</span>
+        <span class="te-bar__track" role="img" aria-label="{{ b.label }}: {% if b.value is not None %}{{ b.value }}, {% endif %}{{ b.band_label }}">{% if b.value is not None %}<span class="te-bar__fill" style="width: {{ b.value }}%"></span>{% endif %}</span>
+        <span class="te-bar__val">{% if b.value is not None %}<span class="te-num fw-semibold">{{ b.value }}</span>{% endif %}<span class="te-badge te-b--{{ b.band }}">{{ b.band_label }}</span></span></li>{% endfor %}</ul>{% endif %}
+    {% for t in s.tables %}
+      {% if t.heading %}<h3 class="h6">{{ t.heading }}</h3>{% endif %}
+      {% if t.rows %}
+      <div class="table-responsive"><table class="table table-sm small align-middle te-report__table">
+        {% if t.header %}<thead><tr>{% for h in t.header %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>{% endif %}
+        <tbody>{% for row in t.rows %}<tr>{% for cell in row %}<td>{% include "threat_exposure/reports/_cell.html" %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="te-muted small">{{ t.empty|default:"None." }}</p>{% endif %}
+    {% endfor %}
+  </section>
+  {% endfor %}
+  {% if c.ai %}
+  <section class="te-report__section" aria-labelledby="te-rs-ai">
+    <h2 class="h5" id="te-rs-ai">{{ c.ai.kind_label }} <span class="ui-badge ui-badge--neutral">AI-drafted</span></h2>
+    <p class="te-sub">OPTIONAL AI: drafted by AI from the recorded assessment and chosen by staff for this report. It does not set the score.</p>
+    <div class="small te-report__ai">{{ c.ai.text|linebreaks }}</div>
+  </section>
+  {% endif %}
+</article>

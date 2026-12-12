@@ -1,0 +1,12 @@
+{% extends "portal/base.html" %}
+{% block title %}Security reports{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Security reports</h1>
+<p class="text-body-secondary small mb-3">{{ organization.name }} · Reports your IT provider reviewed and released to you. <a href="{% url 'portal:te_risk' %}">Back to security risk</a></p>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+  <caption class="visually-hidden">Released security reports</caption>
+  <thead><tr><th scope="col">Report</th><th scope="col">Reporting period</th><th scope="col">Released</th><th scope="col"><span class="visually-hidden">Download</span></th></tr></thead>
+  <tbody>{% for r in reports %}<tr><th scope="row" class="fw-normal"><a href="{% url 'portal:te_report' r.pk %}">{{ r.title }}</a></th><td>{{ r.period_start|date:"Y-m-d" }} to {{ r.period_end|date:"Y-m-d" }}</td><td>{{ r.released_at|date:"Y-m-d" }}</td><td><a href="{% url 'portal:te_report_pdf' r.pk %}">PDF</a></td></tr>
+  {% empty %}<tr><td colspan="4">{% include "core/_empty_state.html" with compact=True title="No reports yet" text="Your IT provider has not released a security report yet." %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

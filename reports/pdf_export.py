@@ -66,6 +66,8 @@ def render_pdf(
     kpis: Optional[Sequence[Mapping[str, Any]]] = None,
     tables: Optional[Sequence[Mapping[str, Any]]] = None,
     filename: str = 'report.pdf',
+    logos: Optional[Sequence[str]] = None,
+    footer: str = '',
 ):
     """
     Render a structured report as a PDF and return a Django HttpResponse.
@@ -74,9 +76,29 @@ def render_pdf(
     `tables` is a list of dicts: `[{heading, header_row, body_rows,
         align_right_cols (optional)}, ...]`. `header_row` and each item
     of `body_rows` is a flat list of strings.
+
+    Optional (118.23, backward compatible): per table `paragraphs` (plain
+    text shown under the heading), `wrap` (wrap long cell text),
+    `cell_colors` ([col, row, background hex, text hex] for coloured
+    labels; row 0 is the header when there is one) and `col_widths`
+    (inches); `logos` (local image paths shown above the title) and
+    `footer` (plain text under the last table).
     """
     from django.http import HttpResponse
 
+    pdf = build_pdf(title=title, subtitle=subtitle, kpis=kpis, tables=tables, logos=logos, footer=footer)
+    resp = HttpResponse(pdf, content_type='application/pdf')
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return resp
+
+
+def _esc(text):
+    from xml.sax.saxutils import escape
+    return escape(str(text if text is not None else ''))
+
+
+def build_pdf(*, title, subtitle='', kpis=None, tables=None, logos=None, footer=''):
+    """The PDF bytes of render_pdf (see there for the arguments)."""
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf, pagesize=letter,
@@ -87,9 +109,25 @@ def render_pdf(
     s = _styles()
 
     story = []
-    story.append(Paragraph(title, s['title']))
+    logo_cells = []
+    for path in (logos or ()):
+        try:
+            from reportlab.platypus import Image
+            img = Image(path)
+            ratio = (img.imageWidth or 1) / float(img.imageHeight or 1)
+            img.drawHeight = 0.5 * inch
+            img.drawWidth = min(2.2 * inch, 0.5 * inch * ratio)
+            logo_cells.append(img)
+        except Exception:  # noqa: BLE001 - a missing or unreadable logo never stops the report
+            continue
+    if logo_cells:
+        logo_table = Table([logo_cells])
+        logo_table.setStyle(TableStyle([('ALIGN', (0, 0), (-1, -1), 'LEFT'), ('LEFTPADDING', (0, 0), (-1, -1), 0)]))
+        story.append(logo_table)
+        story.append(Spacer(1, 6))
+    story.append(Paragraph(_esc(title), s['title']))
     if subtitle:
-        story.append(Paragraph(subtitle, s['subtitle']))
+        story.append(Paragraph(_esc(subtitle), s['subtitle']))
 
     # KPI cards as a 4-column table
     if kpis:
@@ -121,13 +159,24 @@ def render_pdf(
         for t in tables:
             heading = t.get('heading')
             if heading:
-                story.append(Paragraph(heading, s['h2']))
+                story.append(Paragraph(_esc(heading), s['h2']))
+            for para in (t.get('paragraphs') or ()):
+                story.append(Paragraph(_esc(para), s['normal']))
+                story.append(Spacer(1, 3))
             header = list(t.get('header_row') or [])
             body = [list(r) for r in (t.get('body_rows') or [])]
             data = [header] + body if header else body
             if not data:
                 continue
-            tbl = Table(data, repeatRows=1 if header else 0)
+            if t.get('wrap'):
+                start = 1 if header else 0
+                # Coloured label cells stay plain text so their text colour applies.
+                coloured = {(c[0], c[1]) for c in (t.get('cell_colors') or [])}
+                data = data[:start] + [[c if (ci, ri) in coloured else Paragraph(_esc(c), s['normal'])
+                                        for ci, c in enumerate(row)]
+                                       for ri, row in enumerate(data[start:], start=start)]
+            widths = [w * inch for w in t['col_widths']] if t.get('col_widths') else None
+            tbl = Table(data, repeatRows=1 if header else 0, colWidths=widths)
             style = [
                 ('GRID', (0, 0), (-1, -1), 0.25, BRAND_MUTED),
                 ('FONTSIZE', (0, 0), (-1, -1), 8.5),
@@ -145,12 +194,16 @@ def render_pdf(
                 ]
             for col in (t.get('align_right_cols') or []):
                 style.append(('ALIGN', (col, 0), (col, -1), 'RIGHT'))
+            for col, row, bg, fg in (t.get('cell_colors') or []):
+                style.append(('BACKGROUND', (col, row), (col, row), colors.HexColor(bg)))
+                style.append(('TEXTCOLOR', (col, row), (col, row), colors.HexColor(fg)))
             tbl.setStyle(TableStyle(style))
             story.append(tbl)
             story.append(Spacer(1, 12))
 
+    if footer:
+        story.append(Paragraph(_esc(footer), s['small']))
+
     doc.build(story)
     buf.seek(0)
-    resp = HttpResponse(buf.read(), content_type='application/pdf')
-    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
-    return resp
+    return buf.read()

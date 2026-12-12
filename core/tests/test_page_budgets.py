@@ -920,3 +920,66 @@ class ThreatDashboardBudgetTests(PageBudgetBase):
                 ceiling = THREAT_DASHBOARD_BUDGETS[name][col]
                 self.assertLessEqual(n, ceiling, f'{name} ran {n} queries for {user.username} (budget {ceiling})')
         self.assertEqual(few, many)
+
+
+# 118.23: the Threat & Exposure reports list and a report preview. The
+# content is frozen when a report is generated, so viewing reads one row and
+# never computes; the count does not grow with the number of reports,
+# findings or sections. (superuser, MSP technician)
+THREAT_REPORTS_BUDGETS = {
+    'threat_exposure:reports': (20, 23),
+    'threat_exposure:report_detail': (19, 22),
+}
+
+
+class ThreatReportsBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+
+    def reports(self, org, n):
+        from threat_exposure import report_builder as rb
+        from threat_exposure.models import Finding, ThreatReport
+        start = Finding.objects.count()
+        for i in range(n):
+            Finding.objects.create(organization=org, dedup_key=f'rb:{start + i}', title=f'Report finding {i}',
+                                   category='identity', severity='high', status='confirmed')
+        content = rb.build(org, report_type='technical', audience=rb.INTERNAL, user=self.superuser,
+                           sections=list(rb.SECTIONS))
+        out = [ThreatReport.objects.create(organization=org, report_type='technical', audience='internal',
+                                           title=f'Budget report {i}', period_start=timezone.localdate(),
+                                           period_end=timezone.localdate(), content=content,
+                                           created_by=self.superuser)
+               for i in range(n)]
+        return out[0]
+
+    def path(self, name, org, report):
+        if name == 'threat_exposure:report_detail':
+            return reverse(name, args=[org.pk, report.pk])
+        return reverse(name, args=[org.pk])
+
+    def counts(self, user, org, report):
+        self.login(user, org)
+        out = {}
+        for name in THREAT_REPORTS_BUDGETS:
+            response, n = self.warm_count(self.path(name, org, report))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_report_pages_stay_within_budget_and_do_not_grow(self):
+        org = self.orgs[0]
+        report = self.reports(org, 2)
+        tech = self.technician('budget_reports_tech', orgs=[org])
+        few = {}
+        for column, user in ((0, self.superuser), (1, tech)):
+            counts = self.counts(user, org, report)
+            few[column] = counts
+            for name, n in counts.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_REPORTS_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.reports(org, 6)
+        self.reports(self.orgs[1], 3)
+        self.assertEqual(self.counts(tech, org, report), few[1])

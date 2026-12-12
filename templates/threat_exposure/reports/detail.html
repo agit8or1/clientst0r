@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} · {{ org.name }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-2 d-print-none"><ol class="breadcrumb mb-0">
+  <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
+  <li class="breadcrumb-item">Threat &amp; Exposure</li>
+  <li class="breadcrumb-item"><a href="{% url 'threat_exposure:reports' org.pk %}">Reports</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ report.title }}</li></ol></nav>
+<div class="card mb-3 d-print-none"><div class="card-body small d-flex flex-wrap gap-2 align-items-center">
+  <span class="ui-badge {% if report.status == 'released' %}ui-badge--done{% elif report.status == 'withdrawn' %}ui-badge--neutral{% else %}ui-badge--warning{% endif %}">{{ report.get_status_display }}</span>
+  <span>{{ report.get_audience_display }} · {{ report.get_branding_display }}</span>
+  {% if report.released_at %}<span class="te-sub">Released {{ report.released_at|date:"Y-m-d H:i" }} by {{ report.released_by }}</span>{% endif %}
+  <span class="me-auto"></span>
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-te-print>Print</button>
+  {% if can_export %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:report_pdf' org.pk report.pk %}">Download PDF</a>{% endif %}
+  {% if can_publish and report.status != 'released' %}
+  <form method="post" action="{% url 'threat_exposure:report_release' org.pk report.pk %}" class="d-flex gap-2 align-items-center">{% csrf_token %}
+    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="reviewed" value="1" id="rv-ok" required><label class="form-check-label" for="rv-ok">I reviewed this report</label></div>
+    <button class="btn btn-sm btn-primary">Release to the customer</button></form>
+  {% elif can_publish %}
+  <form method="post" action="{% url 'threat_exposure:report_withdraw' org.pk report.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Withdraw from the portal</button></form>
+  {% endif %}
+</div>
+{% if report.internal_note %}<div class="card-footer small"><strong>Internal note (staff only):</strong> {{ report.internal_note }}</div>{% endif %}
+</div>
+{% include "threat_exposure/reports/_content.html" %}
+{% endblock %}
+{% block extra_js %}<script nonce="{{ csp_nonce }}">document.querySelectorAll('[data-te-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });</script>{% endblock %}
