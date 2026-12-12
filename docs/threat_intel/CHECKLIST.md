@@ -12,15 +12,15 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 2.01 |  | clientst0r must work independently of any specific RMM, firewall management platform, EDR, security provider, monitoring system, backup platform or other application. | 119.4 | planned |  |
-| 2.02 |  | An MSP may use any combination of products. | 119.4 | planned |  |
+| 2.01 |  | clientst0r must work independently of any specific RMM, firewall management platform, EDR, security provider, monitoring system, backup platform or other application. | 119.4 | partial v3.17.NEXT | registry and client are vendor independent; acceptance per stack is 119.30 |
+| 2.02 |  | An MSP may use any combination of products. | 119.4 | partial v3.17.NEXT | several providers per customer declared and discovered; inventory consolidation 119.5 |
 | 2.03 | MSP A | MSP A stack (NinjaOne, SentinelOne, FortiManager, Microsoft 365, Veeam) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
 | 2.04 | MSP B | MSP B stack (Datto RMM, CrowdStrike, SonicWall, Google Workspace, Datto Backup) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
 | 2.05 | MSP C | MSP C stack (rem0te, OPNMGR, m0nitor, Microsoft Defender, Proxmox) can use threat intelligence and customer impact assessment | 119.30 | planned | acceptance fixture for this stack |
 | 2.06 | MSP D | MSP D stack (No RMM, No firewall management integration, Manually documented Customer 360 information, Imported asset inventory) can use threat intelligence and customer impact assessment | 119.5 | planned |  |
-| 2.07 |  | All four environments must be capable of using the threat intelligence and customer impact assessment functionality. | 119.4 | planned |  |
-| 2.08 |  | Different customers belonging to the same MSP may also use completely different technology stacks. | 119.4 | planned |  |
-| 2.09 |  | Do not require any Agit8or product. | 119.4 | planned |  |
+| 2.07 |  | All four environments must be capable of using the threat intelligence and customer impact assessment functionality. | 119.4 | partial v3.17.NEXT | registry ready for all four stacks; acceptance 119.30 |
+| 2.08 |  | Different customers belonging to the same MSP may also use completely different technology stacks. | 119.4 | partial v3.17.NEXT | per-connection declarations supported; inventory writers 119.5 |
+| 2.09 |  | Do not require any Agit8or product. | 119.4 | done v3.17.NEXT | nothing in the registry, client or pages needs an Agit8or product; Rem0te / OPNMGR / m0nitor are optional rows |
 | 2.10 |  | Support rem0te, OPNMGR, m0nitor and Agit8or Connect as optional first-class integrations using the same normalized data model and capability requirements as third-party integrations. | 119.26 | planned |  |
 | 2.11 |  | The system must automatically consume relevant information from ALL enabled, authorized and available sources. | 119.5 | planned |  |
 
@@ -28,61 +28,61 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 3.01 |  | Implement a standardized, extensible integration adapter architecture. | 119.4 | planned |  |
-| 3.02 |  | Every integration must declare its actual capabilities. | 119.4 | planned |  |
-| 3.03 | Examples of capabilities | Customer inventory | 119.4 | planned |  |
-| 3.04 | Examples of capabilities | Device inventory | 119.4 | planned |  |
-| 3.05 | Examples of capabilities | Hardware inventory | 119.4 | planned |  |
-| 3.06 | Examples of capabilities | Operating system inventory | 119.4 | planned |  |
-| 3.07 | Examples of capabilities | Installed software | 119.4 | planned |  |
-| 3.08 | Examples of capabilities | Software versions | 119.4 | planned |  |
-| 3.09 | Examples of capabilities | Firmware versions | 119.4 | planned |  |
-| 3.10 | Examples of capabilities | Patch status | 119.4 | planned |  |
-| 3.11 | Examples of capabilities | Missing security updates | 119.4 | planned |  |
-| 3.12 | Examples of capabilities | Installed security updates | 119.4 | planned |  |
-| 3.13 | Examples of capabilities | Vulnerability findings | 119.4 | planned |  |
-| 3.14 | Examples of capabilities | External service inventory | 119.4 | planned |  |
-| 3.15 | Examples of capabilities | Firewall inventory | 119.4 | planned |  |
-| 3.16 | Examples of capabilities | Firewall configuration observations | 119.4 | planned |  |
-| 3.17 | Examples of capabilities | Network security controls | 119.4 | planned |  |
-| 3.18 | Examples of capabilities | VPN configuration observations | 119.4 | planned |  |
-| 3.19 | Examples of capabilities | Endpoint protection status | 119.4 | planned |  |
-| 3.20 | Examples of capabilities | Identity protection | 119.4 | planned |  |
-| 3.21 | Examples of capabilities | MFA coverage | 119.4 | planned |  |
-| 3.22 | Examples of capabilities | Backup protection | 119.4 | planned |  |
-| 3.23 | Examples of capabilities | Security alerts | 119.4 | planned |  |
-| 3.24 | Examples of capabilities | Active incidents | 119.4 | planned |  |
-| 3.25 | Examples of capabilities | DNS filtering | 119.4 | planned |  |
-| 3.26 | Examples of capabilities | Web filtering | 119.4 | planned |  |
-| 3.27 | Examples of capabilities | Email protection | 119.4 | planned |  |
-| 3.28 | Examples of capabilities | Cloud applications | 119.4 | planned |  |
-| 3.29 | Examples of capabilities | Device compliance | 119.4 | planned |  |
-| 3.30 | Examples of capabilities | Certificate inventory | 119.4 | planned |  |
-| 3.31 | Examples of capabilities | End-of-life information | 119.4 | planned |  |
-| 3.32 |  | Do not assume every provider supplies every capability. | 119.4 | planned |  |
-| 3.33 |  | Automatically discover and reuse existing enabled clientst0r connections and locally synchronized information. | 119.4 | planned | scheduler entry per connection |
-| 3.34 |  | Avoid requiring administrators to enter the same credentials or configure the same integration multiple times. | 119.4 | planned |  |
-| 3.35 |  | Create a central integration capability registry. | 119.4 | planned |  |
-| 3.36 |  | Allow additional adapters to be added without rewriting the threat assessment or intelligence engine. | 119.4 | planned |  |
-| 3.37 |  | Support multiple providers simultaneously for the same customer. | 119.4 | planned |  |
-| 3.38 |  | Support multiple connections to the same provider. | 119.4 | planned |  |
-| 3.39 |  | Support both MSP-wide and customer-specific connections. | 119.4 | planned |  |
-| 3.40 |  | Support automatic synchronization, manual refresh, incremental updates and scheduled synchronization. | 119.4 | planned | scheduler entry per connection |
-| 3.41 | Include a standardized interface for | Connection validation | 119.4 | planned |  |
-| 3.42 | Include a standardized interface for | Supported capabilities | 119.4 | planned |  |
-| 3.43 | Include a standardized interface for | Customer mapping | 119.4 | planned |  |
-| 3.44 | Include a standardized interface for | Asset mapping | 119.4 | planned |  |
-| 3.45 | Include a standardized interface for | Data retrieval | 119.4 | planned |  |
-| 3.46 | Include a standardized interface for | Normalization | 119.4 | planned |  |
-| 3.47 | Include a standardized interface for | Error handling | 119.4 | planned |  |
-| 3.48 | Include a standardized interface for | Synchronization health | 119.4 | planned | scheduler entry per connection |
-| 3.49 | Include a standardized interface for | Evidence collection | 119.4 | planned |  |
-| 3.50 | Include a standardized interface for | Rate limiting | 119.4 | planned |  |
-| 3.51 | Include a standardized interface for | Pagination | 119.4 | planned |  |
-| 3.52 | Include a standardized interface for | Retry handling | 119.4 | planned |  |
-| 3.53 | Include a standardized interface for | Connection status | 119.4 | planned |  |
-| 3.54 |  | All integrations must be read-only by default for this module. | 119.4 | planned |  |
-| 3.55 |  | Do not perform configuration changes, install software, execute endpoint commands or modify third-party systems as part of intelligence collection. | 119.4 | planned |  |
+| 3.01 |  | Implement a standardized, extensible integration adapter architecture. | 119.4 | done v3.17.NEXT | `sources/connector.FeedConnector` over `feeds.base.FeedFetcher`; `sources/registry` (fixture tested) |
+| 3.02 |  | Every integration must declare its actual capabilities. | 119.4 | done v3.17.NEXT | `CapabilityDeclaration` rows from `sources/capabilities.py` and `adapters.ADAPTER_CAPABILITIES`; page `settings/capabilities/` |
+| 3.03 | Examples of capabilities | Customer inventory | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.04 | Examples of capabilities | Device inventory | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.05 | Examples of capabilities | Hardware inventory | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.06 | Examples of capabilities | Operating system inventory | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.07 | Examples of capabilities | Installed software | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.08 | Examples of capabilities | Software versions | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.09 | Examples of capabilities | Firmware versions | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.10 | Examples of capabilities | Patch status | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.11 | Examples of capabilities | Missing security updates | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.12 | Examples of capabilities | Installed security updates | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.13 | Examples of capabilities | Vulnerability findings | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.14 | Examples of capabilities | External service inventory | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.15 | Examples of capabilities | Firewall inventory | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.16 | Examples of capabilities | Firewall configuration observations | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.17 | Examples of capabilities | Network security controls | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.18 | Examples of capabilities | VPN configuration observations | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.19 | Examples of capabilities | Endpoint protection status | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.20 | Examples of capabilities | Identity protection | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.21 | Examples of capabilities | MFA coverage | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.22 | Examples of capabilities | Backup protection | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.23 | Examples of capabilities | Security alerts | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.24 | Examples of capabilities | Active incidents | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.25 | Examples of capabilities | DNS filtering | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.26 | Examples of capabilities | Web filtering | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.27 | Examples of capabilities | Email protection | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.28 | Examples of capabilities | Cloud applications | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.29 | Examples of capabilities | Device compliance | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.30 | Examples of capabilities | Certificate inventory | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.31 | Examples of capabilities | End-of-life information | 119.4 | done v3.17.NEXT | capability key of `models.sources.CAPABILITIES`; each provider declares it only where supplied (`sources/capabilities.py`, fixture tested `test_ti_sources::CapabilityTests`) |
+| 3.32 |  | Do not assume every provider supplies every capability. | 119.4 | done v3.17.NEXT | per-capability rows; no default "supports everything" |
+| 3.33 |  | Automatically discover and reuse existing enabled clientst0r connections and locally synchronized information. | 119.4 | partial v3.17.NEXT | existing connections discovered and counted (`discover_connections`); per-connection writers and schedules 119.5 |
+| 3.34 |  | Avoid requiring administrators to enter the same credentials or configure the same integration multiple times. | 119.4 | partial v3.17.NEXT | existing connections and credentials reused (no second credential entry); inventory writers 119.5 |
+| 3.35 |  | Create a central integration capability registry. | 119.4 | done v3.17.NEXT | `settings/capabilities/` (declared / fixture tested / live tested) |
+| 3.36 |  | Allow additional adapters to be added without rewriting the threat assessment or intelligence engine. | 119.4 | done v3.17.NEXT | `registry.register_fetcher`, `register_sink`, `adapters.register` (capabilities by data) |
+| 3.37 |  | Support multiple providers simultaneously for the same customer. | 119.4 | partial v3.17.NEXT | several providers per customer declared; consolidation 119.5 |
+| 3.38 |  | Support multiple connections to the same provider. | 119.4 | partial v3.17.NEXT | per-connection declarations (model) and discovery counts; writers 119.5 |
+| 3.39 |  | Support both MSP-wide and customer-specific connections. | 119.4 | partial v3.17.NEXT | discovery shows MSP-wide versus customer connections; semantics per family unchanged |
+| 3.40 |  | Support automatic synchronization, manual refresh, incremental updates and scheduled synchronization. | 119.4 | partial v3.17.NEXT | intelligence sources: scheduled, incremental (checkpoint), backoff; per-connection schedules 119.5 / 119.21 |
+| 3.41 | Include a standardized interface for | Connection validation | 119.4 | done v3.17.NEXT | `FeedConnector.test_connection` (bounded dry run, POST, rate-limited, audited) |
+| 3.42 | Include a standardized interface for | Supported capabilities | 119.4 | done v3.17.NEXT | `supplies` / `capabilities` on connectors, `Adapter.capabilities` |
+| 3.43 | Include a standardized interface for | Customer mapping | 119.4 | partial v3.17.NEXT | customer mapping interface is the 119.5 inventory writer |
+| 3.44 | Include a standardized interface for | Asset mapping | 119.4 | partial v3.17.NEXT | asset mapping interface is the 119.5 inventory writer |
+| 3.45 | Include a standardized interface for | Data retrieval | 119.4 | done v3.17.NEXT | `threat_exposure.http` over `core.safe_http.download_to_file` |
+| 3.46 | Include a standardized interface for | Normalization | 119.4 | done v3.17.NEXT | `FeedConnector.normalize` (bad record counts as failed, never stops the run) |
+| 3.47 | Include a standardized interface for | Error handling | 119.4 | done v3.17.NEXT | typed errors, redacted messages, `events.source_health` reasons |
+| 3.48 | Include a standardized interface for | Synchronization health | 119.4 | partial v3.17.NEXT | sources: health from stored fields; per-connection inventory health 119.5 |
+| 3.49 | Include a standardized interface for | Evidence collection | 119.4 | partial v3.17.NEXT | control evidence via 118.24 adapters; technology evidence 119.5 |
+| 3.50 | Include a standardized interface for | Rate limiting | 119.4 | done v3.17.NEXT | per-host token bucket; 429 Retry-After sets `rate_limited_until` |
+| 3.51 | Include a standardized interface for | Pagination | 119.4 | done v3.17.NEXT | `FeedConnector.fetch` cursor pages up to `max_pages`; checkpoint advanced per complete page |
+| 3.52 | Include a standardized interface for | Retry handling | 119.4 | done v3.17.NEXT | bounded retries with exponential backoff (5xx); failure backoff per source |
+| 3.53 | Include a standardized interface for | Connection status | 119.4 | done v3.17.NEXT | `sources/health.py` states (disabled, never, current, stale, failing, rate limited, no fetcher) |
+| 3.54 |  | All integrations must be read-only by default for this module. | 119.4 | done v3.17.NEXT | connectors issue GET only (`read_only`); adapters read stored rows |
+| 3.55 |  | Do not perform configuration changes, install software, execute endpoint commands or modify third-party systems as part of intelligence collection. | 119.4 | done v3.17.NEXT | no write path exists in the client or the connectors |
 
 ## 4. Data Sources And Product Coverage
 
@@ -179,15 +179,15 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 4.89 |  | Verify actual API support, authentication requirements, licensing dependencies and permissions using current official vendor documentation. | 119.5 | planned |  |
 | 4.90 |  | Implement existing and accessible integrations first. | 119.5 | planned |  |
 | 4.91 |  | Do not fabricate API endpoints, credentials, successful connections, observations or integration support. | 119.5 | planned |  |
-| 4.92 | Maintain a provider capability matrix identifying | Fully implemented | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.93 | Maintain a provider capability matrix identifying | Partially implemented | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.94 | Maintain a provider capability matrix identifying | Import supported | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.95 | Maintain a provider capability matrix identifying | Generic connector supported | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.96 | Maintain a provider capability matrix identifying | Fixture tested | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.97 | Maintain a provider capability matrix identifying | Live tested | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.98 | Maintain a provider capability matrix identifying | Requires additional licensing | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.99 | Maintain a provider capability matrix identifying | Planned | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
-| 4.100 | Maintain a provider capability matrix identifying | Unsupported | 119.4 | planned | status value of the capability matrix (CapabilityDeclaration) |
+| 4.92 | Maintain a provider capability matrix identifying | Fully implemented | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.93 | Maintain a provider capability matrix identifying | Partially implemented | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.94 | Maintain a provider capability matrix identifying | Import supported | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.95 | Maintain a provider capability matrix identifying | Generic connector supported | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.96 | Maintain a provider capability matrix identifying | Fixture tested | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.97 | Maintain a provider capability matrix identifying | Live tested | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.98 | Maintain a provider capability matrix identifying | Requires additional licensing | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.99 | Maintain a provider capability matrix identifying | Planned | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
+| 4.100 | Maintain a provider capability matrix identifying | Unsupported | 119.4 | done v3.17.NEXT | `CapabilityDeclaration.status` / `fixture_tested` / live record (date, by, note; check constraint); page shows each |
 | 4.101 |  | Continue independent implementation when live vendor credentials are unavailable. | 119.5 | planned |  |
 
 ## 5. Generic Connector And Import Builder
@@ -206,7 +206,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 5.10 | Create a user-friendly generic integration builder supporting | Scheduled imports | 119.21 | planned |  |
 | 5.11 | Create a user-friendly generic integration builder supporting | RSS and Atom feeds | 119.21 | planned |  |
 | 5.12 | Create a user-friendly generic integration builder supporting | STIX/TAXII where supported | 119.8 | planned | generic TAXII 2.1 client in feeds/taxii.py; CISA AIS needs an agreement (SOURCES.md) |
-| 5.13 | Create a user-friendly generic integration builder supporting | Existing integration framework capabilities | 119.4 | planned | connectors reuse the capability registry and existing connections |
+| 5.13 | Create a user-friendly generic integration builder supporting | Existing integration framework capabilities | 119.4 | partial v3.17.NEXT | connectors reuse the registry and the safe client; builder 119.20 / 119.21 |
 | 5.14 |  | Support common authentication options using the existing secure credential storage architecture. | 119.21 | planned | vault/secret_fields EncryptedTextField / SealedTextField |
 | 5.15 |  | Provide a visual field mapping wizard. | 119.20 | planned |  |
 | 5.16 |  | Third-party field         clientst0r field ------------------------------------------------ customer_name             Customer device_hostname           Asset hostname manufacturer              Manufacturer product_model             Hardware model firmware                  Firmware version operating_system          Operating system build_number              OS build installed_apps            Software inventory patch_status              Patch status security_status           Endpoint protection | 119.20 | planned | the example mapping is a seeded mapping template and a test fixture |
@@ -888,12 +888,12 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 24.08 | Use | Idempotent processing | 119.29 | planned |  |
 | 24.09 | Use | Deduplication | 119.29 | planned |  |
 | 24.10 | Use | Configurable concurrency | 119.29 | planned |  |
-| 24.11 | Use | API rate limiting | 119.4 | planned | shared HTTP client; feeds 119.6/119.7 use it |
-| 24.12 | Use | Retry with exponential backoff | 119.4 | planned | shared HTTP client; feeds 119.6/119.7 use it |
-| 24.13 | Use | Checkpointed imports | 119.4 | planned | shared HTTP client; feeds 119.6/119.7 use it |
+| 24.11 | Use | API rate limiting | 119.4 | done v3.17.NEXT | per-host token bucket in `core.safe_http`, per-source rate limit |
+| 24.12 | Use | Retry with exponential backoff | 119.4 | done v3.17.NEXT | retry pattern of `providers/base._create_session` in `download_to_file` |
+| 24.13 | Use | Checkpointed imports | 119.4 | done v3.17.NEXT | `runner.run_source` checkpoint before / after; failed run never advances it |
 | 24.14 | Use | Scheduled reconciliation | 119.29 | planned |  |
 | 24.15 | Use | Configurable retention | 119.29 | planned |  |
-| 24.16 | Use | Source-specific synchronization schedules | 119.4 | planned | shared HTTP client; feeds 119.6/119.7 use it |
+| 24.16 | Use | Source-specific synchronization schedules | 119.4 | done v3.17.NEXT | per-source poll interval and failure backoff (`runner.due`) |
 | 24.17 |  | Do not download the entire vulnerability database for every customer. | 119.10 | planned |  |
 | 24.18 |  | Maintain shared public intelligence records and isolated customer-specific matching evidence. | 119.10 | planned |  |
 | 24.19 |  | Download intelligence locally and perform customer matching locally wherever possible. | 119.10 | planned |  |
@@ -916,22 +916,22 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
 | 25.01 |  | Apply the existing security architecture and best practices. | 119.2 | planned |  |
-| 25.02 | Include | Encrypted credentials | 119.4 | planned |  |
-| 25.03 | Include | Least-privilege integration access | 119.4 | planned |  |
+| 25.02 | Include | Encrypted credentials | 119.4 | done v3.17.NEXT | `IntelSource.credential` (encrypted), write-only form field |
+| 25.03 | Include | Least-privilege integration access | 119.4 | partial v3.17.NEXT | GET-only connectors, install-wide management permission; vendor least-privilege guidance with each connector |
 | 25.04 | Include | Strict tenant isolation | 119.2 | partial v3.17.NEXT — customer evidence tables inherit `CustomerScoped`, shared intelligence has no customer (`test_ti_foundation::InventoryAndIsolationTests`); each UI/API id adds its own isolation test |  |
-| 25.05 | Include | Credential redaction | 119.4 | planned |  |
-| 25.06 | Include | Safe URL validation | 119.4 | planned |  |
-| 25.07 | Include | SSRF protection | 119.4 | planned |  |
+| 25.05 | Include | Credential redaction | 119.4 | done v3.17.NEXT | `http.redact` on every error and log line; audit records "[replaced]" only |
+| 25.06 | Include | Safe URL validation | 119.4 | done v3.17.NEXT | `validate_url` per hop, custom source URLs validated on save |
+| 25.07 | Include | SSRF protection | 119.4 | done v3.17.NEXT | connect-time IP pinning, redirects re-checked, private hosts only by `IntelHostAllowance`, metadata always refused |
 | 25.08 | Include | Secure webhook authentication | 119.21 | planned |  |
 | 25.09 | Include | Replay protection where supported | 119.21 | planned |  |
 | 25.10 | Include | Import validation | 119.20 | planned |  |
 | 25.11 | Include | File size limits | 119.20 | planned |  |
 | 25.12 | Include | Safe XML parsing | 119.20 | planned |  |
 | 25.13 | Include | HTML sanitization | 119.8 | planned |  |
-| 25.14 | Include | Secure outbound requests | 119.4 | planned |  |
+| 25.14 | Include | Secure outbound requests | 119.4 | done v3.17.NEXT | generic User-Agent `Clientst0r/<version>`, credentials in headers, dropped on cross-host redirects |
 | 25.15 | Include | Audit logging | 119.2 | planned |  |
 | 25.16 | Include | Data retention controls | 119.29 | planned |  |
-| 25.17 | Include | Secrets excluded from logs | 119.4 | planned |  |
+| 25.17 | Include | Secrets excluded from logs | 119.4 | done v3.17.NEXT | credentials never logged (`test_ti_sources::HttpClientTests`) |
 | 25.18 | Include | Protection against malicious feed content | 119.8 | planned |  |
 | 25.19 | Include | Protection against spreadsheet formula injection | 119.20 | planned | core/csv_safe; XLSX exports need a safe writer (AUDIT G12, 119.28); dashboard CSV bug B3 |
 | 25.20 |  | Do not introduce external telemetry or mandatory cloud dependencies. | 119.2 | planned |  |

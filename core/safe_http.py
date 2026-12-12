@@ -729,3 +729,430 @@ def fetch_public_url(
                 return FetchResult(current, response.status_code, content_type, text)
 
     raise FetchError(f'More than {MAX_REDIRECTS} redirects')
+
+
+# --- 119.4: guarded streamed downloads for intelligence feeds (AUDIT G7) -----------------------
+#
+# `fetch_public_url` returns decoded text and refuses binary bodies, so it
+# cannot fetch the gzip / zip feeds (EPSS CSV, CVE List deltas, OSV bulk
+# exports). `download_to_file` streams one URL to a file in a private
+# temporary directory under every guard above, plus:
+#
+#   * the retry pattern of integrations.providers.base._create_session
+#     (bounded retries with exponential backoff on 5xx; never on 429, whose
+#     Retry-After is handed back to the caller instead of being slept on);
+#   * a per-host token bucket (`host_bucket`), so no feed is polled harder
+#     than its rate limit, whichever code calls it;
+#   * redirects followed by hand and re-checked (URL text, optional host
+#     allowlist, and the connect-time guard on every hop); credentials are
+#     dropped on a hop to another host;
+#   * a cap on the bytes received, a separate cap on the bytes a gzip / zip
+#     body may expand to (decompression bomb), a member-count cap for zip
+#     archives, and a content-type allowlist;
+#   * conditional requests (ETag / Last-Modified) answered 304 as
+#     "not modified" without a body.
+# The file lives in a 0700 directory of its own; the caller removes it with
+# `DownloadResult.cleanup()` (or uses the result as a context manager).
+
+import os as _os
+import shutil as _shutil
+import tempfile as _tempfile
+import zlib as _zlib
+import zipfile as _zipfile
+
+DOWNLOAD_MAX_BYTES = 200 * 1024 * 1024
+DOWNLOAD_MAX_DECOMPRESSED = 1024 * 1024 * 1024
+DOWNLOAD_MAX_RATIO = 200          # decompressed / compressed, per member
+DOWNLOAD_MAX_ZIP_MEMBERS = 50000
+DOWNLOAD_TOTAL_TIMEOUT = 300
+DOWNLOAD_RETRIES = 3
+DOWNLOAD_BACKOFF = 1.0
+_CHUNK = 64 * 1024
+FEED_CONTENT_TYPES = frozenset({
+    'application/json', 'application/xml', 'text/xml', 'text/csv', 'text/plain', 'application/rss+xml',
+    'application/atom+xml', 'application/gzip', 'application/x-gzip', 'application/zip',
+    'application/x-zip-compressed', 'application/octet-stream',
+})
+
+
+class DownloadError(FetchError):
+    """A download failed. `status_code` / `retry_after` (seconds) when the
+    server answered; `health_reason` uses the events.source_health
+    vocabulary (82.7) so the caller can classify it."""
+
+    def __init__(self, message, *, status_code=None, retry_after=None, health_reason=''):
+        super().__init__(message)
+        self.status_code = status_code
+        self.retry_after = retry_after
+        if health_reason:
+            self.health_reason = health_reason
+
+
+class RateLimitedError(DownloadError):
+    """The per-host token bucket (or the server's 429) says wait."""
+
+    def __init__(self, message, *, retry_after=None, status_code=None):
+        super().__init__(message, status_code=status_code, retry_after=retry_after, health_reason='rate_limited')
+
+
+class TokenBucket:
+    """A thread-safe token bucket: `rate_per_minute` tokens refill evenly,
+    at most `burst` are kept. `acquire()` waits up to `max_wait` seconds for
+    a token, else raises RateLimitedError (with the wait needed)."""
+
+    def __init__(self, rate_per_minute: float, burst: Optional[int] = None, *, clock=time.monotonic,
+                 sleep=time.sleep):
+        if rate_per_minute <= 0:
+            raise ValueError('rate_per_minute must be positive')
+        self.rate = float(rate_per_minute) / 60.0
+        self.capacity = float(burst if burst is not None else max(1, min(int(rate_per_minute), 10)))
+        self.tokens = self.capacity
+        self._clock = clock
+        self._sleep = sleep
+        self._updated = clock()
+        self._lock = threading.Lock()
+
+    def _refill(self):
+        now = self._clock()
+        self.tokens = min(self.capacity, self.tokens + (now - self._updated) * self.rate)
+        self._updated = now
+
+    def try_acquire(self) -> float:
+        """Take a token and return 0, or return the seconds until one is free."""
+        with self._lock:
+            self._refill()
+            if self.tokens >= 1:
+                self.tokens -= 1
+                return 0.0
+            return (1 - self.tokens) / self.rate
+
+    def acquire(self, max_wait: float = 0.0):
+        waited = 0.0
+        while True:
+            wait = self.try_acquire()
+            if wait <= 0:
+                return
+            if waited + wait > max_wait:
+                raise RateLimitedError(f'Rate limit reached; next request allowed in {wait:.1f} s',
+                                       retry_after=int(wait) + 1)
+            self._sleep(wait)
+            waited += wait
+
+
+_host_buckets = {}
+_host_buckets_lock = threading.Lock()
+
+
+def host_bucket(host: str, rate_per_minute: float, burst: Optional[int] = None) -> TokenBucket:
+    """The process-wide bucket of one host (re-created when its rate changes)."""
+    key = (host or '').lower()
+    with _host_buckets_lock:
+        bucket = _host_buckets.get(key)
+        if bucket is None or abs(bucket.rate * 60.0 - float(rate_per_minute)) > 1e-9:
+            bucket = _host_buckets[key] = TokenBucket(rate_per_minute, burst)
+        return bucket
+
+
+def reset_host_buckets():
+    with _host_buckets_lock:
+        _host_buckets.clear()
+
+
+@dataclass
+class DownloadResult:
+    url: str                     # the final URL (after redirects)
+    status_code: int
+    content_type: str = ''
+    path: str = ''               # the body (decompressed when asked); '' when not modified
+    directory: str = ''
+    bytes_received: int = 0
+    bytes_written: int = 0
+    etag: str = ''
+    last_modified: str = ''
+    not_modified: bool = False
+    members: tuple = ()          # zip: ((name, path), ...) of the extracted members
+
+    def cleanup(self):
+        if self.directory and _os.path.isdir(self.directory):
+            _shutil.rmtree(self.directory, ignore_errors=True)
+        self.path = ''
+        self.members = ()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.cleanup()
+        return False
+
+
+def _download_session(policy: OutboundPolicy, retries: int, backoff: float, total_timeout: float):
+    """A guarded session with the provider retry pattern (bounded, backoff,
+    5xx only; 429 is returned to the caller, Retry-After is never slept on)."""
+    from urllib3.util.retry import Retry
+    session = requests.Session()
+    session.trust_env = False
+    retry = Retry(total=retries, connect=retries, read=retries, redirect=0, backoff_factor=backoff,
+                  backoff_max=30, status_forcelist=[500, 502, 503, 504], allowed_methods=['GET', 'HEAD'],
+                  respect_retry_after_header=False, raise_on_status=False)
+    return guard_session(session, policy, max_retries=retry, total_timeout=None)
+
+
+def _open_private(path: str):
+    """A new file readable by the owner only (0600), whatever the umask."""
+    return _os.fdopen(_os.open(path, _os.O_WRONLY | _os.O_CREAT | _os.O_EXCL, 0o600), 'wb')
+
+
+def _private_dir(dest_dir: Optional[str]) -> str:
+    path = _tempfile.mkdtemp(prefix='clientst0r-feed-', dir=dest_dir)
+    _os.chmod(path, 0o700)
+    return path
+
+
+def _gunzip_capped(src: str, dst: str, max_out: int, max_ratio: float) -> int:
+    """Decompress gzip (every concatenated member) from `src` into `dst`
+    without ever producing more than `max_out` bytes or more than
+    `max_ratio` times the compressed size (decompression bomb)."""
+    limit = min(max_out, max(_os.path.getsize(src), 1) * max_ratio)
+    written = 0
+    with open(src, 'rb') as fin, _open_private(dst) as fout:
+        d = _zlib.decompressobj(16 + _zlib.MAX_WBITS)
+        fed = False
+        pending = b''
+        while True:
+            if d.unconsumed_tail:
+                data = d.unconsumed_tail
+            elif pending:
+                data, pending = pending, b''
+            else:
+                data = fin.read(_CHUNK)
+                if not data:
+                    break
+            try:
+                out = d.decompress(data, _CHUNK)
+            except _zlib.error:
+                raise DownloadError('Body is not valid gzip', health_reason='invalid_response') from None
+            fed = True
+            written += len(out)
+            if written > limit:
+                raise DownloadError('Compressed body expands beyond the allowed size',
+                                    health_reason='invalid_response')
+            fout.write(out)
+            if d.eof:
+                pending = d.unused_data
+                d = _zlib.decompressobj(16 + _zlib.MAX_WBITS)
+                fed = False
+        if fed and not d.eof:
+            raise DownloadError('Gzip body is truncated', health_reason='invalid_response')
+    return written
+
+
+def _unzip_capped(src: str, directory: str, max_out: int, max_ratio: float, max_members: int):
+    """Extract every file member to numbered files (never the archive's own
+    paths, so no traversal), capping the total output, the per-member ratio
+    and the member count. Declared sizes are checked first and the actual
+    bytes again while reading (a header can lie)."""
+    try:
+        archive = _zipfile.ZipFile(src)
+    except _zipfile.BadZipFile as e:
+        raise DownloadError(f'Body is not a valid zip archive: {e}', health_reason='invalid_response') from None
+    members, total = [], 0
+    with archive:
+        infos = [i for i in archive.infolist() if not i.is_dir()]
+        if len(infos) > max_members:
+            raise DownloadError(f'Zip archive has more than {max_members} members',
+                                health_reason='invalid_response')
+        if sum(i.file_size for i in infos) > max_out:
+            raise DownloadError('Zip archive expands beyond the allowed size', health_reason='invalid_response')
+        for n, info in enumerate(infos):
+            if info.flag_bits & 0x1:
+                raise DownloadError('Encrypted zip members are not supported', health_reason='invalid_response')
+            out_path = _os.path.join(directory, f'member-{n:06d}')
+            limit = max(info.compress_size, 1) * max_ratio
+            size = 0
+            with archive.open(info) as fin, _open_private(out_path) as fout:
+                while True:
+                    chunk = fin.read(_CHUNK)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    total += len(chunk)
+                    if total > max_out or size > limit:
+                        raise DownloadError('Zip archive expands beyond the allowed size',
+                                            health_reason='invalid_response')
+                    fout.write(chunk)
+            members.append((info.filename[:300], out_path))
+    return tuple(members), total
+
+
+def download_to_file(
+    url: str,
+    *,
+    policy: OutboundPolicy = PUBLIC_WEB,
+    headers: Optional[dict] = None,
+    max_bytes: int = DOWNLOAD_MAX_BYTES,
+    max_decompressed_bytes: int = DOWNLOAD_MAX_DECOMPRESSED,
+    max_ratio: float = DOWNLOAD_MAX_RATIO,
+    max_zip_members: int = DOWNLOAD_MAX_ZIP_MEMBERS,
+    allowed_types=FEED_CONTENT_TYPES,
+    decompress: Optional[str] = None,
+    timeout: float = DOWNLOAD_TOTAL_TIMEOUT,
+    connect_timeout: float = 10,
+    read_timeout: float = 30,
+    retries: int = DOWNLOAD_RETRIES,
+    backoff: float = DOWNLOAD_BACKOFF,
+    rate_per_minute: Optional[float] = None,
+    rate_wait: float = 0.0,
+    etag: str = '',
+    last_modified: str = '',
+    allowed_hosts=None,
+    dest_dir: Optional[str] = None,
+) -> DownloadResult:
+    """GET `url` under `policy` and stream the body to a private temporary
+    file (119.4, AUDIT G7).
+
+    decompress: None (store as received), 'gzip', 'zip' or 'auto' (by content
+    type or the gzip / zip magic bytes). A transfer `Content-Encoding: gzip`
+    is always decoded under the same caps. `allowed_hosts`, when given, is
+    the set of hostnames every hop (redirects included) must stay within.
+    Raises UnsafeURLError for a refused destination, RateLimitedError when
+    the bucket or the server (429) says wait, DownloadError otherwise.
+    `headers` (e.g. an API key) are sent only to the first URL's host.
+    """
+    if decompress not in (None, 'gzip', 'zip', 'auto'):
+        raise ValueError(f'unknown decompress mode {decompress!r}')
+    allowed = {h.lower() for h in allowed_hosts} if allowed_hosts else None
+    deadline = time.monotonic() + timeout
+    current = validate_url(url, policy)
+    origin_host = (urlsplit(current).hostname or '').lower()
+    base_headers = dict(headers or {})
+    base_headers.setdefault('Accept-Encoding', 'identity')
+    if etag:
+        base_headers['If-None-Match'] = etag
+    if last_modified:
+        base_headers['If-Modified-Since'] = last_modified
+    directory = _private_dir(dest_dir)
+    try:
+        with _SocketDeadline(timeout) as socket_deadline, \
+                _download_session(policy, retries, backoff, timeout) as session:
+            for _hop in range(MAX_REDIRECTS + 1):
+                current = validate_url(current, policy)
+                host = (urlsplit(current).hostname or '').lower()
+                if allowed is not None and host not in allowed:
+                    raise UnsafeURLError(f'Host not allowed for this source: {host}')
+                if rate_per_minute:
+                    host_bucket(host, rate_per_minute).acquire(max_wait=rate_wait)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise DownloadError('Total download deadline exceeded', health_reason='timeout')
+                hop_headers = dict(base_headers)
+                if host != origin_host:
+                    # Never forward credentials, cookies or validators to another host.
+                    hop_headers = {k: v for k, v in hop_headers.items()
+                                   if k.lower() in ('accept', 'accept-encoding', 'user-agent')}
+                try:
+                    response = session.get(current, headers=hop_headers, allow_redirects=False, stream=True,
+                                           timeout=(min(connect_timeout, remaining), min(read_timeout, remaining)))
+                except UnsafeURLError:
+                    raise
+                except requests.RequestException as e:
+                    if socket_deadline.passed():
+                        raise DownloadError('Total download deadline exceeded', health_reason='timeout') from e
+                    if isinstance(e, requests.Timeout):
+                        raise DownloadError(f'Timed out: {type(e).__name__}', health_reason='timeout') from e
+                    raise DownloadError(f'Request failed: {type(e).__name__}',
+                                        health_reason='endpoint_unavailable') from e
+                with response:
+                    status = response.status_code
+                    if status in (301, 302, 303, 307, 308) and response.headers.get('Location'):
+                        current = urljoin(current, response.headers['Location'])
+                        continue
+                    if status == 304:
+                        return DownloadResult(url=current, status_code=304, not_modified=True,
+                                              directory=directory, etag=response.headers.get('ETag', etag),
+                                              last_modified=response.headers.get('Last-Modified', last_modified))
+                    if status == 429:
+                        from email.utils import parsedate_to_datetime
+                        value = response.headers.get('Retry-After', '')
+                        try:
+                            wait = int(float(value))
+                        except ValueError:
+                            try:
+                                wait = int(parsedate_to_datetime(value).timestamp() - time.time())
+                            except (TypeError, ValueError):
+                                wait = None
+                        raise RateLimitedError('Upstream returned HTTP 429', status_code=429,
+                                               retry_after=None if wait is None else max(0, min(wait, 86400)))
+                    if status != 200:
+                        raise DownloadError(f'Upstream returned HTTP {status}', status_code=status)
+                    content_type = response.headers.get('Content-Type', '').split(';')[0].strip().lower()
+                    if allowed_types and (content_type or 'application/octet-stream') not in allowed_types:
+                        raise DownloadError(f'Unsupported content type {content_type!r}', status_code=status,
+                                            health_reason='invalid_response')
+                    declared = response.headers.get('Content-Length', '')
+                    if declared.isdigit() and int(declared) > max_bytes:
+                        raise DownloadError(f'Declared Content-Length {declared} exceeds {max_bytes}',
+                                            status_code=status, health_reason='invalid_response')
+                    raw_path = _os.path.join(directory, 'body.raw')
+                    received = 0
+                    try:
+                        with _open_private(raw_path) as out:
+                            for chunk in response.raw.stream(_CHUNK, decode_content=False):
+                                received += len(chunk)
+                                if received > max_bytes:
+                                    raise DownloadError(f'Response exceeds {max_bytes} bytes', status_code=status,
+                                                        health_reason='invalid_response')
+                                if time.monotonic() > deadline:
+                                    raise DownloadError('Total download deadline exceeded',
+                                                        health_reason='timeout')
+                                out.write(chunk)
+                    except DownloadError:
+                        raise
+                    except Exception as e:
+                        if socket_deadline.passed():
+                            raise DownloadError('Total download deadline exceeded', health_reason='timeout') from e
+                        raise DownloadError(f'Failed reading body: {type(e).__name__}',
+                                            health_reason='endpoint_unavailable') from e
+                    if socket_deadline.passed():
+                        raise DownloadError('Total download deadline exceeded', health_reason='timeout')
+                    result = DownloadResult(url=current, status_code=status, content_type=content_type,
+                                            directory=directory, bytes_received=received,
+                                            etag=response.headers.get('ETag', ''),
+                                            last_modified=response.headers.get('Last-Modified', ''))
+                    body_path = raw_path
+                    encoding = response.headers.get('Content-Encoding', '').strip().lower()
+                    if encoding in ('gzip', 'x-gzip'):
+                        decoded = _os.path.join(directory, 'body.decoded')
+                        _gunzip_capped(body_path, decoded, max_decompressed_bytes, max_ratio)
+                        body_path = decoded
+                    elif encoding not in ('', 'identity'):
+                        raise DownloadError(f'Unsupported content encoding {encoding!r}',
+                                            health_reason='invalid_response')
+                    mode = decompress
+                    if mode == 'auto':
+                        with open(body_path, 'rb') as fh:
+                            magic = fh.read(4)
+                        if magic[:2] == b'\x1f\x8b' or content_type in ('application/gzip', 'application/x-gzip'):
+                            mode = 'gzip'
+                        elif magic == b'PK\x03\x04' or content_type in ('application/zip',
+                                                                        'application/x-zip-compressed'):
+                            mode = 'zip'
+                        else:
+                            mode = None
+                    if mode == 'gzip':
+                        out_path = _os.path.join(directory, 'body')
+                        result.bytes_written = _gunzip_capped(body_path, out_path, max_decompressed_bytes,
+                                                              max_ratio)
+                        result.path = out_path
+                    elif mode == 'zip':
+                        result.members, result.bytes_written = _unzip_capped(
+                            body_path, directory, max_decompressed_bytes, max_ratio, max_zip_members)
+                        result.path = body_path
+                    else:
+                        result.path = body_path
+                        result.bytes_written = _os.path.getsize(body_path)
+                    return result
+            raise DownloadError(f'More than {MAX_REDIRECTS} redirects', health_reason='invalid_response')
+    except BaseException:
+        _shutil.rmtree(directory, ignore_errors=True)
+        raise

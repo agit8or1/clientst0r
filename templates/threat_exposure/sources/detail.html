@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ src.label }} · Intelligence sources{% endblock %}
+{% block content %}
+{% page_header title=src.label icon="fas fa-satellite-dish" %}
+{% ph_subtitle %}{{ src.get_kind_display }}{% if src.is_builtin %} · built-in definition{% else %} · custom source{% endif %}{% if spec %} · fetcher owned by {{ spec.owner }}{% endif %}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:ti_sources' %}">All sources</a>
+{% endpage_header %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">State</h2></div><div class="card-body small">
+    <dl class="row mb-2">
+      <dt class="col-sm-4">Enabled</dt><dd class="col-sm-8">{% if src.enabled %}Yes{% else %}No (nothing is downloaded){% endif %}</dd>
+      <dt class="col-sm-4">Health</dt><dd class="col-sm-8">{% include "threat_exposure/sources/_health.html" with h=health %}</dd>
+      <dt class="col-sm-4">Last attempt</dt><dd class="col-sm-8">{{ src.last_attempt_at|date:"Y-m-d H:i"|default:"never" }}</dd>
+      <dt class="col-sm-4">Last error</dt><dd class="col-sm-8">{{ src.last_error|default:"—" }}</dd>
+      <dt class="col-sm-4">Consecutive failures</dt><dd class="col-sm-8">{{ src.consecutive_failures }}</dd>
+      <dt class="col-sm-4">Records</dt><dd class="col-sm-8">{{ src.imported_count }} imported, {{ src.updated_count }} updated, {{ src.failed_count }} failed</dd>
+      <dt class="col-sm-4">Fetcher</dt><dd class="col-sm-8">{% if has_fetcher %}Registered{% else %}Not built yet: this source never runs{% endif %}</dd>
+      <dt class="col-sm-4">Endpoint</dt><dd class="col-sm-8"><code class="text-break">{{ src.url }}</code></dd>
+      <dt class="col-sm-4">Credential</dt><dd class="col-sm-8">{% if has_credential %}Stored (encrypted, never shown){% else %}None{% endif %}</dd>
+      {% if src.licence or src.terms_url %}<dt class="col-sm-4">Licence / terms</dt><dd class="col-sm-8">{{ src.licence|default:"" }}{% if src.terms_url %} <a href="{{ src.terms_url }}" rel="noopener noreferrer" target="_blank">terms</a>{% endif %}</dd>{% endif %}
+      {% if src.attribution %}<dt class="col-sm-4">Attribution</dt><dd class="col-sm-8">{{ src.attribution }}</dd>{% endif %}
+      {% if spec %}<dt class="col-sm-4">Supplies</dt><dd class="col-sm-8">{{ spec.supplies|join:", " }}</dd>{% endif %}
+    </dl>
+    {% if src.note %}<p class="text-muted mb-2">{{ src.note }}</p>{% endif %}
+    <div class="d-flex gap-2 flex-wrap">
+      <form method="post" action="{% url 'threat_exposure:ti_source_toggle' src.pk %}">{% csrf_token %}
+        <input type="hidden" name="enabled" value="{% if src.enabled %}0{% else %}1{% endif %}">
+        <button class="btn btn-sm btn-outline-{% if src.enabled %}secondary{% else %}primary{% endif %}" type="submit">{% if src.enabled %}Disable{% else %}Enable{% endif %}</button>
+      </form>
+      <form method="post" action="{% url 'threat_exposure:ti_source_test' src.pk %}">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-secondary" type="submit" title="One small request; nothing is stored">Test connection</button>
+      </form>
+    </div>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Settings</h2></div><div class="card-body small">
+    <form method="post" novalidate>{% csrf_token %}
+      {% for field in form %}<div class="mb-2">
+        {% if field.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for e in field.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+      </div>{% endfor %}
+      {% for e in form.non_field_errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+      <button class="btn btn-sm btn-primary" type="submit">Save settings</button>
+    </form>
+  </div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Fetch runs</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 small">
+    <caption class="visually-hidden">Fetch runs of this source, newest first</caption>
+    <thead><tr><th scope="col">Started</th><th scope="col">Trigger</th><th scope="col">Result</th><th scope="col">HTTP</th><th scope="col">Records (in / new / updated / failed)</th><th scope="col">Error (redacted)</th></tr></thead>
+    <tbody>{% for r in runs %}<tr>
+      <td>{{ r.started_at|date:"Y-m-d H:i" }}</td><td>{{ r.get_trigger_display }}{% if r.started_by %} ({{ r.started_by }}){% endif %}</td>
+      <td>{% if r.ok is None %}<span class="ui-badge ui-badge--neutral">Running</span>{% elif r.ok %}<span class="ui-badge ui-badge--success">OK</span>{% else %}<span class="ui-badge ui-badge--danger">Failed</span>{% endif %}{% if r.rate_limited_until %} <span class="ui-badge ui-badge--warn">Rate limited until {{ r.rate_limited_until|date:"H:i" }}</span>{% endif %}</td>
+      <td>{{ r.http_status|default:"—" }}</td><td>{{ r.records_in }} / {{ r.records_new }} / {{ r.records_updated }} / {{ r.records_failed }}</td>
+      <td class="text-break">{{ r.error|default:"—" }}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="text-muted">No fetch has run yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if runs.has_other_pages %}<div class="card-footer small">
+    {% if runs.has_previous %}<a href="?page={{ runs.previous_page_number }}">Newer</a>{% endif %}
+    Page {{ runs.number }} of {{ runs.paginator.num_pages }}
+    {% if runs.has_next %}<a href="?page={{ runs.next_page_number }}">Older</a>{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}
