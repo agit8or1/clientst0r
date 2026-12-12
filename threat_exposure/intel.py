@@ -175,9 +175,11 @@ def _contains(haystack, needle):
 
 
 def _vendor_state(advisory, vendor_seen, product_text):
-    """'confirmed', 'unconfirmed' (inventory names no vendor) or 'mismatch'."""
+    """'confirmed', 'unconfirmed' (inventory names no vendor, or the advisory
+    names none) or 'mismatch'. Only an explicit vendor match is deterministic
+    enough to confirm: a product-name match alone never confirms."""
     if not advisory.vendor:
-        return 'confirmed'
+        return 'unspecified'
     if norm(vendor_seen) and (_contains(vendor_seen, advisory.vendor) or _contains(advisory.vendor, vendor_seen)):
         return 'confirmed'
     if _contains(product_text, advisory.vendor):
@@ -203,6 +205,8 @@ def evaluate(advisory, item):
             f'version {version or "not recorded"}', f'affected versions {rng}']
     if vendor == 'unconfirmed':
         bits.append(f'vendor "{advisory.vendor}" not confirmed by the inventory')
+    elif vendor == 'unspecified':
+        bits.append('the advisory names no vendor, so a name match cannot confirm it')
     if stale:
         bits.append('inventory data is stale or its source is disconnected')
     if affected is None:

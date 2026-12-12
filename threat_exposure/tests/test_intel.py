@@ -146,8 +146,21 @@ class CorrelationTests(_Base):
         ExternalService.objects.filter(pk=s.pk).update(app_version='15.2.9')
         intel.correlate_org(self.a)
         m.refresh_from_db()
-        # the advisory names no vendor, so a version inside the range is confirmed
-        self.assertEqual((m.status, m.manual_status), (C.INTEL_CONFIRMED_AFFECTED, ''))
+        # the advisory names no vendor: a name match inside the range is only
+        # potentially affected (only a deterministic vendor match confirms)
+        self.assertEqual((m.status, m.manual_status), (C.INTEL_POTENTIALLY_AFFECTED, ''))
+        self.assertIn('names no vendor', m.evidence)
+
+    def test_vendor_match_confirms_and_a_name_match_alone_does_not(self):
+        """Only a deterministic vendor match confirms (Phase 119 audit B7)."""
+        adv(key='CVE-2026-0101', product='Exchange Server', vendor='Microsoft', affected_versions='<15.3')
+        adv(key='CVE-2026-0102', product='Exchange Server', affected_versions='<15.3')
+        Asset.objects.create(organization=self.a, name='EX9', manufacturer='Microsoft', model='Exchange Server',
+                             firmware_version='15.2.1')
+        intel.correlate_org(self.a)
+        by_key = {m.advisory.key: m.status for m in AdvisoryMatch.objects.filter(organization=self.a)}
+        self.assertEqual(by_key['CVE-2026-0101'], C.INTEL_CONFIRMED_AFFECTED)
+        self.assertEqual(by_key['CVE-2026-0102'], C.INTEL_POTENTIALLY_AFFECTED)
 
     def test_manual_status_needs_reason_and_permission(self):
         from django.core.exceptions import PermissionDenied, ValidationError
