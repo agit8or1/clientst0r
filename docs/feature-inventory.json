@@ -6637,7 +6637,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Documentation item: no automated test applies beyond the roadmap checks; no recorded review.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.894",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",
@@ -6655,7 +6655,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_email.py::EmailPrefillTests",
@@ -6676,7 +6676,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_cloud.py::SecureScoreTests",
@@ -6702,7 +6702,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Per-system answers roll up into customer-wide controls (no per-system engine scope); the Customer 360 link (118.16) is not built; Microsoft 365 / SaaS backup pre-fill has no source records.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_backup.py::BackupJobVersusRestoreTestTests",
@@ -6732,7 +6732,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "The Customer 360 link arrives with 118.16; not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_monitoring.py::IncidentOverrideTests",
@@ -6761,7 +6761,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "No training completion, phishing simulation or policy acknowledgement records exist to pre-fill from; not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_governance.py::GovernanceFactorTests",
@@ -6854,7 +6854,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Per-template control emphasis editing and the per-customer AI adjustment override form (118.16) not built.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_foundation.py::SeedTests",
@@ -6998,7 +6998,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Default weights, credits and likelihoods are uncalibrated product defaults; the adapter assembling full inputs from stored records and the UI arrive with 118.16.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_scoring_scenarios.py::Section29Scenarios",
@@ -7043,7 +7043,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Not yet linked from Customer 360 (118.16) or asked in onboarding (118.15); AI drafting is 118.26.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_profile.py::AdapterTests",
@@ -7069,7 +7069,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "No direct link from a service to its risk exceptions (118.22); host protection ladder not captured on services (118.8); the recalculation command is not yet a scheduled task (118.16).",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_exposure.py::PrefillTests",
@@ -7094,7 +7094,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "Category-level not applicable is requested and approved on the profile page (shared service), not on the matrix itself; Omada data carries no security facts to pre-fill; not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_network.py::MatrixCellStateTests",
@@ -7125,7 +7125,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16. MFA registration and sign-in data are not synced by the Microsoft 365 integration.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_identity.py::IdentityCaptureTests",
@@ -7150,7 +7150,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16. Antivirus state is read only from Datto RMM payloads; findings from candidates are 118.17.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_endpoint.py::ProtectionLadderTests",
@@ -7171,7 +7171,7 @@
    "phase": "118",
    "readiness": "not_ready",
    "readiness_gap": "The service-scoped external exposure RDP control (118.5) is not set from the inventory; not yet verified by hand in a browser.",
-   "reviewed": "2026-12-12 v3.17.NEXT",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_remote.py::PublicRdpOverrideTests",
