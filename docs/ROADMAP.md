@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **96.1%** | 1033 complete, 5 substantial, 7 partial, 0 early, 37 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **96.0%** | 1039 of 1082 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **96.3%** | 1035 complete, 5 substantial, 7 partial, 0 early, 35 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **96.2%** | 1041 of 1082 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **82.1%** | 888 of 1082 features implemented, tested and without a known gap |
 
 1082 current features counted; 146 future and 3 withdrawn features are excluded (1231 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 287 | 86.8% | 87.1% | 76.0% |
+| Security | 287 | 87.5% | 87.8% | 76.0% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4553,10 +4553,10 @@ specification, the architecture review and the requirement checklist:
 - **118.3 Scoring engine (pure, deterministic, versioned)** *(shipped v3.17.NEXT — threat_exposure.scoring, model tea-2026.1, documented in docs/threat_exposure/SCORING.md; defaults are uncalibrated starting points; wired to stored records and the UI in 118.16)* — inherent and residual risk, assessment completeness and evidence confidence kept apart; category weights, normalization for not-applicable categories, critical overrides, unknown handling, provisional scores and "Insufficient data"; no double counting; "Why this score?" data; bounds for AI score adjustments enforced in the engine.
 - **118.4 Business risk profile, data classification, criticality, dependencies and industry templates** *(planned)*
 - **118.5 External exposure inventory with per-service scores** *(planned)*
-- **118.6 Internal network, content filtering, segmentation and the protection coverage matrix** *(planned)*
+- **118.6 Internal network, content filtering, segmentation and the protection coverage matrix** *(shipped v3.17.NEXT — scores are computed from these answers once 118.16 wires the adapter; remaining: category-level not-applicable approval (shared with 118.15/118.16), finding actions from a cell (118.17), Omada data holds no security facts to pre-fill)* — every content filtering, network infrastructure and segmentation control captured per location, network / VLAN, remote workforce or whole customer; network detail per scope (firewall manufacturer, model, firmware and support lifecycle, security subscription, IDS / IPS, default policies, rule review, logging, management, backups, redundancy, filtering ownership and review; addresses and rule notes need the sensitive-detail permission); website category policies for the specification's categories and administrator-defined ones (Allow, Block, Warn, Monitor, Restricted by group or schedule, Not applicable, Unknown), where a business-justified Allow is never a failure; the protection coverage matrix (controls × locations, networks and remote workers) with text-labelled cells (verified effective, partially effective, monitoring only, missing, failed, unknown, stale, not applicable) that open the configuration, evidence, exceptions and linked remediation; pre-fill from firewall assets and firmware checks, configuration backups and drift collection, VLAN documentation and UniFi controller data, with provenance and freshness (stale or disconnected sources never count as healthy, a person's answer is never overwritten); every save audited.
 - **118.7 Identity and authentication coverage** *(planned)*
 - **118.8 Endpoint and server security with protection states** *(planned)*
-- **118.9 Remote access inventory** *(planned)*
+- **118.9 Remote access inventory** *(shipped v3.17.NEXT — scores are computed from these answers once 118.16 wires the adapter; remaining: setting the service-scoped external exposure RDP control from the inventory (118.5))* — every remote access method (public Remote Desktop, RD Gateway, remote applications, VPN, ZTNA, RMM, remote support, unattended, vendor, administrative, personal device, cloud administrative and third-party support access) with every section 9 field, linked to external services, VPN connections, RMM connections, vendor accounts, systems and exceptions; an organization-specific approved / prohibited remote access software list; unauthorized, redundant, abandoned and undocumented tools identified from the locally held RMM software inventory as integration observations for review (never acted on or deleted; stale RMM data is marked stale); customer-wide remote access controls derived from the inventory, with confirmed unrestricted public RDP without MFA mapped to the critical override; every save audited.
 - **118.10 Email security** *(planned)*
 - **118.11 Cloud, SaaS and data protection** *(planned)*
 - **118.12 Backup and disaster recovery** *(planned)*

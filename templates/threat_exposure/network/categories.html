@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Website categories · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Website category policies" icon="fas fa-filter" %}
+{% ph_subtitle %}{{ org.name }} · {{ scope.kind_label }}: {{ scope.label }}. Allowing a category for legitimate business use is a business decision, not a security failure. Allowing a threat category (malware, phishing, newly registered domains) is a gap.{% end_ph_subtitle %}
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+  <div>
+    <label class="form-label small mb-0" for="te-cat-scope">Scope</label>
+    <select class="form-select form-select-sm" name="scope" id="te-cat-scope">
+      {% for s in scopes %}<option value="{{ s.token }}"{% if s.token == scope.token %} selected{% endif %}>{{ s.kind_label }}: {{ s.label }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+</form>
+
+<p class="small">Website category filtering at this scope: <strong>{{ filtering_label }}</strong>{% if filtering_url %} · <a href="{{ filtering_url }}">control details</a>{% endif %}. It is derived from the threat category policies unless a technician answered it on the control page.</p>
+
+{% if form and form.errors %}<div class="alert alert-danger small" role="alert">Not saved: {% for f, errs in form.errors.items %}{{ errs|join:" " }} {% endfor %}</div>{% endif %}
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Website category policies of {{ scope.label }}</caption>
+      <thead><tr><th scope="col">Category</th><th scope="col">Policy</th><th scope="col">Outcome</th><th scope="col">Business justification, groups, schedule</th>{% if can_edit %}<th scope="col">Change</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <th scope="row" class="fw-normal">{{ r.label }}<div class="text-muted">{% if r.kind == 'threat' %}Threat protection{% elif r.kind == 'security_sensitive' %}Security sensitive{% else %}Acceptable use{% endif %}</div></th>
+          <td>{{ r.policy.get_policy_display|default:"Unknown" }}</td>
+          <td><span class="ui-badge ui-badge--{{ r.outcome.badge }}">{{ r.outcome.label }}</span></td>
+          <td>{{ r.policy.business_justification|truncatechars:120 }}{% if r.policy.restricted_groups %}<div>Groups: {{ r.policy.restricted_groups }}</div>{% endif %}{% if r.policy.schedule %}<div>Schedule: {{ r.policy.schedule }}</div>{% endif %}{% if r.policy.exceptions %}<div>Exceptions: {{ r.policy.exceptions|truncatechars:80 }}</div>{% endif %}</td>
+          {% if can_edit %}
+          <td>
+            <form method="post" class="d-flex flex-wrap gap-1 align-items-start">
+              {% csrf_token %}
+              <input type="hidden" name="scope" value="{{ scope.token }}">
+              {% if r.policy and r.policy.category == 'custom' %}
+              <input type="hidden" name="category" value="custom"><input type="hidden" name="custom_name" value="{{ r.policy.custom_name }}"><input type="hidden" name="custom_kind" value="{{ r.policy.custom_kind }}">
+              {% else %}<input type="hidden" name="category" value="{{ r.key }}"><input type="hidden" name="custom_kind" value="acceptable_use">{% endif %}
+              <label class="visually-hidden" for="pol-{{ forloop.counter }}">Policy for {{ r.label }}</label>
+              <select class="form-select form-select-sm w-auto" name="policy" id="pol-{{ forloop.counter }}">
+                {% for v, l in policy_options %}<option value="{{ v }}"{% if r.policy.policy == v or not r.policy and v == 'unknown' %} selected{% endif %}>{{ l }}</option>{% endfor %}
+              </select>
+              <label class="visually-hidden" for="just-{{ forloop.counter }}">Justification for {{ r.label }}</label>
+              <input class="form-control form-control-sm" name="business_justification" id="just-{{ forloop.counter }}" value="{{ r.policy.business_justification|default:'' }}" placeholder="Business justification">
+              <label class="visually-hidden" for="grp-{{ forloop.counter }}">Restricted groups for {{ r.label }}</label>
+              <input class="form-control form-control-sm" name="restricted_groups" id="grp-{{ forloop.counter }}" value="{{ r.policy.restricted_groups|default:'' }}" placeholder="Groups (restricted by group)">
+              <label class="visually-hidden" for="sch-{{ forloop.counter }}">Schedule for {{ r.label }}</label>
+              <input class="form-control form-control-sm" name="schedule" id="sch-{{ forloop.counter }}" value="{{ r.policy.schedule|default:'' }}" placeholder="Schedule (restricted by schedule)">
+              <input type="hidden" name="exceptions" value="{{ r.policy.exceptions|default:'' }}"><input type="hidden" name="notes" value="{{ r.policy.notes|default:'' }}">
+              <button class="btn btn-sm btn-outline-primary" type="submit">Save<span class="visually-hidden"> {{ r.label }}</span></button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if can_edit %}
+<div class="card">
+  <div class="card-header"><h2 class="h6 mb-0">Add an administrator-defined category</h2></div>
+  <div class="card-body">
+    <form method="post" class="row g-2 align-items-end" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="scope" value="{{ scope.token }}"><input type="hidden" name="category" value="custom">
+      <div class="col-12 col-md-3"><label class="form-label small mb-0" for="cc-name">Category</label><input class="form-control form-control-sm" id="cc-name" name="custom_name" required maxlength="120"></div>
+      <div class="col-12 col-md-3"><label class="form-label small mb-0" for="cc-kind">Evaluate as</label>
+        <select class="form-select form-select-sm" id="cc-kind" name="custom_kind"><option value="acceptable_use">Acceptable use</option><option value="security_sensitive">Security sensitive</option><option value="threat">Threat protection</option></select></div>
+      <div class="col-12 col-md-2"><label class="form-label small mb-0" for="cc-pol">Policy</label>
+        <select class="form-select form-select-sm" id="cc-pol" name="policy">{% for v, l in policy_options %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-4"><label class="form-label small mb-0" for="cc-just">Business justification</label><input class="form-control form-control-sm" id="cc-just" name="business_justification"></div>
+      <div class="col-12 col-md-3"><label class="form-label small mb-0" for="cc-grp">Groups</label><input class="form-control form-control-sm" id="cc-grp" name="restricted_groups"></div>
+      <div class="col-12 col-md-3"><label class="form-label small mb-0" for="cc-sch">Schedule</label><input class="form-control form-control-sm" id="cc-sch" name="schedule"></div>
+      <div class="col-12 col-md-4"><label class="form-label small mb-0" for="cc-exc">Exceptions</label><input class="form-control form-control-sm" id="cc-exc" name="exceptions"></div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary" type="submit">Add</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

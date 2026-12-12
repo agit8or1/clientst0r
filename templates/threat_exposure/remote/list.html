@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Remote access · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Remote access inventory" icon="fas fa-display" %}
+{% ph_subtitle %}{{ org.name }}: every remote access method, the approved software list and the remote access tools seen in the RMM software inventory. Detections are listed for review; nothing is changed or removed automatically.{% end_ph_subtitle %}
+  {% if can_edit %}<a class="btn btn-primary" href="{% url 'threat_exposure:remote_method_new' org.pk %}">Add method</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:remote_approved' org.pk %}">Approved software list</a>
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Methods</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Remote access methods</caption>
+      <thead><tr><th scope="col">Method</th><th scope="col">Type</th><th scope="col">Public</th><th scope="col">MFA</th><th scope="col">Logging</th><th scope="col">Last review</th><th scope="col">Owner</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for m in methods %}
+        <tr>
+          <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:remote_method_edit' org.pk m.pk %}">{{ m.name }}</a>{% if m.product %}<div class="text-muted">{{ m.product }}</div>{% endif %}</th>
+          <td>{{ m.get_method_type_display }}</td>
+          <td>{{ m.get_public_accessibility_display }}</td>
+          <td>{% if m.mfa == 'enforced' %}<span class="ui-badge ui-badge--active">Enforced</span>{% elif m.mfa == 'unknown' %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% else %}<span class="ui-badge ui-badge--danger">{{ m.get_mfa_display }}</span>{% endif %}{% if m.public_rdp_state == 'failing' %} <span class="ui-badge ui-badge--danger">Public RDP without MFA (critical)</span>{% endif %}</td>
+          <td>{{ m.get_session_logging_display }}</td>
+          <td>{{ m.last_access_review|date:"Y-m-d"|default:"Never recorded" }}</td>
+          <td>{{ m.owner_label|default:"Not assigned" }}</td>
+          <td>{{ m.get_status_display }} · {{ m.get_authorization_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-muted">No remote access method is documented yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="h6 mb-0">Tools in the RMM software inventory</h2>
+    <div class="small">
+      {% if rmm_connected is None %}No RMM software inventory is held for this customer.
+      {% elif rmm_connected %}RMM data synced {{ rmm_last_sync|date:"Y-m-d H:i" }}.
+      {% else %}<span class="ui-badge ui-badge--warn">Stale</span> RMM data last synced {{ rmm_last_sync|date:"Y-m-d H:i"|default:"never" }}; results do not count as healthy.{% endif %}
+      {% if can_edit and rmm_connected is not None %}
+      <form method="post" action="{% url 'threat_exposure:remote_detect' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary ms-2" type="submit">Check the inventory now</button></form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card-body py-2 small">Open: {{ counts.unauthorized }} unauthorized · {{ counts.redundant }} redundant · {{ counts.abandoned }} abandoned · {{ counts.undocumented }} undocumented. {% if not approved %}No approved software list exists yet, so no tool can be called unauthorized; <a href="{% url 'threat_exposure:remote_approved' org.pk %}">build the list</a>.{% endif %}</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Remote access tool detections</caption>
+      <thead><tr><th scope="col">Tool</th><th scope="col">Classification</th><th scope="col">Devices</th><th scope="col">Last seen</th><th scope="col">Status</th>{% if can_edit %}<th scope="col">Review</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for d in detections %}
+        <tr>
+          <th scope="row" class="fw-normal">{{ d.tool_name }}<div class="text-muted">{{ d.software_names|join:", "|truncatechars:120 }}</div></th>
+          <td>{% for f in d.flags %}<span class="ui-badge ui-badge--{% if f == 'unauthorized' %}danger{% elif f == 'undocumented' %}warn{% else %}info{% endif %}">{{ f|capfirst }}</span> {% empty %}<span class="ui-badge ui-badge--active">Approved and documented</span>{% endfor %}
+            {% if d.is_stale %}<span class="ui-badge ui-badge--warn">Stale</span>{% endif %}
+            <div class="text-muted">{{ d.reason }}</div><div class="text-muted">Provenance: {{ d.get_provenance_display }}</div></td>
+          <td>{{ d.device_count }}{% if show_devices and d.devices %}<div class="text-muted">{% for dev in d.devices|slice:":5" %}{{ dev.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if d.device_count > 5 %} …{% endif %}</div>{% endif %}</td>
+          <td>{{ d.last_seen_at|date:"Y-m-d"|default:"—" }}</td>
+          <td>{{ d.get_status_display }}{% if d.method %}<div><a href="{% url 'threat_exposure:remote_method_edit' org.pk d.method_id %}">{{ d.method.name }}</a></div>{% endif %}{% if d.review_note %}<div class="text-muted">{{ d.review_note|truncatechars:100 }}</div>{% endif %}</td>
+          {% if can_edit %}
+          <td>
+            <form method="post" action="{% url 'threat_exposure:remote_detection_review' org.pk d.pk %}" class="d-flex flex-wrap gap-1">
+              {% csrf_token %}
+              <label class="visually-hidden" for="rs-{{ d.pk }}">Status of {{ d.tool_name }}</label>
+              <select class="form-select form-select-sm w-auto" name="status" id="rs-{{ d.pk }}">{% for v, l in review_form.fields.status.choices %}<option value="{{ v }}"{% if v == d.status %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+              <label class="visually-hidden" for="rm-{{ d.pk }}">Documented method for {{ d.tool_name }}</label>
+              <select class="form-select form-select-sm w-auto" name="method" id="rm-{{ d.pk }}"><option value="">No method</option>{% for m in methods %}<option value="{{ m.pk }}"{% if m.pk == d.method_id %} selected{% endif %}>{{ m.name }}</option>{% endfor %}</select>
+              <label class="visually-hidden" for="rn-{{ d.pk }}">Note for {{ d.tool_name }}</label>
+              <input class="form-control form-control-sm" name="review_note" id="rn-{{ d.pk }}" placeholder="Note">
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Save<span class="visually-hidden"> review of {{ d.tool_name }}</span></button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted">No remote access tool has been detected{% if rmm_connected is None %} (no RMM software inventory){% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="h6 mb-0">Remote access controls</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Customer-wide remote access controls</caption>
+      <thead><tr><th scope="col">Control</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        {% for c in controls %}
+        <tr>
+          <th scope="row" class="fw-normal"><a href="{{ c.url }}">{{ c.control.title }}</a>{% if c.override %} <span class="ui-badge ui-badge--danger">Critical override control</span>{% endif %}</th>
+          <td><span class="ui-badge ui-badge--{{ c.badge }}"><i class="fas {{ c.icon }}" aria-hidden="true"></i> {{ c.label }}</span>{% if c.row and c.row.coverage_denominator is not None %} {{ c.row.coverage_numerator }} of {{ c.row.coverage_denominator }}{% endif %}</td>
+          <td>{% if c.row %}{{ c.row.get_provenance_display }}{% if c.row.detail.derived %} (from the inventory){% endif %}{% else %}<span class="text-muted">No answer</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

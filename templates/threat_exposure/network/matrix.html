@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Network protection coverage · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Internal network security" icon="fas fa-network-wired" %}
+{% ph_subtitle %}{{ org.name }}: protection coverage per location, network / VLAN and remote workforce. Unknown is not secure and not a confirmed failure. Select a cell to review its configuration, evidence, exceptions and remediation.{% end_ph_subtitle %}
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-2">
+  <div>
+    <label class="form-label small mb-0" for="te-group">Control group</label>
+    <select class="form-select form-select-sm" name="group" id="te-group">
+      <option value="">All groups</option>
+      {% for g in groups %}<option value="{{ g }}"{% if g == group %} selected{% endif %}>{{ g }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+</form>
+
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <h2 class="h6 mb-1">Legend</h2>
+    <ul class="list-inline small mb-0">
+      {% for l in matrix.legend %}
+      <li class="list-inline-item me-3"><span class="ui-badge ui-badge--{{ l.badge }}"><i class="fas {{ l.icon }}" aria-hidden="true"></i> {{ l.short }}</span> {{ l.label }}: {{ l.count }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-bordered align-middle mb-0 small">
+      <caption class="visually-hidden">Protection coverage matrix: rows are security controls, columns are locations, networks and remote workers.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Control</th>
+          {% for col in matrix.columns %}
+          <th scope="col" class="text-nowrap"><a href="{% url 'threat_exposure:network_scope' org.pk col.token %}">{{ col.label }}</a><div class="text-muted fw-normal">{{ col.kind_label }}</div></th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for g, rows in matrix.groups %}
+        <tr><th scope="rowgroup" colspan="{{ matrix.columns|length|add:1 }}" class="bg-body-tertiary">{{ g }}</th></tr>
+        {% for r in rows %}
+        <tr>
+          <th scope="row" class="fw-normal">{{ r.control.title }}</th>
+          {% for cell in r.cells %}
+          <td class="text-nowrap">
+            {% if cell.state %}
+            <a href="{{ cell.url }}" class="text-decoration-none" aria-label="{{ r.control.title }} at {{ cell.scope_label }}: {{ cell.label }}{% if cell.accepted %}, accepted risk{% endif %}{% if cell.unconfirmed %}, unconfirmed{% endif %}">{% include "threat_exposure/network/_cell.html" %}</a>
+            {% else %}<span class="text-muted" aria-label="Not assessed for this scope">&mdash;</span>{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+        {% empty %}
+        <tr><td class="text-muted">No network controls are active.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Columns: the customer's locations, its documented networks / VLANs and the remote workforce. A dash means the control is not assessed for that kind of scope. Pre-filled values show where they came from on the cell page.</p>
+{% endblock %}

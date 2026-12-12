@@ -1,0 +1,8 @@
+<nav class="mb-3" aria-label="Network and remote access assessment">
+  <ul class="nav nav-tabs small">
+    <li class="nav-item"><a class="nav-link{% if active == 'matrix' or active == 'scope' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:network_matrix' org.pk %}">Protection coverage matrix</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'categories' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:network_categories' org.pk %}">Website categories</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'prefill' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:network_prefill' org.pk %}">Pre-fill from records</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'remote' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:remote_list' org.pk %}">Remote access</a></li>
+  </ul>
+</nav>

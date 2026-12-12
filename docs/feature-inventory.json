@@ -6955,16 +6955,30 @@
    "title": "External exposure inventory with per-service scores"
   },
   "118.6": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/network.py",
+    "threat_exposure/views_network.py",
+    "threat_exposure/models/network.py",
+    "threat_exposure/migrations/0003_network.py"
+   ],
+   "implementation_note": "complete — internal network controls captured per location, network / VLAN, remote workforce and customer (ControlAssessment), network infrastructure detail per scope (firewall asset, firmware and support lifecycle, subscription, default policies, review dates, filtering ownership; addresses and rules behind threat_view_sensitive), website category policies (spec categories plus administrator-defined, eight policy options, business-justified Allow is not a failure, threat categories derive Website category filtering), protection coverage matrix with eight text-labelled cell states and a drill-down to configuration, evidence, exceptions and linked findings, pre-fill from firewall assets and firmware checks, netconfig configuration backups and drift collection, VLAN documentation and UniFi controller data with provenance and freshness (stale or disconnected never healthy, a person's answer never overwritten), audit on every save.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Scores are computed from these rows once 118.16 wires the adapter; category-level not-applicable approval is the shared 118.15/118.16 mechanism; Omada data carries no security facts to pre-fill; not yet verified by hand in a browser.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_network.py::MatrixCellStateTests",
+    "threat_exposure/tests/test_network.py::MatrixPageTests",
+    "threat_exposure/tests/test_network.py::CaptureTests",
+    "threat_exposure/tests/test_network.py::IsolationTests",
+    "threat_exposure/tests/test_network.py::CategoryPolicyRuleTests",
+    "threat_exposure/tests/test_network.py::CategoryPolicyPageTests",
+    "threat_exposure/tests/test_network.py::PrefillTests",
+    "threat_exposure/tests/test_network.py::EngineMappingTests"
+   ],
+   "testing": "automated",
    "title": "Internal network, content filtering, segmentation and the protection coverage matrix"
   },
   "118.7": {
@@ -6994,16 +7008,26 @@
    "title": "Endpoint and server security with protection states"
   },
   "118.9": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/remote_access.py",
+    "threat_exposure/views_remote.py",
+    "threat_exposure/models/remote.py",
+    "threat_exposure/migrations/0003_network.py"
+   ],
+   "implementation_note": "complete — remote access methods (13 types) with every section 9 field linked to external services, VPN connections, RMM connections, vendor accounts, assets and risk exceptions; organization-specific approved / prohibited remote access software list; detection of unauthorized, redundant, abandoned and undocumented tools from the locally held RMM software inventory (32 known tools plus customer list entries) as integration_observed observations that are never acted on or deleted, stale RMM data marked stale; customer-wide remote access controls derived from the inventory (coverage, unknown never covered), and confirmed unrestricted public RDP without MFA maps to the engine override public_rdp_without_mfa; audit on every save.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Scores are computed from these rows once 118.16 wires the adapter; the service-scoped external exposure RDP control (118.5) is not set from the inventory; not yet verified by hand in a browser.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_remote.py::PublicRdpOverrideTests",
+    "threat_exposure/tests/test_remote.py::DerivedControlTests",
+    "threat_exposure/tests/test_remote.py::DetectionTests",
+    "threat_exposure/tests/test_remote.py::RemotePageTests"
+   ],
+   "testing": "automated",
    "title": "Remote access inventory"
   },
   "12.1": {
