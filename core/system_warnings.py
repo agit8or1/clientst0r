@@ -267,8 +267,9 @@ def _warnings_from_default_password():
         'id': 'default_admin_password',
         'severity': 'high',
         'category': 'default_password',
-        'title': 'The default administrator password is still in use',
-        'detail': f'Change it for: {names}.',
+        'title': 'An account still has the former published installer password',
+        'detail': (f'Sign-in with that password is refused, so these accounts cannot sign in until it is reset: {names}. '
+                   'On the server run: python manage.py changepassword <username>'),
         'action_url': _safe_reverse('accounts:password_change'),
         'action_label': 'Change password',
         'source_date': timezone.now(),

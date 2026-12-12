@@ -823,24 +823,43 @@ print_status "Organization setup completed"
 echo ""
 print_info "Step 9/10: Creating superuser account..."
 
-# Create superuser non-interactively
-# Default credentials: admin / ChangeMe123!
-export DJANGO_SUPERUSER_PASSWORD='ChangeMe123!'
-python3 manage.py createsuperuser \
-    --username admin \
-    --email admin@clientst0r.local \
-    --noinput 2>/dev/null || true
-
-if python3 manage.py shell -c "from django.contrib.auth import get_user_model; User = get_user_model(); exit(0 if User.objects.filter(username='admin').exists() else 1)" 2>/dev/null; then
-    print_status "Superuser created successfully"
-    print_info "  Username: admin"
-    print_info "  Password: ChangeMe123!"
-    print_warning "  ⚠️  CHANGE THIS PASSWORD after first login!"
-else
-    print_warning "Superuser creation skipped (may already exist or failed)"
-    print_info "  You can create one manually: python3 manage.py createsuperuser"
+# Create superuser non-interactively with a random password, generated on this machine and shown
+# once below. Nothing is written to disk. (Before v3.17.895 every install got the same published
+# password; signing in with it is now refused, see accounts/default_password.py.)
+ADMIN_PASSWORD="$(python3 -c 'import secrets, string; a = string.ascii_letters + string.digits; print("".join(secrets.choice(a) for _ in range(24)))')"
+if [ -z "$ADMIN_PASSWORD" ] || [ "${#ADMIN_PASSWORD}" -lt 24 ]; then
+    print_error "Could not generate an administrator password. Create one with: python3 manage.py createsuperuser"
+    ADMIN_PASSWORD=""
 fi
-unset DJANGO_SUPERUSER_PASSWORD
+ADMIN_CREATED=0
+if [ -n "$ADMIN_PASSWORD" ]; then
+    if DJANGO_SUPERUSER_PASSWORD="$ADMIN_PASSWORD" python3 manage.py createsuperuser \
+        --username admin \
+        --email admin@clientst0r.local \
+        --noinput 2>/dev/null; then
+        ADMIN_CREATED=1
+    fi
+fi
+
+if [ "$ADMIN_CREATED" = "1" ]; then
+    print_status "Superuser created successfully"
+    echo ""
+    echo "  ┌──────────────────────────────────────────────────────────────┐"
+    echo "  │  Administrator sign-in (shown once, not saved anywhere)      │"
+    echo "  │    Username: admin                                           │"
+    printf "  │    Password: %-48s│\n" "$ADMIN_PASSWORD"
+    echo "  │  Store it in your password manager now. If it is lost, run:  │"
+    echo "  │    python3 manage.py changepassword admin                    │"
+    echo "  └──────────────────────────────────────────────────────────────┘"
+    echo ""
+elif python3 manage.py shell -c "from django.contrib.auth import get_user_model; User = get_user_model(); exit(0 if User.objects.filter(username='admin').exists() else 1)" 2>/dev/null; then
+    print_warning "Superuser 'admin' already exists; its password was not changed."
+    print_info "  To set a new one: python3 manage.py changepassword admin"
+else
+    print_warning "Superuser creation failed"
+    print_info "  Create one manually: python3 manage.py createsuperuser"
+fi
+unset ADMIN_PASSWORD
 
 # Step 10: Seed default templates (on fresh install only)
 print_info "Step 10/12: Seeding default templates..."

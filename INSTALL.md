@@ -81,13 +81,14 @@ The installer handles all dependencies:
 
 3. **Follow the prompts:**
    - The installer runs its steps automatically; the organization setup step asks for your business name
-   - It creates a superuser account non-interactively: username **`admin`**, password **`ChangeMe123!`**
-   - **Change this password immediately at first login.** Anyone who reaches the server before you do can sign in with it
+   - It creates a superuser account non-interactively: username **`admin`** with a random password, printed once
+     at the end of this step and saved nowhere. Store it in your password manager. If it is lost, set a new one on
+     the server with `python3 manage.py changepassword admin`
 
 4. **Access the application:**
    - When complete, you'll see the access URL
    - Open `http://YOUR_IP:8000` in your browser
-   - Log in as `admin` / `ChangeMe123!`, change the password, and enrol 2FA (required by default)
+   - Sign in as `admin` with the password the installer printed, and enrol 2FA (required by default)
    - After 2FA enrolment the **Setup Assistant** opens by itself (see [First sign-in: the Setup Assistant](#first-sign-in-the-setup-assistant))
    - The installer does not install Nginx or TLS. Gunicorn listens on port 8000; put your own reverse proxy with TLS in front of it (a sample config is in `deploy/nginx-clientst0r.conf`)
 
@@ -105,7 +106,7 @@ The installer performs these steps automatically:
 7. ✅ **Log Directory** - Creates `/var/log/itdocs/`
 8. ✅ **Database Migrations** - Applies all schema migrations
 9. ✅ **Organization Setup** - Interactive prompt for your business name and demo data
-10. ✅ **Superuser Account** - Creates `admin` / `ChangeMe123!` non-interactively (change it at first login)
+10. ✅ **Superuser Account** - Creates `admin` with a random password, printed once
 11. ✅ **Default Content** - On a fresh install only: document categories, document and diagram templates, and the MSP knowledge base
 12. ✅ **Static Files** - Collects CSS, JavaScript, images
 13. ✅ **Production Server** - Starts Gunicorn with systemd (4 workers on port 8000)
@@ -527,7 +528,7 @@ tail -f /var/log/itdocs/django.log
 
 1. **Access the application:**
    - Open `http://YOUR_IP:8000` in browser
-   - Log in as `admin` / `ChangeMe123!` and change the password immediately
+   - Sign in as `admin` with the password the installer printed
    - Follow the Setup Assistant that opens after the first sign-in (also under Administration → General →
      Setup assistant)
 

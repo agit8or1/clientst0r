@@ -15346,6 +15346,32 @@
    "testing": "none",
    "title": "Durable outbound webhook delivery for vault events"
   },
+  "51.99": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "accounts/default_password.py",
+    "config/settings.py",
+    "accounts/views.py",
+    "install.sh",
+    "core/readiness.py",
+    "core/system_warnings.py"
+   ],
+   "implementation_note": "Random installer password printed once; the former published password and the Docker example value refused at sign-in (backend raising PermissionDenied after Axes) and by a password validator; staff sign-in shows the shell reset; readiness and system warning updated.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "accounts/tests_default_password.py::BackendTests",
+    "accounts/tests_default_password.py::StaffSignInTests",
+    "accounts/tests_default_password.py::MobileSignInTests",
+    "accounts/tests_default_password.py::ValidatorTests",
+    "accounts/tests_default_password.py::ReadinessTests"
+   ],
+   "testing": "automated",
+   "title": "No shared default administrator password"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [

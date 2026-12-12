@@ -2375,6 +2375,16 @@ class StaffAuthenticationForm(_AuthenticationForm):
     """The staff sign-in form. Customer portal accounts (core.portal_surface.
     is_portal_user) are refused and pointed at the portal sign-in."""
 
+    def clean(self):
+        try:
+            return super().clean()
+        except _forms.ValidationError:
+            # The former published installer password: say why, and how to recover.
+            from accounts.default_password import REFUSED_MESSAGE, REQUEST_FLAG
+            if getattr(self.request, REQUEST_FLAG, False):
+                raise _forms.ValidationError(REFUSED_MESSAGE, code='published_password')
+            raise
+
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         from core.portal_surface import is_portal_user, portal_login_url
