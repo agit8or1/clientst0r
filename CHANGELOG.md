@@ -5,6 +5,36 @@ All notable changes to Client St0r will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.17.893] - 2026-12-12
+
+### Upgrade notes
+- **API keys can be limited to resources.** Existing keys stay unrestricted and work as before. To limit one, open it, tick "Limit this key to the resources below" and choose read or read & write for each resource. New keys created in Settings get read access to tickets, assets, documents, contacts, Customer 360 records, organizations and tags; vault, billing and leads are off unless chosen. A limited key is refused on any API route that is not assigned to a resource.
+- **Technicians limited to some customers see less in a few places.**
+  - In Global View they see and sync only connections owned by customers they can reach. They no longer see platform-wide connections or unassigned data, and they can't create, edit or delete there.
+  - Security alerts and incidents now follow the alert's customer. A technician limited to customer A sees A's alerts that arrive on the MSP's own connection. A technician limited to the MSP tenant no longer sees every customer's alerts.
+  - A membership outside a technician's customer scope no longer opens Customer 360.
+
+  Superusers and technicians who reach every customer see no change.
+- **Sensitive actions are refused while the audit log cannot be written** (503). This covers:
+  - vault reveals on the web, the extension, the API, mobile and the portal;
+  - role, permission and membership changes;
+  - integration connection changes;
+  - data and report exports.
+
+  While the audit log is unavailable, the report and export pages covered here answer 503, even when they are only opened to view.
+
+### Added
+- API key resource limits (tickets, assets, documents, contacts, Customer 360 records, organizations, tags, leads, billing, vault), with read or read & write per resource. Limits show in the key list, are kept when a key is rotated, and every change is audited.
+- Roadmap Phase 118, Threat & Exposure Assessment: the specification, architecture and requirement checklist. The feature itself arrives in later releases.
+
+### Changed
+- Vault reveals decrypt only after their audit entry is written. Role, member, access group and Technician Access changes, connection settings for 15 integration types, and exports write their audit entry before the change takes effect. For connection settings only the names of the changed fields are recorded, never their values.
+- New security connections, rules and SIEM endpoints offer only customers in reach and ask for an owner instead of using the first organization.
+- Report widget events from RMM alerts follow the viewer's RMM scope.
+
+### Fixed
+- The mobile dispatch board counts "today" in the local time zone. Before, evening tasks on installs west of UTC appeared under upcoming.
+
 ## [3.17.892] - 2026-12-11
 
 ### Upgrade notes

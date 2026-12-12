@@ -28,7 +28,7 @@ Status values: **planned** · **partial** · **done**.
 | 1.13 | | Before implementing anything: Review existing permissions and feature toggles. | 118.1 | planned |
 | 1.14 | | Before implementing anything: Review the existing UI design system and themes. | 118.1 | planned |
 | 1.15 | | Reuse and extend existing functionality wherever possible. | 118.1 | planned |
-| 1.16 | | Do not create duplicate records or require technicians to enter information already stored elsewhere in ClientSt0r. | 118.1 | planned |
+| 1.16 | | Do not create duplicate records or require technicians to enter information already stored elsewhere in Clientst0r. | 118.1 | planned |
 | 1.17 | | Preserve existing functionality, permissions, API compatibility, customer boundaries, historical data and integrations. | 118.1 | planned |
 | 1.18 | | Keep the threat risk score independent from the existing customer health score. | 118.1 | planned |
 | 1.19 | | Allow an optional, configurable contribution to the customer health score, accounting for the opposite scoring directions. | 118.27 | planned |
@@ -111,7 +111,7 @@ Status values: **planned** · **partial** · **done**.
 | 3.40 | Visual Components | Do not rely on color alone. Include accessible text and severity labels. | 118.16 | planned |
 | 3.41 | Visual Components | A decreasing risk score should display as a positive improvement. An increasing risk score should display as deterioration. | 118.16 | planned |
 | 3.42 | Visual Components | Design requirements: Excellent dark and light mode support. | 118.16 | planned |
-| 3.43 | Visual Components | Design requirements: Consistent with existing ClientSt0r themes. | 118.16 | planned |
+| 3.43 | Visual Components | Design requirements: Consistent with existing Clientst0r themes. | 118.16 | planned |
 | 3.44 | Visual Components | Design requirements: Compact, information-dense desktop layout. | 118.16 | planned |
 | 3.45 | Visual Components | Design requirements: Prioritize useful information above the fold. | 118.16 | planned |
 | 3.46 | Visual Components | Design requirements: Responsive mobile and tablet layouts. | 118.16 | planned |
@@ -661,7 +661,7 @@ Status values: **planned** · **partial** · **done**.
 | 11.32 | | Assess: Secure disposal | 118.11 | planned |
 | 11.33 | | Assess: Generative AI data handling policies | 118.11 | planned |
 | 11.34 | | Track Microsoft Secure Score separately. | 118.11 | planned |
-| 11.35 | | Do not directly substitute Microsoft Secure Score for the ClientSt0r risk score. | 118.11 | planned |
+| 11.35 | | Do not directly substitute Microsoft Secure Score for the Clientst0r risk score. | 118.11 | planned |
 
 ## 12. Backup And Disaster Recovery
 
@@ -1079,7 +1079,7 @@ Status values: **planned** · **partial** · **done**.
 | 20.18 | | Do not simply add individual projected reductions because controls may overlap. | 118.21 | planned |
 | 20.19 | | Keep projected improvements separate from verified improvements. | 118.21 | planned |
 | 20.20 | | Never change the actual risk assessment until remediation has been verified. | 118.21 | planned |
-| 20.21 | | Allow converting selected recommendations into quotes, projects and tickets using existing ClientSt0r functionality. | 118.21 | planned |
+| 20.21 | | Allow converting selected recommendations into quotes, projects and tickets using existing Clientst0r functionality. | 118.21 | planned |
 
 ## 21. Risk Acceptance And Customer Decisions
 
@@ -1254,7 +1254,7 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 25.1 | | Integrate with existing optional ClientSt0r AI functionality. | 118.26 | planned |
+| 25.1 | | Integrate with existing optional Clientst0r AI functionality. | 118.26 | planned |
 | 25.2 | | Allow AI assistance with: Executive summaries | 118.26 | planned |
 | 25.3 | | Allow AI assistance with: Plain-English explanations | 118.26 | planned |
 | 25.4 | | Allow AI assistance with: Technician recommendations | 118.26 | planned |
@@ -1284,7 +1284,7 @@ Status values: **planned** · **partial** · **done**.
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
 | 26.1 | | Create a guided assessment wizard for new and existing customers. | 118.15 | planned |
-| 26.2 | | Automatically populate information already known to ClientSt0r. | 118.15 | planned |
+| 26.2 | | Automatically populate information already known to Clientst0r. | 118.15 | planned |
 | 26.3 | | Ask conditional questions. | 118.15 | planned |
 | 26.4 | | If no externally hosted applications exist, skip irrelevant external application questions after verification. | 118.15 | planned |
 | 26.5 | | If the customer uses Microsoft 365, show relevant Microsoft 365 security questions. | 118.15 | planned |
@@ -1366,7 +1366,7 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 28.1 | | Use established ClientSt0r architecture and coding conventions. | 118.2 | planned |
+| 28.1 | | Use established Clientst0r architecture and coding conventions. | 118.2 | planned |
 | 28.2 | | Requirements: Strict tenant and customer isolation | 118.2 | planned |
 | 28.3 | | Requirements: Secure evidence storage | 118.2 | planned |
 | 28.4 | | Requirements: Granular authorization | 118.2 | planned |

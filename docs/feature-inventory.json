@@ -5804,7 +5804,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Other exports, pairing / OAuth connect pages, LDAP/OIDC mapping and portal admin member changes are not audited first yet (117.99).",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.893",
    "scope": "current",
    "test_evidence": [
     "audit/tests_audit_first_web.py::GuardScopeTests",
@@ -23244,7 +23244,7 @@
    "phase": "117",
    "readiness": "not_ready",
    "readiness_gap": "Not implemented.",
-   "reviewed": "2026-12-11 v3.17.NEXT",
+   "reviewed": "2026-12-11 v3.17.893",
    "scope": "current",
    "test_evidence": [],
    "testing": "none",

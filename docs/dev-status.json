@@ -964,7 +964,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.892",
+      "last_activity_version": "3.17.893",
       "number": "51",
       "title": "Reliability and customer-boundary hardening",
       "workstream": "F"
@@ -1692,7 +1692,7 @@
         "security"
       ],
       "category": "in_progress",
-      "last_activity_version": "3.17.892",
+      "last_activity_version": "3.17.893",
       "number": "117",
       "title": "Security remediation and hardening (audit 2026-12-10)",
       "workstream": "F"
@@ -1709,7 +1709,7 @@
       "workstream": "F"
     }
   ],
-  "reference_version": "3.17.892",
+  "reference_version": "3.17.893",
   "schema": 2,
   "source": "docs/ROADMAP.md"
 }

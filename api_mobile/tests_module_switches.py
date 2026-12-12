@@ -111,6 +111,20 @@ class MobileModuleSwitchTests(TestCase):
 
     # --- Scheduling -----------------------------------------------------
 
+    @override_settings(TIME_ZONE='America/New_York')
+    def test_dispatch_today_is_the_local_day(self):
+        """At 18:30 in New York (23:30 UTC) a task due at 19:30 local is due
+        today, although that is already the next day in UTC."""
+        from datetime import datetime, timezone as dt_tz
+        from unittest import mock
+        fixed = datetime(2026, 12, 11, 23, 30, tzinfo=dt_tz.utc)
+        self.task.due_date = fixed + timedelta(hours=1)
+        self.task.save(update_fields=['due_date'])
+        with mock.patch('django.utils.timezone.now', return_value=fixed):
+            board = self._get('dispatch/').json()
+        self.assertEqual([a['task_title'] for a in board['today']], ['Patch window'])
+        self.assertEqual(board['upcoming'], [])
+
     def test_scheduling_off_hides_tasks_and_refuses_task_writes(self):
         self.assertEqual(len(self._get('dispatch/').json()['today']), 1)
         _set(scheduling_enabled=False)

@@ -98,7 +98,9 @@ def dispatch_board_view(request):
       - tickets:    open ticket count + top 5 by -updated_at
     """
     now = timezone.now()
-    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    # The local day (TIME_ZONE), as the calendar and upcoming views use: a UTC
+    # midnight put evening tasks under "upcoming" for installs west of UTC.
+    today_start = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
     today_end = today_start + timezone.timedelta(days=1)
 
     qs = (_assignments(request.user)
