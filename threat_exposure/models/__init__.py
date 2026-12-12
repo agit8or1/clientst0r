@@ -17,3 +17,4 @@ from .resilience import BackupSystemRecord, IncidentRecord, IncidentTimelineEven
 from .wizard import (AIDraft, Questionnaire, ReusableAnswerSet, WizardComment,  # noqa: F401  (118.15 / 118.26)
                      WizardSectionState)
 from .reports import ThreatReport  # noqa: F401  (118.23)
+from .planning import RemediationPlan, ScoreEngineData  # noqa: F401  (118.20 / 118.21)

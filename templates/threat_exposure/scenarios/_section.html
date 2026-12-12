@@ -1,0 +1,7 @@
+{# 118.20 Customer 360 Threat & Exposure section: threat scenarios in place. #}
+{% if not can_details %}
+<section class="card"><div class="card-body"><p class="te-empty mb-0"><i class="fas fa-lock" aria-hidden="true"></i><span>Threat scenarios need the View assessment details permission.</span></p></div></section>
+{% else %}
+<div class="d-flex justify-content-end mb-2"><a class="btn btn-sm btn-outline-secondary" href="{{ scen.list_url }}">Open as a page</a></div>
+{% include "threat_exposure/scenarios/_body.html" %}
+{% endif %}

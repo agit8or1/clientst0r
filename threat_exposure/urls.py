@@ -23,6 +23,7 @@ urlpatterns = gate_patterns([
     path('', include('threat_exposure.urls_dashboard')),  # 118.19 MSP-wide dashboard
     path('', include('threat_exposure.urls_acceptance')),  # 118.22 risk acceptance and customer decisions
     path('', include('threat_exposure.urls_reports')),  # 118.23 customer-facing and technical reports
+    path('', include('threat_exposure.urls_scenarios')),  # 118.20 scenarios / 118.21 planner
     # Last: its <int:org_id>/<slug:area>/ routes would otherwise shadow the fixed area paths above.
     path('', include('threat_exposure.urls_identity')),  # 118.7 / 118.8 / 118.10 / 118.11
 ], 'threat_exposure_enabled')

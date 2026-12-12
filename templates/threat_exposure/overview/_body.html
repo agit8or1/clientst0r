@@ -8,6 +8,10 @@
       {% include "core/_empty_state.html" with icon=later.icon title=later.label|add:" — available in a later release" text=later.text %}
       <p class="te-sub text-center mb-0">Roadmap item {{ later.roadmap_id }}. Nothing is shown here until it is built; no sample data is displayed.</p>
     </div></section>
+    {% elif te_section == 'scenarios' %}{# 118.20 #}
+    {% include "threat_exposure/scenarios/_section.html" %}
+    {% elif te_section == 'roadmap' %}{# 118.21 #}
+    {% include "threat_exposure/planner/_section.html" %}
     {% else %}
     {% url 'threat_exposure:overview_why' org.pk as why_url %}
     {% include "threat_exposure/overview/_dashboard.html" with why_url=why_url %}

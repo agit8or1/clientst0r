@@ -53,7 +53,8 @@ STATUS_CSS = {'effective': 'minimal', 'compensating': 'low', 'partial': 'moderat
 
 # The 22 sections of spec section 2, grouped for the secondary navigation.
 # kind: 'overview' (this page), 'page' (a stage B category page, url name +
-# kwargs), 'later' (built by a later 118.x id: an honest empty state).
+# kwargs), 'later' (built by a later 118.x id: an honest empty state), 'section'
+# (drawn in place by its own id: threat_exposure.views_overview.section_context).
 SECTION_GROUPS = (
     ('Summary', (
         ('overview', 'Executive overview', 'fa-gauge-high', 'overview', None),
@@ -86,10 +87,11 @@ SECTION_GROUPS = (
          ('threat_exposure:governance_home', {}), '#cat-governance-h'),
     )),
     ('Decisions and reporting', (
-        ('scenarios', 'Threat scenarios', 'fa-diagram-project', 'later', '118.20'),
+        # 118.20 / 118.21: drawn in place in the Customer 360 section ('section').
+        ('scenarios', 'Threat scenarios', 'fa-diagram-project', 'section', '118.20'),
         # 118.17 / 118.18: their own pages.
         ('findings', 'Findings and recommendations', 'fa-list-check', 'page', ('threat_exposure:findings_home', {})),
-        ('roadmap', 'Remediation roadmap', 'fa-route', 'later', '118.21'),
+        ('roadmap', 'Remediation roadmap', 'fa-route', 'section', '118.21'),
         # 118.22: the customer decisions register.
         ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'page',
          ('threat_exposure:acceptance_register', {})),
@@ -97,10 +99,7 @@ SECTION_GROUPS = (
         ('reports', 'Reports', 'fa-file-lines', 'page', ('threat_exposure:reports', {})),  # 118.23
     )),
 )
-LATER_TEXT = {
-    'scenarios': 'Threat scenarios with likelihood, impact and the scenario heatmap.',
-    'roadmap': 'The what-if remediation planner and the projected risk after remediation.',
-}
+LATER_TEXT = {}  # every section has shipped; kept for a future 'later' entry
 
 # Category -> where its controls are captured (stage B pages).
 _CATEGORY_PAGE = {
@@ -656,8 +655,31 @@ def dashboard(org, *, staff, now=None):
         coverage_totals=[{'key': k, 'label': label, 'n': coverage_totals[k], 'css': STATUS_CSS[k]}
                          for k, label in STATUS_ORDER],
         previous_result=previous, overrides=breakdown.get('overrides') or [],
+        projected_plan=projected_plan(org),  # 118.21
     )
     return summary
+
+
+def projected_plan(org):
+    """118.21: the latest saved (active) remediation plan's projection for
+    "Projected risk after remediation", or None (the empty state stays).
+    One query; a plan's scores are projected, never the actual score."""
+    if not access_feature('remediation_planning_enabled'):
+        return None
+    from .planner import latest_plan
+    plan = latest_plan(org)
+    if plan is None:
+        return None
+    return {'plan': plan, 'current_band': band_info(plan.current_band or C.BAND_INSUFFICIENT),
+            'projected_band': band_info(C.BAND_INSUFFICIENT if plan.projected_insufficient
+                                        else (plan.projected_band or C.BAND_INSUFFICIENT)),
+            'items': len(plan.items or []), 'reduction': round(plan.reduction or 0, 1),
+            'url': _url('threat_exposure:plan_detail', org, {'pk': plan.pk})}
+
+
+def access_feature(switch):
+    from . import access
+    return access.feature_enabled(switch)
 
 
 def section_nav(org, active='overview', base_url=''):

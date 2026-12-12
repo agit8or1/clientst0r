@@ -8,6 +8,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ('threat_exposure', '0008_acceptance'),
         ('threat_exposure', '0008_reports'),
+        ('threat_exposure', '0008_scenarios_planner'),
     ]
 
     operations = [

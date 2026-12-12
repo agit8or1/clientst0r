@@ -150,6 +150,10 @@ def recalculate(org, *, force=False, user=None):
     gov = ctx.get('governance')
     if gov is not None:
         breakdown = dict(breakdown, governance=governance_summary(gov))
+    # 118.20: the threat scenarios are evaluated here, from this result, and
+    # stored with it, so pages never run the scenario model.
+    from .scoring import scenarios as scenario_model
+    breakdown = dict(breakdown, scenarios=scenario_model.payload(result, model))
     with transaction.atomic():
         if gov is not None:
             apply_review_schedule(org, gov)
@@ -164,6 +168,7 @@ def recalculate(org, *, force=False, user=None):
         row.created_by = user
         row.updated_by = user
         row.save()
+        store_engine_data(org, row, result)  # 118.21
         for svc in ctx.get('services', []):
             why = service_explanation(result, breakdown, svc, settings_obj)
             detail = dict(svc.detail or {})
@@ -176,6 +181,18 @@ def recalculate(org, *, force=False, user=None):
     # store them so the assessment can be reproduced. Not a database field.
     row.engine_result = result
     return row
+
+
+def store_engine_data(org, row, result):
+    """118.21: keep the exact engine inputs and model of the customer's
+    latest result (the what-if planner re-runs the engine on them). Older
+    rows of the customer are removed; snapshots keep their own copy."""
+    from . import snapshot_codec
+    from .models import ScoreEngineData
+    data = snapshot_codec.engine_payload(result)
+    ScoreEngineData.objects.create(organization=org, result=row, format=data['format'], inputs=data['inputs'],
+                                   model=data['model'], inputs_hash=data['inputs_hash'])
+    ScoreEngineData.objects.filter(organization=org).exclude(result=row).delete()
 
 
 def _small(org):

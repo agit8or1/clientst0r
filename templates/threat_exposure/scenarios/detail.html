@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}{{ defn.title }} · {{ org.name }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">
+<nav aria-label="Breadcrumb" class="mb-2"><ol class="breadcrumb mb-0">
+  <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ back_url }}">Threat &amp; Exposure</a></li>
+  <li class="breadcrumb-item"><a href="{{ list_url }}">Threat scenarios</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ defn.title }}</li></ol></nav>
+{% page_header title=defn.title icon="fas fa-diagram-project" %}
+{% ph_subtitle %}{{ org.name }} · {{ defn.description }}{% end_ph_subtitle %}
+{% endpage_header %}
+
+{% if not s %}
+<section class="card"><div class="card-body"><p class="te-empty mb-0"><i class="fas fa-circle-info" aria-hidden="true"></i><span>{% if result %}The stored score predates threat scenarios. This scenario appears after the next recalculation.{% else %}No stored score yet.{% endif %}</span></p></div></section>
+{% else %}
+<div class="te-grid">
+  <section class="card te-panel te-panel--12" aria-labelledby="sd-sum">
+    <div class="card-header"><h2 class="h6 mb-0" id="sd-sum">Assessment</h2><span class="te-sub">scenario model {{ s.model_version|default:"" }} · score {{ result.computed_at|date:"Y-m-d H:i" }} · higher means more risk</span></div>
+    <div class="card-body">
+      {% if not s.applicable %}
+        <p class="mb-0">{% include "threat_exposure/overview/_badge.html" with band=s.band_info %} {{ s.na_reason }}</p>
+      {% else %}
+      <div class="te-why-total mb-2">
+        <div class="te-why-line"><span class="te-sub">Residual risk</span><strong>{% if s.residual is not None %}{{ s.residual }}{% else %}Insufficient data{% endif %}</strong>{% include "threat_exposure/overview/_badge.html" with band=s.band_info %}</div>
+        <div class="te-why-line"><span class="te-sub">Inherent risk (before safeguards)</span><strong>{{ s.inherent }}</strong></div>
+        <div class="te-why-line"><span class="te-sub">Likelihood (estimated rating)</span><strong>{{ s.likelihood_label }}</strong><span class="te-sub">{{ s.likelihood }} of 5 · before safeguards {{ s.likelihood_inherent }}</span></div>
+        <div class="te-why-line"><span class="te-sub">Business impact (estimated rating)</span><strong>{{ s.impact_label }}</strong><span class="te-sub">{{ s.impact }} of 5 · before recovery {{ s.impact_inherent }}</span></div>
+        <div class="te-why-line"><span class="te-sub">Confidence</span><strong>{{ s.confidence|floatformat:0 }}%</strong><span class="te-sub">{{ s.completeness|floatformat:0 }}% of safeguards answered</span></div>
+        <div class="te-why-line te-projected"><span class="te-sub"><span class="te-tag-projected">Projected</span> risk reduction</span><strong>{% if s.projected_reduction is not None %}−{{ s.projected_reduction }}{% else %}—{% endif %}</strong><span class="te-sub">{% if s.projected_residual is not None %}to {{ s.projected_residual }} with every gap verified; not the actual risk{% else %}not available{% endif %}</span></div>
+      </div>
+      {% if s.insufficient %}<div class="alert alert-info small mb-2" role="status">Insufficient data: {{ s.insufficient_reason }}. The conservative estimate is {{ s.residual_estimate }}; unknown safeguards are never treated as in place.</div>{% endif %}
+      <ul class="small mb-0">{% for line in s.explanation %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if s.applicable %}
+  <section class="card te-panel" aria-labelledby="sd-miss">
+    <div class="card-header"><h2 class="h6 mb-0" id="sd-miss">Missing safeguards</h2><span class="te-sub">largest weighted gap first</span></div>
+    <div class="card-body">
+      {% if missing or unknown %}
+      <ul class="te-list">
+        {% for g in missing %}<li><span class="te-badge te-b--{{ g.status_css }}">{{ g.status|capfirst }}</span><span class="te-list__main"><a href="{{ g.url }}">{{ g.name }}</a><span class="te-sub d-block">{{ g.category_label }} · {% if g.role == 'recover' %}recovery{% else %}prevention{% endif %} · credit {{ g.pct }}%{% if g.accepted_risk %} · accepted risk (still counted){% endif %}</span></span></li>{% endfor %}
+        {% for g in unknown %}<li><span class="te-badge te-b--{{ g.status_css }}">{{ g.status|capfirst }}</span><span class="te-list__main"><a href="{{ g.url }}">{{ g.name }}</a><span class="te-sub d-block">{{ g.category_label }} · not answered or evidence out of date: not treated as in place</span></span></li>{% endfor %}
+      </ul>
+      {% else %}<p class="te-empty mb-0"><i class="fas fa-circle-check" aria-hidden="true"></i><span>No missing, partial or unknown safeguards.</span></p>{% endif %}
+    </div>
+  </section>
+  <section class="card te-panel" aria-labelledby="sd-ex">
+    <div class="card-header"><h2 class="h6 mb-0" id="sd-ex">Existing safeguards</h2></div>
+    <div class="card-body">
+      {% if existing %}<ul class="te-list">{% for g in existing %}<li><span class="te-badge te-b--{{ g.status_css }}">{{ g.status|capfirst }}</span><span class="te-list__main"><a href="{{ g.url }}">{{ g.name }}</a><span class="te-sub d-block">{{ g.category_label }}{% if g.provenance == 'ai_suggested' %} · unconfirmed (AI-suggested){% elif g.provenance == 'customer_self_reported' %} · unconfirmed (customer self-reported){% endif %}</span></span></li>{% endfor %}</ul>
+      {% else %}<p class="te-empty mb-0"><i class="fas fa-circle-info" aria-hidden="true"></i><span>No safeguard of this scenario is recorded as effective.</span></p>{% endif %}
+      {% if overrides %}<h3 class="h6 mt-3">Critical conditions</h3><ul class="te-list">{% for o in overrides %}<li><span class="te-badge te-b--critical">Minimum {{ o.floor }}</span><span class="te-list__main">{{ o.reason|default:o.key }}{% if o.remediation %}<span class="te-sub d-block">{{ o.remediation }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+    </div>
+  </section>
+
+  <section class="card te-panel" aria-labelledby="sd-aff">
+    <div class="card-header"><h2 class="h6 mb-0" id="sd-aff">What it affects</h2></div>
+    <div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-sm-5">Affected systems</dt><dd class="col-sm-7">{{ groups.systems|join:", "|default:"None recorded" }}</dd>
+        <dt class="col-sm-5">Affected applications</dt><dd class="col-sm-7">{{ groups.applications|join:", "|default:"None recorded" }}</dd>
+        <dt class="col-sm-5">Affected locations</dt><dd class="col-sm-7">{{ groups.locations|join:", "|default:"None recorded" }}</dd>
+        <dt class="col-sm-5">Affected business processes</dt><dd class="col-sm-7">{{ groups.processes|join:", "|default:"None linked" }}</dd>
+        <dt class="col-sm-5">Relevant data classifications</dt><dd class="col-sm-7">{% for d in data_rows %}{{ d.label }} <span class="te-sub">({% if d.present is True %}held{% elif d.present is False %}not held{% else %}unknown{% endif %})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        <dt class="col-sm-5">Categories</dt><dd class="col-sm-7">{% for c in categories %}<a href="{{ c.url }}">{{ c.label }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+      </dl>
+    </div>
+  </section>
+  <section class="card te-panel" aria-labelledby="sd-rem">
+    <div class="card-header"><h2 class="h6 mb-0" id="sd-rem">Recommended remediation</h2>{% if planner_url %}<a class="small" href="{{ planner_url }}">Plan in the what-if planner</a>{% endif %}</div>
+    <div class="card-body small">
+      {% if missing %}<ol class="mb-2">{% for g in missing|slice:":5" %}<li>Make <a href="{{ g.url }}">{{ g.name }}</a> verified effective.</li>{% endfor %}{% for g in unknown|slice:":3" %}<li>Answer and verify <a href="{{ g.url }}">{{ g.name }}</a>.</li>{% endfor %}</ol>
+      {% elif unknown %}<ol class="mb-2">{% for g in unknown|slice:":5" %}<li>Answer and verify <a href="{{ g.url }}">{{ g.name }}</a>.</li>{% endfor %}</ol>{% endif %}
+      <dl class="row mb-0">
+        <dt class="col-sm-5">Associated findings</dt><dd class="col-sm-7">{% for f in findings %}<a href="{% url 'threat_exposure:finding_detail' org.pk f.pk %}">{{ f.title }}</a>{% if not forloop.last %}; {% endif %}{% empty %}None open{% endfor %}</dd>
+        <dt class="col-sm-5">Associated tickets</dt><dd class="col-sm-7">{% for t in tickets %}{{ t.ticket_number }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd>
+        <dt class="col-sm-5">Associated projects</dt><dd class="col-sm-7">{% for p in projects %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</dd>
+        <dt class="col-sm-5">Estimated remediation cost</dt><dd class="col-sm-7">{% if not show_costs %}Needs the View costs permission{% elif cost.one_time is not None or cost.monthly is not None %}{% if cost.one_time is not None %}{{ cost.one_time }} one-time{% endif %}{% if cost.monthly is not None %} · {{ cost.monthly }} per month{% endif %}{% if cost.without %} <span class="te-sub">({{ cost.without }} finding(s) without an estimate)</span>{% endif %}{% else %}No estimates recorded on the findings{% endif %}</dd>
+      </dl>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

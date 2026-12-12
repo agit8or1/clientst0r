@@ -1,0 +1,20 @@
+{# 118.20 scenario list and heatmap body, shared by the Customer 360 section and the standalone page. #}
+{% if not scen.result %}
+  <p class="te-empty mb-0"><i class="fas fa-circle-info" aria-hidden="true"></i><span>No stored score yet. Scenarios are evaluated when the score is calculated.</span></p>
+{% elif not scen.stored %}
+  <p class="te-empty mb-0"><i class="fas fa-circle-info" aria-hidden="true"></i><span>The stored score predates threat scenarios. They appear after the next recalculation.</span></p>
+{% else %}
+<div class="te-grid">
+  <section class="card te-panel" aria-labelledby="te-sh-h">
+    <div class="card-header"><h3 id="te-sh-h">Likelihood and impact heatmap</h3><span class="te-sub">{{ scen.scored }} scenario(s) plotted</span></div>
+    <div class="card-body">
+      {% include "threat_exposure/scenarios/_heatmap.html" with heat=scen.heat %}
+      {% if scen.heat.insufficient %}<p class="te-sub mt-2 mb-0"><strong>Insufficient data, not plotted:</strong> {% for s in scen.heat.insufficient %}<a href="{{ s.url }}">{{ s.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    </div>
+  </section>
+  <section class="card te-panel" aria-labelledby="te-sl-h">
+    <div class="card-header"><h3 id="te-sl-h">Threat scenarios</h3><span class="te-sub">model {{ scen.model_version }} · score {{ scen.result.computed_at|date:"Y-m-d H:i" }}</span></div>
+    <div class="card-body p-1">{% include "threat_exposure/scenarios/_table.html" %}</div>
+  </section>
+</div>
+{% endif %}
