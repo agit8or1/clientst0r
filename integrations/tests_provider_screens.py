@@ -222,7 +222,7 @@ class DistributorProviderScreenTests(_AdminCase):
     def test_create_shows_webhook_url_once_and_edit_keeps_secrets(self):
         url = reverse('integrations:distributor_provider_new', args=['synnex'])
         r = self.client.post(url, {'name': 'TDS', 'organization': '', 'client_id': 'cid',
-                                   'client_secret': SECRET, 'customer_number': '777', 'country': 'ca',
+                                   'client_secret': SECRET, 'customer_number': 'CUSTNO-7Q7Z', 'country': 'ca',
                                    'webhook_secret': SECRET + 'h', 'is_active': 'on',
                                    'provider_type': 'pax8'})
         self.assertEqual(r.status_code, 200)
@@ -235,12 +235,12 @@ class DistributorProviderScreenTests(_AdminCase):
         r = self.client.get(edit)
         self.assertContains(r, 'Edit TD Synnex connection')
         self.assertNotIn(SECRET, r.content.decode())
-        self.assertNotIn('777', r.content.decode())
+        self.assertNotIn('CUSTNO-7Q7Z', r.content.decode())
         self.client.post(edit, {'name': 'TDS', 'organization': '', 'country': 'US', 'provider_type': 'pax8'})
         conn.refresh_from_db()
         self.assertEqual(conn.provider_type, 'synnex')
         creds = conn.get_credentials()
-        self.assertEqual((creds['client_secret'], creds['customer_number'], creds['country']), (SECRET, '777', 'US'))
+        self.assertEqual((creds['client_secret'], creds['customer_number'], creds['country']), (SECRET, 'CUSTNO-7Q7Z', 'US'))
         self.assertEqual(conn.get_webhook_secret(), SECRET + 'h')
 
     def test_required_and_country_validation(self):
