@@ -3,7 +3,7 @@
  * core.tests.test_design_tokens fails when this file is out of date.
  * The legacy colour themes set the semantic --cs-color-* tokens from their own
  * palettes in static/css/themes.css ("Semantic design tokens" section). */
-/* Generated from docs/ux/design-tokens.json v1.0.0 — do not edit. */
+/* Generated from docs/ux/design-tokens.json v1.1.0 — do not edit. */
 :root {
   --cs-space-0: 0px;
   --cs-space-1: 4px;
@@ -180,6 +180,30 @@
   --cs-color-chart-8: #64748b;
   --cs-color-chart-grid: #dce3ec;
   --cs-color-chart-axis: #5b6576;
+  --cs-color-risk-minimal-fill: #15803d;
+  --cs-color-risk-minimal-on-fill: #ffffff;
+  --cs-color-risk-minimal-text: #15803d;
+  --cs-color-risk-low-fill: #609c0c;
+  --cs-color-risk-low-on-fill: #0b1220;
+  --cs-color-risk-low-text: #4d7c0f;
+  --cs-color-risk-moderate-fill: #c08a04;
+  --cs-color-risk-moderate-on-fill: #0b1220;
+  --cs-color-risk-moderate-text: #854d0e;
+  --cs-color-risk-elevated-fill: #ea580c;
+  --cs-color-risk-elevated-on-fill: #0b1220;
+  --cs-color-risk-elevated-text: #c2410c;
+  --cs-color-risk-high-fill: #dc2626;
+  --cs-color-risk-high-on-fill: #ffffff;
+  --cs-color-risk-high-text: #b91c1c;
+  --cs-color-risk-critical-fill: #7f1d1d;
+  --cs-color-risk-critical-on-fill: #ffffff;
+  --cs-color-risk-critical-text: #7f1d1d;
+  --cs-color-risk-unknown-fill: #64748b;
+  --cs-color-risk-unknown-on-fill: #ffffff;
+  --cs-color-risk-unknown-text: #5b6576;
+  --cs-color-risk-na-fill: #cbd5e1;
+  --cs-color-risk-na-on-fill: #172033;
+  --cs-color-risk-na-text: #5b6576;
   --cs-shadow-0: none;
   --cs-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06);
   --cs-shadow-2: 0 4px 12px rgba(16, 24, 40, 0.10);
@@ -285,6 +309,30 @@
   --cs-color-chart-8: #94a3b8;
   --cs-color-chart-grid: #24395a;
   --cs-color-chart-axis: #94a3b8;
+  --cs-color-risk-minimal-fill: #22c55e;
+  --cs-color-risk-minimal-on-fill: #0b1220;
+  --cs-color-risk-minimal-text: #4ade80;
+  --cs-color-risk-low-fill: #a3e635;
+  --cs-color-risk-low-on-fill: #0b1220;
+  --cs-color-risk-low-text: #a3e635;
+  --cs-color-risk-moderate-fill: #facc15;
+  --cs-color-risk-moderate-on-fill: #0b1220;
+  --cs-color-risk-moderate-text: #facc15;
+  --cs-color-risk-elevated-fill: #fb923c;
+  --cs-color-risk-elevated-on-fill: #0b1220;
+  --cs-color-risk-elevated-text: #fb923c;
+  --cs-color-risk-high-fill: #f87171;
+  --cs-color-risk-high-on-fill: #0b1220;
+  --cs-color-risk-high-text: #f87171;
+  --cs-color-risk-critical-fill: #dc2626;
+  --cs-color-risk-critical-on-fill: #ffffff;
+  --cs-color-risk-critical-text: #fca5a5;
+  --cs-color-risk-unknown-fill: #94a3b8;
+  --cs-color-risk-unknown-on-fill: #0b1220;
+  --cs-color-risk-unknown-text: #94a3b8;
+  --cs-color-risk-na-fill: #475569;
+  --cs-color-risk-na-on-fill: #ffffff;
+  --cs-color-risk-na-text: #94a3b8;
   --cs-shadow-0: none;
   --cs-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
   --cs-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -415,6 +463,30 @@
     --cs-color-chart-8: #94a3b8;
     --cs-color-chart-grid: #24395a;
     --cs-color-chart-axis: #94a3b8;
+    --cs-color-risk-minimal-fill: #22c55e;
+    --cs-color-risk-minimal-on-fill: #0b1220;
+    --cs-color-risk-minimal-text: #4ade80;
+    --cs-color-risk-low-fill: #a3e635;
+    --cs-color-risk-low-on-fill: #0b1220;
+    --cs-color-risk-low-text: #a3e635;
+    --cs-color-risk-moderate-fill: #facc15;
+    --cs-color-risk-moderate-on-fill: #0b1220;
+    --cs-color-risk-moderate-text: #facc15;
+    --cs-color-risk-elevated-fill: #fb923c;
+    --cs-color-risk-elevated-on-fill: #0b1220;
+    --cs-color-risk-elevated-text: #fb923c;
+    --cs-color-risk-high-fill: #f87171;
+    --cs-color-risk-high-on-fill: #0b1220;
+    --cs-color-risk-high-text: #f87171;
+    --cs-color-risk-critical-fill: #dc2626;
+    --cs-color-risk-critical-on-fill: #ffffff;
+    --cs-color-risk-critical-text: #fca5a5;
+    --cs-color-risk-unknown-fill: #94a3b8;
+    --cs-color-risk-unknown-on-fill: #0b1220;
+    --cs-color-risk-unknown-text: #94a3b8;
+    --cs-color-risk-na-fill: #475569;
+    --cs-color-risk-na-on-fill: #ffffff;
+    --cs-color-risk-na-text: #94a3b8;
     --cs-shadow-0: none;
     --cs-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
     --cs-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);

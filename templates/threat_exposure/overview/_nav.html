@@ -1,0 +1,16 @@
+{# Grouped secondary navigation of the 22 Threat & Exposure sections (spec section 2). #}
+<nav class="te-nav" aria-label="Threat and exposure sections">
+  <div class="te-nav__groups">
+  {% for grp in te_nav %}
+  <div class="te-nav__group">
+    <p class="te-nav__title">{{ grp.title }}</p>
+    <ul>
+      {% for it in grp.items %}
+      <li>{% if it.kind == 'page' and not can_details %}<span class="te-nav__item" title="Needs the View assessment details permission"><i class="fas {{ it.icon }}" aria-hidden="true"></i>{{ it.label }}</span>
+          {% else %}<a href="{{ it.url }}"{% if it.active %} aria-current="page"{% endif %}><i class="fas {{ it.icon }}" aria-hidden="true"></i><span>{{ it.label }}</span>{% if it.kind == 'later' %}<span class="te-nav__later" title="Built in roadmap item {{ it.roadmap_id }}">later</span>{% endif %}</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  </div>
+</nav>

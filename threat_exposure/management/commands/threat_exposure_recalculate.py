@@ -4,13 +4,14 @@
     manage.py threat_exposure_recalculate --all      # every customer with assessment data
     manage.py threat_exposure_recalculate --org 12   # one customer (always recalculated)
 
-Does nothing while the module is off. The queue and `--all` also need the
+Does nothing while the module is off. Scheduled by the core scheduler (118.16:
+`threat_exposure_recalc` every 15 minutes, `threat_exposure_recalc_all` daily; threat_exposure.jobs). The queue and `--all` also need the
 "Automated scoring" switch. Unchanged inputs (same fingerprint, configuration
 revision and model, computed within a day) are not stored again.
 """
 from django.core.management.base import BaseCommand, CommandError
 
-from threat_exposure import access, recalc
+from threat_exposure import access, jobs, recalc
 
 
 class Command(BaseCommand):
@@ -33,7 +34,7 @@ class Command(BaseCommand):
             row = recalc.recalculate(org, force=True)
             self.stdout.write(f'{org}: {row.final_score if row and row.final_score is not None else "insufficient data"}')
             return
-        if not access.feature_enabled('automated_scoring_enabled'):
+        if not jobs.job_allowed('automated_scoring_enabled'):
             self.stdout.write('Automated scoring is off; nothing to do.')
             return
         if opts['all']:

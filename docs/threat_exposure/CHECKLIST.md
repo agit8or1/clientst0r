@@ -38,94 +38,94 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 2.1 | | Create a dedicated Threat & Exposure section within Customer 360. | 118.16 | planned |
-| 2.2 | | Make the overall risk assessment immediately visible on the main customer screen without requiring navigation through multiple tabs. | 118.16 | planned |
-| 2.3 | | Provide the following sections: Executive Overview | 118.16 | planned |
-| 2.4 | | Provide the following sections: Business Risk Profile | 118.16 | planned |
-| 2.5 | | Provide the following sections: External Exposure | 118.16 | planned |
-| 2.6 | | Provide the following sections: Internal Network Security | 118.16 | planned |
-| 2.7 | | Provide the following sections: Identity and Authentication | 118.16 | planned |
-| 2.8 | | Provide the following sections: Endpoint and Server Security | 118.16 | planned |
-| 2.9 | | Provide the following sections: Remote Access | 118.16 | planned |
-| 2.10 | | Provide the following sections: Email Security | 118.16 | planned |
-| 2.11 | | Provide the following sections: Cloud and SaaS Security | 118.16 | planned |
-| 2.12 | | Provide the following sections: Data Protection | 118.16 | planned |
-| 2.13 | | Provide the following sections: Backup and Disaster Recovery | 118.16 | planned |
-| 2.14 | | Provide the following sections: Monitoring and Incident Response | 118.16 | planned |
-| 2.15 | | Provide the following sections: Physical Security | 118.16 | planned |
-| 2.16 | | Provide the following sections: Third-Party and Vendor Risk | 118.16 | planned |
-| 2.17 | | Provide the following sections: Human Risk and Security Awareness | 118.16 | planned |
-| 2.18 | | Provide the following sections: Governance and Compliance | 118.16 | planned |
-| 2.19 | | Provide the following sections: Threat Scenarios | 118.16 | planned |
-| 2.20 | | Provide the following sections: Findings and Recommendations | 118.16 | planned |
-| 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | planned |
-| 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | planned |
-| 2.23 | | Provide the following sections: Assessment History | 118.16 | planned |
-| 2.24 | | Provide the following sections: Reports | 118.16 | planned |
-| 2.25 | | Use organized secondary navigation, grouped sections or a compact sidebar. | 118.16 | planned |
-| 2.26 | | Avoid creating an excessively long horizontal row of tabs. | 118.16 | planned |
+| 2.1 | | Create a dedicated Threat & Exposure section within Customer 360. | 118.16 | done v3.17.NEXT |
+| 2.2 | | Make the overall risk assessment immediately visible on the main customer screen without requiring navigation through multiple tabs. | 118.16 | done v3.17.NEXT |
+| 2.3 | | Provide the following sections: Executive Overview | 118.16 | done v3.17.NEXT |
+| 2.4 | | Provide the following sections: Business Risk Profile | 118.16 | done v3.17.NEXT |
+| 2.5 | | Provide the following sections: External Exposure | 118.16 | done v3.17.NEXT |
+| 2.6 | | Provide the following sections: Internal Network Security | 118.16 | done v3.17.NEXT |
+| 2.7 | | Provide the following sections: Identity and Authentication | 118.16 | done v3.17.NEXT |
+| 2.8 | | Provide the following sections: Endpoint and Server Security | 118.16 | done v3.17.NEXT |
+| 2.9 | | Provide the following sections: Remote Access | 118.16 | done v3.17.NEXT |
+| 2.10 | | Provide the following sections: Email Security | 118.16 | done v3.17.NEXT |
+| 2.11 | | Provide the following sections: Cloud and SaaS Security | 118.16 | done v3.17.NEXT |
+| 2.12 | | Provide the following sections: Data Protection | 118.16 | done v3.17.NEXT |
+| 2.13 | | Provide the following sections: Backup and Disaster Recovery | 118.16 | done v3.17.NEXT |
+| 2.14 | | Provide the following sections: Monitoring and Incident Response | 118.16 | done v3.17.NEXT |
+| 2.15 | | Provide the following sections: Physical Security | 118.16 | done v3.17.NEXT |
+| 2.16 | | Provide the following sections: Third-Party and Vendor Risk | 118.16 | done v3.17.NEXT |
+| 2.17 | | Provide the following sections: Human Risk and Security Awareness | 118.16 | done v3.17.NEXT |
+| 2.18 | | Provide the following sections: Governance and Compliance | 118.16 | done v3.17.NEXT |
+| 2.19 | | Provide the following sections: Threat Scenarios | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.20 |
+| 2.20 | | Provide the following sections: Findings and Recommendations | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.17 |
+| 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.21 |
+| 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.22 |
+| 2.23 | | Provide the following sections: Assessment History | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.18 (the trend and changes read stored results meanwhile) |
+| 2.24 | | Provide the following sections: Reports | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.23 |
+| 2.25 | | Use organized secondary navigation, grouped sections or a compact sidebar. | 118.16 | done v3.17.NEXT |
+| 2.26 | | Avoid creating an excessively long horizontal row of tabs. | 118.16 | done v3.17.NEXT |
 
 ## 3. Customer Overview — Ui And Visual Presentation
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 3.1 | | This needs to look exceptionally polished and professional. | 118.16 | planned |
-| 3.2 | | Target a 9/10 or 10/10 enterprise-quality dashboard. | 118.16 | planned |
-| 3.3 | | The customer should immediately understand their risk level, what is contributing to it and what needs attention. | 118.16 | planned |
-| 3.4 | | On the main customer screen, display a compact risk summary containing: Overall residual risk score | 118.16 | planned |
-| 3.5 | | On the main customer screen, display a compact risk summary containing: Risk classification | 118.16 | planned |
-| 3.6 | | On the main customer screen, display a compact risk summary containing: Inherent risk score | 118.16 | planned |
-| 3.7 | | On the main customer screen, display a compact risk summary containing: Previous risk score | 118.16 | planned |
-| 3.8 | | On the main customer screen, display a compact risk summary containing: 30-day change | 118.16 | planned |
-| 3.9 | | On the main customer screen, display a compact risk summary containing: 90-day change | 118.16 | planned |
-| 3.10 | | On the main customer screen, display a compact risk summary containing: 12-month change | 118.16 | planned |
-| 3.11 | | On the main customer screen, display a compact risk summary containing: Assessment completeness | 118.16 | planned |
-| 3.12 | | On the main customer screen, display a compact risk summary containing: Evidence confidence | 118.16 | planned |
-| 3.13 | | On the main customer screen, display a compact risk summary containing: Critical findings | 118.16 | planned |
-| 3.14 | | On the main customer screen, display a compact risk summary containing: High-risk findings | 118.16 | planned |
-| 3.15 | | On the main customer screen, display a compact risk summary containing: Overdue remediation | 118.16 | planned |
-| 3.16 | | On the main customer screen, display a compact risk summary containing: Accepted risks | 118.16 | planned |
-| 3.17 | | On the main customer screen, display a compact risk summary containing: Unknown or unverified controls | 118.16 | planned |
-| 3.18 | | On the main customer screen, display a compact risk summary containing: Last assessment date | 118.16 | planned |
-| 3.19 | | On the main customer screen, display a compact risk summary containing: Next assessment date | 118.16 | planned |
-| 3.20 | | On the main customer screen, display a compact risk summary containing: Top three contributing risks | 118.16 | planned |
-| 3.21 | Acme Corporation | Overall Risk             78/100 HIGH Inherent Risk            94/100 CRITICAL Previous Risk            86/100 Improvement              8 points Assessment Complete      92% Evidence Confidence      84% | 118.16 | planned |
-| 3.22 | Acme Corporation | Critical Findings        4 High Findings            12 Overdue Actions          6 Accepted Risks           3 | 118.16 | planned |
-| 3.23 | Acme Corporation | Top Risks | 118.16 | planned |
-| 3.24 | Acme Corporation | 1. Internet-facing application missing critical updates 2. Incomplete administrative MFA enforcement 3. Missing outbound malicious IP reputation filtering | 118.16 | planned |
-| 3.25 | Acme Corporation | Provide clickable links to the underlying records. | 118.16 | planned |
-| 3.26 | Visual Components | Implement: Professional risk gauge or segmented risk indicator | 118.16 | planned |
-| 3.27 | Visual Components | Implement: Horizontal category risk bars | 118.16 | planned |
-| 3.28 | Visual Components | Implement: Historical risk trend chart | 118.16 | planned |
-| 3.29 | Visual Components | Implement: Risk distribution by severity | 118.16 | planned |
-| 3.30 | Visual Components | Implement: Risk heatmap | 118.16 | planned |
-| 3.31 | Visual Components | Implement: Protection coverage matrix | 118.16 | planned |
-| 3.32 | Visual Components | Implement: Assessment completeness indicator | 118.16 | planned |
-| 3.33 | Visual Components | Implement: Evidence freshness indicator | 118.16 | planned |
-| 3.34 | Visual Components | Implement: Remediation progress | 118.16 | planned |
-| 3.35 | Visual Components | Implement: Top risk contributors | 118.16 | planned |
-| 3.36 | Visual Components | Implement: Projected risk after remediation | 118.16 | planned |
-| 3.37 | Visual Components | Implement: Significant changes since last assessment | 118.16 | planned |
-| 3.38 | Visual Components | 0–19     Minimal      Green 20–34    Low          Light green 35–49    Moderate     Yellow 50–69    Elevated     Orange 70–84    High         Red 85–100   Critical     Dark red | 118.16 | planned |
-| 3.39 | Visual Components | Unknown = Neutral gray Not applicable = Muted gray | 118.16 | planned |
-| 3.40 | Visual Components | Do not rely on color alone. Include accessible text and severity labels. | 118.16 | planned |
-| 3.41 | Visual Components | A decreasing risk score should display as a positive improvement. An increasing risk score should display as deterioration. | 118.16 | planned |
-| 3.42 | Visual Components | Design requirements: Excellent dark and light mode support. | 118.16 | planned |
-| 3.43 | Visual Components | Design requirements: Consistent with existing Clientst0r themes. | 118.16 | planned |
-| 3.44 | Visual Components | Design requirements: Compact, information-dense desktop layout. | 118.16 | planned |
-| 3.45 | Visual Components | Design requirements: Prioritize useful information above the fold. | 118.16 | planned |
-| 3.46 | Visual Components | Design requirements: Responsive mobile and tablet layouts. | 118.16 | planned |
-| 3.47 | Visual Components | Design requirements: No unnecessary oversized cards. | 118.16 | planned |
-| 3.48 | Visual Components | Design requirements: No excessive whitespace. | 118.16 | planned |
-| 3.49 | Visual Components | Design requirements: No decorative emoji. | 118.16 | planned |
-| 3.50 | Visual Components | Design requirements: Consistent professional iconography. | 118.16 | planned |
-| 3.51 | Visual Components | Design requirements: Accessible charts and tables. | 118.16 | planned |
-| 3.52 | Visual Components | Design requirements: Expandable detail panels. | 118.16 | planned |
-| 3.53 | Visual Components | Design requirements: Tooltips explaining calculations. | 118.16 | planned |
-| 3.54 | Visual Components | Design requirements: Clickable findings and recommendations. | 118.16 | planned |
-| 3.55 | Visual Components | Design requirements: Print-friendly presentation. | 118.16 | planned |
-| 3.56 | Visual Components | Design requirements: No fabricated values or placeholder results in production. | 118.16 | planned |
-| 3.57 | Visual Components | The overview should be useful during a customer meeting without requiring a technician to explain every component. | 118.16 | planned |
+| 3.1 | | This needs to look exceptionally polished and professional. | 118.16 | done v3.17.NEXT |
+| 3.2 | | Target a 9/10 or 10/10 enterprise-quality dashboard. | 118.16 | done v3.17.NEXT |
+| 3.3 | | The customer should immediately understand their risk level, what is contributing to it and what needs attention. | 118.16 | done v3.17.NEXT |
+| 3.4 | | On the main customer screen, display a compact risk summary containing: Overall residual risk score | 118.16 | done v3.17.NEXT |
+| 3.5 | | On the main customer screen, display a compact risk summary containing: Risk classification | 118.16 | done v3.17.NEXT |
+| 3.6 | | On the main customer screen, display a compact risk summary containing: Inherent risk score | 118.16 | done v3.17.NEXT |
+| 3.7 | | On the main customer screen, display a compact risk summary containing: Previous risk score | 118.16 | done v3.17.NEXT |
+| 3.8 | | On the main customer screen, display a compact risk summary containing: 30-day change | 118.16 | done v3.17.NEXT |
+| 3.9 | | On the main customer screen, display a compact risk summary containing: 90-day change | 118.16 | done v3.17.NEXT |
+| 3.10 | | On the main customer screen, display a compact risk summary containing: 12-month change | 118.16 | done v3.17.NEXT |
+| 3.11 | | On the main customer screen, display a compact risk summary containing: Assessment completeness | 118.16 | done v3.17.NEXT |
+| 3.12 | | On the main customer screen, display a compact risk summary containing: Evidence confidence | 118.16 | done v3.17.NEXT |
+| 3.13 | | On the main customer screen, display a compact risk summary containing: Critical findings | 118.16 | done v3.17.NEXT — open findings by severity; "—" until findings are recorded (118.17 creates them) |
+| 3.14 | | On the main customer screen, display a compact risk summary containing: High-risk findings | 118.16 | done v3.17.NEXT — open findings by severity; "—" until findings are recorded (118.17 creates them) |
+| 3.15 | | On the main customer screen, display a compact risk summary containing: Overdue remediation | 118.16 | done v3.17.NEXT — open findings past their target date; "—" until findings are recorded |
+| 3.16 | | On the main customer screen, display a compact risk summary containing: Accepted risks | 118.16 | done v3.17.NEXT |
+| 3.17 | | On the main customer screen, display a compact risk summary containing: Unknown or unverified controls | 118.16 | done v3.17.NEXT |
+| 3.18 | | On the main customer screen, display a compact risk summary containing: Last assessment date | 118.16 | done v3.17.NEXT |
+| 3.19 | | On the main customer screen, display a compact risk summary containing: Next assessment date | 118.16 | done v3.17.NEXT |
+| 3.20 | | On the main customer screen, display a compact risk summary containing: Top three contributing risks | 118.16 | done v3.17.NEXT |
+| 3.21 | Acme Corporation | Overall Risk             78/100 HIGH Inherent Risk            94/100 CRITICAL Previous Risk            86/100 Improvement              8 points Assessment Complete      92% Evidence Confidence      84% | 118.16 | done v3.17.NEXT |
+| 3.22 | Acme Corporation | Critical Findings        4 High Findings            12 Overdue Actions          6 Accepted Risks           3 | 118.16 | done v3.17.NEXT |
+| 3.23 | Acme Corporation | Top Risks | 118.16 | done v3.17.NEXT |
+| 3.24 | Acme Corporation | 1. Internet-facing application missing critical updates 2. Incomplete administrative MFA enforcement 3. Missing outbound malicious IP reputation filtering | 118.16 | done v3.17.NEXT |
+| 3.25 | Acme Corporation | Provide clickable links to the underlying records. | 118.16 | done v3.17.NEXT |
+| 3.26 | Visual Components | Implement: Professional risk gauge or segmented risk indicator | 118.16 | done v3.17.NEXT |
+| 3.27 | Visual Components | Implement: Horizontal category risk bars | 118.16 | done v3.17.NEXT |
+| 3.28 | Visual Components | Implement: Historical risk trend chart | 118.16 | done v3.17.NEXT |
+| 3.29 | Visual Components | Implement: Risk distribution by severity | 118.16 | done v3.17.NEXT — open findings by severity (stacked bar and legend); empty state until findings exist |
+| 3.30 | Visual Components | Implement: Risk heatmap | 118.16 | done v3.17.NEXT — category heatmap (inherent, residual, completeness, confidence); the likelihood x impact scenario heatmap is 118.20 |
+| 3.31 | Visual Components | Implement: Protection coverage matrix | 118.16 | done v3.17.NEXT — coverage summary per category from the stored result, linking the 118.6 network matrix |
+| 3.32 | Visual Components | Implement: Assessment completeness indicator | 118.16 | done v3.17.NEXT |
+| 3.33 | Visual Components | Implement: Evidence freshness indicator | 118.16 | done v3.17.NEXT |
+| 3.34 | Visual Components | Implement: Remediation progress | 118.16 | partial v3.17.NEXT — panel present with an empty state; progress is measured from the findings lifecycle (118.17) |
+| 3.35 | Visual Components | Implement: Top risk contributors | 118.16 | done v3.17.NEXT |
+| 3.36 | Visual Components | Implement: Projected risk after remediation | 118.16 | partial v3.17.NEXT — panel present with an empty state; the projection is the what-if planner (118.21) |
+| 3.37 | Visual Components | Implement: Significant changes since last assessment | 118.16 | done v3.17.NEXT |
+| 3.38 | Visual Components | 0–19     Minimal      Green 20–34    Low          Light green 35–49    Moderate     Yellow 50–69    Elevated     Orange 70–84    High         Red 85–100   Critical     Dark red | 118.16 | done v3.17.NEXT |
+| 3.39 | Visual Components | Unknown = Neutral gray Not applicable = Muted gray | 118.16 | done v3.17.NEXT |
+| 3.40 | Visual Components | Do not rely on color alone. Include accessible text and severity labels. | 118.16 | done v3.17.NEXT |
+| 3.41 | Visual Components | A decreasing risk score should display as a positive improvement. An increasing risk score should display as deterioration. | 118.16 | done v3.17.NEXT |
+| 3.42 | Visual Components | Design requirements: Excellent dark and light mode support. | 118.16 | done v3.17.NEXT |
+| 3.43 | Visual Components | Design requirements: Consistent with existing Clientst0r themes. | 118.16 | done v3.17.NEXT |
+| 3.44 | Visual Components | Design requirements: Compact, information-dense desktop layout. | 118.16 | done v3.17.NEXT |
+| 3.45 | Visual Components | Design requirements: Prioritize useful information above the fold. | 118.16 | done v3.17.NEXT |
+| 3.46 | Visual Components | Design requirements: Responsive mobile and tablet layouts. | 118.16 | done v3.17.NEXT |
+| 3.47 | Visual Components | Design requirements: No unnecessary oversized cards. | 118.16 | done v3.17.NEXT |
+| 3.48 | Visual Components | Design requirements: No excessive whitespace. | 118.16 | done v3.17.NEXT |
+| 3.49 | Visual Components | Design requirements: No decorative emoji. | 118.16 | done v3.17.NEXT |
+| 3.50 | Visual Components | Design requirements: Consistent professional iconography. | 118.16 | done v3.17.NEXT |
+| 3.51 | Visual Components | Design requirements: Accessible charts and tables. | 118.16 | done v3.17.NEXT |
+| 3.52 | Visual Components | Design requirements: Expandable detail panels. | 118.16 | done v3.17.NEXT |
+| 3.53 | Visual Components | Design requirements: Tooltips explaining calculations. | 118.16 | done v3.17.NEXT |
+| 3.54 | Visual Components | Design requirements: Clickable findings and recommendations. | 118.16 | done v3.17.NEXT |
+| 3.55 | Visual Components | Design requirements: Print-friendly presentation. | 118.16 | done v3.17.NEXT |
+| 3.56 | Visual Components | Design requirements: No fabricated values or placeholder results in production. | 118.16 | done v3.17.NEXT |
+| 3.57 | Visual Components | The overview should be useful during a customer meeting without requiring a technician to explain every component. | 118.16 | done v3.17.NEXT |
 
 ## 4. Business And Customer Risk Profile
 

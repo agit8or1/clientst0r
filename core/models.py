@@ -1513,6 +1513,10 @@ class ScheduledTask(models.Model):
         # Uploaded import files and staged migration attachments past
         # retention (imports.retention); imported records stay.
         ('import_staging_cleanup', 'Import Staging File Cleanup'),
+        # Phase 118.16: Threat & Exposure score recalculation (threat_exposure.jobs).
+        # Does nothing while the module or "Automated scoring" is off.
+        ('threat_exposure_recalc', 'Threat & Exposure: Recalculate Changed Customers'),
+        ('threat_exposure_recalc_all', 'Threat & Exposure: Daily Recalculation'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2315,6 +2319,23 @@ class ScheduledTask(models.Model):
                            'import is finished or after the retention period (default 7 days); '
                            'imported records are kept',
             'interval_minutes': 60,
+            'enabled': True,
+        },
+        {
+            # Phase 118.16: queued Threat & Exposure recalculations. Idle while the
+            # module or its "Automated scoring" switch is off (threat_exposure.jobs).
+            'task_type': 'threat_exposure_recalc',
+            'description': 'Recalculate the Threat & Exposure risk score of customers whose answers changed '
+                           '(does nothing while the module or Automated scoring is off)',
+            'interval_minutes': 15,
+            'enabled': True,
+        },
+        {
+            'task_type': 'threat_exposure_recalc_all',
+            'description': 'Daily Threat & Exposure recalculation of every assessed customer, so evidence '
+                           'ageing and review dates show (does nothing while the module or Automated scoring '
+                           'is off)',
+            'interval_minutes': 1440,
             'enabled': True,
         },
     ]

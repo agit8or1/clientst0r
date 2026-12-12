@@ -1,0 +1,23 @@
+{# Historical risk trend from stored results (one point per day, last result of the day). Insufficient results are gaps. #}
+{% if t.scored %}
+<svg class="te-trend" viewBox="0 0 {{ t.width }} {{ t.height }}" role="img" aria-labelledby="te-trend-t te-trend-d">
+  <title id="te-trend-t">Residual risk over the last 12 months</title>
+  <desc id="te-trend-d">{{ t.scored|length }} daily value{{ t.scored|length|pluralize }}; latest {{ t.last.score }} ({{ t.last.band.label }}) on {{ t.last.day|date:"Y-m-d" }}. Higher means more risk. A table of the values follows the chart.</desc>
+  {% for b in t.bands %}<rect class="te-trend__band te-b--{{ b.css }}" x="{{ t.plot.x }}" y="{{ b.y }}" width="{{ t.plot.w }}" height="{{ b.h }}"><title>{{ b.label }}</title></rect>{% endfor %}
+  {% for k in t.ticks %}<line class="te-trend__grid" x1="{{ t.plot.x }}" x2="{{ t.plot.x|add:t.plot.w }}" y1="{{ k.y }}" y2="{{ k.y }}"/><text class="te-trend__axis" x="{{ t.plot.x|add:-6 }}" y="{{ k.y }}" dy="3" text-anchor="end">{{ k.v }}</text>{% endfor %}
+  {% for x in t.xlabels %}<text class="te-trend__axis" x="{{ x.x }}" y="{{ t.height|add:-6 }}" text-anchor="{{ x.anchor }}">{{ x.text }}</text>{% endfor %}
+  {% for line in t.engine_lines %}<polyline class="te-trend__engine" points="{{ line }}"><title>Engine score before the AI score adjustment (staff only)</title></polyline>{% endfor %}
+  {% for line in t.lines %}<polyline class="te-trend__line" points="{{ line }}"/>{% endfor %}
+  {% for p in t.scored %}<g><circle class="te-trend__hit" cx="{{ p.x }}" cy="{{ p.y }}" r="9"/><circle class="te-trend__pt" cx="{{ p.x }}" cy="{{ p.y }}" r="{% if forloop.last %}4.5{% else %}3{% endif %}"><title>{{ p.day|date:"Y-m-d" }}: {{ p.score }} ({{ p.band.label }}){% if staff and p.engine is not None and p.engine != p.score %} · engine {{ p.engine }}{% endif %}</title></circle></g>{% endfor %}
+</svg>
+{% if not t.enough %}<p class="te-sub mb-1">One stored result so far; the trend fills in as the score is recalculated over time.</p>{% endif %}
+<details class="te-noprint"><summary class="te-sub">Show as table</summary>
+  <div class="table-responsive"><table class="table table-sm mb-0 small">
+    <caption class="visually-hidden">Daily residual risk</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col">Residual risk</th><th scope="col">Band</th>{% if staff and t.engine_lines %}<th scope="col">Engine score</th>{% endif %}</tr></thead>
+    <tbody>{% for p in t.points reversed %}<tr><td>{{ p.day|date:"Y-m-d" }}</td>{% if p.score is not None %}<td class="te-num">{{ p.score }}</td><td>{{ p.band.label }}</td>{% else %}<td colspan="2">Insufficient data</td>{% endif %}{% if staff and t.engine_lines %}<td class="te-num">{{ p.engine|default_if_none:"—" }}</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% else %}
+<p class="te-empty mb-0"><i class="fas fa-chart-line" aria-hidden="true"></i><span>No scored result is stored yet, so there is no trend. Results that had insufficient data are not drawn as zero.</span></p>
+{% endif %}

@@ -21,6 +21,8 @@ from pricing.portal_views import services as _services_view  # noqa: E402
 from . import office_views as _office_views  # noqa: E402
 # Customer 360 profile sections in the portal (116.26).
 from customer360 import portal_exposure as _c360_portal  # noqa: E402
+# Threat & Exposure customer risk summary (118.16); 404 unless customer-facing visibility is on.
+from threat_exposure import portal_views as _te_portal  # noqa: E402
 
 urlpatterns = [
     path('files/<int:pk>/open/', _office_views.office_open, name='office_open'),
@@ -101,6 +103,7 @@ urlpatterns = [
     # Customer 360 profile sections the customer may see (116.26; 404 unless
     # switched on for the customer).
     path('profile/', views.portal_required(_c360_portal.portal_profile), name='c360_profile'),
+    path('security-risk/', views.portal_required(_te_portal.portal_risk), name='te_risk'),
     path('profile/contacts/<int:contact_id>/confirm/', views.portal_required(_c360_portal.portal_contact_confirm),
          name='c360_contact_confirm'),
     path('profile/send/', views.portal_required(_c360_portal.portal_submit), name='c360_submit'),

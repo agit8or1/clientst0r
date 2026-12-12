@@ -1,0 +1,177 @@
+{% comment %}
+Executive overview (118.16, spec section 3 visual components). d = overview.dashboard(); stored rows only.
+Higher score = more risk; band colours always carry a text label.
+{% endcomment %}
+{% include "threat_exposure/overview/_summary.html" with s=d g=d.gauge staff=True section_url='' why_url=why_url %}
+
+{% if d.state != 'none' %}
+<div class="te-grid">
+
+  {# -- horizontal category risk bars ------------------------------------------------------------- #}
+  <section class="card te-panel te-panel--8" aria-labelledby="te-cat-h">
+    <div class="card-header"><h3 id="te-cat-h">Risk by category <span class="te-info" title="Residual risk per scored category (bar) with the inherent risk before safeguards (tick). Weight is the category's share of the overall score.">(?)</span></h3>
+      <span class="te-sub">bar = residual · tick = inherent</span></div>
+    <div class="card-body">
+      <ul class="te-bars">
+        {% for c in d.categories %}
+        <li class="te-bar te-b--{{ c.band.css }}{% if not c.applicable %} te-bar--na{% endif %}">
+          <span class="te-bar__label">{% if can_details %}<a href="{{ c.url }}">{{ c.label }}</a>{% else %}{{ c.label }}{% endif %} <small>{{ c.weight }}%</small></span>
+          <span class="te-bar__track" role="img" aria-label="{{ c.label }}: {% if c.residual is not None %}residual {{ c.residual|floatformat:0 }}, inherent {{ c.inherent|floatformat:0 }}, {{ c.band.label }}{% else %}{{ c.band.label }}{% endif %}">
+            {% if c.residual is not None %}<span class="te-bar__fill" style="width: {{ c.residual|floatformat:0 }}%"></span>{% endif %}
+            {% if c.inherent is not None %}<span class="te-bar__inh" style="left: {{ c.inherent|floatformat:0 }}%" title="Inherent {{ c.inherent|floatformat:0 }}"></span>{% endif %}
+          </span>
+          <span class="te-bar__val">{% if c.residual is not None %}<span class="te-num fw-semibold">{{ c.residual|floatformat:0 }}</span>{% endif %}{% include "threat_exposure/overview/_badge.html" with band=c.band %}</span>
+        </li>
+        {% empty %}
+        <li class="te-empty"><i class="fas fa-circle-info" aria-hidden="true"></i><span>The stored result has no category breakdown.</span></li>
+        {% endfor %}
+      </ul>
+      <ul class="te-legend" aria-label="Risk bands">{% for b in d.bands %}<li><span class="te-swatch te-b--{{ b.css }}" aria-hidden="true"></span>{{ b.label }} {{ b.lo }}–{{ b.hi }}</li>{% endfor %}<li><span class="te-swatch te-b--unknown" aria-hidden="true"></span>Insufficient data</li><li><span class="te-swatch te-b--na" aria-hidden="true"></span>Not applicable</li></ul>
+    </div>
+  </section>
+
+  <div class="te-col--4">
+  {# -- severity distribution + remediation progress -------------------------------------------- #}
+  <section class="card te-panel" aria-labelledby="te-sev-h">
+    <div class="card-header"><h3 id="te-sev-h">Findings by severity</h3>{% if d.severity %}<span class="te-sub">{{ d.severity.total }} open</span>{% endif %}</div>
+    <div class="card-body">
+      {% if d.severity and d.severity.total %}
+        <div class="te-stack" role="img" aria-label="{% for r in d.severity.rows %}{{ r.label }} {{ r.n }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+          {% for r in d.severity.rows %}{% if r.n %}<span class="te-b--{{ r.css }}" style="flex: {{ r.n }} 0 0" title="{{ r.label }}: {{ r.n }}"></span>{% endif %}{% endfor %}
+        </div>
+        <ul class="te-legend">{% for r in d.severity.rows %}<li><span class="te-swatch te-b--{{ r.css }}" aria-hidden="true"></span>{{ r.label }} <strong class="te-num">{{ r.n }}</strong></li>{% endfor %}</ul>
+      {% elif d.severity %}
+        <p class="te-empty mb-0"><i class="fas fa-circle-check" aria-hidden="true"></i><span>No open findings.</span></p>
+      {% else %}
+        <p class="te-empty mb-0"><i class="fas fa-list-check" aria-hidden="true"></i><span>No findings are recorded yet. The findings lifecycle (roadmap 118.17) creates and tracks them.</span></p>
+      {% endif %}
+      <hr class="my-2">
+      <h4 class="te-eyebrow">Remediation progress</h4>
+      <p class="te-empty mb-0"><i class="fas fa-bars-progress" aria-hidden="true"></i><span>Available in a later release: remediation progress is measured from the findings lifecycle (roadmap 118.17).</span></p>
+    </div>
+  </section>
+
+  {# -- significant changes ---------------------------------------------------------------------- #}
+  <section class="card te-panel" aria-labelledby="te-chg-h">
+    <div class="card-header"><h3 id="te-chg-h">Significant changes</h3>{% if d.previous_result %}<span class="te-sub">since {{ d.previous_result.computed_at|date:"Y-m-d" }}</span>{% endif %}</div>
+    <div class="card-body">
+      {% if d.changes_since %}
+      <ul class="te-list">
+        {% for c in d.changes_since %}
+        <li><span class="te-list__main">{% if c.direction == 'improved' %}<i class="fas fa-arrow-trend-down te-dir--improved" aria-hidden="true"></i> <span class="visually-hidden">Improvement:</span>{% elif c.direction == 'deteriorated' %}<i class="fas fa-arrow-trend-up te-dir--deteriorated" aria-hidden="true"></i> <span class="visually-hidden">Deterioration:</span>{% elif c.kind == 'methodology' %}<i class="fas fa-sliders te-method" aria-hidden="true"></i> {% else %}<i class="fas fa-circle-info te-muted" aria-hidden="true"></i> {% endif %}{% if c.url and can_details %}<a href="{{ c.url }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% elif d.previous_result %}
+      <p class="te-empty mb-0"><i class="fas fa-equals" aria-hidden="true"></i><span>No change of 5 points or more since the previous result.</span></p>
+      {% else %}
+      <p class="te-empty mb-0"><i class="fas fa-clock" aria-hidden="true"></i><span>This is the first stored result; changes appear after the next recalculation.</span></p>
+      {% endif %}
+    </div>
+  </section>
+
+  </div>
+
+  {# -- historical trend ------------------------------------------------------------------------- #}
+  <section class="card te-panel te-panel--8" aria-labelledby="te-trend-h">
+    <div class="card-header"><h3 id="te-trend-h">Risk trend <span class="te-info" title="One point per day: the last stored result of that day. Lower is better. Staff also see the engine score as a dashed line when an AI score adjustment changed it.">(?)</span></h3><span class="te-sub">last 12 months</span></div>
+    <div class="card-body">{% include "threat_exposure/overview/_trend.html" with t=d.trend staff=True %}</div>
+  </section>
+
+  {# -- completeness and evidence freshness ----------------------------------------------------- #}
+  <section class="card te-panel te-panel--4" aria-labelledby="te-ev-h">
+    <div class="card-header"><h3 id="te-ev-h">Completeness and evidence</h3></div>
+    <div class="card-body">
+      <div class="te-meter mb-1" title="Answered applicable controls."><span class="te-meter__l">Assessment complete</span><span class="te-meter__track" aria-hidden="true"><span class="te-meter__fill" style="width: {{ d.completeness|default:0|floatformat:0 }}%"></span></span><span class="te-meter__v">{{ d.completeness|floatformat:0 }}%</span></div>
+      <div class="te-meter mb-2" title="Fresh, verified evidence behind the answers."><span class="te-meter__l">Evidence confidence</span><span class="te-meter__track" aria-hidden="true"><span class="te-meter__fill" style="width: {{ d.confidence|default:0|floatformat:0 }}%"></span></span><span class="te-meter__v">{{ d.confidence|floatformat:0 }}%</span></div>
+      {% if d.freshness and d.freshness.total %}
+      <h4 class="te-eyebrow">Evidence freshness</h4>
+      <div class="te-stack" role="img" aria-label="Fresh {{ d.freshness.fresh }}, stale {{ d.freshness.stale }}, unknown {{ d.freshness.unknown }}">
+        {% if d.freshness.fresh %}<span class="te-b--minimal" style="flex: {{ d.freshness.fresh }} 0 0" title="Fresh: {{ d.freshness.fresh }}"></span>{% endif %}
+        {% if d.freshness.stale %}<span class="te-b--elevated" style="flex: {{ d.freshness.stale }} 0 0" title="Stale: {{ d.freshness.stale }}"></span>{% endif %}
+        {% if d.freshness.unknown %}<span class="te-b--unknown" style="flex: {{ d.freshness.unknown }} 0 0" title="No answer: {{ d.freshness.unknown }}"></span>{% endif %}
+      </div>
+      <ul class="te-legend"><li><span class="te-swatch te-b--minimal" aria-hidden="true"></span>Fresh <strong class="te-num">{{ d.freshness.fresh }}</strong></li><li><span class="te-swatch te-b--elevated" aria-hidden="true"></span>Stale <strong class="te-num">{{ d.freshness.stale }}</strong></li><li><span class="te-swatch te-b--unknown" aria-hidden="true"></span>No answer <strong class="te-num">{{ d.freshness.unknown }}</strong></li></ul>
+      <p class="te-sub mt-1 mb-0">Stale evidence is never read as healthy; a disconnected source adds nothing.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {# -- heatmap ---------------------------------------------------------------------------------- #}
+  <section class="card te-panel" aria-labelledby="te-heat-h">
+    <div class="card-header"><h3 id="te-heat-h">Risk heatmap <span class="te-info" title="Inherent and residual risk per category in band colours, with completeness and evidence confidence as neutral shading (darker = higher, which is better). The likelihood and impact heatmap of threat scenarios comes with roadmap 118.20.">(?)</span></h3></div>
+    <div class="card-body p-1">
+      <div class="table-responsive">
+      <table class="te-heat">
+        <caption class="visually-hidden">Risk per category: inherent, residual, completeness and confidence</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Inherent</th><th scope="col">Residual</th><th scope="col">Complete</th><th scope="col" title="Evidence confidence">Conf.</th></tr></thead>
+        <tbody>
+        {% for r in d.heat %}
+        <tr><th scope="row">{% if can_details %}<a href="{{ r.url }}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</th>
+          {% for cell in r.cells %}
+            {% if cell.value is None %}<td class="te-cell--none" title="{{ cell.title }}: {% if r.applicable %}insufficient data{% else %}not applicable{% endif %}">{% if r.applicable %}—{% else %}N/A{% endif %}</td>
+            {% elif cell.kind == 'risk' %}<td class="te-cell--risk te-b--{{ cell.band.css }}" title="{{ cell.title }}: {{ cell.value|floatformat:0 }} ({{ cell.band.label }})">{{ cell.value|floatformat:0 }} <span class="visually-hidden">{{ cell.band.label }}</span></td>
+            {% else %}<td class="te-cell--pct" style="--lvl: {{ cell.level }}" title="{{ cell.title }}: {{ cell.value|floatformat:0 }}%">{{ cell.value|floatformat:0 }}%</td>{% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  {# -- protection coverage matrix summary --------------------------------------------------------- #}
+  <section class="card te-panel" aria-labelledby="te-cov-h">
+    <div class="card-header"><h3 id="te-cov-h">Protection coverage <span class="te-info" title="Control answers per category from the stored result. Installed but unverified controls count as partial, never as effective.">(?)</span></h3>
+      {% if can_details %}<a class="small te-noprint" href="{% url 'threat_exposure:network_matrix' org.pk %}">Network coverage matrix</a>{% endif %}</div>
+    <div class="card-body p-2">
+      <div class="te-stack mb-1" role="img" aria-label="{% for s in d.coverage_totals %}{{ s.label }} {{ s.n }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+        {% for s in d.coverage_totals %}{% if s.n %}<span class="te-b--{{ s.css }}" style="flex: {{ s.n }} 0 0" title="{{ s.label }}: {{ s.n }}"></span>{% endif %}{% endfor %}
+      </div>
+      <ul class="te-legend mb-2">{% for s in d.coverage_totals %}<li><span class="te-swatch te-b--{{ s.css }}" aria-hidden="true"></span>{{ s.label }} <strong class="te-num">{{ s.n }}</strong></li>{% endfor %}</ul>
+      <details class="te-noprint" open><summary class="te-sub">Per category</summary>
+      <div class="table-responsive"><table class="te-cov mt-1">
+        <caption class="visually-hidden">Control answers per category</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col" class="te-cov__bar"><span class="visually-hidden">Distribution</span></th><th scope="col" title="Effective">Eff.</th><th scope="col" title="Partial">Part.</th><th scope="col" title="Missing or failed">Miss.</th><th scope="col" title="Stale evidence">Stale</th><th scope="col" title="Unknown">Unk.</th></tr></thead>
+        <tbody>{% for c in d.categories %}<tr><td>{{ c.label }}</td>
+          <td class="te-cov__bar"><div class="te-stack te-stack--sm" aria-hidden="true">{% for s in c.segments %}<span class="te-b--{{ s.css }}" style="flex: {{ s.n }} 0 0" title="{{ s.label }}: {{ s.n }}"></span>{% endfor %}</div></td>
+          <td>{{ c.counts.effective|add:c.counts.compensating }}</td><td>{{ c.counts.partial }}</td><td>{{ c.counts.missing }}</td><td>{{ c.counts.stale }}</td><td>{{ c.counts.unknown }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      </details>
+    </div>
+  </section>
+
+  {# -- top contributors ------------------------------------------------------------------------- #}
+  <section class="card te-panel" aria-labelledby="te-top-h">
+    <div class="card-header"><h3 id="te-top-h">Top risk contributors <span class="te-info" title="Ranked by how many points of the overall residual score their remediation would remove (critical conditions first), from the stored explanation.">(?)</span></h3></div>
+    <div class="card-body">
+      {% if d.all_contributors %}
+      <ol class="te-list">
+        {% for c in d.all_contributors|slice:":8" %}
+        <li><span class="te-rank">{{ forloop.counter }}</span><span class="te-list__main">{% if can_details and c.url %}<a href="{{ c.url }}">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}<span class="te-sub d-block">{{ c.category_label }}{% if c.resolves_override %} · critical condition{% endif %}</span></span><span class="te-list__meta te-num" title="Points of overall residual risk">−{{ c.reduction }}</span></li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="te-empty mb-0"><i class="fas fa-circle-info" aria-hidden="true"></i><span>No contributors in the stored result.</span></p>
+      {% endif %}
+    </div>
+  </section>
+
+  {# -- projected risk after remediation ------------------------------------------------------- #}
+  <section class="card te-panel" aria-labelledby="te-proj-h">
+    <div class="card-header"><h3 id="te-proj-h">Projected risk after remediation</h3></div>
+    <div class="card-body">
+      <p class="te-empty mb-0"><i class="fas fa-route" aria-hidden="true"></i><span>Available in a later release: the what-if remediation planner (roadmap 118.21) projects the score after chosen remediations without changing the actual score.</span></p>
+    </div>
+  </section>
+
+  {% if d.overrides %}
+  <section class="card te-panel te-panel--12" aria-labelledby="te-ovr-h">
+    <div class="card-header"><h3 id="te-ovr-h">Critical conditions</h3><span class="te-sub">each sets a minimum overall score</span></div>
+    <div class="card-body">
+      <ul class="te-list">{% for o in d.overrides %}<li><span class="te-badge te-b--critical">Minimum {{ o.floor }}</span><span class="te-list__main">{{ o.reason|default:o.key }}{% if o.remediation %}<span class="te-sub d-block">{{ o.remediation }}</span>{% endif %}</span>{% if o.accepted_risk %}<span class="te-list__meta">accepted risk (still counted)</span>{% endif %}</li>{% endfor %}</ul>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endif %}

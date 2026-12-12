@@ -128,5 +128,6 @@ the ticket-rmm-v1 revision 2 contract and Agit8or Connect 1 / 1.1.
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0-draft | 2026-11-25 | First handoff: design spec 1.0.0, UX contract 0.1.0, standalone requirements 1.0. |
+| 1.1.0 | 2026-12-12 | Design spec 1.1.0 (additive, minor): `color.risk.<band>.{fill,on-fill,text}` in both themes for the Threat & Exposure risk bands (118.16): minimal, low, moderate, elevated, high, critical, unknown and not applicable, with 30 contrast pairs per theme. Higher score = more risk; a band is always shown with its text label. Nothing existing changed; a Rem0te that shows no risk scores can ignore them. |
 
 A token change bumps `design-tokens.json` `meta.version` and adds a row here (CLAUDE.md, "Shared design system").

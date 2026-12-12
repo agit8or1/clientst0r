@@ -1,8 +1,8 @@
-# Shared MSP design system — v1.0.0
+# Shared MSP design system — v1.1.0
 
 | | |
 |---|---|
-| Spec version | **1.0.0** (2026-11-25) |
+| Spec version | **1.1.0** (2026-12-12; 1.0.0 2026-11-25) |
 | Tokens | [`docs/ux/design-tokens.json`](design-tokens.json) — the source of truth; this page explains it |
 | Validator | `scripts/ux/check_design_tokens.py` (standard library only) · test `core/tests/test_design_tokens.py` |
 | Reference implementation | Clientst0r. Implementation state: **planned** — no `--cs-*` CSS variable exists yet (validator: 0 of 306 implemented). The increments in §14 do the migration. |
@@ -215,6 +215,24 @@ Rules: categorical colours never mean good/bad — use `status.*.graphic` for th
 "Other"; every series is also identified by a legend label or direct label (and by marker shape or dash on line charts
 with more than 3 series); gridlines `chart.grid` (decorative), axis text `chart.axis` (4.5:1); every chart has a text
 equivalent (table toggle or summary). Chart.js must be vendored (it is loaded from a CDN today, §2).
+
+### 4.6 Risk bands (1.1.0)
+
+`color.risk.<band>` carries the Threat & Exposure risk bands (Phase 118.16). Higher score means more risk; a falling
+score is an improvement. Each band has `fill` (gauge segments, bars, heatmap cells; 3:1 on the surface), `on-fill`
+(text on the fill; 4.5:1) and `text` (band-coloured text on page and surface; 4.5:1). A band is always shown with its
+text label, never by colour alone.
+
+| Band | Range | Light fill | Dark fill |
+|---|---|---|---|
+| `minimal` | 0–19 | `#15803D` green | `#22C55E` |
+| `low` | 20–34 | `#609C0C` light green | `#A3E635` |
+| `moderate` | 35–49 | `#C08A04` yellow | `#FACC15` |
+| `elevated` | 50–69 | `#EA580C` orange | `#FB923C` |
+| `high` | 70–84 | `#DC2626` red | `#F87171` |
+| `critical` | 85–100 | `#7F1D1D` dark red | `#DC2626` |
+| `unknown` | insufficient data | `#64748B` neutral gray | `#94A3B8` |
+| `na` | not applicable | `#CBD5E1` muted gray | `#475569` |
 
 ## 5. Typography and Inter
 

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}AI score adjustment · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="AI score adjustment for this customer" icon="fas fa-sliders" %}
+{% ph_subtitle %}{{ org.name }} · OPTIONAL AI. Overrides the install setting for this customer only. Every change is audited and recorded as a methodology change.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{{ back_url }}">Back to the risk overview</a>
+{% endpage_header %}
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <section class="card"><div class="card-body">
+      <form method="post" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% if field.name == 'ai_adjustment_mode' %}
+          <select class="form-select{% if field.errors %} is-invalid{% endif %}" name="{{ field.html_name }}" id="{{ field.id_for_label }}">{% for value, label in field.field.choices %}<option value="{{ value }}"{% if field.value|stringformat:'s' == value|stringformat:'s' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          {% else %}
+          <input type="number" min="0" max="25" class="form-control{% if field.errors %} is-invalid{% endif %}" name="{{ field.html_name }}" id="{{ field.id_for_label }}" value="{{ field.value|default_if_none:'' }}" aria-describedby="{{ field.id_for_label }}-help">
+          {% endif %}
+          {% if field.help_text %}<div class="form-text" id="{{ field.id_for_label }}-help">{{ field.help_text }}</div>{% endif %}
+          {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Save</button>
+      </form>
+    </div></section>
+  </div>
+  <div class="col-12 col-lg-5">
+    <section class="card"><div class="card-body small">
+      <dl class="row mb-2">
+        <dt class="col-6">Install setting</dt><dd class="col-6">{{ install_mode }}, maximum {{ install_max }} points</dd>
+        <dt class="col-6">In effect for this customer</dt><dd class="col-6">{{ effective_mode }}, maximum {{ effective_max }} points</dd>
+      </dl>
+      {% if not ai_on %}<p class="mb-2"><span class="ui-badge ui-badge--neutral">AI off</span> AI assistance or <code>psa_ai_enabled</code> is off, so no adjustment is made whatever this setting says; the score is the engine score.</p>{% endif %}
+      <p class="mb-0 text-body-secondary">An adjustment is a signed number of points with a written reason. The engine bounds it: never more than the maximum, never below a critical-condition minimum, clamped to 0–100. Higher still means more risk. Customers see the final score; staff also see the engine score and the adjustment.</p>
+    </div></section>
+  </div>
+</div>
+{% endblock %}

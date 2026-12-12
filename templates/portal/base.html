@@ -3,6 +3,7 @@
 {% load portal_theme %}
 {% load payments_portal %}
 {% load customer360_portal %}
+{% load threat_exposure_tags %}
 {% portal_theme_mode as theme_mode %}
 {% portal_brand_name as msp_name %}
 {% portal_look as look %}
@@ -59,6 +60,9 @@
                 {% endif %}
                 {% if pulse_enabled %}
                 <a href="{% url 'portal:pulse_feedback' %}" {% if current == 'pulse_feedback' or current == 'pulse_answer' %}aria-current="page"{% endif %}><i class="fas fa-comment-dots" aria-hidden="true"></i> Feedback</a>
+                {% endif %}
+                {% if request|te_portal_risk %}
+                <a href="{% url 'portal:te_risk' %}" {% if current == 'te_risk' %}aria-current="page"{% endif %}><i class="fas fa-shield-virus" aria-hidden="true"></i> Security risk</a>
                 {% endif %}
                 {% if request|c360_portal_profile %}
                 <a href="{% url 'portal:c360_profile' %}" {% if current == 'c360_profile' %}aria-current="page"{% endif %}><i class="fas fa-building-circle-check" aria-hidden="true"></i> Our IT profile</a>

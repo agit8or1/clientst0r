@@ -1,0 +1,94 @@
+{% load static %}
+{% comment %}
+Compact risk summary (118.16, spec section 3). Reads the latest stored ScoreResult only.
+s = overview.risk_summary(); g = gauge geometry; staff = engine score and AI adjustment line visible;
+section_url / why_url / can_details: links (staff). Customer-facing views pass staff=False.
+Higher score = more risk. No completed assessment never shows 0.
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">
+<section class="card te-summary" id="te-summary" aria-labelledby="te-summary-h">
+  <div class="card-header">
+    <h2 class="h6 mb-0 me-auto" id="te-summary-h"><i class="fas fa-shield-virus" aria-hidden="true"></i> Threat &amp; exposure risk
+      <span class="te-sub fw-normal">0–100, higher means more risk</span></h2>
+    {% if s.state == 'provisional' %}<span class="ui-badge ui-badge--warn" title="{{ s.provisional_reasons|join:'; '|default:'Some answers are unconfirmed or incomplete.' }}">Provisional</span>{% endif %}
+    {% if s.computed_at %}<span class="te-sub">Calculated {{ s.computed_at|date:"Y-m-d H:i" }}</span>{% endif %}
+    {% if staff and why_url and s.result %}<a class="btn btn-sm btn-outline-secondary te-noprint" href="{{ why_url }}">Why this score?</a>{% endif %}
+    {% if section_url %}<a class="btn btn-sm btn-outline-secondary te-noprint" href="{{ section_url }}">Open risk overview</a>{% endif %}
+  </div>
+  <div class="card-body">
+  {% if s.state == 'none' %}
+    <div class="te-state" role="status"><i class="fas fa-circle-info mt-1" aria-hidden="true"></i>
+      <div><strong>Not assessed yet.</strong> No risk score has been calculated for this customer, so there is no number to show. Unknown is not the same as secure.
+      {% if staff and can_details %}Start with the <a href="{% url 'threat_exposure:profile' s.org.pk %}">business risk profile</a> and the category pages; the score is calculated in the background.{% endif %}</div>
+    </div>
+  {% else %}
+    <div class="te-summary__grid">
+      <div class="te-hero">
+        {% include "threat_exposure/overview/_gauge.html" with g=g band=s.band gid="te-sg" label="Overall residual risk" %}
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+          <span class="te-sub">Residual risk</span> {% include "threat_exposure/overview/_badge.html" with band=s.band %}
+        </div>
+        {% if s.state == 'insufficient' %}
+          <p class="te-sub mb-0">Not enough of the assessment is answered for a score ({{ s.completeness|floatformat:0 }}% complete). Unknown answers count neither as secure nor as failures.</p>
+          {% if staff and s.estimate is not None %}<p class="te-sub mb-0" title="Computed with unknown answers treated conservatively. Staff only; never shown as the customer's score.">Conservative estimate (staff only): <span class="te-num">{{ s.estimate }}</span></p>{% endif %}
+        {% elif s.uncertainty and s.state == 'provisional' %}
+          <p class="te-sub mb-0" title="The score could lie anywhere in this range once the unknown and unconfirmed answers are settled.">Range {{ s.uncertainty.0 }}–{{ s.uncertainty.1 }}</p>
+        {% endif %}
+        {% if staff and s.engine_score is not None %}
+          <p class="te-sub mb-0">Engine score <span class="te-num">{{ s.engine_score }}</span>{% if s.adjustment %} · AI score adjustment (OPTIONAL AI) <span class="te-num">{% if s.adjustment.points > 0 %}+{% endif %}{{ s.adjustment.points|floatformat:0 }}</span> · final <span class="te-num">{{ s.score }}</span>{% endif %}</p>
+        {% endif %}
+      </div>
+
+      <dl class="te-kv">
+        <dt title="Risk before any safeguard is counted: what the business, its data and its exposure carry.">Inherent risk</dt>
+        <dd>{% if s.inherent is not None %}<span class="te-num fw-semibold">{{ s.inherent }}</span>/100 {% include "threat_exposure/overview/_badge.html" with band=s.inherent_band %}{% else %}<span class="te-dash">—</span>{% endif %}</dd>
+        <dt title="The score of the stored result before the current one.">Previous risk</dt>
+        <dd>{% if s.previous %}<span class="te-num">{{ s.previous.score }}</span>/100 <span class="te-sub">{{ s.previous.at|date:"Y-m-d" }}</span>{% else %}<span class="te-dash" title="No earlier score is stored.">—</span>{% endif %}</dd>
+        {% for ch in s.changes %}
+        <dt title="{{ ch.help }}">{{ ch.label }}</dt>
+        <dd>{% include "threat_exposure/overview/_change.html" with ch=ch %}</dd>
+        {% endfor %}
+        <dt>Last assessment</dt>
+        <dd>{% if s.last_assessment %}{{ s.last_assessment|date:"Y-m-d" }}{% else %}<span class="te-dash" title="No assessment has been completed.">—</span>{% endif %}</dd>
+        <dt title="When the next review is due (install interval, industry template, regulation or insurance renewal, whichever is soonest).">Next assessment</dt>
+        <dd>{% if s.next_assessment %}{{ s.next_assessment|date:"Y-m-d" }}{% else %}<span class="te-dash">—</span>{% endif %}</dd>
+      </dl>
+
+      <div>
+        <div class="te-meter mb-1" title="Share of the applicable controls that have an answer. Higher is better; this is not a risk score.">
+          <span class="te-sub te-meter__l">Assessment complete</span>
+          <span class="te-meter__track" role="img" aria-label="Assessment completeness {{ s.completeness|floatformat:0 }} percent"><span class="te-meter__fill" style="width: {{ s.completeness|default:0|floatformat:0 }}%"></span></span>
+          <span class="te-meter__v">{{ s.completeness|floatformat:0 }}%</span>
+        </div>
+        <div class="te-meter mb-2" title="How well the answers are backed by fresh, verified evidence. Self-reported, AI-suggested and stale answers lower it. Higher is better.">
+          <span class="te-sub te-meter__l">Evidence confidence</span>
+          <span class="te-meter__track" role="img" aria-label="Evidence confidence {{ s.confidence|floatformat:0 }} percent"><span class="te-meter__fill" style="width: {{ s.confidence|default:0|floatformat:0 }}%"></span></span>
+          <span class="te-meter__v">{{ s.confidence|floatformat:0 }}%</span>
+        </div>
+        <div class="te-counts">
+          <div class="te-count te-b--critical" title="Open findings of critical severity."><span class="te-count__n te-num">{% if s.findings_tracked %}{{ s.findings.critical }}{% else %}<span class="te-dash">—</span>{% endif %}</span><span class="te-count__l">Critical findings</span></div>
+          <div class="te-count te-b--high" title="Open findings of high severity."><span class="te-count__n te-num">{% if s.findings_tracked %}{{ s.findings.high }}{% else %}<span class="te-dash">—</span>{% endif %}</span><span class="te-count__l">High findings</span></div>
+          <div class="te-count te-b--elevated" title="Open findings past their target date."><span class="te-count__n te-num">{% if s.findings_tracked %}{{ s.overdue }}{% else %}<span class="te-dash">—</span>{% endif %}</span><span class="te-count__l">Overdue actions</span></div>
+          <div class="te-count te-b--unknown" title="Formally accepted risks and temporary exceptions in force. Accepting a risk never lowers the technical score."><span class="te-count__n te-num">{{ s.accepted }}</span><span class="te-count__l">Accepted risks</span></div>
+          <div class="te-count te-count--wide te-b--unknown" title="Controls with no answer ({{ s.controls.unknown }}) plus answered controls that are unconfirmed or enabled but not verified ({{ s.controls.unverified }})."><span class="te-count__n te-num">{{ s.controls.unknown|add:s.controls.unverified }}</span><span class="te-count__l">Unknown or unverified controls</span></div>
+        </div>
+        {% if not s.findings_tracked %}<p class="te-sub mt-1 mb-0">No findings are recorded yet; counts appear once findings are tracked.</p>{% endif %}
+      </div>
+
+      <div class="te-summary__top">
+        <h3 class="te-eyebrow" title="The items whose remediation would lower the residual score most, from the stored explanation.">Top risks</h3>
+        {% if s.contributors %}
+        <ol class="te-top">
+          {% for c in s.contributors %}
+          <li>{% if staff and can_details and c.url %}<a href="{{ c.url }}">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}
+            <span class="te-sub d-block">{{ c.category_label }}{% if c.resolves_override %} · <strong>critical condition</strong>{% endif %}{% if staff %} · up to <span class="te-num">{{ c.reduction }}</span> points{% endif %}</span></li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="te-sub mb-0">No contributors in the stored result.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+  </div>
+</section>
