@@ -91,6 +91,12 @@ def _flag(name):
     return gate
 
 
+def _threat_exposure_on(ctx):
+    """Threat & Exposure (Phase 118) is off for a new install, so it is not a
+    core.feature_gates.MODULE_SWITCHES entry: read the setting itself."""
+    return bool(getattr(ctx.get('system_settings'), 'threat_exposure_enabled', False))
+
+
 def _ai_enabled(ctx):
     """OPTIONAL AI: the AI pages 404 or stay empty unless `psa_ai_enabled` is on."""
     return bool(getattr(ctx.get('system_settings'), 'psa_ai_enabled', False))
@@ -1148,7 +1154,8 @@ SECTIONS = (
         Tab(_('Optional Modules'), 'core:settings_modules', 'fa-puzzle-piece', gate=_superuser),
         Tab(_('Field Ops'), 'field_ops:settings', 'fa-location-crosshairs', gate=_field_ops_admin,
             keywords='gps geofence retention'),
-        Tab(_('Threat & Exposure'), 'threat_exposure:settings', 'fa-shield-halved', gate=_threat_exposure_admin,
+        Tab(_('Threat & Exposure'), 'threat_exposure:settings', 'fa-shield-halved',
+            gate=_all(_threat_exposure_on, _threat_exposure_admin),
             keywords='threat exposure risk assessment weights scoring templates',
             also=('threat_exposure:template_list', 'threat_exposure:endpoint_freshness')),
     )),

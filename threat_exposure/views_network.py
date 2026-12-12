@@ -12,6 +12,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from core.safe_redirect import redirect_to_current_path, safe_redirect
+
 from . import access, audit, network, vocab
 from .forms_network import ControlAnswerForm, NetworkScopeDetailForm, WebCategoryPolicyForm
 from .models import ControlDefinition, NetworkScopeDetail, WebCategoryPolicy
@@ -86,7 +88,7 @@ def network_cell(request, org_id, control_id, scope):
             else:
                 messages.success(request, 'Saved. The score is recalculated in the background.' if changes
                                  else 'Nothing changed.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
     else:
         form = None
     ctx = network.cell_context(org, control, sc)
@@ -152,7 +154,7 @@ def network_scope(request, org_id, scope):
                 saved += 1 if changes else 0
             if not errors:
                 messages.success(request, f'{saved} control(s) saved.' if saved else 'Nothing changed.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
             messages.error(request, f'{len(errors)} control(s) were not saved; see the rows marked below.')
         elif section == 'detail':
             before = {f: getattr(detail, f) for f in NetworkScopeDetailForm.Meta.fields} if detail else {}
@@ -176,7 +178,7 @@ def network_scope(request, org_id, scope):
                                  f'Network detail of {sc.label} saved', event='threat_network_detail_saved',
                                  organization=org, request=request, changes=changes)
                 messages.success(request, 'Network detail saved.')
-                return redirect(request.path)
+                return redirect_to_current_path(request)
     if detail_form is None:
         detail_form = NetworkScopeDetailForm(instance=detail, organization=org, show_sensitive=perms['can_sensitive'])
     items, current = [], None
@@ -252,7 +254,7 @@ def network_categories(request, org_id):
                                  changes=audit.diff(before, after))
                     network.apply_category_policies(org, sc, user=request.user)
                     messages.success(request, f'{obj.label}: {obj.get_policy_display()} saved.')
-                    return redirect(f'{request.path}?scope={sc.token}')
+                    return safe_redirect(request, f'{request.path}?scope={sc.token}', '/')
     filtering = network.control_by_title(network.CATEGORY, 'Website category filtering')
     return render(request, 'threat_exposure/network/categories.html', {
         'org': org, 'scope': sc, 'scopes': scopes, 'rows': _policy_rows(org, sc), 'form': form,

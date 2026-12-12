@@ -88,6 +88,7 @@ def fingerprint(ctx):
         session_org,
         tuple(bool(ctx.get(k)) for k in _FLAG_KEYS),
         bool(getattr(system_settings, 'psa_ai_enabled', False)),
+        bool(getattr(system_settings, 'threat_exposure_enabled', False)),
         bool(getattr(settings, 'AGIT8OR_CONNECT_ENABLED', False)),
     )
 
