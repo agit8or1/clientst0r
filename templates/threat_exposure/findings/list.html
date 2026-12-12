@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Findings{% if org %} · {{ org.name }}{% endif %}{% endblock %}
+{% block content %}
+{% if org %}{% include "threat_exposure/findings/_nav.html" %}{% endif %}
+{% page_header title="Findings" icon="fas fa-clipboard-check" %}
+{% ph_subtitle %}{% if org %}{{ org.name }} · {% else %}Every customer you may see · {% endif %}actionable security findings with their remediation. Closing a ticket never marks a finding remediated: a technician verifies the remediation.{% end_ph_subtitle %}
+  {% if org and can_manage %}<a class="btn btn-primary" href="{% url 'threat_exposure:finding_new' org.pk %}">Record a finding</a>
+  {% if generation_on %}<form method="post" action="{% url 'threat_exposure:findings_generate' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit">Generate from the assessment</button></form>{% endif %}{% endif %}
+  {% if org %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:finding_list_all' %}">All customers</a>{% endif %}
+{% endpage_header %}
+
+{% if org and not generation_on %}<div class="alert alert-info small" role="status">Automated findings are off in the module settings: findings are only recorded by hand.</div>{% endif %}
+
+<div class="row g-2 mb-3" aria-label="Open findings by severity">
+  <div class="col-6 col-md-2"><div class="card card-body py-2 small"><span class="text-muted">Critical</span><strong class="fs-5">{{ counts.critical }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2 small"><span class="text-muted">High</span><strong class="fs-5">{{ counts.high }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2 small"><span class="text-muted">Medium</span><strong class="fs-5">{{ counts.medium }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2 small"><span class="text-muted">Low and informational</span><strong class="fs-5">{{ counts.low|add:counts.info }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2 small"><span class="text-muted">Accepted risks</span><strong class="fs-5">{{ counts.accepted }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2 small"><span class="text-muted">Awaiting verification</span><strong class="fs-5">{{ counts.verify }}</strong></div></div>
+</div>
+
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the findings">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3"><label class="form-label mb-0" for="f-q">Search</label><input class="form-control form-control-sm" id="f-q" name="q" value="{{ filters.q }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-status">Status</label><select class="form-select form-select-sm" id="f-status" name="status">{% for k, l in status_filters %}<option value="{{ k }}"{% if filters.status == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-sev">Severity</label><select class="form-select form-select-sm" id="f-sev" name="severity"><option value="">Any</option>{% for k, l in severities %}<option value="{{ k }}"{% if filters.severity == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-cat">Category</label><select class="form-select form-select-sm" id="f-cat" name="category"><option value="">Any</option>{% for k, l in categories %}<option value="{{ k }}"{% if filters.category == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-origin">Source</label><select class="form-select form-select-sm" id="f-origin" name="origin"><option value="">Any</option>{% for k, l in origins %}<option value="{{ k }}"{% if filters.origin == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label mb-0" for="f-sort">Sort by</label><select class="form-select form-select-sm" id="f-sort" name="sort">{% for k, l in sorts %}<option value="{{ k }}"{% if filters.sort == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="f-mine" name="mine" value="1"{% if filters.mine %} checked{% endif %}><label class="form-check-label" for="f-mine">Assigned to me</label></div></div>
+    <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Findings, {{ page.paginator.count }} matching</caption>
+      <thead><tr>
+        <th scope="col">Finding</th>{% if not org %}<th scope="col">Customer</th>{% endif %}
+        <th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Category</th>
+        <th scope="col">Risk contribution</th><th scope="col">Responsible</th><th scope="col">Target</th><th scope="col">Last observed</th>
+      </tr></thead>
+      <tbody>
+      {% for f in findings %}
+      <tr>
+        <th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:finding_detail' f.organization_id f.pk %}">{{ f.title }}</a>{% if f.ticket_id %}<div class="text-muted">Ticket {{ f.ticket.ticket_number }}</div>{% endif %}</th>
+        {% if not org %}<td>{{ f.organization.name }}</td>{% endif %}
+        <td>{% include "threat_exposure/findings/_severity.html" with sev=f.severity %}</td>
+        <td>{% include "threat_exposure/findings/_status.html" %}</td>
+        <td>{{ f.get_category_display }}</td>
+        <td>{% if f.risk_contribution is not None %}{{ f.risk_contribution }} pts{% else %}<span class="text-muted">Not computed</span>{% endif %}</td>
+        <td>{{ f.responsible_technician.get_username|default:"Unassigned" }}</td>
+        <td>{{ f.target_date|date:"Y-m-d"|default:"—" }}</td>
+        <td>{{ f.last_observed_at|date:"Y-m-d"|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">{% include "core/_empty_state.html" with compact=True title="No findings match this filter" text="Findings are raised from control gaps, critical overrides, endpoint problems and detections, or recorded by hand." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if page.has_other_pages %}
+<nav aria-label="Findings pages"><ul class="pagination pagination-sm">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ query }}&amp;page={{ page.previous_page_number }}">Previous</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ query }}&amp;page={{ page.next_page_number }}">Next</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

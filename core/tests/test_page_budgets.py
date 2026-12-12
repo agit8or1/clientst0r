@@ -708,3 +708,75 @@ class MembershipRowsTests(PageBudgetBase):
         with self.assertNumQueries(1):
             rows = _membership_rows(user)
             self.assertEqual([r._additional_role_list() for r in rows], [[], [], []])
+
+
+# Phase 118.17 / 118.18: the Threat & Exposure findings and history pages. The
+# module is off by default (not a MODULE_SWITCHES entry), so these pages are
+# measured here with it on, on stored rows only (findings, snapshots).
+# Ceilings: (superuser, MSP technician), measured plus a little headroom.
+THREAT_BUDGETS = {
+    'threat_exposure:findings_home': (18, 21),
+    'threat_exposure:finding_list_all': (15, 18),
+    'threat_exposure:finding_detail': (25, 28),
+    'threat_exposure:history_home': (23, 26),
+}
+
+
+class ThreatExposureBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from core.models import SystemSetting
+        row = SystemSetting.get_settings()
+        row.threat_exposure_enabled = True
+        row.save()
+        SystemSetting.forget_request_copy()
+
+    def findings(self, org, n):
+        from threat_exposure.models import Finding
+        start = Finding.objects.count()
+        return [Finding.objects.create(organization=org, dedup_key=f'budget:{start + i}', title=f'Budget finding {i}',
+                                       category='endpoint', severity=('critical', 'high', 'medium', 'low')[i % 4],
+                                       status='confirmed', responsible_technician=self.superuser)
+                for i in range(n)]
+
+    def snapshots(self, org, n):
+        from threat_exposure import snapshots
+        for _ in range(n):
+            snapshots.take(org, 'manual')
+
+    def threat_path(self, name, org, finding):
+        if name == 'threat_exposure:finding_list_all':
+            return reverse(name)
+        if name == 'threat_exposure:finding_detail':
+            return reverse(name, args=[org.pk, finding.pk])
+        return reverse(name, args=[org.pk])
+
+    def counts(self, user, org):
+        finding = self.findings(org, 3)[0]
+        self.snapshots(org, 2)
+        self.login(user, org)
+        out = {}
+        for name in THREAT_BUDGETS:
+            response, n = self.warm_count(self.threat_path(name, org, finding))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out, finding
+
+    def test_threat_pages_stay_within_budget(self):
+        org = self.orgs[0]
+        for column, user in ((0, self.superuser), (1, self.technician('budget_threat_tech', orgs=[org]))):
+            counts, _f = self.counts(user, org)
+            for name, n in counts.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_BUDGETS[name][column], f'{name} ran {n} queries')
+
+    def test_threat_pages_are_independent_of_row_count(self):
+        org = self.orgs[0]
+        tech = self.technician('budget_threat_scale', orgs=[org])
+        few, finding = self.counts(tech, org)
+        self.findings(org, 12)
+        self.findings(self.orgs[1], 5)
+        self.snapshots(org, 3)
+        many = {name: self.warm_count(self.threat_path(name, org, finding))[1] for name in THREAT_BUDGETS}
+        self.assertEqual(many, few)

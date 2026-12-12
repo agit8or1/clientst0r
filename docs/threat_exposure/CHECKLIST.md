@@ -1000,60 +1000,60 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 19.1 | | Generate actionable findings. | 118.17 | planned |
-| 19.2 | | Every finding should contain: Unique identifier | 118.17 | planned |
-| 19.3 | | Every finding should contain: Customer | 118.17 | planned |
-| 19.4 | | Every finding should contain: Title | 118.17 | planned |
-| 19.5 | | Every finding should contain: Description | 118.17 | planned |
-| 19.6 | | Every finding should contain: Category | 118.17 | planned |
-| 19.7 | | Every finding should contain: Severity | 118.17 | planned |
-| 19.8 | | Every finding should contain: Risk contribution | 118.17 | planned |
-| 19.9 | | Every finding should contain: Affected systems | 118.17 | planned |
-| 19.10 | | Every finding should contain: Business impact | 118.17 | planned |
-| 19.11 | | Every finding should contain: Supporting evidence | 118.17 | planned |
-| 19.12 | | Every finding should contain: Detection source | 118.17 | planned |
-| 19.13 | | Every finding should contain: First identified | 118.17 | planned |
-| 19.14 | | Every finding should contain: Last observed | 118.17 | planned |
-| 19.15 | | Every finding should contain: Responsible technician | 118.17 | planned |
-| 19.16 | | Every finding should contain: Responsible party | 118.17 | planned |
-| 19.17 | | Every finding should contain: Recommended remediation | 118.17 | planned |
-| 19.18 | | Every finding should contain: Estimated labor | 118.17 | planned |
-| 19.19 | | Every finding should contain: Estimated one-time cost | 118.17 | planned |
-| 19.20 | | Every finding should contain: Estimated recurring cost | 118.17 | planned |
-| 19.21 | | Every finding should contain: Target completion date | 118.17 | planned |
-| 19.22 | | Every finding should contain: Associated ticket | 118.17 | planned |
-| 19.23 | | Every finding should contain: Associated project | 118.17 | planned |
-| 19.24 | | Every finding should contain: Associated quote | 118.17 | planned |
-| 19.25 | | Every finding should contain: Status | 118.17 | planned |
-| 19.26 | | Every finding should contain: Resolution evidence | 118.17 | planned |
-| 19.27 | | Every finding should contain: Verification date | 118.17 | planned |
-| 19.28 | | Statuses: New | 118.17 | planned |
-| 19.29 | | Statuses: Under review | 118.17 | planned |
-| 19.30 | | Statuses: Confirmed | 118.17 | planned |
-| 19.31 | | Statuses: Assigned | 118.17 | planned |
-| 19.32 | | Statuses: Scheduled | 118.17 | planned |
-| 19.33 | | Statuses: In progress | 118.17 | planned |
-| 19.34 | | Statuses: Awaiting customer | 118.17 | planned |
-| 19.35 | | Statuses: Awaiting vendor | 118.17 | planned |
-| 19.36 | | Statuses: Pending verification | 118.17 | planned |
-| 19.37 | | Statuses: Remediated | 118.17 | planned |
-| 19.38 | | Statuses: Accepted risk | 118.17 | planned |
-| 19.39 | | Statuses: False positive | 118.17 | planned |
-| 19.40 | | Statuses: Reopened | 118.17 | planned |
-| 19.41 | | Provide actions: Create ticket | 118.17 | planned |
-| 19.42 | | Provide actions: Create project | 118.17 | planned |
-| 19.43 | | Provide actions: Create quote | 118.17 | planned |
-| 19.44 | | Provide actions: Assign technician | 118.17 | planned |
-| 19.45 | | Provide actions: Schedule review | 118.17 | planned |
-| 19.46 | | Provide actions: Request customer approval | 118.17 | planned |
-| 19.47 | | Provide actions: Document exception | 118.17 | planned |
-| 19.48 | | Provide actions: Accept risk | 118.17 | planned |
-| 19.49 | | Provide actions: Attach evidence | 118.17 | planned |
-| 19.50 | | Provide actions: Verify remediation | 118.17 | planned |
-| 19.51 | | Provide actions: Recalculate risk | 118.17 | planned |
-| 19.52 | | Avoid duplicate findings and duplicate tickets. | 118.17 | planned |
-| 19.53 | | Reopen previously resolved findings when evidence confirms the condition has returned. | 118.17 | planned |
-| 19.54 | | Ticket closure alone must not automatically prove remediation. | 118.17 | planned |
+| 19.1 | | Generate actionable findings. | 118.17 | done v3.17.NEXT |
+| 19.2 | | Every finding should contain: Unique identifier | 118.17 | done v3.17.NEXT |
+| 19.3 | | Every finding should contain: Customer | 118.17 | done v3.17.NEXT |
+| 19.4 | | Every finding should contain: Title | 118.17 | done v3.17.NEXT |
+| 19.5 | | Every finding should contain: Description | 118.17 | done v3.17.NEXT |
+| 19.6 | | Every finding should contain: Category | 118.17 | done v3.17.NEXT |
+| 19.7 | | Every finding should contain: Severity | 118.17 | done v3.17.NEXT |
+| 19.8 | | Every finding should contain: Risk contribution | 118.17 | done v3.17.NEXT |
+| 19.9 | | Every finding should contain: Affected systems | 118.17 | done v3.17.NEXT |
+| 19.10 | | Every finding should contain: Business impact | 118.17 | done v3.17.NEXT |
+| 19.11 | | Every finding should contain: Supporting evidence | 118.17 | done v3.17.NEXT |
+| 19.12 | | Every finding should contain: Detection source | 118.17 | done v3.17.NEXT |
+| 19.13 | | Every finding should contain: First identified | 118.17 | done v3.17.NEXT |
+| 19.14 | | Every finding should contain: Last observed | 118.17 | done v3.17.NEXT |
+| 19.15 | | Every finding should contain: Responsible technician | 118.17 | done v3.17.NEXT |
+| 19.16 | | Every finding should contain: Responsible party | 118.17 | done v3.17.NEXT |
+| 19.17 | | Every finding should contain: Recommended remediation | 118.17 | done v3.17.NEXT |
+| 19.18 | | Every finding should contain: Estimated labor | 118.17 | done v3.17.NEXT |
+| 19.19 | | Every finding should contain: Estimated one-time cost | 118.17 | done v3.17.NEXT |
+| 19.20 | | Every finding should contain: Estimated recurring cost | 118.17 | done v3.17.NEXT |
+| 19.21 | | Every finding should contain: Target completion date | 118.17 | done v3.17.NEXT |
+| 19.22 | | Every finding should contain: Associated ticket | 118.17 | done v3.17.NEXT |
+| 19.23 | | Every finding should contain: Associated project | 118.17 | done v3.17.NEXT |
+| 19.24 | | Every finding should contain: Associated quote | 118.17 | done v3.17.NEXT |
+| 19.25 | | Every finding should contain: Status | 118.17 | done v3.17.NEXT |
+| 19.26 | | Every finding should contain: Resolution evidence | 118.17 | done v3.17.NEXT |
+| 19.27 | | Every finding should contain: Verification date | 118.17 | done v3.17.NEXT |
+| 19.28 | | Statuses: New | 118.17 | done v3.17.NEXT |
+| 19.29 | | Statuses: Under review | 118.17 | done v3.17.NEXT |
+| 19.30 | | Statuses: Confirmed | 118.17 | done v3.17.NEXT |
+| 19.31 | | Statuses: Assigned | 118.17 | done v3.17.NEXT |
+| 19.32 | | Statuses: Scheduled | 118.17 | done v3.17.NEXT |
+| 19.33 | | Statuses: In progress | 118.17 | done v3.17.NEXT |
+| 19.34 | | Statuses: Awaiting customer | 118.17 | done v3.17.NEXT |
+| 19.35 | | Statuses: Awaiting vendor | 118.17 | done v3.17.NEXT |
+| 19.36 | | Statuses: Pending verification | 118.17 | done v3.17.NEXT |
+| 19.37 | | Statuses: Remediated | 118.17 | done v3.17.NEXT |
+| 19.38 | | Statuses: Accepted risk | 118.17 | done v3.17.NEXT |
+| 19.39 | | Statuses: False positive | 118.17 | done v3.17.NEXT |
+| 19.40 | | Statuses: Reopened | 118.17 | done v3.17.NEXT |
+| 19.41 | | Provide actions: Create ticket | 118.17 | done v3.17.NEXT |
+| 19.42 | | Provide actions: Create project | 118.17 | done v3.17.NEXT |
+| 19.43 | | Provide actions: Create quote | 118.17 | done v3.17.NEXT |
+| 19.44 | | Provide actions: Assign technician | 118.17 | done v3.17.NEXT |
+| 19.45 | | Provide actions: Schedule review | 118.17 | done v3.17.NEXT |
+| 19.46 | | Provide actions: Request customer approval | 118.17 | partial v3.17.NEXT — the request is recorded on the finding (who, when, what) and the finding moves to Awaiting customer; the customer decision workflow is 118.22 |
+| 19.47 | | Provide actions: Document exception | 118.17 | done v3.17.NEXT — creates a RiskException awaiting approval; approval itself is 118.22 |
+| 19.48 | | Provide actions: Accept risk | 118.17 | done v3.17.NEXT — RiskException with decision accepted risk and an expiry; the technical score is unchanged (finding keeps counting, a linked control keeps its state); renewal and customer acknowledgement are 118.22 |
+| 19.49 | | Provide actions: Attach evidence | 118.17 | done v3.17.NEXT |
+| 19.50 | | Provide actions: Verify remediation | 118.17 | done v3.17.NEXT |
+| 19.51 | | Provide actions: Recalculate risk | 118.17 | done v3.17.NEXT |
+| 19.52 | | Avoid duplicate findings and duplicate tickets. | 118.17 | done v3.17.NEXT — one finding per dedup key and customer (database constraint); one ticket, project and quote per finding, a second request returns the linked record |
+| 19.53 | | Reopen previously resolved findings when evidence confirms the condition has returned. | 118.17 | done v3.17.NEXT — a remediated finding whose condition the source shows again is reopened (reopened count kept, the ticket gets a note) |
+| 19.54 | | Ticket closure alone must not automatically prove remediation. | 118.17 | done v3.17.NEXT — a closed ticket moves the finding to Pending verification, which still counts; only Verify remediation (threat_resolve_findings, evidence, source cleared) sets Remediated |
 
 ## 20. What-If Analysis And Remediation Planning
 
@@ -1219,36 +1219,36 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 24.1 | | Store immutable assessment snapshots. | 118.18 | planned |
-| 24.2 | | Support: Daily snapshots | 118.18 | planned |
-| 24.3 | | Support: Weekly snapshots | 118.18 | planned |
-| 24.4 | | Support: Monthly snapshots | 118.18 | planned |
-| 24.5 | | Support: Manual assessments | 118.18 | planned |
-| 24.6 | | Support: Before-and-after remediation snapshots | 118.18 | planned |
-| 24.7 | | Support: Quarterly business review snapshots | 118.18 | planned |
-| 24.8 | | Support: Incident-related snapshots | 118.18 | planned |
-| 24.9 | | Track: Previous score | 118.18 | planned |
-| 24.10 | | Track: New score | 118.18 | planned |
-| 24.11 | | Track: Reason for change | 118.18 | planned |
-| 24.12 | | Track: Controls changed | 118.18 | planned |
-| 24.13 | | Track: Findings opened | 118.18 | planned |
-| 24.14 | | Track: Findings resolved | 118.18 | planned |
-| 24.15 | | Track: Assets added | 118.18 | planned |
-| 24.16 | | Track: Assets removed | 118.18 | planned |
-| 24.17 | | Track: Evidence changes | 118.18 | planned |
-| 24.18 | | Track: Scoring model version | 118.18 | planned |
-| 24.19 | | Track: Policy changes | 118.18 | planned |
-| 24.20 | | Track: Technician | 118.18 | planned |
-| 24.21 | | Track: Timestamp | 118.18 | planned |
-| 24.22 | | Allow historical comparisons at: 7 days | 118.18 | planned |
-| 24.23 | | Allow historical comparisons at: 30 days | 118.18 | planned |
-| 24.24 | | Allow historical comparisons at: 90 days | 118.18 | planned |
-| 24.25 | | Allow historical comparisons at: 6 months | 118.18 | planned |
-| 24.26 | | Allow historical comparisons at: 12 months | 118.18 | planned |
-| 24.27 | | Allow historical comparisons at: Custom date range | 118.18 | planned |
-| 24.28 | | Distinguish actual security improvements from score changes caused by changes to the scoring methodology. | 118.18 | planned |
-| 24.29 | | Allow historical reports to reproduce the assessment as it existed at the time. | 118.18 | planned |
-| 24.30 | | Generate a security improvement timeline suitable for customer meetings. | 118.18 | planned |
+| 24.1 | | Store immutable assessment snapshots. | 118.18 | done v3.17.NEXT — AssessmentSnapshot rows refuse save after create and delete; retention follows the evidence retention (newest and incident-linked kept) |
+| 24.2 | | Support: Daily snapshots | 118.18 | done v3.17.NEXT |
+| 24.3 | | Support: Weekly snapshots | 118.18 | done v3.17.NEXT |
+| 24.4 | | Support: Monthly snapshots | 118.18 | done v3.17.NEXT |
+| 24.5 | | Support: Manual assessments | 118.18 | done v3.17.NEXT |
+| 24.6 | | Support: Before-and-after remediation snapshots | 118.18 | done v3.17.NEXT |
+| 24.7 | | Support: Quarterly business review snapshots | 118.18 | done v3.17.NEXT |
+| 24.8 | | Support: Incident-related snapshots | 118.18 | done v3.17.NEXT |
+| 24.9 | | Track: Previous score | 118.18 | done v3.17.NEXT |
+| 24.10 | | Track: New score | 118.18 | done v3.17.NEXT |
+| 24.11 | | Track: Reason for change | 118.18 | done v3.17.NEXT |
+| 24.12 | | Track: Controls changed | 118.18 | done v3.17.NEXT |
+| 24.13 | | Track: Findings opened | 118.18 | done v3.17.NEXT |
+| 24.14 | | Track: Findings resolved | 118.18 | done v3.17.NEXT |
+| 24.15 | | Track: Assets added | 118.18 | done v3.17.NEXT |
+| 24.16 | | Track: Assets removed | 118.18 | done v3.17.NEXT |
+| 24.17 | | Track: Evidence changes | 118.18 | done v3.17.NEXT |
+| 24.18 | | Track: Scoring model version | 118.18 | done v3.17.NEXT |
+| 24.19 | | Track: Policy changes | 118.18 | done v3.17.NEXT |
+| 24.20 | | Track: Technician | 118.18 | done v3.17.NEXT |
+| 24.21 | | Track: Timestamp | 118.18 | done v3.17.NEXT |
+| 24.22 | | Allow historical comparisons at: 7 days | 118.18 | done v3.17.NEXT |
+| 24.23 | | Allow historical comparisons at: 30 days | 118.18 | done v3.17.NEXT |
+| 24.24 | | Allow historical comparisons at: 90 days | 118.18 | done v3.17.NEXT |
+| 24.25 | | Allow historical comparisons at: 6 months | 118.18 | done v3.17.NEXT |
+| 24.26 | | Allow historical comparisons at: 12 months | 118.18 | done v3.17.NEXT |
+| 24.27 | | Allow historical comparisons at: Custom date range | 118.18 | done v3.17.NEXT |
+| 24.28 | | Distinguish actual security improvements from score changes caused by changes to the scoring methodology. | 118.18 | done v3.17.NEXT — scoring.compare on the reproduced snapshots splits each change into posture and methodology; weights, thresholds, rules and the AI score adjustment on/off are methodology |
+| 24.29 | | Allow historical reports to reproduce the assessment as it existed at the time. | 118.18 | done v3.17.NEXT — each snapshot stores the exact engine inputs and model (compressed); "Reproduce this assessment" recomputes and matches the stored scores |
+| 24.30 | | Generate a security improvement timeline suitable for customer meetings. | 118.18 | done v3.17.NEXT |
 
 ## 25. Optional Ai Assistance
 

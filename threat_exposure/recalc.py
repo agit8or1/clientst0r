@@ -172,6 +172,9 @@ def recalculate(org, *, force=False, user=None):
                 risk_score=why['residual'], risk_scored_at=now, risk_model_version=result.model_version,
                 detail=detail)
         RecalculationRequest.objects.filter(organization=org, requested_at__lte=now).delete()
+    # The engine result keeps its exact inputs and model: snapshots (118.18)
+    # store them so the assessment can be reproduced. Not a database field.
+    row.engine_result = result
     return row
 
 

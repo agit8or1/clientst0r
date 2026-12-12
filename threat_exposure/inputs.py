@@ -18,7 +18,10 @@ What goes in:
              row (unknown is neither secure nor a confirmed failure);
 * findings   threat_exposure.Finding rows. Endpoint finding candidates
              (Observation rows, 118.8) are never inputs: they become Findings
-             through 118.17 first, so nothing is scored twice;
+             through 118.17 first, so nothing is scored twice. Findings that
+             mirror a control gap, a critical override or a detection
+             (Finding.origin in MIRROR_ORIGINS) are left out for the same
+             reason;
 * incidents  the registered `INCIDENT_SOURCES`: 118.13 incident records and
              unlinked open security incidents (resilience.engine_incidents);
 * intel      the registered `INTEL_SOURCES` (118.25), empty until then;
@@ -385,8 +388,11 @@ def build_inputs(org, as_of=None, *, context=None):
             continue
         expected[ctl.category] = expected.get(ctl.category, 0) + 1
 
+    # Findings that mirror a control gap, an override or a detection are
+    # tracking records (118.17): the engine already scores their condition.
+    from .models.findings import MIRROR_ORIGINS
     findings = tuple(_finding(f) for f in FindingModel.objects.filter(organization=org)
-                     .select_related('override_rule').order_by('pk'))
+                     .exclude(origin__in=MIRROR_ORIGINS).select_related('override_rule').order_by('pk'))
     incidents = tuple(x for src in INCIDENT_SOURCES for x in (src(org, as_of) or ()))
     intel = tuple(x for src in INTEL_SOURCES for x in (src(org, as_of) or ()))
     applicability = na_service.engine_applicability(org)

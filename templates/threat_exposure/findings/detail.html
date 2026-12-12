@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ f.title }} · {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/findings/_nav.html" %}
+{% page_header title=f.title icon="fas fa-clipboard-check" %}
+{% ph_subtitle %}{{ org.name }} · {{ f.get_category_display }} · {{ origin_label }} · finding {{ f.uid }}{% end_ph_subtitle %}
+  {% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:finding_edit' org.pk f.pk %}">Edit</a>{% endif %}
+{% endpage_header %}
+
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3 small">
+  {% include "threat_exposure/findings/_severity.html" with sev=f.severity %}
+  {% include "threat_exposure/findings/_status.html" %}
+  {% if f.reopened_count %}<span class="ui-badge ui-badge--danger">Reopened {{ f.reopened_count }}×</span>{% endif %}
+  {% if f.condition_cleared_at and f.status != 'remediated' %}<span class="ui-badge ui-badge--info">Source no longer shows it ({{ f.condition_cleared_at|date:"Y-m-d" }}); not yet verified</span>{% endif %}
+  <span class="text-muted">{% if counts_in_score %}Counts in the risk score as a finding.{% else %}Tracks a condition the score already counts through its control or source.{% endif %}</span>
+</div>
+{% if f.status == 'accepted_risk' %}<div class="alert alert-warning small" role="status">Risk accepted. Accepting a risk never lowers the technical risk score; the condition keeps its contribution.</div>{% endif %}
+
+<div class="row g-3">
+  <div class="col-12 col-xl-8">
+    <section class="card mb-3" aria-labelledby="fd-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="fd-h">Details</h2></div>
+      <div class="card-body small">
+        {% if f.description %}<p>{{ f.description|linebreaksbr }}</p>{% endif %}
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Risk contribution</dt><dd class="col-sm-8">{% if f.risk_contribution is not None %}{{ f.risk_contribution }} points of residual risk{% else %}Not computed{% endif %}</dd>
+          <dt class="col-sm-4">Affected systems</dt><dd class="col-sm-8">{% for a in assets %}{{ a }}{% if not forloop.last %}, {% endif %}{% empty %}{% if f.external_service %}{{ f.external_service }}{% else %}—{% endif %}{% endfor %}{% if locations %}<div class="text-muted">Locations: {% for l in locations %}{{ l }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% if f.external_service and assets %}<div class="text-muted">Service: {{ f.external_service }}</div>{% endif %}</dd>
+          <dt class="col-sm-4">Business impact</dt><dd class="col-sm-8">{{ f.business_impact|default:"—"|linebreaksbr }}</dd>
+          <dt class="col-sm-4">Supporting evidence</dt><dd class="col-sm-8">{{ f.evidence|default:"—"|linebreaksbr }}</dd>
+          <dt class="col-sm-4">Detection source</dt><dd class="col-sm-8">{{ f.get_detection_source_display }}{% if f.control %} · control "{{ f.control.title }}"{% endif %}{% if f.override_rule %} · critical override "{{ f.override_rule.condition }}" (floor {{ f.override_rule.floor }}){% endif %}</dd>
+          <dt class="col-sm-4">First identified</dt><dd class="col-sm-8">{{ f.first_identified_at|date:"Y-m-d H:i" }}</dd>
+          <dt class="col-sm-4">Last observed</dt><dd class="col-sm-8">{{ f.last_observed_at|date:"Y-m-d H:i"|default:"—" }}</dd>
+          <dt class="col-sm-4">Responsible technician</dt><dd class="col-sm-8">{{ f.responsible_technician.get_username|default:"Unassigned" }}</dd>
+          <dt class="col-sm-4">Responsible party</dt><dd class="col-sm-8">{{ f.get_responsible_party_display }}</dd>
+          <dt class="col-sm-4">Recommended remediation</dt><dd class="col-sm-8">{{ f.recommended_remediation|default:"—"|linebreaksbr }}</dd>
+          {% if show_costs %}
+          <dt class="col-sm-4">Estimated labor</dt><dd class="col-sm-8">{% if f.estimated_labor_hours is not None %}{{ f.estimated_labor_hours }} h{% else %}—{% endif %}</dd>
+          <dt class="col-sm-4">Estimated one-time cost</dt><dd class="col-sm-8">{{ f.estimated_one_time_cost|default:"—" }}</dd>
+          <dt class="col-sm-4">Estimated recurring cost</dt><dd class="col-sm-8">{% if f.estimated_monthly_cost is not None %}{{ f.estimated_monthly_cost }} per month{% else %}—{% endif %}</dd>
+          {% endif %}
+          <dt class="col-sm-4">Target completion</dt><dd class="col-sm-8">{{ f.target_date|date:"Y-m-d"|default:"—" }}</dd>
+          <dt class="col-sm-4">Review</dt><dd class="col-sm-8">{{ f.review_on|date:"Y-m-d"|default:"Not scheduled" }}</dd>
+          <dt class="col-sm-4">Associated ticket</dt><dd class="col-sm-8">{% if f.ticket %}<a href="{% url 'psa:ticket_detail' f.ticket.ticket_number %}">{{ f.ticket.ticket_number }}</a> {{ f.ticket.subject }}{% else %}—{% endif %}</dd>
+          <dt class="col-sm-4">Associated project</dt><dd class="col-sm-8">{% if f.project %}<a href="{% url 'psa:project_detail' f.project.pk %}">{{ f.project.name }}</a>{% else %}—{% endif %}</dd>
+          <dt class="col-sm-4">Associated quote</dt><dd class="col-sm-8">{% if f.quote %}<a href="{% url 'psa:quote_detail' f.quote.pk %}">{{ f.quote.quote_number }}</a>{% else %}—{% endif %}</dd>
+          <dt class="col-sm-4">Customer approval</dt><dd class="col-sm-8">{% if f.customer_approval_requested_at %}Requested {{ f.customer_approval_requested_at|date:"Y-m-d" }} by {{ f.customer_approval_requested_by.get_username|default:"—" }}: {{ f.customer_approval_note }}{% else %}Not requested{% endif %}</dd>
+          <dt class="col-sm-4">Resolution evidence</dt><dd class="col-sm-8">{{ f.resolution_evidence|default:"—"|linebreaksbr }}</dd>
+          <dt class="col-sm-4">Verification date</dt><dd class="col-sm-8">{% if f.verified_at %}{{ f.verified_at|date:"Y-m-d H:i" }} by {{ f.verified_by.get_username|default:"—" }}{% else %}Not verified{% endif %}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card mb-3" aria-labelledby="ev-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ev-h">Evidence</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for o in observations %}<li class="list-group-item"><span class="text-muted">{{ o.observed_at|date:"Y-m-d H:i" }} · {{ o.get_source_display }}</span> {{ o.note|default:o.raw_status }}{% if o.attachment %} · <a href="{{ o.attachment.file.url }}">{{ o.attachment.original_filename }}</a>{% endif %}</li>
+        {% empty %}<li class="list-group-item text-muted">No evidence attached.</li>{% endfor %}
+      </ul>
+      {% if can_evidence %}<div class="card-footer">
+        <form method="post" enctype="multipart/form-data" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'evidence' %}" class="row g-2 small">{% csrf_token %}
+          <div class="col-12 col-md-6"><label class="form-label mb-0" for="ev-note">Note</label><input class="form-control form-control-sm" id="ev-note" name="note"></div>
+          <div class="col-12 col-md-4"><label class="form-label mb-0" for="ev-file">File</label><input class="form-control form-control-sm" type="file" id="ev-file" name="file"></div>
+          <div class="col-12 col-md-2 d-flex align-items-end"><button class="btn btn-sm btn-outline-secondary w-100">Attach evidence</button></div>
+        </form></div>{% endif %}
+    </section>
+
+    {% if exceptions %}<section class="card mb-3" aria-labelledby="ex-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ex-h">Exceptions and accepted risks</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for e in exceptions %}<li class="list-group-item"><span class="ui-badge ui-badge--{% if e.decision == 'accepted_risk' %}warn{% else %}neutral{% endif %}">{{ e.get_decision_display }}</span> {{ e.created_at|date:"Y-m-d" }}{% if e.expires_on %} · expires {{ e.expires_on|date:"Y-m-d" }}{% endif %}{% if e.correspondence %} · {{ e.correspondence }}{% endif %}{% if e.compensating_controls %}<div class="text-muted">Compensating controls: {{ e.compensating_controls }}</div>{% endif %}</li>{% endfor %}
+      </ul>
+    </section>{% endif %}
+
+    <section class="card mb-3" aria-labelledby="hi-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="hi-h">History</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for h in history %}<li class="list-group-item"><span class="text-muted">{{ h.timestamp|date:"Y-m-d H:i" }} · {{ h.username|default:"Automated" }}</span> {{ h.description }}</li>
+        {% empty %}<li class="list-group-item text-muted">No changes recorded.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    {% if can_manage or can_resolve or can_accept %}
+    <section class="card mb-3" aria-labelledby="ac-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="ac-h">Actions</h2></div>
+      <div class="card-body small d-grid gap-3">
+        {% if can_manage %}
+        <div class="d-flex flex-wrap gap-2">
+          {% if can_ticket %}<form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'ticket' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if f.ticket %}Open the ticket{% else %}Create ticket{% endif %}</button></form>{% endif %}
+          {% if can_project %}<form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'project' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if f.project %}Project linked{% else %}Create project{% endif %}</button></form>{% endif %}
+          {% if can_quote %}<form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'quote' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if f.quote %}Quote linked{% else %}Create quote{% endif %}</button></form>{% endif %}
+          <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'recalculate' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Recalculate risk</button></form>
+        </div>
+        {% if not can_ticket %}<p class="text-muted mb-0">Ticket, project and quote actions need the service desk on for this customer and the matching permission.</p>{% endif %}
+        <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'assign' %}" class="row g-1">{% csrf_token %}
+          <label class="form-label mb-0" for="ac-tech">Assign technician</label>
+          <div class="col-8"><select class="form-select form-select-sm" id="ac-tech" name="technician"><option value="">Unassigned</option>{% for u in technicians %}<option value="{{ u.pk }}"{% if f.responsible_technician_id == u.pk %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></div>
+          <div class="col-4"><button class="btn btn-sm btn-outline-secondary w-100">Assign</button></div>
+        </form>
+        <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'review' %}" class="row g-1">{% csrf_token %}
+          <label class="form-label mb-0" for="ac-review">Schedule review</label>
+          <div class="col-8"><input class="form-control form-control-sm" type="date" id="ac-review" name="review_on" value="{{ f.review_on|date:'Y-m-d' }}"></div>
+          <div class="col-4"><button class="btn btn-sm btn-outline-secondary w-100">Schedule</button></div>
+        </form>
+        <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'status' %}" class="row g-1">{% csrf_token %}
+          <label class="form-label mb-0" for="ac-status">Status</label>
+          <div class="col-8"><select class="form-select form-select-sm" id="ac-status" name="status">{% for k, l in manual_statuses %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+          <div class="col-4"><button class="btn btn-sm btn-outline-secondary w-100">Set</button></div>
+          <div class="col-12"><input class="form-control form-control-sm" name="note" placeholder="Note (required for false positive)" aria-label="Status note"></div>
+        </form>
+        <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'approval' %}" class="row g-1">{% csrf_token %}
+          <label class="form-label mb-0" for="ac-appr">Request customer approval</label>
+          <div class="col-8"><input class="form-control form-control-sm" id="ac-appr" name="note" placeholder="What the customer is asked to approve"></div>
+          <div class="col-4"><button class="btn btn-sm btn-outline-secondary w-100">Record</button></div>
+        </form>
+        <details><summary>Document exception</summary>
+          <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'exception' %}" class="mt-2">{% csrf_token %}
+            {% for field in exception_form %}<div class="mb-1"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+            <button class="btn btn-sm btn-outline-secondary">Document exception</button>
+          </form></details>
+        {% endif %}
+        {% if can_accept %}
+        <details><summary>Accept risk</summary>
+          <p class="text-muted mt-2 mb-1">Accepting a risk records the decision. It never lowers the technical risk score.</p>
+          <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'accept' %}">{% csrf_token %}
+            {% for field in accept_form %}<div class="mb-1"><label class="form-label mb-0" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+            <button class="btn btn-sm btn-outline-warning">Accept risk</button>
+          </form></details>
+        {% endif %}
+        {% if can_resolve and f.status != 'remediated' and f.status != 'false_positive' %}
+        <form method="post" action="{% url 'threat_exposure:finding_action' org.pk f.pk 'verify' %}" class="border-top pt-2">{% csrf_token %}
+          <label class="form-label mb-0" for="ac-verify">Verify remediation</label>
+          <textarea class="form-control form-control-sm mb-1" id="ac-verify" name="evidence" rows="2" placeholder="Resolution evidence: what was checked and how" required></textarea>
+          <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="ac-snap" name="snapshot" value="1" checked><label class="form-check-label" for="ac-snap">Take an after-remediation snapshot</label></div>
+          <button class="btn btn-sm btn-primary">Verify remediation</button>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -6799,29 +6799,59 @@
    "title": "Customer 360 risk section, overview summary and visuals"
   },
   "118.17": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/findings_generate.py",
+    "threat_exposure/remediation.py",
+    "threat_exposure/views_findings.py",
+    "threat_exposure/urls_findings.py",
+    "threat_exposure/forms_findings.py",
+    "threat_exposure/models/findings.py",
+    "threat_exposure/migrations/0005_findings.py",
+    "threat_exposure/management/commands/threat_exposure_findings.py",
+    "templates/threat_exposure/findings/detail.html",
+    "templates/threat_exposure/findings/list.html"
+   ],
+   "implementation_note": "complete — every section 19 field and the 13 statuses; generation from control gaps (missing/failed/misconfigured/stale on applicable controls), triggered overrides, endpoint candidates, remote tool detections and unrecoverable critical systems behind the Automated findings switch (scheduled command and a button); dedup per customer, reopen on return, pending verification when the source clears or the ticket closes; ticket/project/quote through the PSA records once per finding; assign, review, status, customer approval request (recorded), exception and accepted risk (RiskException, score unchanged), evidence (private attachments), verify (threat_resolve_findings, evidence, source cleared), recalculate; mirror findings are not engine inputs; audited.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "The customer decision and exception approval workflow is 118.22; links from Customer 360 (118.16) and the MSP dashboard (118.19); not yet verified by hand in a browser.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_findings.py::GenerationTests",
+    "threat_exposure/tests/test_findings.py::TicketTests",
+    "threat_exposure/tests/test_findings.py::ActionTests",
+    "threat_exposure/tests/test_findings.py::PageTests"
+   ],
+   "testing": "automated",
    "title": "Findings and remediation lifecycle with ticket, project and quote actions"
   },
   "118.18": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/snapshots.py",
+    "threat_exposure/snapshot_codec.py",
+    "threat_exposure/views_history.py",
+    "threat_exposure/urls_history.py",
+    "threat_exposure/management/commands/threat_exposure_snapshots.py",
+    "templates/threat_exposure/history/home.html",
+    "templates/threat_exposure/history/snapshot.html",
+    "core/migrations/0144_scheduledtask_threat_exposure_jobs.py"
+   ],
+   "implementation_note": "complete — immutable snapshots (daily/weekly/monthly scheduled; manual, before/after remediation, QBR, incident by hand) storing the exact engine inputs and model for reproduction, the AI adjustment apart, and the change since the previous snapshot (scores, reason, controls, findings opened/resolved, assets, evidence, model version, policy, technician, time); methodology vs posture via scoring.compare (AI adjustment on/off is methodology); comparisons 7d/30d/90d/6m/12m/custom; improvement timeline page; retention by evidence retention.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Report sections built on history are 118.23 and the Customer 360 link is 118.16; not yet verified by hand in a browser.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_history.py::CodecTests",
+    "threat_exposure/tests/test_history.py::SnapshotTests",
+    "threat_exposure/tests/test_history.py::ComparisonTests",
+    "threat_exposure/tests/test_history.py::HistoryPageTests"
+   ],
+   "testing": "automated",
    "title": "Historical snapshots and change tracking"
   },
   "118.19": {

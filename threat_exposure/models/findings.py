@@ -11,6 +11,19 @@ from .. import vocab
 from .base import CustomerScoped
 
 
+# Where a finding came from (118.17). Findings that mirror a condition the
+# engine already scores through control rows or incidents (a control gap, a
+# critical override, a remote-tool or backup detection that also drives a
+# control) are tracking records: they are not engine inputs, so nothing is
+# scored twice. Findings recorded by a person and endpoint finding candidates
+# are engine inputs (threat_exposure.inputs).
+FINDING_ORIGINS = (
+    ('manual', 'Recorded by a person'), ('control_gap', 'Control gap'), ('override', 'Critical override'),
+    ('candidate', 'Finding candidate'), ('detection', 'Detection'),
+)
+MIRROR_ORIGINS = frozenset({'control_gap', 'override', 'detection'})
+
+
 class Finding(CustomerScoped):
     """One actionable finding. `dedup_key` is unique per customer: the same
     condition found again (by any category or integration) updates or reopens
@@ -60,11 +73,23 @@ class Finding(CustomerScoped):
                                     related_name='+')
     resolved_at = models.DateTimeField(null=True, blank=True)
     reopened_count = models.PositiveSmallIntegerField(default=0)
+    # 118.17 lifecycle
+    origin = models.CharField(max_length=12, choices=FINDING_ORIGINS, default='manual')
+    source_ref = models.CharField(max_length=200, blank=True,
+                                  help_text='The record that raised it (control@scope, observation, detection).')
+    condition_cleared_at = models.DateTimeField(
+        null=True, blank=True, help_text='When the source last stopped showing the condition (not a verification).')
+    review_on = models.DateField(null=True, blank=True)
+    customer_approval_requested_at = models.DateTimeField(null=True, blank=True)
+    customer_approval_requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                                       null=True, blank=True, related_name='+')
+    customer_approval_note = models.TextField(blank=True)
 
     class Meta:
         ordering = ['organization', '-first_identified_at']
         indexes = [models.Index(fields=['organization', 'status', 'severity'], name='te_find_org_st_sev'),
-                   models.Index(fields=['organization', 'category'], name='te_find_org_cat')]
+                   models.Index(fields=['organization', 'category'], name='te_find_org_cat'),
+                   models.Index(fields=['organization', 'origin'], name='te_find_org_origin')]
         constraints = [models.UniqueConstraint(fields=['organization', 'dedup_key'], name='te_find_dedup')]
 
     def __str__(self):
@@ -73,6 +98,11 @@ class Finding(CustomerScoped):
     @property
     def is_open(self):
         return self.status in vocab.OPEN_FINDING_STATUSES
+
+    @property
+    def is_mirror(self):
+        """Tracks a condition the engine scores elsewhere (not an engine input)."""
+        return self.origin in MIRROR_ORIGINS
 
     def clean(self):
         if self.status == 'remediated' and not self.verified_at:

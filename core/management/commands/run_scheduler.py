@@ -95,6 +95,9 @@ COMMAND_TASKS = {
     'send_email_digests': ('send_email_digests', []),
     # Import staging retention (imports.retention).
     'import_staging_cleanup': ('purge_import_staging', []),
+    # Phase 118.17 / 118.18 (each command checks the module and its switch).
+    'threat_exposure_findings': ('threat_exposure_findings', []),
+    'threat_exposure_snapshots': ('threat_exposure_snapshots', []),
 }
 
 
