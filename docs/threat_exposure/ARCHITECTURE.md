@@ -397,3 +397,45 @@ Rollback options:
   3. Run `manage.py migrate core 0142`. This removes the switch.
 
 Customer, asset, ticket and audit data outside the module is never touched by these migrations.
+
+## Internal network and remote access (118.6, 118.9)
+
+**Internal network (118.6).** Pages under `/threat-exposure/<org>/network/` (`views_network.py`, service
+`threat_exposure/network.py`).
+- Scopes: the customer's locations (`customer360.sites.customer_locations`, shared locations included), its VLANs
+  (`monitoring.VLAN`) as networks / zones, the remote workforce, and the whole customer. URL tokens
+  `location-<id>`, `zone-<id>`, `remote_workers`, `customer`; a record of another customer is a 404.
+- Control answers are `ControlAssessment` rows of category `internal_network`, written through
+  `network.save_control` (also used by 118.9): Unknown is always available, Not applicable needs a justification,
+  Verified effective needs `threat_verify_controls`, each save writes an observation and an audit entry.
+- `NetworkScopeDetail` holds the descriptive infrastructure facts of a scope (firewall asset, firmware, support
+  lifecycle, subscription, IDS / IPS, default policies, review dates, filtering ownership). `management_address`
+  and `rule_notes` need `threat_view_sensitive`.
+- `WebCategoryPolicy` documents a website category at a scope. `network.evaluate_category_policy`: only an Allow
+  of a threat category (malware, phishing, newly registered domains) is a gap; an Allow of an acceptable-use or
+  security-sensitive category is a business decision. The threat category policies derive "Website category
+  filtering" (`network.category_filtering_state`).
+- The coverage matrix (`network.build_matrix`) maps each row through `vocab.CELL_FOR_STATE` (accepted risk keeps
+  its technical state); every cell carries a text label and an icon. The cell page shows configuration, evidence
+  (observations), exceptions and linked findings.
+- Pre-fill (`network.prefill_proposals` / `apply_prefill`) reads only local records: firewall assets at a location
+  (asset ↔ location relationships) and their firmware check, `netconfig` backups and collection targets, VLAN
+  names, and UniFi controller data already synced. Synced values are `integration_observed` with the sync time
+  and `source_connected` (older than 7 days, inactive or failed = disconnected, read as stale); documentation
+  values are `manual`. `network.may_autofill` only writes rows that are absent, untouched Unknown, or were
+  written by the same automatic path.
+
+**Remote access (118.9).** Pages under `/threat-exposure/<org>/remote/` (`views_remote.py`, service
+`threat_exposure/remote_access.py`).
+- `RemoteAccessMethod` (13 types, every section 9 field, links to external services, VPN connections, RMM
+  connections, vendor accounts, assets and risk exceptions; `source_detail` is sensitive).
+- `ApprovedRemoteTool` is the customer's approved / prohibited list (substring of the software name).
+- `remote_access.detect` reads `integrations.RMMSoftware` for the customer, matches a catalog of known tools and the
+  list, and stores `RemoteToolDetection` rows (`integration_observed`, flags unauthorized / redundant / abandoned /
+  undocumented). Without an approved list nothing is called unauthorized. Nothing is deleted: a tool that
+  disappears is marked "no longer observed".
+- `remote_access.derive_controls` writes the customer-wide remote access controls from the inventory. Coverage
+  counts unknown answers in the total, never as covered. A confirmed unrestricted public RDP method without
+  enforced MFA sets "No public Remote Desktop without MFA" to Failed, which triggers the engine override
+  `public_rdp_without_mfa`; when MFA or the source restriction is unknown the control stays Unknown.
+- `network.engine_controls` / `network.engine_scopes` give the engine inputs of both categories for 118.16.

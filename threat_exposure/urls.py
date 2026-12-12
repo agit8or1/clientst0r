@@ -14,4 +14,5 @@ urlpatterns = gate_patterns([
     path('templates/', views.template_list, name='template_list'),
     path('templates/<int:pk>/', views.template_edit, name='template_edit'),
     path('', include('threat_exposure.urls_profile')),  # 118.4 / 118.5
+    path('', include('threat_exposure.urls_network')),  # 118.6 / 118.9
 ], 'threat_exposure_enabled')

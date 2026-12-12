@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ control.title }} · {{ scope.label }}{% endblock %}
+{% block content %}
+{% page_header title=control.title icon="fas fa-shield-halved" %}
+{% ph_subtitle %}{{ org.name }} · {{ scope.kind_label }}: {{ scope.label }} · {{ control.group }}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{{ back }}">Back</a>
+{% endpage_header %}
+{% include "threat_exposure/network/_nav.html" %}
+
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="h6 mb-0">Configuration</h2></div>
+      <div class="card-body">
+        <p class="mb-2">Status: <span class="ui-badge ui-badge--{{ cell_badge }}"><i class="fas {{ cell_icon }}" aria-hidden="true"></i> {{ cell_label }}</span>
+          {% if row and row.accepted_risk %}<span class="ui-badge ui-badge--neutral">Accepted risk (score unchanged)</span>{% endif %}
+          {% if control.critical_override %}<span class="ui-badge ui-badge--danger">Critical override: {{ control.critical_override }}</span>{% endif %}</p>
+        {% if row %}
+        <dl class="row small mb-0">
+          <dt class="col-sm-4">Recorded state</dt><dd class="col-sm-8">{{ row.get_state_display }}</dd>
+          {% if row.coverage_denominator is not None %}<dt class="col-sm-4">Coverage</dt><dd class="col-sm-8">{{ row.coverage_numerator }} of {{ row.coverage_denominator }}</dd>{% endif %}
+          <dt class="col-sm-4">Provenance</dt><dd class="col-sm-8">{{ row.get_provenance_display }}{% for s in row.provenance_sources|slice:":5" %}{% if forloop.first %} — {% endif %}{{ s.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+          <dt class="col-sm-4">Evidence source</dt><dd class="col-sm-8">{{ row.get_evidence_source_display }}{% if row.observed_at %}, observed {{ row.observed_at|date:"Y-m-d H:i" }}{% endif %}{% if row.source_connected is False %} <span class="ui-badge ui-badge--warn">Source disconnected or stale</span>{% endif %}</dd>
+          {% if row.last_verified_at %}<dt class="col-sm-4">Verified</dt><dd class="col-sm-8">{{ row.last_verified_at|date:"Y-m-d" }} by {{ row.verified_by }}</dd>{% endif %}
+          {% if row.compensating %}<dt class="col-sm-4">Compensating control</dt><dd class="col-sm-8">Yes</dd>{% endif %}
+          {% if row.justification %}<dt class="col-sm-4">Justification</dt><dd class="col-sm-8">{{ row.justification|linebreaksbr }}{% if row.not_applicable_by %} ({{ row.not_applicable_by }}){% endif %}</dd>{% endif %}
+          {% if row.evidence_summary %}<dt class="col-sm-4">Configuration and evidence</dt><dd class="col-sm-8">{{ row.evidence_summary|linebreaksbr }}</dd>{% endif %}
+          {% if row.notes %}<dt class="col-sm-4">Notes</dt><dd class="col-sm-8">{{ row.notes|linebreaksbr }}</dd>{% endif %}
+        </dl>
+        {% else %}
+        <p class="small text-muted mb-0">No answer recorded yet. The control counts as Unknown: not secure, and not a confirmed failure.</p>
+        {% endif %}
+        {% if control.guidance %}<p class="small text-muted mt-2 mb-0">{{ control.guidance }}</p>{% endif %}
+      </div>
+    </div>
+
+    {% if detail %}
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="h6 mb-0">Network detail of this scope</h2></div>
+      <div class="card-body small">
+        <dl class="row mb-0">
+          {% if detail.firewall_manufacturer or detail.firewall_model %}<dt class="col-sm-4">Firewall</dt><dd class="col-sm-8">{{ detail.firewall_manufacturer }} {{ detail.firewall_model }}{% if detail.firmware_version %}, firmware {{ detail.firmware_version }}{% endif %} ({{ detail.get_firmware_status_display }})</dd>{% endif %}
+          <dt class="col-sm-4">Support</dt><dd class="col-sm-8">{{ detail.get_support_status_display }}{% if detail.firmware_support_ends %}, ends {{ detail.firmware_support_ends|date:"Y-m-d" }}{% endif %}</dd>
+          <dt class="col-sm-4">Security subscription</dt><dd class="col-sm-8">{{ detail.get_subscription_status_display }}{% if detail.subscription_expires %}, expires {{ detail.subscription_expires|date:"Y-m-d" }}{% endif %}</dd>
+          {% if detail.filtering_provider %}<dt class="col-sm-4">Filtering</dt><dd class="col-sm-8">{{ detail.filtering_provider }}{% if detail.filtering_policy_owner %}, owner {{ detail.filtering_policy_owner }}{% endif %}</dd>{% endif %}
+          {% if can_sensitive and detail.rule_notes %}<dt class="col-sm-4">Rule notes</dt><dd class="col-sm-8">{{ detail.rule_notes|linebreaksbr }}</dd>{% endif %}
+        </dl>
+        <a class="small" href="{% url 'threat_exposure:network_scope' org.pk scope.token %}#detail">Edit the network detail</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="h6 mb-0">Evidence</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for o in observations %}
+        <li class="list-group-item">
+          <strong>{{ o.get_source_display }}</strong>, {{ o.observed_at|date:"Y-m-d H:i" }}: {{ o.status_label }}
+          {% if o.superseded_by_id %}<span class="text-muted">(superseded)</span>{% endif %}
+          {% if o.note %}<div class="text-muted">{{ o.note|truncatechars:300 }}</div>{% endif %}
+          {% if o.evidence_reference %}<div class="text-muted">Source: {{ o.evidence_reference }}</div>{% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted">No evidence recorded.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="h6 mb-0">Exceptions</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for e in exceptions %}
+        <li class="list-group-item">{{ e.identified_risk }} — {{ e.get_decision_display }}{% if e.expires_on %}, expires {{ e.expires_on|date:"Y-m-d" }}{% endif %}</li>
+        {% empty %}
+        <li class="list-group-item text-muted">No exception or accepted risk is recorded for this control.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><h2 class="h6 mb-0">Remediation</h2></div>
+      <ul class="list-group list-group-flush small">
+        {% for f in findings %}
+        <li class="list-group-item">{{ f.title }} — {{ f.get_severity_display }}, {{ f.get_status_display }}
+          {% if f.ticket_id %}<span class="text-muted">· ticket #{{ f.ticket_id }}</span>{% endif %}
+          {% if f.project_id %}<span class="text-muted">· project #{{ f.project_id }}</span>{% endif %}
+          {% if f.quote_id %}<span class="text-muted">· quote #{{ f.quote_id }}</span>{% endif %}
+          {% if f.recommended_remediation %}<div class="text-muted">{{ f.recommended_remediation|truncatechars:200 }}</div>{% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted">No finding is linked to this control.{% if control.guidance %} Recommended: {{ control.guidance }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-5">
+    <div class="card">
+      <div class="card-header"><h2 class="h6 mb-0">Answer</h2></div>
+      <div class="card-body">
+        {% if can_edit %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger small" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          {% for f in form %}
+          <div class="mb-2{% if f.field.widget.input_type == 'checkbox' %} form-check{% endif %}">
+            {% if f.field.widget.input_type == 'checkbox' %}
+              {{ f }} <label class="form-check-label small" for="{{ f.id_for_label }}">{{ f.label }}</label>
+            {% else %}
+              <label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+            {% endif %}
+            {% for e in f.errors %}<div class="text-danger small" role="alert">{{ e }}</div>{% endfor %}
+          </div>
+          {% endfor %}
+          <p class="small text-muted">Verified effective and "I verified this myself" need the Verify controls permission{% if not can_verify %} (you do not hold it){% endif %}. Not applicable needs a justification. Accepting a risk is a separate decision and never changes the score.</p>
+          <button class="btn btn-primary btn-sm" type="submit">Save</button>
+        </form>
+        {% else %}
+        <p class="small text-muted mb-0">You can view this control. Recording an answer needs the Edit assessments permission.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

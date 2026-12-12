@@ -9,3 +9,5 @@ from .exposure import ExternalService  # noqa: F401
 from .findings import Finding, RiskException  # noqa: F401
 from .history import (AssessmentSnapshot, CustomerThreatSettings, ScoreAdjustment, ScoreResult)  # noqa: F401
 from .recalc import CategoryApplicabilityDecision, RecalculationRequest  # noqa: F401
+from .network import NetworkScopeDetail, WebCategoryPolicy  # noqa: F401  (118.6)
+from .remote import ApprovedRemoteTool, RemoteAccessMethod, RemoteToolDetection  # noqa: F401  (118.9)

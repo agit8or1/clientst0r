@@ -354,101 +354,101 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 6.1 | | Assess each customer location, network, VLAN, security zone and remote workforce separately. | 118.6 | planned |
-| 6.2 | Internet And Content Filtering | DNS filtering | 118.6 | planned |
-| 6.3 | Internet And Content Filtering | Website category filtering | 118.6 | planned |
-| 6.4 | Internet And Content Filtering | Website content filtering | 118.6 | planned |
-| 6.5 | Internet And Content Filtering | Domain reputation filtering | 118.6 | planned |
-| 6.6 | Internet And Content Filtering | URL reputation filtering | 118.6 | planned |
-| 6.7 | Internet And Content Filtering | IP reputation filtering | 118.6 | planned |
-| 6.8 | Internet And Content Filtering | Inbound malicious IP blocking | 118.6 | planned |
-| 6.9 | Internet And Content Filtering | Outbound malicious IP blocking | 118.6 | planned |
-| 6.10 | Internet And Content Filtering | Newly registered domain filtering | 118.6 | planned |
-| 6.11 | Internet And Content Filtering | Known malicious domain filtering | 118.6 | planned |
-| 6.12 | Internet And Content Filtering | Phishing protection | 118.6 | planned |
-| 6.13 | Internet And Content Filtering | Malware download protection | 118.6 | planned |
-| 6.14 | Internet And Content Filtering | Application filtering | 118.6 | planned |
-| 6.15 | Internet And Content Filtering | File type restrictions | 118.6 | planned |
-| 6.16 | Internet And Content Filtering | Proxy and anonymizer restrictions | 118.6 | planned |
-| 6.17 | Internet And Content Filtering | Unauthorized VPN restrictions | 118.6 | planned |
-| 6.18 | Internet And Content Filtering | Encrypted traffic inspection coverage | 118.6 | planned |
-| 6.19 | Internet And Content Filtering | Safe search enforcement | 118.6 | planned |
-| 6.20 | Internet And Content Filtering | Off-network laptop protection | 118.6 | planned |
-| 6.21 | Internet And Content Filtering | Filtering exceptions | 118.6 | planned |
-| 6.22 | Internet And Content Filtering | Filtering policy ownership | 118.6 | planned |
-| 6.23 | Internet And Content Filtering | Filtering policy review dates | 118.6 | planned |
-| 6.24 | Internet And Content Filtering | Threat intelligence feed freshness | 118.6 | planned |
-| 6.25 | Internet And Content Filtering | Allow documentation of website categories and their policies. | 118.6 | planned |
-| 6.26 | Internet And Content Filtering | Examples: Malware | 118.6 | planned |
-| 6.27 | Internet And Content Filtering | Examples: Phishing | 118.6 | planned |
-| 6.28 | Internet And Content Filtering | Examples: Newly registered domains | 118.6 | planned |
-| 6.29 | Internet And Content Filtering | Examples: Gambling | 118.6 | planned |
-| 6.30 | Internet And Content Filtering | Examples: Adult content | 118.6 | planned |
-| 6.31 | Internet And Content Filtering | Examples: Piracy | 118.6 | planned |
-| 6.32 | Internet And Content Filtering | Examples: Unauthorized file sharing | 118.6 | planned |
-| 6.33 | Internet And Content Filtering | Examples: Unauthorized cloud storage | 118.6 | planned |
-| 6.34 | Internet And Content Filtering | Examples: Social media | 118.6 | planned |
-| 6.35 | Internet And Content Filtering | Examples: Streaming | 118.6 | planned |
-| 6.36 | Internet And Content Filtering | Examples: Generative AI | 118.6 | planned |
-| 6.37 | Internet And Content Filtering | Examples: Remote access software | 118.6 | planned |
-| 6.38 | Internet And Content Filtering | Examples: Personal email | 118.6 | planned |
-| 6.39 | Internet And Content Filtering | Examples: Cryptocurrency | 118.6 | planned |
-| 6.40 | Internet And Content Filtering | Examples: Other administrator-defined categories | 118.6 | planned |
-| 6.41 | Internet And Content Filtering | Policy options: Allow | 118.6 | planned |
-| 6.42 | Internet And Content Filtering | Policy options: Block | 118.6 | planned |
-| 6.43 | Internet And Content Filtering | Policy options: Warn | 118.6 | planned |
-| 6.44 | Internet And Content Filtering | Policy options: Monitor | 118.6 | planned |
-| 6.45 | Internet And Content Filtering | Policy options: Restricted by group | 118.6 | planned |
-| 6.46 | Internet And Content Filtering | Policy options: Restricted by schedule | 118.6 | planned |
-| 6.47 | Internet And Content Filtering | Policy options: Not applicable | 118.6 | planned |
-| 6.48 | Internet And Content Filtering | Policy options: Unknown | 118.6 | planned |
-| 6.49 | Internet And Content Filtering | Do not automatically classify legitimate business usage of a category as a security failure. | 118.6 | planned |
-| 6.50 | Network Infrastructure | Firewall manufacturer | 118.6 | planned |
-| 6.51 | Network Infrastructure | Firewall model | 118.6 | planned |
-| 6.52 | Network Infrastructure | Firmware status | 118.6 | planned |
-| 6.53 | Network Infrastructure | Firmware support lifecycle | 118.6 | planned |
-| 6.54 | Network Infrastructure | Security subscription status | 118.6 | planned |
-| 6.55 | Network Infrastructure | Security subscription expiration | 118.6 | planned |
-| 6.56 | Network Infrastructure | Threat intelligence feeds | 118.6 | planned |
-| 6.57 | Network Infrastructure | IDS/IPS configuration and health | 118.6 | planned |
-| 6.58 | Network Infrastructure | Default inbound policy | 118.6 | planned |
-| 6.59 | Network Infrastructure | Default outbound policy | 118.6 | planned |
-| 6.60 | Network Infrastructure | Firewall rule review status | 118.6 | planned |
-| 6.61 | Network Infrastructure | Firewall logging | 118.6 | planned |
-| 6.62 | Network Infrastructure | Centralized management | 118.6 | planned |
-| 6.63 | Network Infrastructure | Configuration backups | 118.6 | planned |
-| 6.64 | Network Infrastructure | Configuration change monitoring | 118.6 | planned |
-| 6.65 | Network Infrastructure | High availability | 118.6 | planned |
-| 6.66 | Network Infrastructure | Internet redundancy | 118.6 | planned |
-| 6.67 | Network Segmentation | Server isolation | 118.6 | planned |
-| 6.68 | Network Segmentation | Workstation isolation | 118.6 | planned |
-| 6.69 | Network Segmentation | Guest network isolation | 118.6 | planned |
-| 6.70 | Network Segmentation | IoT isolation | 118.6 | planned |
-| 6.71 | Network Segmentation | Camera isolation | 118.6 | planned |
-| 6.72 | Network Segmentation | Voice network isolation | 118.6 | planned |
-| 6.73 | Network Segmentation | Management network isolation | 118.6 | planned |
-| 6.74 | Network Segmentation | Backup network isolation | 118.6 | planned |
-| 6.75 | Network Segmentation | Inter-VLAN restrictions | 118.6 | planned |
-| 6.76 | Network Segmentation | East-west traffic monitoring | 118.6 | planned |
-| 6.77 | Network Segmentation | Network access control | 118.6 | planned |
-| 6.78 | Network Segmentation | 802.1X | 118.6 | planned |
-| 6.79 | Network Segmentation | Wireless encryption | 118.6 | planned |
-| 6.80 | Network Segmentation | Guest wireless configuration | 118.6 | planned |
-| 6.81 | Network Segmentation | Rogue device detection | 118.6 | planned |
-| 6.82 | Network Segmentation | Unmanaged devices | 118.6 | planned |
-| 6.83 | Network Segmentation | Administrative access restrictions | 118.6 | planned |
-| 6.84 | Network Segmentation | Unused network port management | 118.6 | planned |
-| 6.85 | Network Segmentation | Create a visual protection coverage matrix. | 118.6 | planned |
-| 6.86 | Network Segmentation | Rows represent security controls. Columns represent locations, security zones and remote workers. | 118.6 | planned |
-| 6.87 | Network Segmentation | Cell status: Verified effective | 118.6 | planned |
-| 6.88 | Network Segmentation | Cell status: Partially effective | 118.6 | planned |
-| 6.89 | Network Segmentation | Cell status: Monitoring only | 118.6 | planned |
-| 6.90 | Network Segmentation | Cell status: Missing | 118.6 | planned |
-| 6.91 | Network Segmentation | Cell status: Failed | 118.6 | planned |
-| 6.92 | Network Segmentation | Cell status: Unknown | 118.6 | planned |
-| 6.93 | Network Segmentation | Cell status: Stale | 118.6 | planned |
-| 6.94 | Network Segmentation | Cell status: Not applicable | 118.6 | planned |
-| 6.95 | Network Segmentation | Allow clicking any cell to review configuration, evidence, exceptions and associated remediation. | 118.6 | planned |
+| 6.1 | | Assess each customer location, network, VLAN, security zone and remote workforce separately. | 118.6 | done v3.17.NEXT — control rows and network detail per location, network / VLAN (monitoring.VLAN), remote workers or customer |
+| 6.2 | Internet And Content Filtering | DNS filtering | 118.6 | done v3.17.NEXT |
+| 6.3 | Internet And Content Filtering | Website category filtering | 118.6 | done v3.17.NEXT |
+| 6.4 | Internet And Content Filtering | Website content filtering | 118.6 | done v3.17.NEXT |
+| 6.5 | Internet And Content Filtering | Domain reputation filtering | 118.6 | done v3.17.NEXT |
+| 6.6 | Internet And Content Filtering | URL reputation filtering | 118.6 | done v3.17.NEXT |
+| 6.7 | Internet And Content Filtering | IP reputation filtering | 118.6 | done v3.17.NEXT |
+| 6.8 | Internet And Content Filtering | Inbound malicious IP blocking | 118.6 | done v3.17.NEXT |
+| 6.9 | Internet And Content Filtering | Outbound malicious IP blocking | 118.6 | done v3.17.NEXT |
+| 6.10 | Internet And Content Filtering | Newly registered domain filtering | 118.6 | done v3.17.NEXT |
+| 6.11 | Internet And Content Filtering | Known malicious domain filtering | 118.6 | done v3.17.NEXT |
+| 6.12 | Internet And Content Filtering | Phishing protection | 118.6 | done v3.17.NEXT |
+| 6.13 | Internet And Content Filtering | Malware download protection | 118.6 | done v3.17.NEXT |
+| 6.14 | Internet And Content Filtering | Application filtering | 118.6 | done v3.17.NEXT |
+| 6.15 | Internet And Content Filtering | File type restrictions | 118.6 | done v3.17.NEXT |
+| 6.16 | Internet And Content Filtering | Proxy and anonymizer restrictions | 118.6 | done v3.17.NEXT |
+| 6.17 | Internet And Content Filtering | Unauthorized VPN restrictions | 118.6 | done v3.17.NEXT |
+| 6.18 | Internet And Content Filtering | Encrypted traffic inspection coverage | 118.6 | done v3.17.NEXT |
+| 6.19 | Internet And Content Filtering | Safe search enforcement | 118.6 | done v3.17.NEXT |
+| 6.20 | Internet And Content Filtering | Off-network laptop protection | 118.6 | done v3.17.NEXT |
+| 6.21 | Internet And Content Filtering | Filtering exceptions | 118.6 | done v3.17.NEXT |
+| 6.22 | Internet And Content Filtering | Filtering policy ownership | 118.6 | done v3.17.NEXT |
+| 6.23 | Internet And Content Filtering | Filtering policy review dates | 118.6 | done v3.17.NEXT |
+| 6.24 | Internet And Content Filtering | Threat intelligence feed freshness | 118.6 | done v3.17.NEXT |
+| 6.25 | Internet And Content Filtering | Allow documentation of website categories and their policies. | 118.6 | done v3.17.NEXT — WebCategoryPolicy per scope |
+| 6.26 | Internet And Content Filtering | Examples: Malware | 118.6 | done v3.17.NEXT |
+| 6.27 | Internet And Content Filtering | Examples: Phishing | 118.6 | done v3.17.NEXT |
+| 6.28 | Internet And Content Filtering | Examples: Newly registered domains | 118.6 | done v3.17.NEXT |
+| 6.29 | Internet And Content Filtering | Examples: Gambling | 118.6 | done v3.17.NEXT |
+| 6.30 | Internet And Content Filtering | Examples: Adult content | 118.6 | done v3.17.NEXT |
+| 6.31 | Internet And Content Filtering | Examples: Piracy | 118.6 | done v3.17.NEXT |
+| 6.32 | Internet And Content Filtering | Examples: Unauthorized file sharing | 118.6 | done v3.17.NEXT |
+| 6.33 | Internet And Content Filtering | Examples: Unauthorized cloud storage | 118.6 | done v3.17.NEXT |
+| 6.34 | Internet And Content Filtering | Examples: Social media | 118.6 | done v3.17.NEXT |
+| 6.35 | Internet And Content Filtering | Examples: Streaming | 118.6 | done v3.17.NEXT |
+| 6.36 | Internet And Content Filtering | Examples: Generative AI | 118.6 | done v3.17.NEXT |
+| 6.37 | Internet And Content Filtering | Examples: Remote access software | 118.6 | done v3.17.NEXT |
+| 6.38 | Internet And Content Filtering | Examples: Personal email | 118.6 | done v3.17.NEXT |
+| 6.39 | Internet And Content Filtering | Examples: Cryptocurrency | 118.6 | done v3.17.NEXT |
+| 6.40 | Internet And Content Filtering | Examples: Other administrator-defined categories | 118.6 | done v3.17.NEXT — custom category with its own evaluation kind |
+| 6.41 | Internet And Content Filtering | Policy options: Allow | 118.6 | done v3.17.NEXT |
+| 6.42 | Internet And Content Filtering | Policy options: Block | 118.6 | done v3.17.NEXT |
+| 6.43 | Internet And Content Filtering | Policy options: Warn | 118.6 | done v3.17.NEXT |
+| 6.44 | Internet And Content Filtering | Policy options: Monitor | 118.6 | done v3.17.NEXT |
+| 6.45 | Internet And Content Filtering | Policy options: Restricted by group | 118.6 | done v3.17.NEXT |
+| 6.46 | Internet And Content Filtering | Policy options: Restricted by schedule | 118.6 | done v3.17.NEXT |
+| 6.47 | Internet And Content Filtering | Policy options: Not applicable | 118.6 | done v3.17.NEXT |
+| 6.48 | Internet And Content Filtering | Policy options: Unknown | 118.6 | done v3.17.NEXT |
+| 6.49 | Internet And Content Filtering | Do not automatically classify legitimate business usage of a category as a security failure. | 118.6 | done v3.17.NEXT — evaluate_category_policy: only threat categories can be a gap |
+| 6.50 | Network Infrastructure | Firewall manufacturer | 118.6 | done v3.17.NEXT |
+| 6.51 | Network Infrastructure | Firewall model | 118.6 | done v3.17.NEXT |
+| 6.52 | Network Infrastructure | Firmware status | 118.6 | done v3.17.NEXT |
+| 6.53 | Network Infrastructure | Firmware support lifecycle | 118.6 | done v3.17.NEXT |
+| 6.54 | Network Infrastructure | Security subscription status | 118.6 | done v3.17.NEXT |
+| 6.55 | Network Infrastructure | Security subscription expiration | 118.6 | done v3.17.NEXT |
+| 6.56 | Network Infrastructure | Threat intelligence feeds | 118.6 | done v3.17.NEXT |
+| 6.57 | Network Infrastructure | IDS/IPS configuration and health | 118.6 | done v3.17.NEXT |
+| 6.58 | Network Infrastructure | Default inbound policy | 118.6 | done v3.17.NEXT |
+| 6.59 | Network Infrastructure | Default outbound policy | 118.6 | done v3.17.NEXT |
+| 6.60 | Network Infrastructure | Firewall rule review status | 118.6 | done v3.17.NEXT |
+| 6.61 | Network Infrastructure | Firewall logging | 118.6 | done v3.17.NEXT |
+| 6.62 | Network Infrastructure | Centralized management | 118.6 | done v3.17.NEXT |
+| 6.63 | Network Infrastructure | Configuration backups | 118.6 | done v3.17.NEXT |
+| 6.64 | Network Infrastructure | Configuration change monitoring | 118.6 | done v3.17.NEXT |
+| 6.65 | Network Infrastructure | High availability | 118.6 | done v3.17.NEXT |
+| 6.66 | Network Infrastructure | Internet redundancy | 118.6 | done v3.17.NEXT |
+| 6.67 | Network Segmentation | Server isolation | 118.6 | done v3.17.NEXT |
+| 6.68 | Network Segmentation | Workstation isolation | 118.6 | done v3.17.NEXT |
+| 6.69 | Network Segmentation | Guest network isolation | 118.6 | done v3.17.NEXT |
+| 6.70 | Network Segmentation | IoT isolation | 118.6 | done v3.17.NEXT |
+| 6.71 | Network Segmentation | Camera isolation | 118.6 | done v3.17.NEXT |
+| 6.72 | Network Segmentation | Voice network isolation | 118.6 | done v3.17.NEXT |
+| 6.73 | Network Segmentation | Management network isolation | 118.6 | done v3.17.NEXT |
+| 6.74 | Network Segmentation | Backup network isolation | 118.6 | done v3.17.NEXT |
+| 6.75 | Network Segmentation | Inter-VLAN restrictions | 118.6 | done v3.17.NEXT |
+| 6.76 | Network Segmentation | East-west traffic monitoring | 118.6 | done v3.17.NEXT |
+| 6.77 | Network Segmentation | Network access control | 118.6 | done v3.17.NEXT |
+| 6.78 | Network Segmentation | 802.1X | 118.6 | done v3.17.NEXT |
+| 6.79 | Network Segmentation | Wireless encryption | 118.6 | done v3.17.NEXT |
+| 6.80 | Network Segmentation | Guest wireless configuration | 118.6 | done v3.17.NEXT |
+| 6.81 | Network Segmentation | Rogue device detection | 118.6 | done v3.17.NEXT |
+| 6.82 | Network Segmentation | Unmanaged devices | 118.6 | done v3.17.NEXT |
+| 6.83 | Network Segmentation | Administrative access restrictions | 118.6 | done v3.17.NEXT |
+| 6.84 | Network Segmentation | Unused network port management | 118.6 | done v3.17.NEXT |
+| 6.85 | Network Segmentation | Create a visual protection coverage matrix. | 118.6 | done v3.17.NEXT — /threat-exposure/<org>/network/ |
+| 6.86 | Network Segmentation | Rows represent security controls. Columns represent locations, security zones and remote workers. | 118.6 | done v3.17.NEXT |
+| 6.87 | Network Segmentation | Cell status: Verified effective | 118.6 | done v3.17.NEXT |
+| 6.88 | Network Segmentation | Cell status: Partially effective | 118.6 | done v3.17.NEXT |
+| 6.89 | Network Segmentation | Cell status: Monitoring only | 118.6 | done v3.17.NEXT |
+| 6.90 | Network Segmentation | Cell status: Missing | 118.6 | done v3.17.NEXT |
+| 6.91 | Network Segmentation | Cell status: Failed | 118.6 | done v3.17.NEXT |
+| 6.92 | Network Segmentation | Cell status: Unknown | 118.6 | done v3.17.NEXT |
+| 6.93 | Network Segmentation | Cell status: Stale | 118.6 | done v3.17.NEXT |
+| 6.94 | Network Segmentation | Cell status: Not applicable | 118.6 | done v3.17.NEXT |
+| 6.95 | Network Segmentation | Allow clicking any cell to review configuration, evidence, exceptions and associated remediation. | 118.6 | done v3.17.NEXT — cell page shows configuration, evidence, exceptions and linked findings (finding actions come with 118.17) |
 
 ## 7. Identity And Authentication
 
@@ -555,42 +555,42 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 9.1 | | Create an inventory of all remote access methods. | 118.9 | planned |
-| 9.2 | | Include: Public Remote Desktop | 118.9 | planned |
-| 9.3 | | Include: RD Gateway | 118.9 | planned |
-| 9.4 | | Include: Remote applications | 118.9 | planned |
-| 9.5 | | Include: VPN | 118.9 | planned |
-| 9.6 | | Include: Zero Trust Network Access | 118.9 | planned |
-| 9.7 | | Include: RMM platforms | 118.9 | planned |
-| 9.8 | | Include: Remote support applications | 118.9 | planned |
-| 9.9 | | Include: Unattended remote access | 118.9 | planned |
-| 9.10 | | Include: Vendor remote access | 118.9 | planned |
-| 9.11 | | Include: Administrative remote access | 118.9 | planned |
-| 9.12 | | Include: Personal device access | 118.9 | planned |
-| 9.13 | | Include: Cloud administrative access | 118.9 | planned |
-| 9.14 | | Include: Third-party support access | 118.9 | planned |
-| 9.15 | | For each method document: Business purpose | 118.9 | planned |
-| 9.16 | | For each method document: Authorized users | 118.9 | planned |
-| 9.17 | | For each method document: Authorized groups | 118.9 | planned |
-| 9.18 | | For each method document: Authorized devices | 118.9 | planned |
-| 9.19 | | For each method document: Authorized vendors | 118.9 | planned |
-| 9.20 | | For each method document: Systems accessible | 118.9 | planned |
-| 9.21 | | For each method document: Access privileges | 118.9 | planned |
-| 9.22 | | For each method document: Public accessibility | 118.9 | planned |
-| 9.23 | | For each method document: MFA enforcement | 118.9 | planned |
-| 9.24 | | For each method document: Device trust | 118.9 | planned |
-| 9.25 | | For each method document: Geographic restrictions | 118.9 | planned |
-| 9.26 | | For each method document: Source restrictions | 118.9 | planned |
-| 9.27 | | For each method document: Time restrictions | 118.9 | planned |
-| 9.28 | | For each method document: Approval requirements | 118.9 | planned |
-| 9.29 | | For each method document: Session logging | 118.9 | planned |
-| 9.30 | | For each method document: Session recording | 118.9 | planned |
-| 9.31 | | For each method document: Access expiration | 118.9 | planned |
-| 9.32 | | For each method document: Last access review | 118.9 | planned |
-| 9.33 | | For each method document: Responsible owner | 118.9 | planned |
-| 9.34 | | For each method document: Associated exceptions | 118.9 | planned |
-| 9.35 | | Identify unauthorized, redundant, abandoned and undocumented remote access applications. | 118.9 | planned |
-| 9.36 | | Support organization-specific approved software lists. | 118.9 | planned |
+| 9.1 | | Create an inventory of all remote access methods. | 118.9 | done v3.17.NEXT |
+| 9.2 | | Include: Public Remote Desktop | 118.9 | done v3.17.NEXT |
+| 9.3 | | Include: RD Gateway | 118.9 | done v3.17.NEXT |
+| 9.4 | | Include: Remote applications | 118.9 | done v3.17.NEXT |
+| 9.5 | | Include: VPN | 118.9 | done v3.17.NEXT |
+| 9.6 | | Include: Zero Trust Network Access | 118.9 | done v3.17.NEXT |
+| 9.7 | | Include: RMM platforms | 118.9 | done v3.17.NEXT |
+| 9.8 | | Include: Remote support applications | 118.9 | done v3.17.NEXT |
+| 9.9 | | Include: Unattended remote access | 118.9 | done v3.17.NEXT |
+| 9.10 | | Include: Vendor remote access | 118.9 | done v3.17.NEXT |
+| 9.11 | | Include: Administrative remote access | 118.9 | done v3.17.NEXT |
+| 9.12 | | Include: Personal device access | 118.9 | done v3.17.NEXT |
+| 9.13 | | Include: Cloud administrative access | 118.9 | done v3.17.NEXT |
+| 9.14 | | Include: Third-party support access | 118.9 | done v3.17.NEXT |
+| 9.15 | | For each method document: Business purpose | 118.9 | done v3.17.NEXT |
+| 9.16 | | For each method document: Authorized users | 118.9 | done v3.17.NEXT |
+| 9.17 | | For each method document: Authorized groups | 118.9 | done v3.17.NEXT |
+| 9.18 | | For each method document: Authorized devices | 118.9 | done v3.17.NEXT |
+| 9.19 | | For each method document: Authorized vendors | 118.9 | done v3.17.NEXT |
+| 9.20 | | For each method document: Systems accessible | 118.9 | done v3.17.NEXT |
+| 9.21 | | For each method document: Access privileges | 118.9 | done v3.17.NEXT |
+| 9.22 | | For each method document: Public accessibility | 118.9 | done v3.17.NEXT |
+| 9.23 | | For each method document: MFA enforcement | 118.9 | done v3.17.NEXT |
+| 9.24 | | For each method document: Device trust | 118.9 | done v3.17.NEXT |
+| 9.25 | | For each method document: Geographic restrictions | 118.9 | done v3.17.NEXT |
+| 9.26 | | For each method document: Source restrictions | 118.9 | done v3.17.NEXT |
+| 9.27 | | For each method document: Time restrictions | 118.9 | done v3.17.NEXT |
+| 9.28 | | For each method document: Approval requirements | 118.9 | done v3.17.NEXT |
+| 9.29 | | For each method document: Session logging | 118.9 | done v3.17.NEXT |
+| 9.30 | | For each method document: Session recording | 118.9 | done v3.17.NEXT |
+| 9.31 | | For each method document: Access expiration | 118.9 | done v3.17.NEXT |
+| 9.32 | | For each method document: Last access review | 118.9 | done v3.17.NEXT |
+| 9.33 | | For each method document: Responsible owner | 118.9 | done v3.17.NEXT |
+| 9.34 | | For each method document: Associated exceptions | 118.9 | done v3.17.NEXT |
+| 9.35 | | Identify unauthorized, redundant, abandoned and undocumented remote access applications. | 118.9 | done v3.17.NEXT — detection from the locally held RMM software inventory, integration_observed, never deletes |
+| 9.36 | | Support organization-specific approved software lists. | 118.9 | done v3.17.NEXT — ApprovedRemoteTool (approved / prohibited) per customer |
 
 ## 10. Email Security
 
