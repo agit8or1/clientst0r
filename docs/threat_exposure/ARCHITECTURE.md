@@ -924,3 +924,107 @@ engine; the threat risk score stays independent.
   overall change is not read as a change in health; the new signal is not listed under "Why it changed".
 - **Visibility.** The signal requires `threat`: staff without `threat_view_scores` at the customer do not see it (the
   dimension and overall figure are recomputed without it), and the portal health summary never includes it.
+
+## 22. Phase 119 shared data model, permissions, switches and tasks (119.2)
+
+Phase 119 (threat intelligence, vulnerability management and customer impact) extends this app; it is not a
+second module. 119.2 creates every shared table, permission, switch and scheduled task at once
+(`threat_exposure` 0012_ti_foundation, `core` 0150_ti_tasks, `accounts` 0081_roletemplate_threat_intel,
+`tech_access` 0014_owners_group_threat_intel), so the parallel Phase 119 packages add behaviour without colliding
+on migrations. The program brief is `docs/threat_intel/` (REQUIREMENTS, CHECKLIST); the tables below carry no
+behaviour beyond their constraints until the owning id ships.
+
+### 22.1 Install-wide public intelligence (no customer)
+
+| Model (module) | Purpose | Key constraints / indexes | Behaviour |
+|---|---|---|---|
+| `IntelSource` (`models/feeds.py`) | one intelligence source: kind, URL, auth mode, encrypted `credential`, **enabled (default off)**, trust, priority, poll interval, rate limit, terms and attribution, checkpoint, last attempt / success / error, counters | `key` unique; (enabled, kind) | 119.6 |
+| `IntelFetchRun` | one fetch: counts, HTTP status, rate-limited until, redacted error, checkpoint before / after | (source, -started_at), (ok, -started_at) | 119.6 |
+| `NewsItem` | metadata only: headline, sanitized summary, dates, link, cluster key, threat, CVE ids, tags | unique (source, guid); (-published_at); (threat, -published_at) | 119.8 |
+| `Threat` (`models/intel.py`) | one CVE (`canonical_key` = CVE id) or non-CVE threat (`TI-<uuid>`); kind, severity, CVSS, EPSS, KEV (dates, ransomware), exploitation, patch available, rejected / withdrawn, industries, regions | `canonical_key` unique; EPSS in 0-1 and CVSS in 0-10 (check); indexes on kind/change, KEV, severity, EPSS | 119.9 / 119.8 |
+| `Advisory` (118.25, extended) | adds `threat`, `intel_source`, `source_advisory_id`, `revision`, `status`, `cve_ids`, CVSS, `published_at` / `modified_at`, `raw_ref` | global `key` uniqueness dropped: local rows (no `intel_source`) keep one key namespace (`te_adv_local_key_unique`), feed rows unique per (`intel_source`, `source_advisory_id`), a feed row needs its record id | 119.9 |
+| `AdvisoryAffected` | one affected product of an advisory: catalog product (nullable until normalized), vendor / product text, CPE, purl, structured version ranges, fixed versions, components, configuration prerequisites, platform | (product), (advisory) | 119.9 / 119.10 |
+| `AdvisoryRevision` | material-change history: {field: [before, after]}, fetch run | (advisory, -at) | 119.9 |
+| `Manufacturer`, `ManufacturerAlias`, `Product`, `ProductAlias`, `ProductIdentifier`, `ProductEdition`, `PatchSupersedence`, `UnmatchedProduct` (`models/catalog.py`) | the normalized catalog: families (`parent`), kinds, version schemes, lifecycle dates, backport flag; alias kinds exact / normalized / token (no regular expressions); CPE 2.3 / purl / SWID / vendor ids; supersedence; review queue (reported text and counts only, never a customer name) | normalized names unique per manufacturer; identifier (kind, value) unique; supersedence not self | 119.3 |
+| `CapabilityDeclaration`, `AdapterSetting` (`models/sources.py`) | capability vocabulary of spec section 3 per provider or connection, with fixture / live testing record ("live tested" needs date, by and note, check constraint); per-adapter switch (missing row = follows the module switches) | unique per provider + capability (+ connection) | 119.4 |
+| `ConnectorDefinition`, `MappingTemplate`, `ImportRun`, `ImportRowError` (`models/connectors.py`) | read-only generic connectors (file / REST / webhook / RSS / TAXII), encrypted credential and webhook secret, allowed host, mapping as data, customer / asset mapping rules, enabled (default off); runs with counts, dry run, checkpoint, row errors (redacted) | `key` unique; (connector, -created_at) | 119.20 / 119.21 |
+| `RemediationCampaign`, `IntelAlertRule`, `IntelAlertEvent`, `Watchlist`, `WatchlistEntry`, `BriefingSubscription` | install-wide parents (a campaign spans customers; a rule or watchlist with no customer covers every customer) | see the models | 119.17 / 119.18 / 119.19 |
+
+### 22.2 Customer evidence (`CustomerScoped`, read through `access`)
+
+| Model | Purpose | Key constraints / indexes |
+|---|---|---|
+| `InventoryObservation` (`models/inventory.py`) | one source record's statement that a product / version is present on an asset, service or device: reported and normalized values, kind, catalog product and edition, generic source connection, source record id, fingerprint, verification, `is_current` | (organization, product, is_current) and (product, is_current) for batched correlation; one current row per (organization, adapter, source record, kind, fingerprint); must name an asset, service, device or subject; same-customer links |
+| `AssetIdentity`, `AssetIdentityLink` | consolidation on strong keys only (serial, hardware UUID, MAC set, RMM / MDM / Intune ids), never across customers | (organization, serial), (organization, UUID); one identity per documented asset; one link per source record |
+| `OwnershipReview` | a source record whose customer is unresolved (customer empty while open) | one open review per source record |
+| `AdvisoryMatch` (118.25, extended) | adds `threat`, `product`, `match_basis`, `evidence_state`, `inventory_observations`, `explanation`, `exposure`, `safeguards`, dismissal fields | **unique (organization, threat, match_key)** (was per advisory); a fuzzy or AI basis never confirms (`clean`) |
+| `ThreatTriage` | follow / acknowledge / assign / investigating / bookmark / dismiss by a user or team, for one customer or every customer (`organization` empty) | user or team required; assign needs an assignee; dismissal needs a reason |
+| `CampaignTarget` | one customer of a campaign with ticket, finding, technician and exposure milestones | unique (campaign, organization) |
+| `DocumentationGap`, `VerificationTask` (`models/gaps.py`) | gap rules and the verification queue | one open gap per (customer, rule, target) |
+
+**Shared evidence vocabulary.** `models/base.EvidenceFields` (abstract) holds source, adapter key, observed at,
+last successful sync, confidence, fresh until, evidence reference and superseded by. `Observation` (control
+evidence) and `InventoryObservation` (technology evidence) both inherit it, so the two never drift; they are
+separate tables because the facts and volumes differ and `adapters.conflicts` must never scan inventory rows.
+`vocab.OBSERVATION_SOURCES` gained `import`.
+
+**Re-keying existing matches.** 0012 gives every existing advisory a `Threat` (its CVE id when the key is exactly
+one, else `TI-<uuid>`) and sets each match's threat to its advisory's, then makes the column required and swaps
+the unique key. Because 118.25 keys were globally unique and only an exact CVE key shares a threat, no existing
+match collapses: nothing is merged or deleted and manual statuses, notes and finding links are kept
+(`test_ti_foundation::AdvisoryMatchMigrationTests`). `Advisory.save` keeps every new advisory grouped
+(`Threat.ensure_for_advisory`); `intel.correlate_org` keys matches by threat, so two feeds describing one CVE
+produce one match per inventory item (the first advisory wins until 119.10 picks the strongest). The engine dedup
+key (`AdvisoryMatch.engine_key`) is unchanged; 119.11 owns scoring dedup (audit B4 / B5).
+
+### 22.3 Permissions (accounts 0081)
+
+Eight new keys in module `threat`, none customer-assignable: `threat_view_intel`, `threat_manage_intel_sources`,
+`threat_manage_catalog`, `threat_manage_watchlists`, `threat_confirm_applicability`, `threat_mark_not_affected`,
+`threat_manage_campaigns`, `threat_run_sync` (constants `access.INTEL_*`). The other spec section 23 permissions
+reuse Phase 118 keys (PROGRAM section 6). Role defaults (untouched built-in roles only): Owner, Organization
+Administrator and Security Administrator all eight; Manager view, watchlists, confirm, not affected, campaigns,
+sync; L1 view and watchlists; L2 / L3 also confirm and not affected; Security Analyst L2 plus sync; Auditor view.
+The default "Owners" access group follows its role (tech_access 0014). `access.require_intel_perm(perm, switch)`
+is the view decorator for install-wide intelligence pages (404 while off, 403 without the permission at any
+customer, `request.threat_org_ids` for the aggregate rule).
+
+### 22.4 Switches
+
+Thirteen new `ThreatExposureSettings` switches, all off, grouped under "Threat intelligence" on Settings → Threat &
+Exposure: `intel_vuln_feeds_enabled`, `intel_news_enabled`, `intel_impact_enabled`, `intel_auto_reassess_enabled`,
+`intel_score_contribution_enabled`, `intel_auto_tickets_enabled`, `intel_campaigns_enabled`,
+`intel_emergency_notifications_enabled`, `intel_ai_enabled`, `intel_public_ai_enabled` (owner decision 2: AI on
+public advisory text only), `intel_customer_reports_enabled`, `intel_portal_visibility_enabled`,
+`intel_watchlists_enabled`. `access.intel_feature_enabled(switch)` is true only while the module, the 118.25
+`threat_intel_enabled` switch, the switch itself and the Phase 118 switch it builds on
+(`models.config.INTEL_SWITCH_REQUIRES`: automated tickets, AI assistance, customer reports, customer visibility)
+are on; AI switches also need `psa_ai_enabled`. Per-source, per-adapter and per-connector switches are the
+`enabled` rows above. `intel_score_contribution_enabled` is read by 119.11 (until then 118.25 matches reach the
+engine as before).
+
+### 22.5 Scheduled tasks (core 0150)
+
+| Task | Command | Switch | Interval | Work by |
+|---|---|---|---|---|
+| `ti_feeds_vuln` | `threat_intel_feeds --kind vuln` | `intel_vuln_feeds_enabled` | 60 min | 119.6 / 119.7 |
+| `ti_feeds_news` | `threat_intel_feeds --kind news` | `intel_news_enabled` | 30 min | 119.8 |
+| `ti_inventory` | `threat_intel_inventory` | `intel_impact_enabled` | 60 min | 119.5 |
+| `ti_correlate` | `threat_intel_correlate` | `intel_impact_enabled` | 15 min | 119.10 |
+| `ti_reconcile` | `threat_intel_correlate --reconcile` | `intel_impact_enabled` | daily | 119.12 |
+| `ti_connectors` | `threat_intel_connectors` | `integration_adapters_enabled` | 15 min | 119.21 |
+| `ti_alerts` | `threat_intel_alerts` | `notifications_enabled` | 5 min | 119.17 |
+| `ti_briefings` | `threat_intel_briefings` | `intel_watchlists_enabled` | 60 min | 119.19 |
+| `ti_retention` | `threat_intel_retention` | `threat_intel_enabled` | daily | 119.29 |
+
+Every task is seeded **disabled** in the scheduler and `jobs.TI_TASKS` lists it. Each command goes through
+`jobs.run_ti_task`: while the module, "Threat intelligence" or its switch is off it prints the reason
+("skipped: … is off") and changes nothing (audit G15); when on, it runs the owning id's runner registered in
+`jobs.TI_RUNNERS` (one line per id), and until then says no work is registered and exits cleanly. 118.25's
+`threat_exposure_intel` keeps running its own correlation until 119.10 aliases it to `ti_correlate`.
+
+The feed fetcher interface (`threat_exposure/feeds/base.py`: `FeedFetcher`, `FeedRecord`, `FetchResult`) is part
+of 119.2 so 119.6, 119.7 and 119.8 build in parallel.
+
+Not in 119.2 (moved): the "Threat Intelligence" navigation section and its guide arrive with the first page,
+119.13, so no empty section or placeholder page ships.

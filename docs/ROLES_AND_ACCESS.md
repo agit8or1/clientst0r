@@ -571,6 +571,14 @@ Generated from `accounts/role_seeds.py`. A blank cell means the role does not ho
 | `threat_ai_generate` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
 | `threat_confirm_ai` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
 | `threat_approve_ai_adjustments` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `threat_view_intel` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  | ✔ |
+| `threat_manage_intel_sources` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `threat_manage_catalog` | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |
+| `threat_manage_watchlists` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_confirm_applicability` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_mark_not_affected` | ✔ | ✔ | ✔ |  | ✔ | ✔ | ✔ | ✔ |  |  |  |  |
+| `threat_manage_campaigns` | ✔ | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |
+| `threat_run_sync` | ✔ | ✔ | ✔ |  |  |  | ✔ | ✔ |  |  |  |  |
 
 ### Customer roles and add-ons
 
@@ -1022,6 +1030,14 @@ Threat & Exposure Assessment (Phase 118): risk scores, assessments, evidence, fi
 | `threat_ai_generate` | Create | elevated | staff only | enforced | OPTIONAL AI: draft profile and assessment answers with AI (labelled AI suggested; never verified) |
 | `threat_confirm_ai` | Approve | elevated | staff only | enforced | Confirm AI-suggested and self-reported values, one at a time or in bulk |
 | `threat_approve_ai_adjustments` | Approve | sensitive | staff only | enforced | OPTIONAL AI: accept, reject or revert AI score adjustments |
+| `threat_view_intel` | View / list | standard | staff only | enforced | See public threat intelligence (advisories, news, threats); affected-customer counts only cover the customers the user reaches |
+| `threat_manage_intel_sources` | Manage settings | sensitive | staff only | enforced | Manage intelligence sources and feeds (outbound downloads, credentials) |
+| `threat_manage_catalog` | Manage settings | elevated | staff only | enforced | Manage product mappings, aliases and the unidentified product review queue |
+| `threat_manage_watchlists` | Edit | standard | staff only | enforced | Manage watchlists and briefing subscriptions |
+| `threat_confirm_applicability` | Approve | elevated | staff only | enforced | Confirm that a customer is affected by a threat (requires verification) |
+| `threat_mark_not_affected` | Approve | elevated | staff only | enforced | Mark a customer not affected by a threat |
+| `threat_manage_campaigns` | Create | elevated | staff only | enforced | Create and run remediation campaigns across customers |
+| `threat_run_sync` | Edit | elevated | staff only | enforced | Run intelligence and inventory synchronization now |
 
 ## Module coverage
 

@@ -37,8 +37,38 @@ FEATURE_SWITCHES = (
     ('scheduled_assessments_enabled', 'Scheduled assessments', False),
     ('notifications_enabled', 'Notification rules', False),
     ('integration_adapters_enabled', 'Integration adapters', False),
+    # 119.2: threat intelligence (Phase 119, spec section 23). All off by default; each one is
+    # effective only while the module and "Threat intelligence" (threat_intel_enabled) are on
+    # (threat_exposure.access.intel_feature_enabled). Feeds additionally need each
+    # IntelSource.enabled row, so turning a switch on never starts downloading by itself.
+    ('intel_vuln_feeds_enabled', 'Vulnerability feeds', False),
+    ('intel_news_enabled', 'Security newsfeeds', False),
+    ('intel_impact_enabled', 'Customer impact assessment', False),
+    ('intel_auto_reassess_enabled', 'Automatic reassessment', False),
+    ('intel_score_contribution_enabled', 'Risk score contribution', False),
+    ('intel_auto_tickets_enabled', 'Automatic ticket generation (also needs Automated ticket creation)', False),
+    ('intel_campaigns_enabled', 'Remediation campaigns', False),
+    ('intel_emergency_notifications_enabled', 'Emergency notifications', False),
+    ('intel_ai_enabled', 'AI processing (OPTIONAL AI; also needs AI assistance)', False),
+    ('intel_public_ai_enabled', 'AI on public advisory text (OPTIONAL AI; no customer data is sent)', False),
+    ('intel_customer_reports_enabled', 'Customer-facing intelligence reports (also needs Customer reports)',
+     False),
+    ('intel_portal_visibility_enabled', 'Customer portal visibility (also needs Customer-facing risk visibility)',
+     False),
+    ('intel_watchlists_enabled', 'Watchlists and briefings', False),
 )
-AI_SWITCHES = frozenset({'ai_assistance_enabled', 'ai_generated_assessment_enabled'})
+AI_SWITCHES = frozenset({'ai_assistance_enabled', 'ai_generated_assessment_enabled',
+                         'intel_ai_enabled', 'intel_public_ai_enabled'})
+# 119.2: the Phase 119 switches, shown in their own group on the settings page.
+INTEL_SWITCHES = tuple(f for f, _l, _d in FEATURE_SWITCHES if f.startswith('intel_'))
+# 119.2: Phase 119 switches that also need a Phase 118 switch (spec section 23 / PROGRAM section 7).
+INTEL_SWITCH_REQUIRES = {
+    'intel_auto_tickets_enabled': ('automated_tickets_enabled',),
+    'intel_ai_enabled': ('ai_assistance_enabled',),
+    'intel_public_ai_enabled': ('ai_assistance_enabled',),
+    'intel_customer_reports_enabled': ('customer_reports_enabled',),
+    'intel_portal_visibility_enabled': ('customer_visibility_enabled',),
+}
 UNKNOWN_TREATMENT = vocab.UNKNOWN_MODES
 
 
@@ -67,6 +97,25 @@ class ThreatExposureSettings(models.Model):
     scheduled_assessments_enabled = models.BooleanField(default=False, help_text='Scheduled assessments')
     notifications_enabled = models.BooleanField(default=False, help_text='Notification rules')
     integration_adapters_enabled = models.BooleanField(default=False, help_text='Integration adapters')
+    # 119.2 threat intelligence switches (FEATURE_SWITCHES above; all default off).
+    intel_vuln_feeds_enabled = models.BooleanField(default=False, help_text='Vulnerability feeds')
+    intel_news_enabled = models.BooleanField(default=False, help_text='Security newsfeeds')
+    intel_impact_enabled = models.BooleanField(default=False, help_text='Customer impact assessment')
+    intel_auto_reassess_enabled = models.BooleanField(default=False, help_text='Automatic reassessment')
+    intel_score_contribution_enabled = models.BooleanField(default=False, help_text='Risk score contribution')
+    intel_auto_tickets_enabled = models.BooleanField(
+        default=False, help_text='Automatic ticket generation (also needs Automated ticket creation)')
+    intel_campaigns_enabled = models.BooleanField(default=False, help_text='Remediation campaigns')
+    intel_emergency_notifications_enabled = models.BooleanField(default=False, help_text='Emergency notifications')
+    intel_ai_enabled = models.BooleanField(
+        default=False, help_text='AI processing (OPTIONAL AI; also needs AI assistance)')
+    intel_public_ai_enabled = models.BooleanField(
+        default=False, help_text='AI on public advisory text (OPTIONAL AI; no customer data is sent)')
+    intel_customer_reports_enabled = models.BooleanField(
+        default=False, help_text='Customer-facing intelligence reports (also needs Customer reports)')
+    intel_portal_visibility_enabled = models.BooleanField(
+        default=False, help_text='Customer portal visibility (also needs Customer-facing risk visibility)')
+    intel_watchlists_enabled = models.BooleanField(default=False, help_text='Watchlists and briefings')
     ai_adjustment_mode = models.CharField(
         max_length=12, default='off', choices=vocab.AI_ADJUSTMENT_MODES,
         help_text='OPTIONAL AI score adjustment; needs psa_ai_enabled and AI assistance. A customer may override it.')

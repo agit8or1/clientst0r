@@ -36,6 +36,16 @@ class AdvisoryForm(forms.ModelForm):
             else:
                 field.widget.attrs.setdefault('class', 'form-control form-control-sm')
 
+    def clean_key(self):
+        # 119.2: the key is unique among local advisories (feed rows have their own per-source ids).
+        key = (self.cleaned_data.get('key') or '').strip()
+        clash = Advisory.objects.filter(key=key, intel_source__isnull=True)
+        if self.instance and self.instance.pk:
+            clash = clash.exclude(pk=self.instance.pk)
+        if key and clash.exists():
+            raise ValidationError('An advisory with this key already exists.')
+        return key
+
     def clean_affected_versions(self):
         value = (self.cleaned_data.get('affected_versions') or '').strip()
         intel.validate_ranges(value)

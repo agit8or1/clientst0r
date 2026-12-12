@@ -1528,6 +1528,17 @@ class ScheduledTask(models.Model):
         # module or the "Integration adapters" switch is off).
         ('threat_exposure_adapters', 'Threat & Exposure: Integration Adapters'),
         ('threat_exposure_intel', 'Threat & Exposure: Threat Intelligence Correlation'),
+        # Phase 119 (119.2): threat intelligence tasks (threat_exposure.jobs.TI_TASKS). Seeded
+        # disabled; each is idle while the module, "Threat intelligence" or its switch is off.
+        ('ti_feeds_vuln', 'Threat Intelligence: Vulnerability Feeds'),
+        ('ti_feeds_news', 'Threat Intelligence: Security Newsfeeds'),
+        ('ti_inventory', 'Threat Intelligence: Technology Inventory'),
+        ('ti_correlate', 'Threat Intelligence: Customer Impact Correlation'),
+        ('ti_reconcile', 'Threat Intelligence: Daily Reconciliation'),
+        ('ti_connectors', 'Threat Intelligence: Generic Connectors'),
+        ('ti_alerts', 'Threat Intelligence: Alert Rules'),
+        ('ti_briefings', 'Threat Intelligence: Watchlist Briefings'),
+        ('ti_retention', 'Threat Intelligence: Retention'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2401,6 +2412,62 @@ class ScheduledTask(models.Model):
                            'intelligence is off)',
             'interval_minutes': 360,
             'enabled': True,
+        },
+        # 119.2: Phase 119 threat intelligence. Seeded disabled: an administrator enables each
+        # task once its feature has shipped; every command is also idle while its switch is off.
+        {
+            'task_type': 'ti_feeds_vuln',
+            'description': 'Fetch due vulnerability feeds (each enabled source keeps its own interval: KEV 6 h, NVD 2 h, EPSS daily) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 60,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_feeds_news',
+            'description': 'Fetch due security newsfeeds (headline, summary, date, link only) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 30,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_inventory',
+            'description': 'Refresh the unified technology inventory from stored integration data (incremental) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 60,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_correlate',
+            'description': 'Correlate changed threats and customers (queued, batched) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 15,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_reconcile',
+            'description': 'Daily full reconciliation of threat intelligence matches (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 1440,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_connectors',
+            'description': 'Run due generic REST connectors (each connector keeps its own schedule) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 15,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_alerts',
+            'description': 'Evaluate intelligence alert rules and deliver alerts (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 5,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_briefings',
+            'description': 'Send due watchlist briefings (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 60,
+            'enabled': False,
+        },
+        {
+            'task_type': 'ti_retention',
+            'description': 'Apply threat intelligence retention (fetch runs, news, superseded observations) (does nothing while the module, Threat intelligence or its switch is off)',
+            'interval_minutes': 1440,
+            'enabled': False,
         },
     ]
 
