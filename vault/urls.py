@@ -2,11 +2,12 @@
 Vault URL configuration
 """
 from django.urls import path
-from . import views, extension_views
+from . import views, extension_views, security_views
 
 app_name = 'vault'
 
 urlpatterns = [
+    path('security/', security_views.console, name='security_console'),
     # Browser extension API (Phase 28)
     # Token lifecycle — session-authed (used from Settings UI)
     path('api/extension/tokens/', extension_views.token_list, name='extension_token_list'),

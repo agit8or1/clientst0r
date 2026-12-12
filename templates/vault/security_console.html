@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Vault security</h1>
+<p>Approved security key required {{ required|yesno:"Yes,No" }}</p>
+{% if locked %}
+<div class="alert alert-danger">Vault lockdown active. Recovery requires the server console.</div>
+{% else %}
+<p>Locking blocks vault disclosures for all customers, revokes extension tokens and cancels unused approvals.
+Recovery requires console access. Users must sign in again after recovery.</p>
+<a href="{% url 'accounts:passkey_step_up' %}?next={{ request.path|urlencode }}">Confirm identity with a passkey</a>
+<form method="post" class="my-3">
+{% csrf_token %}
+<label for="confirmation">After confirming identity, type LOCK to continue</label>
+<input id="confirmation" name="confirm" required pattern="LOCK" autocomplete="off">
+<button class="btn btn-danger" type="submit">Lock all customer vaults</button>
+</form>
+{% endif %}
+<h2>Recent security events</h2>
+<table class="table"><thead><tr><th>Time</th><th>Event</th><th>Account ID</th></tr></thead>
+<tbody>{% for event in events %}<tr><td>{{ event.at }}</td><td>{{ event.kind }}</td><td>{{ event.actor|default:"Server console" }}</td></tr>{% empty %}<tr><td colspan="3">No events recorded</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

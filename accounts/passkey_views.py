@@ -309,6 +309,8 @@ def passkey_step_up_finish(request):
         return _step_up_failed(request, exc)
     passkeys.clear_failures(request)
     mark_fresh_auth(request)
+    from vault.security import mark_key
+    mark_key(request, cred)
     passkeys.audit(request, 'login', f'Confirmed identity with password and passkey "{cred.name}"',
                    credential=cred, extra={'purpose': passkeys.PURPOSE_STEP_UP})
     return JsonResponse({'ok': True, 'redirect': _payload_next(request)})

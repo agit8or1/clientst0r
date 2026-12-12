@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from core.models import Organization, Tag, BaseModel
 from core.utils import OrganizationManager
+from .security_models import VaultEvent, VaultState  # noqa: F401
 from .secret_fields import EncryptedTextField, hash_token
 from .encryption_v2 import (
     encrypt_password, decrypt_password,

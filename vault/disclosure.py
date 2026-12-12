@@ -27,7 +27,9 @@ from __future__ import annotations
 import logging
 from functools import wraps
 
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from .security import protect
 
 logger = logging.getLogger('vault')
 degraded_logger = logging.getLogger('audit.degraded')
@@ -45,6 +47,10 @@ STEP_UP_SESSIONLESS_MESSAGE = ('An access rule for this entry requires confirmin
 class DisclosureAuditError(Exception):
     """The audit record for a disclosure could not be written."""
     status = 503
+
+
+class VaultAccessDenied(DisclosureAuditError):
+    status = 403
 
 
 class DisclosureReadError(Exception):
@@ -113,6 +119,7 @@ def record_disclosure(request, password, *, action='reveal', description, channe
         data.update(extra)
     try:
         with transaction.atomic():
+            protect(request, password.organization_id, channel, password.pk)
             return _write_audit(
                 request=request,
                 organization=password.organization,
@@ -124,6 +131,8 @@ def record_disclosure(request, password, *, action='reveal', description, channe
                 description=description,
                 extra_data=data,
             )
+    except PermissionDenied as exc:
+        raise VaultAccessDenied(str(exc)) from exc
     except Exception as exc:
         degraded_logger.error(
             'Credential disclosure refused: audit record could not be written '

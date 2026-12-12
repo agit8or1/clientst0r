@@ -28,6 +28,8 @@ from .encryption import EncryptionError
 from accounts.permission_utils import can_view_row, user_has_org_perm
 from .permissions import (RevealDenied, can_access_password, check_step_up, denial_body,
                           gate_reveal, visible_passwords)
+from .security import key_required, protect
+from .security_views import personal_guard
 from .disclosure import DisclosureAuditError, DisclosureReadError, disclose, no_store, no_store_view
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from .access_rules import evaluate as _evaluate_vault_access
@@ -253,6 +255,7 @@ def password_detail(request, pk):
         'in_global_view': in_global_view,
         'applicable_rule_count': applicable_rule_count,
         'can_edit_password': can_edit_password,
+        'vault_key_required': key_required(),
     })
 
 
@@ -753,6 +756,7 @@ def password_test_breach(request, pk):
             if not password.encrypted_password:
                 return JsonResponse({'error': 'No password set for this entry'}, status=400)
 
+            protect(request, password.organization_id, 'web')
             # Get the plaintext password
             try:
                 plaintext = password.get_password()
@@ -1276,6 +1280,7 @@ def personal_vault_list(request):
 
 @login_required
 @no_store_view
+@personal_guard
 def personal_vault_detail(request, pk):
     """View personal vault item."""
     from .models import PersonalVault
@@ -1315,6 +1320,7 @@ def personal_vault_create(request):
 
 @login_required
 @no_store_view
+@personal_guard
 def personal_vault_edit(request, pk):
     """Edit personal vault item."""
     from .models import PersonalVault
