@@ -13,7 +13,8 @@ from audit.models import AuditLog
 from backup_monitoring.models import (AssetBackupCoverage, BackupConnection, BackupJob, ProtectedSystem,
                                       RestoreTest)
 from customer360.models import BackupPlan
-from threat_exposure.models import (BackupSystemRecord, CategoryApplicability, ControlAssessment, Observation)
+from threat_exposure import applicability
+from threat_exposure.models import (BackupSystemRecord, CategoryApplicabilityDecision, ControlAssessment, Observation)
 from threat_exposure.resilience import backup, capture, engine_applicability
 from threat_exposure.scoring import constants as C
 
@@ -328,32 +329,32 @@ class CategoryNotApplicableTests(_BackupBase):
         l2 = make_tech('res-na-l2', 'tech_l2')
         mgr = make_tech('res-na-mgr', 'service_manager')
         with self.assertRaises(Exception):
-            capture.request_category_na(l2, self.a, 'physical', '   ')
-        row = capture.request_category_na(l2, self.a, 'physical', 'Fully remote company, no premises.')
+            applicability.request_na(l2, self.a, 'physical', '   ')
+        row = applicability.request_na(l2, self.a, 'physical', 'Fully remote company, no premises.')
         self.assertEqual(engine_applicability(self.a), ())
         from django.core.exceptions import PermissionDenied
         with self.assertRaises(PermissionDenied):
-            capture.decide_category_na(l2, row, 'approve')
-        capture.decide_category_na(mgr, row, 'approve')
+            applicability.decide(l2, row, 'approve')
+        applicability.decide(mgr, row, 'approve')
         out = engine_applicability(self.a)
         self.assertEqual([(a.category, a.applicable) for a in out], [('physical', False)])
         self.assertTrue(AuditLog.objects.filter(extra_data__event='threat_category_na_approved').exists())
-        capture.decide_category_na(l2, row, 'revoke')
+        applicability.decide(l2, row, 'revoke')
         self.assertEqual(engine_applicability(self.a), ())
-        self.assertEqual(CategoryApplicability.objects.count(), 1)
+        self.assertEqual(CategoryApplicabilityDecision.objects.count(), 1)
 
     def test_self_approval_refused(self):
         mgr = make_tech('res-na-self', 'service_manager')
-        row = capture.request_category_na(mgr, self.a, 'backup', 'No systems at all.')
+        row = applicability.request_na(mgr, self.a, 'backup', 'No systems at all.')
         from django.core.exceptions import PermissionDenied
         with self.assertRaises(PermissionDenied):
-            capture.decide_category_na(mgr, row, 'approve')
+            applicability.decide(mgr, row, 'approve')
 
     def test_page_request(self):
         r = self.client.post(reverse('threat_exposure:resilience_category_na', args=[self.a.pk, 'backup', 'backup']),
                              {'action': 'request', 'justification': 'Customer keeps no data on premises.'})
         self.assertEqual(r.status_code, 302)
-        self.assertEqual(CategoryApplicability.objects.get(organization=self.a).status, 'pending')
+        self.assertEqual(CategoryApplicabilityDecision.objects.get(organization=self.a).status, 'pending')
         r = self.client.post(reverse('threat_exposure:resilience_category_na',
                                      args=[self.a.pk, 'backup', 'identity']), {'action': 'request',
                                                                                'justification': 'x'})

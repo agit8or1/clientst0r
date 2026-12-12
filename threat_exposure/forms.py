@@ -127,3 +127,20 @@ class TemplateForm(forms.ModelForm):
         for name, field in self.fields.items():
             if not isinstance(field.widget, forms.CheckboxInput):
                 field.widget.attrs.setdefault('class', 'form-control')
+
+
+class CategoryNAForm(forms.Form):
+    """Request a whole category as not applicable (threat_exposure.applicability).
+    With ``categories`` the form offers a choice; without, the category comes
+    from the URL and only the justification is asked."""
+    category = forms.ChoiceField(choices=())
+    justification = forms.CharField(widget=forms.Textarea(attrs={'rows': 2, 'class': 'form-control'}),
+                                    max_length=4000)
+
+    def __init__(self, *args, categories=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if categories is None:
+            del self.fields['category']
+        else:
+            self.fields['category'].choices = [(c, vocab.CATEGORY_LABELS.get(c, c)) for c in categories
+                                               if c in vocab.CATEGORY_KEYS]

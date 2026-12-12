@@ -38,28 +38,6 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name='CategoryNotApplicable',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('category', models.CharField(choices=[('external_exposure', 'External exposure'), ('identity', 'Identity and authentication'), ('endpoint', 'Endpoint and server security'), ('internal_network', 'Internal network'), ('remote_access', 'Remote access'), ('backup', 'Backup and recovery'), ('email', 'Email security'), ('monitoring', 'Monitoring and response'), ('cloud_saas', 'Cloud and SaaS'), ('data_protection', 'Data protection'), ('third_party', 'Third-party risk'), ('human', 'Human risk'), ('physical', 'Physical security'), ('governance', 'Governance and compliance')], max_length=24)),
-                ('justification', models.TextField()),
-                ('approved_at', models.DateTimeField(blank=True, null=True)),
-                ('revoked_at', models.DateTimeField(blank=True, null=True)),
-                ('approved_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
-                ('created_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
-                ('organization', models.ForeignKey(help_text='The customer this record belongs to.', on_delete=django.db.models.deletion.CASCADE, related_name='+', to='core.organization')),
-                ('requested_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
-                ('revoked_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
-                ('updated_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
-            ],
-            options={
-                'ordering': ['-created_at', '-pk'],
-                'indexes': [models.Index(fields=['organization', 'category'], name='te_catna_org_cat')],
-            },
-        ),
-        migrations.CreateModel(
             name='EmailSecurityProfile',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),

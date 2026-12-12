@@ -11,8 +11,8 @@
 * `apply_suggestions(...)` writes pre-fill suggestions, but never over a value
   a person entered: only into rows that are missing, still unknown, or were
   written by an earlier pre-fill (``detail['prefill']``).
-* `request_category_na` / `decide_category_na` handle category-level not
-  applicable with justification and a second person's approval.
+* Category-level not applicable is the shared service
+  ``threat_exposure.applicability``.
 
 Nothing here reads an outside service; pre-fill reads local records only.
 """
@@ -42,7 +42,7 @@ AREAS = {
 VIEW_PERM = 'threat_view_details'
 EDIT_PERM = 'threat_edit_assessments'
 VERIFY_PERM = 'threat_verify_controls'
-APPROVE_NA_PERM = 'threat_approve_exceptions'
+APPROVE_NA_PERM = 'threat_approve_exceptions'  # threat_exposure.applicability.APPROVE_PERM
 SENSITIVE_PERM = 'threat_view_sensitive'
 
 STATE_TONES = {'verified_effective': 'done', 'enabled_unverified': 'info', 'partially_implemented': 'warn',
@@ -329,6 +329,8 @@ def save_answer(user, org, control, scope_kind, location, data, *, verify=False,
             audit.record(user, 'create' if created else 'update', ca,
                          f'{control.title} @ {ca.scope_key}: {vocab.CONTROL_STATE_LABELS.get(ca.state, ca.state)}',
                          event='threat_control_answered', organization=org, request=request, changes=changes)
+            from .. import recalc
+            recalc.request(org, f'{control.category} answer changed', user)
     return ca
 
 
@@ -391,69 +393,7 @@ def apply_suggestions(user, org, suggestions, *, area, request=None):
                              f'Pre-filled {control.title} @ {ca.scope_key} from existing records',
                              event='threat_control_prefilled', organization=org, request=request, changes=changes)
             written.append(ca)
+    if written:
+        from .. import recalc
+        recalc.request(org, f'{area} pre-fill', user)
     return written, skipped
-
-
-# --- category-level not applicable ----------------------------------------------------
-
-def open_category_decisions(org, categories):
-    from ..models import CategoryApplicability
-    return {r.category: r for r in CategoryApplicability.objects.filter(
-        organization=org, category__in=categories, status__in=('pending', 'approved')).select_related(
-        'requested_by', 'decided_by')}
-
-
-def request_category_na(user, org, category, justification, *, request=None):
-    from ..models import CategoryApplicability
-    if not access.has_perm(user, org, EDIT_PERM):
-        raise PermissionDenied('Marking a category not applicable needs threat_edit_assessments.')
-    row = CategoryApplicability(organization=org, category=category, justification=(justification or '').strip(),
-                                requested_by=user, created_by=user, updated_by=user)
-    row.full_clean()
-    with transaction.atomic():
-        if CategoryApplicability.objects.select_for_update().filter(
-                organization=org, category=category, status__in=('pending', 'approved')).exists():
-            raise ValidationError('This category already has an open not-applicable decision.')
-        row.save()
-        audit.record(user, 'create', row, f'Requested: {row}', event='threat_category_na_requested',
-                     organization=org, request=request, extra={'justification': row.justification})
-    return row
-
-
-def decide_category_na(user, row, decision, note='', *, request=None):
-    """decision: approve | reject | revoke."""
-    org = row.organization
-    if decision not in ('approve', 'reject', 'revoke'):
-        raise ValidationError('Unknown decision.')
-    if decision == 'revoke':
-        if not (access.has_perm(user, org, APPROVE_NA_PERM) or access.has_perm(user, org, EDIT_PERM)):
-            raise PermissionDenied('Revoking needs threat_edit_assessments.')
-        if row.status not in ('pending', 'approved'):
-            raise ValidationError('Only an open decision can be revoked.')
-        new_status = 'revoked'
-    else:
-        if not access.has_perm(user, org, APPROVE_NA_PERM):
-            raise PermissionDenied('Approving needs threat_approve_exceptions.')
-        if row.status != 'pending':
-            raise ValidationError('Only a pending request can be decided.')
-        if row.requested_by_id == user.pk and not user.is_superuser:
-            raise PermissionDenied('Another person must approve a not-applicable request.')
-        new_status = 'approved' if decision == 'approve' else 'rejected'
-    with transaction.atomic():
-        before = row.status
-        row.status = new_status
-        row.decided_by = user
-        row.decided_at = timezone.now()
-        row.decision_note = (note or '')[:500]
-        row.updated_by = user
-        row.save()
-        audit.record(user, 'update', row, f'{row}', event=f'threat_category_na_{new_status}', organization=org,
-                     request=request, changes={'status': {'from': before, 'to': new_status}})
-    return row
-
-
-def engine_applicability(org):
-    """Approved category decisions as engine inputs."""
-    from ..models import CategoryApplicability
-    return tuple(r.to_engine() for r in CategoryApplicability.objects.filter(
-        organization=org, status='approved').select_related('decided_by').order_by('category'))

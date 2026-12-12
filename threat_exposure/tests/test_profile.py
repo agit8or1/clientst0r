@@ -393,7 +393,7 @@ class ProfilePageTests(_Base):
         dec.refresh_from_db()
         self.assertEqual(dec.status, 'approved')
         self.assertEqual(dec.decided_by, manager)
-        self.assertTrue(AuditLog.objects.filter(extra_data__event='threat_category_na_approve').exists())
+        self.assertTrue(AuditLog.objects.filter(extra_data__event='threat_category_na_approved').exists())
         self.c.post(self.url('profile_applicability'), {'action': 'revoke', 'decision': dec.pk})
         dec.refresh_from_db()
         self.assertEqual(dec.status, 'revoked')

@@ -123,7 +123,7 @@
       <thead><tr><th scope="col">Category</th><th scope="col">Justification</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
       {% for d in decisions %}
-      <tr><td>{{ d.get_category_display }}</td><td>{{ d.justification|truncatechars:120 }}<div class="text-muted">Requested by {{ d.created_by|default:"unknown" }} {{ d.created_at|date:"Y-m-d" }}{% if d.decided_by %}; {{ d.get_status_display|lower }} by {{ d.decided_by }} {{ d.decided_at|date:"Y-m-d" }}{% endif %}</div></td>
+      <tr><td>{{ d.get_category_display }}</td><td>{{ d.justification|truncatechars:120 }}<div class="text-muted">Requested by {{ d.requested_by|default:d.created_by|default:"unknown" }} {{ d.created_at|date:"Y-m-d" }}{% if d.decided_by %}; {{ d.get_status_display|lower }} by {{ d.decided_by }} {{ d.decided_at|date:"Y-m-d" }}{% endif %}</div></td>
         <td><span class="ui-badge ui-badge--{% if d.status == 'approved' %}active{% elif d.status == 'pending' %}info{% else %}done{% endif %}">{{ d.get_status_display }}</span></td>
         <td class="text-end">{% if d.status == 'pending' and can_approve %}
           <form method="post" action="{% url 'threat_exposure:profile_applicability' org.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="decision" value="{{ d.pk }}"><button class="btn btn-sm btn-outline-success" name="action" value="approve" type="submit">Approve</button> <button class="btn btn-sm btn-outline-secondary" name="action" value="reject" type="submit">Reject</button></form>

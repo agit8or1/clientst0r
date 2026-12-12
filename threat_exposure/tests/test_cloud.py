@@ -22,7 +22,10 @@ class SecureScoreTests(CoverageBase):
         # Secure Score fills no control answer and is no engine input.
         self.assertIsNone(row(self.a, 'cloud-saas-microsoft-365-security-configuration'))
         inputs = engine_map.build_inputs(self.a, ['cloud'])
-        self.assertNotIn('secure', repr(inputs).lower())
+        self.assertNotIn('secure score', repr(inputs).lower())
+        self.assertNotIn('securescore', repr(inputs).lower())
+        self.assertFalse([c for c in inputs.controls if c.control_id == 'cloud-saas-microsoft-365-security-configuration'
+                          and c.state != 'unknown'])
         # A second refresh of the same score date updates the row instead of adding one.
         refresh.run('cloud', self.a, self.su)
         self.assertEqual(SecureScoreRecord.objects.filter(organization=self.a).count(), 1)

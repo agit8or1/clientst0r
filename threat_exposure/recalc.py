@@ -83,6 +83,32 @@ def service_explanation(result, breakdown, svc, settings_obj):
     }
 
 
+def governance_summary(gov):
+    """The governance factors for "Why this score?" (JSON-safe)."""
+    def iso(d):
+        return d.isoformat() if d else None
+    return {'regulated': gov.regulated, 'regulations': list(gov.regulations), 'cyber_insurance': gov.cyber_insurance,
+            'review_interval_days': gov.review_interval_days, 'review_reasons': list(gov.review_reasons),
+            'next_review_due': iso(gov.next_review_due), 'required_controls': list(gov.required_controls),
+            'data_sensitivity_floor': gov.data_sensitivity_floor, 'sources': list(gov.sources)}
+
+
+def apply_review_schedule(org, gov):
+    """Write the governance review date (118.14) to the latest assessment's
+    `next_review_on`. It only ever brings the date forward (a new regulation,
+    a shorter template interval, an insurance renewal); a later date already
+    stored is kept as the reminder. Returns the date written or None."""
+    from .models import Assessment
+    due = gov.computed_review_due
+    if due is None:
+        return None
+    latest = Assessment.objects.filter(organization=org).order_by('-created_at').first()
+    if latest is None or (latest.next_review_on is not None and latest.next_review_on <= due):
+        return None
+    Assessment.objects.filter(pk=latest.pk).update(next_review_on=due, updated_at=timezone.now())
+    return due
+
+
 def recalculate(org, *, force=False, user=None):
     """Compute and store the customer's score. Returns the ScoreResult (the
     previous one when nothing changed and `force` is off), or None when the
@@ -121,7 +147,12 @@ def recalculate(org, *, force=False, user=None):
 
     result = compute(inputs, model, explain=True)
     breakdown = explain(result)
+    gov = ctx.get('governance')
+    if gov is not None:
+        breakdown = dict(breakdown, governance=governance_summary(gov))
     with transaction.atomic():
+        if gov is not None:
+            apply_review_schedule(org, gov)
         if adj is not None:
             status = stored_adjustment_status(result.adjustment_status, adj.decision)
             if result.adjustment_status == C.ADJ_STATUS_STALE:

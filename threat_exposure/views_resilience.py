@@ -10,9 +10,10 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import access, vocab
-from .forms_resilience import CategoryNAForm, ControlAnswerForm
-from .models import CategoryApplicability, ControlAssessment, ControlDefinition, Observation
+from . import access, applicability, vocab
+from .forms import CategoryNAForm
+from .forms_resilience import ControlAnswerForm
+from .models import CategoryApplicabilityDecision, ControlAssessment, ControlDefinition, Observation
 from .resilience import capture
 
 AREA_URLS = {'backup': 'threat_exposure:backup_home', 'monitoring': 'threat_exposure:monitoring_home',
@@ -39,7 +40,7 @@ def area_context(request, org, area, suggestions):
     conf = capture.area_or_404(area)
     user = request.user
     sections = capture.area_rows(org, area, suggestions, facts=facts_for(org))
-    decisions = capture.open_category_decisions(org, conf['categories'])
+    decisions = applicability.open_decisions(org, conf['categories'])
     for sec in sections:
         sec['decision'] = decisions.get(sec['category'])
         sec['scored'] = sec['category'] in vocab.CATEGORY_KEYS
@@ -48,7 +49,7 @@ def area_context(request, org, area, suggestions):
         'counts': capture.summary_counts(sections), 'suggestions': suggestions,
         'can_edit': access.has_perm(user, org, capture.EDIT_PERM),
         'can_verify': access.has_perm(user, org, capture.VERIFY_PERM),
-        'can_approve_na': access.has_perm(user, org, capture.APPROVE_NA_PERM),
+        'can_approve_na': access.has_perm(user, org, applicability.APPROVE_PERM),
         'can_sensitive': access.has_perm(user, org, capture.SENSITIVE_PERM),
         'na_form': CategoryNAForm(),
     }
@@ -127,14 +128,14 @@ def category_na(request, org_id, area, category):
             if not form.is_valid():
                 messages.error(request, 'Not applicable needs a documented justification.')
             else:
-                capture.request_category_na(request.user, org, category, form.cleaned_data['justification'],
-                                            request=request)
+                applicability.request_na(request.user, org, category, form.cleaned_data['justification'],
+                                         request=request)
                 messages.success(request, 'Not-applicable request recorded; it counts once another person '
                                           'approves it.')
         elif action in ('approve', 'reject', 'revoke'):
-            row = get_object_or_404(CategoryApplicability, organization=org, category=category,
+            row = get_object_or_404(CategoryApplicabilityDecision, organization=org, category=category,
                                     pk=request.POST.get('decision_id') or 0)
-            capture.decide_category_na(request.user, row, action, request.POST.get('note', ''), request=request)
+            row = applicability.decide(request.user, row, action, request.POST.get('note', ''), request=request)
             messages.success(request, f'{row}')
         else:
             raise Http404('Unknown action.')

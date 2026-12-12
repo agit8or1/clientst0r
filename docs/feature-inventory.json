@@ -6666,7 +6666,7 @@
    "implementation_note": "complete — critical systems and applications with coverage, backup job and restore test kept apart (source and age), RPO/RTO, recoverable state, recovery gaps; per-system BackupSystemRecord; every section 12 item captured as a control; pre-fill from backup_monitoring, Customer 360 backup/DR plans, restore tests and netconfig backups with stale/disconnected sources marked; no_recoverable_backups_critical override from confirmed unrecoverable systems; category N/A with second-person approval; audited.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Per-system answers roll up into customer-wide controls (no per-system engine scope); the adapter wiring (118.24) and background recalculation and Customer 360 link (118.16) are not built; Microsoft 365 / SaaS backup pre-fill has no source records.",
+   "readiness_gap": "Per-system answers roll up into customer-wide controls (no per-system engine scope); the Customer 360 link (118.16) is not built; Microsoft 365 / SaaS backup pre-fill has no source records.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -6696,14 +6696,15 @@
    "implementation_note": "complete — every section 13 item captured as a control; pre-fill from security vendor connections, SIEM endpoints, RMM and backup connections (freshness), alert rules and SLA policies; IncidentRecord links security_alerts incidents (no copying) and affected applications, assets, controls, findings, tickets and risk snapshots; confirmed compromise (verify permission + evidence) feeds active_compromise (floor 100) via engine_incidents; 14-milestone timelines with confirmed/estimated/unverified and evidence source, derived without duplicates; audited.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "The adapter (118.24) does not yet pass engine_incidents to stored score results; the Customer 360 link and background recalculation arrive with 118.16.",
+   "readiness_gap": "The Customer 360 link arrives with 118.16; not yet verified by hand in a browser.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_monitoring.py::IncidentOverrideTests",
     "threat_exposure/tests/test_monitoring.py::IncidentPageTests",
     "threat_exposure/tests/test_monitoring.py::TimelineTests",
-    "threat_exposure/tests/test_monitoring.py::MonitoringPrefillTests"
+    "threat_exposure/tests/test_monitoring.py::MonitoringPrefillTests",
+    "threat_exposure/tests/test_integration_stage_b.py::StageBEndToEndTests"
    ],
    "testing": "automated",
    "title": "Monitoring and incident response, incident timelines"
@@ -6724,13 +6725,14 @@
    "implementation_note": "complete — every section 14 item captured as a control (physical per location); pre-fill from Customer 360 physical security systems, vendor accounts and their 116.41 verification, business profile insurance, compliance enrolment, security assessments/exceptions, DR continuity document and support policy; governance_factors contract (facts, regulated/insured, review interval and next due, required controls, data sensitivity floor) documented in ARCHITECTURE.md; category N/A with approval.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "No training completion, phishing simulation or policy acknowledgement records exist to pre-fill from; the adapter (118.24) does not yet apply governance_factors.",
+   "readiness_gap": "No training completion, phishing simulation or policy acknowledgement records exist to pre-fill from; not yet verified by hand in a browser.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
     "threat_exposure/tests/test_governance.py::GovernanceFactorTests",
     "threat_exposure/tests/test_governance.py::GovernancePrefillTests",
-    "threat_exposure/tests/test_governance.py::GovernancePageTests"
+    "threat_exposure/tests/test_governance.py::GovernancePageTests",
+    "threat_exposure/tests/test_integration_stage_b.py::StageBEndToEndTests"
    ],
    "testing": "automated",
    "title": "Physical, third-party, human risk and governance"
@@ -6999,7 +7001,8 @@
     "threat_exposure/prefill.py",
     "threat_exposure/models/recalc.py",
     "threat_exposure/migrations/0003_profile.py",
-    "templates/threat_exposure/profile/"
+    "templates/threat_exposure/profile/",
+    "threat_exposure/applicability.py"
    ],
    "implementation_note": "complete — business profile with record-derived, overridable counts; all data classification attributes; criticality ratings for applications, systems, locations, vendors and processes; business processes and asset dependencies; category N/A request and approval; industry template choice, control emphasis editing and custom copies; regulatory pre-fill from compliance enrolment; audited saves that recalculate the score.",
    "phase": "118",
@@ -7010,7 +7013,8 @@
    "test_evidence": [
     "threat_exposure/tests/test_profile.py::AdapterTests",
     "threat_exposure/tests/test_profile.py::ProfilePageTests",
-    "threat_exposure/tests/test_profile.py::TemplateEmphasisTests"
+    "threat_exposure/tests/test_profile.py::TemplateEmphasisTests",
+    "threat_exposure/tests/test_integration_stage_b.py::CategoryApplicabilityServiceTests"
    ],
    "testing": "automated",
    "title": "Business risk profile, data classification, criticality, dependencies and industry templates"
@@ -7037,7 +7041,8 @@
     "threat_exposure/tests/test_exposure.py::ServicePageTests",
     "threat_exposure/tests/test_exposure.py::SafeguardAndSensitiveTests",
     "threat_exposure/tests/test_exposure.py::TableAndExportTests",
-    "threat_exposure/tests/test_profile.py::AdapterTests"
+    "threat_exposure/tests/test_profile.py::AdapterTests",
+    "threat_exposure/tests/test_integration_stage_b.py::StageBEndToEndTests"
    ],
    "testing": "automated",
    "title": "External exposure inventory with per-service scores"
@@ -7053,7 +7058,7 @@
    "implementation_note": "complete — internal network controls captured per location, network / VLAN, remote workforce and customer (ControlAssessment), network infrastructure detail per scope (firewall asset, firmware and support lifecycle, subscription, default policies, review dates, filtering ownership; addresses and rules behind threat_view_sensitive), website category policies (spec categories plus administrator-defined, eight policy options, business-justified Allow is not a failure, threat categories derive Website category filtering), protection coverage matrix with eight text-labelled cell states and a drill-down to configuration, evidence, exceptions and linked findings, pre-fill from firewall assets and firmware checks, netconfig configuration backups and drift collection, VLAN documentation and UniFi controller data with provenance and freshness (stale or disconnected never healthy, a person's answer never overwritten), audit on every save.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Scores are computed from these rows once 118.16 wires the adapter; category-level not-applicable approval is the shared 118.15/118.16 mechanism; Omada data carries no security facts to pre-fill; not yet verified by hand in a browser.",
+   "readiness_gap": "Category-level not applicable is requested and approved on the profile page (shared service), not on the matrix itself; Omada data carries no security facts to pre-fill; not yet verified by hand in a browser.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [
@@ -7130,7 +7135,7 @@
    "implementation_note": "complete — remote access methods (13 types) with every section 9 field linked to external services, VPN connections, RMM connections, vendor accounts, assets and risk exceptions; organization-specific approved / prohibited remote access software list; detection of unauthorized, redundant, abandoned and undocumented tools from the locally held RMM software inventory (32 known tools plus customer list entries) as integration_observed observations that are never acted on or deleted, stale RMM data marked stale; customer-wide remote access controls derived from the inventory (coverage, unknown never covered), and confirmed unrestricted public RDP without MFA maps to the engine override public_rdp_without_mfa; audit on every save.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Scores are computed from these rows once 118.16 wires the adapter; the service-scoped external exposure RDP control (118.5) is not set from the inventory; not yet verified by hand in a browser.",
+   "readiness_gap": "The service-scoped external exposure RDP control (118.5) is not set from the inventory; not yet verified by hand in a browser.",
    "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
    "test_evidence": [

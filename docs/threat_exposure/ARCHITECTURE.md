@@ -96,11 +96,10 @@ An unknown fact keeps the control applicable, so a missing answer never hides a 
 | `ScoreResult` (append-only) | the engine's `AssessmentResult`: model version (`tea-2026.1`), config revision, inputs hash (`inputs_fingerprint`), `engine_score` (NULL = insufficient data), inherent score, residual estimate, uncertainty low / high, band and technical band, completeness, confidence, insufficient_data, provisional and its reasons, override floor, breakdown ("Why this score?"), adjustment and the engine's adjustment status, applied adjustment, clamped, `final_score`. `from_engine()` builds a row from a result. | assessment, `ScoreAdjustment` |
 | `ScoreAdjustment` | the engine's `ScoreAdjustment` input (points, reason, source, decision pending / accepted / rejected / reverted, model version, prompt version, decided by / at, cited records, `based_on` fingerprint; `to_engine()`), plus the mode at proposal, engine score, max points, override floor, the stored status (proposed / accepted / rejected / auto_applied / reverted / stale) and `final_score` (bounded on save) | result |
 | `AssessmentSnapshot` (immutable: save after create and delete both raise) | kind (daily / weekly / monthly / manual / before / after remediation / QBR / incident), reason, model version, config revision, engine / inherent / final score, the adjustment copied field by field, completeness, confidence, insufficient_data, change kind (posture / methodology / both / initial), payload JSON and its SHA-256 | assessment, result, previous snapshot |
-
 | `BackupSystemRecord` (118.12, Provenanced) | one critical system or application (exactly one of asset / application, or a name): product, owner, frequency, retention; yes / no / unknown for monitored, alert delivery, encrypted, immutable, offline, offsite, geographic separation, separate credentials, admin MFA, network isolation; RPO / RTO (when no DR plan holds them); backup job and restore test recorded by hand (only when no monitoring exists); full DR test; procedures and dependencies; coverage decision and the recovery gap (required when not covered) | `assets.Asset` / `assets.Service`, `customer360.BackupPlan`, `backup_monitoring.ProtectedSystem`, `docs.Document`. Monitoring jobs, restore tests, plans and DR objectives are read, never copied (`threat_exposure/resilience/backup.py`). |
 | `IncidentRecord` (118.13) | links one `security_alerts.SecurityIncident` (title, severity and status are read from it) or records a standalone incident; summary, `confirmed_compromise` with evidence, who confirmed it and when; risk change note | applications (`assets.Service`), assets, controls, findings, `psa.Ticket`, `AssessmentSnapshot` (before / after) |
 | `IncidentTimelineEvent` (118.13) | milestone (the 14 of section 13), time, certainty (confirmed / estimated / unverified), evidence source, reference, note; `derived_key` for milestones derived from the security incident | `docs.Document`, `files.Attachment`, `security_alerts.SecurityIncidentEvent` / `SecurityAlert` |
-| `CategoryApplicability` (118.12-118.14) | category not applicable at a customer: justification, status (pending / approved / rejected / revoked), requester, approver; one open row per category; never deleted | — |
+| `CategoryApplicabilityDecision` (`models/recalc.py`; one model for every area) | a whole scored category not applicable at a customer: category, justification (required), status (pending / approved / rejected / revoked), `requested_by`, `decided_by` / `decided_at`, decision note; at most one pending or approved row per customer and category (`te_catna_one_open`); never deleted (revoke keeps history); `to_engine()` gives the engine's `CategoryApplicability` | — |
 
 Indexes cover each customer-scoped query: organization with status, severity, category, state, control and
 time.
@@ -145,8 +144,8 @@ observations) turns the models into engine inputs, and `threat_exposure/recalc.p
 | Function | Returns | Adapter use |
 |---|---|---|
 | `engine_incidents(org)` | `tuple[scoring.Incident]`, sorted by id | `AssessmentInputs.incidents`. Every `IncidentRecord` (`incident-record:<pk>`; status read from the linked security incident: open / investigating → active, contained → contained, resolved / closed → resolved; `confirmed_compromise` only when a holder of `threat_verify_controls` confirmed it with evidence) plus every open `SecurityIncident` nobody has linked (`security-incident:<pk>`, always unconfirmed: it raises likelihood, never the override). An unresolved confirmed compromise triggers `active_compromise` (floor 100). Scope is customer-wide (`scope_id=None`). |
-| `engine_applicability(org)` | `tuple[scoring.CategoryApplicability]` | `AssessmentInputs.applicability`: only approved category decisions (`applicable=False`, justification, approver's username). Pending, rejected and revoked requests never reach the engine. |
-| `governance_factors(org)` | `GovernanceFactors` | `facts` (`has_locations`, `has_server_room`, `has_vendors`: True when records show it, else absent = unknown) merge into the applicability facts; `data_sensitivity_floor` (5 for PHI, payment card or government data, 4 for other regulated classes) is the minimum for `CustomerProfile.data_sensitivity`; `required_controls` (template `control_overrides` marked required, controls whose Customer 360 security area is required, regulatory and insurance controls) count as expected in `expected_controls`; `review_interval_days`, `review_reasons` and `next_review_due` set `Assessment.next_review_on` and the reassessment reminder (the shortest of the install interval, the industry template, 180 days for regulated customers and the customer's own "Security review schedule" answer, `ControlAssessment.detail['interval_days']`; due 60 days before a recorded cyber insurance renewal when that is sooner); `regulated`, `regulations`, `cyber_insurance` and `sources` are shown in "Why this score?". |
+| `engine_applicability(org)` | `tuple[scoring.CategoryApplicability]` | Delegates to `threat_exposure.applicability.engine_applicability`, which `build_inputs` calls directly: only approved category decisions (`applicable=False`, justification, approver's username). Pending, rejected and revoked requests never reach the engine. |
+| `governance_factors(org)` | `GovernanceFactors` | `facts` (`has_locations`, `has_server_room`, `has_vendors`: True when records show it, else absent = unknown) merge into the applicability facts; `data_sensitivity_floor` (5 for PHI, payment card or government data, 4 for other regulated classes) is the minimum for `CustomerProfile.data_sensitivity`; `required_controls` (template `control_overrides` marked required, controls whose Customer 360 security area is required, regulatory and insurance controls) count as expected in `expected_controls`; `review_interval_days`, `review_reasons` and `next_review_due` set `Assessment.next_review_on` and the reassessment reminder (the shortest of the install interval, the industry template, 180 days for regulated customers and the customer's own "Security review schedule" answer, `ControlAssessment.detail['interval_days']`; due 60 days before a recorded cyber insurance renewal when that is sooner); `regulated`, `regulations`, `cyber_insurance` and `sources` are shown in "Why this score?". How `build_inputs` applies them: `merge_governance_facts` fills only facts the profile leaves unknown; `control_applies(..., required)` makes a required control applicable whatever the facts say (template `not_applicable` still removes it); `engine_profile` raises `data_sensitivity` to the floor; `recalc.recalculate` stores the factors as `breakdown['governance']` and `recalc.apply_review_schedule` writes `computed_review_due` (last completed assessment + interval, or 60 days before the insurance renewal when sooner) to the latest `Assessment.next_review_on`, only ever bringing it forward. |
 
 Governance controls are unweighted (`vocab.UNSCORED_CATEGORIES`); they act only through these factors. The backup,
 monitoring, physical, third-party and human controls are ordinary `ControlAssessment` rows. The backup control
@@ -183,9 +182,29 @@ Implementation notes (118.4 / 118.5):
 - Control keys the engine knows by a generic kind are mapped (`inputs.CONTROL_KINDS`: geographic restriction,
   geographic allowlisting, source IP restriction), so a `worldwide_public` service is not penalised for them.
 - Evidence age is left to the engine (`observed_at` and `as_of`), which keeps `inputs_fingerprint` stable.
-- Category not-applicable decisions (`CategoryApplicabilityDecision`) reach the engine only once approved.
-- Incidents and threat-intel matches come from callables registered in `inputs.INCIDENT_SOURCES` and
-  `inputs.INTEL_SOURCES` (118.13, 118.25); empty until then.
+- Category not applicable has one model (`CategoryApplicabilityDecision`) and one service
+  (`threat_exposure/applicability.py`), described below. Only approved decisions reach the engine.
+- Incidents come from callables registered in `inputs.INCIDENT_SOURCES`; 118.13 registers
+  `resilience.engine_incidents`. Threat-intel matches come from `inputs.INTEL_SOURCES`, empty until 118.25.
+- There is one adapter. `coverage.engine_map.build_inputs(org, areas)` is a slice of `inputs.build_inputs`
+  narrowed to the categories of some areas (no incidents or intel), used by the area pages and tests.
+  `network.engine_controls` / `engine_scopes` list stored rows for display. Neither feeds the stored score.
+  Every page writes the same `ControlAssessment` rows (one per control and scope), so no category is counted
+  twice. Coverage and the protection ladder pass through `to_control_result()`. Asset rows of servers and
+  administrator populations default to criticality 4 unless a `CriticalityRating` says otherwise. Endpoint
+  finding candidates (`Observation` rows) are never engine inputs; 118.17 turns them into findings.
+
+**Category not applicable** (`threat_exposure/applicability.py`, used by the profile page, the identity /
+endpoint / email / cloud pages and the backup / monitoring / governance pages):
+- `request_na(user, org, category, justification)` needs `threat_edit_assessments` and a justification. It
+  refuses a second open (pending or approved) decision for the same category.
+- `decide(user, row, 'approve' | 'reject')` needs `threat_approve_exceptions`. The approver must differ from the
+  requester; a superuser may approve their own request (single-administrator installs).
+- `decide(user, row, 'revoke')` needs `threat_edit_assessments` or `threat_approve_exceptions`. It ends a
+  pending or approved decision, so the category counts again.
+- Each step is audited (`threat_category_na_requested`, `_approved`, `_rejected`, `_revoked`). Approving, or
+  revoking an approved decision, queues a recalculation.
+- `engine_applicability(org)` returns the approved decisions only.
 - Each external service's own score and explanation are cached on the service (`risk_score`, `detail['score']`).
   A service whose own safeguards are answered below the insufficient-data threshold shows "Insufficient data",
   unless it triggered a critical override.
@@ -420,8 +439,11 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 | `tech_access 0013_owners_group_threat_exposure` | Gives the default Owners access group the new keys its Owner role now grants (nothing is widened) |
 | `threat_exposure 0001_initial` | All tables, indexes and constraints |
 | `threat_exposure 0002_seed_catalog` | Controls, templates, overrides, weights and the settings row; idempotent; only creates missing rows |
-| `threat_exposure 0003_identity` | Endpoint protection states, endpoint freshness policy, e-mail profile, Secure Score records, category-level not applicable (118.7, 118.8, 118.10, 118.11) |
-| `threat_exposure 0003_resilience` | Backup system records, incident records and timelines, category applicability decisions (118.12-118.14) |
+| `threat_exposure 0003_profile` | Profile count overrides, the recalculation queue and `CategoryApplicabilityDecision`, the one category-level not-applicable model (118.4, 118.5) |
+| `threat_exposure 0003_network` | Network scope detail, web category policies, remote access methods, approved tools and detections (118.6, 118.9) |
+| `threat_exposure 0003_identity` | Endpoint protection states, endpoint freshness policy, e-mail profile, Secure Score records (118.7, 118.8, 118.10, 118.11) |
+| `threat_exposure 0003_resilience` | Backup system records, incident records and timelines (118.12-118.14) |
+| `threat_exposure 0004_merge_stage_b` | Merges the four 0003 migrations; no operations |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.
@@ -433,7 +455,7 @@ Rollback options:
 
 Customer, asset, ticket and audit data outside the module is never touched by these migrations.
 
-## Internal network and remote access (118.6, 118.9)
+## 11. Internal network and remote access (118.6, 118.9)
 
 **Internal network (118.6).** Pages under `/threat-exposure/<org>/network/` (`views_network.py`, service
 `threat_exposure/network.py`).
@@ -473,8 +495,10 @@ Customer, asset, ticket and audit data outside the module is never touched by th
   counts unknown answers in the total, never as covered. A confirmed unrestricted public RDP method without
   enforced MFA sets "No public Remote Desktop without MFA" to Failed, which triggers the engine override
   `public_rdp_without_mfa`; when MFA or the source restriction is unknown the control stays Unknown.
-- `network.engine_controls` / `network.engine_scopes` give the engine inputs of both categories for 118.16.
-## 11. Identity, endpoint, email and cloud areas (118.7, 118.8, 118.10, 118.11)
+- `network.engine_controls` / `network.engine_scopes` list the stored rows and scopes of both categories for
+  display (118.16). The score itself comes from `inputs.build_inputs` (section 3).
+
+## 12. Identity, endpoint, email and cloud areas (118.7, 118.8, 118.10, 118.11)
 
 Pages: `/threat-exposure/<customer>/<area>/` with `area` = `identity`, `endpoint`, `email` or `cloud`
 (`threat_exposure/views_identity.py`, `urls_identity.py`, templates under `templates/threat_exposure/identity/`,
@@ -493,8 +517,7 @@ Code: `threat_exposure/coverage/`.
 - `capture.apply_proposals` writes pre-fill proposals. It fills rows nobody answered or that an earlier pre-fill wrote
   (`detail.prefill`), never a technician's, customer's or AI-suggested answer; the observation is stored either way.
   Unchanged data writes no new observation.
-- Category-level not applicable is a `CategoryNotApplicable` request with a justification; it counts only once a
-  holder of `threat_approve_exceptions` other than the requester (or a superuser) approves it. Revoking keeps the row.
+- Category-level not applicable uses the shared service (`threat_exposure.applicability`, section 3).
 - `prefill_identity`, `prefill_endpoint`, `prefill_email`, `prefill_cloud` read only local records (the module
   docstrings list them). "Refresh from synced records" (`refresh.run`) is the on-demand trigger; no outside call is
   made. Sources that are inactive or whose last sync failed give `source_connected = False`; evidence older than its
@@ -510,5 +533,5 @@ Code: `threat_exposure/coverage/`.
   of the scheduled domain discovery job, else from the documented records (which never prove absence).
 - Cloud: Microsoft Secure Score is copied to `SecureScoreRecord` and shown on its own; it fills no answer and is no
   engine input.
-- `engine_map.build_inputs(org, areas)` maps these rows (and approved category N/A) to engine inputs until the full
-  adapter (118.24) exists.
+- `engine_map.build_inputs(org, areas)` is the slice of the one adapter (`inputs.build_inputs`) for these areas
+  (section 3).

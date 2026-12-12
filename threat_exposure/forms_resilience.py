@@ -190,9 +190,3 @@ class TimelineEventForm(forms.ModelForm):
         self.fields['evidence_document'].queryset = Document.objects.filter(organization=organization).order_by(
             'title')
         _style(self)
-
-
-class CategoryNAForm(forms.Form):
-    justification = forms.CharField(widget=forms.Textarea(attrs={'rows': 2, 'class': 'form-control'}),
-                                    max_length=4000)
-

@@ -347,6 +347,8 @@ def save_control(org, user, control, scope_fields, data, *, request=None, verifi
         audit.record(user, 'update' if before else 'create', row,
                      f'{control.title} at {row.scope_key}: {row.get_state_display()}',
                      event='threat_control_saved', organization=org, request=request, changes=changes)
+    from . import recalc
+    recalc.request(org, 'network or remote access answer changed', user)
     return row, changes
 
 
@@ -826,6 +828,9 @@ def apply_prefill(org, user, request=None):
                      f'Network pre-fill from existing records: {written} written, {kept} kept',
                      event='threat_network_prefill', organization=org, request=request,
                      extra={'written': written, 'kept': kept})
+    if written:
+        from . import recalc
+        recalc.request(org, 'network pre-fill', user)
     return written, kept
 
 

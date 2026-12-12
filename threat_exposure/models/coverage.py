@@ -14,9 +14,10 @@ control row cannot:
 * ``EmailSecurityProfile`` - the customer's e-mail provider and e-mail
   security provider (section 10 lists them as items, not controls);
 * ``SecureScoreRecord`` - Microsoft Secure Score as synced, kept and shown
-  separately; it never substitutes for the Threat & Exposure risk score;
-* ``CategoryNotApplicable`` - a request to treat a whole category as not
-  applicable, which counts only once approved (SCORING.md, "Not applicable").
+  separately; it never substitutes for the Threat & Exposure risk score.
+
+Category-level not applicable is the shared ``CategoryApplicabilityDecision``
+(``models/recalc.py``, service ``threat_exposure.applicability``).
 """
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -189,38 +190,3 @@ class SecureScoreRecord(CustomerScoped):
         if not self.source_connected or self.synced_at is None:
             return True
         return ((now or timezone.now()) - self.synced_at).days > max_age_days
-
-
-class CategoryNotApplicable(CustomerScoped):
-    """A whole category marked not applicable for a customer. It needs a
-    justification and counts only once approved by a holder of
-    ``threat_approve_exceptions``; revoking keeps the row."""
-    category = models.CharField(max_length=24, choices=vocab.CATEGORY_CHOICES)
-    justification = models.TextField()
-    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
-                                     related_name='+')
-    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                    related_name='+')
-    approved_at = models.DateTimeField(null=True, blank=True)
-    revoked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                   related_name='+')
-    revoked_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ['-created_at', '-pk']
-        indexes = [models.Index(fields=['organization', 'category'], name='te_catna_org_cat')]
-
-    def __str__(self):
-        return f'{vocab.CATEGORY_LABELS.get(self.category, self.category)} not applicable'
-
-    @property
-    def is_active(self):
-        return self.approved_at is not None and self.revoked_at is None
-
-    @property
-    def is_pending(self):
-        return self.approved_at is None and self.revoked_at is None
-
-    def clean(self):
-        if not (self.justification or '').strip():
-            raise ValidationError({'justification': 'Not applicable needs a documented justification.'})

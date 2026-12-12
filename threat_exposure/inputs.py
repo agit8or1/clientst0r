@@ -16,10 +16,24 @@ What goes in:
 * controls   every ControlAssessment through `to_control_result`, plus an
              Unknown result for each applicable catalog control that has no
              row (unknown is neither secure nor a confirmed failure);
-* findings   threat_exposure.Finding rows; incidents and intel come from the
-             registered sources (118.13 / 118.25), empty otherwise;
-* applicability  approved CategoryApplicabilityDecision rows;
+* findings   threat_exposure.Finding rows. Endpoint finding candidates
+             (Observation rows, 118.8) are never inputs: they become Findings
+             through 118.17 first, so nothing is scored twice;
+* incidents  the registered `INCIDENT_SOURCES`: 118.13 incident records and
+             unlinked open security incidents (resilience.engine_incidents);
+* intel      the registered `INTEL_SOURCES` (118.25), empty until then;
+* applicability  approved category not-applicable decisions only
+             (threat_exposure.applicability, model CategoryApplicabilityDecision);
+* governance (resilience.governance_factors, 118.14) fills applicability facts
+             the profile leaves unknown, makes required controls applicable,
+             raises the data sensitivity to its floor, and sets the review
+             schedule (recalc.apply_review_schedule);
 * expected_controls  applicable catalog controls per category.
+
+Every category's controls come from the same ControlAssessment rows (one row
+per control and scope, whatever page wrote it), so no category is counted
+twice. `coverage.engine_map` and `network.engine_controls` are per-area views
+over these inputs, not separate adapters.
 
 Counts derived from records (`record_counts`) and the applicability facts
 (`profile_facts`) are also used by the profile page.
@@ -32,8 +46,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import vocab
-from .scoring import (AssessmentInputs, CategoryApplicability, ControlResult, CustomerProfile, Finding,
-                      Scope)
+from .scoring import AssessmentInputs, ControlResult, CustomerProfile, Finding, Scope
 from .scoring import constants as C
 
 # Control keys the engine knows by a generic kind (context-aware exposure:
@@ -73,9 +86,18 @@ INDUSTRY_FOR_TEMPLATE = {'financial_services': 'finance'}
 SCOPE_EXPOSURE = {'location': C.EXPOSURE_INTERNAL, 'zone': C.EXPOSURE_INTERNAL, 'asset': C.EXPOSURE_INTERNAL,
                   'population': C.EXPOSURE_INTERNAL, 'remote_workers': C.EXPOSURE_REMOTE_ACCESS}
 
-# Callables (org, as_of) -> iterable of engine Incident / ThreatIntelMatch,
-# registered by 118.13 and 118.25. Empty here: no source, no signal.
-INCIDENT_SOURCES = []
+
+
+def _resilience_incidents(org, as_of):
+    """118.13: incident records and unlinked open security incidents."""
+    from .resilience import engine_incidents
+    return engine_incidents(org)
+
+
+# Callables (org, as_of) -> iterable of engine Incident / ThreatIntelMatch.
+# 118.13 registers its incidents here; 118.25 adds threat intelligence. No
+# source, no signal.
+INCIDENT_SOURCES = [_resilience_incidents]
 INTEL_SOURCES = []
 
 
@@ -224,7 +246,8 @@ def service_scope(svc, crit=None, dependency_count=0):
         data_sensitivity=data_sensitivity_level(svc.data_classifications), dependency_count=dependency_count)
 
 
-def engine_profile(org, profile, classifications):
+def engine_profile(org, profile, classifications, sensitivity_floor=None):
+    """`sensitivity_floor` (governance, 118.14) is the minimum data sensitivity."""
     impact = REVENUE_IMPACT.get(profile.revenue_dependency if profile else 'unknown', 3)
     present = [c for c, p in classifications.items() if p is True]
     template = profile.industry_template if profile is not None else None
@@ -232,7 +255,7 @@ def engine_profile(org, profile, classifications):
     prov = profile.provenance if profile is not None else C.PROVENANCE_MANUAL
     return CustomerProfile(
         industry=INDUSTRY_FOR_TEMPLATE.get(key, key), template=key, business_impact=impact,
-        data_sensitivity=data_sensitivity_level(present) or 3, criticality=impact,
+        data_sensitivity=max(data_sensitivity_level(present) or 3, sensitivity_floor or 0), criticality=impact,
         provenance=prov if prov in C.PROVENANCES else C.PROVENANCE_MANUAL)
 
 
@@ -241,11 +264,24 @@ def template_overrides(profile):
     return dict((t.control_overrides or {}) if t is not None else {})
 
 
-def control_applies(control, facts, overrides):
+def control_applies(control, facts, overrides, required=()):
+    """Template emphasis `not_applicable` removes a control; a control
+    governance makes required (118.14) applies whatever the facts say."""
     spec = overrides.get(control.key) or {}
     if spec.get('applicability') == 'not_applicable':
         return False
+    if control.key in required or spec.get('applicability') == 'required':
+        return True
     return control.applies_to(facts)
+
+
+def merge_governance_facts(facts, gov):
+    """Governance facts fill only what the profile leaves unknown."""
+    merged = dict(facts)
+    for key, value in (gov.facts or {}).items():
+        if merged.get(key) is None and value is not None:
+            merged[key] = value
+    return merged
 
 
 def _importance(control, overrides):
@@ -267,13 +303,16 @@ def _finding(f):
 def build_inputs(org, as_of=None, *, context=None):
     """AssessmentInputs for one customer. `context`, when a dict, receives the
     records used (services, facts, counts, profile) for the caller."""
-    from .models import (CategoryApplicabilityDecision, ControlAssessment, ControlDefinition,
-                         DataClassificationRecord, ExternalService)
+    from .models import ControlAssessment, ControlDefinition, DataClassificationRecord, ExternalService
     from .models import Finding as FindingModel
+    from .resilience import governance_factors
+    from . import applicability as na_service
     as_of = as_of or timezone.now()
     profile = business_profile(org)
     counts = record_counts(org)
-    facts = profile_facts(org, profile, counts)
+    gov = governance_factors(org, today=timezone.localdate(as_of))
+    facts = merge_governance_facts(profile_facts(org, profile, counts), gov)
+    required = frozenset(gov.required_controls)
     overrides = template_overrides(profile)
     crit = criticality_maps(org)
     classifications = {r.classification: r.present for r in DataClassificationRecord.objects.filter(organization=org)}
@@ -297,7 +336,8 @@ def build_inputs(org, as_of=None, *, context=None):
     scopes = {f'service:{s.pk}': service_scope(s, crit, deps.get(s.pk, 0)) for s in services}
 
     catalog = list(ControlDefinition.objects.filter(is_active=True).exclude(category__in=('governance',)))
-    applicable = {c.pk: c for c in catalog if c.category in C.CATEGORIES and control_applies(c, facts, overrides)}
+    applicable = {c.pk: c for c in catalog
+                  if c.category in C.CATEGORIES and control_applies(c, facts, overrides, required)}
 
     rows = list(ControlAssessment.objects.filter(organization=org, control__is_active=True)
                 .select_related('control', 'location', 'zone', 'asset'))
@@ -349,19 +389,15 @@ def build_inputs(org, as_of=None, *, context=None):
                      .select_related('override_rule').order_by('pk'))
     incidents = tuple(x for src in INCIDENT_SOURCES for x in (src(org, as_of) or ()))
     intel = tuple(x for src in INTEL_SOURCES for x in (src(org, as_of) or ()))
-    applicability = tuple(
-        CategoryApplicability(category=d.category, applicable=False, justification=d.justification,
-                              approved_by=d.decided_by.get_username() if d.decided_by_id else '')
-        for d in CategoryApplicabilityDecision.objects.filter(organization=org, status='approved')
-        .select_related('decided_by').order_by('category'))
+    applicability = na_service.engine_applicability(org)
 
     inputs = AssessmentInputs(
-        profile=engine_profile(org, profile, classifications),
+        profile=engine_profile(org, profile, classifications, gov.data_sensitivity_floor),
         scopes=tuple(scopes[k] for k in sorted(scopes)),
         controls=tuple(controls), findings=findings, incidents=incidents, intel=intel,
         applicability=applicability, expected_controls=expected, as_of=as_of)
     if isinstance(context, dict):
-        context.update(services=services, facts=facts, counts=counts, profile=profile)
+        context.update(services=services, facts=facts, counts=counts, profile=profile, governance=gov)
     return inputs
 
 
@@ -373,12 +409,16 @@ def _row_scope(row, crit):
         level = vocab.CRITICALITY_LEVEL.get(crit.get(('location', row.location_id)), 3)
         name = str(row.location)
     elif kind == 'asset' and row.asset_id:
-        level = vocab.CRITICALITY_LEVEL.get(crit.get(('asset', row.asset_id)), 3)
+        # A rating wins; otherwise a server matters more than a workstation (118.8).
+        default = 4 if getattr(row.asset, 'asset_type', '') in SERVER_TYPES else 3
+        level = vocab.CRITICALITY_LEVEL.get(crit.get(('asset', row.asset_id)), default)
         name = str(row.asset)
     elif kind == 'zone' and row.zone_id:
         name = str(row.zone)
     elif kind == 'population':
         name = row.population
+        # Administrator populations (118.7) carry more impact than ordinary users.
+        level = 4 if 'admin' in (row.population or '').lower() else 3
     elif kind == 'remote_workers':
         name = 'Remote workers'
     return Scope(scope_id=row.scope_key, name=name, kind=kind, criticality=level,

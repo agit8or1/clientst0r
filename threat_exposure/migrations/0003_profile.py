@@ -48,7 +48,8 @@ class Migration(migrations.Migration):
                 ('justification', models.TextField()),
                 ('status', models.CharField(choices=[('pending', 'Awaiting approval'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('revoked', 'Revoked')], db_index=True, default='pending', max_length=10)),
                 ('decided_at', models.DateTimeField(blank=True, null=True)),
-                ('decision_note', models.CharField(blank=True, max_length=255)),
+                ('decision_note', models.CharField(blank=True, max_length=500)),
+                ('requested_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('created_by', models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('decided_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('organization', models.ForeignKey(help_text='The customer this record belongs to.', on_delete=django.db.models.deletion.CASCADE, related_name='+', to='core.organization')),
@@ -56,7 +57,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'ordering': ['organization', 'category', '-created_at'],
-                'indexes': [models.Index(fields=['organization', 'status'], name='te_catna_org_status')],
+                'indexes': [models.Index(fields=['organization', 'category', 'status'], name='te_catna_org_cat')],
                 'constraints': [models.UniqueConstraint(condition=models.Q(('status__in', ('pending', 'approved'))), fields=('organization', 'category'), name='te_catna_one_open')],
             },
         ),

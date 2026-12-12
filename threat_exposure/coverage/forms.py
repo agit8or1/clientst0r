@@ -137,15 +137,6 @@ class EmailProfileForm(forms.Form):
     notes = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 2}))
 
 
-class CategoryNAForm(forms.Form):
-    category = forms.ChoiceField(choices=())
-    justification = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}))
-
-    def __init__(self, *args, categories=(), **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['category'].choices = [(c, vocab.CATEGORY_LABELS.get(c, c)) for c in categories]
-
-
 class FreshnessPolicyForm(forms.ModelForm):
     class Meta:
         from ..models import EndpointFreshnessPolicy

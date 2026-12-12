@@ -87,13 +87,13 @@
     <ul class="list-unstyled">
       {% for n in na_rows %}
       <li class="mb-2" data-na="{{ n.pk }}">
-        {% if n.is_active %}<span class="ui-badge ui-badge--info">Approved</span>{% elif n.is_pending %}<span class="ui-badge ui-badge--warn">Pending approval</span>{% else %}<span class="ui-badge ui-badge--neutral">Revoked</span>{% endif %}
-        {{ n }}: {{ n.justification }} <span class="text-muted">· requested by {{ n.requested_by|default:"unknown" }} {{ n.created_at|date:"Y-m-d" }}{% if n.approved_by %} · approved by {{ n.approved_by }}{% endif %}</span>
-        {% if n.revoked_at is None %}
+        {% if n.is_active %}<span class="ui-badge ui-badge--info">Approved</span>{% elif n.is_pending %}<span class="ui-badge ui-badge--warn">Pending approval</span>{% else %}<span class="ui-badge ui-badge--neutral">{{ n.get_status_display }}</span>{% endif %}
+        {{ n.get_category_display }}: {{ n.justification }} <span class="text-muted">· requested by {{ n.requested_by|default:"unknown" }} {{ n.created_at|date:"Y-m-d" }}{% if n.decided_by %} · {{ n.get_status_display|lower }} by {{ n.decided_by }}{% endif %}</span>
+        {% if n.is_active or n.is_pending %}
         <form method="post" action="{% url 'threat_exposure:category_na' org.pk area.slug %}" class="d-inline">
           {% csrf_token %}<input type="hidden" name="pk" value="{{ n.pk }}">
-          {% if n.is_pending and can_approve_na %}<button class="btn btn-sm btn-outline-primary" name="action" value="approve" type="submit">Approve</button>{% endif %}
-          {% if can_approve_na or n.is_pending and can_edit %}<button class="btn btn-sm btn-outline-secondary" name="action" value="revoke" type="submit">Revoke</button>{% endif %}
+          {% if n.is_pending and can_approve_na %}<button class="btn btn-sm btn-outline-primary" name="action" value="approve" type="submit">Approve</button> <button class="btn btn-sm btn-outline-secondary" name="action" value="reject" type="submit">Reject</button>{% endif %}
+          {% if can_approve_na or can_edit %}<button class="btn btn-sm btn-outline-secondary" name="action" value="revoke" type="submit">Revoke</button>{% endif %}
         </form>
         {% endif %}
       </li>

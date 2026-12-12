@@ -66,7 +66,8 @@ class EmailPrefillTests(EmailBase):
         refresh.run('email', self.a, self.su)
         self.assertIsNone(row(self.a, 'email-spf'))
         c, _r = engine_control(self.a, 'email-spf', ['email'])
-        self.assertIsNone(c)  # no row: the adapter treats the control as unknown
+        # no row: the adapter passes the control as Unknown (neither secure nor a failure)
+        self.assertEqual((c.state, c.status), ('unknown', 'unknown'))
 
     def test_domain_without_mx_is_not_a_mail_domain(self):
         d = self.domain('web-only.example')

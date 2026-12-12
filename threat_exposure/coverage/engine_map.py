@@ -1,17 +1,21 @@
-"""The scoring-engine inputs the identity, endpoint, email and cloud rows
-produce (118.3 engine, threat_exposure.scoring). The full adapter for every
-category is 118.24; this maps the rows of these areas so their effect on the
-score can be shown and tested: each ControlAssessment through
-``to_control_result()``, approved category-level not-applicable decisions as
-``CategoryApplicability``, and asset and population rows as ``Scope`` records (servers and
-administrator populations at criticality 4)."""
+"""The identity, endpoint, email and cloud slice of the engine inputs (118.7,
+118.8, 118.10, 118.11).
+
+There is one adapter: ``threat_exposure.inputs.build_inputs``. It already maps
+every ControlAssessment row of these areas through ``to_control_result()``
+(coverage numerator / denominator, protection ladder, enforcement, evidence),
+gives asset rows of servers and administrator populations criticality 4, and
+passes approved category not-applicable decisions. This module only narrows
+that result to the categories of some areas, so an area page or test can show
+the effect of its own rows. Incidents and threat intelligence are customer-wide
+and are left out of the slice. Endpoint finding candidates are never engine
+inputs (118.17 turns them into findings).
+"""
 from __future__ import annotations
 
-from django.utils import timezone
+from dataclasses import replace
 
-from ..scoring import AssessmentInputs, CategoryApplicability, Scope
-from ..scoring import constants as C
-from .capture import AREAS, active_category_na
+from .capture import AREAS
 
 
 def categories_for(area_slugs=None):
@@ -19,37 +23,17 @@ def categories_for(area_slugs=None):
     return tuple(c for s in slugs for c in AREAS[s].categories)
 
 
-def control_results(org, categories, as_of=None):
-    from ..models import ControlAssessment
-    as_of = as_of or timezone.now()
-    rows = (ControlAssessment.objects.filter(organization=org, control__category__in=categories,
-                                             control__is_active=True).select_related('control'))
-    return [r.to_control_result(as_of=as_of) for r in rows]
-
-
 def build_inputs(org, area_slugs=None, as_of=None):
-    from ..models import ControlAssessment, ControlDefinition
-    as_of = as_of or timezone.now()
-    cats = categories_for(area_slugs)
-    controls = tuple(control_results(org, cats, as_of))
-    scopes = {}
-    for r in (ControlAssessment.objects.filter(organization=org, control__category__in=cats)
-              .exclude(scope_kind='customer').select_related('asset')):
-        if r.scope_key in scopes:
-            continue
-        if r.scope_kind == 'asset' and r.asset is not None:
-            scopes[r.scope_key] = Scope(scope_id=r.scope_key, name=r.asset.name, kind='asset',
-                                        criticality=4 if r.asset.asset_type == 'server' else 3,
-                                        exposure=C.EXPOSURE_INTERNAL)
-        elif r.scope_kind == 'population':
-            admin = 'admin' in r.population.lower()
-            scopes[r.scope_key] = Scope(scope_id=r.scope_key, name=r.population, kind='population',
-                                        criticality=4 if admin else 3, exposure=C.EXPOSURE_INTERNAL)
-    scopes = list(scopes.values())
-    na = active_category_na(org, cats)
-    applicability = tuple(CategoryApplicability(c, applicable=False, justification=row.justification,
-                                                approved_by=str(row.approved_by or ''))
-                          for c, row in na.items())
-    expected = {c: ControlDefinition.objects.filter(category=c, is_active=True).count() for c in cats}
-    return AssessmentInputs(scopes=tuple(scopes), controls=controls, applicability=applicability,
-                            expected_controls=expected, as_of=as_of)
+    from ..inputs import build_inputs as full_inputs
+    cats = set(categories_for(area_slugs))
+    inputs = full_inputs(org, as_of)
+    controls = tuple(c for c in inputs.controls if c.category in cats)
+    used = {c.scope_id for c in controls if c.scope_id}
+    return replace(
+        inputs,
+        controls=controls,
+        scopes=tuple(s for s in inputs.scopes if s.scope_id in used),
+        findings=tuple(f for f in inputs.findings if f.category in cats),
+        incidents=(), intel=(),
+        applicability=tuple(a for a in inputs.applicability if a.category in cats),
+        expected_controls={k: v for k, v in inputs.expected_controls.items() if k in cats})

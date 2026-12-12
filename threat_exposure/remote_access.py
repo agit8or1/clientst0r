@@ -474,6 +474,8 @@ def derive_controls(org, user=None):
            source_connected=connected, sources=det_sources,
            note=(f'Redundant or abandoned: {", ".join(d.tool_name for d in waste[:5])}.' if waste
                  else 'No redundant or abandoned remote access tool in the RMM inventory.'))
+    from . import recalc
+    recalc.request(org, 'remote access inventory changed', user)
     return out
 
 

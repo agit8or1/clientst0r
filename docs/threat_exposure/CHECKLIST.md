@@ -839,7 +839,7 @@ Status values: **planned** · **partial** · **done**.
 | 15.33 | Initial Category Weights | Prevent double-counting identical findings across multiple categories or integrations. | 118.3 | planned |
 | 15.34 | Initial Category Weights | Prevent numerous low-risk assets from masking a critical system. | 118.3 | planned |
 | 15.35 | Initial Category Weights | Normalize applicable category weights when categories are legitimately not applicable. | 118.3 | planned |
-| 15.36 | Initial Category Weights | Do not allow users to mark a category not applicable without appropriate permissions and documented justification. | 118.3 | planned |
+| 15.36 | Initial Category Weights | Do not allow users to mark a category not applicable without appropriate permissions and documented justification. | 118.3 | done v3.17.NEXT |
 | 15.37 | Unknown Information | Unknown is not secure. Unknown is not automatically a confirmed failure. | 118.3 | planned |
 | 15.38 | Unknown Information | Maintain an uncertainty indicator and configurable conservative treatment of missing evidence. | 118.3 | planned |
 | 15.39 | Unknown Information | Do not display a misleading favorable rating when insufficient information exists. | 118.3 | planned |

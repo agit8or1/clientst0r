@@ -7,6 +7,7 @@ Each function is a pure read for one customer and never calls out:
 
     engine_incidents(org)      -> tuple[scoring.Incident]
     engine_applicability(org)  -> tuple[scoring.CategoryApplicability]   approved category N/A only
+                                                                  (threat_exposure.applicability)
     governance_factors(org)    -> governance.GovernanceFactors
 
 The backup and monitoring control answers themselves are ordinary
@@ -21,7 +22,7 @@ def engine_incidents(org):
 
 
 def engine_applicability(org):
-    from .capture import engine_applicability as _f
+    from ..applicability import engine_applicability as _f
     return _f(org)
 
 

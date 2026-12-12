@@ -12,9 +12,11 @@ Every write goes through this module:
   fills a row nobody answered yet, or one that an earlier pre-fill wrote; it
   never overwrites a technician's, customer's or AI-suggested answer. In that
   case only the observation is stored, so the disagreement stays visible.
-* ``request_category_na`` / ``approve_category_na`` / ``revoke_category_na``
-  - a whole category marked not applicable: justification required, counts
-  only once approved by a holder of ``threat_approve_exceptions``.
+
+A whole category marked not applicable goes through the shared service
+``threat_exposure.applicability`` (justification required, counts only once
+approved by a holder of ``threat_approve_exceptions`` other than the
+requester).
 
 Permission checks repeat here (not only in the views) so a background caller
 can never skip them.
@@ -219,6 +221,8 @@ def save_answer(user, org, control, scope, values, *, verify=False, request=None
                      f'{control.title} ({row.scope_key}) recorded', event='threat_control_answered',
                      organization=org, request=request, changes=changes,
                      extra={'control': control.key, 'scope': row.scope_key, 'verified': bool(verify)})
+    from .. import recalc
+    recalc.request(org, f'{control.category} answer changed', user)
     return row
 
 
@@ -311,6 +315,9 @@ def apply_proposals(org, user, proposals, adapter_key, *, request=None, now=None
                          f'Pre-filled {summary["updated"]} control answer(s) from synced records ({adapter_key})',
                          event='threat_prefill', organization=org, request=request,
                          extra={'adapter': adapter_key, **{k: v for k, v in summary.items()}})
+    if summary.get('updated'):
+        from .. import recalc
+        recalc.request(org, f'pre-fill ({adapter_key})', user)
     return summary
 
 
@@ -334,67 +341,6 @@ def coverage_state(numerator, denominator, *, absent_is_confirmed=True):
     if numerator > 0:
         return 'partially_implemented'
     return 'missing' if absent_is_confirmed else 'unknown'
-
-
-# --- category-level not applicable ------------------------------------------------------
-
-def active_category_na(org, categories):
-    from ..models import CategoryNotApplicable
-    return {r.category: r for r in CategoryNotApplicable.objects.filter(
-        organization=org, category__in=categories, approved_at__isnull=False, revoked_at__isnull=True)}
-
-
-def request_category_na(user, org, category, justification, request=None):
-    from ..models import CategoryNotApplicable
-    if category not in AREA_FOR_CATEGORY:
-        raise ValidationError('Unknown category.')
-    if not access.has_perm(user, org, EDIT_PERM):
-        raise PermissionDenied('Marking a category not applicable needs the "Edit assessments" permission.')
-    if not (justification or '').strip():
-        raise ValidationError({'justification': 'Not applicable needs a documented justification.'})
-    with transaction.atomic():
-        if CategoryNotApplicable.objects.filter(organization=org, category=category,
-                                                revoked_at__isnull=True).exists():
-            raise ValidationError('This category already has a not-applicable request or decision.')
-        row = CategoryNotApplicable(organization=org, category=category, justification=justification.strip(),
-                                    requested_by=user, created_by=user, updated_by=user)
-        row.full_clean()
-        row.save()
-        audit.record(user, 'create', row, f'{row} requested', event='threat_category_na_requested',
-                     organization=org, request=request, extra={'category': category})
-    return row
-
-
-def approve_category_na(user, row, request=None):
-    if not access.has_perm(user, row.organization, APPROVE_NA_PERM):
-        raise PermissionDenied('Approving needs the "Approve exceptions" permission.')
-    if row.requested_by_id == user.pk and not user.is_superuser:
-        raise PermissionDenied('A request is approved by someone other than the person who made it.')
-    if not row.is_pending:
-        raise ValidationError('Only a pending request can be approved.')
-    row.approved_by = user
-    row.approved_at = timezone.now()
-    row.updated_by = user
-    row.save(update_fields=['approved_by', 'approved_at', 'updated_by', 'updated_at'])
-    audit.record(user, 'update', row, f'{row} approved', event='threat_category_na_approved',
-                 organization=row.organization, request=request, extra={'category': row.category})
-    return row
-
-
-def revoke_category_na(user, row, request=None):
-    if not (access.has_perm(user, row.organization, APPROVE_NA_PERM)
-            or (row.is_pending and row.requested_by_id == user.pk
-                and access.has_perm(user, row.organization, EDIT_PERM))):
-        raise PermissionDenied('Revoking needs the "Approve exceptions" permission.')
-    if row.revoked_at is not None:
-        raise ValidationError('Already revoked.')
-    row.revoked_by = user
-    row.revoked_at = timezone.now()
-    row.updated_by = user
-    row.save(update_fields=['revoked_by', 'revoked_at', 'updated_by', 'updated_at'])
-    audit.record(user, 'update', row, f'{row} revoked', event='threat_category_na_revoked',
-                 organization=row.organization, request=request, extra={'category': row.category})
-    return row
 
 
 def source_status(name, at, *, connected=True, stale_after=timedelta(days=7), now=None, note=''):

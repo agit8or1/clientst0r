@@ -11,7 +11,8 @@ from django.utils import timezone
 
 from audit.models import AuditLog
 from threat_exposure.coverage import capture, engine_map, refresh
-from threat_exposure.models import CategoryNotApplicable, ControlAssessment, Observation
+from threat_exposure import applicability
+from threat_exposure.models import CategoryApplicabilityDecision, ControlAssessment, Observation
 from threat_exposure.scoring import compute
 
 from ._coverage_base import CoverageBase, control, engine_control, m365, mfa_policy, row
@@ -203,19 +204,19 @@ class CategoryNotApplicableTests(CoverageBase):
         l1 = self.tech('cov-l1', 'tech_l1')
         mgr = self.tech('cov-mgr', 'service_manager')
         with self.assertRaises(ValidationError):
-            capture.request_category_na(l1, self.a, 'cloud_saas', '  ')
-        req = capture.request_category_na(l1, self.a, 'cloud_saas', 'No cloud services at all')
+            applicability.request_na(l1, self.a, 'cloud_saas', '  ')
+        req = applicability.request_na(l1, self.a, 'cloud_saas', 'No cloud services at all')
         self.assertEqual(engine_map.build_inputs(self.a, ['cloud']).applicability, ())
         with self.assertRaises(PermissionDenied):
-            capture.approve_category_na(l1, req)
-        capture.approve_category_na(mgr, req)
+            applicability.decide(l1, req, 'approve')
+        req = applicability.decide(mgr, req, 'approve')
         app = engine_map.build_inputs(self.a, ['cloud']).applicability
         self.assertEqual([(x.category, x.applicable) for x in app], [('cloud_saas', False)])
         result = compute(engine_map.build_inputs(self.a, ['cloud']))
         self.assertFalse(result.category('cloud_saas').applicable)
-        capture.revoke_category_na(mgr, req)
+        applicability.decide(mgr, req, 'revoke')
         self.assertEqual(engine_map.build_inputs(self.a, ['cloud']).applicability, ())
-        self.assertTrue(CategoryNotApplicable.objects.filter(pk=req.pk).exists())  # revoking keeps the row
+        self.assertTrue(CategoryApplicabilityDecision.objects.filter(pk=req.pk, status='revoked').exists())  # revoking keeps the row
 
 
 class IdentityViewTests(CoverageBase):
@@ -273,7 +274,7 @@ class IdentityViewTests(CoverageBase):
         c = self.login(self.su)
         url = reverse('threat_exposure:category_na', args=[self.a.pk, 'identity'])
         c.post(url, {'action': 'request', 'category': 'identity', 'justification': 'Test'})
-        req = CategoryNotApplicable.objects.get(organization=self.a)
+        req = CategoryApplicabilityDecision.objects.get(organization=self.a)
         self.assertTrue(req.is_pending)
         # The superuser may approve a request it made (no other person exists on small installs).
         c.post(url, {'action': 'approve', 'pk': req.pk})

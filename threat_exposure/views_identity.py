@@ -21,19 +21,19 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from . import access, audit, vocab
+from . import access, applicability, audit, vocab
 from .coverage import capture, prefill_cloud, prefill_email, prefill_endpoint, refresh
-from .coverage.capture import (APPROVE_NA_PERM, EDIT_PERM, SENSITIVE_PERM, VERIFY_PERM, VIEW_PERM, get_area,
-                               scope_kwargs)
-from .coverage.forms import (STATE_TONES, CategoryNAForm, ControlAnswerForm, EmailProfileForm, FreshnessPolicyForm,
+from .coverage.capture import EDIT_PERM, SENSITIVE_PERM, VERIFY_PERM, VIEW_PERM, get_area, scope_kwargs
+from .coverage.forms import (STATE_TONES, ControlAnswerForm, EmailProfileForm, FreshnessPolicyForm,
                              NewCoverageRowForm, ProtectionStateForm)
+from .forms import CategoryNAForm
 
 
 def _perms(request, org):
     u = request.user
     return {'can_edit': access.has_perm(u, org, EDIT_PERM), 'can_verify': access.has_perm(u, org, VERIFY_PERM),
             'can_sensitive': access.has_perm(u, org, SENSITIVE_PERM),
-            'can_approve_na': access.has_perm(u, org, APPROVE_NA_PERM)}
+            'can_approve_na': access.has_perm(u, org, applicability.APPROVE_PERM)}
 
 
 def _row_view(row):
@@ -71,11 +71,9 @@ def _groups(org, area):
 def area_page(request, org_id, area):
     org = request.threat_org
     area = get_area(area)
-    from .models import CategoryNotApplicable
     ctx = {'org': org, 'area': area, 'areas': list(capture.AREAS.values()), 'groups': _groups(org, area),
            'sources': refresh.sources(area.slug, org),
-           'na_rows': CategoryNotApplicable.objects.filter(organization=org, category__in=area.categories)
-           .select_related('requested_by', 'approved_by', 'revoked_by')[:20],
+           'na_rows': applicability.decisions(org, area.categories)[:20],
            'na_form': CategoryNAForm(categories=area.categories),
            'state_labels': vocab.CONTROL_STATE_LABELS}
     ctx.update(_perms(request, org))
@@ -197,7 +195,9 @@ def coverage_add(request, org_id, area):
 @require_POST
 @access.require_org_perm(VIEW_PERM)
 def category_na(request, org_id, area):
-    from .models import CategoryNotApplicable
+    """Request, approve, reject or revoke a whole category of this area as not
+    applicable (threat_exposure.applicability enforces the rules)."""
+    from .models import CategoryApplicabilityDecision
     org = request.threat_org
     area = get_area(area)
     action = request.POST.get('action')
@@ -206,21 +206,17 @@ def category_na(request, org_id, area):
             form = CategoryNAForm(request.POST, categories=area.categories)
             if not form.is_valid():
                 raise ValidationError('Pick the category and write a justification.')
-            capture.request_category_na(request.user, org, form.cleaned_data['category'],
-                                        form.cleaned_data['justification'], request=request)
+            applicability.request_na(request.user, org, form.cleaned_data['category'],
+                                     form.cleaned_data['justification'], request=request)
             messages.success(request, 'Request recorded. It counts once someone with "Approve exceptions" approves '
                                       'it.')
+        elif action in applicability.DECISIONS:
+            row = get_object_or_404(CategoryApplicabilityDecision, pk=request.POST.get('pk') or 0,
+                                    organization=org, category__in=area.categories)
+            row = applicability.decide(request.user, row, action, request.POST.get('note', ''), request=request)
+            messages.success(request, str(row))
         else:
-            row = get_object_or_404(CategoryNotApplicable, pk=request.POST.get('pk'), organization=org,
-                                    category__in=area.categories)
-            if action == 'approve':
-                capture.approve_category_na(request.user, row, request=request)
-                messages.success(request, f'{row} approved.')
-            elif action == 'revoke':
-                capture.revoke_category_na(request.user, row, request=request)
-                messages.success(request, f'{row} revoked.')
-            else:
-                raise Http404('Unknown action.')
+            raise Http404('Unknown action.')
     except PermissionDenied as exc:
         messages.error(request, str(exc))
     except ValidationError as exc:

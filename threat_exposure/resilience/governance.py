@@ -53,7 +53,11 @@ class GovernanceFactors:
     insurance_renewal         the renewal date, if recorded
     review_interval_days      how often the customer must be reassessed (the shortest that applies)
     review_reasons            why, one entry per rule that applied
-    next_review_due           the date the next review is due (None = never assessed)
+    next_review_due           the date the next review is due (None = never assessed): the stored
+                              Assessment.next_review_on when set, else computed_review_due
+    computed_review_due       last completed assessment + review_interval_days, moved to 60 days before a
+                              recorded cyber insurance renewal when that is sooner (None = never assessed);
+                              recalc.apply_review_schedule writes it to Assessment.next_review_on
     required_controls         control keys that become required (they count as expected for completeness)
     data_sensitivity_floor    1..5 minimum for CustomerProfile.data_sensitivity (None = no floor)
     sources                   the records read ({type, id, label})
@@ -66,6 +70,7 @@ class GovernanceFactors:
     review_interval_days: int = 365
     review_reasons: tuple = ()
     next_review_due: Optional[date] = None
+    computed_review_due: Optional[date] = None
     required_controls: tuple = ()
     data_sensitivity_floor: Optional[int] = None
     sources: tuple = ()
@@ -157,14 +162,15 @@ def governance_factors(org, today=None):
     if latest is not None:
         done = latest.approved_at or latest.completed_at
         last = done.date() if done else None
-    next_due = None
-    if latest is not None and latest.next_review_on:
-        next_due = latest.next_review_on
-    elif last is not None:
-        next_due = last + timedelta(days=interval)
-    if insured and renewal and next_due and renewal - timedelta(days=INSURANCE_RENEWAL_LEAD_DAYS) < next_due \
-            and renewal >= today:
-        next_due = renewal - timedelta(days=INSURANCE_RENEWAL_LEAD_DAYS)
+    computed = last + timedelta(days=interval) if last is not None else None
+    renewal_due = (renewal - timedelta(days=INSURANCE_RENEWAL_LEAD_DAYS)
+                   if insured and renewal and renewal >= today else None)
+    if computed and renewal_due and renewal_due < computed:
+        computed = renewal_due
+    next_due = latest.next_review_on if latest is not None and latest.next_review_on else computed
+    if next_due and renewal_due and renewal_due < next_due:
+        next_due = renewal_due
+    if renewal_due and next_due == renewal_due:
         reasons = reasons + ('Due before the cyber insurance renewal',)
 
     required = set()
@@ -190,7 +196,7 @@ def governance_factors(org, today=None):
     return GovernanceFactors(
         facts=_facts(org), regulated=regulated, regulations=tuple(dict.fromkeys(regulations)),
         cyber_insurance=insured, insurance_renewal=renewal, review_interval_days=interval, review_reasons=reasons,
-        next_review_due=next_due, required_controls=tuple(sorted(required)), data_sensitivity_floor=floor,
+        next_review_due=next_due, computed_review_due=computed, required_controls=tuple(sorted(required)), data_sensitivity_floor=floor,
         sources=tuple(sources))
 
 

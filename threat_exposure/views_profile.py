@@ -11,15 +11,15 @@ path; Customer 360 links them (118.16).
 from __future__ import annotations
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.forms.models import model_to_dict
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import access, audit, prefill, recalc, vocab
+from . import access, applicability as na_service, audit, prefill, recalc, vocab
 from .forms_profile import BusinessProcessForm, BusinessProfileForm, DataClassificationForm
 from .inputs import (criticality_maps, customer_locations, effective_counts, profile_facts,
                      record_counts)
@@ -107,8 +107,7 @@ def profile_overview(request, org_id):
     crit_summary = {}
     for (_kind, _pk), level in crit.items():
         crit_summary[level] = crit_summary.get(level, 0) + 1
-    decisions = list(CategoryApplicabilityDecision.objects.filter(organization=org)
-                     .select_related('created_by', 'decided_by').order_by('category', '-created_at'))
+    decisions = list(na_service.decisions(org))
     facts = profile_facts(org, profile, counts)
     return render(request, 'threat_exposure/profile/overview.html', dict(
         _perms(request, org), org=org, profile=profile, counts=effective_counts(org, profile, counts),
@@ -397,55 +396,26 @@ def dependencies(request, org_id):
 @access.require_org_perm(EDIT)
 def applicability(request, org_id):
     """Request, approve, reject or revoke a whole category as not applicable.
-    Requesting needs threat_edit_assessments and a justification; deciding
-    needs threat_approve_exceptions. Only an approved decision is scored."""
+    The rules (justification, a different approver holding
+    threat_approve_exceptions, only approved decisions scored) live in
+    threat_exposure.applicability."""
     org = request.threat_org
     action = request.POST.get('action')
-    if action == 'request':
-        category = request.POST.get('category', '')
-        dec = CategoryApplicabilityDecision(organization=org, category=category,
-                                            justification=(request.POST.get('justification') or '').strip(),
-                                            created_by=request.user, updated_by=request.user)
-        try:
-            dec.full_clean(exclude=['organization'])
-            dec.save()
-        except (ValidationError, IntegrityError) as exc:
-            messages.error(request, '; '.join(getattr(exc, 'messages', None) or
-                                              ['This category already has an open decision.']))
-            return redirect('threat_exposure:profile', org_id=org.pk)
-        audit.record(request.user, 'create', dec, f'{dec.get_category_display()} requested as not applicable',
-                     event='threat_category_na_requested', request=request,
-                     extra={'justification': dec.justification[:500]})
-        messages.success(request, 'Request recorded. It counts once someone holding "Approve risk exceptions" approves it.')
-        return redirect('threat_exposure:profile', org_id=org.pk)
-    dec = get_object_or_404(CategoryApplicabilityDecision, organization=org, pk=request.POST.get('decision') or 0)
-    transitions = {'approve': ('pending', 'approved'), 'reject': ('pending', 'rejected'),
-                   'revoke': ('approved', 'revoked')}
-    if action not in transitions:
-        raise Http404('Unknown action.')
-    if action in ('approve', 'reject') and not access.has_perm(request.user, org, APPROVE):
-        messages.error(request, 'Deciding needs the "Approve risk exceptions" permission.')
-        return redirect('threat_exposure:profile', org_id=org.pk)
-    if action == 'approve' and dec.created_by_id == request.user.pk and not request.user.is_superuser:
-        messages.error(request, 'Someone other than the requester approves a not-applicable category.')
-        return redirect('threat_exposure:profile', org_id=org.pk)
-    frm, to = transitions[action]
-    with transaction.atomic():
-        dec = CategoryApplicabilityDecision.objects.select_for_update().get(pk=dec.pk)
-        if dec.status != frm:
-            messages.error(request, f'A {dec.get_status_display().lower()} decision cannot be changed that way.')
-            return redirect('threat_exposure:profile', org_id=org.pk)
-        dec.status = to
-        dec.decided_by = request.user
-        dec.decided_at = timezone.now()
-        dec.decision_note = (request.POST.get('note') or '')[:255]
-        dec.updated_by = request.user
-        dec.save()
-        audit.record(request.user, 'update', dec, f'{dec.get_category_display()} not applicable: {to}',
-                     event=f'threat_category_na_{action}', request=request,
-                     changes={'status': {'from': frm, 'to': to}})
-        recalc.request(org, 'category applicability changed', request.user)
-    messages.success(request, f'Decision {to}.')
+    try:
+        if action == 'request':
+            na_service.request_na(request.user, org, request.POST.get('category', ''),
+                                  request.POST.get('justification'), request=request)
+            messages.success(request, 'Request recorded. It counts once someone holding "Approve risk exceptions" '
+                                      'approves it.')
+        elif action in na_service.DECISIONS:
+            dec = get_object_or_404(CategoryApplicabilityDecision, organization=org,
+                                    pk=request.POST.get('decision') or 0)
+            dec = na_service.decide(request.user, dec, action, request.POST.get('note', ''), request=request)
+            messages.success(request, f'Decision {dec.status}.')
+        else:
+            raise Http404('Unknown action.')
+    except (PermissionDenied, ValidationError) as exc:
+        messages.error(request, ' '.join(getattr(exc, 'messages', None) or [str(exc)]))
     return redirect('threat_exposure:profile', org_id=org.pk)
 
 

@@ -1,6 +1,7 @@
-"""Backup and disaster recovery (118.12), monitoring and incident response
-(118.13), and category applicability decisions used by the physical,
-third-party, human-risk and governance pages (118.14).
+"""Backup and disaster recovery (118.12) and monitoring and incident response
+(118.13). Category-level not applicable for the physical, third-party,
+human-risk and governance pages (118.14) is the shared
+``CategoryApplicabilityDecision`` (``models/recalc.py``).
 
 Nothing here copies an existing record:
 
@@ -324,51 +325,3 @@ class IncidentTimelineEvent(CustomerScoped):
         if errors:
             raise ValidationError(errors)
         self.check_same_customer(evidence_document=self.evidence_document, attachment=self.attachment)
-
-
-CATEGORY_DECISIONS = (('pending', 'Awaiting approval'), ('approved', 'Approved'), ('rejected', 'Rejected'),
-                      ('revoked', 'Revoked'))
-
-
-class CategoryApplicability(CustomerScoped):
-    """A request to treat a whole scored category as not applicable at a
-    customer (SCORING.md "Not applicable"). It needs a justification and the
-    approval of a holder of ``threat_approve_exceptions`` other than the
-    requester (superusers excepted); only an approved row reaches the engine
-    as ``CategoryApplicability(applicable=False)``. Rows are never deleted:
-    revoking keeps the history."""
-    category = models.CharField(max_length=24, choices=vocab.CATEGORY_CHOICES)
-    justification = models.TextField()
-    status = models.CharField(max_length=10, choices=CATEGORY_DECISIONS, default='pending', db_index=True)
-    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                     related_name='+')
-    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                   related_name='+')
-    decided_at = models.DateTimeField(null=True, blank=True)
-    decision_note = models.CharField(max_length=500, blank=True)
-
-    class Meta:
-        ordering = ['organization', 'category', '-created_at']
-        indexes = [models.Index(fields=['organization', 'category', 'status'], name='te_catna_org_cat')]
-        constraints = [
-            models.UniqueConstraint(fields=['organization', 'category'],
-                                    condition=models.Q(status__in=('pending', 'approved')),
-                                    name='te_catna_one_open'),
-        ]
-
-    def __str__(self):
-        return f'{vocab.CATEGORY_LABELS.get(self.category, self.category)} not applicable ({self.get_status_display()})'
-
-    def clean(self):
-        if not (self.justification or '').strip():
-            raise ValidationError({'justification': 'Not applicable needs a documented justification.'})
-        if self.category not in vocab.CATEGORY_KEYS:
-            raise ValidationError({'category': 'Only a scored category can be marked not applicable.'})
-
-    def to_engine(self):
-        from ..scoring import CategoryApplicability as EngineApplicability
-        approver = ''
-        if self.decided_by_id:
-            approver = self.decided_by.get_username()
-        return EngineApplicability(category=self.category, applicable=False, justification=self.justification,
-                                   approved_by=approver)
