@@ -15103,6 +15103,19 @@
    "testing": "automated",
    "title": "Remaining tenant-scoping gaps from the December 2026 audit"
   },
+  "51.96": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found while fixing 51.94 (2026-12-12).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-12 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "One open Rem0te proposal per device across request keys"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [
@@ -23441,6 +23454,25 @@
    "test_evidence": [],
    "testing": "none",
    "title": "Health alerts"
+  },
+  "51.94": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "psa/support_workflows/engine.py",
+    "psa/support_workflows/views.py"
+   ],
+   "implementation_note": "refresh polls Rem0te outside any transaction, then advances the run in one short select_for_update transaction (_locked) retried as a whole only on SQLite lock contention (bounded, backoff, never inside a caller's transaction); ticket notes via on_commit; propose/manual_done/request_diagnostic/cancel/on_alert_recovered use the same unit, so repeated or concurrent calls add no duplicate notes, history or proposals.",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "The two-app cross-peer run (s12 against the baseline and latest Rem0te) has not been repeated against this fix; it runs in GitHub Actions on push.",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "psa/support_workflows/tests_concurrency.py::RefreshTransactionTests",
+    "psa/support_workflows/tests.py::OutcomeTests"
+   ],
+   "testing": "automated",
+   "title": "Support workflow proposal refresh: short transactions, idempotent, safe under concurrent requests"
   }
  },
  "schema": 1
