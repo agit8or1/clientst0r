@@ -1,11 +1,11 @@
 CLIENTST0R — COMPREHENSIVE THREAT, RISK & EXPOSURE ASSESSMENT
 
-Add a major new feature to ClientSt0r called Threat & Exposure
+Add a major new feature to Clientst0r called Threat & Exposure
 Assessment, fully integrated into Customer 360, the customer
 dashboard, customer reports, MSP dashboard, ticketing, projects,
 quoting, documentation and existing security integrations.
 
-This should become one of the flagship features of ClientSt0r.
+This should become one of the flagship features of Clientst0r.
 
 The objective is to build a comprehensive, continuously maintained
 security and exposure profile for every customer, identify potential
@@ -53,7 +53,7 @@ Before implementing anything:
 Reuse and extend existing functionality wherever possible.
 
 Do not create duplicate records or require technicians to enter
-information already stored elsewhere in ClientSt0r.
+information already stored elsewhere in Clientst0r.
 
 Preserve existing functionality, permissions, API compatibility,
 customer boundaries, historical data and integrations.
@@ -200,7 +200,7 @@ An increasing risk score should display as deterioration.
 Design requirements:
 
 - Excellent dark and light mode support.
-- Consistent with existing ClientSt0r themes.
+- Consistent with existing Clientst0r themes.
 - Compact, information-dense desktop layout.
 - Prioritize useful information above the fold.
 - Responsive mobile and tablet layouts.
@@ -888,7 +888,7 @@ Assess:
 Track Microsoft Secure Score separately.
 
 Do not directly substitute Microsoft Secure Score for the
-ClientSt0r risk score.
+Clientst0r risk score.
 
 ============================================================
 12. BACKUP AND DISASTER RECOVERY
@@ -1497,7 +1497,7 @@ Never change the actual risk assessment until remediation has
 been verified.
 
 Allow converting selected recommendations into quotes, projects
-and tickets using existing ClientSt0r functionality.
+and tickets using existing Clientst0r functionality.
 
 ============================================================
 21. RISK ACCEPTANCE AND CUSTOMER DECISIONS
@@ -1781,7 +1781,7 @@ meetings.
 25. OPTIONAL AI ASSISTANCE
 ============================================================
 
-Integrate with existing optional ClientSt0r AI functionality.
+Integrate with existing optional Clientst0r AI functionality.
 
 Allow AI assistance with:
 
@@ -1822,7 +1822,7 @@ All core functionality must work without AI.
 
 Create a guided assessment wizard for new and existing customers.
 
-Automatically populate information already known to ClientSt0r.
+Automatically populate information already known to Clientst0r.
 
 Ask conditional questions.
 
@@ -1932,7 +1932,7 @@ Disabling a module must preserve existing data.
 28. SECURITY, PERFORMANCE AND ARCHITECTURE
 ============================================================
 
-Use established ClientSt0r architecture and coding conventions.
+Use established Clientst0r architecture and coding conventions.
 
 Requirements:
 
@@ -2136,7 +2136,7 @@ Provide a final implementation summary that identifies:
 
 FINAL PRODUCT GOAL
 
-An MSP should be able to open any customer in ClientSt0r and
+An MSP should be able to open any customer in Clientst0r and
 immediately answer:
 
 What does this customer have?
@@ -2169,7 +2169,7 @@ How has their security improved over time?
 
 The entire experience should feel like a native, polished,
 enterprise-grade security assessment and risk management platform
-built directly into ClientSt0r.
+built directly into Clientst0r.
 
 Implement this comprehensively. Do not reduce it to a simple
 questionnaire, static checklist or cosmetic dashboard.
