@@ -46,12 +46,10 @@ RESOURCES = (
 RESOURCE_VALUES = tuple(r[0] for r in RESOURCES)
 RESOURCE_LABELS = {r[0]: r[1] for r in RESOURCES}
 
-# What a key made from the web form starts with: read access to everyday
-# records. The vault, billing and leads stay off unless the person ticks them.
-DEFAULT_NEW_KEY = {
-    'tickets': READ, 'assets': READ, 'documents': READ, 'contacts': READ,
-    'customer_records': READ, 'organizations': READ, 'tags': READ,
-}
+# What a key made from the web form starts with: nothing (least privilege,
+# 51.92). The person picks every resource and its access explicitly; a form
+# that sends no choice is refused rather than given a default reach.
+DEFAULT_NEW_KEY = {}
 
 SAFE_METHODS = ('GET', 'HEAD', 'OPTIONS')
 
@@ -125,9 +123,9 @@ def parse(post, default=None):
     """{resource: access} from the key form (`resource_<name>` = none/read/
     write). Raises ValidationError for an unknown value or an empty choice.
     A form that sends no resource fields at all gets `default` (a copy) when
-    one is given."""
+    a non-empty one is given; otherwise it is refused like an empty choice."""
     from django.core.exceptions import ValidationError
-    if default is not None and not any(f'resource_{r}' in post for r in RESOURCE_VALUES):
+    if default and not any(f'resource_{r}' in post for r in RESOURCE_VALUES):
         return dict(default)
     out = {}
     for resource in RESOURCE_VALUES:

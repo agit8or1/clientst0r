@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1045 complete, 6 substantial, 8 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1053 of 1083 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **82.2%** | 890 of 1083 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1046 complete, 6 substantial, 8 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 1054 of 1084 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **82.2%** | 891 of 1084 features implemented, tested and without a known gap |
 
-1083 current features counted; 146 future and 3 withdrawn features are excluded (1232 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1084 current features counted; 146 future and 3 withdrawn features are excluded (1233 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 288 | 91.1% | 91.7% | 76.4% |
+| Security | 289 | 91.2% | 91.7% | 76.5% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1593,6 +1593,19 @@ reconciling every historical review against the code):**
   the owning tenant; owner and customer pickers for new security connections; the Global View customer picker on the
   Integrations page; deciding whether a membership outside a technician's client scope opens Customer 360; report
   widget event sources by the viewer's RMM rule. Details in `docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`.
+- **51.92 Legacy unrestricted API keys: review, guided migration and retirement (CS-1212-01)** *(shipped v3.17.NEXT —
+  `api/legacy_keys.py`, `api/legacy_views.py`, api 0009: the Legacy unrestricted keys page (`/api/keys/legacy/`;
+  superusers see every key, key managers their customers' keys) lists owner, customer, created, last used, expiry,
+  review status, resources seen and the clients that used each key, by prefix only; calls with an unrestricted key
+  are counted per endpoint pattern and read / write (`APIKeyUsage`, last address and user agent, no secrets) and
+  older calls are read from the audit log; the suggested scopes are prefilled for the administrator to adjust and
+  approve, audited with who, before and after; review with a reason every `APIKeyPolicy.review_days` (90), overdue
+  keys flagged on the page and in the system warnings; expiry and rotation from the page; retirement off by default,
+  warn only (`Warning` / `Deprecation` headers) or retire on a future date (`Sunset`, then 403 and an audit entry);
+  new keys from the form start with no resources and need an explicit choice (replaces the 51.85 default of read on
+  everyday records); a URL-pattern walk checks every key endpoint declares a resource or is refused)* — existing
+  unrestricted keys move to granular scopes through a reviewed, audited workflow instead of a silent revoke, with
+  an optional retirement date.
 
 </details>
 

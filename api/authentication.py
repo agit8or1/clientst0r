@@ -17,6 +17,8 @@ works only while ALL of these hold (roadmap 117.8 / 117.9):
 * a key limited to resources (51.85) reaches only those resources, with the
   access (read / write) given for each; an endpoint that names no resource
   is refused to such a key;
+* an unrestricted key (made before 51.85) is refused once the install's
+  retirement date for unrestricted keys has passed (51.92; off by default);
 * the request's audit entry is written: for a write request this is required
   before anything happens (audit.guard.require_audit); a read continues when
   the audit log is unavailable and the failure is reported;
@@ -162,6 +164,13 @@ def establish(request, plaintext_key):
         entry['extra_data']['access_needed'] = needed
         audit_or_report('api_call', **entry)
         raise exceptions.PermissionDenied(resources.refusal_message(resource, needed))
+
+    # Unrestricted (legacy) keys (51.92): their usage is counted so they can
+    # be limited from observed use, and the install's retirement policy
+    # applies (off by default; warn; or refuse from a date, audited).
+    from . import legacy_keys
+    legacy_keys.record_usage(api_key, django_request, writing)
+    legacy_keys.enforce(api_key, request, django_request, entry)
 
     # Writes are recorded before they happen; reads continue when the audit
     # log is unavailable, and the failure is reported (C03, 117.10).

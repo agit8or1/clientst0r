@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Legacy API keys{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h4 class="mb-0 me-auto"><i class="fas fa-key"></i> Legacy unrestricted API keys</h4>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'api:apikey_list' %}"><i class="fas fa-arrow-left"></i> API keys</a>
+</div>
+
+<p class="text-muted small">
+  These keys were made before resource limits existed and can use every resource their permission level and owner allow.
+  Limit each one to the resources it uses (the suggestion comes from its observed calls), or confirm it should stay
+  unrestricted. Keys are shown by their prefix only; the full secret is never stored.
+</p>
+
+{% if state == 'enforce' %}
+<div class="alert alert-danger"><i class="fas fa-ban"></i> Unrestricted keys are retired since {{ policy.retire_on|date:"Y-m-d" }}: calls with them are refused (403) and audited.</div>
+{% elif state == 'warn' and retire_at %}
+<div class="alert alert-warning"><i class="fas fa-clock"></i> Unrestricted keys are refused from {{ policy.retire_on|date:"Y-m-d" }}. Until then their calls carry a warning header.</div>
+{% elif state == 'warn' %}
+<div class="alert alert-warning"><i class="fas fa-triangle-exclamation"></i> Calls with unrestricted keys carry a warning header. Nothing is refused.</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-sm-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Unrestricted keys</div><div class="fs-4">{{ total }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Active</div><div class="fs-4">{{ active_count }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Review overdue</div><div class="fs-4 {% if overdue_count %}text-danger{% endif %}">{{ overdue_count }}</div></div></div></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header py-2 d-flex flex-wrap gap-2 align-items-center">
+    <h6 class="mb-0 me-auto">Keys</h6>
+    <form method="get" class="d-flex gap-2">
+      <select class="form-select form-select-sm" name="show" aria-label="Show">
+        <option value="">All</option>
+        <option value="active" {% if show == 'active' %}selected{% endif %}>Active only</option>
+        <option value="overdue" {% if show == 'overdue' %}selected{% endif %}>Review overdue</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary">Filter</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th scope="col">Key</th><th scope="col">Owner</th><th scope="col">Customer</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col">Expires</th><th scope="col">Resources</th><th scope="col">Review</th><th scope="col">Used by</th><th scope="col"></th></tr></thead>
+    <tbody>
+    {% for row in rows %}{% with key=row.key %}
+      <tr>
+        <td><strong>{{ key.name }}</strong><div><code>{{ key.key_prefix }}…</code> <span class="badge bg-secondary">{{ key.get_role_display }}</span>{% if not key.is_active %} <span class="badge bg-secondary">Off</span>{% elif key.is_expired %} <span class="badge bg-secondary">Expired</span>{% endif %}</div></td>
+        <td>{{ key.user.username }}</td>
+        <td>{{ key.organization.name }}</td>
+        <td class="text-nowrap small">{{ key.created_at|date:"Y-m-d" }}</td>
+        <td class="text-nowrap small">{% if key.last_used_at %}{{ key.last_used_at|date:"Y-m-d H:i" }}{% if key.last_used_ip %}<div class="text-muted"><code>{{ key.last_used_ip }}</code></div>{% endif %}{% else %}<span class="text-muted">Never</span>{% endif %}</td>
+        <td class="text-nowrap small">{{ key.expires_at|date:"Y-m-d"|default:"Never" }}</td>
+        <td class="small"><span class="text-muted">All (unrestricted)</span>{% if row.resources_seen %}<div>Seen: {{ row.resources_seen|join:", " }}</div>{% endif %}</td>
+        <td class="small">{% if row.overdue %}<span class="badge bg-danger">{{ row.review_label }}</span>{% else %}{{ row.review_label }}{% endif %}</td>
+        <td class="small">{% for c in row.clients %}<div class="text-break" title="{{ c.user_agent }}">{{ c.user_agent }}{% if c.ip %} · <code>{{ c.ip }}</code>{% endif %}</div>{% empty %}<span class="text-muted">No calls recorded</span>{% endfor %}{% if row.calls %}<div class="text-muted">{{ row.calls }} call{{ row.calls|pluralize }} recorded</div>{% endif %}</td>
+        <td><a class="btn btn-sm btn-primary" href="{% url 'api:legacy_key_detail' key.pk %}">Review</a></td>
+      </tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="10" class="text-center text-muted py-4">No unrestricted keys{% if show %} match this filter{% endif %}.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header py-2"><h6 class="mb-0">Policy for unrestricted keys</h6></div>
+  <div class="card-body">
+  {% if is_superuser %}
+    <form method="post" action="{% url 'api:legacy_key_policy' %}" class="row g-3">
+      {% csrf_token %}
+      <div class="col-md-3">
+        <label class="form-label" for="review_days">Review every (days)</label>
+        <input class="form-control" type="number" min="1" max="730" name="review_days" id="review_days" value="{{ policy.review_days }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="retirement_mode">Retirement</label>
+        <select class="form-select" name="retirement_mode" id="retirement_mode">
+          {% for value, label in retire_choices %}<option value="{{ value }}" {% if policy.retirement_mode == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="retire_on">Refuse from</label>
+        <input class="form-control" type="date" name="retire_on" id="retire_on" value="{{ policy.retire_on|date:'Y-m-d' }}">
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="confirm" value="1" id="confirm_retire">
+          <label class="form-check-label" for="confirm_retire">I understand that from the retirement date integrations still using an unrestricted key get 403 until the key is limited.</label>
+        </div>
+        <small class="form-text text-muted">Off by default. "Warn only" adds Warning and Deprecation headers to every call made with an unrestricted key; "Retire on a date" also adds a Sunset header and refuses those calls from that date. Every change is audited.</small>
+      </div>
+      <div class="col-12"><button class="btn btn-primary">Save policy</button></div>
+    </form>
+  {% else %}
+    <p class="mb-0 small">Reviews are due every {{ policy.review_days }} days. Retirement: {{ policy.get_retirement_mode_display }}{% if policy.retire_on and policy.retirement_mode == 'retire' %} ({{ policy.retire_on|date:"Y-m-d" }}){% endif %}. Only superusers change this policy.</p>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

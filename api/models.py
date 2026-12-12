@@ -135,6 +135,14 @@ class APIKey(BaseModel):
     deactivated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
                                        related_name='+')
 
+    # Review of a key left unrestricted (51.92, api/legacy_keys.py): an
+    # administrator confirmed it should keep every resource for now. Due
+    # again after APIKeyPolicy.review_days. Empty means never reviewed.
+    scope_reviewed_at = models.DateTimeField(null=True, blank=True)
+    scope_reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                          related_name='+')
+    scope_review_note = models.CharField(max_length=500, blank=True, default='')
+
     class Meta:
         db_table = 'api_keys'
         ordering = ['-created_at']
@@ -205,6 +213,68 @@ class APIKey(BaseModel):
             # Constant-time pad to prevent timing side-channel on hash lookup
             _hmac.compare_digest(key_hash, 'x' * len(key_hash))
             return None
+
+
+class APIKeyUsage(models.Model):
+    """What an unrestricted (legacy) key is used for (51.92): one row per
+    key, route pattern and access (read / write), with a counter and the
+    last caller's address and user agent. Route patterns only (never the
+    query string, body, headers or the key), so the rows stay few and hold
+    no secrets. Used to suggest resource scopes when the key is limited."""
+    ACCESS_CHOICES = (('read', 'Read'), ('write', 'Write'))
+
+    api_key = models.ForeignKey(APIKey, on_delete=models.CASCADE, related_name='usage')
+    route = models.CharField(max_length=200)
+    resource = models.CharField(max_length=40, blank=True, default='',
+                                help_text='Resource the route declares; empty when it declares none')
+    access = models.CharField(max_length=5, choices=ACCESS_CHOICES)
+    count = models.PositiveBigIntegerField(default=0)
+    first_seen_at = models.DateTimeField()
+    last_seen_at = models.DateTimeField()
+    last_ip = models.GenericIPAddressField(null=True, blank=True)
+    last_user_agent = models.CharField(max_length=200, blank=True, default='')
+
+    class Meta:
+        db_table = 'api_key_usage'
+        constraints = [models.UniqueConstraint(fields=['api_key', 'route', 'access'],
+                                               name='api_key_usage_unique_route')]
+        ordering = ['-last_seen_at']
+
+    def __str__(self):
+        return f'{self.api_key_id} {self.access} {self.route}'
+
+
+class APIKeyPolicy(models.Model):
+    """Install-wide rules for unrestricted (legacy) API keys (51.92). One
+    row (pk=1). Retirement is off by default: nothing is refused until an
+    administrator chooses a date."""
+    RETIRE_OFF = 'off'
+    RETIRE_WARN = 'warn'
+    RETIRE_SCHEDULED = 'retire'
+    RETIRE_CHOICES = (
+        (RETIRE_OFF, 'Off: unrestricted keys keep working'),
+        (RETIRE_WARN, 'Warn only: keys keep working, every call carries a warning'),
+        (RETIRE_SCHEDULED, 'Retire on a date: warn until then, refuse from that date'),
+    )
+
+    review_days = models.PositiveIntegerField(
+        default=90, help_text='An unrestricted key needs a review this many days after the last one')
+    retirement_mode = models.CharField(max_length=10, choices=RETIRE_CHOICES, default=RETIRE_OFF)
+    retire_on = models.DateField(null=True, blank=True,
+                                 help_text='From this day unrestricted keys are refused (retire mode)')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        db_table = 'api_key_policy'
+
+    def __str__(self):
+        return 'API key policy'
+
+    @classmethod
+    def get(cls):
+        obj = cls.objects.filter(pk=1).first()
+        return obj if obj is not None else cls(pk=1)
 
 
 class APIKeyLease(models.Model):

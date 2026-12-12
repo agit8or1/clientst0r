@@ -182,12 +182,12 @@ class KeyFormTests(TestCase):
         s['current_organization_id'] = self.org.pk
         s.save()
 
-    def test_create_form_shows_resources_vault_off(self):
+    def test_create_form_starts_with_no_resources(self):
+        # Least privilege (51.92): nothing is preselected, the vault included.
         r = self.c.get('/api/keys/create/')
         self.assertEqual(r.status_code, 200)
         rows = {v: cur for v, _, _, cur in r.context['resource_rows']}
-        self.assertEqual(rows['vault'], R.NONE)
-        self.assertEqual(rows['tickets'], R.READ)
+        self.assertEqual(set(rows.values()), {R.NONE})
         self.assertContains(r, 'name="resource_vault"')
 
     def test_create_saves_scopes_and_audits(self):
@@ -201,11 +201,11 @@ class KeyFormTests(TestCase):
         entry = AuditLog.objects.get(object_type='APIKey', object_id=key.pk, description__contains='created')
         self.assertEqual(entry.extra_data['resource_scopes'], {'tickets': 'read', 'assets': 'write'})
 
-    def test_create_without_fields_gets_default_without_vault(self):
+    def test_create_without_fields_is_refused(self):
+        # A form or script that sends no resource choice gets no key (51.92);
+        # before, it got read access to seven resources.
         self.c.post('/api/keys/create/', {'name': 'oldform', 'role': 'readonly', 'scope': 'single'})
-        key = APIKey.objects.get(name='oldform')
-        self.assertEqual(key.resource_scopes, R.DEFAULT_NEW_KEY)
-        self.assertNotIn('vault', key.resource_scopes)
+        self.assertFalse(APIKey.objects.filter(name='oldform').exists())
 
     def test_create_with_nothing_picked_is_refused(self):
         post = {'name': 'empty', 'role': 'readonly', 'scope': 'single'}

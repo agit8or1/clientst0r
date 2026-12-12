@@ -15103,6 +15103,41 @@
    "testing": "automated",
    "title": "Remaining tenant-scoping gaps from the December 2026 audit"
   },
+  "51.92": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api/legacy_keys.py",
+    "api/legacy_views.py",
+    "api/models.py",
+    "api/migrations/0009_legacy_key_review.py",
+    "api/authentication.py",
+    "api/concurrency.py",
+    "api/resources.py",
+    "api/key_views.py",
+    "templates/api/legacy_keys.html",
+    "templates/api/legacy_key_detail.html",
+    "core/system_warnings.py"
+   ],
+   "implementation_note": "Legacy (resource_scopes None) keys: list page with owner/customer/dates/expiry/review status/usage clients (prefix only), APIKeyUsage counting per route and read/write plus audit-log history, suggested scopes approved by an administrator (audited before/after), periodic review with note (APIKeyPolicy.review_days) and system warnings for overdue reviews, expiry and rotation from the page, retirement policy off by default / warn headers / retire on a date then 403 audited; new keys from the form need an explicit resource choice (no default). Superusers see all keys and set the policy; key managers see their customers' keys only.",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 implementation",
+   "scope": "current",
+   "test_evidence": [
+    "api/tests_legacy_keys.py::ListingTests",
+    "api/tests_legacy_keys.py::AccessTests",
+    "api/tests_legacy_keys.py::UsageTests",
+    "api/tests_legacy_keys.py::GuidedMigrationTests",
+    "api/tests_legacy_keys.py::ReviewTests",
+    "api/tests_legacy_keys.py::RotationExpiryTests",
+    "api/tests_legacy_keys.py::LeastPrivilegeTests",
+    "api/tests_legacy_keys.py::RetirementTests",
+    "api/tests_legacy_keys.py::UndeclaredEndpointTests"
+   ],
+   "testing": "automated",
+   "title": "Legacy unrestricted API keys: review, guided migration and retirement"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [

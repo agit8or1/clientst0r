@@ -72,14 +72,14 @@ class APIKeyCreationTests(TestCase):
 
     def test_readonly_member_cannot_create_key(self):
         u = self._member('authz-key-ro', Role.READONLY)
-        self.c.post(reverse('api:apikey_create'), {'name': 'mine', 'role': Role.READONLY})
+        self.c.post(reverse('api:apikey_create'), {'name': 'mine', 'role': Role.READONLY, 'resource_tickets': 'read'})
         self.assertFalse(APIKey.objects.filter(user=u).exists())
 
     def test_editor_cannot_create_owner_level_key(self):
         u = self._member('authz-key-ed', Role.EDITOR)
-        self.c.post(reverse('api:apikey_create'), {'name': 'big', 'role': Role.OWNER})
+        self.c.post(reverse('api:apikey_create'), {'name': 'big', 'role': Role.OWNER, 'resource_tickets': 'read'})
         self.assertFalse(APIKey.objects.filter(user=u).exists())
-        resp = self.c.post(reverse('api:apikey_create'), {'name': 'ok', 'role': Role.EDITOR})
+        resp = self.c.post(reverse('api:apikey_create'), {'name': 'ok', 'role': Role.EDITOR, 'resource_tickets': 'read'})
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(APIKey.objects.filter(user=u, role=Role.EDITOR).exists())
 

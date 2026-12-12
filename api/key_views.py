@@ -68,6 +68,8 @@ def apikey_list(request):
     return render(request, 'api/apikey_list.html', {
         'api_keys': api_keys,
         'can_manage_all': can_manage_all,
+        # Unrestricted keys of this customer, linking the review page (51.92).
+        'legacy_count': api_keys.filter(resource_scopes__isnull=True).count() if can_manage_all else 0,
     })
 
 
@@ -115,10 +117,10 @@ def apikey_create(request):
             concurrent = key_lifecycle.parse_concurrency(request.POST.get('max_concurrent_requests'))
             sources = key_lifecycle.parse_sources(request.POST.get('allowed_sources'))
             cert = key_lifecycle.parse_cert(request.POST.get('client_cert_sha256'))
-            # New keys are always limited to the resources picked (51.85);
-            # the vault is off unless ticked. A form without the resource
-            # fields (an older page or script) gets the default reach.
-            resource_scopes = key_resources.parse(request.POST, default=key_resources.DEFAULT_NEW_KEY)
+            # New keys are always limited to the resources picked (51.85),
+            # and nothing is picked for the person (least privilege, 51.92):
+            # a form without resource choices is refused.
+            resource_scopes = key_resources.parse(request.POST)
         except ValidationError as exc:
             for msg in exc.messages:
                 messages.error(request, msg)

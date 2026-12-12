@@ -148,9 +148,14 @@ def rotate(key, user, grace_hours, request=None):
         new_key.max_concurrent_requests = key.max_concurrent_requests
         new_key.client_cert_sha256 = key.client_cert_sha256
         new_key.rotated_from = key
+        # A rotation keeps the review of an unrestricted key (51.92): it
+        # changes the secret, not what the key may reach.
+        new_key.scope_reviewed_at = key.scope_reviewed_at
+        new_key.scope_reviewed_by_id = key.scope_reviewed_by_id
+        new_key.scope_review_note = key.scope_review_note
         new_key.save(update_fields=['expires_at', 'rate_limit_per_minute', 'max_concurrent_requests',
-                                    'client_cert_sha256',
-                                    'rotated_from'])
+                                    'client_cert_sha256', 'rotated_from', 'scope_reviewed_at',
+                                    'scope_reviewed_by', 'scope_review_note'])
         rules = list(R.objects.filter(scope=R.SCOPE_API_KEY, api_key=key))
         for rule in rules:
             rule.pk = None

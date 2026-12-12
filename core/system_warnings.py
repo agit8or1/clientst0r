@@ -62,6 +62,7 @@ def collect_system_warnings(min_severity='low'):
     warnings.extend(_warnings_from_ssl_expiry())
     warnings.extend(_warnings_from_domain_expiry())
     warnings.extend(_warnings_from_api_access())
+    warnings.extend(_warnings_from_legacy_api_keys())
     warnings.extend(_warnings_from_default_password())
     warnings.extend(_warnings_from_audit_chain())
     warnings.extend(_warnings_from_audit_shipping())
@@ -505,6 +506,16 @@ def _warnings_from_break_glass():
     """Unacknowledged uses of a break-glass account (roadmap 111.4)."""
     try:
         from accounts.break_glass import system_warnings
+        return system_warnings()
+    except Exception:
+        return []
+
+
+def _warnings_from_legacy_api_keys():
+    """Unrestricted API keys overdue for review, or about to be (or being)
+    refused by the retirement policy (roadmap 51.92)."""
+    try:
+        from api.legacy_keys import system_warnings
         return system_warnings()
     except Exception:
         return []
