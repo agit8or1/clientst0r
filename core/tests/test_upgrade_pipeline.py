@@ -877,6 +877,37 @@ class ApplyPipelineTests(_TmpMixin, TestCase):
         from audit.models import AuditLog
         self.assertTrue(AuditLog.objects.filter(action='system_update', success=True).exists())
 
+    def test_script_is_told_which_progress_file_the_page_reads(self):
+        """The script marks progress completed itself (the reload ends this
+        process); it must write the file the update page reads, not the legacy
+        /tmp one, or a finished update stays on "running"."""
+        from core.update_progress import UpdateProgress
+        with self._script('echo "progress=$CLIENTST0R_PROGRESS_FILE"\necho "Update complete!"\n'):
+            r = upgrade_apply.run(self.target)
+        self.assertTrue(r['success'], r)
+        self.assertIn(f'progress={UpdateProgress().progress_file}', '\n'.join(r['output']))
+
+    def test_update_script_progress_file_precedence(self):
+        """deploy/update_instructions.sh: the app's path, else var/run under the
+        install, else the legacy /tmp file."""
+        import re
+        import subprocess
+        from django.conf import settings
+        text = (settings.BASE_DIR / 'deploy' / 'update_instructions.sh').read_text()
+        block = re.search(r'(PROGRESS_FILE="\$\{CLIENTST0R_PROGRESS_FILE:-\}".*?\nPROGRESS_FILE="\$\{PROGRESS_FILE:-[^\n]*\n)',
+                          text, re.S).group(1)
+        base = self.tmp / 'install'
+        (base / 'var' / 'run').mkdir(parents=True)
+
+        def resolve(env):
+            out = subprocess.run(['/bin/bash', '-c', f'BASE_DIR="{base}"\n{block}echo "$PROGRESS_FILE"'],
+                                 env={'PATH': '/usr/bin:/bin', **env}, capture_output=True, text=True, check=True)
+            return out.stdout.strip()
+        self.assertEqual(resolve({}), '/tmp/clientst0r_update_progress_current.json')
+        (base / 'var' / 'run' / 'update_progress_current.json').write_text('{}')
+        self.assertEqual(resolve({}), f'{base}/var/run/update_progress_current.json')
+        self.assertEqual(resolve({'CLIENTST0R_PROGRESS_FILE': '/x/p.json'}), '/x/p.json')
+
     def test_failed_script_output_lands_in_the_audit_log(self):
         """#128 (v3.17.284) kept: superusers diagnose from the audit log."""
         with self._script(MIGRATING + 'echo "Step 3/5: Running database migrations..."\n'
