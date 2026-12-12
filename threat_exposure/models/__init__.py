@@ -13,3 +13,5 @@ from .network import NetworkScopeDetail, WebCategoryPolicy  # noqa: F401  (118.6
 from .remote import ApprovedRemoteTool, RemoteAccessMethod, RemoteToolDetection  # noqa: F401  (118.9)
 from .coverage import (CategoryNotApplicable, EmailSecurityProfile, EndpointFreshnessPolicy,  # noqa: F401
                        EndpointProtectionState, SecureScoreRecord)
+from .resilience import (BackupSystemRecord, CategoryApplicability, IncidentRecord,  # noqa: F401
+                         IncidentTimelineEvent)

@@ -667,138 +667,138 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 12.1 | | Assess each critical system and application. | 118.12 | planned |
-| 12.2 | | Backup product | 118.12 | planned |
-| 12.3 | | Backup ownership | 118.12 | planned |
-| 12.4 | | Backup frequency | 118.12 | planned |
-| 12.5 | | Last successful backup | 118.12 | planned |
-| 12.6 | | Failed backups | 118.12 | planned |
-| 12.7 | | Backup monitoring | 118.12 | planned |
-| 12.8 | | Backup alert delivery | 118.12 | planned |
-| 12.9 | | Retention | 118.12 | planned |
-| 12.10 | | Encryption | 118.12 | planned |
-| 12.11 | | Immutable backups | 118.12 | planned |
-| 12.12 | | Offline backups | 118.12 | planned |
-| 12.13 | | Offsite backups | 118.12 | planned |
-| 12.14 | | Geographic separation | 118.12 | planned |
-| 12.15 | | Separate backup credentials | 118.12 | planned |
-| 12.16 | | Backup administrative MFA | 118.12 | planned |
-| 12.17 | | Backup network isolation | 118.12 | planned |
-| 12.18 | | Recovery point objective | 118.12 | planned |
-| 12.19 | | Recovery time objective | 118.12 | planned |
-| 12.20 | | Last restore test | 118.12 | planned |
-| 12.21 | | Restore test result | 118.12 | planned |
-| 12.22 | | Full disaster recovery test | 118.12 | planned |
-| 12.23 | | Documented recovery procedures | 118.12 | planned |
-| 12.24 | | Recovery dependencies | 118.12 | planned |
-| 12.25 | | Microsoft 365 backups | 118.12 | planned |
-| 12.26 | | SaaS backups | 118.12 | planned |
-| 12.27 | | Firewall configuration backups | 118.12 | planned |
-| 12.28 | | Network device backups | 118.12 | planned |
-| 12.29 | | Critical application coverage | 118.12 | planned |
-| 12.30 | | Distinguish successful backup jobs from successful restore tests. | 118.12 | planned |
-| 12.31 | | Document uncovered systems and recovery gaps. | 118.12 | planned |
+| 12.1 | | Assess each critical system and application. | 118.12 | done v3.17.NEXT |
+| 12.2 | | Backup product | 118.12 | done v3.17.NEXT |
+| 12.3 | | Backup ownership | 118.12 | done v3.17.NEXT |
+| 12.4 | | Backup frequency | 118.12 | done v3.17.NEXT |
+| 12.5 | | Last successful backup | 118.12 | done v3.17.NEXT |
+| 12.6 | | Failed backups | 118.12 | done v3.17.NEXT |
+| 12.7 | | Backup monitoring | 118.12 | done v3.17.NEXT |
+| 12.8 | | Backup alert delivery | 118.12 | done v3.17.NEXT |
+| 12.9 | | Retention | 118.12 | done v3.17.NEXT |
+| 12.10 | | Encryption | 118.12 | done v3.17.NEXT |
+| 12.11 | | Immutable backups | 118.12 | done v3.17.NEXT |
+| 12.12 | | Offline backups | 118.12 | done v3.17.NEXT |
+| 12.13 | | Offsite backups | 118.12 | done v3.17.NEXT |
+| 12.14 | | Geographic separation | 118.12 | done v3.17.NEXT |
+| 12.15 | | Separate backup credentials | 118.12 | done v3.17.NEXT |
+| 12.16 | | Backup administrative MFA | 118.12 | done v3.17.NEXT |
+| 12.17 | | Backup network isolation | 118.12 | done v3.17.NEXT |
+| 12.18 | | Recovery point objective | 118.12 | done v3.17.NEXT |
+| 12.19 | | Recovery time objective | 118.12 | done v3.17.NEXT |
+| 12.20 | | Last restore test | 118.12 | done v3.17.NEXT |
+| 12.21 | | Restore test result | 118.12 | done v3.17.NEXT |
+| 12.22 | | Full disaster recovery test | 118.12 | done v3.17.NEXT |
+| 12.23 | | Documented recovery procedures | 118.12 | done v3.17.NEXT |
+| 12.24 | | Recovery dependencies | 118.12 | done v3.17.NEXT |
+| 12.25 | | Microsoft 365 backups | 118.12 | done v3.17.NEXT |
+| 12.26 | | SaaS backups | 118.12 | done v3.17.NEXT |
+| 12.27 | | Firewall configuration backups | 118.12 | done v3.17.NEXT |
+| 12.28 | | Network device backups | 118.12 | done v3.17.NEXT |
+| 12.29 | | Critical application coverage | 118.12 | done v3.17.NEXT |
+| 12.30 | | Distinguish successful backup jobs from successful restore tests. | 118.12 | done v3.17.NEXT |
+| 12.31 | | Document uncovered systems and recovery gaps. | 118.12 | done v3.17.NEXT |
 
 ## 13. Monitoring And Incident Response
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 13.1 | | Assess: Centralized logging | 118.13 | planned |
-| 13.2 | | Assess: SIEM | 118.13 | planned |
-| 13.3 | | Assess: SOC | 118.13 | planned |
-| 13.4 | | Assess: MDR | 118.13 | planned |
-| 13.5 | | Assess: EDR monitoring | 118.13 | planned |
-| 13.6 | | Assess: RMM monitoring | 118.13 | planned |
-| 13.7 | | Assess: Firewall monitoring | 118.13 | planned |
-| 13.8 | | Assess: Cloud monitoring | 118.13 | planned |
-| 13.9 | | Assess: Backup monitoring | 118.13 | planned |
-| 13.10 | | Assess: Log retention | 118.13 | planned |
-| 13.11 | | Assess: Log integrity | 118.13 | planned |
-| 13.12 | | Assess: Security alert routing | 118.13 | planned |
-| 13.13 | | Assess: Alert acknowledgement | 118.13 | planned |
-| 13.14 | | Assess: Emergency escalation | 118.13 | planned |
-| 13.15 | | Assess: After-hours coverage | 118.13 | planned |
-| 13.16 | | Assess: On-call contacts | 118.13 | planned |
-| 13.17 | | Assess: Ticket creation | 118.13 | planned |
-| 13.18 | | Assess: Alert delivery testing | 118.13 | planned |
-| 13.19 | | Assess: Monitoring failures | 118.13 | planned |
-| 13.20 | | Assess: Incident response procedures | 118.13 | planned |
-| 13.21 | | Assess: Incident response ownership | 118.13 | planned |
-| 13.22 | | Assess: Incident response exercises | 118.13 | planned |
-| 13.23 | | Assess: Evidence preservation procedures | 118.13 | planned |
-| 13.24 | | Assess: Customer notification procedures | 118.13 | planned |
-| 13.25 | | Assess: Cyber insurance notification procedures | 118.13 | planned |
-| 13.26 | | Assess: Recovery procedures | 118.13 | planned |
-| 13.27 | | Assess: Post-incident reviews | 118.13 | planned |
-| 13.28 | | Allow incident records to link to affected applications, assets, controls, findings, tickets and changes in risk. | 118.13 | planned |
-| 13.29 | | Record incident timelines, including where available: Vulnerability announcement | 118.13 | planned |
-| 13.30 | | Record incident timelines, including where available: Vendor advisory publication | 118.13 | planned |
-| 13.31 | | Record incident timelines, including where available: Patch availability | 118.13 | planned |
-| 13.32 | | Record incident timelines, including where available: First observed suspicious activity | 118.13 | planned |
-| 13.33 | | Record incident timelines, including where available: First confirmed malicious activity | 118.13 | planned |
-| 13.34 | | Record incident timelines, including where available: Detection | 118.13 | planned |
-| 13.35 | | Record incident timelines, including where available: Alert generation | 118.13 | planned |
-| 13.36 | | Record incident timelines, including where available: Technician notification | 118.13 | planned |
-| 13.37 | | Record incident timelines, including where available: Acknowledgement | 118.13 | planned |
-| 13.38 | | Record incident timelines, including where available: Containment | 118.13 | planned |
-| 13.39 | | Record incident timelines, including where available: Remediation | 118.13 | planned |
-| 13.40 | | Record incident timelines, including where available: Verification | 118.13 | planned |
-| 13.41 | | Record incident timelines, including where available: Customer notification | 118.13 | planned |
-| 13.42 | | Record incident timelines, including where available: Incident closure | 118.13 | planned |
-| 13.43 | | Maintain evidence sources and distinguish confirmed events from estimates or unverified observations. | 118.13 | planned |
+| 13.1 | | Assess: Centralized logging | 118.13 | done v3.17.NEXT |
+| 13.2 | | Assess: SIEM | 118.13 | done v3.17.NEXT |
+| 13.3 | | Assess: SOC | 118.13 | done v3.17.NEXT |
+| 13.4 | | Assess: MDR | 118.13 | done v3.17.NEXT |
+| 13.5 | | Assess: EDR monitoring | 118.13 | done v3.17.NEXT |
+| 13.6 | | Assess: RMM monitoring | 118.13 | done v3.17.NEXT |
+| 13.7 | | Assess: Firewall monitoring | 118.13 | done v3.17.NEXT |
+| 13.8 | | Assess: Cloud monitoring | 118.13 | done v3.17.NEXT |
+| 13.9 | | Assess: Backup monitoring | 118.13 | done v3.17.NEXT |
+| 13.10 | | Assess: Log retention | 118.13 | done v3.17.NEXT |
+| 13.11 | | Assess: Log integrity | 118.13 | done v3.17.NEXT |
+| 13.12 | | Assess: Security alert routing | 118.13 | done v3.17.NEXT |
+| 13.13 | | Assess: Alert acknowledgement | 118.13 | done v3.17.NEXT |
+| 13.14 | | Assess: Emergency escalation | 118.13 | done v3.17.NEXT |
+| 13.15 | | Assess: After-hours coverage | 118.13 | done v3.17.NEXT |
+| 13.16 | | Assess: On-call contacts | 118.13 | done v3.17.NEXT |
+| 13.17 | | Assess: Ticket creation | 118.13 | done v3.17.NEXT |
+| 13.18 | | Assess: Alert delivery testing | 118.13 | done v3.17.NEXT |
+| 13.19 | | Assess: Monitoring failures | 118.13 | done v3.17.NEXT |
+| 13.20 | | Assess: Incident response procedures | 118.13 | done v3.17.NEXT |
+| 13.21 | | Assess: Incident response ownership | 118.13 | done v3.17.NEXT |
+| 13.22 | | Assess: Incident response exercises | 118.13 | done v3.17.NEXT |
+| 13.23 | | Assess: Evidence preservation procedures | 118.13 | done v3.17.NEXT |
+| 13.24 | | Assess: Customer notification procedures | 118.13 | done v3.17.NEXT |
+| 13.25 | | Assess: Cyber insurance notification procedures | 118.13 | done v3.17.NEXT |
+| 13.26 | | Assess: Recovery procedures | 118.13 | done v3.17.NEXT |
+| 13.27 | | Assess: Post-incident reviews | 118.13 | done v3.17.NEXT |
+| 13.28 | | Allow incident records to link to affected applications, assets, controls, findings, tickets and changes in risk. | 118.13 | done v3.17.NEXT |
+| 13.29 | | Record incident timelines, including where available: Vulnerability announcement | 118.13 | done v3.17.NEXT |
+| 13.30 | | Record incident timelines, including where available: Vendor advisory publication | 118.13 | done v3.17.NEXT |
+| 13.31 | | Record incident timelines, including where available: Patch availability | 118.13 | done v3.17.NEXT |
+| 13.32 | | Record incident timelines, including where available: First observed suspicious activity | 118.13 | done v3.17.NEXT |
+| 13.33 | | Record incident timelines, including where available: First confirmed malicious activity | 118.13 | done v3.17.NEXT |
+| 13.34 | | Record incident timelines, including where available: Detection | 118.13 | done v3.17.NEXT |
+| 13.35 | | Record incident timelines, including where available: Alert generation | 118.13 | done v3.17.NEXT |
+| 13.36 | | Record incident timelines, including where available: Technician notification | 118.13 | done v3.17.NEXT |
+| 13.37 | | Record incident timelines, including where available: Acknowledgement | 118.13 | done v3.17.NEXT |
+| 13.38 | | Record incident timelines, including where available: Containment | 118.13 | done v3.17.NEXT |
+| 13.39 | | Record incident timelines, including where available: Remediation | 118.13 | done v3.17.NEXT |
+| 13.40 | | Record incident timelines, including where available: Verification | 118.13 | done v3.17.NEXT |
+| 13.41 | | Record incident timelines, including where available: Customer notification | 118.13 | done v3.17.NEXT |
+| 13.42 | | Record incident timelines, including where available: Incident closure | 118.13 | done v3.17.NEXT |
+| 13.43 | | Maintain evidence sources and distinguish confirmed events from estimates or unverified observations. | 118.13 | done v3.17.NEXT |
 
 ## 14. Additional Assessments
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 14.1 | Physical Security | Server room access | 118.14 | planned |
-| 14.2 | Physical Security | Network closet access | 118.14 | planned |
-| 14.3 | Physical Security | Door access control | 118.14 | planned |
-| 14.4 | Physical Security | Surveillance | 118.14 | planned |
-| 14.5 | Physical Security | Visitor management | 118.14 | planned |
-| 14.6 | Physical Security | Equipment security | 118.14 | planned |
-| 14.7 | Physical Security | Environmental monitoring | 118.14 | planned |
-| 14.8 | Physical Security | UPS | 118.14 | planned |
-| 14.9 | Physical Security | Generator | 118.14 | planned |
-| 14.10 | Physical Security | Fire protection | 118.14 | planned |
-| 14.11 | Physical Security | Equipment disposal | 118.14 | planned |
-| 14.12 | Third-Party Risk | Vendor inventory | 118.14 | planned |
-| 14.13 | Third-Party Risk | Vendor application access | 118.14 | planned |
-| 14.14 | Third-Party Risk | Vendor administrative access | 118.14 | planned |
-| 14.15 | Third-Party Risk | Vendor MFA | 118.14 | planned |
-| 14.16 | Third-Party Risk | Vendor remote access | 118.14 | planned |
-| 14.17 | Third-Party Risk | Security assessments | 118.14 | planned |
-| 14.18 | Third-Party Risk | Contractual responsibilities | 118.14 | planned |
-| 14.19 | Third-Party Risk | Data processing responsibilities | 118.14 | planned |
-| 14.20 | Third-Party Risk | Vendor incident notification | 118.14 | planned |
-| 14.21 | Third-Party Risk | Vendor access expiration | 118.14 | planned |
-| 14.22 | Third-Party Risk | Vendor offboarding | 118.14 | planned |
-| 14.23 | Third-Party Risk | Vendor dependencies | 118.14 | planned |
-| 14.24 | Third-Party Risk | Single points of failure | 118.14 | planned |
-| 14.25 | Human Risk | Security awareness training | 118.14 | planned |
-| 14.26 | Human Risk | Training completion | 118.14 | planned |
-| 14.27 | Human Risk | Phishing simulations | 118.14 | planned |
-| 14.28 | Human Risk | Incident reporting | 118.14 | planned |
-| 14.29 | Human Risk | Password practices | 118.14 | planned |
-| 14.30 | Human Risk | Social engineering awareness | 118.14 | planned |
-| 14.31 | Human Risk | Employee policies | 118.14 | planned |
-| 14.32 | Human Risk | Acceptable use | 118.14 | planned |
-| 14.33 | Human Risk | Personal device policies | 118.14 | planned |
-| 14.34 | Human Risk | Remote work policies | 118.14 | planned |
-| 14.35 | Human Risk | Onboarding and offboarding | 118.14 | planned |
-| 14.36 | Human Risk | Policy acknowledgements | 118.14 | planned |
-| 14.37 | Governance | Cyber insurance | 118.14 | planned |
-| 14.38 | Governance | Security policies | 118.14 | planned |
-| 14.39 | Governance | Written procedures | 118.14 | planned |
-| 14.40 | Governance | Regulatory requirements | 118.14 | planned |
-| 14.41 | Governance | Risk assessments | 118.14 | planned |
-| 14.42 | Governance | Change management | 118.14 | planned |
-| 14.43 | Governance | Asset management | 118.14 | planned |
-| 14.44 | Governance | Access reviews | 118.14 | planned |
-| 14.45 | Governance | Incident response planning | 118.14 | planned |
-| 14.46 | Governance | Business continuity planning | 118.14 | planned |
-| 14.47 | Governance | Security review schedules | 118.14 | planned |
-| 14.48 | Governance | Customer-approved exceptions | 118.14 | planned |
+| 14.1 | Physical Security | Server room access | 118.14 | done v3.17.NEXT |
+| 14.2 | Physical Security | Network closet access | 118.14 | done v3.17.NEXT |
+| 14.3 | Physical Security | Door access control | 118.14 | done v3.17.NEXT |
+| 14.4 | Physical Security | Surveillance | 118.14 | done v3.17.NEXT |
+| 14.5 | Physical Security | Visitor management | 118.14 | done v3.17.NEXT |
+| 14.6 | Physical Security | Equipment security | 118.14 | done v3.17.NEXT |
+| 14.7 | Physical Security | Environmental monitoring | 118.14 | done v3.17.NEXT |
+| 14.8 | Physical Security | UPS | 118.14 | done v3.17.NEXT |
+| 14.9 | Physical Security | Generator | 118.14 | done v3.17.NEXT |
+| 14.10 | Physical Security | Fire protection | 118.14 | done v3.17.NEXT |
+| 14.11 | Physical Security | Equipment disposal | 118.14 | done v3.17.NEXT |
+| 14.12 | Third-Party Risk | Vendor inventory | 118.14 | done v3.17.NEXT |
+| 14.13 | Third-Party Risk | Vendor application access | 118.14 | done v3.17.NEXT |
+| 14.14 | Third-Party Risk | Vendor administrative access | 118.14 | done v3.17.NEXT |
+| 14.15 | Third-Party Risk | Vendor MFA | 118.14 | done v3.17.NEXT |
+| 14.16 | Third-Party Risk | Vendor remote access | 118.14 | done v3.17.NEXT |
+| 14.17 | Third-Party Risk | Security assessments | 118.14 | done v3.17.NEXT |
+| 14.18 | Third-Party Risk | Contractual responsibilities | 118.14 | done v3.17.NEXT |
+| 14.19 | Third-Party Risk | Data processing responsibilities | 118.14 | done v3.17.NEXT |
+| 14.20 | Third-Party Risk | Vendor incident notification | 118.14 | done v3.17.NEXT |
+| 14.21 | Third-Party Risk | Vendor access expiration | 118.14 | done v3.17.NEXT |
+| 14.22 | Third-Party Risk | Vendor offboarding | 118.14 | done v3.17.NEXT |
+| 14.23 | Third-Party Risk | Vendor dependencies | 118.14 | done v3.17.NEXT |
+| 14.24 | Third-Party Risk | Single points of failure | 118.14 | done v3.17.NEXT |
+| 14.25 | Human Risk | Security awareness training | 118.14 | done v3.17.NEXT |
+| 14.26 | Human Risk | Training completion | 118.14 | done v3.17.NEXT |
+| 14.27 | Human Risk | Phishing simulations | 118.14 | done v3.17.NEXT |
+| 14.28 | Human Risk | Incident reporting | 118.14 | done v3.17.NEXT |
+| 14.29 | Human Risk | Password practices | 118.14 | done v3.17.NEXT |
+| 14.30 | Human Risk | Social engineering awareness | 118.14 | done v3.17.NEXT |
+| 14.31 | Human Risk | Employee policies | 118.14 | done v3.17.NEXT |
+| 14.32 | Human Risk | Acceptable use | 118.14 | done v3.17.NEXT |
+| 14.33 | Human Risk | Personal device policies | 118.14 | done v3.17.NEXT |
+| 14.34 | Human Risk | Remote work policies | 118.14 | done v3.17.NEXT |
+| 14.35 | Human Risk | Onboarding and offboarding | 118.14 | done v3.17.NEXT |
+| 14.36 | Human Risk | Policy acknowledgements | 118.14 | done v3.17.NEXT |
+| 14.37 | Governance | Cyber insurance | 118.14 | done v3.17.NEXT |
+| 14.38 | Governance | Security policies | 118.14 | done v3.17.NEXT |
+| 14.39 | Governance | Written procedures | 118.14 | done v3.17.NEXT |
+| 14.40 | Governance | Regulatory requirements | 118.14 | done v3.17.NEXT |
+| 14.41 | Governance | Risk assessments | 118.14 | done v3.17.NEXT |
+| 14.42 | Governance | Change management | 118.14 | done v3.17.NEXT |
+| 14.43 | Governance | Asset management | 118.14 | done v3.17.NEXT |
+| 14.44 | Governance | Access reviews | 118.14 | done v3.17.NEXT |
+| 14.45 | Governance | Incident response planning | 118.14 | done v3.17.NEXT |
+| 14.46 | Governance | Business continuity planning | 118.14 | done v3.17.NEXT |
+| 14.47 | Governance | Security review schedules | 118.14 | done v3.17.NEXT |
+| 14.48 | Governance | Customer-approved exceptions | 118.14 | done v3.17.NEXT |
 
 ## 15. Scoring Engine
 

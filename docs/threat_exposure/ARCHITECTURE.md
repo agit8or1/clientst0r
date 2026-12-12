@@ -97,6 +97,11 @@ An unknown fact keeps the control applicable, so a missing answer never hides a 
 | `ScoreAdjustment` | the engine's `ScoreAdjustment` input (points, reason, source, decision pending / accepted / rejected / reverted, model version, prompt version, decided by / at, cited records, `based_on` fingerprint; `to_engine()`), plus the mode at proposal, engine score, max points, override floor, the stored status (proposed / accepted / rejected / auto_applied / reverted / stale) and `final_score` (bounded on save) | result |
 | `AssessmentSnapshot` (immutable: save after create and delete both raise) | kind (daily / weekly / monthly / manual / before / after remediation / QBR / incident), reason, model version, config revision, engine / inherent / final score, the adjustment copied field by field, completeness, confidence, insufficient_data, change kind (posture / methodology / both / initial), payload JSON and its SHA-256 | assessment, result, previous snapshot |
 
+| `BackupSystemRecord` (118.12, Provenanced) | one critical system or application (exactly one of asset / application, or a name): product, owner, frequency, retention; yes / no / unknown for monitored, alert delivery, encrypted, immutable, offline, offsite, geographic separation, separate credentials, admin MFA, network isolation; RPO / RTO (when no DR plan holds them); backup job and restore test recorded by hand (only when no monitoring exists); full DR test; procedures and dependencies; coverage decision and the recovery gap (required when not covered) | `assets.Asset` / `assets.Service`, `customer360.BackupPlan`, `backup_monitoring.ProtectedSystem`, `docs.Document`. Monitoring jobs, restore tests, plans and DR objectives are read, never copied (`threat_exposure/resilience/backup.py`). |
+| `IncidentRecord` (118.13) | links one `security_alerts.SecurityIncident` (title, severity and status are read from it) or records a standalone incident; summary, `confirmed_compromise` with evidence, who confirmed it and when; risk change note | applications (`assets.Service`), assets, controls, findings, `psa.Ticket`, `AssessmentSnapshot` (before / after) |
+| `IncidentTimelineEvent` (118.13) | milestone (the 14 of section 13), time, certainty (confirmed / estimated / unverified), evidence source, reference, note; `derived_key` for milestones derived from the security incident | `docs.Document`, `files.Attachment`, `security_alerts.SecurityIncidentEvent` / `SecurityAlert` |
+| `CategoryApplicability` (118.12-118.14) | category not applicable at a customer: justification, status (pending / approved / rejected / revoked), requester, approver; one open row per category; never deleted | — |
+
 Indexes cover each customer-scoped query: organization with status, severity, category, state, control and
 time.
 
@@ -134,6 +139,34 @@ observations) turns the models into engine inputs, and `threat_exposure/recalc.p
 6. **Override triggers.** Confirmed conditions only: an open `SecurityIncident`, a control with
    `critical_override` that is missing or failed and confirmed, and so on.
 7. **Exceptions.** Passed only so the output can list them. They never change the technical inputs.
+
+**Inputs from 118.12-118.14** (`threat_exposure.resilience`; each function is a pure read for one customer):
+
+| Function | Returns | Adapter use |
+|---|---|---|
+| `engine_incidents(org)` | `tuple[scoring.Incident]`, sorted by id | `AssessmentInputs.incidents`. Every `IncidentRecord` (`incident-record:<pk>`; status read from the linked security incident: open / investigating → active, contained → contained, resolved / closed → resolved; `confirmed_compromise` only when a holder of `threat_verify_controls` confirmed it with evidence) plus every open `SecurityIncident` nobody has linked (`security-incident:<pk>`, always unconfirmed: it raises likelihood, never the override). An unresolved confirmed compromise triggers `active_compromise` (floor 100). Scope is customer-wide (`scope_id=None`). |
+| `engine_applicability(org)` | `tuple[scoring.CategoryApplicability]` | `AssessmentInputs.applicability`: only approved category decisions (`applicable=False`, justification, approver's username). Pending, rejected and revoked requests never reach the engine. |
+| `governance_factors(org)` | `GovernanceFactors` | `facts` (`has_locations`, `has_server_room`, `has_vendors`: True when records show it, else absent = unknown) merge into the applicability facts; `data_sensitivity_floor` (5 for PHI, payment card or government data, 4 for other regulated classes) is the minimum for `CustomerProfile.data_sensitivity`; `required_controls` (template `control_overrides` marked required, controls whose Customer 360 security area is required, regulatory and insurance controls) count as expected in `expected_controls`; `review_interval_days`, `review_reasons` and `next_review_due` set `Assessment.next_review_on` and the reassessment reminder (the shortest of the install interval, the industry template, 180 days for regulated customers and the customer's own "Security review schedule" answer, `ControlAssessment.detail['interval_days']`; due 60 days before a recorded cyber insurance renewal when that is sooner); `regulated`, `regulations`, `cyber_insurance` and `sources` are shown in "Why this score?". |
+
+Governance controls are unweighted (`vocab.UNSCORED_CATEGORIES`); they act only through these factors. The backup,
+monitoring, physical, third-party and human controls are ordinary `ControlAssessment` rows. The backup control
+`backup-recoverable-backups-for-critical-systems` carries the override key `no_recoverable_backups_critical`: its
+pre-fill is `missing` (not covered) or `failed` (latest restore test failed) as soon as one critical system is
+confirmed unrecoverable, `verified_effective` only when every critical system is covered and passed a current restore
+test, and stays unknown otherwise, so unknown never triggers the floor. A successful backup job and a successful
+restore test are separate controls (`backup-recent-successful-backup` / `backup-no-failed-backups` from backup
+monitoring, `backup-restore-tested-recently` / `backup-restore-test-succeeded` from restore test records).
+
+**Pre-fill (118.12-118.14).** The area pages (`/threat-exposure/<org>/backup|monitoring|governance/`) show a
+suggestion per control read from local records (backup monitoring, Customer 360 backup and DR plans, network
+configuration backups, security vendor connections, SIEM endpoints, RMM connections, alert rules and SLA policies,
+physical security systems, vendor accounts and their verification, the business profile, security assessments and
+exceptions, support policy, compliance enrolment). "Apply" writes them as `integration_observed` (synced data, with
+`source_connected` false when the source stopped reporting) or `manual` (documentation records), with the source
+records in `provenance_sources`, an observation and an audit entry. It never overwrites an answer a person entered;
+only rows it wrote itself (`detail['prefill']`) are refreshed. The awareness training, cyber insurance and
+regulatory areas of the Customer 360 security profile are left to the 118.24 adapter (`customer360_area`), so
+nothing is counted twice.
 
 The configuration maps to the engine's `ScoringModel` through `threat_exposure.models.config.build_scoring_model()`
 (weights, bands, override rules, unknown mode, data sufficiency thresholds and the effective AI adjustment mode and
@@ -388,6 +421,7 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 | `threat_exposure 0001_initial` | All tables, indexes and constraints |
 | `threat_exposure 0002_seed_catalog` | Controls, templates, overrides, weights and the settings row; idempotent; only creates missing rows |
 | `threat_exposure 0003_identity` | Endpoint protection states, endpoint freshness policy, e-mail profile, Secure Score records, category-level not applicable (118.7, 118.8, 118.10, 118.11) |
+| `threat_exposure 0003_resilience` | Backup system records, incident records and timelines, category applicability decisions (118.12-118.14) |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.

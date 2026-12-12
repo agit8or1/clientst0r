@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Backup and recovery of a system - {{ org.name }}{% endblock %}
+{% block content %}
+{% with area='backup' %}{% include "threat_exposure/resilience/_area_nav.html" %}{% endwith %}
+{% page_header title=record.label|default:"Add a critical system" icon="fas fa-database" %}
+{% ph_subtitle %}{{ org.name }}. Answers no other record holds. Backup jobs and restore tests from backup monitoring are read from there and never copied here; record them by hand only when no monitoring exists.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:backup_home' org.pk %}">Back</a>
+{% endpage_header %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <fieldset class="card mb-3" {% if not can_edit %}disabled{% endif %}>
+    <legend class="card-header h6 mb-0">System</legend>
+    <div class="card-body row g-3">
+      {% include "threat_exposure/resilience/_field.html" with f=form.asset %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.application %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.name %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.criticality %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.backup_plan %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.protected_system %}
+    </div>
+  </fieldset>
+  <fieldset class="card mb-3" {% if not can_edit %}disabled{% endif %}>
+    <legend class="card-header h6 mb-0">Backups</legend>
+    <div class="card-body row g-3">
+      {% include "threat_exposure/resilience/_field.html" with f=form.backup_product %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.backup_owner %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.backup_frequency %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.retention %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.backup_monitored col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.alert_delivery col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.encrypted col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.immutable col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.offline col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.offsite col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.geographic_separation col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.separate_credentials col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.admin_mfa col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.network_isolated col='col-6 col-md-3' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.manual_backup_state %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.manual_last_backup_at %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.manual_failed_backups %}
+    </div>
+  </fieldset>
+  <fieldset class="card mb-3" {% if not can_edit %}disabled{% endif %}>
+    <legend class="card-header h6 mb-0">Recovery</legend>
+    <div class="card-body row g-3">
+      {% include "threat_exposure/resilience/_field.html" with f=form.rpo_minutes %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.rto_minutes %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.manual_restore_result %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.manual_restore_test_on %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.dr_test_result %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.dr_test_on %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.procedures_documented %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.procedure_document %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.recovery_dependencies col='col-12' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.coverage %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.recovery_gap col='col-12' %}
+      {% include "threat_exposure/resilience/_field.html" with f=form.notes col='col-12' %}
+    </div>
+  </fieldset>
+  {% if can_edit %}<button type="submit" class="btn btn-primary">Save</button>{% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Backup and disaster recovery - {{ org.name }}{% endblock %}
+{% block content %}
+{% include "threat_exposure/resilience/_area_nav.html" %}
+{% page_header title="Backup and disaster recovery" icon="fas fa-database" %}
+{% ph_subtitle %}{{ org.name }}: every critical system and application. A successful backup job is not a restore test; both are shown, with their source and age.{% end_ph_subtitle %}
+  {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:backup_system_new' org.pk %}">Add a system</a>{% endif %}
+{% endpage_header %}
+{% include "threat_exposure/resilience/_summary.html" %}
+
+<section class="card mb-3" aria-labelledby="sys-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="sys-h">Critical systems and applications</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <caption class="visually-hidden">Backup and recovery per critical system</caption>
+      <thead><tr><th scope="col">System</th><th scope="col">Coverage</th><th scope="col">Last backup job</th><th scope="col">Last restore test</th><th scope="col">RPO / RTO</th><th scope="col">Recoverable</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for s in systems %}
+        <tr data-system="{{ s.kind }}-{% if s.asset %}{{ s.asset.pk }}{% elif s.application %}{{ s.application.pk }}{% else %}{{ s.record.pk }}{% endif %}" data-coverage="{{ s.coverage_state }}" data-job="{{ s.job_state }}" data-restore="{{ s.restore_result }}" data-recoverable="{{ s.recoverable }}">
+          <th scope="row" class="fw-normal">{{ s.label }}<div class="small text-muted">{{ s.reasons|join:", " }}</div></th>
+          <td class="small"><span class="ui-badge ui-badge--{% if s.coverage_state == 'covered' %}done{% elif s.coverage_state == 'not_covered' %}danger{% elif s.coverage_state == 'partial' %}warn{% else %}neutral{% endif %}">{% if s.coverage_state == 'covered' %}Covered{% elif s.coverage_state == 'not_covered' %}Not covered{% elif s.coverage_state == 'partial' %}Partly covered{% elif s.coverage_state == 'not_required' %}Not required{% else %}Unknown{% endif %}</span>
+            {% if s.coverage_source %}<div class="text-muted">{{ s.coverage_source }}</div>{% endif %}</td>
+          <td class="small"><span class="ui-badge ui-badge--{% if s.job_state == 'ok' %}done{% elif s.job_state == 'failed' or s.job_state == 'missed' %}danger{% elif s.job_state == 'stale' or s.job_state == 'no_result' %}warn{% else %}neutral{% endif %}">{{ s.backup_label }}</span>
+            {% if s.last_success_at %}<div class="text-muted">Last success {{ s.last_success_at|date:"Y-m-d H:i" }}</div>{% endif %}
+            {% if s.data_note %}<div class="text-muted">{{ s.data_note }}</div>{% endif %}</td>
+          <td class="small"><span class="ui-badge ui-badge--{% if s.restore_result == 'passed' and not s.restore_overdue %}done{% elif s.restore_result == 'failed' %}danger{% elif s.restore_result == 'partial' or s.restore_overdue %}warn{% else %}neutral{% endif %}">{{ s.restore_label }}{% if s.restore_overdue %} (overdue){% endif %}</span>
+            {% if s.restore_on %}<div class="text-muted">{{ s.restore_on|date:"Y-m-d" }} · {{ s.restore_source }}</div>{% endif %}</td>
+          <td class="small">{% if s.rpo_minutes is not None %}{{ s.rpo_minutes }} min{% else %}—{% endif %} / {% if s.rto_minutes is not None %}{{ s.rto_minutes }} min{% else %}—{% endif %}{% if s.objective_source %}<div class="text-muted">{{ s.objective_source }}</div>{% endif %}</td>
+          <td class="small">{% if s.recoverable == 'yes' %}<span class="ui-badge ui-badge--done">Confirmed</span>{% elif s.recoverable == 'no' %}<span class="ui-badge ui-badge--danger">Not recoverable</span>{% else %}<span class="ui-badge ui-badge--neutral">Unknown</span>{% endif %}</td>
+          <td class="text-end">{% if s.record %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:backup_system_edit' org.pk s.record.pk %}">{% if can_edit %}Edit{% else %}View{% endif %}<span class="visually-hidden"> {{ s.label }}</span></a>{% elif can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:backup_system_new' org.pk %}?{% if s.asset %}asset={{ s.asset.pk }}{% elif s.application %}application={{ s.application.pk }}{% endif %}">Assess<span class="visually-hidden"> {{ s.label }}</span></a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="small text-muted">No critical systems are known yet: no servers, DR plan systems, critical services or criticality ratings. Add a system to assess it.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if truncated %}<div class="card-footer small text-muted">Only the first 500 candidate systems are listed.</div>{% endif %}
+</section>
+
+<section class="card mb-3" aria-labelledby="gap-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="gap-h">Uncovered systems and recovery gaps</h2></div>
+  <ul class="list-group list-group-flush small">
+    {% for row, reasons in gaps %}<li class="list-group-item" data-gap="{{ row.label }}"><strong>{{ row.label }}</strong>: {{ reasons|join:"; " }}</li>
+    {% empty %}<li class="list-group-item text-muted">{% if systems %}Every critical system is covered, monitored and restore-tested.{% else %}No systems to check.{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+
+{% include "threat_exposure/resilience/_controls.html" %}
+{% endblock %}
