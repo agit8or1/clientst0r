@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.8%** | 1051 complete, 6 substantial, 8 partial, 0 early, 18 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.8%** | 1059 of 1083 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **97.9%** | 1051 complete, 6 substantial, 9 partial, 0 early, 17 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.9%** | 1060 of 1083 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **82.2%** | 890 of 1083 features implemented, tested and without a known gap |
 
 1083 current features counted; 146 future and 3 withdrawn features are excluded (1232 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 288 | 93.2% | 93.8% | 76.4% |
+| Security | 288 | 93.4% | 94.1% | 76.4% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -4583,7 +4583,7 @@ specification, the architecture review and the requirement checklist:
 - **118.25 Threat intelligence correlation** *(planned)*
 - **118.26 OPTIONAL AI assistance** *(shipped v3.17.NEXT — "Generate assessment with AI" (values validated against the catalog and allowed values, citing records, stored as AI suggested; invalid output dropped and logged), confirm or reject one at a time or in bulk, AI score adjustment Suggest / Auto-apply with accept, reject, revert and background re-request of stale adjustments (manage.py threat_exposure_ai_adjust), and eleven on-demand drafts (executive summary, explanations, recommendations, documentation gaps, evidence summaries, remediation plan, QBR narrative, customer communication drafts never sent, score-change explanation, finding priorities) at /threat-exposure/<customer>/ai/, all hidden with AI off; scheduler registration of the re-request command and the "Why this score?" adjustment line (118.16, 118.17) remain)* — **OPTIONAL AI** — gated by `psa_ai_enabled` and the module's AI switches. AI drafts the business profile and assessment answers (data classification, control states and coverage, external-service details) from existing records and onboarding answers, or a full suggested assessment in one action; drafted values carry the provenance AI suggested with their source records, count in the score labelled, lower evidence confidence and keep the result provisional until a technician confirms them (one at a time or in bulk, audited); they never count as verified effective, and the engine never takes a number from AI. Selectable AI score adjustment (Off by default, Suggest, Auto-apply; per-customer override; maximum 0–25 points, default 10): a signed adjustment with a reason citing records, bounded by the engine (never below a critical-override floor, clamped 0–100), stored and shown beside the engine score and the final score, audited on every decision, dropped when stale. AI never invents evidence, marks a control verified, accepts a risk, closes a finding or sends anything to the customer.
 - **118.27 Optional contribution to the customer health score** *(planned)*
-- **118.28 Demo data, documentation, screenshots and README highlight** *(planned)*
+- **118.28 Demo data, documentation, screenshots and README highlight** *(partial — user guide `docs/THREAT_EXPOSURE.md` (Clientst0r Docs, mapped to the Threat & Exposure navigation section) with the annotated MSP dashboard figure `guide-tea-dashboard`, and the demo seed `scripts/demo/seed_tea.py` (scores from the engine at three points in time, services, findings) shipped v3.17.NEXT; screenshots of the customer pages, wizard and portal, and the README highlight remain)*
 
 **Sizing:** **XL**.
 

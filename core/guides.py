@@ -107,6 +107,9 @@ GUIDES = (
           'Build wallboards for a wall-mounted screen, and act on the Pricing Advisor\'s profitability findings.'),
     Guide('security-alerts-and-incidents', 'docs/SECURITY_ALERTS_AND_INCIDENTS.md', 'Everyday work',
           'Receive, triage and ticket security alerts, connect vendors and SIEMs, and handle incidents with playbooks.'),
+    Guide('threat-exposure', 'docs/THREAT_EXPOSURE.md', 'Everyday work',
+          'Assess each customer\'s security and exposure: risk scores, the assessment wizard, findings, history and '
+          'the MSP-wide dashboard.'),
     Guide('monitoring', 'docs/MONITORING.md', 'Everyday work',
           'Watch customer websites and internet connections, and track domains, certificates and other expirations.'),
     Guide('status-pages-and-config-backups', 'docs/STATUS_PAGES_AND_CONFIG_BACKUPS.md', 'Everyday work',

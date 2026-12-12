@@ -213,6 +213,11 @@ call replaced by a fixed answer: every output names itself "Demo fixture (no
 model called)" and no AI provider is contacted. Both are idempotent and refuse
 to run outside the demo database.
 
+`seed_tea.py` (in the late list) turns Threat & Exposure on and gives the four client customers control
+answers at three points in time, scored by the app's own engine, plus internet-facing services, assessments, an
+accepted risk and the findings the app generates from them, for the `guide-tea-dashboard` figure. Cascade
+Manufacturing keeps too few answers and shows "Insufficient data". Idempotent, demo database only.
+
 The feature demonstrations are recorded from the beat files in
 `feature_videos/`:
 
