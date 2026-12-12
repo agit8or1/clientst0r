@@ -525,6 +525,15 @@ SAVED_VIEW_LISTS = {
         'save_label': 'Save search',
         'presets': (),
     },
+    # 118.19: the MSP-wide Threat & Exposure customer table. Saved views keep
+    # the filters and the named query; each viewer's rows come from their own
+    # customer scope (threat_exposure.dashboard). The 19 named queries are
+    # listed on the dashboard and in the table's Query filter.
+    'threat_dashboard': {
+        'view': 'threat_exposure:dashboard_customers', 'label': 'customers',
+        'params': ('query', 'q', 'band', 'industry', 'change', 'assessed', 'tech', 'sort'),
+        'presets': (),
+    },
     'timesheets': {
         'view': 'psa:timesheet_approval_queue', 'label': 'timesheets',
         'params': ('tech', 'decision'),

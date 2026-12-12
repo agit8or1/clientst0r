@@ -1,0 +1,6 @@
+<nav class="mb-3" aria-label="Threat &amp; Exposure dashboard pages">
+  <ul class="nav nav-pills small">
+    <li class="nav-item"><a class="nav-link{% if active == 'home' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:dashboard' %}">Overview</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'customers' %} active" aria-current="page{% endif %}" href="{% url 'threat_exposure:dashboard_customers' %}">Customers and queries</a></li>
+  </ul>
+</nav>

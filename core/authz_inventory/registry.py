@@ -148,6 +148,11 @@ DECORATORS = {
     'threat_exposure.access:require_install_perm.<locals>.decorator.<locals>.wrapped': {
         'auth': SESSION, 'perm_vars': ('perm',), 'gate': 'Threat & Exposure module switch',
         'boundary': 'permission for every customer, or superuser'},
+    # 118.19 MSP-wide dashboard: module and dashboard switches, threat_view_global_dashboard at a customer;
+    # every row is limited to the customers holding it (the export also to threat_export).
+    'threat_exposure.views_dashboard:require_dashboard.<locals>.wrapped': {
+        'auth': SESSION, 'perm': 'threat_view_global_dashboard', 'gate': 'Threat & Exposure module switch',
+        'boundary': 'customers where the user holds threat_view_global_dashboard'},
     'statuspage.views:require_msp_staff.<locals>.wrapper': {'auth': SESSION_STAFF, 'perm': 'MSP staff'},
     'mdm.views:require.<locals>.deco.<locals>.inner': {'auth': SESSION, 'perm_vars': ('perm',)},
     'service_intelligence.quality_views:_write_on_post.<locals>.wrapper': {'perm': 'write role on POST'},

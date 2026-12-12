@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}Threat &amp; Exposure dashboard{% endblock %}
+{% block extra_css %}<link href="{% static 'css/dashboard.css' %}" rel="stylesheet">{% include "threat_exposure/dashboard/_style.html" %}{% endblock %}
+{% block content %}
+{% page_header title="Threat & Exposure dashboard" icon="fas fa-shield-virus" %}
+{% ph_subtitle %}{% if scope_all %}Every customer{% else %}The {{ scope_count }} customer{{ scope_count|pluralize }} you have access to{% endif %} · risk scores run 0-100 and higher means more risk; a lower score is an improvement. Figures come from stored scores and records as of {{ now|date:"Y-m-d H:i" }}.{% end_ph_subtitle %}
+  <a class="btn btn-primary" href="{% url 'threat_exposure:dashboard_customers' %}">Customer table</a>
+  {% if can_export %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:dashboard_export' %}">Export CSV</a>{% endif %}
+{% endpage_header %}
+<div class="te-dash">
+{% include "threat_exposure/dashboard/_nav.html" with active="home" %}
+
+<section aria-labelledby="te-kpi-h">
+  <h2 class="visually-hidden" id="te-kpi-h">Totals</h2>
+  <div class="dash dash-kpis">
+    {% url 'threat_exposure:dashboard_customers' as cust %}
+    <div class="dash-kpi"><a class="dash-kpi-link" href="{{ cust }}"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="total">{{ d.total }}</span><span class="dash-kpi-label">Total customers</span></span></a></div>
+    <div class="dash-kpi dash-tone-success"><a class="dash-kpi-link" href="{{ cust }}?assessed=yes"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="assessed">{{ d.assessed }}</span><span class="dash-kpi-label">Customers assessed <span class="dash-kpi-sub">· with a score</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="not_current">{{ d.not_current }}</span><span class="dash-kpi-label">Without a current assessment</span></span></span></div>
+    <div class="dash-kpi dash-tone-neutral"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="average">{% if d.average is not None %}{{ d.average }}{% else %}-{% endif %}</span><span class="dash-kpi-label">Average residual risk <span class="dash-kpi-sub">· {% if d.average is not None %}{{ d.average_band_label }}, {{ d.average_n }} scored{% else %}Insufficient data{% endif %}</span></span></span></span></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ cust }}?band=critical"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="critical_customers">{{ d.critical_customers }}</span><span class="dash-kpi-label">Critical-risk customers</span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ cust }}?band=high"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="high_customers">{{ d.high_customers }}</span><span class="dash-kpi-label">High-risk customers</span></span></a></div>
+    <div class="dash-kpi dash-tone-success"><a class="dash-kpi-link" href="{{ cust }}?change=improving"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="improving">{{ d.improving }}</span><span class="dash-kpi-label">Customers improving <span class="dash-kpi-sub">· score down, {{ d.window_days }} days</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ cust }}?change=deteriorating"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="deteriorating">{{ d.deteriorating }}</span><span class="dash-kpi-label">Customers deteriorating <span class="dash-kpi-sub">· score up, {{ d.window_days }} days</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-danger"><a class="dash-kpi-link" href="{{ cust }}?sort=-critical"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="critical_findings">{{ d.findings.critical }}</span><span class="dash-kpi-label">Critical unresolved findings <span class="dash-kpi-sub">· {{ d.findings.critical_customers }} customer{{ d.findings.critical_customers|pluralize }}</span></span></span></a></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="overdue">{{ d.findings.overdue }}</span><span class="dash-kpi-label">Overdue remediation <span class="dash-kpi-sub">· open findings past their target date</span></span></span></span></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="expiring">{{ d.expiring.count }}</span><span class="dash-kpi-label">Expiring accepted risks <span class="dash-kpi-sub">· next {{ d.expiring_days }} days or past expiry</span></span></span></span></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="stale">{{ d.stale }}</span><span class="dash-kpi-label">Stale assessments <span class="dash-kpi-sub">· expired, review overdue or older than the reassessment interval</span></span></span></span></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="unverified">{{ d.unverified.count }}</span><span class="dash-kpi-label">Unverified safeguards <span class="dash-kpi-sub">· {{ d.unverified.customers }} customer{{ d.unverified.customers|pluralize }}</span></span></span></span></div>
+    <div class="dash-kpi dash-tone-warning"><span class="dash-kpi-link"><span class="dash-kpi-text"><span class="dash-kpi-value" data-kpi="integration">{{ d.integration.count }}</span><span class="dash-kpi-label">Integration failures <span class="dash-kpi-sub">· stale or disconnected, {{ d.integration.customers }} customer{{ d.integration.customers|pluralize }}</span></span></span></span></div>
+  </div>
+</section>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="te-dist-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="te-dist-h">Risk distribution</h2></div>
+      <div class="card-body small">
+        {% if d.total %}
+        <div class="te-dist mb-2" role="img" aria-label="Customers by risk band: {% for b in d.distribution %}{% if b.count %}{{ b.label }} {{ b.count }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}">
+          {% for b in d.distribution %}{% if b.count %}<span class="te-seg-{{ b.band }}" style="width: {{ b.pct }}%" title="{{ b.label }}: {{ b.count }}"></span>{% endif %}{% endfor %}
+        </div>
+        <table class="table table-sm mb-0">
+          <caption class="visually-hidden">Customers by risk band, highest risk first</caption>
+          <thead><tr><th scope="col">Band</th><th scope="col" class="text-end">Customers</th><th scope="col" class="text-end">Share</th></tr></thead>
+          <tbody>
+          {% for b in d.distribution %}
+          <tr data-band="{{ b.band }}"><th scope="row" class="fw-normal"><span class="te-key te-key-{{ b.band }}" aria-hidden="true"></span><a href="{% url 'threat_exposure:dashboard_customers' %}?band={{ b.band }}">{{ b.label }}</a></th><td class="text-end">{{ b.count }}</td><td class="text-end">{{ b.pct }}%</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="text-muted mb-0">No customers in your scope.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="te-chg-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="te-chg-h">Recent significant changes <span class="small text-muted fw-normal">· {{ d.significant }} points or a new band in {{ d.window_days }} days</span></h2></div>
+      <div class="card-body small">
+        {% if d.changes %}
+        <table class="table table-sm mb-0">
+          <caption class="visually-hidden">Customers whose score changed significantly</caption>
+          <thead><tr><th scope="col">Customer</th><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Change</th></tr></thead>
+          <tbody>
+          {% for r in d.changes %}
+          <tr><th scope="row" class="fw-normal"><a href="{% url 'threat_exposure:profile' r.org_id %}">{{ r.name }}</a></th><td>{{ r.previous_score }}</td><td>{% include "threat_exposure/dashboard/_score.html" %}</td><td>{% include "threat_exposure/dashboard/_change.html" %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="text-muted mb-0">No significant changes. A change needs two stored scores of a customer.</p>{% endif %}
+        {% if d.methodology_changes %}<p class="text-muted mb-0 mt-2">{{ d.methodology_changes }} change{{ d.methodology_changes|pluralize }} came with a scoring methodology change and {{ d.methodology_changes|pluralize:"is,are" }} not counted as improving or deteriorating.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <section class="card h-100" aria-labelledby="te-gap-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="te-gap-h">Most common security gaps</h2></div>
+      <div class="card-body small">
+        {% if d.gaps %}
+        <ol class="mb-0 ps-3">{% for g in d.gaps %}<li data-control="{{ g.control__key }}">{{ g.control__title }} <span class="text-muted">· {{ g.category_label }} · {{ g.customers }} customer{{ g.customers|pluralize }}</span></li>{% endfor %}</ol>
+        {% else %}<p class="text-muted mb-0">No control is recorded as missing, misconfigured or failed. Unknown answers are not counted as gaps.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-4">
+    <section class="card h-100" aria-labelledby="te-app-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="te-app-h">Highest-risk applications</h2></div>
+      <div class="card-body small">
+        {% if d.apps %}
+        <ol class="mb-0 ps-3">{% for a in d.apps %}<li><a href="{% url 'threat_exposure:service_detail' a.svc.organization_id a.svc.pk %}">{{ a.svc.name }}</a> <span class="text-muted">· {{ a.svc.organization.name }}</span> <strong>{{ a.svc.risk_score }}</strong> <span class="ui-badge ui-badge--{{ a.tone }}">{{ a.band_label }}</span></li>{% endfor %}</ol>
+        {% else %}<p class="text-muted mb-0">No external service has a score yet.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-4">
+    <section class="card h-100" aria-labelledby="te-loc-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="te-loc-h">Highest-risk locations <span class="small text-muted fw-normal">· open safeguard gaps weighted by control importance</span></h2></div>
+      <div class="card-body small">
+        {% if d.locations %}
+        <ol class="mb-0 ps-3">{% for l in d.locations %}<li><a href="{% url 'threat_exposure:network_matrix' l.organization_id %}">{{ l.location__name }}</a> <span class="text-muted">· {{ l.organization__name }} · {{ l.gaps }} gap{{ l.gaps|pluralize }} (weight {{ l.weight }})</span></li>{% endfor %}</ol>
+        {% else %}<p class="text-muted mb-0">No location has a recorded gap.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="te-int-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="te-int-h">Integration failures</h2></div>
+      <div class="card-body small">
+        <p class="mb-2 text-muted">Data from a disconnected or stale source never counts as healthy.</p>
+        <ul class="mb-0 ps-3">{% for p in d.integration.parts %}<li>{{ p.label }}: {{ p.count }}{% if p.count %} <span class="text-muted">({{ p.customers }} customer{{ p.customers|pluralize }})</span>{% endif %}</li>{% endfor %}</ul>
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-xl-6">
+    <section class="card h-100" aria-labelledby="te-q-h">
+      <div class="card-header"><h2 class="h6 mb-0" id="te-q-h">Queries</h2></div>
+      <div class="card-body small">
+        <p class="text-muted mb-2">Each opens the matching customers and records. Save a filtered table as a view from the customer table.</p>
+        <ul class="mb-0 ps-3 te-query-list">{% for q in queries %}<li><a href="{% url 'threat_exposure:dashboard_customers' %}?query={{ q.key }}" title="{{ q.description }}">{{ q.label }}</a></li>{% endfor %}</ul>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+{% endblock %}

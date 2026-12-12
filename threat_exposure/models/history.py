@@ -57,6 +57,21 @@ def stored_adjustment_status(engine_status, decision):
             C.ADJ_STATUS_REVERTED: 'reverted', C.ADJ_STATUS_STALE: 'stale'}.get(engine_status, '')
 
 
+def category_scores_from(breakdown):
+    """{category: {"residual", "band", "completeness", "applicable"}} from a
+    stored "Why this score?" breakdown (118.19 dashboard columns). Higher
+    residual = more risk; a not-applicable category has no residual."""
+    out = {}
+    for cat in (breakdown or {}).get('categories', []) or []:
+        key = cat.get('category')
+        if not key:
+            continue
+        applicable = bool(cat.get('applicable', True))
+        out[key] = {'residual': cat.get('residual') if applicable else None, 'band': cat.get('band') or '',
+                    'completeness': cat.get('completeness'), 'applicable': applicable}
+    return out
+
+
 class CustomerThreatSettings(CustomerScoped):
     """Per-customer overrides of install settings. Empty = inherit."""
     organization = models.OneToOneField('core.Organization', on_delete=models.CASCADE,
@@ -107,6 +122,10 @@ class ScoreResult(CustomerScoped):
     applied_adjustment = models.FloatField(default=0.0)
     clamped = models.BooleanField(default=False)
     final_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
+    # 118.19: the per-category residuals of `breakdown`, kept small so the
+    # MSP-wide dashboard reads them for every customer without loading the
+    # full "Why this score?" tree. Filled on save (category_scores_from).
+    category_scores = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta:
         ordering = ['organization', '-computed_at']
@@ -137,6 +156,8 @@ class ScoreResult(CustomerScoped):
         )
 
     def save(self, *args, **kwargs):
+        if not self.category_scores and self.breakdown:
+            self.category_scores = category_scores_from(self.breakdown)
         if self.insufficient_data:
             self.engine_score = None
             self.final_score = None

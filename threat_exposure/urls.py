@@ -20,6 +20,7 @@ urlpatterns = gate_patterns([
     path('', include('threat_exposure.urls_wizard')),  # 118.15 wizard / 118.26 OPTIONAL AI
     path('', include('threat_exposure.urls_findings')),  # 118.17 findings
     path('', include('threat_exposure.urls_history')),  # 118.18 snapshots and history
+    path('', include('threat_exposure.urls_dashboard')),  # 118.19 MSP-wide dashboard
     # Last: its <int:org_id>/<slug:area>/ routes would otherwise shadow the fixed area paths above.
     path('', include('threat_exposure.urls_identity')),  # 118.7 / 118.8 / 118.10 / 118.11
 ], 'threat_exposure_enabled')

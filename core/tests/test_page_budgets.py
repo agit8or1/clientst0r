@@ -850,3 +850,73 @@ class ThreatExposureBudgetTests(PageBudgetBase):
         self.snapshots(org, 3)
         many = {name: self.warm_count(self.threat_path(name, org, finding))[1] for name in THREAT_FINDINGS_BUDGETS}
         self.assertEqual(many, few)
+# 118.19: the MSP-wide Threat & Exposure dashboard and its customer table,
+# (superuser, MSP technician scoped to every customer). Pre-computed rows
+# only (stored scores, aggregates): the count is fixed whatever the number of
+# customers, findings or control answers.
+THREAT_DASHBOARD_BUDGETS = {
+    # (superuser, technician limited to some customers)
+    'threat_exposure:dashboard': (34, 37),
+    'threat_exposure:dashboard_customers': (22, 25),
+}
+
+
+class ThreatDashboardBudgetTests(PageBudgetBase):
+    """The dashboard and the customer table run a fixed number of queries
+    for 3 or 33 customers (scores, history, findings, gaps, services)."""
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        # Past core.client_switcher.INLINE_ALL_LIMIT customers the page frame
+        # lists recent customers (one query): both counts are taken past it.
+        for i in range(10):
+            Organization.objects.create(name=f'Threat Padding {i}', slug=f'threat-padding-{i}')
+
+    def customers(self, start, n):
+        from datetime import timedelta as td
+
+        from threat_exposure.models import ControlAssessment, ControlDefinition, ExternalService, Finding, ScoreResult
+        control = ControlDefinition.objects.get(key='backup-immutable-backups')
+        for i in range(start, start + n):
+            org = Organization.objects.create(name=f'Threat Budget {i:02d}', slug=f'threat-budget-{i}')
+            for days, score in ((40, 30 + i % 50), (0, 40 + i % 55)):
+                row = ScoreResult(organization=org, model_version='tea-2026.1', inputs_hash='x', engine_score=score,
+                                  final_score=score, band='moderate', completeness=80, confidence=60,
+                                  insufficient_data=False, provisional=False,
+                                  breakdown={'categories': [{'category': 'identity', 'applicable': True,
+                                                             'residual': score, 'band': 'moderate',
+                                                             'completeness': 80}]})
+                row.save()
+                if days:
+                    ScoreResult.objects.filter(pk=row.pk).update(computed_at=timezone.now() - td(days=days))
+            Finding.objects.create(organization=org, dedup_key=f'b{i}', title='Gap', category='backup',
+                                   severity='critical')
+            ControlAssessment.objects.create(organization=org, control=control, state='missing')
+            ExternalService.objects.create(organization=org, name=f'Portal {i}', risk_score=50 + i % 40)
+
+    def test_fixed_cost_whatever_the_number_of_customers(self):
+        tech = self.technician('budget_threat_tech', orgs=[])
+        pages = [reverse(n) for n in THREAT_DASHBOARD_BUDGETS]
+        # The first three (scores 70-72, high band) fill every widget list, so
+        # the counts compare like for like (an empty list skips its query).
+        self.customers(30, 3)
+        few, many = {}, {}
+        for col, user in enumerate((self.superuser, tech)):
+            self.login(user)
+            for name, path in zip(THREAT_DASHBOARD_BUDGETS, pages):
+                response, n = self.warm_count(path)
+                self.assertEqual(response.status_code, 200, (user.username, path))
+                few[(user.username, path)] = n
+        self.customers(0, 30)
+        for col, user in enumerate((self.superuser, tech)):
+            self.login(user)
+            for name, path in zip(THREAT_DASHBOARD_BUDGETS, pages):
+                response, n = self.warm_count(path)
+                self.assertEqual(response.status_code, 200, (user.username, path))
+                self.assertContains(response, 'Threat Budget 29' if 'customers' in path else 'Threat')
+                many[(user.username, path)] = n
+                ceiling = THREAT_DASHBOARD_BUDGETS[name][col]
+                self.assertLessEqual(n, ceiling, f'{name} ran {n} queries for {user.username} (budget {ceiling})')
+        self.assertEqual(few, many)

@@ -57,8 +57,8 @@ BUSINESS = ['crm:home', 'psa:contract_list', 'psa:quote_list', 'psa:invoice_list
 KNOWLEDGE = ['docs:document_list', 'psa:kb_browse', 'docs:diagram_list', 'docs:document_drafts_list',
              'readiness:overview', 'vault:password_list', 'vault:personal_vault_list',
              'core:secure_note_inbox']
-TOOLS_SU = ['security_alerts:overview', 'events:list', 'events:source_health', 'security_alerts:alert_list', 'security_alerts:incident_list', 'integrations:rmm_alerts',
-            'ticket_routing:alerts', 'monitoring:website_monitor_list']
+TOOLS_SU = ['security_alerts:overview', 'events:list', 'events:source_health', 'security_alerts:alert_list', 'security_alerts:incident_list',
+            'threat_exposure:dashboard', 'integrations:rmm_alerts', 'ticket_routing:alerts', 'monitoring:website_monitor_list']
 # The technician (accounts.testing.technician_role, an explicit global role
 # since 117.1 - no security module): Security Alerts needs
 # security_alerts_view (@require_perm on the page), so it is not drawn; the
@@ -159,6 +159,7 @@ class SuperuserSidebarTests(NavbarTestBase):
 
     def setUp(self):
         super().setUp()
+        self.flags(threat_exposure_enabled=True)   # off for a new install (Phase 118)
         self.html = self.page(self.make_superuser())
         self.nav = sidebar(self.html)
 
@@ -528,3 +529,30 @@ class AddedPagesInSidebarTests(NavbarTestBase):
                             ('security_alerts:digest_subscriptions', 'security')):
             with self.subTest(page=name):
                 self.assertEqual(navigation.group_for(name), group)
+
+
+@override_settings(MIDDLEWARE=TEST_MIDDLEWARE, SECURE_SSL_REDIRECT=False)
+class ThreatExposureEntryTests(NavbarTestBase):
+    """Phase 118: the Threat & Exposure entry follows the module setting (off
+    for a new install, so not a MODULE_SWITCHES entry) and the "MSP risk
+    dashboard" switch; changing either is seen at once despite the nav cache."""
+
+    def entries(self, user):
+        return [h for hrefs in sidebar(self.page(user)).values() for h in hrefs]
+
+    def test_follows_module_and_dashboard_switch(self):
+        from threat_exposure.models import ThreatExposureSettings
+        su = self.make_superuser()
+        url = reverse('threat_exposure:dashboard')
+        self.assertNotIn(url, self.entries(su))            # off for a new install
+        self.flags(threat_exposure_enabled=True)
+        self.assertIn(url, self.entries(su))
+        st = ThreatExposureSettings.get()
+        st.msp_dashboard_enabled = False
+        st.save()
+        self.assertNotIn(url, self.entries(su))
+        st.msp_dashboard_enabled = True
+        st.save()
+        self.assertIn(url, self.entries(su))
+        self.flags(threat_exposure_enabled=False)
+        self.assertNotIn(url, self.entries(su))

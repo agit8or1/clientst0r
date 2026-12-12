@@ -117,6 +117,10 @@ class ThreatExposureSettings(models.Model):
     def save(self, *args, **kwargs):
         self.pk = 1
         super().save(*args, **kwargs)
+        # The navigation caches its decisions; the dashboard entry follows
+        # msp_dashboard_enabled, so a change drops them.
+        from accounts import authz_cache
+        authz_cache.invalidate('threat_exposure_settings')
 
     @classmethod
     def get(cls):

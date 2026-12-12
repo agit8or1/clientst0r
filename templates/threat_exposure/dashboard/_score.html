@@ -1,0 +1,2 @@
+{# Overall score cell of a CustomerRow `r`: number plus band label (never colour alone); no score is never shown as 0. #}
+{% if r.scored %}<strong>{{ r.score }}</strong> <span class="ui-badge ui-badge--{{ r.band_tone }}">{{ r.band_label }}</span>{% if r.result.provisional %} <span class="ui-badge ui-badge--warn">Provisional</span>{% endif %}{% else %}<span class="ui-badge ui-badge--neutral">{{ r.band_label }}</span>{% endif %}
