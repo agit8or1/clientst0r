@@ -7,6 +7,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
+import logging
+
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
@@ -26,6 +29,7 @@ from core.models import Tag, Organization
 
 from audit.guard import UNAVAILABLE_MESSAGE, AuditUnavailable, audit_or_report, require_audit
 
+from .authentication import AuditUnavailableError
 from .permissions import is_machine_identity, key_level_label, key_role_allows
 from .scoping import (
     accessible_org_ids, resolve_scope_org_ids, resolve_create_org,
@@ -35,6 +39,8 @@ from .serializers import (
     PasswordListSerializer, PasswordDetailSerializer,
     TagSerializer, OrganizationSerializer
 )
+
+logger = logging.getLogger(__name__)
 
 
 class OrganizationScopedViewSet(viewsets.ModelViewSet):
@@ -416,24 +422,60 @@ class PasswordViewSet(OrganizationScopedViewSet):
                      'signing in to Clientst0r, not with an API key.')
         return None
 
+    def _audit_change(self, password, *, operation, action, description, fields=None):
+        """Durable audit entry for a REST vault change, written inside the
+        change's transaction (51.93): when it cannot be written the change is
+        rolled back and the caller gets the 117.10 503. Field names only,
+        never values."""
+        extra = {'channel': 'api'}
+        if fields is not None:
+            extra['fields'] = sorted(fields)
+        try:
+            require_audit(operation, request=self.request, user=self.request.user, action=action,
+                          organization=password.organization, object_type='password',
+                          object_id=password.pk, object_repr=(password.title or '')[:255],
+                          description=description, extra_data=extra)
+        except AuditUnavailable:
+            logger.exception('API vault %s refused for entry %s: the audit entry could not be written; '
+                             'change rolled back', operation, password.pk)
+            raise AuditUnavailableError() from None
+
     def perform_create(self, serializer):
         self._require_key('vault_create', 'creating passwords')
         org = resolve_create_org(self.request, serializer)
         if not user_has_org_perm(self.request.user, org.id, 'vault_create'):
             raise PermissionDenied('You do not have permission to create passwords.')
-        super().perform_create(serializer)
+        fields = list(serializer.validated_data.keys())
+        with transaction.atomic():
+            super().perform_create(serializer)
+            password = serializer.instance
+            self._audit_change(password, operation='vault_create', action='create',
+                               description=f"Password '{password.title}' created via API", fields=fields)
 
     def perform_update(self, serializer):
         self._require_key('vault_edit', 'editing passwords')
         if not can_access_password(self.request.user, serializer.instance, 'vault_edit'):
             raise PermissionDenied('You do not have permission to edit this password.')
-        super().perform_update(serializer)
+        fields = list(serializer.validated_data.keys())
+        rotated = bool({'password', 'otp_secret', 'license_key', 'secure_notes'} & set(fields))
+        with transaction.atomic():
+            super().perform_update(serializer)
+            password = serializer.instance
+            self._audit_change(password, operation='vault_rotate' if rotated else 'vault_update',
+                               action='update', fields=fields,
+                               description=f"Password '{password.title}' updated via API"
+                                           + (f" (changed: {', '.join(sorted(fields))})" if fields else ''))
 
     def perform_destroy(self, instance):
         self._require_key('vault_delete', 'deleting passwords')
         if not can_access_password(self.request.user, instance, 'vault_delete'):
             raise PermissionDenied('You do not have permission to delete this password.')
-        super().perform_destroy(instance)
+        with transaction.atomic():
+            # Written first: the row (and its id) still exist; a failure
+            # rolls the deletion back with it.
+            self._audit_change(instance, operation='vault_delete', action='delete',
+                               description=f"Password '{instance.title}' deleted via API")
+            super().perform_destroy(instance)
 
     def retrieve(self, request, *args, **kwargs):
         """Log password access on retrieve; ?reveal=true passes the reveal gate."""

@@ -15103,6 +15103,29 @@
    "testing": "automated",
    "title": "Remaining tenant-scoping gaps from the December 2026 audit"
   },
+  "51.93": {
+   "implementation": "complete",
+   "implementation_evidence": [
+    "api_mobile/views_vault.py",
+    "api_mobile/views_assets.py",
+    "api/views.py",
+    "vault/views.py",
+    "audit/guard.py"
+   ],
+   "implementation_note": "CS-1212-02. Mobile create/edit/rotate/asset link-unlink, REST create/update/delete and web create/edit/delete/breach check/Bitwarden import/access-rule changes write their audit entry in the change's transaction (require_audit / audited_change); a failed write rolls the change back, returns 503 with a generic message and alerts administrators (audit.health); mobile reveal refusal, policy-decision and decrypt-failure entries use audit_or_report instead of except/pass; audit rows record field names only. External delivery is the existing audit.shipping outbox (committed rows, backoff, chain_seq idempotency).",
+   "phase": "51",
+   "readiness": "ready",
+   "readiness_gap": "",
+   "reviewed": "2026-12-12 code review",
+   "scope": "current",
+   "test_evidence": [
+    "api_mobile/tests_vault_audit_durable.py::MobileVaultDurableAuditTests",
+    "api_mobile/tests_vault_audit_durable.py::RestVaultDurableAuditTests",
+    "api_mobile/tests_vault_audit_durable.py::WebVaultDurableAuditTests"
+   ],
+   "testing": "automated",
+   "title": "Vault changes require a durable audit record (mobile, web and API)"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [

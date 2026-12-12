@@ -20,11 +20,11 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **97.3%** | 1045 complete, 6 substantial, 8 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **97.2%** | 1053 of 1083 features with test evidence; 6 implemented features awaiting tests |
-| **Production readiness** | **82.2%** | 890 of 1083 features implemented, tested and without a known gap |
+| **Development completion** | **97.3%** | 1046 complete, 6 substantial, 8 partial, 0 early, 24 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **97.2%** | 1054 of 1084 features with test evidence; 6 implemented features awaiting tests |
+| **Production readiness** | **82.2%** | 891 of 1084 features implemented, tested and without a known gap |
 
-1083 current features counted; 146 future and 3 withdrawn features are excluded (1232 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
+1084 current features counted; 146 future and 3 withdrawn features are excluded (1233 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
 
 | Area | Features | Development | Testing | Readiness |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 288 | 91.1% | 91.7% | 76.4% |
+| Security | 289 | 91.2% | 91.7% | 76.5% |
 | Integrations | 88 | 97.7% | 98.9% | 78.4% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
@@ -1593,6 +1593,7 @@ reconciling every historical review against the code):**
   the owning tenant; owner and customer pickers for new security connections; the Global View customer picker on the
   Integrations page; deciding whether a membership outside a technician's client scope opens Customer 360; report
   widget event sources by the viewer's RMM rule. Details in `docs/plans/security/TENANT_SCOPING_AUDIT_2026-12.md`.
+- **51.93 Vault changes require a durable audit record (mobile, web and API)** *(shipped v3.17.NEXT — CS-1212-02: mobile create, edit, rotate and asset link/unlink, REST create/update/delete and web create/edit/delete, breach check, Bitwarden import and access-rule changes write their audit entry in the same transaction as the change (`audit.guard.require_audit` / `audited_change`); when it cannot be written the change is rolled back, the caller gets a 503 with a generic message, administrators are alerted through `audit.health` and nothing secret is logged; mobile reveal refusals and policy decisions are recorded or reported instead of silently dropped; audit rows carry field names, never values; the external audit copy (94.1) is the outbox: committed rows only, retries with backoff, `chain_seq` as idempotency key)* — personal (My Vault) notes are not audited yet.
 
 </details>
 

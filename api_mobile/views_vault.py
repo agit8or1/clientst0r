@@ -14,6 +14,12 @@ of the web vault:
     to the web approval flow rather than silently failing.
   * VaultAccessRule (GeoIP / IP / time-of-day) honored on reveal.
   * Audit logging for both list/detail reads and reveal attempts.
+  * Every change (create, edit, rotate, asset link / unlink) writes its
+    audit entry durably in the same transaction as the change (51.93,
+    audit.guard.require_audit): when the entry cannot be written the change
+    is rolled back, the failure is reported to the administrators
+    (audit.health) and the app gets a 503, never a success. Audit rows carry
+    field names only, never a password, secret or note value.
 
 The list + detail endpoints NEVER include the secret. Only the reveal
 endpoint returns plaintext, and it does so once per request — the
@@ -24,6 +30,7 @@ from core.error_responses import public_error
 
 import logging
 
+from django.db import transaction
 from django.db.models import Q
 from rest_framework import status
 from .authentication import MobileTokenAuthentication
@@ -34,6 +41,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permission_utils import user_has_org_perm
+from audit.guard import UNAVAILABLE_MESSAGE, AuditUnavailable, audit_or_report, require_audit
 from vault.disclosure import no_store
 from vault.permissions import can_access_password
 
@@ -135,12 +143,18 @@ def vault_list_view(request):
         )
         try:
             entry.set_password(secret)
-            entry.save()
         except Exception as exc:
             return Response({'detail': public_error(exc, 'Failed to encrypt')},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        _audit_vault_mutation(request, entry, action='create',
-                              description=f"Vault entry '{entry.title}' created via mobile")
+        # The entry and its audit row commit together, or not at all (51.93).
+        try:
+            with transaction.atomic():
+                entry.save()
+                _audit_vault_mutation(request, entry, action='create', operation='vault_create',
+                                      description=f"Vault entry '{entry.title}' created via mobile",
+                                      fields=['title', 'username', 'url', 'notes', 'category', 'password'])
+        except AuditUnavailable:
+            return audit_unavailable_response('create', None)
         return Response(_serialize_entry(entry),
                         status=status.HTTP_201_CREATED)
 
@@ -190,23 +204,41 @@ def vault_list_view(request):
     })
 
 
-def _audit_vault_mutation(request, password, *, action: str, description: str):
-    """v3.17.479 — uniform audit logging for create / edit / rotate."""
-    from audit.models import AuditLog
-    try:
-        AuditLog.objects.create(
-            organization=password.organization,
-            user=request.user, username=request.user.username,
-            action=action,
-            object_type='password', object_id=password.pk,
-            object_repr=password.title,
-            description=description,
-            ip_address=get_client_ip(request),
-            user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:255],
-            extra_data={'channel': 'mobile'},
-        )
-    except Exception:
-        pass
+def _audit_vault_mutation(request, password, *, action: str, operation: str, description: str,
+                          fields=None, extra=None):
+    """Durable audit entry for a mobile vault change (51.93).
+
+    Call it inside the transaction that makes the change: the entry commits
+    or rolls back with it. When it cannot be written audit.guard reports the
+    failure (CRITICAL log, administrator e-mail, system warning) and raises
+    AuditUnavailable, which the caller turns into a 503 so the change is
+    rolled back. Only field NAMES are recorded, never their values: no
+    password, note or other secret ever reaches the audit log.
+    """
+    data = {'channel': 'mobile'}
+    if fields:
+        data['fields'] = sorted(set(fields))
+    if extra:
+        data.update(extra)
+    return require_audit(
+        operation, request=request, user=request.user, action=action,
+        organization=password.organization,
+        object_type='password', object_id=password.pk,
+        object_repr=(password.title or '')[:255],
+        description=description,
+        extra_data=data,
+    )
+
+
+def audit_unavailable_response(what: str, pk):
+    """The 51.93 refusal: the change was rolled back because its audit entry
+    could not be written. Generic message, never a success."""
+    logger.exception('Mobile vault %s refused for entry %s: the audit entry could not be written; '
+                     'change rolled back', what, pk if pk is not None else 'new')
+    resp = Response({'detail': UNAVAILABLE_MESSAGE, 'code': 'audit_unavailable'},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    resp['Retry-After'] = '30'
+    return resp
 
 
 @api_view(['GET', 'PATCH'])
@@ -289,20 +321,24 @@ def vault_detail_view(request, pk: int):
         return Response(_serialize_entry(password))
 
     password.last_modified_by = request.user
-    password.save()
-
     if rotated:
-        _audit_vault_mutation(
-            request, password, action='update',
-            description=(f"Vault password rotated for '{password.title}' via mobile"
-                         + (f"; also updated {', '.join(fields_changed)}"
-                            if fields_changed else '')),
-        )
+        description = (f"Vault password rotated for '{password.title}' via mobile"
+                       + (f"; also updated {', '.join(fields_changed)}" if fields_changed else ''))
     else:
-        _audit_vault_mutation(
-            request, password, action='update',
-            description=f"Vault fields {fields_changed} updated for '{password.title}' via mobile",
-        )
+        description = f"Vault fields {fields_changed} updated for '{password.title}' via mobile"
+    # The change and its audit row commit together, or not at all (51.93).
+    try:
+        with transaction.atomic():
+            password.save()
+            _audit_vault_mutation(
+                request, password, action='update',
+                operation='vault_rotate' if rotated else 'vault_update',
+                description=description,
+                fields=fields_changed + (['password'] if rotated else []),
+                extra={'rotated': rotated},
+            )
+    except AuditUnavailable:
+        return audit_unavailable_response('update', password.pk)
 
     return Response(_serialize_entry(password))
 
@@ -327,7 +363,6 @@ def vault_reveal_view(request, pk: int):
     SecureStore, never AsyncStorage, never any logger.
     """
     from vault.models import Password
-    from audit.models import AuditLog
 
     try:
         password = _visible_passwords(request.user).select_related(
@@ -350,19 +385,19 @@ def vault_reveal_view(request, pk: int):
                             status='approved', revealed_at__isnull=True)
                     .order_by('-decided_at').first())
         if approval is None or not approval.is_currently_valid:
-            try:
-                AuditLog.objects.create(
-                    organization=password.organization,
-                    user=request.user, username=request.user.username,
-                    action='reveal_blocked_no_approval',
-                    object_type='password', object_id=password.pk,
-                    object_repr=password.title,
-                    description='Mobile password reveal blocked — no valid approval on file',
-                    ip_address=ip, user_agent=ua,
-                    success=False,
-                )
-            except Exception:
-                pass
+            # Nothing is disclosed, so the refusal stands even when its audit
+            # entry cannot be written; that failure is reported (117.10).
+            audit_or_report(
+                'credential_reveal_refused', request=request,
+                organization=password.organization, user=request.user,
+                action='reveal_blocked_no_approval',
+                object_type='password', object_id=password.pk,
+                object_repr=password.title,
+                description='Mobile password reveal blocked — no valid approval on file',
+                ip_address=ip, user_agent=ua,
+                extra_data={'channel': 'mobile'},
+                success=False,
+            )
             # Tell the mobile client to deep-link the user to the web approval UI.
             return Response({
                 'detail': 'This credential requires approval before reveal.',
@@ -380,28 +415,29 @@ def vault_reveal_view(request, pk: int):
                          'code': 'policy_unavailable'},
                         status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-    try:
-        AuditLog.log(
-            user=request.user,
-            action='read',
-            organization=password.organization,
-            object_type='password', object_id=password.pk,
-            object_repr=password.title,
-            description=(
-                ('ALLOWED' if decision.get('allowed') else 'DENIED')
-                + ' mobile_password_reveal - ' + str(decision.get('reason', ''))
-            ),
-            ip_address=ip, user_agent=ua,
-            extra_data={
-                'matched_rule_id': decision.get('matched_rule_id'),
-                'access_ip': decision.get('ip'),
-                'access_country': decision.get('country'),
-                'channel': 'mobile',
-            },
-            success=bool(decision.get('allowed')),
-        )
-    except Exception:
-        pass
+    # The policy decision. A denial discloses nothing and an allowed reveal is
+    # recorded durably below (disclose), so a failed write here is reported
+    # (117.10) rather than refusing; it is never silently dropped.
+    audit_or_report(
+        'credential_reveal_policy', request=request,
+        user=request.user,
+        action='read',
+        organization=password.organization,
+        object_type='password', object_id=password.pk,
+        object_repr=password.title,
+        description=(
+            ('ALLOWED' if decision.get('allowed') else 'DENIED')
+            + ' mobile_password_reveal - ' + str(decision.get('reason', ''))
+        ),
+        ip_address=ip, user_agent=ua,
+        extra_data={
+            'matched_rule_id': decision.get('matched_rule_id'),
+            'access_ip': decision.get('ip'),
+            'access_country': decision.get('country'),
+            'channel': 'mobile',
+        },
+        success=bool(decision.get('allowed')),
+    )
 
     if not decision.get('allowed', False):
         return Response({
@@ -434,19 +470,19 @@ def vault_reveal_view(request, pk: int):
                              description=f"Password '{password.title}' revealed via mobile",
                              reveal=password.get_password)
     except DisclosureReadError as exc:
-        try:
-            AuditLog.objects.create(
-                organization=password.organization,
-                user=request.user, username=request.user.username,
-                action='reveal_failed',
-                object_type='password', object_id=password.pk,
-                object_repr=password.title,
-                description=f'Mobile decrypt failed: {exc.cause}',
-                ip_address=ip, user_agent=ua,
-                success=False,
-            )
-        except Exception:
-            pass
+        # Nothing was disclosed (the reveal's entry was rolled back); record
+        # the failure, or report that it could not be recorded (117.10).
+        audit_or_report(
+            'credential_reveal_failed', request=request,
+            organization=password.organization, user=request.user,
+            action='reveal_failed',
+            object_type='password', object_id=password.pk,
+            object_repr=password.title,
+            description=f'Mobile decrypt failed: {exc.cause}',
+            ip_address=ip, user_agent=ua,
+            extra_data={'channel': 'mobile'},
+            success=False,
+        )
         return Response({'detail': 'Failed to decrypt password.'},
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except ApprovalAlreadyUsedError:
