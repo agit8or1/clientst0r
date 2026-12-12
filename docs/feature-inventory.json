@@ -7075,16 +7075,23 @@
    "title": "Optional contribution to the customer health score"
   },
   "118.28": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "partial",
+   "implementation_evidence": [
+    "docs/THREAT_EXPOSURE.md",
+    "scripts/demo/seed_tea.py",
+    "docs/images/guides/guide-tea-dashboard.png"
+   ],
+   "implementation_note": "partial — user guide with the annotated MSP dashboard figure and the demo seed shipped; screenshots of the customer pages, wizard and portal and the README highlight not done.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Customer page, wizard and portal screenshots and the README highlight not done.",
+   "reviewed": "2026-12-12 v3.17.894",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "core/tests/test_guide_coverage.py::SectionCoverageTests",
+    "core/tests/test_guide_coverage.py::FigureCoverageTests"
+   ],
+   "testing": "automated",
    "title": "Demo data, documentation, screenshots and README highlight"
   },
   "118.3": {
