@@ -15126,6 +15126,32 @@
    "testing": "automated",
    "title": "Vault changes require a durable audit record (mobile, web and API)"
   },
+  "51.97": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found while fixing 51.93 (2026-12-12).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-12 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Audit personal vault notes"
+  },
+  "51.98": {
+   "implementation": "not_started",
+   "implementation_evidence": [],
+   "implementation_note": "planned — found while fixing 51.93 (2026-12-12).",
+   "phase": "51",
+   "readiness": "not_ready",
+   "readiness_gap": "Not started.",
+   "reviewed": "2026-12-12 code review",
+   "scope": "current",
+   "test_evidence": [],
+   "testing": "none",
+   "title": "Durable outbound webhook delivery for vault events"
+  },
   "52.20": {
    "implementation": "complete",
    "implementation_evidence": [
