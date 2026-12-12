@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}Why this score? · {{ org.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">{% endblock %}
+{% block content %}
+{% page_header title="Why this score?" icon="fas fa-magnifying-glass-chart" %}
+{% ph_subtitle %}{{ org.name }} · from the stored explanation of the latest result{% if result %} ({{ result.computed_at|date:"Y-m-d H:i" }}){% endif %}. 0–100, higher means more risk.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{{ back_url }}">Back to the risk overview</a>
+{% endpage_header %}
+<div class="te-why">
+{% if not result %}
+  {% include "core/_empty_state.html" with icon="fa-shield-virus" title="No score has been calculated yet" text="There is nothing to explain until the first background calculation has stored a result." %}
+{% else %}
+  <section class="card mb-3" aria-labelledby="why-total-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="why-total-h">How the final score is made</h2></div>
+    <div class="card-body">
+      <div class="te-why-total">
+        <div class="te-why-line" title="Risk before any safeguard is counted.">Inherent risk<strong class="te-num">{{ result.inherent_score|default_if_none:"—" }}</strong></div>
+        <div class="te-why-line" title="The deterministic engine's residual score ({{ result.model_version }}).">Engine score<strong class="te-num">{% if result.insufficient_data %}Insufficient data{% else %}{{ result.engine_score }}{% endif %}</strong></div>
+        <div class="te-why-line" title="OPTIONAL AI. Bounded by the configured maximum, never below a critical-condition minimum, clamped to 0–100.">AI score adjustment (OPTIONAL AI)<strong class="te-num">{% if result.adjustment_status == 'applied' %}{% if result.applied_adjustment > 0 %}+{% endif %}{{ result.applied_adjustment|floatformat:0 }}{% else %}None{% endif %}</strong><span class="te-sub">{{ result.get_adjustment_status_display }}</span></div>
+        <div class="te-why-line">Final score<strong class="te-num">{% if result.insufficient_data %}Insufficient data{% else %}{{ result.final_score }}{% endif %}</strong>{% include "threat_exposure/overview/_badge.html" with band=band %}</div>
+        <div class="te-why-line" title="Answered applicable controls.">Completeness<strong class="te-num">{{ result.completeness|floatformat:0 }}%</strong></div>
+        <div class="te-why-line" title="Fresh, verified evidence behind the answers.">Evidence confidence<strong class="te-num">{{ result.confidence|floatformat:0 }}%</strong></div>
+      </div>
+      <p class="te-sub mt-2 mb-0">Model {{ result.model_version }} · scoring configuration revision {{ result.config_revision }}{% if result.override_floor %} · critical-condition minimum {{ result.override_floor }}{% endif %}{% if result.uncertainty_low is not None %} · uncertainty {{ result.uncertainty_low }}–{{ result.uncertainty_high }}{% endif %}{% if result.residual_estimate is not None and result.insufficient_data %} · conservative estimate (staff only) {{ result.residual_estimate }}{% endif %}.</p>
+      {% if result.provisional %}<p class="mb-0 mt-1"><span class="ui-badge ui-badge--warn">Provisional</span> {{ result.provisional_reasons|join:"; " }}</p>{% endif %}
+      {% if adj.reason or adjustment %}
+      <div class="te-state mt-2"><i class="fas fa-robot mt-1" aria-hidden="true"></i><div>
+        <strong>AI score adjustment (OPTIONAL AI):</strong> {{ adj.reason|default:adjustment.reason }}
+        <span class="te-sub d-block">Requested {{ adj.requested_points|default_if_none:"—" }} points · applied {{ adj.applied_points|floatformat:0 }} · status {{ adj.status }}{% if adj.clamped %} · bounded{% endif %}{% if adj.ai_model_version %} · model {{ adj.ai_model_version }}, prompt {{ adj.prompt_version }}{% endif %}{% if adjustment.decided_by %} · decided by {{ adjustment.decided_by.get_username }} {{ adjustment.decided_at|date:"Y-m-d H:i" }}{% endif %}</span>
+        {% if adj.cited_records %}<span class="te-sub d-block">Cites: {% for c in adj.cited_records %}{{ c.label|default:c }}{% if not forloop.last %}; {% endif %}{% endfor %}</span>{% endif %}
+      </div></div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if overrides %}
+  <section class="card mb-3" aria-labelledby="why-ovr-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="why-ovr-h">Critical conditions (overrides)</h2></div>
+    <div class="card-body small"><ul class="te-list">
+      {% for o in overrides %}<li><span class="te-badge te-b--critical">Minimum {{ o.floor }}</span><span class="te-list__main"><strong>{{ o.reason|default:o.key }}</strong>{% if o.evidence %}<span class="te-sub d-block">Evidence: {{ o.evidence }}</span>{% endif %}{% if o.remediation %}<span class="te-sub d-block">Remediation: {{ o.remediation }}</span>{% endif %}{% if can_sensitive and o.asset %}<span class="te-sub d-block">Affected: {{ o.asset }}</span>{% endif %}</span>{% if o.accepted_risk %}<span class="te-list__meta">accepted risk; still counted</span>{% endif %}</li>{% endfor %}
+    </ul></div>
+  </section>
+  {% endif %}
+
+  <section class="card mb-3" aria-labelledby="why-rec-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="why-rec-h">Recommendations</h2><span class="te-sub">ranked by the points of overall residual risk they remove</span></div>
+    <div class="card-body small">
+      {% if recommendations %}<ol class="te-list">{% for r in recommendations %}<li><span class="te-rank">{{ forloop.counter }}</span><span class="te-list__main"><a href="{{ r.url }}">{{ r.title }}</a><span class="te-sub d-block">{{ r.category_label }}{% if r.resolves_override %} · resolves a critical condition{% endif %}</span></span><span class="te-list__meta te-num">−{{ r.reduction }}</span></li>{% endfor %}</ol>
+      {% else %}<p class="te-muted mb-0">No recommendations in the stored result.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="card mb-3" aria-labelledby="why-cat-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="why-cat-h">Categories, controls and evidence</h2></div>
+    <div class="card-body small">
+      {% for c in categories %}
+      <details class="mb-2"{% if forloop.first %} open{% endif %}>
+        <summary><strong>{{ c.label }}</strong> · weight {{ c.weight }}% ({{ c.normalized_weight }}% after not-applicable categories) · {% if c.residual is not None %}residual <span class="te-num">{{ c.residual|floatformat:0 }}</span>, inherent <span class="te-num">{{ c.inherent|floatformat:0 }}</span> {% endif %}{% include "threat_exposure/overview/_badge.html" with band=c.band %} · completeness {{ c.completeness|floatformat:0 }}% · confidence {{ c.confidence|floatformat:0 }}%</summary>
+        {% if not c.applicable %}<p class="mt-1 mb-1">Not applicable (approved): {{ c.na }}</p>{% endif %}
+        {% if c.effective %}<p class="mt-1 mb-1"><strong>Effective safeguards:</strong> {{ c.effective|join:", " }}</p>{% endif %}
+        {% if c.missing %}<p class="mb-1"><strong>Missing safeguards:</strong> {{ c.missing|join:", " }}</p>{% endif %}
+        {% if c.unknown %}<p class="mb-1"><strong>Unknown:</strong> {{ c.unknown|length }} control{{ c.unknown|length|pluralize }} without an answer (neither secure nor a failure).</p>{% endif %}
+        {% if can_sensitive and c.scopes %}<p class="mb-1"><strong>Affected scopes:</strong> {{ c.scopes|join:", " }}</p>{% endif %}
+        {% if c.controls %}
+        <div class="table-responsive"><table class="table table-sm mb-1">
+          <caption class="visually-hidden">Controls of {{ c.label }}</caption>
+          <thead><tr><th scope="col">Control</th><th scope="col">State</th><th scope="col">Provenance</th><th scope="col" title="Share of credit the control earns (0–1)">Credit</th><th scope="col" title="Coverage numerator / denominator">Coverage</th><th scope="col" title="Evidence confidence (0–1)">Confidence</th><th scope="col" title="Points of overall residual risk its gap contributes">Contribution</th></tr></thead>
+          <tbody>{% for n in c.controls %}<tr>
+            <td><a href="{{ n.url }}">{{ n.name }}</a>{% if can_sensitive and n.scope_id %}<span class="te-sub d-block">{{ n.scope_id }}</span>{% endif %}{% if n.notes %}<span class="te-sub d-block">{{ n.notes|join:"; " }}</span>{% endif %}</td>
+            <td>{{ n.state_label }}{% if n.accepted_risk %} <span class="ui-badge ui-badge--neutral">accepted risk</span>{% endif %}{% if n.compensating %} <span class="ui-badge ui-badge--info">compensating</span>{% endif %}</td>
+            <td>{{ n.provenance|default:"—" }}{% if n.unconfirmed %} <span class="ui-badge ui-badge--warn">unconfirmed</span>{% endif %}</td>
+            <td class="te-num">{{ n.credit|floatformat:2 }}</td>
+            <td class="te-num">{% if n.coverage %}{{ n.coverage.0 }}/{{ n.coverage.1 }}{% else %}—{% endif %}</td>
+            <td class="te-num">{{ n.confidence|floatformat:2 }}</td>
+            <td class="te-num">{{ n.overall_reduction|floatformat:1 }}</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        {% endif %}
+        {% if c.findings %}<p class="mb-1"><strong>Findings:</strong> {% for f in c.findings %}{{ f.title }} ({{ f.severity }}){% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+        <p class="mb-0"><a href="{{ c.url }}">Edit the {{ c.label|lower }} answers</a></p>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if governance %}
+  <section class="card mb-3" aria-labelledby="why-gov-h">
+    <div class="card-header"><h2 class="h6 mb-0" id="why-gov-h">Governance factors</h2></div>
+    <div class="card-body small">
+      <p class="mb-1">Regulated: {{ governance.regulated|yesno:"yes,no,unknown" }}{% if governance.regulations %} ({{ governance.regulations|join:", " }}){% endif %} · cyber insurance: {{ governance.cyber_insurance|default:"unknown" }} · review every {{ governance.review_interval_days|default:"—" }} days{% if governance.next_review_due %} · next review due {{ governance.next_review_due }}{% endif %}</p>
+      {% if governance.review_reasons %}<p class="mb-0 te-sub">{{ governance.review_reasons|join:"; " }}</p>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+  {% if b.warnings %}<p class="te-sub">Engine notes: {{ b.warnings|join:"; " }}</p>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

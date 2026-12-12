@@ -708,3 +708,73 @@ class MembershipRowsTests(PageBudgetBase):
         with self.assertNumQueries(1):
             rows = _membership_rows(user)
             self.assertEqual([r._additional_role_list() for r in rows], [[], [], []])
+
+
+# Phase 118.16: the Threat & Exposure risk pages, with the module on and a
+# stored score (they read stored ScoreResult rows only; the engine never runs
+# while a page renders). (superuser, technician) ceilings, measured plus a
+# little headroom. The overview tab adds the compact risk summary to the
+# customer page; the budget above (module off) is unchanged.
+# 118.16 Threat & Exposure pages, (superuser, technician). Measured 2026-12-12 with
+# a scored result, history and findings: 73/76, 43/46, 21/24 and 11/14 queries.
+THREAT_BUDGETS = {
+    'accounts:organization_detail': (80, 83),
+    'accounts:organization_detail?tab=threat': (50, 53),
+    'threat_exposure:overview': (26, 29),
+    'threat_exposure:overview_why': (15, 18),
+}
+
+
+class ThreatExposurePageBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from core.models import SystemSetting
+        row = SystemSetting.get_settings()
+        row.threat_exposure_enabled = True
+        row.save()
+        SystemSetting.forget_request_copy()
+        self.org = self.orgs[0]
+
+    def scored(self, n_results=3, n_findings=2):
+        from threat_exposure.models import Finding, ScoreResult
+        from threat_exposure.tests.test_overview import make_result
+        start = ScoreResult.objects.filter(organization=self.org).count()
+        for i in range(n_results):
+            make_result(self.org, 40 + (i % 30), days_ago=(start + i) * 7 + 1)
+        make_result(self.org, 55)
+        base = Finding.objects.filter(organization=self.org).count()
+        for i in range(n_findings):
+            Finding.objects.create(organization=self.org, dedup_key=f'budget-{base + i}', title=f'Budget {i}',
+                                   category='identity', severity=('critical', 'high', 'medium')[i % 3])
+
+    def tpath(self, name):
+        if name.startswith('accounts:organization_detail'):
+            base, _, query = name.partition('?')
+            return reverse(base, args=[self.org.pk]) + (f'?{query}' if query else '')
+        return reverse(name, args=[self.org.pk])
+
+    def check(self, user, column):
+        self.scored()
+        self.login(user, self.org)
+        for name, ceilings in THREAT_BUDGETS.items():
+            path = self.tpath(name)
+            with self.subTest(page=name):
+                response, n = self.warm_count(path)
+                self.assertEqual(response.status_code, 200, (name, path))
+                self.assertLessEqual(n, ceilings[column], f'{name} ran {n} queries (budget {ceilings[column]})')
+
+    def test_superuser_pages_stay_within_budget(self):
+        self.check(self.superuser, 0)
+
+    def test_technician_pages_stay_within_budget(self):
+        self.check(self.technician(), 1)
+
+    def test_pages_are_independent_of_history_and_findings(self):
+        self.scored(2, 1)
+        self.login(self.superuser, self.org)
+        paths = [self.tpath(n) for n in THREAT_BUDGETS]
+        few = {p: self.warm_count(p)[1] for p in paths}
+        self.scored(12, 9)
+        many = {p: self.warm_count(p)[1] for p in paths}
+        self.assertEqual(many, few)

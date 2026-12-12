@@ -95,6 +95,10 @@ COMMAND_TASKS = {
     'send_email_digests': ('send_email_digests', []),
     # Import staging retention (imports.retention).
     'import_staging_cleanup': ('purge_import_staging', []),
+    # Phase 118.16: Threat & Exposure recalculation (threat_exposure.jobs.SCHEDULED_TASKS);
+    # the command does nothing while the module or "Automated scoring" is off.
+    'threat_exposure_recalc': ('threat_exposure_recalculate', []),
+    'threat_exposure_recalc_all': ('threat_exposure_recalculate', ['--all']),
 }
 
 

@@ -1,0 +1,15 @@
+{# Segmented risk gauge (server-rendered SVG). g = overview.gauge(); band = band_info; label = accessible name. #}
+<svg class="te-gauge{% if g.score is None %} te-gauge--empty{% endif %}" viewBox="0 0 200 118" role="img" aria-labelledby="{{ gid }}-t">
+  <title id="{{ gid }}-t">{{ label }}: {% if g.score is not None %}{{ g.score }} out of 100, {{ band.label }}{% else %}{{ band.label }}{% endif %}. Higher means more risk.</title>
+  {% for s in g.segments %}<path class="te-gauge__seg te-b--{{ s.key }}{% if s.active %} te-gauge__seg--on{% endif %}" d="{{ s.path }}"><title>{{ s.label }} {{ s.lo }}–{{ s.hi }}</title></path>{% endfor %}
+  {% if g.range %}<path class="te-gauge__range" d="{{ g.range.path }}"><title>Uncertainty range {{ g.range.low }}–{{ g.range.high }}</title></path>{% endif %}
+  {% if g.marker %}<line class="te-gauge__marker" x1="{{ g.marker.x1 }}" y1="{{ g.marker.y1 }}" x2="{{ g.marker.x2 }}" y2="{{ g.marker.y2 }}"/>{% endif %}
+  <text class="te-gauge__tick" x="14" y="114" text-anchor="middle">0</text><text class="te-gauge__tick" x="186" y="114" text-anchor="middle">100</text>
+  {% if g.score is not None %}
+  <text class="te-gauge__value" x="100" y="92" text-anchor="middle">{{ g.score }}</text>
+  <text class="te-gauge__unit" x="100" y="108" text-anchor="middle">/ 100</text>
+  {% else %}
+  <text class="te-gauge__label" x="100" y="88" text-anchor="middle">Insufficient</text>
+  <text class="te-gauge__label" x="100" y="102" text-anchor="middle">data</text>
+  {% endif %}
+</svg>

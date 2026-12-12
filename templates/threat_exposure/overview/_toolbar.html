@@ -1,0 +1,10 @@
+<div class="te-toolbar">
+  <h2><i class="fas fa-shield-virus" aria-hidden="true"></i> Threat &amp; Exposure <span class="te-sub fw-normal">{{ org.name }}</span></h2>
+  <div class="te-toolbar__actions">
+    {% if queued %}<span class="ui-badge ui-badge--info" title="{% if queued.last_error %}The last attempt failed; the background job retries.{% else %}The score is recalculated in the background.{% endif %}">Recalculation queued {{ queued.requested_at|date:"H:i" }}</span>{% endif %}
+    {% if can_details and d.result %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:overview_why' org.pk %}"><i class="fas fa-magnifying-glass-chart" aria-hidden="true"></i> Why this score?</a>{% endif %}
+    {% if can_edit %}<form method="post" action="{% url 'threat_exposure:overview_recalculate' org.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit"><i class="fas fa-rotate" aria-hidden="true"></i> Recalculate now</button></form>{% endif %}
+    {% if can_scoring %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:overview_ai_adjustment' org.pk %}"><i class="fas fa-sliders" aria-hidden="true"></i> AI adjustment</a>{% endif %}
+    {% if standalone %}<a class="btn btn-sm btn-outline-secondary" href="{{ te_base }}">Customer 360</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'threat_exposure:overview' org.pk %}" title="Opens the overview as its own page, ready to print">Print view</a>{% endif %}
+  </div>
+</div>

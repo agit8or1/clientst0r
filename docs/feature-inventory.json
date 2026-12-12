@@ -6786,16 +6786,37 @@
    "title": "Assessment wizard, questionnaires and portal responses"
   },
   "118.16": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/overview.py",
+    "threat_exposure/views_overview.py",
+    "threat_exposure/urls_overview.py",
+    "threat_exposure/portal_views.py",
+    "threat_exposure/templatetags/threat_exposure_tags.py",
+    "threat_exposure/jobs.py",
+    "templates/threat_exposure/overview/_dashboard.html",
+    "templates/threat_exposure/overview/_summary.html",
+    "static/css/threat_exposure.css",
+    "core/migrations/0144_threat_exposure_recalc_tasks.py",
+    "docs/ux/design-tokens.json"
+   ],
+   "implementation_note": "complete — Customer 360 Threat & Exposure section with grouped navigation of the 22 sections (category pages linked; later sections show empty states), compact overview summary of every section 3 field from stored ScoreResult rows, server-rendered gauge, category bars, trend, severity distribution, heatmap, coverage summary, freshness, contributors and significant changes; risk band design tokens (spec 1.1.0); \"Why this score?\"; per-customer AI adjustment override (audited); scheduler registration of threat_exposure_recalculate; portal summary behind customer-facing visibility. Remediation progress and projected risk are empty states owned by 118.17 / 118.21.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Not yet verified by hand in a browser against a live customer (final screenshot pass is 118.28); remediation progress and projected risk wait for 118.17 / 118.21.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_overview.py::SummaryStateTests",
+    "threat_exposure/tests/test_overview.py::DirectionTests",
+    "threat_exposure/tests/test_overview.py::BandBoundaryTests",
+    "threat_exposure/tests/test_overview.py::PagesAndIsolationTests",
+    "threat_exposure/tests/test_overview.py::PortalVisibilityTests",
+    "threat_exposure/tests/test_overview.py::AIAdjustmentOverrideTests",
+    "threat_exposure/tests/test_overview.py::SchedulerRegistrationTests",
+    "core/tests/test_page_budgets.py::ThreatExposurePageBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Customer 360 risk section, overview summary and visuals"
   },
   "118.17": {

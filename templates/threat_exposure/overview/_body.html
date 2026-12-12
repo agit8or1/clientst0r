@@ -1,0 +1,16 @@
+{% load static %}<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">
+<div class="te-shell">
+  {% include "threat_exposure/overview/_nav.html" %}
+  <div class="te-main">
+    {% include "threat_exposure/overview/_toolbar.html" %}
+    {% if later %}
+    <section class="card"><div class="card-body">
+      {% include "core/_empty_state.html" with icon=later.icon title=later.label|add:" — available in a later release" text=later.text %}
+      <p class="te-sub text-center mb-0">Roadmap item {{ later.roadmap_id }}. Nothing is shown here until it is built; no sample data is displayed.</p>
+    </div></section>
+    {% else %}
+    {% url 'threat_exposure:overview_why' org.pk as why_url %}
+    {% include "threat_exposure/overview/_dashboard.html" with why_url=why_url %}
+    {% endif %}
+  </div>
+</div>

@@ -3,8 +3,8 @@
   "$description": "MSP shared design system tokens. Clientst0r is the reference implementation. Development-time specification: each application bundles its own generated CSS.",
   "meta": {
     "name": "MSP shared design system",
-    "version": "1.0.0",
-    "date": "2026-11-25",
+    "version": "1.1.0",
+    "date": "2026-12-12",
     "owner": "Clientst0r",
     "cssPrefix": "--cs-",
     "themes": [
@@ -951,6 +951,153 @@
             "$type": "color",
             "$description": "Axis labels (text, 4.5:1)."
           }
+        },
+        "risk": {
+          "$description": "Threat & Exposure risk bands (Phase 118.16). Higher score = more risk. Always shown with a text label, never colour alone. fill = gauge segments, bars, heatmap cells (3:1 on surface); on-fill = text on the fill; text = band-coloured text on page and surface.",
+          "minimal": {
+            "$description": "Minimal risk (0-19), green",
+            "fill": {
+              "$value": "#15803D",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#FFFFFF",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#15803D",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "low": {
+            "$description": "Low risk (20-34), light green",
+            "fill": {
+              "$value": "#609C0C",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#4D7C0F",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "moderate": {
+            "$description": "Moderate risk (35-49), yellow",
+            "fill": {
+              "$value": "#C08A04",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#854D0E",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "elevated": {
+            "$description": "Elevated risk (50-69), orange",
+            "fill": {
+              "$value": "#EA580C",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#C2410C",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "high": {
+            "$description": "High risk (70-84), red",
+            "fill": {
+              "$value": "#DC2626",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#FFFFFF",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#B91C1C",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "critical": {
+            "$description": "Critical risk (85-100), dark red",
+            "fill": {
+              "$value": "#7F1D1D",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#FFFFFF",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#7F1D1D",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "unknown": {
+            "$description": "Unknown / insufficient data, neutral gray",
+            "fill": {
+              "$value": "#64748B",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#FFFFFF",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#5B6576",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "na": {
+            "$description": "Not applicable, muted gray",
+            "fill": {
+              "$value": "#CBD5E1",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#172033",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#5B6576",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          }
         }
       },
       "shadow": {
@@ -1478,6 +1625,153 @@
           "axis": {
             "$value": "{primitive.color.slate.d-muted}",
             "$type": "color"
+          }
+        },
+        "risk": {
+          "$description": "Threat & Exposure risk bands (Phase 118.16). Higher score = more risk. Always shown with a text label, never colour alone. fill = gauge segments, bars, heatmap cells (3:1 on surface); on-fill = text on the fill; text = band-coloured text on page and surface.",
+          "minimal": {
+            "$description": "Minimal risk (0-19), green",
+            "fill": {
+              "$value": "#22C55E",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#4ADE80",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "low": {
+            "$description": "Low risk (20-34), light green",
+            "fill": {
+              "$value": "#A3E635",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#A3E635",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "moderate": {
+            "$description": "Moderate risk (35-49), yellow",
+            "fill": {
+              "$value": "#FACC15",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#FACC15",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "elevated": {
+            "$description": "Elevated risk (50-69), orange",
+            "fill": {
+              "$value": "#FB923C",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#FB923C",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "high": {
+            "$description": "High risk (70-84), red",
+            "fill": {
+              "$value": "#F87171",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#F87171",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "critical": {
+            "$description": "Critical risk (85-100), dark red",
+            "fill": {
+              "$value": "#DC2626",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#FFFFFF",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#FCA5A5",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "unknown": {
+            "$description": "Unknown / insufficient data, neutral gray",
+            "fill": {
+              "$value": "#94A3B8",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#0B1220",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#94A3B8",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
+          },
+          "na": {
+            "$description": "Not applicable, muted gray",
+            "fill": {
+              "$value": "#475569",
+              "$type": "color",
+              "$description": "Band fill: gauge segment, bar, heatmap cell, badge."
+            },
+            "on-fill": {
+              "$value": "#FFFFFF",
+              "$type": "color",
+              "$description": "Text on the band fill."
+            },
+            "text": {
+              "$value": "#94A3B8",
+              "$type": "color",
+              "$description": "Band-coloured text on page and surface."
+            }
           }
         }
       },
@@ -3786,6 +4080,440 @@
         "bg": "text.primary",
         "min": 4.5,
         "use": "text (tooltip: inverse text on primary-text fill)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.minimal.on-fill",
+        "bg": "risk.minimal.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.minimal.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.minimal.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.minimal.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.low.on-fill",
+        "bg": "risk.low.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.low.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.low.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.low.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.moderate.on-fill",
+        "bg": "risk.moderate.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.moderate.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.moderate.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.moderate.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.elevated.on-fill",
+        "bg": "risk.elevated.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.elevated.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.elevated.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.elevated.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.high.on-fill",
+        "bg": "risk.high.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.high.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.high.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.high.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.critical.on-fill",
+        "bg": "risk.critical.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.critical.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.critical.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.critical.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.unknown.on-fill",
+        "bg": "risk.unknown.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.unknown.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.unknown.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.unknown.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.na.on-fill",
+        "bg": "risk.na.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.na.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "light",
+        "fg": "risk.na.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.minimal.on-fill",
+        "bg": "risk.minimal.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.minimal.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.minimal.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.minimal.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.low.on-fill",
+        "bg": "risk.low.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.low.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.low.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.low.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.moderate.on-fill",
+        "bg": "risk.moderate.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.moderate.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.moderate.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.moderate.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.elevated.on-fill",
+        "bg": "risk.elevated.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.elevated.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.elevated.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.elevated.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.high.on-fill",
+        "bg": "risk.high.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.high.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.high.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.high.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.critical.on-fill",
+        "bg": "risk.critical.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.critical.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.critical.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.critical.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.unknown.on-fill",
+        "bg": "risk.unknown.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.unknown.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.unknown.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.unknown.fill",
+        "bg": "bg.surface",
+        "min": 3.0,
+        "use": "risk band mark (1.4.11)"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.na.on-fill",
+        "bg": "risk.na.fill",
+        "min": 4.5,
+        "use": "risk band badge text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.na.text",
+        "bg": "bg.surface",
+        "min": 4.5,
+        "use": "risk band text"
+      },
+      {
+        "theme": "dark",
+        "fg": "risk.na.text",
+        "bg": "bg.page",
+        "min": 4.5,
+        "use": "risk band text"
       }
     ]
   },

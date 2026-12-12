@@ -535,3 +535,25 @@ Code: `threat_exposure/coverage/`.
   engine input.
 - `engine_map.build_inputs(org, areas)` is the slice of the one adapter (`inputs.build_inputs`) for these areas
   (section 3).
+
+## 13. Customer 360 risk overview (118.16)
+
+- **Reads stored rows only.** `threat_exposure/overview.py` builds the compact summary (`risk_summary`) and the
+  Executive overview (`dashboard`) from the latest `ScoreResult`, its breakdown, earlier results (trend, previous
+  score, 30-day / 90-day / 12-month changes: current minus the newest scored result at least that old, "—" when there
+  is none, flagged when the configuration revision or model differs), `Finding` and `RiskException` counts and the
+  latest `Assessment`. The engine never runs while a page renders.
+- **Where it shows.** The Customer 360 section `threat` (`views_overview.register`, from `ThreatExposureConfig.ready`;
+  visible to MSP staff with `threat_view_scores` while the module and "Customer risk dashboard" are on), the summary tag
+  `{% threat_risk_summary organization %}` on the customer overview, the print view `/threat-exposure/<org>/overview/`,
+  "Why this score?" (`overview/why/`, `threat_view_details`) and the portal page `portal:te_risk` (final score only,
+  customer-facing visibility and `threat_view_scores`).
+- **Sections.** `overview.SECTION_GROUPS` holds the 22 sections of spec section 2 in four groups. Category sections link
+  their stage B pages; sections owned by later ids show an empty state naming the id.
+- **Colours.** `color.risk.<band>.{fill,on-fill,text}` tokens (design spec 1.1.0) through `static/css/threat_exposure.css`
+  (`.te-b--<band>`); every coloured mark carries a text label. A fall is shown as an improvement.
+- **AI adjustment override.** `overview/ai-adjustment/` edits `CustomerThreatSettings` (`threat_manage_scoring`),
+  audits `threat_ai_adjustment_override_changed` and queues a recalculation (a methodology change).
+- **Scheduling.** `threat_exposure.jobs.SCHEDULED_TASKS`: `threat_exposure_recalc` (queue, every 15 minutes) and
+  `threat_exposure_recalc_all` (`--all`, daily) in `ScheduledTask.TASK_TYPES` (core 0144), `run_scheduler.COMMAND_TASKS`
+  and the defaults. The command does nothing while the module or "Automated scoring" is off.

@@ -405,7 +405,7 @@
     --card-shadow: rgba(60, 56, 54, 0.1);
 }
 
-/* generated:theme-tokens:start (scripts/ux/build_token_css.py from the palettes above and design-tokens.json v1.0.0; do not edit) */
+/* generated:theme-tokens:start (scripts/ux/build_token_css.py from the palettes above and design-tokens.json v1.1.0; do not edit) */
 /* Semantic design tokens for each colour theme. Nothing here changes how a theme looks:
    it sets --cs-color-* (static/css/tokens.css) from the theme's own palette. Tokens not
    listed keep the spec value of the theme's mode, from data-cs-theme on <html>. */
@@ -499,6 +499,7 @@
     --cs-color-nav-text-strong: var(--appnav-strong);
     --cs-color-nav-active-indicator: var(--appnav-accent);
     --cs-color-nav-focus: var(--appnav-focus);
+    --cs-color-risk-critical-fill: #dd2d2d; /* adjusted from spec, for contrast */
 }
 :root[data-theme="purple"] { /* light */
     --cs-color-bg-page: var(--background);
@@ -635,6 +636,9 @@
     --cs-color-nav-text-strong: var(--appnav-strong);
     --cs-color-nav-active-indicator: var(--appnav-accent);
     --cs-color-nav-focus: var(--appnav-focus);
+    --cs-color-risk-minimal-text: #157d3c; /* adjusted from spec, for contrast */
+    --cs-color-risk-low-text: #4b780f; /* adjusted from spec, for contrast */
+    --cs-color-risk-elevated-text: #c0400c; /* adjusted from spec, for contrast */
 }
 :root[data-theme="dracula"] { /* dark */
     --cs-color-bg-page: var(--background);
@@ -670,6 +674,12 @@
     --cs-color-nav-active-indicator: var(--appnav-accent);
     --cs-color-nav-focus: var(--appnav-focus);
     --cs-color-chart-axis: #acb7c8; /* adjusted from spec, for contrast */
+    --cs-color-risk-elevated-text: #fca157; /* adjusted from spec, for contrast */
+    --cs-color-risk-high-text: #fa9d9d; /* adjusted from spec, for contrast */
+    --cs-color-risk-critical-fill: #e86e6e; /* adjusted from spec, for contrast */
+    --cs-color-risk-critical-on-fill: #2b2b2b; /* adjusted from spec, for contrast */
+    --cs-color-risk-unknown-text: #acb7c8; /* adjusted from spec, for contrast */
+    --cs-color-risk-na-text: #acb7c8; /* adjusted from spec, for contrast */
 }
 :root[data-theme="solarized"] { /* light */
     --cs-color-bg-page: var(--background);
@@ -730,6 +740,11 @@
     --cs-color-nav-active-indicator: var(--appnav-accent);
     --cs-color-nav-focus: var(--appnav-focus);
     --cs-color-chart-axis: #99a8bc; /* adjusted from spec, for contrast */
+    --cs-color-risk-high-text: #f98585; /* adjusted from spec, for contrast */
+    --cs-color-risk-critical-fill: #e45656; /* adjusted from spec, for contrast */
+    --cs-color-risk-critical-on-fill: #1f1f1f; /* adjusted from spec, for contrast */
+    --cs-color-risk-unknown-text: #99a8bc; /* adjusted from spec, for contrast */
+    --cs-color-risk-na-text: #99a8bc; /* adjusted from spec, for contrast */
 }
 :root[data-theme="gruvbox"] { /* light */
     --cs-color-bg-page: var(--background);
@@ -758,6 +773,8 @@
     --cs-color-nav-text-strong: var(--appnav-strong);
     --cs-color-nav-active-indicator: var(--appnav-accent);
     --cs-color-nav-focus: var(--appnav-focus);
+    --cs-color-risk-minimal-text: #157d3c; /* adjusted from spec, for contrast */
+    --cs-color-risk-low-text: #4b7a0f; /* adjusted from spec, for contrast */
 }
 /* generated:theme-tokens:end */
 

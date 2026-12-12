@@ -1,4 +1,4 @@
-{% load contracts_tags %}{% load pulse_tags %}{% load health_score_tags %}{% load advisor_tags %}
+{% load contracts_tags %}{% load pulse_tags %}{% load health_score_tags %}{% load advisor_tags %}{% load threat_exposure_tags %}
 {% comment %}
 Customer workspace Overview. Every data panel appears only when its tab is
 visible (accounts/client_workspace.py decides; counts and a few rows each).
@@ -16,6 +16,9 @@ support difficulty, contract documents, pulse trend) is shown as before.
     {% endfor %}
 </div>
 {% endif %}
+
+{# Threat & Exposure risk summary (118.16): staff with threat_view_scores, module on; stored score only. #}
+{% threat_risk_summary organization %}
 
 <div class="cw-grid">
     {# -- client information -------------------------------------------- #}

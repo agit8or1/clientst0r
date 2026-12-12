@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% block title %}Security risk{% endblock %}
+{% block content %}
+{# 118.16 customer-facing summary: final score only, no internal notes or infrastructure detail. #}
+<h1 class="h4 mb-1">Security risk</h1>
+<p class="text-body-secondary small mb-3">{{ organization.name }} · Your IT provider's assessment of your threat and exposure risk. 0–100, higher means more risk; a falling score is an improvement.</p>
+{% include "threat_exposure/overview/_summary.html" with staff=False section_url='' why_url='' can_details=False %}
+{% if s.state != 'none' %}
+<div class="te-grid">
+  <section class="card te-panel te-panel--8" aria-labelledby="pt-cat-h">
+    <div class="card-header"><h3 id="pt-cat-h">Risk by area</h3></div>
+    <div class="card-body">
+      <ul class="te-bars">
+        {% for c in categories %}
+        <li class="te-bar te-b--{{ c.band.css }}{% if not c.applicable %} te-bar--na{% endif %}">
+          <span class="te-bar__label">{{ c.label }}</span>
+          <span class="te-bar__track" role="img" aria-label="{{ c.label }}: {% if c.residual is not None %}{{ c.residual|floatformat:0 }}, {% endif %}{{ c.band.label }}">{% if c.residual is not None %}<span class="te-bar__fill" style="width: {{ c.residual|floatformat:0 }}%"></span>{% endif %}</span>
+          <span class="te-bar__val">{% if c.residual is not None %}<span class="te-num fw-semibold">{{ c.residual|floatformat:0 }}</span>{% endif %}{% include "threat_exposure/overview/_badge.html" with band=c.band %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <ul class="te-legend" aria-label="Risk bands">{% for b in bands %}<li><span class="te-swatch te-b--{{ b.css }}" aria-hidden="true"></span>{{ b.label }} {{ b.lo }}–{{ b.hi }}</li>{% endfor %}</ul>
+    </div>
+  </section>
+  <section class="card te-panel te-panel--4" aria-labelledby="pt-trend-h">
+    <div class="card-header"><h3 id="pt-trend-h">Trend</h3><span class="te-sub">last 12 months</span></div>
+    <div class="card-body">{% include "threat_exposure/overview/_trend.html" with t=trend staff=False %}</div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
