@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Safeguards · {{ svc.name }} · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="External safeguards" icon="fas fa-shield-halved" %}
+{% ph_subtitle %}{{ svc.name }} · {{ org.name }}. Unknown is always allowed; Not applicable needs a justification; Verified effective needs the "Mark controls verified" permission. Every change is audited and recalculates the score.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:service_detail' org.pk svc.pk %}">Back to service</a>
+{% endpage_header %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for group, items in groups %}
+  <fieldset class="card mb-3">
+    <legend class="card-header h6 mb-0">{{ group }}</legend>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <caption class="visually-hidden">{{ group }}</caption>
+        <thead><tr><th scope="col">Safeguard</th><th scope="col">State</th><th scope="col">Observed</th><th scope="col">Evidence / justification</th><th scope="col">Compensating</th>{% if can_verify %}<th scope="col">Verified now</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for i in items %}
+        {% with p=i.control.pk %}
+        <tr>
+          <th scope="row" class="fw-normal"><label for="c{{ p }}-state">{{ i.control.title }}</label>{% if i.context_na %}<div class="text-muted">Not scored for the intended audience ({{ svc.get_public_access_purpose_display }}).</div>{% endif %}{% if i.row.detail.source == 'prefill' %}<div class="text-muted">Pre-filled from records ({{ i.row.get_provenance_display|lower }}).</div>{% endif %}</th>
+          <td><select class="form-select form-select-sm" id="c{{ p }}-state" name="c{{ p }}-state">{% for k, l in states %}<option value="{{ k }}"{% if k == i.state %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></td>
+          <td><label class="visually-hidden" for="c{{ p }}-observed">Observed on</label><input class="form-control form-control-sm" type="date" id="c{{ p }}-observed" name="c{{ p }}-observed" value="{{ i.row.observed_at|date:'Y-m-d' }}"></td>
+          <td><label class="visually-hidden" for="c{{ p }}-evidence">Evidence</label><input class="form-control form-control-sm mb-1" id="c{{ p }}-evidence" name="c{{ p }}-evidence" placeholder="Evidence" value="{{ i.row.evidence_summary|default:'' }}">
+            <label class="visually-hidden" for="c{{ p }}-justification">Justification</label><input class="form-control form-control-sm" id="c{{ p }}-justification" name="c{{ p }}-justification" placeholder="Justification (required for Not applicable)" value="{{ i.row.justification|default:'' }}"></td>
+          <td><input class="form-check-input" type="checkbox" id="c{{ p }}-compensating" name="c{{ p }}-compensating"{% if i.row.compensating %} checked{% endif %}><label class="visually-hidden" for="c{{ p }}-compensating">Compensating control for {{ i.control.title }}</label></td>
+          {% if can_verify %}<td><input class="form-check-input" type="checkbox" id="c{{ p }}-verified" name="c{{ p }}-verified"><label class="visually-hidden" for="c{{ p }}-verified">I verified {{ i.control.title }}</label></td>{% endif %}
+        </tr>
+        {% endwith %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+  {% endfor %}
+  <button class="btn btn-primary" type="submit">Save safeguards</button>
+</form>
+{% endblock %}

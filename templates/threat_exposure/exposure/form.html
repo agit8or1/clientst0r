@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{% if svc %}Edit {{ svc.name }}{% else %}Add external service{% endif %} · {{ org.name }}{% endblock %}
+{% block content %}
+{% if svc %}{% page_header title=svc.name icon="fas fa-globe" %}{% ph_subtitle %}{{ org.name }} · edit external service. Saving is audited and recalculates the score.{% end_ph_subtitle %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:service_detail' org.pk svc.pk %}">Back</a>{% endpage_header %}
+{% else %}{% page_header title="Add external service" icon="fas fa-globe" %}{% ph_subtitle %}{{ org.name }} · link the domains, DNS records, monitors, assets, locations and vendors already documented; nothing is copied.{% end_ph_subtitle %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:exposure_list' org.pk %}">Back</a>{% endpage_header %}{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">General</h2></div><div class="card-body"><div class="row g-2">
+    {% for f in form.general %}<div class="col-12 col-md-6 col-xl-4">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}
+  </div></div></div>
+  <div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Hosting</h2></div><div class="card-body"><div class="row g-2">
+    {% for f in form.hosting %}<div class="col-12 col-md-6 col-xl-4">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}
+  </div></div></div>
+  <div class="card mb-3"><div class="card-header"><h2 class="h6 mb-0">Network and access</h2></div><div class="card-body"><div class="row g-2">
+    {% for f in form.network %}<div class="col-12 col-md-6 col-xl-4">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}
+    {% for f in form.sensitive_fields %}<div class="col-12 col-md-6 col-xl-4">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}
+  </div>
+  {% if not sensitive %}<p class="small text-muted mb-0">IP addresses, ports, firewall and NAT rules need the "See sensitive infrastructure detail" permission; existing values are kept.</p>{% endif %}
+  </div></div>
+  {% if form.verified %}{% with f=form.verified %}{% include "threat_exposure/profile/_field.html" %}{% endwith %}{% endif %}
+  <p class="small text-muted">External safeguards (WAF, geographic restrictions, IP reputation, MFA, patching, monitoring and the rest) are recorded on the next page.</p>
+  <button class="btn btn-primary" type="submit">{% if svc %}Save service{% else %}Add service{% endif %}</button>
+</form>
+{% endblock %}

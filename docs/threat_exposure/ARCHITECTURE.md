@@ -111,7 +111,8 @@ renamed.
 ## 3. Feeding the scoring engine (118.3 adapter)
 
 The engine in `threat_exposure/scoring/` (118.3) is pure: plain data in, plain data out, no database. The adapter
-(`threat_exposure/adapter.py`, built with 118.3 / 118.24) turns the models into engine inputs:
+(`threat_exposure/inputs.py` `build_inputs(org, as_of)`, built with 118.4 / 118.5; 118.24 adds integration
+observations) turns the models into engine inputs, and `threat_exposure/recalc.py` `recalculate(org)` stores the result:
 
 1. **Facts.** Computed from existing records and the business profile: counts of locations, assets and servers,
    M365 connections, external services, remote access, vendors and regulated data classes. A fact that cannot be
@@ -140,6 +141,24 @@ maximum from `threat_exposure.adjustments.effective_ai_adjustment(org)`). Each c
 through `ControlAssessment.to_control_result()`, each external service to a `Scope` (`exposure`,
 `public_access_purpose`, criticality through `vocab.CRITICALITY_LEVEL`), and each finding to the engine's `Finding`
 (`dedup_key`, status through `vocab.FINDING_ENGINE_STATUS`).
+
+Implementation notes (118.4 / 118.5):
+- Every applicable catalog control without a row is passed as Unknown: customer-wide, or once per active external
+  service for service-scoped controls. The public remote desktop control applies only to remote desktop, RD Gateway
+  and remote application services. Template control emphasis `not_applicable` removes a control; `weight` sets its
+  importance.
+- Control keys the engine knows by a generic kind are mapped (`inputs.CONTROL_KINDS`: geographic restriction,
+  geographic allowlisting, source IP restriction), so a `worldwide_public` service is not penalised for them.
+- Evidence age is left to the engine (`observed_at` and `as_of`), which keeps `inputs_fingerprint` stable.
+- Category not-applicable decisions (`CategoryApplicabilityDecision`) reach the engine only once approved.
+- Incidents and threat-intel matches come from callables registered in `inputs.INCIDENT_SOURCES` and
+  `inputs.INTEL_SOURCES` (118.13, 118.25); empty until then.
+- Each external service's own score and explanation are cached on the service (`risk_score`, `detail['score']`).
+  A service whose own safeguards are answered below the insufficient-data threshold shows "Insufficient data",
+  unless it triggered a critical override.
+- Saves queue a `RecalculationRequest`; for a customer with at most 25 services and 800 control rows the score is
+  recalculated right after the save commits, larger customers wait for `manage.py threat_exposure_recalculate`
+  (queue, `--all`, `--org`), which does nothing while the module or "Automated scoring" is off.
 
 The output is stored as a `ScoreResult`: engine score, inherent score, completeness, confidence, insufficient
 data, provisional, override floor and breakdown. `inputs_hash` is a SHA-256 of the canonical inputs. It detects

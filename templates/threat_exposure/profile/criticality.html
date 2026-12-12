@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Criticality · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Criticality" icon="fas fa-layer-group" %}
+{% ph_subtitle %}{{ org.name }} · classify applications, systems, locations, vendors and processes. A rating here overrides the service record's own criticality. Changes are audited.{% end_ph_subtitle %}
+  {% if show_all %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:profile_criticality' org.pk %}">Key systems only</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:profile_criticality' org.pk %}?all=1">Show every asset</a>{% endif %}
+{% endpage_header %}
+{% include "threat_exposure/profile/_nav.html" with active="criticality" %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for kind, title, items in groups %}
+  <div class="card mb-3">
+    <div class="card-header"><h2 class="h6 mb-0">{{ title }}</h2></div>
+    {% if items %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <caption class="visually-hidden">{{ title }}</caption>
+        <thead><tr><th scope="col">Record</th><th scope="col">Criticality</th></tr></thead>
+        <tbody>
+        {% for pk, name, current, own in items %}
+        <tr><th scope="row" class="fw-normal"><label for="crit-{{ kind }}-{{ pk }}">{{ name }}</label>{% if own and not current %}<div class="text-muted">From the service record: {% for k, l in choices %}{% if k == own %}{{ l }}{% endif %}{% endfor %}</div>{% endif %}</th>
+          <td>{% if can_edit %}<select class="form-select form-select-sm" name="crit-{{ kind }}-{{ pk }}" id="crit-{{ kind }}-{{ pk }}"><option value="">Not rated</option>{% for k, l in choices %}<option value="{{ k }}"{% if k == current %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          {% else %}{% if current %}{% for k, l in choices %}{% if k == current %}{{ l }}{% endif %}{% endfor %}{% else %}<span class="text-muted">Not rated</span>{% endif %}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body small text-muted">None recorded for this customer.</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if can_edit %}<button class="btn btn-primary" type="submit">Save ratings</button>{% endif %}
+</form>
+{% endblock %}

@@ -131,224 +131,224 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 4.1 | | Build a comprehensive customer profile that establishes the customer's inherent business risk. | 118.4 | planned |
-| 4.2 | Business Information | Collect or link existing information for: Industry | 118.4 | planned |
-| 4.3 | Business Information | Collect or link existing information for: Business type | 118.4 | planned |
-| 4.4 | Business Information | Collect or link existing information for: Number of employees | 118.4 | planned |
-| 4.5 | Business Information | Collect or link existing information for: Number of locations | 118.4 | planned |
-| 4.6 | Business Information | Collect or link existing information for: Number of remote employees | 118.4 | planned |
-| 4.7 | Business Information | Collect or link existing information for: Number of endpoints | 118.4 | planned |
-| 4.8 | Business Information | Collect or link existing information for: Number of servers | 118.4 | planned |
-| 4.9 | Business Information | Collect or link existing information for: Number of vendors | 118.4 | planned |
-| 4.10 | Business Information | Collect or link existing information for: Business operating hours | 118.4 | planned |
-| 4.11 | Business Information | Collect or link existing information for: After-hours requirements | 118.4 | planned |
-| 4.12 | Business Information | Collect or link existing information for: Geographic operating regions | 118.4 | planned |
-| 4.13 | Business Information | Collect or link existing information for: Countries requiring application access | 118.4 | planned |
-| 4.14 | Business Information | Collect or link existing information for: Countries requiring employee access | 118.4 | planned |
-| 4.15 | Business Information | Collect or link existing information for: International travel requirements | 118.4 | planned |
-| 4.16 | Business Information | Collect or link existing information for: Customer-facing technology | 118.4 | planned |
-| 4.17 | Business Information | Collect or link existing information for: Revenue dependency on technology | 118.4 | planned |
-| 4.18 | Business Information | Collect or link existing information for: Critical business processes | 118.4 | planned |
-| 4.19 | Business Information | Collect or link existing information for: Business continuity requirements | 118.4 | planned |
-| 4.20 | Business Information | Collect or link existing information for: Maximum tolerable downtime | 118.4 | planned |
-| 4.21 | Business Information | Collect or link existing information for: Estimated downtime cost | 118.4 | planned |
-| 4.22 | Business Information | Collect or link existing information for: Seasonal business requirements | 118.4 | planned |
-| 4.23 | Business Information | Collect or link existing information for: Internal IT resources | 118.4 | planned |
-| 4.24 | Business Information | Collect or link existing information for: MSP responsibilities | 118.4 | planned |
-| 4.25 | Business Information | Collect or link existing information for: Customer responsibilities | 118.4 | planned |
-| 4.26 | Business Information | Collect or link existing information for: Shared responsibilities | 118.4 | planned |
-| 4.27 | Business Information | Collect or link existing information for: Security budget | 118.4 | planned |
-| 4.28 | Business Information | Collect or link existing information for: Cyber insurance coverage | 118.4 | planned |
-| 4.29 | Business Information | Collect or link existing information for: Regulatory requirements | 118.4 | planned |
-| 4.30 | Data Classification | Collect or link existing information for: Public information | 118.4 | planned |
-| 4.31 | Data Classification | Collect or link existing information for: Internal information | 118.4 | planned |
-| 4.32 | Data Classification | Collect or link existing information for: Confidential information | 118.4 | planned |
-| 4.33 | Data Classification | Collect or link existing information for: Personally identifiable information | 118.4 | planned |
-| 4.34 | Data Classification | Collect or link existing information for: Protected health information | 118.4 | planned |
-| 4.35 | Data Classification | Collect or link existing information for: Payment card information | 118.4 | planned |
-| 4.36 | Data Classification | Collect or link existing information for: Financial information | 118.4 | planned |
-| 4.37 | Data Classification | Collect or link existing information for: Legal and privileged information | 118.4 | planned |
-| 4.38 | Data Classification | Collect or link existing information for: Intellectual property | 118.4 | planned |
-| 4.39 | Data Classification | Collect or link existing information for: Government information | 118.4 | planned |
-| 4.40 | Data Classification | Collect or link existing information for: Customer credentials | 118.4 | planned |
-| 4.41 | Data Classification | Collect or link existing information for: Employee records | 118.4 | planned |
-| 4.42 | Data Classification | Collect or link existing information for: Other regulated information | 118.4 | planned |
-| 4.43 | Data Classification | For each data classification identify: Where the information resides | 118.4 | planned |
-| 4.44 | Data Classification | For each data classification identify: Which applications process it | 118.4 | planned |
-| 4.45 | Data Classification | For each data classification identify: Where it is backed up | 118.4 | planned |
-| 4.46 | Data Classification | For each data classification identify: Who has access | 118.4 | planned |
-| 4.47 | Data Classification | For each data classification identify: External sharing | 118.4 | planned |
-| 4.48 | Data Classification | For each data classification identify: Encryption | 118.4 | planned |
-| 4.49 | Data Classification | For each data classification identify: Retention requirements | 118.4 | planned |
-| 4.50 | Data Classification | For each data classification identify: Business impact of disclosure | 118.4 | planned |
-| 4.51 | Data Classification | For each data classification identify: Business impact of destruction | 118.4 | planned |
-| 4.52 | Data Classification | For each data classification identify: Business impact of unavailability | 118.4 | planned |
-| 4.53 | Criticality | Allow classification of applications, systems, locations and services as: Mission critical | 118.4 | planned |
-| 4.54 | Criticality | Allow classification of applications, systems, locations and services as: Business critical | 118.4 | planned |
-| 4.55 | Criticality | Allow classification of applications, systems, locations and services as: Important | 118.4 | planned |
-| 4.56 | Criticality | Allow classification of applications, systems, locations and services as: Standard | 118.4 | planned |
-| 4.57 | Criticality | Allow classification of applications, systems, locations and services as: Low impact | 118.4 | planned |
-| 4.58 | Criticality | Identify dependencies between systems, applications, locations, vendors and business processes. | 118.4 | planned |
-| 4.59 | Criticality | Allow configurable industry-specific assessment templates. | 118.4 | planned |
-| 4.60 | Criticality | Include initial templates for: Small business | 118.4 | planned |
-| 4.61 | Criticality | Include initial templates for: Professional services | 118.4 | planned |
-| 4.62 | Criticality | Include initial templates for: Legal | 118.4 | planned |
-| 4.63 | Criticality | Include initial templates for: Healthcare | 118.4 | planned |
-| 4.64 | Criticality | Include initial templates for: Financial services | 118.4 | planned |
-| 4.65 | Criticality | Include initial templates for: Manufacturing | 118.4 | planned |
-| 4.66 | Criticality | Include initial templates for: Retail | 118.4 | planned |
-| 4.67 | Criticality | Include initial templates for: Education | 118.4 | planned |
-| 4.68 | Criticality | Include initial templates for: Government | 118.4 | planned |
-| 4.69 | Criticality | Include initial templates for: Nonprofit | 118.4 | planned |
-| 4.70 | Criticality | Include initial templates for: Technology providers | 118.4 | planned |
-| 4.71 | Criticality | Include initial templates for: MSPs | 118.4 | planned |
-| 4.72 | Criticality | Include initial templates for: Custom | 118.4 | planned |
-| 4.73 | Criticality | Allow administrators to customize templates and weights. | 118.4 | planned |
-| 4.74 | Criticality | Industry templates must be treated as assessment starting points. Do not automatically claim regulatory compliance. | 118.4 | planned |
+| 4.1 | | Build a comprehensive customer profile that establishes the customer's inherent business risk. | 118.4 | done v3.17.NEXT |
+| 4.2 | Business Information | Collect or link existing information for: Industry | 118.4 | done v3.17.NEXT |
+| 4.3 | Business Information | Collect or link existing information for: Business type | 118.4 | done v3.17.NEXT |
+| 4.4 | Business Information | Collect or link existing information for: Number of employees | 118.4 | done v3.17.NEXT |
+| 4.5 | Business Information | Collect or link existing information for: Number of locations | 118.4 | done v3.17.NEXT |
+| 4.6 | Business Information | Collect or link existing information for: Number of remote employees | 118.4 | done v3.17.NEXT |
+| 4.7 | Business Information | Collect or link existing information for: Number of endpoints | 118.4 | done v3.17.NEXT |
+| 4.8 | Business Information | Collect or link existing information for: Number of servers | 118.4 | done v3.17.NEXT |
+| 4.9 | Business Information | Collect or link existing information for: Number of vendors | 118.4 | done v3.17.NEXT |
+| 4.10 | Business Information | Collect or link existing information for: Business operating hours | 118.4 | done v3.17.NEXT |
+| 4.11 | Business Information | Collect or link existing information for: After-hours requirements | 118.4 | done v3.17.NEXT |
+| 4.12 | Business Information | Collect or link existing information for: Geographic operating regions | 118.4 | done v3.17.NEXT |
+| 4.13 | Business Information | Collect or link existing information for: Countries requiring application access | 118.4 | done v3.17.NEXT |
+| 4.14 | Business Information | Collect or link existing information for: Countries requiring employee access | 118.4 | done v3.17.NEXT |
+| 4.15 | Business Information | Collect or link existing information for: International travel requirements | 118.4 | done v3.17.NEXT |
+| 4.16 | Business Information | Collect or link existing information for: Customer-facing technology | 118.4 | done v3.17.NEXT |
+| 4.17 | Business Information | Collect or link existing information for: Revenue dependency on technology | 118.4 | done v3.17.NEXT |
+| 4.18 | Business Information | Collect or link existing information for: Critical business processes | 118.4 | done v3.17.NEXT |
+| 4.19 | Business Information | Collect or link existing information for: Business continuity requirements | 118.4 | done v3.17.NEXT |
+| 4.20 | Business Information | Collect or link existing information for: Maximum tolerable downtime | 118.4 | done v3.17.NEXT |
+| 4.21 | Business Information | Collect or link existing information for: Estimated downtime cost | 118.4 | done v3.17.NEXT |
+| 4.22 | Business Information | Collect or link existing information for: Seasonal business requirements | 118.4 | done v3.17.NEXT |
+| 4.23 | Business Information | Collect or link existing information for: Internal IT resources | 118.4 | done v3.17.NEXT |
+| 4.24 | Business Information | Collect or link existing information for: MSP responsibilities | 118.4 | done v3.17.NEXT |
+| 4.25 | Business Information | Collect or link existing information for: Customer responsibilities | 118.4 | done v3.17.NEXT |
+| 4.26 | Business Information | Collect or link existing information for: Shared responsibilities | 118.4 | done v3.17.NEXT |
+| 4.27 | Business Information | Collect or link existing information for: Security budget | 118.4 | done v3.17.NEXT |
+| 4.28 | Business Information | Collect or link existing information for: Cyber insurance coverage | 118.4 | done v3.17.NEXT |
+| 4.29 | Business Information | Collect or link existing information for: Regulatory requirements | 118.4 | done v3.17.NEXT |
+| 4.30 | Data Classification | Collect or link existing information for: Public information | 118.4 | done v3.17.NEXT |
+| 4.31 | Data Classification | Collect or link existing information for: Internal information | 118.4 | done v3.17.NEXT |
+| 4.32 | Data Classification | Collect or link existing information for: Confidential information | 118.4 | done v3.17.NEXT |
+| 4.33 | Data Classification | Collect or link existing information for: Personally identifiable information | 118.4 | done v3.17.NEXT |
+| 4.34 | Data Classification | Collect or link existing information for: Protected health information | 118.4 | done v3.17.NEXT |
+| 4.35 | Data Classification | Collect or link existing information for: Payment card information | 118.4 | done v3.17.NEXT |
+| 4.36 | Data Classification | Collect or link existing information for: Financial information | 118.4 | done v3.17.NEXT |
+| 4.37 | Data Classification | Collect or link existing information for: Legal and privileged information | 118.4 | done v3.17.NEXT |
+| 4.38 | Data Classification | Collect or link existing information for: Intellectual property | 118.4 | done v3.17.NEXT |
+| 4.39 | Data Classification | Collect or link existing information for: Government information | 118.4 | done v3.17.NEXT |
+| 4.40 | Data Classification | Collect or link existing information for: Customer credentials | 118.4 | done v3.17.NEXT |
+| 4.41 | Data Classification | Collect or link existing information for: Employee records | 118.4 | done v3.17.NEXT |
+| 4.42 | Data Classification | Collect or link existing information for: Other regulated information | 118.4 | done v3.17.NEXT |
+| 4.43 | Data Classification | For each data classification identify: Where the information resides | 118.4 | done v3.17.NEXT |
+| 4.44 | Data Classification | For each data classification identify: Which applications process it | 118.4 | done v3.17.NEXT |
+| 4.45 | Data Classification | For each data classification identify: Where it is backed up | 118.4 | done v3.17.NEXT |
+| 4.46 | Data Classification | For each data classification identify: Who has access | 118.4 | done v3.17.NEXT |
+| 4.47 | Data Classification | For each data classification identify: External sharing | 118.4 | done v3.17.NEXT |
+| 4.48 | Data Classification | For each data classification identify: Encryption | 118.4 | done v3.17.NEXT |
+| 4.49 | Data Classification | For each data classification identify: Retention requirements | 118.4 | done v3.17.NEXT |
+| 4.50 | Data Classification | For each data classification identify: Business impact of disclosure | 118.4 | done v3.17.NEXT |
+| 4.51 | Data Classification | For each data classification identify: Business impact of destruction | 118.4 | done v3.17.NEXT |
+| 4.52 | Data Classification | For each data classification identify: Business impact of unavailability | 118.4 | done v3.17.NEXT |
+| 4.53 | Criticality | Allow classification of applications, systems, locations and services as: Mission critical | 118.4 | done v3.17.NEXT |
+| 4.54 | Criticality | Allow classification of applications, systems, locations and services as: Business critical | 118.4 | done v3.17.NEXT |
+| 4.55 | Criticality | Allow classification of applications, systems, locations and services as: Important | 118.4 | done v3.17.NEXT |
+| 4.56 | Criticality | Allow classification of applications, systems, locations and services as: Standard | 118.4 | done v3.17.NEXT |
+| 4.57 | Criticality | Allow classification of applications, systems, locations and services as: Low impact | 118.4 | done v3.17.NEXT |
+| 4.58 | Criticality | Identify dependencies between systems, applications, locations, vendors and business processes. | 118.4 | done v3.17.NEXT |
+| 4.59 | Criticality | Allow configurable industry-specific assessment templates. | 118.4 | done v3.17.NEXT |
+| 4.60 | Criticality | Include initial templates for: Small business | 118.4 | done v3.17.NEXT |
+| 4.61 | Criticality | Include initial templates for: Professional services | 118.4 | done v3.17.NEXT |
+| 4.62 | Criticality | Include initial templates for: Legal | 118.4 | done v3.17.NEXT |
+| 4.63 | Criticality | Include initial templates for: Healthcare | 118.4 | done v3.17.NEXT |
+| 4.64 | Criticality | Include initial templates for: Financial services | 118.4 | done v3.17.NEXT |
+| 4.65 | Criticality | Include initial templates for: Manufacturing | 118.4 | done v3.17.NEXT |
+| 4.66 | Criticality | Include initial templates for: Retail | 118.4 | done v3.17.NEXT |
+| 4.67 | Criticality | Include initial templates for: Education | 118.4 | done v3.17.NEXT |
+| 4.68 | Criticality | Include initial templates for: Government | 118.4 | done v3.17.NEXT |
+| 4.69 | Criticality | Include initial templates for: Nonprofit | 118.4 | done v3.17.NEXT |
+| 4.70 | Criticality | Include initial templates for: Technology providers | 118.4 | done v3.17.NEXT |
+| 4.71 | Criticality | Include initial templates for: MSPs | 118.4 | done v3.17.NEXT |
+| 4.72 | Criticality | Include initial templates for: Custom | 118.4 | done v3.17.NEXT |
+| 4.73 | Criticality | Allow administrators to customize templates and weights. | 118.4 | done v3.17.NEXT |
+| 4.74 | Criticality | Industry templates must be treated as assessment starting points. Do not automatically claim regulatory compliance. | 118.4 | done v3.17.NEXT |
 
 ## 5. External Exposure Inventory
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 5.1 | | Create a complete inventory of externally accessible applications and services. | 118.5 | planned |
-| 5.2 | | Each external service must have a dedicated record linked to existing Customer 360 documentation. | 118.5 | planned |
-| 5.3 | | Application types should include: Public websites | 118.5 | planned |
-| 5.4 | | Application types should include: Customer portals | 118.5 | planned |
-| 5.5 | | Application types should include: Employee portals | 118.5 | planned |
-| 5.6 | | Application types should include: IIS applications | 118.5 | planned |
-| 5.7 | | Application types should include: Apache applications | 118.5 | planned |
-| 5.8 | | Application types should include: Nginx applications | 118.5 | planned |
-| 5.9 | | Application types should include: Exchange and OWA | 118.5 | planned |
-| 5.10 | | Application types should include: Remote Desktop | 118.5 | planned |
-| 5.11 | | Application types should include: RD Gateway | 118.5 | planned |
-| 5.12 | | Application types should include: Remote applications | 118.5 | planned |
-| 5.13 | | Application types should include: VPN | 118.5 | planned |
-| 5.14 | | Application types should include: ZTNA | 118.5 | planned |
-| 5.15 | | Application types should include: FTP | 118.5 | planned |
-| 5.16 | | Application types should include: SFTP | 118.5 | planned |
-| 5.17 | | Application types should include: APIs | 118.5 | planned |
-| 5.18 | | Application types should include: Web services | 118.5 | planned |
-| 5.19 | | Application types should include: Database services | 118.5 | planned |
-| 5.20 | | Application types should include: VoIP and PBX | 118.5 | planned |
-| 5.21 | | Application types should include: Cameras and NVRs | 118.5 | planned |
-| 5.22 | | Application types should include: Physical access control | 118.5 | planned |
-| 5.23 | | Application types should include: NAS and file sharing | 118.5 | planned |
-| 5.24 | | Application types should include: Hypervisor management | 118.5 | planned |
-| 5.25 | | Application types should include: Firewall management | 118.5 | planned |
-| 5.26 | | Application types should include: RMM and remote support | 118.5 | planned |
-| 5.27 | | Application types should include: Accounting applications | 118.5 | planned |
-| 5.28 | | Application types should include: Legal applications | 118.5 | planned |
-| 5.29 | | Application types should include: Medical applications | 118.5 | planned |
-| 5.30 | | Application types should include: ERP | 118.5 | planned |
-| 5.31 | | Application types should include: CRM | 118.5 | planned |
-| 5.32 | | Application types should include: Custom applications | 118.5 | planned |
-| 5.33 | | Application types should include: Vendor-hosted services | 118.5 | planned |
-| 5.34 | | Application types should include: Cloud applications | 118.5 | planned |
-| 5.35 | | Application types should include: Other configurable types | 118.5 | planned |
-| 5.36 | General | For every service document: Application name | 118.5 | planned |
-| 5.37 | General | For every service document: Description | 118.5 | planned |
-| 5.38 | General | For every service document: Business purpose | 118.5 | planned |
-| 5.39 | General | For every service document: Application type | 118.5 | planned |
-| 5.40 | General | For every service document: Business owner | 118.5 | planned |
-| 5.41 | General | For every service document: Technical owner | 118.5 | planned |
-| 5.42 | General | For every service document: Responsible vendor | 118.5 | planned |
-| 5.43 | General | For every service document: Responsible technician | 118.5 | planned |
-| 5.44 | General | For every service document: Business criticality | 118.5 | planned |
-| 5.45 | General | For every service document: Data classifications | 118.5 | planned |
-| 5.46 | General | For every service document: Number of users | 118.5 | planned |
-| 5.47 | General | For every service document: Customer-facing or employee-facing | 118.5 | planned |
-| 5.48 | General | For every service document: Public access required | 118.5 | planned |
-| 5.49 | General | For every service document: Reason public access is required | 118.5 | planned |
-| 5.50 | General | For every service document: Private access alternative available | 118.5 | planned |
-| 5.51 | General | For every service document: Approval for external exposure | 118.5 | planned |
-| 5.52 | General | For every service document: Last business justification review | 118.5 | planned |
-| 5.53 | Hosting | For every service document: Customer office | 118.5 | planned |
-| 5.54 | Hosting | For every service document: Specific customer location | 118.5 | planned |
-| 5.55 | Hosting | For every service document: MSP data center | 118.5 | planned |
-| 5.56 | Hosting | For every service document: Customer data center | 118.5 | planned |
-| 5.57 | Hosting | For every service document: Colocation | 118.5 | planned |
-| 5.58 | Hosting | For every service document: Public cloud | 118.5 | planned |
-| 5.59 | Hosting | For every service document: Private cloud | 118.5 | planned |
-| 5.60 | Hosting | For every service document: Vendor hosted | 118.5 | planned |
-| 5.61 | Hosting | For every service document: Shared hosting | 118.5 | planned |
-| 5.62 | Hosting | For every service document: SaaS | 118.5 | planned |
-| 5.63 | Hosting | For every service document: Hosting provider | 118.5 | planned |
-| 5.64 | Hosting | For every service document: Hosting region | 118.5 | planned |
-| 5.65 | Hosting | For every service document: Associated server or appliance | 118.5 | planned |
-| 5.66 | Hosting | For every service document: Virtualization platform | 118.5 | planned |
-| 5.67 | Hosting | For every service document: Operating system | 118.5 | planned |
-| 5.68 | Hosting | For every service document: Operating system version | 118.5 | planned |
-| 5.69 | Hosting | For every service document: Application version | 118.5 | planned |
-| 5.70 | Hosting | For every service document: Support status | 118.5 | planned |
-| 5.71 | Hosting | For every service document: End-of-life date | 118.5 | planned |
-| 5.72 | Hosting | For every service document: Patch responsibility | 118.5 | planned |
-| 5.73 | Hosting | For every service document: Backup responsibility | 118.5 | planned |
-| 5.74 | Hosting | For every service document: Security responsibility | 118.5 | planned |
-| 5.75 | Network And Access Documentation | For every service document: Associated domains | 118.5 | planned |
-| 5.76 | Network And Access Documentation | For every service document: Associated DNS records | 118.5 | planned |
-| 5.77 | Network And Access Documentation | For every service document: Public IP addresses | 118.5 | planned |
-| 5.78 | Network And Access Documentation | For every service document: Internal destination documentation | 118.5 | planned |
-| 5.79 | Network And Access Documentation | For every service document: Protocols and ports | 118.5 | planned |
-| 5.80 | Network And Access Documentation | For every service document: Associated firewall | 118.5 | planned |
-| 5.81 | Network And Access Documentation | For every service document: Associated firewall rules | 118.5 | planned |
-| 5.82 | Network And Access Documentation | For every service document: Associated NAT rules | 118.5 | planned |
-| 5.83 | Network And Access Documentation | For every service document: Associated network segment | 118.5 | planned |
-| 5.84 | Network And Access Documentation | For every service document: Associated reverse proxy | 118.5 | planned |
-| 5.85 | Network And Access Documentation | For every service document: Associated load balancer | 118.5 | planned |
-| 5.86 | Network And Access Documentation | For every service document: Associated WAF | 118.5 | planned |
-| 5.87 | Network And Access Documentation | For every service document: Associated certificate | 118.5 | planned |
-| 5.88 | Network And Access Documentation | For every service document: Required access countries | 118.5 | planned |
-| 5.89 | Network And Access Documentation | For every service document: Permitted access countries | 118.5 | planned |
-| 5.90 | Network And Access Documentation | For every service document: Approved source networks | 118.5 | planned |
-| 5.91 | Network And Access Documentation | For every service document: Approved user groups | 118.5 | planned |
-| 5.92 | Network And Access Documentation | For every service document: Approved devices | 118.5 | planned |
-| 5.93 | Network And Access Documentation | For every service document: Access schedules | 118.5 | planned |
-| 5.94 | Network And Access Documentation | For every service document: Vendor access requirements | 118.5 | planned |
-| 5.95 | Network And Access Documentation | For every service document: Associated exceptions | 118.5 | planned |
-| 5.96 | Network And Access Documentation | For every service document: Last rule review | 118.5 | planned |
-| 5.97 | External Safeguards | For every service document: Public exposure justified | 118.5 | planned |
-| 5.98 | External Safeguards | For every service document: Source IP restrictions | 118.5 | planned |
-| 5.99 | External Safeguards | For every service document: Geographic restrictions | 118.5 | planned |
-| 5.100 | External Safeguards | For every service document: Geographic allowlisting | 118.5 | planned |
-| 5.101 | External Safeguards | For every service document: Inbound IP reputation blocking | 118.5 | planned |
-| 5.102 | External Safeguards | For every service document: Outbound IP reputation blocking | 118.5 | planned |
-| 5.103 | External Safeguards | For every service document: Threat intelligence feeds | 118.5 | planned |
-| 5.104 | External Safeguards | For every service document: Feed freshness | 118.5 | planned |
-| 5.105 | External Safeguards | For every service document: Web application firewall | 118.5 | planned |
-| 5.106 | External Safeguards | For every service document: IDS | 118.5 | planned |
-| 5.107 | External Safeguards | For every service document: IPS | 118.5 | planned |
-| 5.108 | External Safeguards | For every service document: Reverse proxy | 118.5 | planned |
-| 5.109 | External Safeguards | For every service document: DDoS protection | 118.5 | planned |
-| 5.110 | External Safeguards | For every service document: Rate limiting | 118.5 | planned |
-| 5.111 | External Safeguards | For every service document: Authentication requirements | 118.5 | planned |
-| 5.112 | External Safeguards | For every service document: MFA enforcement | 118.5 | planned |
-| 5.113 | External Safeguards | For every service document: Conditional access | 118.5 | planned |
-| 5.114 | External Safeguards | For every service document: Device trust | 118.5 | planned |
-| 5.115 | External Safeguards | For every service document: Account lockout policies | 118.5 | planned |
-| 5.116 | External Safeguards | For every service document: TLS configuration | 118.5 | planned |
-| 5.117 | External Safeguards | For every service document: Certificate validity | 118.5 | planned |
-| 5.118 | External Safeguards | For every service document: Current security patches | 118.5 | planned |
-| 5.119 | External Safeguards | For every service document: Supported software | 118.5 | planned |
-| 5.120 | External Safeguards | For every service document: Known exploited vulnerability status | 118.5 | planned |
-| 5.121 | External Safeguards | For every service document: Application security review | 118.5 | planned |
-| 5.122 | External Safeguards | For every service document: Endpoint protection | 118.5 | planned |
-| 5.123 | External Safeguards | For every service document: Endpoint protection health | 118.5 | planned |
-| 5.124 | External Safeguards | For every service document: Network isolation | 118.5 | planned |
-| 5.125 | External Safeguards | For every service document: DMZ placement | 118.5 | planned |
-| 5.126 | External Safeguards | For every service document: Least privilege | 118.5 | planned |
-| 5.127 | External Safeguards | For every service document: Service account security | 118.5 | planned |
-| 5.128 | External Safeguards | For every service document: Central logging | 118.5 | planned |
-| 5.129 | External Safeguards | For every service document: Security alerting | 118.5 | planned |
-| 5.130 | External Safeguards | For every service document: Incident response ownership | 118.5 | planned |
-| 5.131 | External Safeguards | For every service document: Backup coverage | 118.5 | planned |
-| 5.132 | External Safeguards | For every service document: Restore verification | 118.5 | planned |
-| 5.133 | External Safeguards | Calculate an individual risk score for each external service. | 118.5 | planned |
-| 5.134 | External Safeguards | Allow technicians to expand the score and see exactly which conditions contributed to the result. | 118.5 | planned |
-| 5.135 | External Safeguards | Application Hosting location Business criticality Exposure type Geo restrictions IP reputation | 118.5 | planned |
-| 5.136 | Mfa | Patch status Monitoring Risk score Last verified | 118.5 | planned |
-| 5.137 | Mfa | Support filtering, sorting and exporting. | 118.5 | planned |
-| 5.138 | Mfa | A public website intended for worldwide access should not receive the same geographic restriction penalty as an employee-only application intended for US employees. | 118.5 | planned |
-| 5.139 | Mfa | Make scoring context aware. | 118.5 | planned |
+| 5.1 | | Create a complete inventory of externally accessible applications and services. | 118.5 | done v3.17.NEXT |
+| 5.2 | | Each external service must have a dedicated record linked to existing Customer 360 documentation. | 118.5 | done v3.17.NEXT |
+| 5.3 | | Application types should include: Public websites | 118.5 | done v3.17.NEXT |
+| 5.4 | | Application types should include: Customer portals | 118.5 | done v3.17.NEXT |
+| 5.5 | | Application types should include: Employee portals | 118.5 | done v3.17.NEXT |
+| 5.6 | | Application types should include: IIS applications | 118.5 | done v3.17.NEXT |
+| 5.7 | | Application types should include: Apache applications | 118.5 | done v3.17.NEXT |
+| 5.8 | | Application types should include: Nginx applications | 118.5 | done v3.17.NEXT |
+| 5.9 | | Application types should include: Exchange and OWA | 118.5 | done v3.17.NEXT |
+| 5.10 | | Application types should include: Remote Desktop | 118.5 | done v3.17.NEXT |
+| 5.11 | | Application types should include: RD Gateway | 118.5 | done v3.17.NEXT |
+| 5.12 | | Application types should include: Remote applications | 118.5 | done v3.17.NEXT |
+| 5.13 | | Application types should include: VPN | 118.5 | done v3.17.NEXT |
+| 5.14 | | Application types should include: ZTNA | 118.5 | done v3.17.NEXT |
+| 5.15 | | Application types should include: FTP | 118.5 | done v3.17.NEXT |
+| 5.16 | | Application types should include: SFTP | 118.5 | done v3.17.NEXT |
+| 5.17 | | Application types should include: APIs | 118.5 | done v3.17.NEXT |
+| 5.18 | | Application types should include: Web services | 118.5 | done v3.17.NEXT |
+| 5.19 | | Application types should include: Database services | 118.5 | done v3.17.NEXT |
+| 5.20 | | Application types should include: VoIP and PBX | 118.5 | done v3.17.NEXT |
+| 5.21 | | Application types should include: Cameras and NVRs | 118.5 | done v3.17.NEXT |
+| 5.22 | | Application types should include: Physical access control | 118.5 | done v3.17.NEXT |
+| 5.23 | | Application types should include: NAS and file sharing | 118.5 | done v3.17.NEXT |
+| 5.24 | | Application types should include: Hypervisor management | 118.5 | done v3.17.NEXT |
+| 5.25 | | Application types should include: Firewall management | 118.5 | done v3.17.NEXT |
+| 5.26 | | Application types should include: RMM and remote support | 118.5 | done v3.17.NEXT |
+| 5.27 | | Application types should include: Accounting applications | 118.5 | done v3.17.NEXT |
+| 5.28 | | Application types should include: Legal applications | 118.5 | done v3.17.NEXT |
+| 5.29 | | Application types should include: Medical applications | 118.5 | done v3.17.NEXT |
+| 5.30 | | Application types should include: ERP | 118.5 | done v3.17.NEXT |
+| 5.31 | | Application types should include: CRM | 118.5 | done v3.17.NEXT |
+| 5.32 | | Application types should include: Custom applications | 118.5 | done v3.17.NEXT |
+| 5.33 | | Application types should include: Vendor-hosted services | 118.5 | done v3.17.NEXT |
+| 5.34 | | Application types should include: Cloud applications | 118.5 | done v3.17.NEXT |
+| 5.35 | | Application types should include: Other configurable types | 118.5 | done v3.17.NEXT |
+| 5.36 | General | For every service document: Application name | 118.5 | done v3.17.NEXT |
+| 5.37 | General | For every service document: Description | 118.5 | done v3.17.NEXT |
+| 5.38 | General | For every service document: Business purpose | 118.5 | done v3.17.NEXT |
+| 5.39 | General | For every service document: Application type | 118.5 | done v3.17.NEXT |
+| 5.40 | General | For every service document: Business owner | 118.5 | done v3.17.NEXT |
+| 5.41 | General | For every service document: Technical owner | 118.5 | done v3.17.NEXT |
+| 5.42 | General | For every service document: Responsible vendor | 118.5 | done v3.17.NEXT |
+| 5.43 | General | For every service document: Responsible technician | 118.5 | done v3.17.NEXT |
+| 5.44 | General | For every service document: Business criticality | 118.5 | done v3.17.NEXT |
+| 5.45 | General | For every service document: Data classifications | 118.5 | done v3.17.NEXT |
+| 5.46 | General | For every service document: Number of users | 118.5 | done v3.17.NEXT |
+| 5.47 | General | For every service document: Customer-facing or employee-facing | 118.5 | done v3.17.NEXT |
+| 5.48 | General | For every service document: Public access required | 118.5 | done v3.17.NEXT |
+| 5.49 | General | For every service document: Reason public access is required | 118.5 | done v3.17.NEXT |
+| 5.50 | General | For every service document: Private access alternative available | 118.5 | done v3.17.NEXT |
+| 5.51 | General | For every service document: Approval for external exposure | 118.5 | done v3.17.NEXT |
+| 5.52 | General | For every service document: Last business justification review | 118.5 | done v3.17.NEXT |
+| 5.53 | Hosting | For every service document: Customer office | 118.5 | done v3.17.NEXT |
+| 5.54 | Hosting | For every service document: Specific customer location | 118.5 | done v3.17.NEXT |
+| 5.55 | Hosting | For every service document: MSP data center | 118.5 | done v3.17.NEXT |
+| 5.56 | Hosting | For every service document: Customer data center | 118.5 | done v3.17.NEXT |
+| 5.57 | Hosting | For every service document: Colocation | 118.5 | done v3.17.NEXT |
+| 5.58 | Hosting | For every service document: Public cloud | 118.5 | done v3.17.NEXT |
+| 5.59 | Hosting | For every service document: Private cloud | 118.5 | done v3.17.NEXT |
+| 5.60 | Hosting | For every service document: Vendor hosted | 118.5 | done v3.17.NEXT |
+| 5.61 | Hosting | For every service document: Shared hosting | 118.5 | done v3.17.NEXT |
+| 5.62 | Hosting | For every service document: SaaS | 118.5 | done v3.17.NEXT |
+| 5.63 | Hosting | For every service document: Hosting provider | 118.5 | done v3.17.NEXT |
+| 5.64 | Hosting | For every service document: Hosting region | 118.5 | done v3.17.NEXT |
+| 5.65 | Hosting | For every service document: Associated server or appliance | 118.5 | done v3.17.NEXT |
+| 5.66 | Hosting | For every service document: Virtualization platform | 118.5 | done v3.17.NEXT |
+| 5.67 | Hosting | For every service document: Operating system | 118.5 | done v3.17.NEXT |
+| 5.68 | Hosting | For every service document: Operating system version | 118.5 | done v3.17.NEXT |
+| 5.69 | Hosting | For every service document: Application version | 118.5 | done v3.17.NEXT |
+| 5.70 | Hosting | For every service document: Support status | 118.5 | done v3.17.NEXT |
+| 5.71 | Hosting | For every service document: End-of-life date | 118.5 | done v3.17.NEXT |
+| 5.72 | Hosting | For every service document: Patch responsibility | 118.5 | done v3.17.NEXT |
+| 5.73 | Hosting | For every service document: Backup responsibility | 118.5 | done v3.17.NEXT |
+| 5.74 | Hosting | For every service document: Security responsibility | 118.5 | done v3.17.NEXT |
+| 5.75 | Network And Access Documentation | For every service document: Associated domains | 118.5 | done v3.17.NEXT |
+| 5.76 | Network And Access Documentation | For every service document: Associated DNS records | 118.5 | done v3.17.NEXT |
+| 5.77 | Network And Access Documentation | For every service document: Public IP addresses | 118.5 | done v3.17.NEXT |
+| 5.78 | Network And Access Documentation | For every service document: Internal destination documentation | 118.5 | done v3.17.NEXT |
+| 5.79 | Network And Access Documentation | For every service document: Protocols and ports | 118.5 | done v3.17.NEXT |
+| 5.80 | Network And Access Documentation | For every service document: Associated firewall | 118.5 | done v3.17.NEXT |
+| 5.81 | Network And Access Documentation | For every service document: Associated firewall rules | 118.5 | done v3.17.NEXT |
+| 5.82 | Network And Access Documentation | For every service document: Associated NAT rules | 118.5 | done v3.17.NEXT |
+| 5.83 | Network And Access Documentation | For every service document: Associated network segment | 118.5 | done v3.17.NEXT |
+| 5.84 | Network And Access Documentation | For every service document: Associated reverse proxy | 118.5 | done v3.17.NEXT |
+| 5.85 | Network And Access Documentation | For every service document: Associated load balancer | 118.5 | done v3.17.NEXT |
+| 5.86 | Network And Access Documentation | For every service document: Associated WAF | 118.5 | done v3.17.NEXT |
+| 5.87 | Network And Access Documentation | For every service document: Associated certificate | 118.5 | done v3.17.NEXT |
+| 5.88 | Network And Access Documentation | For every service document: Required access countries | 118.5 | done v3.17.NEXT |
+| 5.89 | Network And Access Documentation | For every service document: Permitted access countries | 118.5 | done v3.17.NEXT |
+| 5.90 | Network And Access Documentation | For every service document: Approved source networks | 118.5 | done v3.17.NEXT |
+| 5.91 | Network And Access Documentation | For every service document: Approved user groups | 118.5 | done v3.17.NEXT |
+| 5.92 | Network And Access Documentation | For every service document: Approved devices | 118.5 | done v3.17.NEXT |
+| 5.93 | Network And Access Documentation | For every service document: Access schedules | 118.5 | done v3.17.NEXT |
+| 5.94 | Network And Access Documentation | For every service document: Vendor access requirements | 118.5 | done v3.17.NEXT |
+| 5.95 | Network And Access Documentation | For every service document: Associated exceptions | 118.5 | partial v3.17.NEXT — findings and accepted controls of a service are linked; a direct service-to-exception link comes with 118.22 |
+| 5.96 | Network And Access Documentation | For every service document: Last rule review | 118.5 | done v3.17.NEXT |
+| 5.97 | External Safeguards | For every service document: Public exposure justified | 118.5 | done v3.17.NEXT |
+| 5.98 | External Safeguards | For every service document: Source IP restrictions | 118.5 | done v3.17.NEXT |
+| 5.99 | External Safeguards | For every service document: Geographic restrictions | 118.5 | done v3.17.NEXT |
+| 5.100 | External Safeguards | For every service document: Geographic allowlisting | 118.5 | done v3.17.NEXT |
+| 5.101 | External Safeguards | For every service document: Inbound IP reputation blocking | 118.5 | done v3.17.NEXT |
+| 5.102 | External Safeguards | For every service document: Outbound IP reputation blocking | 118.5 | done v3.17.NEXT |
+| 5.103 | External Safeguards | For every service document: Threat intelligence feeds | 118.5 | done v3.17.NEXT |
+| 5.104 | External Safeguards | For every service document: Feed freshness | 118.5 | done v3.17.NEXT |
+| 5.105 | External Safeguards | For every service document: Web application firewall | 118.5 | done v3.17.NEXT |
+| 5.106 | External Safeguards | For every service document: IDS | 118.5 | done v3.17.NEXT |
+| 5.107 | External Safeguards | For every service document: IPS | 118.5 | done v3.17.NEXT |
+| 5.108 | External Safeguards | For every service document: Reverse proxy | 118.5 | done v3.17.NEXT |
+| 5.109 | External Safeguards | For every service document: DDoS protection | 118.5 | done v3.17.NEXT |
+| 5.110 | External Safeguards | For every service document: Rate limiting | 118.5 | done v3.17.NEXT |
+| 5.111 | External Safeguards | For every service document: Authentication requirements | 118.5 | done v3.17.NEXT |
+| 5.112 | External Safeguards | For every service document: MFA enforcement | 118.5 | done v3.17.NEXT |
+| 5.113 | External Safeguards | For every service document: Conditional access | 118.5 | done v3.17.NEXT |
+| 5.114 | External Safeguards | For every service document: Device trust | 118.5 | done v3.17.NEXT |
+| 5.115 | External Safeguards | For every service document: Account lockout policies | 118.5 | done v3.17.NEXT |
+| 5.116 | External Safeguards | For every service document: TLS configuration | 118.5 | done v3.17.NEXT |
+| 5.117 | External Safeguards | For every service document: Certificate validity | 118.5 | done v3.17.NEXT |
+| 5.118 | External Safeguards | For every service document: Current security patches | 118.5 | done v3.17.NEXT |
+| 5.119 | External Safeguards | For every service document: Supported software | 118.5 | done v3.17.NEXT |
+| 5.120 | External Safeguards | For every service document: Known exploited vulnerability status | 118.5 | done v3.17.NEXT |
+| 5.121 | External Safeguards | For every service document: Application security review | 118.5 | done v3.17.NEXT |
+| 5.122 | External Safeguards | For every service document: Endpoint protection | 118.5 | done v3.17.NEXT |
+| 5.123 | External Safeguards | For every service document: Endpoint protection health | 118.5 | partial v3.17.NEXT — recorded as a safeguard state; the protection-state ladder for host protection is captured by 118.8 |
+| 5.124 | External Safeguards | For every service document: Network isolation | 118.5 | done v3.17.NEXT |
+| 5.125 | External Safeguards | For every service document: DMZ placement | 118.5 | done v3.17.NEXT |
+| 5.126 | External Safeguards | For every service document: Least privilege | 118.5 | done v3.17.NEXT |
+| 5.127 | External Safeguards | For every service document: Service account security | 118.5 | done v3.17.NEXT |
+| 5.128 | External Safeguards | For every service document: Central logging | 118.5 | done v3.17.NEXT |
+| 5.129 | External Safeguards | For every service document: Security alerting | 118.5 | done v3.17.NEXT |
+| 5.130 | External Safeguards | For every service document: Incident response ownership | 118.5 | done v3.17.NEXT |
+| 5.131 | External Safeguards | For every service document: Backup coverage | 118.5 | done v3.17.NEXT |
+| 5.132 | External Safeguards | For every service document: Restore verification | 118.5 | done v3.17.NEXT |
+| 5.133 | External Safeguards | Calculate an individual risk score for each external service. | 118.5 | done v3.17.NEXT |
+| 5.134 | External Safeguards | Allow technicians to expand the score and see exactly which conditions contributed to the result. | 118.5 | done v3.17.NEXT |
+| 5.135 | External Safeguards | Application Hosting location Business criticality Exposure type Geo restrictions IP reputation | 118.5 | done v3.17.NEXT |
+| 5.136 | Mfa | Patch status Monitoring Risk score Last verified | 118.5 | done v3.17.NEXT |
+| 5.137 | Mfa | Support filtering, sorting and exporting. | 118.5 | done v3.17.NEXT |
+| 5.138 | Mfa | A public website intended for worldwide access should not receive the same geographic restriction penalty as an employee-only application intended for US employees. | 118.5 | done v3.17.NEXT |
+| 5.139 | Mfa | Make scoring context aware. | 118.5 | done v3.17.NEXT |
 
 ## 6. Internal Network Security
 

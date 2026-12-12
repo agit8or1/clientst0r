@@ -1,0 +1,11 @@
+{# One form field with label, help and errors (f). #}
+<div class="mb-2">
+  {% if f.field.widget.input_type == 'checkbox' %}
+  <div class="form-check">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+  {% else %}
+  <label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>
+  {{ f }}
+  {% endif %}
+  {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+  {% if f.errors %}<div class="invalid-feedback d-block" role="alert">{{ f.errors|join:' ' }}</div>{% endif %}
+</div>

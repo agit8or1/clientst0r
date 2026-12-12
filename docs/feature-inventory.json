@@ -6929,29 +6929,55 @@
    "title": "Scoring engine (pure, deterministic, versioned)"
   },
   "118.4": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/views_profile.py",
+    "threat_exposure/forms_profile.py",
+    "threat_exposure/inputs.py",
+    "threat_exposure/prefill.py",
+    "threat_exposure/models/recalc.py",
+    "threat_exposure/migrations/0003_profile.py",
+    "templates/threat_exposure/profile/"
+   ],
+   "implementation_note": "complete — business profile with record-derived, overridable counts; all data classification attributes; criticality ratings for applications, systems, locations, vendors and processes; business processes and asset dependencies; category N/A request and approval; industry template choice, control emphasis editing and custom copies; regulatory pre-fill from compliance enrolment; audited saves that recalculate the score.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Not yet linked from Customer 360 (118.16) or asked in onboarding (118.15); AI drafting is 118.26.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_profile.py::AdapterTests",
+    "threat_exposure/tests/test_profile.py::ProfilePageTests",
+    "threat_exposure/tests/test_profile.py::TemplateEmphasisTests"
+   ],
+   "testing": "automated",
    "title": "Business risk profile, data classification, criticality, dependencies and industry templates"
   },
   "118.5": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/views_exposure.py",
+    "threat_exposure/forms_profile.py",
+    "threat_exposure/inputs.py",
+    "threat_exposure/recalc.py",
+    "threat_exposure/prefill.py",
+    "threat_exposure/management/commands/threat_exposure_recalculate.py",
+    "templates/threat_exposure/exposure/"
+   ],
+   "implementation_note": "substantial — external service records with every field group linked to existing records, sensitive network detail gated, safeguard capture with unknown/N/A/verified rules, monitor and documentation pre-fill with stale handling, per-service engine scores with an expandable why and context-aware geo scoring, the exposure table with filter, sort and audit-first CSV export, and the engine adapter (build_inputs, recalculate with AI adjustment, queue, background command). A direct service-to-exception link (118.22) and the host protection ladder (118.8) are not built.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "No direct link from a service to its risk exceptions (118.22); host protection ladder not captured on services (118.8); the recalculation command is not yet a scheduled task (118.16).",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_exposure.py::PrefillTests",
+    "threat_exposure/tests/test_exposure.py::ServicePageTests",
+    "threat_exposure/tests/test_exposure.py::SafeguardAndSensitiveTests",
+    "threat_exposure/tests/test_exposure.py::TableAndExportTests",
+    "threat_exposure/tests/test_profile.py::AdapterTests"
+   ],
+   "testing": "automated",
    "title": "External exposure inventory with per-service scores"
   },
   "118.6": {

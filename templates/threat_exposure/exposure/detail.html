@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ svc.name }} · External exposure · {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=svc.name icon="fas fa-globe" %}
+{% ph_subtitle %}{{ org.name }} · {{ svc.get_app_type_display }}{% if svc.app_type == 'other' and svc.app_type_other %} ({{ svc.app_type_other }}){% endif %} · {{ svc.get_exposure_display }}{% if svc.is_archived %} · archived{% endif %}{% end_ph_subtitle %}
+  {% if can_edit %}
+  <a class="btn btn-primary" href="{% url 'threat_exposure:service_safeguards' org.pk svc.pk %}">Record safeguards</a>
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:service_edit' org.pk svc.pk %}">Edit</a>
+  <form method="post" action="{% url 'threat_exposure:service_archive' org.pk svc.pk %}" class="d-inline"{% if not svc.is_archived %} data-confirm="Archive {{ svc.name }}? Its history is kept and it stops counting in the score."{% endif %}>{% csrf_token %}{% if svc.is_archived %}<input type="hidden" name="restore" value="1"><button class="btn btn-outline-secondary" type="submit">Restore</button>{% else %}<button class="btn btn-outline-secondary" type="submit">Archive</button>{% endif %}</form>
+  {% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:exposure_list' org.pk %}">All services</a>
+{% endpage_header %}
+
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Service risk score <span class="small text-muted fw-normal">0-100, higher means more risk</span></h2></div>
+  <div class="card-body small">
+    {% if svc.risk_score is not None %}
+    <p class="mb-1"><strong class="fs-5">{{ svc.risk_score }}</strong>/100 <span class="ui-badge ui-badge--{{ band_tone }}">{{ band_label }}</span></p>
+    {% elif why %}
+    <p class="mb-1"><span class="ui-badge ui-badge--neutral">Insufficient data</span> {{ why.answered }} of {{ why.applicable }} safeguards answered ({{ why.completeness|floatformat:0 }}%). Unknown is neither secure nor a failure.{% if why.estimate is not None %} <span class="text-muted">Conservative estimate (staff only): {{ why.estimate }}</span>{% endif %}</p>
+    {% else %}
+    <p class="mb-1 text-muted">Not scored yet. The score is calculated after the next save or recalculation.</p>
+    {% endif %}
+    {% if svc.risk_scored_at %}<p class="mb-1 text-muted">Model {{ svc.risk_model_version }} · computed {{ svc.risk_scored_at|date:"Y-m-d H:i" }}{% if why %} · inherent {{ why.inherent|default_if_none:"-" }}{% endif %}</p>{% endif %}
+    {% if why %}
+    <details class="mt-2">
+      <summary>Why this score?</summary>
+      <div class="mt-2">
+        <p class="mb-1">Exposure: {{ svc.get_exposure_display }}{% if svc.public_access_purpose %}; intended audience: {{ svc.get_public_access_purpose_display }}{% else %}; intended audience not documented (scored without the context relief){% endif %}.</p>
+        {% if why.overrides %}<div class="alert alert-danger py-2" role="alert"><strong>Critical override:</strong>{% for o in why.overrides %} {{ o.condition }} (minimum {{ o.floor }}){% if o.accepted_risk %}, risk accepted but still counted{% endif %}. {{ o.remediation }}{% endfor %}</div>{% endif %}
+        {% if why.findings %}<p class="mb-1">Open findings: {% for f in why.findings %}{{ f.title }} ({{ f.severity }}){% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <caption class="visually-hidden">Conditions that contributed to the score</caption>
+            <thead><tr><th scope="col">Safeguard</th><th scope="col">State</th><th scope="col">Credit</th><th scope="col">Weight</th><th scope="col">Points if verified effective</th><th scope="col">Notes</th></tr></thead>
+            <tbody>
+            {% for c in why.controls %}
+            <tr><td>{{ c.name }}</td><td>{{ c.state_label }}{% if c.unconfirmed %} <span class="ui-badge ui-badge--warn">Unconfirmed</span>{% endif %}{% if c.accepted_risk %} <span class="ui-badge ui-badge--warn">Risk accepted</span>{% endif %}</td>
+              <td>{% widthratio c.credit 1 100 %}%</td><td>{{ c.importance|floatformat:0 }}</td>
+              <td>{% if c.overall_reduction %}-{{ c.overall_reduction|floatformat:1 }} overall{% else %}-{% endif %}</td>
+              <td class="text-muted">{{ c.notes|join:"; " }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-6">
+    <div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">General</h2></div><div class="card-body small"><dl class="row mb-0">
+      <dt class="col-sm-5">Business purpose</dt><dd class="col-sm-7">{{ svc.business_purpose|default:"Not recorded"|linebreaksbr }}</dd>
+      <dt class="col-sm-5">Business criticality</dt><dd class="col-sm-7">{{ crit_label }}</dd>
+      <dt class="col-sm-5">Data classifications</dt><dd class="col-sm-7">{{ classes|join:", "|default:"Not recorded" }}</dd>
+      <dt class="col-sm-5">Users</dt><dd class="col-sm-7">{{ svc.user_count|default_if_none:"Unknown" }}</dd>
+      <dt class="col-sm-5">Owners</dt><dd class="col-sm-7">Business: {{ svc.business_owner|default:"-" }} · Technical: {{ svc.technical_owner|default:"-" }}</dd>
+      <dt class="col-sm-5">Responsible</dt><dd class="col-sm-7">Vendor: {{ svc.responsible_vendor.vendor|default:svc.responsible_vendor|default:"-" }} · Technician: {{ svc.responsible_technician|default:"-" }}</dd>
+      <dt class="col-sm-5">Public access</dt><dd class="col-sm-7">{% if svc.public_access_required is None %}Unknown{% elif svc.public_access_required %}Required{% else %}Not required{% endif %}{% if svc.public_access_reason %}: {{ svc.public_access_reason }}{% endif %}</dd>
+      <dt class="col-sm-5">Private alternative</dt><dd class="col-sm-7">{% if svc.private_alternative_available is None %}Unknown{% elif svc.private_alternative_available %}Available{% else %}None{% endif %}</dd>
+      <dt class="col-sm-5">Exposure approved</dt><dd class="col-sm-7">{{ svc.exposure_approved_by|default:"Not recorded" }}{% if svc.exposure_approved_on %} on {{ svc.exposure_approved_on|date:"Y-m-d" }}{% endif %}</dd>
+      <dt class="col-sm-5">Last justification review</dt><dd class="col-sm-7">{{ svc.last_justification_review|date:"Y-m-d"|default:"Never" }}</dd>
+      <dt class="col-sm-5">Record</dt><dd class="col-sm-7">{{ svc.get_provenance_display }}{% if svc.last_verified_at %} · verified {{ svc.last_verified_at|date:"Y-m-d" }} by {{ svc.verified_by|default:"-" }}{% endif %}</dd>
+    </dl></div></div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card h-100"><div class="card-header"><h2 class="h6 mb-0">Hosting</h2></div><div class="card-body small"><dl class="row mb-0">
+      <dt class="col-sm-5">Hosting</dt><dd class="col-sm-7">{{ svc.get_hosting_type_display }}{% if svc.location %} · {{ svc.location }}{% endif %}{% if svc.hosting_provider %} · {{ svc.hosting_provider }}{% endif %}{% if svc.hosting_region %} ({{ svc.hosting_region }}){% endif %}</dd>
+      <dt class="col-sm-5">Linked records</dt><dd class="col-sm-7">{% if svc.hosting_service %}Hosting: {{ svc.hosting_service }}<br>{% endif %}{% if svc.cloud_service %}Cloud: {{ svc.cloud_service }}<br>{% endif %}{% if svc.business_application %}Application: {{ svc.business_application.service.name }}<br>{% endif %}{% if svc.service %}Service: {{ svc.service }}{% endif %}{% if not svc.hosting_service and not svc.cloud_service and not svc.business_application and not svc.service %}None{% endif %}</dd>
+      <dt class="col-sm-5">Servers / appliances</dt><dd class="col-sm-7">{{ svc.assets.all|join:", "|default:"None linked" }}</dd>
+      <dt class="col-sm-5">Platform</dt><dd class="col-sm-7">{{ svc.virtualization_platform|default:"-" }} · {{ svc.os_name|default:"OS not recorded" }} {{ svc.os_version }} · app {{ svc.app_version|default:"version not recorded" }}</dd>
+      <dt class="col-sm-5">Support</dt><dd class="col-sm-7">{{ svc.get_support_status_display }}{% if svc.end_of_life %} · end of life {{ svc.end_of_life|date:"Y-m-d" }}{% endif %}</dd>
+      <dt class="col-sm-5">Responsibility</dt><dd class="col-sm-7">Patching {{ svc.get_patch_responsibility_display }} · backup {{ svc.get_backup_responsibility_display }} · security {{ svc.get_security_responsibility_display }}</dd>
+    </dl></div></div>
+  </div>
+  <div class="col-12">
+    <div class="card"><div class="card-header"><h2 class="h6 mb-0">Network and access</h2></div><div class="card-body small"><dl class="row mb-0">
+      <dt class="col-sm-3">Domains</dt><dd class="col-sm-9">{{ svc.domains.all|join:", "|default:"None linked" }}</dd>
+      <dt class="col-sm-3">DNS records</dt><dd class="col-sm-9">{% for h in svc.hostnames.all %}{{ h.fqdn }}{% if h.tls_expires_on %} (certificate {{ h.tls_expires_on|date:"Y-m-d" }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}None linked{% endfor %}</dd>
+      <dt class="col-sm-3">Monitors</dt><dd class="col-sm-9">{% for m in svc.website_monitors.all %}{{ m.name }}{% if m.ssl_expires_at %} (certificate {{ m.ssl_expires_at|date:"Y-m-d" }}, checked {{ m.last_checked_at|date:"Y-m-d"|default:"never" }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}None linked{% endfor %}</dd>
+      <dt class="col-sm-3">Edge</dt><dd class="col-sm-9">Reverse proxy {{ svc.reverse_proxy|default:"-" }} · load balancer {{ svc.load_balancer|default:"-" }} · WAF {{ svc.waf|default:"-" }} · segment {{ svc.network_segment|default:"-" }}</dd>
+      <dt class="col-sm-3">Countries</dt><dd class="col-sm-9">Required: {{ svc.required_countries|join:", "|default:"-" }} · permitted: {{ svc.permitted_countries|join:", "|default:"-" }}</dd>
+      <dt class="col-sm-3">Approved access</dt><dd class="col-sm-9">Users: {{ svc.approved_user_groups|default:"-" }} · devices: {{ svc.approved_devices|default:"-" }} · schedule: {{ svc.access_schedule|default:"-" }} · vendors: {{ svc.vendor_access_requirements|default:"-" }}</dd>
+      <dt class="col-sm-3">Last rule review</dt><dd class="col-sm-9">{{ svc.last_rule_review|date:"Y-m-d"|default:"Never" }}</dd>
+      {% if sensitive %}
+      <dt class="col-sm-3">Public IP addresses</dt><dd class="col-sm-9">{{ svc.public_ips|join:", "|default:"-" }}</dd>
+      <dt class="col-sm-3">Protocols and ports</dt><dd class="col-sm-9">{{ svc.ports|join:", "|default:"-" }}</dd>
+      <dt class="col-sm-3">Internal destination</dt><dd class="col-sm-9">{{ svc.internal_destination|default:"-"|linebreaksbr }}</dd>
+      <dt class="col-sm-3">Firewall</dt><dd class="col-sm-9">{{ svc.firewall_asset|default:"-" }}</dd>
+      <dt class="col-sm-3">Firewall rules</dt><dd class="col-sm-9">{{ svc.firewall_rules|default:"-"|linebreaksbr }}</dd>
+      <dt class="col-sm-3">NAT rules</dt><dd class="col-sm-9">{{ svc.nat_rules|default:"-"|linebreaksbr }}</dd>
+      <dt class="col-sm-3">Approved source networks</dt><dd class="col-sm-9">{{ svc.approved_source_networks|join:", "|default:"-" }}</dd>
+      {% else %}
+      <dt class="col-sm-3">Network detail</dt><dd class="col-sm-9 text-muted">IP addresses, ports, firewall and NAT rules need the "See sensitive infrastructure detail" permission.</dd>
+      {% endif %}
+    </dl></div></div>
+  </div>
+</div>
+
+<div class="card my-3">
+  <div class="card-header"><h2 class="h6 mb-0">External safeguards</h2></div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">External safeguards of {{ svc.name }}</caption>
+      <thead><tr><th scope="col">Safeguard</th><th scope="col">State</th><th scope="col">Source</th><th scope="col">Observed</th><th scope="col">Evidence</th></tr></thead>
+      {% for group, items in groups %}
+      <tbody>
+        <tr class="table-light"><th scope="rowgroup" colspan="5">{{ group }}</th></tr>
+        {% for i in items %}
+        <tr><th scope="row" class="fw-normal">{{ i.control.title }}</th>
+          <td>{% if i.context_na %}<span class="ui-badge ui-badge--done">Not needed for the intended audience</span>{% else %}<span class="ui-badge ui-badge--{{ i.tone }}">{{ i.state_label }}</span>{% endif %}{% if i.row.compensating %} <span class="ui-badge ui-badge--info">Compensating</span>{% endif %}</td>
+          <td>{% if i.row %}{{ i.row.get_provenance_display }}{% if i.row.source_connected is False %} <span class="ui-badge ui-badge--warn">Source disconnected</span>{% endif %}{% endif %}</td>
+          <td>{{ i.row.observed_at|date:"Y-m-d"|default:"" }}</td>
+          <td class="text-muted">{{ i.row.evidence_summary|default:""|truncatechars:100 }}{% if i.row.justification %} {{ i.row.justification|truncatechars:100 }}{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

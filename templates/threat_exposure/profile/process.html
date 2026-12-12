@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{% if process.pk %}{{ process.name }}{% else %}New business process{% endif %} · {{ org.name }}{% endblock %}
+{% block content %}
+{% if process.pk %}{% page_header title=process.name icon="fas fa-diagram-project" %}{% ph_subtitle %}{{ org.name }} · business process and its dependencies.{% end_ph_subtitle %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:profile_dependencies' org.pk %}">Back</a>{% endpage_header %}
+{% else %}{% page_header title="New business process" icon="fas fa-diagram-project" %}{% ph_subtitle %}{{ org.name }} · business process and its dependencies.{% end_ph_subtitle %}<a class="btn btn-outline-secondary" href="{% url 'threat_exposure:profile_dependencies' org.pk %}">Back</a>{% endpage_header %}{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card mb-3"><div class="card-body"><div class="row g-2">
+    {% for f in form %}<div class="col-12 col-md-6">{% include "threat_exposure/profile/_field.html" %}</div>{% endfor %}
+  </div></div></div>
+  <button class="btn btn-primary" type="submit">Save process</button>
+</form>
+{% if process.pk %}
+<form method="post" action="{% url 'threat_exposure:profile_process_delete' org.pk process.pk %}" class="mt-3" data-confirm="Delete the process {{ process.name }}?">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit">Delete process</button></form>
+{% endif %}
+{% endblock %}
