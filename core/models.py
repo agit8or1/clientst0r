@@ -1524,6 +1524,7 @@ class ScheduledTask(models.Model):
         ('threat_exposure_ai_adjust', 'Threat & Exposure: AI Score Adjustments (optional AI)'),
         # Phase 118.22: risk decision expiry, expiry and review reminders, assessment expiry.
         ('threat_exposure_maintenance', 'Threat & Exposure: Risk Decision Expiry and Reminders'),
+        ('threat_exposure_intel', 'Threat & Exposure: Threat Intelligence Correlation'),
     ]
 
     task_type = models.CharField(max_length=50, choices=TASK_TYPES, unique=True)
@@ -2376,6 +2377,15 @@ class ScheduledTask(models.Model):
             'task_type': 'threat_exposure_maintenance',
             'description': 'Expire Threat & Exposure risk decisions past their date, send expiry and overdue '
                            'review reminders, expire approved assessments (does nothing while the module is off)',
+            'interval_minutes': 360,
+            'enabled': True,
+        },
+        {
+            # 118.25: idle unless Threat & Exposure and "Threat intelligence" are on.
+            'task_type': 'threat_exposure_intel',
+            'description': 'Correlate the advisory store with customer inventory and queue Threat & Exposure '
+                           'recalculations (local records only; does nothing while the module or Threat '
+                           'intelligence is off)',
             'interval_minutes': 360,
             'enabled': True,
         },

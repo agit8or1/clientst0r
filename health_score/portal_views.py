@@ -18,7 +18,7 @@ from .models import CustomerHealthSnapshot, HealthScoreConfig
 from .present import restrict
 
 PORTAL_DIMENSIONS = ('technical', 'security', 'backup', 'service_delivery')
-CUSTOMER_HIDDEN = {'billing', 'profitability'}
+CUSTOMER_HIDDEN = {'billing', 'profitability', 'threat'}  # 118.27: never in the portal
 STALE_AFTER = timedelta(days=2)
 
 

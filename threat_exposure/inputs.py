@@ -24,7 +24,8 @@ What goes in:
              reason;
 * incidents  the registered `INCIDENT_SOURCES`: 118.13 incident records and
              unlinked open security incidents (resilience.engine_incidents);
-* intel      the registered `INTEL_SOURCES` (118.25), empty until then;
+* intel      the registered `INTEL_SOURCES`: 118.25 advisory matches
+             (threat_exposure.intel.engine_matches, behind its switch);
 * applicability  approved category not-applicable decisions only
              (threat_exposure.applicability, model CategoryApplicabilityDecision);
 * governance (resilience.governance_factors, 118.14) fills applicability facts
@@ -97,11 +98,17 @@ def _resilience_incidents(org, as_of):
     return engine_incidents(org)
 
 
+def _threat_intel(org, as_of):
+    """118.25: current advisory matches (nothing while "Threat intelligence" is off)."""
+    from .intel import engine_matches
+    return engine_matches(org, as_of)
+
+
 # Callables (org, as_of) -> iterable of engine Incident / ThreatIntelMatch.
-# 118.13 registers its incidents here; 118.25 adds threat intelligence. No
-# source, no signal.
+# 118.13 registers its incidents here; 118.25 its threat intelligence matches.
+# No source, no signal.
 INCIDENT_SOURCES = [_resilience_incidents]
-INTEL_SOURCES = []
+INTEL_SOURCES = [_threat_intel]
 
 
 # --- records ---------------------------------------------------------------------------------

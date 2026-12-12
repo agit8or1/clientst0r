@@ -93,6 +93,8 @@ SECTION_GROUPS = (
         ('acceptance', 'Risk acceptance and exceptions', 'fa-file-signature', 'page',
          ('threat_exposure:acceptance_register', {})),
         ('history', 'Assessment history', 'fa-clock-rotate-left', 'later', '118.18'),
+        # 118.25: advisories affecting the customer.
+        ('intel', 'Threat intelligence', 'fa-bug', 'page', ('threat_exposure:intel_customer', {})),
         ('reports', 'Reports', 'fa-file-lines', 'later', '118.23'),
     )),
 )

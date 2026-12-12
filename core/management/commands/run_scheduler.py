@@ -106,6 +106,8 @@ COMMAND_TASKS = {
     'threat_exposure_ai_adjust': ('threat_exposure_ai_adjust', []),
     # 118.22: risk decision expiry and reminders (does nothing while the module is off).
     'threat_exposure_maintenance': ('threat_exposure_maintenance', []),
+    # 118.25: threat intelligence correlation (does nothing while the module or its switch is off).
+    'threat_exposure_intel': ('threat_exposure_intel', []),
 }
 
 

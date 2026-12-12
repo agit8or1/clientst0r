@@ -1,0 +1,8 @@
+{# 118.25 breadcrumb of the threat intelligence pages. #}
+<nav aria-label="Breadcrumb" class="mb-2">
+  <ol class="breadcrumb mb-0">
+    {% if org %}<li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>{% endif %}
+    <li class="breadcrumb-item">Threat &amp; Exposure</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ crumb }}</li>
+  </ol>
+</nav>

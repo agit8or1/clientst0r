@@ -31,7 +31,7 @@ Status values: **planned** · **partial** · **done**.
 | 1.16 | | Do not create duplicate records or require technicians to enter information already stored elsewhere in Clientst0r. | 118.1 | done v3.17.NEXT |
 | 1.17 | | Preserve existing functionality, permissions, API compatibility, customer boundaries, historical data and integrations. | 118.1 | done v3.17.NEXT |
 | 1.18 | | Keep the threat risk score independent from the existing customer health score. | 118.1 | done v3.17.NEXT |
-| 1.19 | | Allow an optional, configurable contribution to the customer health score, accounting for the opposite scoring directions. | 118.27 | planned |
+| 1.19 | | Allow an optional, configurable contribution to the customer health score, accounting for the opposite scoring directions. | 118.27 | done v3.17.NEXT |
 | 1.20 | | Build this as a modular feature that can operate independently without requiring any external integration or paid service. | 118.1 | done v3.17.NEXT |
 
 ## 2. Customer 360 — Risk Profile
@@ -923,35 +923,35 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 17.1 | | Support defensive correlation against trusted threat intelligence and vendor advisories. | 118.25 | planned |
-| 17.2 | | Potential sources: CISA Known Exploited Vulnerabilities | 118.25 | planned |
-| 17.3 | | Potential sources: NVD | 118.25 | planned |
-| 17.4 | | Potential sources: CVE records | 118.25 | planned |
-| 17.5 | | Potential sources: Microsoft security advisories | 118.25 | planned |
-| 17.6 | | Potential sources: Vendor security advisories | 118.25 | planned |
-| 17.7 | | Potential sources: Existing security integrations | 118.25 | planned |
-| 17.8 | | Potential sources: Existing vulnerability management platforms | 118.25 | planned |
-| 17.9 | | Correlate published information with authorized, documented customer inventory, versions and patch records. | 118.25 | planned |
-| 17.10 | | Clearly distinguish: Confirmed affected | 118.25 | planned |
-| 17.11 | | Clearly distinguish: Potentially affected | 118.25 | planned |
-| 17.12 | | Clearly distinguish: Version unknown | 118.25 | planned |
-| 17.13 | | Clearly distinguish: Patch status unknown | 118.25 | planned |
-| 17.14 | | Clearly distinguish: Mitigated | 118.25 | planned |
-| 17.15 | | Clearly distinguish: Remediated | 118.25 | planned |
-| 17.16 | | Clearly distinguish: Not affected | 118.25 | planned |
-| 17.17 | | Clearly distinguish: Requires verification | 118.25 | planned |
-| 17.18 | | Provide an MSP-wide affected customer report. | 118.25 | planned |
-| 17.19 | | Include: Advisory publication date | 118.25 | planned |
-| 17.20 | | Include: Patch availability date | 118.25 | planned |
-| 17.21 | | Include: Customer exposure | 118.25 | planned |
-| 17.22 | | Include: Affected inventory | 118.25 | planned |
-| 17.23 | | Include: Existing protections | 118.25 | planned |
-| 17.24 | | Include: Responsible technician | 118.25 | planned |
-| 17.25 | | Include: Remediation deadline | 118.25 | planned |
-| 17.26 | | Include: Associated tickets | 118.25 | planned |
-| 17.27 | | Include: Verification status | 118.25 | planned |
-| 17.28 | | Use existing inventory and authorized integration data. | 118.25 | planned |
-| 17.29 | | Do not introduce exploit testing, offensive scanning or unauthorized probing as part of this feature. | 118.25 | planned |
+| 17.1 | | Support defensive correlation against trusted threat intelligence and vendor advisories. | 118.25 | done v3.17.NEXT |
+| 17.2 | | Potential sources: CISA Known Exploited Vulnerabilities | 118.25 | partial v3.17.NEXT — entered or imported from a file (CSV / JSON); no feed download (no existing integration downloads one) |
+| 17.3 | | Potential sources: NVD | 118.25 | partial v3.17.NEXT — entered or imported from a file; no feed download |
+| 17.4 | | Potential sources: CVE records | 118.25 | done v3.17.NEXT |
+| 17.5 | | Potential sources: Microsoft security advisories | 118.25 | partial v3.17.NEXT — entered or imported from a file; no feed download |
+| 17.6 | | Potential sources: Vendor security advisories | 118.25 | partial v3.17.NEXT — entered or imported from a file; no feed download |
+| 17.7 | | Potential sources: Existing security integrations | 118.25 | partial v3.17.NEXT — RMM software inventory is correlated; no connected security integration supplies advisories |
+| 17.8 | | Potential sources: Existing vulnerability management platforms | 118.25 | partial v3.17.NEXT — file import only; no vulnerability management integration exists to read from |
+| 17.9 | | Correlate published information with authorized, documented customer inventory, versions and patch records. | 118.25 | done v3.17.NEXT |
+| 17.10 | | Clearly distinguish: Confirmed affected | 118.25 | done v3.17.NEXT |
+| 17.11 | | Clearly distinguish: Potentially affected | 118.25 | done v3.17.NEXT |
+| 17.12 | | Clearly distinguish: Version unknown | 118.25 | done v3.17.NEXT |
+| 17.13 | | Clearly distinguish: Patch status unknown | 118.25 | done v3.17.NEXT |
+| 17.14 | | Clearly distinguish: Mitigated | 118.25 | done v3.17.NEXT |
+| 17.15 | | Clearly distinguish: Remediated | 118.25 | done v3.17.NEXT |
+| 17.16 | | Clearly distinguish: Not affected | 118.25 | done v3.17.NEXT |
+| 17.17 | | Clearly distinguish: Requires verification | 118.25 | done v3.17.NEXT |
+| 17.18 | | Provide an MSP-wide affected customer report. | 118.25 | done v3.17.NEXT |
+| 17.19 | | Include: Advisory publication date | 118.25 | done v3.17.NEXT |
+| 17.20 | | Include: Patch availability date | 118.25 | done v3.17.NEXT |
+| 17.21 | | Include: Customer exposure | 118.25 | done v3.17.NEXT |
+| 17.22 | | Include: Affected inventory | 118.25 | done v3.17.NEXT |
+| 17.23 | | Include: Existing protections | 118.25 | partial v3.17.NEXT — safeguards recorded on the matched external service; endpoint protection states are not shown |
+| 17.24 | | Include: Responsible technician | 118.25 | done v3.17.NEXT |
+| 17.25 | | Include: Remediation deadline | 118.25 | done v3.17.NEXT |
+| 17.26 | | Include: Associated tickets | 118.25 | done v3.17.NEXT |
+| 17.27 | | Include: Verification status | 118.25 | done v3.17.NEXT |
+| 17.28 | | Use existing inventory and authorized integration data. | 118.25 | done v3.17.NEXT |
+| 17.29 | | Do not introduce exploit testing, offensive scanning or unauthorized probing as part of this feature. | 118.25 | done v3.17.NEXT |
 
 ## 18. Automated Assessments And Integrations
 

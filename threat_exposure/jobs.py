@@ -24,6 +24,8 @@ SCHEDULED_TASKS = {
     # 118.22: risk decision expiry and reminders (expiry runs whenever the module is on, so an
     # expired acceptance is never kept; reminders need "Risk acceptance"), assessment expiry.
     'threat_exposure_maintenance': ('threat_exposure_maintenance', [], 'risk_acceptance_enabled'),
+    # 118.25: advisory correlation with stored inventory; queues recalculations.
+    'threat_exposure_intel': ('threat_exposure_intel', [], 'threat_intel_enabled'),
 }
 
 

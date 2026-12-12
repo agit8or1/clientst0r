@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Customers affected by advisories{% endblock %}
+{% block content %}
+{% include "threat_exposure/intel/_nav.html" with crumb="Customers affected by advisories" %}
+{% page_header title="Customers affected by advisories" icon="fas fa-bug" %}
+{% ph_subtitle %}Advisory matches across the customers you may see, from documented and synced inventory only. Responsible technician, deadline, ticket and verification come from the finding raised for a match.{% end_ph_subtitle %}
+{% endpage_header %}
+{% if not intel_on %}<div class="alert alert-info small" role="status">Threat intelligence is off in the module settings: correlation is paused and the stored matches below may be out of date.</div>{% endif %}
+<form method="get" class="card card-body mb-3 small" aria-label="Filter the matches">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-3"><label class="form-label mb-0" for="i-status">Status</label><select class="form-select form-select-sm" id="i-status" name="status"><option value="open"{% if status == 'open' %} selected{% endif %}>Affecting or unresolved</option>{% for k, l in statuses %}<option value="{{ k }}"{% if status == k %} selected{% endif %}>{{ l }}</option>{% endfor %}<option value="all"{% if status == 'all' %} selected{% endif %}>All</option></select></div>
+    <div class="col-6 col-md-3"><label class="form-label mb-0" for="i-adv">Advisory</label><input class="form-control form-control-sm" id="i-adv" name="advisory" value="{{ advisory }}" placeholder="e.g. CVE-2026-1234"></div>
+    <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filter</button></div>
+  </div>
+</form>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <caption class="visually-hidden">Advisory matches, {{ page.paginator.count }} listed</caption>
+      <thead><tr><th scope="col">Advisory</th><th scope="col">Published</th><th scope="col">Patch available</th><th scope="col">Customer</th><th scope="col">Exposure</th><th scope="col">Affected inventory</th><th scope="col">Existing protections</th><th scope="col">Status</th><th scope="col">Responsible technician</th><th scope="col">Deadline</th><th scope="col">Ticket</th><th scope="col">Verification</th></tr></thead>
+      <tbody>
+      {% for m in rows %}
+      <tr>
+        <th scope="row" class="fw-normal"><strong>{{ m.advisory.key }}</strong> · {{ m.advisory.title }}{% if m.advisory.exploited %} <span class="ui-badge ui-badge--danger">Exploited in the wild</span>{% endif %}</th>
+        <td>{{ m.advisory.published_on|date:"Y-m-d"|default:"—" }}</td>
+        <td>{{ m.advisory.patch_available_on|date:"Y-m-d"|default:"—" }}</td>
+        <td><a href="{% url 'threat_exposure:intel_customer' m.organization_id %}">{{ m.organization.name }}</a></td>
+        <td>{% if m.external_service_id %}{{ m.external_service.get_exposure_display }}{% else %}Internal asset{% endif %}</td>
+        <td>{{ m.inventory_label }}<div class="text-muted">version {{ m.detected_version|default:"not recorded" }}</div></td>
+        <td>{% if m.protections is not None %}{{ m.protections }} safeguard{{ m.protections|pluralize }} recorded{% else %}—{% endif %}</td>
+        <td>{% include "threat_exposure/intel/_status.html" %}</td>
+        <td>{% if m.finding.responsible_technician_id %}{{ m.finding.responsible_technician.get_username }}{% elif m.external_service.responsible_technician_id %}{{ m.external_service.responsible_technician.get_username }}{% else %}—{% endif %}</td>
+        <td>{{ m.finding.target_date|date:"Y-m-d"|default:"—" }}</td>
+        <td>{% if m.finding.ticket_id %}#{{ m.finding.ticket_id }}{% else %}—{% endif %}</td>
+        <td>{% if m.finding_id %}{{ m.finding.get_status_display }}{% if m.finding.verified_at %} · verified {{ m.finding.verified_at|date:"Y-m-d" }}{% endif %}{% else %}Not verified{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="12">{% include "core/_empty_state.html" with compact=True title="No customers are affected" text="No current advisory match has this status for the customers you may see." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "threat_exposure/intel/_pages.html" %}
+{% endblock %}

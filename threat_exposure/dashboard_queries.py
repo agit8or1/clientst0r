@@ -226,6 +226,21 @@ def _new_advisory_findings():
     return Source('Finding', build, describe)
 
 
+def _advisory_matches():
+    """118.25: current affected advisory matches of new advisories (empty while
+    "Threat intelligence" is off)."""
+    def build(now):
+        from . import intel
+        return intel.new_advisory_matches(now)
+
+    def describe(m):
+        adv = m.advisory
+        exploited = ' · exploited in the wild' if adv.exploited else ''
+        return (f'{adv.key}: {adv.title}', f'{m.get_status_display()} · {m.inventory_label}{exploited}',
+                _url('intel_customer', org_id=m.organization_id))
+    return Source('Advisory match', build, describe, ('advisory',))
+
+
 def _exceptions(q_fn):
     def build(now):
         from .models import RiskException
@@ -342,9 +357,10 @@ QUERY_LIST = (
            _controls(('third-party-vendor-administrative-access-controlled', 'third-party-vendor-mfa',
                       'remote-access-vendor-remote-access-controlled')))),
     Query('new_advisories', 'Customers affected by new advisories',
-          f'Open findings raised by threat intelligence in the last {NEW_ADVISORY_DAYS} days (threat intelligence '
-          'correlation is 118.25; until it runs this list stays empty).',
-          (_new_advisory_findings(),)),
+          f'Advisories published in the last {NEW_ADVISORY_DAYS} days that are confirmed or potentially affecting '
+          'the customer\'s documented or synced inventory, and open findings raised from threat intelligence in '
+          'that time (118.25; empty while "Threat intelligence" is off).',
+          (_new_advisory_findings(), _advisory_matches())),
     Query('declined', 'Declined recommendations',
           'Recommendations the customer declined (not revoked).',
           (_exceptions(lambda now: Q(decision='declined')),)),

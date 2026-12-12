@@ -40,7 +40,7 @@ def hidden_requirements(user, client):
     and margin: the MSP-wide view_profitability permission, staff only)."""
     hidden = set()
     if not is_msp_staff(user):
-        return {'billing', 'profitability'}
+        return {'billing', 'profitability'} | ({'threat'} if threat_component_on(client) else set())
     if not (user.is_superuser or user_has_org_perm(user, client, 'billing_view_invoices')
             or user_has_org_perm(user, client, 'reports_view_financial')):
         hidden.add('billing')
@@ -51,7 +51,30 @@ def hidden_requirements(user, client):
     from integrations.rmm_visibility import can_see_rmm_data
     if not can_see_rmm_data(user, client):
         hidden.add('rmm')
+    # 118.27: while the optional Threat & Exposure component is part of the
+    # computation it follows the module's own permission (threat_view_scores at
+    # the customer); while it is off it is not part of the methodology at all.
+    if threat_component_on(client) and not _can_see_threat(user, client):
+        hidden.add('threat')
     return hidden
+
+
+def threat_component_on(client):
+    """True while the Threat & Exposure module is on and the health score
+    configuration that applies to `client` includes its component."""
+    from django.apps import apps
+    if not apps.is_installed('threat_exposure'):
+        return False
+    from threat_exposure import access
+    if not access.module_enabled():
+        return False
+    from .models import HealthScoreConfig
+    return bool(HealthScoreConfig.for_client(client).include_threat_exposure)
+
+
+def _can_see_threat(user, client):
+    from threat_exposure import access
+    return access.has_perm(user, client, 'threat_view_scores')
 
 
 def can_manage_settings(user, client=None):

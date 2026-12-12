@@ -28,6 +28,12 @@ class HealthScoreConfig(models.Model):
                                                     help_text='A value at or above this is healthy.')
     warn_threshold = models.PositiveSmallIntegerField(default=DEFAULT_WARN_AT,
                                                       help_text='At or above this (and below healthy): needs attention. Below: critical.')
+    # 118.27: the optional Threat & Exposure component (the latest stored
+    # final risk score, inverted: higher risk, lower health). Off by default;
+    # turning it on or off is a methodology change (health_score.present).
+    include_threat_exposure = models.BooleanField(
+        default=False,
+        help_text='Add the Threat & Exposure risk score (inverted) to the Security dimension.')
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name='+')
