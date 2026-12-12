@@ -40,11 +40,18 @@ PINNED_SCRIPT_MARKER = 'reset --hard "$TARGET_SHA"'
 # ---------------------------------------------------------------------------
 
 def _local_apps():
-    """{app_label: 'path/relative/to/BASE_DIR'} for this project's own apps."""
+    """{app_label: 'path/relative/to/BASE_DIR'} for this project's own apps.
+    Cached per BASE_DIR: the installed apps do not change while the process
+    runs, and the version list asks once per listed release."""
+    from django.conf import settings
+    return dict(_local_apps_at(str(settings.BASE_DIR)))
+
+
+@functools.lru_cache(maxsize=4)
+def _local_apps_at(base_dir):
     from pathlib import Path
     from django.apps import apps
-    from django.conf import settings
-    base = Path(settings.BASE_DIR).resolve()
+    base = Path(base_dir).resolve()
     out = {}
     for cfg in apps.get_app_configs():
         try:
@@ -54,7 +61,7 @@ def _local_apps():
         if rel.parts and rel.parts[0] in ('venv', '.venv', 'node_modules'):
             continue
         out[cfg.label] = rel.as_posix()
-    return out
+    return tuple(out.items())
 
 
 def applied_local_migrations():
@@ -98,13 +105,15 @@ def _compat(sha, applied_digest, applied):
     return 'safe', 'no schema change: the database has no migration that version lacks', ()
 
 
-def downgrade_compatibility(sha):
+def downgrade_compatibility(sha, *, applied=None):
     """('safe' | 'unsafe' | 'unchecked', detail, missing migrations) for
-    installing revision `sha` over the current database."""
-    try:
-        applied = tuple(applied_local_migrations())
-    except Exception as e:
-        return 'unchecked', f'could not read the applied migrations ({e})', ()
+    installing revision `sha` over the current database. `applied` lets a
+    caller checking many revisions read the applied migrations once."""
+    if applied is None:
+        try:
+            applied = tuple(applied_local_migrations())
+        except Exception as e:
+            return 'unchecked', f'could not read the applied migrations ({e})', ()
     digest = hashlib.sha256(repr(applied).encode()).hexdigest()
     try:
         return _compat(sha, digest, applied)
@@ -147,6 +156,7 @@ def build(state, *, upgrade_state=None, check_compat=True):
                               'pulling a new image)')
 
     rows = []
+    applied = None  # read once, on the first older row that needs a compatibility check
     for e in state.get('releases') or []:
         rows.append({
             'type': e['type'], 'kind': e['kind'], 'ref': e['tag'], 'tag': e['tag'],
@@ -207,7 +217,15 @@ def build(state, *, upgrade_state=None, check_compat=True):
             installable, reason = False, r['signature_detail'] or 'its tag is not signed by a trusted release key'
         elif r['relation'] == 'older':
             if check_compat:
-                state_, detail, _ = downgrade_compatibility(r['sha'])
+                if applied is None:
+                    try:
+                        applied = tuple(applied_local_migrations())
+                    except Exception as e:  # each older row then says why it is unchecked
+                        applied = e
+                if isinstance(applied, Exception):
+                    state_, detail = 'unchecked', f'could not read the applied migrations ({applied})'
+                else:
+                    state_, detail, _ = downgrade_compatibility(r['sha'], applied=applied)
             else:
                 state_, detail = 'unchecked', 'compatibility is checked when you review it'
             r['compat'] = {'state': state_, 'detail': detail}
