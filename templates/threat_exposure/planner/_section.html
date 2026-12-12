@@ -1,0 +1,20 @@
+{# 118.21 Customer 360 Threat & Exposure section: the remediation roadmap (saved plans, projected). #}
+<section class="card"><div class="card-body">
+  {% if not roadmap.enabled %}
+    <p class="te-empty mb-0"><i class="fas fa-route" aria-hidden="true"></i><span>Remediation planning is turned off in the module settings.</span></p>
+  {% elif not roadmap.can_plan %}
+    <p class="te-empty mb-0"><i class="fas fa-lock" aria-hidden="true"></i><span>The remediation planner needs the View recommendations permission.</span></p>
+  {% else %}
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-2"><h3 class="h6 mb-0 me-auto">Remediation plans <span class="te-tag-projected">Projected</span></h3>
+    <a class="btn btn-sm btn-primary" href="{{ roadmap.planner_url }}">Open the what-if planner</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ roadmap.planner_url }}?preset=recommended">Project the recommended set</a></div>
+  {% if roadmap.plans %}
+  <div class="table-responsive"><table class="te-scen"><caption class="visually-hidden">Saved remediation plans, newest first. Their scores are projected.</caption>
+    <thead><tr><th scope="col">Plan</th><th scope="col">Saved</th><th scope="col" class="te-num">Current</th><th scope="col" class="te-num">Projected</th><th scope="col" class="te-num">Reduction</th></tr></thead>
+    <tbody>{% for pl in roadmap.plans %}<tr><td><a href="{% url 'threat_exposure:plan_detail' org.pk pl.pk %}">{{ pl.name }}</a></td><td>{{ pl.created_at|date:"Y-m-d" }}</td><td class="te-num">{{ pl.current_score|default_if_none:"—" }}</td><td class="te-num">{{ pl.projected_score|default_if_none:"—" }}{% if pl.projected_insufficient %} <span class="te-sub">insufficient</span>{% endif %}</td><td class="te-num">−{{ pl.reduction|floatformat:1 }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="te-empty mb-0"><i class="fas fa-route" aria-hidden="true"></i><span>No saved plan. Choose remediations in the planner to see the projected score; the actual score never changes there.</span></p>
+  {% endif %}
+  {% endif %}
+</div></section>

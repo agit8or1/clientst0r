@@ -484,6 +484,7 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 | `threat_exposure 0005_wizard` | Wizard section states, comments, reusable answer sets, questionnaires and AI drafts (118.15, 118.26) |
 | `threat_exposure 0005_findings` | Finding lifecycle fields: origin, source reference, condition cleared, review date, customer approval request (118.17); retention help text (118.18) |
 | `core 0145_threat_exposure_findings_snapshot_tasks` | Scheduler task types `threat_exposure_findings` and `threat_exposure_snapshots` (118.17, 118.18) |
+| `threat_exposure 0008_scenarios_planner` | `ScoreEngineData` (the engine inputs and model of each customer's latest result) and `RemediationPlan` (saved, projected what-if plans) (118.20, 118.21) |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.
@@ -674,3 +675,49 @@ Monitoring → Threat & Exposure, drawn only under the same conditions.
   "Customers affected by new advisories" reads open findings from threat intelligence (118.25 fills them).
 - **Saved filters** reuse `core.SavedView` (list `threat_dashboard` in `core.workspace.SAVED_VIEW_LISTS`): a saved
   view stores the filters and the query, never access; each viewer's rows come from their own scope.
+
+## 14. Threat scenarios and the what-if planner (118.20, 118.21)
+
+**Scenario model** (`threat_exposure/scoring/scenarios.py`, version `tea-scen-2026.1`; pure, no ORM, no clock).
+- The 16 scenarios of spec section 16, each with preventive and recovery safeguards (catalog control keys with a
+  weight), primary categories, impact weights (business impact, data sensitivity, criticality), an exposure kind
+  (any, internet-facing, remote access), the override keys that floor it and the relevant data classes.
+- It reads an engine `AssessmentResult`: the per-control credit, status and confidence the engine computed (so
+  unknown, stale, unconfirmed and accepted-risk values keep the main score's treatment), the profile and scopes of
+  its inputs, counted findings in the primary categories, unresolved incidents and the triggered overrides. A
+  safeguard answered per scope counts its weakest scope.
+- Likelihood and impact are 1-5 estimated ratings (labelled as such, never probabilities); inherent and residual risk
+  are 0-100 (higher is more risk), floored by a triggered override the scenario names. Below the insufficient-data
+  completeness threshold, or with no internet-facing service for the internet-facing scenario, it is "Insufficient
+  data" (the conservative estimate is kept for staff); a confirmed critical override is never hidden. When all
+  primary categories are approved not applicable, the scenario is not applicable.
+- The projected residual sets every missing, partial and unknown safeguard of the scenario to verified (labelled
+  projected).
+- `recalc.recalculate` evaluates the scenarios from the result it just computed and stores them in
+  `ScoreResult.breakdown['scenarios']`. Pages read them; they never run the model or the engine.
+
+**Pages.** The Customer 360 section draws the list and the 5 x 5 likelihood x impact heatmap in place
+(`?tab=threat&te=scenarios`; insufficient-data scenarios are listed apart, never plotted);
+`/threat-exposure/<customer>/scenarios/` and `/scenarios/<key>/` (`views_scenarios.py`; MSP staff with
+`threat_view_details`, costs with `threat_view_costs`). The detail page adds, for that one customer, the affected
+systems, applications, locations and business processes, the relevant data classifications, the associated open
+findings with their tickets and projects, and the estimated cost from the findings.
+
+**Planner** (`threat_exposure/scoring/planner.py` pure, `threat_exposure/planner.py` service, `views_planner.py`).
+- `recalc` keeps the exact engine inputs and model of the customer's latest result in `ScoreEngineData`
+  (`snapshot_codec` packed text; older rows of the customer are deleted, snapshots keep their own copy).
+- Candidates: missing and partial controls and the recommended set from the stored explanation, and open findings.
+  A finding that mirrors a control gap (or an override raised by a control) is offered once, as the control, with the
+  finding's effort and cost attached. Detection findings are tracked only (no engine input to change).
+- A projection re-runs the full engine (one customer, on request) on the stored inputs with the chosen controls made
+  verified effective (the engine's fixed control) and the chosen findings remediated and verified; the AI adjustment
+  is left out of both sides. It gives the current and projected score and band, the reduction (one recalculation,
+  overlaps counted once), per-category and per-scenario changes, the remaining critical conditions and critical
+  findings, labour and costs, and the recommended order (critical conditions first, then the reduction of each item
+  alone per hour of labour). Dependencies between remediations are not modelled.
+- Nothing writes a `ScoreResult`, snapshot or control answer. Saved plans (`RemediationPlan`, `threat_manage_findings`,
+  audited) are labelled projected; they convert to tickets, projects and quotes through the 118.17 finding actions
+  (one of each per finding, never duplicated; gaps without a finding are skipped and named).
+- Access: MSP staff, the "Remediation planning" switch and `threat_view_recommendations`; costs need
+  `threat_view_costs`. The Customer 360 "Remediation roadmap" section lists active plans; the overview's "Projected
+  risk after remediation" shows the latest active plan, else its empty state.

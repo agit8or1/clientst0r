@@ -16,3 +16,4 @@ from .coverage import (EmailSecurityProfile, EndpointFreshnessPolicy, EndpointPr
 from .resilience import BackupSystemRecord, IncidentRecord, IncidentTimelineEvent  # noqa: F401
 from .wizard import (AIDraft, Questionnaire, ReusableAnswerSet, WizardComment,  # noqa: F401  (118.15 / 118.26)
                      WizardSectionState)
+from .planning import RemediationPlan, ScoreEngineData  # noqa: F401  (118.20 / 118.21)

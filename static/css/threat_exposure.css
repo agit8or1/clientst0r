@@ -201,3 +201,24 @@ a.te-count:hover { background: var(--cs-color-bg-hover); }
 .te-meter__l { min-width: 8.5rem; color: var(--cs-color-text-secondary); font-size: var(--cs-font-size-xs, .75rem); }
 .te-count--wide { grid-column: 1 / -1; }
 .te-eyebrow, .card .card-body .te-eyebrow { margin: 0 0 .25rem; font-size: var(--cs-font-size-xs, .75rem); font-weight: var(--cs-font-weight-semibold, 600); letter-spacing: .04em; text-transform: uppercase; color: var(--cs-color-text-secondary); }
+
+/* 118.20 scenario heatmap: likelihood (rows) x impact (columns); the cell tint is the band of its centre score,
+   markers are numbered scenarios with their name in the list and in the accessible text. */
+.te-sh { border-collapse: separate; border-spacing: 3px; width: 100%; table-layout: fixed; font-size: var(--cs-font-size-xs, .75rem); }
+.te-sh th { color: var(--cs-color-text-secondary); font-weight: var(--cs-font-weight-medium, 500); padding: .2rem .3rem; }
+.te-sh thead th { text-align: center; }
+.te-sh tbody th { text-align: right; white-space: nowrap; width: 6.5rem; }
+.te-sh td { height: 3.25rem; vertical-align: middle; text-align: center; border-radius: 4px; padding: .2rem;
+    background: color-mix(in srgb, var(--te-fill) 26%, var(--cs-color-bg-surface)); box-shadow: inset 0 0 0 1px var(--cs-color-border-subtle); }
+.te-sh__axis { text-align: center; color: var(--cs-color-text-secondary); font-size: var(--cs-font-size-xs, .75rem); margin: .25rem 0 0; }
+.te-sh__m { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; margin: .1rem; padding: 0 .3rem; border-radius: 999px;
+    background: var(--cs-color-bg-surface); color: var(--cs-color-text-primary); border: 2px solid var(--te-fill); font-weight: 700; text-decoration: none; }
+a.te-sh__m:hover, a.te-sh__m:focus-visible { background: var(--te-fill); color: var(--te-on); }
+.te-scen { width: 100%; font-size: var(--cs-font-size-sm, .8125rem); }
+.te-scen th, .te-scen td { padding: .3rem .4rem; border-bottom: 1px solid var(--cs-color-border-subtle); vertical-align: top; }
+.te-scen thead th { color: var(--cs-color-text-secondary); font-weight: var(--cs-font-weight-medium, 500); white-space: nowrap; }
+.te-scen td.te-num, .te-scen th.te-num { text-align: right; font-variant-numeric: tabular-nums; }
+.te-projected { border-left: 3px solid var(--cs-color-accent-graphic); padding-left: .5rem; }
+.te-tag-projected { display: inline-block; padding: 0 .4rem; border-radius: var(--cs-radius-sm, 4px); border: 1px dashed var(--cs-color-border-strong, var(--cs-color-text-muted));
+    color: var(--cs-color-text-secondary); font-size: var(--cs-font-size-xs, .75rem); font-weight: var(--cs-font-weight-semibold, 600); text-transform: uppercase; letter-spacing: .03em; }
+@media print { .te-sh td, .te-sh__m { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

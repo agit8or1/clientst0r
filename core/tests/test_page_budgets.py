@@ -920,3 +920,78 @@ class ThreatDashboardBudgetTests(PageBudgetBase):
                 ceiling = THREAT_DASHBOARD_BUDGETS[name][col]
                 self.assertLessEqual(n, ceiling, f'{name} ran {n} queries for {user.username} (budget {ceiling})')
         self.assertEqual(few, many)
+
+
+# 118.20 / 118.21: threat scenarios (list, detail, the Customer 360 section)
+# and the what-if planner (home, saved plan). Pages read the scenarios stored
+# with the latest ScoreResult and the saved plans; the planner home lists
+# candidates from the stored result (the engine runs only when a projection
+# is requested). (superuser, MSP technician) ceilings: measured 2026-12-12 at 11/14, 13/16, 34/37,
+# 15/18 and 17/20 queries, plus 3.
+THREAT_SCENARIO_BUDGETS = {
+    'threat_exposure:scenarios': (14, 17),
+    'threat_exposure:scenario_detail': (16, 19),
+    'accounts:organization_detail?tab=threat&te=scenarios': (37, 40),
+    'threat_exposure:planner': (18, 21),
+    'threat_exposure:plan_detail': (20, 23),
+}
+
+
+class ThreatScenarioPlannerBudgetTests(PageBudgetBase):
+
+    def setUp(self):
+        super().setUp()
+        from threat_exposure.tests.test_foundation import set_system
+        set_system(threat_exposure_enabled=True)
+        self.org = self.orgs[0]
+
+    def scored(self, n_findings):
+        from threat_exposure import planner, recalc
+        from threat_exposure.models import ControlAssessment, ControlDefinition, Finding
+        keys = ['identity-mfa-enforcement', 'backup-immutable-backups', 'endpoint-edr-coverage',
+                'email-dmarc-enforcement']
+        for key in keys:
+            ControlAssessment.objects.update_or_create(
+                organization=self.org, control=ControlDefinition.objects.get(key=key), scope_key='customer',
+                defaults={'scope_kind': 'customer', 'state': 'missing', 'provenance': 'manual',
+                          'observed_at': timezone.now()})
+        start = Finding.objects.filter(organization=self.org).count()
+        for i in range(n_findings):
+            Finding.objects.create(organization=self.org, dedup_key=f'scen-budget-{start + i}', title=f'Gap {i}',
+                                   category='endpoint', severity=('critical', 'high', 'medium')[i % 3],
+                                   status='confirmed')
+        recalc.recalculate(self.org, force=True)
+        return planner.save_plan(self.superuser, self.org, 'Budget plan', ['c:identity-mfa-enforcement@customer'])
+
+    def tpath(self, name, plan):
+        if name.startswith('accounts:organization_detail'):
+            base, _, query = name.partition('?')
+            return reverse(base, args=[self.org.pk]) + f'?{query}'
+        if name == 'threat_exposure:scenario_detail':
+            return reverse(name, args=[self.org.pk, 'ransomware'])
+        if name == 'threat_exposure:plan_detail':
+            return reverse(name, args=[self.org.pk, plan.pk])
+        return reverse(name, args=[self.org.pk])
+
+    def counts(self, user, plan):
+        out = {}
+        for name in THREAT_SCENARIO_BUDGETS:
+            response, n = self.warm_count(self.tpath(name, plan))
+            self.assertEqual(response.status_code, 200, name)
+            out[name] = n
+        return out
+
+    def test_pages_stay_within_budget_and_independent_of_row_count(self):
+        plan = self.scored(2)
+        tech = self.technician('budget_scen_tech', orgs=[self.org])
+        few = {}
+        for column, user in ((0, self.superuser), (1, tech)):
+            self.login(user, self.org)
+            counts = self.counts(user, plan)
+            few[column] = counts
+            for name, n in counts.items():
+                with self.subTest(page=name, column=column):
+                    self.assertLessEqual(n, THREAT_SCENARIO_BUDGETS[name][column], f'{name} ran {n} queries')
+        self.scored(12)
+        self.login(tech, self.org)
+        self.assertEqual(self.counts(tech, plan), few[1])

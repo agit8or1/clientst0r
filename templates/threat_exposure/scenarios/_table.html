@@ -1,0 +1,26 @@
+{# 118.20 scenario list (stored). scen = views_scenarios.scenario_context(). #}
+<div class="table-responsive">
+<table class="te-scen">
+  <caption class="visually-hidden">Threat scenarios, highest residual risk first. Higher score means more risk.</caption>
+  <thead><tr><th scope="col">#</th><th scope="col">Scenario</th><th scope="col">Likelihood</th><th scope="col">Impact</th><th scope="col" class="te-num">Inherent</th><th scope="col" class="te-num">Residual</th><th scope="col">Band</th><th scope="col" class="te-num" title="Evidence confidence">Conf.</th><th scope="col" class="te-num" title="Projected residual risk with every missing, partial and unknown safeguard verified">Projected</th></tr></thead>
+  <tbody>
+  {% for s in scen.items %}
+  <tr>
+    <td class="te-num">{% if s.applicable and not s.insufficient %}{{ s.n }}{% endif %}</td>
+    <td><a href="{{ s.url }}">{{ s.title }}</a>{% if s.floor %} <span class="te-badge te-b--critical" title="A confirmed critical condition sets this minimum">min {{ s.floor }}</span>{% endif %}
+      {% if not s.applicable %}<span class="te-sub d-block">{{ s.na_reason }}</span>{% elif s.insufficient %}<span class="te-sub d-block">Insufficient data: {{ s.insufficient_reason }}</span>{% endif %}</td>
+    {% if s.applicable %}
+    <td>{{ s.likelihood_label }}</td><td>{{ s.impact_label }}</td>
+    <td class="te-num">{{ s.inherent }}</td>
+    <td class="te-num">{% if s.residual is not None %}<strong>{{ s.residual }}</strong>{% else %}<span class="te-dash" title="Conservative estimate {{ s.residual_estimate }}">—</span>{% endif %}</td>
+    <td>{% include "threat_exposure/overview/_badge.html" with band=s.band_info %}</td>
+    <td class="te-num">{{ s.confidence|floatformat:0 }}%</td>
+    <td class="te-num">{% if s.projected_residual is not None %}<span class="te-tag-projected" title="Projected, not the actual risk">proj.</span> {{ s.projected_residual }}{% else %}—{% endif %}</td>
+    {% else %}
+    <td colspan="7">{% include "threat_exposure/overview/_badge.html" with band=s.band_info %}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

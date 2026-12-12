@@ -56,9 +56,9 @@ Status values: **planned** · **partial** · **done**.
 | 2.16 | | Provide the following sections: Third-Party and Vendor Risk | 118.16 | done v3.17.NEXT |
 | 2.17 | | Provide the following sections: Human Risk and Security Awareness | 118.16 | done v3.17.NEXT |
 | 2.18 | | Provide the following sections: Governance and Compliance | 118.16 | done v3.17.NEXT |
-| 2.19 | | Provide the following sections: Threat Scenarios | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.20 |
+| 2.19 | | Provide the following sections: Threat Scenarios | 118.16 | done v3.17.NEXT — the navigation entry (118.16) now draws the scenario list and heatmap in place (118.20) |
 | 2.20 | | Provide the following sections: Findings and Recommendations | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.17 |
-| 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.21 |
+| 2.21 | | Provide the following sections: Remediation Roadmap | 118.16 | done v3.17.NEXT — the navigation entry now lists the saved (projected) plans and opens the what-if planner (118.21) |
 | 2.22 | | Provide the following sections: Risk Acceptance and Exceptions | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.22 |
 | 2.23 | | Provide the following sections: Assessment History | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.18 (the trend and changes read stored results meanwhile) |
 | 2.24 | | Provide the following sections: Reports | 118.16 | partial v3.17.NEXT — grouped navigation entry with an honest "available in a later release" state; the content is 118.23 |
@@ -98,13 +98,13 @@ Status values: **planned** · **partial** · **done**.
 | 3.27 | Visual Components | Implement: Horizontal category risk bars | 118.16 | done v3.17.NEXT |
 | 3.28 | Visual Components | Implement: Historical risk trend chart | 118.16 | done v3.17.NEXT |
 | 3.29 | Visual Components | Implement: Risk distribution by severity | 118.16 | done v3.17.NEXT — open findings by severity (stacked bar and legend); empty state until findings exist |
-| 3.30 | Visual Components | Implement: Risk heatmap | 118.16 | done v3.17.NEXT — category heatmap (inherent, residual, completeness, confidence); the likelihood x impact scenario heatmap is 118.20 |
+| 3.30 | Visual Components | Implement: Risk heatmap | 118.16 | done v3.17.NEXT — category heatmap (inherent, residual, completeness, confidence); the likelihood x impact scenario heatmap is in the Threat scenarios section (118.20) |
 | 3.31 | Visual Components | Implement: Protection coverage matrix | 118.16 | done v3.17.NEXT — coverage summary per category from the stored result, linking the 118.6 network matrix |
 | 3.32 | Visual Components | Implement: Assessment completeness indicator | 118.16 | done v3.17.NEXT |
 | 3.33 | Visual Components | Implement: Evidence freshness indicator | 118.16 | done v3.17.NEXT |
 | 3.34 | Visual Components | Implement: Remediation progress | 118.16 | partial v3.17.NEXT — panel present with an empty state; progress is measured from the findings lifecycle (118.17) |
 | 3.35 | Visual Components | Implement: Top risk contributors | 118.16 | done v3.17.NEXT |
-| 3.36 | Visual Components | Implement: Projected risk after remediation | 118.16 | partial v3.17.NEXT — panel present with an empty state; the projection is the what-if planner (118.21) |
+| 3.36 | Visual Components | Implement: Projected risk after remediation | 118.16 | done v3.17.NEXT — shows the latest saved plan's projection (118.21), labelled projected; the empty state stays without a plan |
 | 3.37 | Visual Components | Implement: Significant changes since last assessment | 118.16 | done v3.17.NEXT |
 | 3.38 | Visual Components | 0–19     Minimal      Green 20–34    Low          Light green 35–49    Moderate     Yellow 50–69    Elevated     Orange 70–84    High         Red 85–100   Critical     Dark red | 118.16 | done v3.17.NEXT |
 | 3.39 | Visual Components | Unknown = Neutral gray Not applicable = Muted gray | 118.16 | done v3.17.NEXT |
@@ -881,43 +881,43 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 16.1 | | Generate customer-specific threat scenarios based on documented exposure, business impact and existing safeguards. | 118.20 | planned |
-| 16.2 | | Include: Internet-facing application compromise | 118.20 | planned |
-| 16.3 | | Include: Ransomware | 118.20 | planned |
-| 16.4 | | Include: Business email compromise | 118.20 | planned |
-| 16.5 | | Include: Credential theft | 118.20 | planned |
-| 16.6 | | Include: Unauthorized remote access | 118.20 | planned |
-| 16.7 | | Include: Data exfiltration | 118.20 | planned |
-| 16.8 | | Include: Insider threats | 118.20 | planned |
-| 16.9 | | Include: Vendor compromise | 118.20 | planned |
-| 16.10 | | Include: Cloud account compromise | 118.20 | planned |
-| 16.11 | | Include: Unauthorized file sharing | 118.20 | planned |
-| 16.12 | | Include: Backup destruction | 118.20 | planned |
-| 16.13 | | Include: Loss of critical infrastructure | 118.20 | planned |
-| 16.14 | | Include: Physical equipment theft | 118.20 | planned |
-| 16.15 | | Include: Business interruption | 118.20 | planned |
-| 16.16 | | Include: Sensitive information disclosure | 118.20 | planned |
-| 16.17 | | Include: Loss of critical vendor services | 118.20 | planned |
-| 16.18 | | For each scenario display: Description in plain English | 118.20 | planned |
-| 16.19 | | For each scenario display: Likelihood | 118.20 | planned |
-| 16.20 | | For each scenario display: Business impact | 118.20 | planned |
-| 16.21 | | For each scenario display: Inherent risk | 118.20 | planned |
-| 16.22 | | For each scenario display: Residual risk | 118.20 | planned |
-| 16.23 | | For each scenario display: Confidence | 118.20 | planned |
-| 16.24 | | For each scenario display: Affected systems | 118.20 | planned |
-| 16.25 | | For each scenario display: Affected applications | 118.20 | planned |
-| 16.26 | | For each scenario display: Affected locations | 118.20 | planned |
-| 16.27 | | For each scenario display: Affected business processes | 118.20 | planned |
-| 16.28 | | For each scenario display: Relevant data classifications | 118.20 | planned |
-| 16.29 | | For each scenario display: Existing safeguards | 118.20 | planned |
-| 16.30 | | For each scenario display: Missing safeguards | 118.20 | planned |
-| 16.31 | | For each scenario display: Recommended remediation | 118.20 | planned |
-| 16.32 | | For each scenario display: Associated tickets | 118.20 | planned |
-| 16.33 | | For each scenario display: Associated projects | 118.20 | planned |
-| 16.34 | | For each scenario display: Estimated remediation cost | 118.20 | planned |
-| 16.35 | | For each scenario display: Projected risk reduction | 118.20 | planned |
-| 16.36 | | Provide a professional likelihood-versus-impact heatmap. | 118.20 | planned |
-| 16.37 | | Avoid presenting estimated likelihood ratings as statistically validated incident probabilities. | 118.20 | planned |
+| 16.1 | | Generate customer-specific threat scenarios based on documented exposure, business impact and existing safeguards. | 118.20 | done v3.17.NEXT — `threat_exposure/scoring/scenarios.py` (model `tea-scen-2026.1`), evaluated by recalc from the engine result and stored in `ScoreResult.breakdown["scenarios"]` |
+| 16.2 | | Include: Internet-facing application compromise | 118.20 | done v3.17.NEXT |
+| 16.3 | | Include: Ransomware | 118.20 | done v3.17.NEXT |
+| 16.4 | | Include: Business email compromise | 118.20 | done v3.17.NEXT |
+| 16.5 | | Include: Credential theft | 118.20 | done v3.17.NEXT |
+| 16.6 | | Include: Unauthorized remote access | 118.20 | done v3.17.NEXT |
+| 16.7 | | Include: Data exfiltration | 118.20 | done v3.17.NEXT |
+| 16.8 | | Include: Insider threats | 118.20 | done v3.17.NEXT |
+| 16.9 | | Include: Vendor compromise | 118.20 | done v3.17.NEXT |
+| 16.10 | | Include: Cloud account compromise | 118.20 | done v3.17.NEXT |
+| 16.11 | | Include: Unauthorized file sharing | 118.20 | done v3.17.NEXT |
+| 16.12 | | Include: Backup destruction | 118.20 | done v3.17.NEXT |
+| 16.13 | | Include: Loss of critical infrastructure | 118.20 | done v3.17.NEXT |
+| 16.14 | | Include: Physical equipment theft | 118.20 | done v3.17.NEXT |
+| 16.15 | | Include: Business interruption | 118.20 | done v3.17.NEXT |
+| 16.16 | | Include: Sensitive information disclosure | 118.20 | done v3.17.NEXT |
+| 16.17 | | Include: Loss of critical vendor services | 118.20 | done v3.17.NEXT |
+| 16.18 | | For each scenario display: Description in plain English | 118.20 | done v3.17.NEXT |
+| 16.19 | | For each scenario display: Likelihood | 118.20 | done v3.17.NEXT — 1-5 estimated rating from base threat, documented exposure, findings and incidents, reduced by preventive safeguard credit |
+| 16.20 | | For each scenario display: Business impact | 118.20 | done v3.17.NEXT — 1-5 rating from business impact, data sensitivity and criticality (internet-facing scope criticality for 16.2), reduced by recovery safeguards |
+| 16.21 | | For each scenario display: Inherent risk | 118.20 | done v3.17.NEXT |
+| 16.22 | | For each scenario display: Residual risk | 118.20 | done v3.17.NEXT |
+| 16.23 | | For each scenario display: Confidence | 118.20 | done v3.17.NEXT — weighted evidence confidence and completeness of the scenario safeguards; unknown below the threshold shows Insufficient data |
+| 16.24 | | For each scenario display: Affected systems | 118.20 | done v3.17.NEXT — affected asset scopes (weak or unknown safeguards); a single weak scope is never masked |
+| 16.25 | | For each scenario display: Affected applications | 118.20 | done v3.17.NEXT — affected external services (internet-facing services for 16.2) |
+| 16.26 | | For each scenario display: Affected locations | 118.20 | done v3.17.NEXT — affected location scopes |
+| 16.27 | | For each scenario display: Affected business processes | 118.20 | done v3.17.NEXT — business processes linked to the affected services, assets and locations |
+| 16.28 | | For each scenario display: Relevant data classifications | 118.20 | done v3.17.NEXT — relevant classifications with held / not held / unknown from the data classification records |
+| 16.29 | | For each scenario display: Existing safeguards | 118.20 | done v3.17.NEXT |
+| 16.30 | | For each scenario display: Missing safeguards | 118.20 | done v3.17.NEXT |
+| 16.31 | | For each scenario display: Recommended remediation | 118.20 | done v3.17.NEXT — largest weighted gaps first, links to the control pages and the what-if planner |
+| 16.32 | | For each scenario display: Associated tickets | 118.20 | done v3.17.NEXT — tickets of the associated open findings |
+| 16.33 | | For each scenario display: Associated projects | 118.20 | done v3.17.NEXT — projects of the associated open findings |
+| 16.34 | | For each scenario display: Estimated remediation cost | 118.20 | done v3.17.NEXT — sum of the associated findings' estimates (needs threat_view_costs); findings without an estimate are counted |
+| 16.35 | | For each scenario display: Projected risk reduction | 118.20 | done v3.17.NEXT — scenario-model projection with every missing, partial and unknown safeguard verified, labelled projected |
+| 16.36 | | Provide a professional likelihood-versus-impact heatmap. | 118.20 | done v3.17.NEXT — 5 x 5 likelihood x impact heatmap (Customer 360 section and scenario page); insufficient-data scenarios are listed apart, never plotted |
+| 16.37 | | Avoid presenting estimated likelihood ratings as statistically validated incident probabilities. | 118.20 | done v3.17.NEXT — ratings are labelled estimates from the documented posture on every page and in each explanation |
 
 ## 17. Threat Intelligence Correlation
 
@@ -1059,27 +1059,27 @@ Status values: **planned** · **partial** · **done**.
 
 | # | Group | Requirement | Id | Status |
 |---|---|---|---|---|
-| 20.1 | | Build an interactive risk reduction planner. | 118.21 | planned |
-| 20.2 | | Allow technicians to select proposed improvements and display: Current risk | 118.21 | planned |
-| 20.3 | | Allow technicians to select proposed improvements and display: Projected risk | 118.21 | planned |
-| 20.4 | | Allow technicians to select proposed improvements and display: Projected risk reduction | 118.21 | planned |
-| 20.5 | | Allow technicians to select proposed improvements and display: One-time costs | 118.21 | planned |
-| 20.6 | | Allow technicians to select proposed improvements and display: Monthly recurring costs | 118.21 | planned |
-| 20.7 | | Allow technicians to select proposed improvements and display: Annual recurring costs | 118.21 | planned |
-| 20.8 | | Allow technicians to select proposed improvements and display: Estimated labor | 118.21 | planned |
-| 20.9 | | Allow technicians to select proposed improvements and display: Implementation priority | 118.21 | planned |
-| 20.10 | | Allow technicians to select proposed improvements and display: Dependencies | 118.21 | planned |
-| 20.11 | | Allow technicians to select proposed improvements and display: Remaining critical findings | 118.21 | planned |
-| 20.12 | | Allow technicians to select proposed improvements and display: Remaining risk | 118.21 | planned |
-| 20.13 | | Allow technicians to select proposed improvements and display: Recommended implementation order | 118.21 | planned |
-| 20.14 | | Current risk: 78 | 118.21 | planned |
-| 20.15 | | Enable geographic restrictions Enable inbound and outbound IP reputation Enforce administrative MFA Remediate outstanding security updates Implement WAF Implement immutable backups Implement centralized monitoring | 118.21 | planned |
-| 20.16 | | Projected risk: 34 | 118.21 | planned |
-| 20.17 | | Recalculate the complete scenario through the actual scoring engine. | 118.21 | planned |
-| 20.18 | | Do not simply add individual projected reductions because controls may overlap. | 118.21 | planned |
-| 20.19 | | Keep projected improvements separate from verified improvements. | 118.21 | planned |
-| 20.20 | | Never change the actual risk assessment until remediation has been verified. | 118.21 | planned |
-| 20.21 | | Allow converting selected recommendations into quotes, projects and tickets using existing Clientst0r functionality. | 118.21 | planned |
+| 20.1 | | Build an interactive risk reduction planner. | 118.21 | done v3.17.NEXT — `/threat-exposure/<customer>/planner/` (`views_planner.py`, `planner.py`, `scoring/planner.py`) |
+| 20.2 | | Allow technicians to select proposed improvements and display: Current risk | 118.21 | done v3.17.NEXT |
+| 20.3 | | Allow technicians to select proposed improvements and display: Projected risk | 118.21 | done v3.17.NEXT |
+| 20.4 | | Allow technicians to select proposed improvements and display: Projected risk reduction | 118.21 | done v3.17.NEXT |
+| 20.5 | | Allow technicians to select proposed improvements and display: One-time costs | 118.21 | done v3.17.NEXT — from the findings' estimates (threat_view_costs) |
+| 20.6 | | Allow technicians to select proposed improvements and display: Monthly recurring costs | 118.21 | done v3.17.NEXT — from the findings' estimates (threat_view_costs) |
+| 20.7 | | Allow technicians to select proposed improvements and display: Annual recurring costs | 118.21 | done v3.17.NEXT — monthly x 12 |
+| 20.8 | | Allow technicians to select proposed improvements and display: Estimated labor | 118.21 | done v3.17.NEXT — sum of the findings' labour estimates |
+| 20.9 | | Allow technicians to select proposed improvements and display: Implementation priority | 118.21 | done v3.17.NEXT — critical conditions first, then the finding severity |
+| 20.10 | | Allow technicians to select proposed improvements and display: Dependencies | 118.21 | partial v3.17.NEXT — dependencies between remediations are not modelled; the page says so |
+| 20.11 | | Allow technicians to select proposed improvements and display: Remaining critical findings | 118.21 | done v3.17.NEXT — critical findings still counted after the plan |
+| 20.12 | | Allow technicians to select proposed improvements and display: Remaining risk | 118.21 | done v3.17.NEXT |
+| 20.13 | | Allow technicians to select proposed improvements and display: Recommended implementation order | 118.21 | done v3.17.NEXT — critical conditions first, then projected reduction per hour of labour (each item projected alone through the engine) |
+| 20.14 | | Current risk: 78 | 118.21 | done v3.17.NEXT — the example is a display example; the current engine score of the stored inputs is shown |
+| 20.15 | | Enable geographic restrictions Enable inbound and outbound IP reputation Enforce administrative MFA Remediate outstanding security updates Implement WAF Implement immutable backups Implement centralized monitoring | 118.21 | done v3.17.NEXT — any combination of controls and findings can be chosen; the recommended set is one click |
+| 20.16 | | Projected risk: 34 | 118.21 | done v3.17.NEXT — projected engine score of the chosen set |
+| 20.17 | | Recalculate the complete scenario through the actual scoring engine. | 118.21 | done v3.17.NEXT — full engine run on the inputs stored with the latest score (`ScoreEngineData`) |
+| 20.18 | | Do not simply add individual projected reductions because controls may overlap. | 118.21 | done v3.17.NEXT — one recalculation of the whole set; per-item reductions are shown separately and never summed |
+| 20.19 | | Keep projected improvements separate from verified improvements. | 118.21 | done v3.17.NEXT — saved plans (`RemediationPlan`) are labelled projected and never stored as results or snapshots |
+| 20.20 | | Never change the actual risk assessment until remediation has been verified. | 118.21 | done v3.17.NEXT — the planner writes no ScoreResult, snapshot or control answer (tested) |
+| 20.21 | | Allow converting selected recommendations into quotes, projects and tickets using existing Clientst0r functionality. | 118.21 | done v3.17.NEXT — plans convert through the 118.17 finding actions: one ticket, project and quote per finding, never duplicated |
 
 ## 21. Risk Acceptance And Customer Decisions
 

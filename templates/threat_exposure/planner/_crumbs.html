@@ -1,0 +1,5 @@
+<nav aria-label="Breadcrumb" class="mb-2"><ol class="breadcrumb mb-0">
+  <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ back_url }}">Threat &amp; Exposure</a></li>
+  {% if plan %}<li class="breadcrumb-item"><a href="{% url 'threat_exposure:planner' org.pk %}">What-if planner</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ plan.name }}</li>{% else %}<li class="breadcrumb-item active" aria-current="page">What-if planner</li>{% endif %}</ol></nav>

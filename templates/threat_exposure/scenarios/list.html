@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}Threat scenarios · {{ org.name }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">
+<nav aria-label="Breadcrumb" class="mb-2"><ol class="breadcrumb mb-0">
+  <li class="breadcrumb-item"><a href="{% url 'accounts:organization_detail' org.pk %}">{{ org.name }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ back_url }}">Threat &amp; Exposure</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Threat scenarios</li></ol></nav>
+{% page_header title="Threat scenarios" icon="fas fa-diagram-project" %}
+{% ph_subtitle %}{{ org.name }} · risk 0-100, higher means more risk. Likelihood and impact are estimated ratings from the documented exposure, safeguards and business profile, not measured incident probabilities.{% end_ph_subtitle %}
+{% endpage_header %}
+{% include "threat_exposure/scenarios/_body.html" %}
+{% endblock %}

@@ -6958,29 +6958,57 @@
    "title": "Data model, permissions, feature switches and settings"
   },
   "118.20": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/scoring/scenarios.py",
+    "threat_exposure/recalc.py",
+    "threat_exposure/views_scenarios.py",
+    "threat_exposure/urls_scenarios.py",
+    "threat_exposure/views_overview.py",
+    "templates/threat_exposure/scenarios/detail.html",
+    "templates/threat_exposure/scenarios/_heatmap.html",
+    "templates/threat_exposure/scenarios/_section.html"
+   ],
+   "implementation_note": "complete — the 16 section 16 scenarios in a pure, versioned scenario model (tea-scen-2026.1) over the engine result: likelihood and impact ratings, inherent and residual risk floored by named overrides, weakest-scope safeguards, unknown kept insufficient, existing/missing/unknown safeguards, affected scopes, explanation and projected reduction; stored in ScoreResult.breakdown by recalc; list and 5x5 heatmap in the Customer 360 section and a scenario page with affected systems, applications, locations, processes, data classes, findings, tickets, projects and cost.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Scenario weights and base likelihoods are product defaults that need calibration; no manual verification on a live install yet.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_scenarios.py::ScenarioCatalogTests",
+    "threat_exposure/tests/test_scenarios.py::ScenarioModelTests",
+    "threat_exposure/tests/test_scenarios.py::ScenarioStorageAndPageTests",
+    "core/tests/test_page_budgets.py::ThreatScenarioPlannerBudgetTests"
+   ],
+   "testing": "automated",
    "title": "Threat scenario engine and heatmap"
   },
   "118.21": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "substantial",
+   "implementation_evidence": [
+    "threat_exposure/scoring/planner.py",
+    "threat_exposure/planner.py",
+    "threat_exposure/views_planner.py",
+    "threat_exposure/models/planning.py",
+    "threat_exposure/migrations/0008_scenarios_planner.py",
+    "templates/threat_exposure/planner/home.html",
+    "templates/threat_exposure/planner/plan.html",
+    "threat_exposure/overview.py"
+   ],
+   "implementation_note": "substantial — planner choosing findings, missing/partial controls or the recommended set; projection by re-running the pure engine on the inputs stored with the latest score (ScoreEngineData): current/projected score and band, reduction, per-category and per-scenario changes, remaining overrides and critical findings, labour and costs, recommended order; saved plans labelled projected; conversions through the 118.17 finding actions without duplicates; overview card and Customer 360 roadmap section. Missing: dependencies between remediations.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "Dependencies between remediations are not modelled; no manual verification on a live install yet.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_planner.py::PureProjectionTests",
+    "threat_exposure/tests/test_planner.py::PlannerServiceTests",
+    "threat_exposure/tests/test_planner.py::PlanConversionTests",
+    "core/tests/test_page_budgets.py::ThreatScenarioPlannerBudgetTests"
+   ],
+   "testing": "automated",
    "title": "What-if remediation planner"
   },
   "118.22": {

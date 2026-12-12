@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static page_header %}
+{% block title %}What-if planner · {{ org.name }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/threat_exposure.css' %}">
+{% include "threat_exposure/planner/_crumbs.html" %}
+{% page_header title="What-if remediation planner" icon="fas fa-route" %}
+{% ph_subtitle %}{{ org.name }} · choose remediations to see the projected risk. The full scoring engine is re-run on the stored assessment with your choices applied; the actual score does not change until remediation is verified. Higher means more risk.{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="?preset=recommended">Project the recommended set</a>
+{% endpage_header %}
+
+{% if not result %}
+<section class="card"><div class="card-body"><p class="te-empty mb-0"><i class="fas fa-circle-info" aria-hidden="true"></i><span>No stored score yet. Calculate the score first; the planner projects from it.</span></p></div></section>
+{% else %}
+{% if not has_inputs %}<div class="alert alert-warning small" role="status">The stored score was calculated before the planner kept its inputs. {% if can_recalc %}<form method="post" action="{% url 'threat_exposure:overview_recalculate' org.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Recalculate now</button></form>{% else %}Ask a technician who edits assessments to recalculate it.{% endif %}</div>{% endif %}
+{% if adjusted %}<div class="alert alert-info small" role="status">The current score includes an AI score adjustment (OPTIONAL AI). Projections compare engine scores without it.</div>{% endif %}
+
+{% if projection %}{% include "threat_exposure/planner/_projection.html" with p=projection %}{% endif %}
+
+<form method="post" class="card mb-3" aria-labelledby="pc-h">{% csrf_token %}
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center"><h2 class="h6 mb-0 me-auto" id="pc-h">Choose remediations</h2>
+    <span class="te-sub">{{ cands|length }} available · up to {{ max_items }} per plan</span></div>
+  {% if cands %}
+  <div class="table-responsive">
+  <table class="te-scen">
+    <caption class="visually-hidden">Open findings, missing or partial controls and the recommended set</caption>
+    <thead><tr><th scope="col"><span class="visually-hidden">Choose</span></th><th scope="col">Remediation</th><th scope="col">Category</th><th scope="col">Source</th><th scope="col" class="te-num" title="Points of overall residual risk its remediation alone would remove (stored explanation)">Est. reduction</th><th scope="col" class="te-num">Labour</th>{% if show_costs %}<th scope="col" class="te-num">One-time</th><th scope="col" class="te-num">Monthly</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for c in cands %}
+    <tr>
+      <td><input class="form-check-input" type="checkbox" name="item" value="{{ c.id }}" id="it-{{ forloop.counter }}"{% if c.id in selected %} checked{% endif %}></td>
+      <td><label for="it-{{ forloop.counter }}">{{ c.label }}</label>{% if c.scope_name %} <span class="te-sub">· {{ c.scope_name }}</span>{% endif %}{% if c.recommended %} <span class="ui-badge ui-badge--info">Recommended</span>{% endif %}</td>
+      <td>{{ c.category_label }}</td>
+      <td>{% if c.finding_id %}Finding{% if c.severity %} · {{ c.severity|capfirst }}{% endif %}{% else %}Control · {{ c.state_label|default:c.status }}{% endif %}{% if c.kind == 'tracked' %} <span class="te-sub">(tracked only)</span>{% endif %}</td>
+      <td class="te-num">{% if c.overall_reduction %}−{{ c.overall_reduction|floatformat:1 }}{% else %}—{% endif %}</td>
+      <td class="te-num">{% if c.labor_hours is not None %}{{ c.labor_hours }} h{% else %}—{% endif %}</td>
+      {% if show_costs %}<td class="te-num">{{ c.one_time_cost|default_if_none:"—" }}</td><td class="te-num">{{ c.monthly_cost|default_if_none:"—" }}</td>{% endif %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="card-body border-top d-flex flex-wrap gap-2 align-items-end">
+    <button class="btn btn-primary" name="action" value="project" type="submit"{% if not has_inputs %} disabled{% endif %}>Project</button>
+    {% if can_save %}
+    <div><label class="form-label small mb-0" for="pl-name">Plan name</label><input class="form-control form-control-sm" id="pl-name" name="name" maxlength="200" placeholder="Remediation plan"></div>
+    <div class="flex-grow-1"><label class="form-label small mb-0" for="pl-notes">Notes</label><input class="form-control form-control-sm" id="pl-notes" name="notes" maxlength="5000"></div>
+    <button class="btn btn-outline-primary" name="action" value="save" type="submit"{% if not has_inputs %} disabled{% endif %}>Save as a projected plan</button>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card-body"><p class="te-empty mb-0"><i class="fas fa-circle-check" aria-hidden="true"></i><span>No open findings, missing or partial controls, or recommendations in the stored result.</span></p></div>
+  {% endif %}
+</form>
+
+<section class="card" aria-labelledby="pp-h">
+  <div class="card-header"><h2 class="h6 mb-0" id="pp-h">Saved plans <span class="te-tag-projected">Projected</span></h2></div>
+  {% if plans %}
+  <div class="table-responsive"><table class="te-scen"><caption class="visually-hidden">Saved remediation plans, newest first</caption>
+    <thead><tr><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Saved</th><th scope="col" class="te-num">Current</th><th scope="col" class="te-num">Projected</th><th scope="col" class="te-num">Reduction</th></tr></thead>
+    <tbody>{% for pl in plans %}<tr><td><a href="{% url 'threat_exposure:plan_detail' org.pk pl.pk %}">{{ pl.name }}</a></td><td>{{ pl.get_status_display }}</td><td>{{ pl.created_at|date:"Y-m-d H:i" }}</td><td class="te-num">{{ pl.current_score|default_if_none:"—" }}</td><td class="te-num">{{ pl.projected_score|default_if_none:"—" }}</td><td class="te-num">−{{ pl.reduction|floatformat:1 }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="card-body"><p class="te-empty mb-0"><i class="fas fa-route" aria-hidden="true"></i><span>No saved plan yet.</span></p></div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
