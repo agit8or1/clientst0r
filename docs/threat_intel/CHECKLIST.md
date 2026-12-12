@@ -834,45 +834,45 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 
 | # | Group | Requirement | Id | Status | Note |
 |---|---|---|---|---|---|
-| 23.01 |  | Make the feature configurable through Settings. | 119.2 | planned |  |
-| 23.02 | Provide independent switches for | Threat intelligence module | 119.2 | planned |  |
-| 23.03 | Provide independent switches for | Vulnerability feeds | 119.2 | planned |  |
-| 23.04 | Provide independent switches for | Security newsfeeds | 119.2 | planned |  |
-| 23.05 | Provide independent switches for | Individual intelligence providers | 119.2 | planned |  |
-| 23.06 | Provide independent switches for | Individual integration adapters | 119.2 | planned |  |
-| 23.07 | Provide independent switches for | Customer impact assessment | 119.2 | planned |  |
-| 23.08 | Provide independent switches for | Automatic reassessment | 119.2 | planned |  |
-| 23.09 | Provide independent switches for | Risk score contribution | 119.2 | planned |  |
-| 23.10 | Provide independent switches for | Automatic ticket generation | 119.2 | planned |  |
-| 23.11 | Provide independent switches for | Remediation campaigns | 119.2 | planned |  |
-| 23.12 | Provide independent switches for | Emergency notifications | 119.2 | planned |  |
-| 23.13 | Provide independent switches for | AI processing | 119.2 | planned |  |
-| 23.14 | Provide independent switches for | Customer-facing reports | 119.2 | planned |  |
-| 23.15 | Provide independent switches for | Customer portal visibility | 119.2 | planned |  |
-| 23.16 |  | Follow the existing module enable/disable architecture. | 119.2 | planned |  |
-| 23.17 |  | Disabling functionality must stop associated jobs and hide unavailable UI without deleting historical data. | 119.2 | planned |  |
-| 23.18 | Implement granular permissions for | View intelligence | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.19 | Implement granular permissions for | View customer impact | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.20 | Implement granular permissions for | View restricted technical evidence | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.21 | Implement granular permissions for | Manage intelligence sources | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.22 | Implement granular permissions for | Manage integrations | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.23 | Implement granular permissions for | Manage product mappings | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.24 | Implement granular permissions for | Manage watchlists | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.25 | Implement granular permissions for | Confirm applicability | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.26 | Implement granular permissions for | Mark not affected | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.27 | Implement granular permissions for | Verify remediation | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.28 | Implement granular permissions for | Create tickets | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.29 | Implement granular permissions for | Create campaigns | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.30 | Implement granular permissions for | Manage exceptions | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.31 | Implement granular permissions for | Configure alerts | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.32 | Implement granular permissions for | Run synchronization | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.33 | Implement granular permissions for | Generate reports | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.34 | Implement granular permissions for | Export information | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.35 | Implement granular permissions for | Use AI | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.36 | Implement granular permissions for | Manage module settings | 119.2 | planned | permission registry + RoleTemplate field (accounts migration in stage A) |
-| 23.37 |  | Enforce permissions server-side. | 119.2 | planned | shared rule; every UI/API id tests it |
-| 23.38 |  | Respect existing customer access restrictions and integration-specific visibility rules. | 119.2 | planned | shared rule; every UI/API id tests it |
-| 23.39 |  | Do not leak customer counts, names or asset information through aggregate dashboards, searches, APIs, exports, notifications or UI elements. | 119.2 | planned | shared rule; every UI/API id tests it |
+| 23.01 |  | Make the feature configurable through Settings. | 119.2 | partial v3.17.NEXT — switches grouped on Settings → Threat & Exposure; source, adapter and connector pages come with 119.4 / 119.6 / 119.21 |  |
+| 23.02 | Provide independent switches for | Threat intelligence module | 119.2 | done v3.17.NEXT | 118.25 `threat_intel_enabled` is the module switch; every Phase 119 switch needs it (`test_ti_foundation::SwitchTests`) |
+| 23.03 | Provide independent switches for | Vulnerability feeds | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.04 | Provide independent switches for | Security newsfeeds | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.05 | Provide independent switches for | Individual intelligence providers | 119.2 | partial v3.17.NEXT — `IntelSource.enabled` (default off) exists; enforced by the 119.6 registry |  |
+| 23.06 | Provide independent switches for | Individual integration adapters | 119.2 | partial v3.17.NEXT — `AdapterSetting.enabled` and `ConnectorDefinition.enabled` exist; enforced by 119.4 / 119.21 |  |
+| 23.07 | Provide independent switches for | Customer impact assessment | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.08 | Provide independent switches for | Automatic reassessment | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.09 | Provide independent switches for | Risk score contribution | 119.2 | partial v3.17.NEXT — `intel_score_contribution_enabled` exists (off); 118.25 matches still reach the engine regardless until 119.11 reads it (a methodology change) |  |
+| 23.10 | Provide independent switches for | Automatic ticket generation | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.11 | Provide independent switches for | Remediation campaigns | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.12 | Provide independent switches for | Emergency notifications | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.13 | Provide independent switches for | AI processing | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.14 | Provide independent switches for | Customer-facing reports | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.15 | Provide independent switches for | Customer portal visibility | 119.2 | done v3.17.NEXT | `ThreatExposureSettings` switch, off by default, effective only with the module and "Threat intelligence" (`access.intel_feature_enabled`); `test_ti_foundation::SwitchTests` |
+| 23.16 |  | Follow the existing module enable/disable architecture. | 119.2 | done v3.17.NEXT | module switch + `FEATURE_SWITCHES` + per-row enable, no new module switch |
+| 23.17 |  | Disabling functionality must stop associated jobs and hide unavailable UI without deleting historical data. | 119.2 | partial v3.17.NEXT — every Phase 119 task is idle with the reason while its switch is off and no data is deleted (`test_ti_foundation::SchedulerTests`); hiding each page is tested by the id that adds it |  |
+| 23.18 | Implement granular permissions for | View intelligence | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.19 | Implement granular permissions for | View customer impact | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.20 | Implement granular permissions for | View restricted technical evidence | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.21 | Implement granular permissions for | Manage intelligence sources | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.22 | Implement granular permissions for | Manage integrations | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.23 | Implement granular permissions for | Manage product mappings | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.24 | Implement granular permissions for | Manage watchlists | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.25 | Implement granular permissions for | Confirm applicability | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.26 | Implement granular permissions for | Mark not affected | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.27 | Implement granular permissions for | Verify remediation | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.28 | Implement granular permissions for | Create tickets | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.29 | Implement granular permissions for | Create campaigns | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.30 | Implement granular permissions for | Manage exceptions | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.31 | Implement granular permissions for | Configure alerts | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.32 | Implement granular permissions for | Run synchronization | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.33 | Implement granular permissions for | Generate reports | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.34 | Implement granular permissions for | Export information | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.35 | Implement granular permissions for | Use AI | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.36 | Implement granular permissions for | Manage module settings | 119.2 | done v3.17.NEXT | 8 new keys (accounts 0081) or the reused Phase 118 key, PROGRAM section 6; `test_ti_foundation::PermissionTests` |
+| 23.37 |  | Enforce permissions server-side. | 119.2 | partial v3.17.NEXT — `access.require_intel_perm` and `access.org_ids` scoping provided; every UI/API id tests it |  |
+| 23.38 |  | Respect existing customer access restrictions and integration-specific visibility rules. | 119.2 | partial v3.17.NEXT — `access.require_intel_perm` and `access.org_ids` scoping provided; every UI/API id tests it |  |
+| 23.39 |  | Do not leak customer counts, names or asset information through aggregate dashboards, searches, APIs, exports, notifications or UI elements. | 119.2 | partial v3.17.NEXT — `access.require_intel_perm` and `access.org_ids` scoping provided; every UI/API id tests it |  |
 
 ## 24. Performance And Reliability
 
@@ -918,7 +918,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 25.01 |  | Apply the existing security architecture and best practices. | 119.2 | planned |  |
 | 25.02 | Include | Encrypted credentials | 119.4 | planned |  |
 | 25.03 | Include | Least-privilege integration access | 119.4 | planned |  |
-| 25.04 | Include | Strict tenant isolation | 119.2 | planned |  |
+| 25.04 | Include | Strict tenant isolation | 119.2 | partial v3.17.NEXT — customer evidence tables inherit `CustomerScoped`, shared intelligence has no customer (`test_ti_foundation::InventoryAndIsolationTests`); each UI/API id adds its own isolation test |  |
 | 25.05 | Include | Credential redaction | 119.4 | planned |  |
 | 25.06 | Include | Safe URL validation | 119.4 | planned |  |
 | 25.07 | Include | SSRF protection | 119.4 | planned |  |
@@ -1009,7 +1009,7 @@ Status values: **planned** · **partial** · **done**. Every row starts **planne
 | 27.32 | Test at minimum | Unauthorized API access. | 119.2 | planned | each UI/API id adds its own isolation test |
 | 27.33 | Test at minimum | Duplicate ticket prevention. | 119.18 | planned |  |
 | 27.34 | Test at minimum | Remediation verification. | 119.18 | planned |  |
-| 27.35 | Test at minimum | Module disabled. | 119.2 | planned |  |
+| 27.35 | Test at minimum | Module disabled. | 119.2 | partial v3.17.NEXT — every task idle while the module or its switch is off (`test_ti_foundation::SchedulerTests`); pages tested by their ids |  |
 | 27.36 | Test at minimum | Large inventory performance. | 119.29 | planned |  |
 | 27.37 |  | Include an end-to-end mixed-vendor acceptance test. | 119.30 | planned |  |
 | 27.38 |  | Customer 1 has a manually documented external IIS service. Customer 2 has relevant inventory through NinjaOne. Customer 3 has relevant inventory through Datto RMM. Customer 4 has relevant inventory through rem0te. Customer 5 has relevant inventory through CSV import. Customer 6 uses an unaffected product. Customer 7 has insufficient information. | 119.30 | planned |  |

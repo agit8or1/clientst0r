@@ -20,8 +20,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 
 | Indicator | Current scope | |
 |---|---|---|
-| **Development completion** | **95.8%** | 1056 complete, 8 substantial, 8 partial, 0 early, 41 not started (credit 100/75/50/25/0) |
-| **Testing & validation** | **95.8%** | 1066 of 1113 features with test evidence; 6 implemented features awaiting tests |
+| **Development completion** | **95.8%** | 1056 complete, 8 substantial, 9 partial, 0 early, 40 not started (credit 100/75/50/25/0) |
+| **Testing & validation** | **95.9%** | 1067 of 1113 features with test evidence; 6 implemented features awaiting tests |
 | **Production readiness** | **80.0%** | 890 of 1113 features implemented, tested and without a known gap |
 
 1113 current features counted; 146 future and 3 withdrawn features are excluded (1262 in the inventory). Development completion, testing and readiness are separate measures, never combined. Method: [Development status](DEVELOPMENT_STATUS.md).
@@ -33,8 +33,8 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Billing | 106 | 100.0% | 100.0% | 76.4% |
 | CRM | 17 | 100.0% | 100.0% | 58.8% |
 | Documentation | 183 | 99.9% | 100.0% | 87.4% |
-| Security | 318 | 86.5% | 87.1% | 69.2% |
-| Integrations | 118 | 72.9% | 73.7% | 58.5% |
+| Security | 318 | 86.6% | 87.4% | 69.2% |
+| Integrations | 118 | 73.3% | 74.6% | 58.5% |
 | Reporting | 40 | 100.0% | 100.0% | 100.0% |
 | Usability | 102 | 98.5% | 98.0% | 76.5% |
 
@@ -53,9 +53,9 @@ IT documentation and assets, a password vault, monitoring, a customer portal and
 | Phases complete (records) | **48.3%** — 56 of 116 phases ([how this is counted](#maintaining)) |
 | ✅ Complete | 58 (of which 2 marked for verification) |
 | 🟢 Operational | 0 |
-| 🔵 In progress | 32 |
+| 🔵 In progress | 33 |
 | 🟡 Partial | 6 |
-| ⬜ Planned | 19 |
+| ⬜ Planned | 18 |
 | 🔴 Blocked | 0 (plus blocked items inside other phases — see [Blockers](#blockers)) |
 | ⏸️ Deferred | 1 |
 
@@ -172,7 +172,7 @@ Approved, in priority order, not started (or started only in parts already liste
 | 6 | 106 — [Device management (MDM) integrations](#phase-106) | P2 | 🔵 In progress | 106.4 approved device actions, lock and retire first; sandbox-tenant verification per provider | 64, 74.9, 82, 92 |
 | 7 | 79 — [Agit8or Connect: secure application-to-application integration](#phase-79) | — | 🔵 In progress | 79.29 needs an owner-approved public harness release | Rem0te contract |
 | 8 | 95 — [PSA migration importers](#phase-95) | — | 🔵 In progress | 95.2 run the ITFlow importer against a real ITFlow installation | 61, 94.3 |
-| 9 | 119 — [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | ⬜ Planned | 119.2 shared data model, permissions and switches; 119.3 / 119.4 / 119.9 foundation | 118, 117 |
+| 9 | 119 — [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) | 118, 117 |
 
 <!-- /generated:next -->
 
@@ -334,7 +334,7 @@ unchanged. Click a feature for its details.
 | 81 | [API access control and network restrictions](#phase-81) | — | 🟡 Partial | — | 81.4 per-key concurrency limits |
 | 117 | [Security remediation and hardening (audit 2026-12-10)](#phase-117) | P0 | 🔵 In progress | 51, 53 | 117.1 explicit grants |
 | 118 | [Threat & Exposure Assessment](#phase-118) | P1 | 🔵 In progress | 116, 117 | 118.2 data model, permissions and switches; 118.3 scoring engine |
-| 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | ⬜ Planned | 118, 117 | 119.2 shared data model, permissions and switches; 119.3 / 119.4 / 119.9 foundation |
+| 119 | [Threat intelligence, vulnerability management and customer impact](#phase-119) | P1 | 🔵 In progress | 118, 117 | 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2) |
 
 <details markdown="1">
 <summary>10 completed phases</summary>
@@ -4596,10 +4596,10 @@ specification, the architecture review and the requirement checklist:
 
 <a id="phase-119"></a>
 
-## Phase 119 — Threat intelligence, vulnerability management and customer impact **(XL · P1 · security)** [planned]
-<!-- phase: ws=F area=security,integrations view=next deps="118, 117" next="119.2 shared data model, permissions and switches; 119.3 / 119.4 / 119.9 foundation" -->
-**Status:** ⬜ Planned · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security, Integrations · **Depends on:** 118, 117  
-**Next:** 119.2 shared data model, permissions and switches; 119.3 / 119.4 / 119.9 foundation
+## Phase 119 — Threat intelligence, vulnerability management and customer impact **(XL · P1 · security)** [in progress]
+<!-- phase: ws=F area=security,integrations view=next deps="118, 117" next="119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2)" -->
+**Status:** 🔵 In progress · **Priority:** P1 · **Workstream:** F. Security & Administration · **Area:** Security, Integrations · **Depends on:** 118, 117  
+**Next:** 119.3 catalog, 119.4 capability registry and safe client, 119.9 advisory processing (stage A2)
 
 
 <details markdown="1">
@@ -4620,7 +4620,7 @@ specification, the audit, the requirement checklist and the provider and source 
 [checklist](threat_intel/CHECKLIST.md), [providers](threat_intel/PROVIDERS.md), [sources](threat_intel/SOURCES.md)).
 
 - **119.1 Architecture review, requirement checklist, provider and source matrices** *(planned)* — the audit of what Phase 118 and the integrations already provide (one advisory store, one observation model, one scoring engine, one permission catalogue, one switch pattern), the requirement checklist (one row per testable requirement of the specification), the provider capability matrix seeded from the code and the threat intelligence source matrix with licences, terms and rate limits, under `docs/threat_intel/`; extends 118.1.
-- **119.2 Shared data model, permissions, switches, scheduled tasks and settings** *(planned)* — install-wide intelligence records (sources, fetch runs, threats grouping advisories by CVE or threat, multi-product affected entries, revisions, the product catalog, news items, connector definitions, capability declarations, per-adapter settings) and customer-scoped evidence (technology observations sharing the observation vocabulary, consolidated asset identities, ownership review, triage, campaigns, alert rules, watchlists, documentation gaps); the 118.25 advisory store and matches extended rather than duplicated; eight new `threat_*` permissions beside the existing ones; independent switches for vulnerability feeds, newsfeeds, impact assessment, automatic reassessment, risk score contribution, automatic tickets, campaigns, emergency notifications, AI, customer reports and portal visibility, all off by default, data kept when off; every scheduled task registered once; extends 118.2 and the 118.25 models.
+- **119.2 Shared data model, permissions, switches, scheduled tasks and settings** *(partial — shipped v3.17.NEXT: every Phase 119 shared table with its constraints and indexes (`threat_exposure` 0012: intelligence sources and fetch runs, threats grouping advisories by CVE, the 118.25 advisory store extended with source, revision, status, CVE ids and CVSS and unique per source, multi-product affected entries, revisions, the product catalog with aliases, identifiers, editions, supersedence and review queue, news items, connector definitions, mapping templates and import runs, capability declarations, per-adapter settings; customer-scoped technology observations sharing the control observation vocabulary through one abstract base, asset identities and links, ownership review, triage, campaign targets, alert rules and events, watchlists and briefings, documentation gaps and verification tasks); existing advisory matches re-keyed by threat with a data migration that keeps every row and manual status; eight new `threat_*` permissions with built-in role defaults (accounts 0081, Owners access group tech_access 0014); thirteen switches, all off and effective only under "Threat intelligence", grouped on the settings page (including OPTIONAL AI on public advisory text); all nine scheduled tasks registered once (core 0150), seeded disabled and idle with the reason while switched off; the feed fetcher interface. Remaining: the Threat Intelligence navigation section and guide come with its first page (119.13); each task's work is registered by its owning id)*
 - **119.3 Normalized technology catalog and version comparison** *(planned)* — manufacturer and product aliases, CPE and package URL identifiers, product families, editions, hardware models, firmware, build numbers, vendor-specific version schemes (generic, PEP 440, Windows builds, firmware trains), patch supersedence, backported fixes and product lifecycle; an administrator-editable catalog and a review queue for unidentified and ambiguous products.
 - **119.4 Capability registry, connector interface and safe outbound client** *(planned)* — every integration declares its real capabilities (customer, device, hardware, OS and software inventory, versions, firmware, patch state, vulnerability findings, protection, identity, backup, alerts and more) with an honest status (fully or partially implemented, import, generic connector, fixture tested, live tested, licensing, planned, unsupported); one interface for validation, customer and asset mapping, retrieval, pagination, normalization, errors, health, evidence, rate limits and retries over the existing provider families; existing connections discovered and reused without re-entering credentials; MSP-wide and customer connections; per-adapter switches; read-only by design; a guarded outbound client with bounded timeouts, backoff, per-source rate limits and streamed downloads; extends 118.24 and the integration SDK and delivers the 84.1 connector SDK (one SDK).
 - **119.5 Unified technology inventory from internal records and existing integrations** *(planned)* — one normalized inventory of products and versions per asset and service, from manual documentation and Customer 360 records (first-class sources) and from every integration that already stores data (NinjaOne, Datto RMM, ConnectWise Automate, Atera, Tactical RMM, Rem0te, Microsoft Intune, Jamf, Kandji, Android Enterprise, UniFi, Omada, network configuration backups, backup monitoring); each observation with customer, asset, source record, original and normalized value, times, confidence, freshness and verification; assets consolidated across sources by strong identifiers (never by IP address or host name alone, never across customers), unresolved ownership and conflicting values sent to review; disconnected sources keep their history and never read as secure.

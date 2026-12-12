@@ -110,6 +110,16 @@ COMMAND_TASKS = {
     'threat_exposure_adapters': ('threat_exposure_adapters', []),
     # 118.25: threat intelligence correlation (does nothing while the module or its switch is off).
     'threat_exposure_intel': ('threat_exposure_intel', []),
+    # 119.2: Phase 119 threat intelligence (threat_exposure.jobs.TI_TASKS; each idle while switched off).
+    'ti_feeds_vuln': ('threat_intel_feeds', ['--kind', 'vuln']),
+    'ti_feeds_news': ('threat_intel_feeds', ['--kind', 'news']),
+    'ti_inventory': ('threat_intel_inventory', []),
+    'ti_correlate': ('threat_intel_correlate', []),
+    'ti_reconcile': ('threat_intel_correlate', ['--reconcile']),
+    'ti_connectors': ('threat_intel_connectors', []),
+    'ti_alerts': ('threat_intel_alerts', []),
+    'ti_briefings': ('threat_intel_briefings', []),
+    'ti_retention': ('threat_intel_retention', []),
 }
 
 

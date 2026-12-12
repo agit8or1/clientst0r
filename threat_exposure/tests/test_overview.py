@@ -429,7 +429,10 @@ class SchedulerRegistrationTests(_Base):
         self.assertEqual(set(SCHEDULED_TASKS), {
             'threat_exposure_recalc', 'threat_exposure_recalc_all', 'threat_exposure_findings',
             'threat_exposure_snapshots', 'threat_exposure_ai_adjust', 'threat_exposure_maintenance',
-            'threat_exposure_adapters', 'threat_exposure_intel'})
+            'threat_exposure_adapters', 'threat_exposure_intel',
+            # 119.2: Phase 119 threat intelligence tasks (threat_exposure.tests.test_ti_foundation).
+            'ti_feeds_vuln', 'ti_feeds_news', 'ti_inventory', 'ti_correlate', 'ti_reconcile', 'ti_connectors',
+            'ti_alerts', 'ti_briefings', 'ti_retention'})
         for task, (command, args, _switch) in SCHEDULED_TASKS.items():
             with self.subTest(task=task):
                 self.assertIn(task, choices)

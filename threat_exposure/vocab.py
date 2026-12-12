@@ -328,12 +328,13 @@ OBSERVATION_SOURCES = (
     ('manual', 'Manual documentation'), ('customer_self_reported', 'Customer self-reported'),
     ('technician_verification', 'Technician verification'), ('integration', 'Integration adapter'),
     ('clientst0r_record', 'Existing Clientst0r record'),
+    ('import', 'Imported file or generic connector'),  # 119.2 (119.20 / 119.21 / 119.23)
 )
 # Observation source -> the engine's ControlResult.evidence_source (freshness
 # limits and confidence are per evidence source).
 EVIDENCE_SOURCE_FOR_OBSERVATION = {
     'manual': 'document', 'customer_self_reported': 'customer', 'technician_verification': 'technician',
-    'integration': 'integration', 'clientst0r_record': 'document',
+    'integration': 'integration', 'clientst0r_record': 'document', 'import': 'integration',
 }
 
 # --- applicability facts ----------------------------------------------------------------

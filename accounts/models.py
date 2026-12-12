@@ -436,16 +436,20 @@ LEGACY_ROLE_PORTAL_FLAGS = {
 
 
 THREAT_VIEW_KEYS = ('threat_view_scores', 'threat_view_details', 'threat_view_history',
-                    'threat_view_recommendations')
+                    'threat_view_recommendations', 'threat_view_intel')  # threat_view_intel: accounts 0081
 THREAT_WORK_KEYS = ('threat_create_assessments', 'threat_edit_assessments', 'threat_manage_evidence',
-                    'threat_manage_findings')
+                    'threat_manage_findings', 'threat_manage_watchlists')
 THREAT_MANAGE_KEYS = ('threat_view_sensitive', 'threat_verify_controls', 'threat_resolve_findings',
                       'threat_approve_exceptions', 'threat_accept_risk', 'threat_manage_scoring',
                       'threat_manage_templates', 'threat_view_costs', 'threat_generate_reports',
                       'threat_publish_reports', 'threat_export', 'threat_view_global_dashboard',
-                      'threat_confirm_ai', 'threat_ai_generate')
+                      'threat_confirm_ai', 'threat_ai_generate',
+                      # accounts 0081 (Phase 119)
+                      'threat_confirm_applicability', 'threat_mark_not_affected', 'threat_manage_campaigns',
+                      'threat_run_sync')
 THREAT_EXPLICIT_ONLY_KEYS = ('threat_manage_integrations', 'threat_manage_notifications',
-                             'threat_approve_ai_adjustments')
+                             'threat_approve_ai_adjustments',
+                             'threat_manage_intel_sources', 'threat_manage_catalog')  # accounts 0081
 
 
 def _threat_legacy_flags(owner, admin, writer):
@@ -1411,6 +1415,15 @@ class RoleTemplate(BaseModel):
     threat_ai_generate = models.BooleanField(default=False)
     threat_confirm_ai = models.BooleanField(default=False)
     threat_approve_ai_adjustments = models.BooleanField(default=False)
+    # Threat intelligence (Phase 119, 119.2, accounts 0081).
+    threat_view_intel = models.BooleanField(default=False)
+    threat_manage_intel_sources = models.BooleanField(default=False)
+    threat_manage_catalog = models.BooleanField(default=False)
+    threat_manage_watchlists = models.BooleanField(default=False)
+    threat_confirm_applicability = models.BooleanField(default=False)
+    threat_mark_not_affected = models.BooleanField(default=False)
+    threat_manage_campaigns = models.BooleanField(default=False)
+    threat_run_sync = models.BooleanField(default=False)
     manage_customer_onboarding = models.BooleanField(default=False,
         help_text='Run the customer onboarding and lifecycle change wizards (MSP staff only). Commercial '
                   'changes are drafts that still go through approval.')

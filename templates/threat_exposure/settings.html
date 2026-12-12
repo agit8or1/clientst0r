@@ -30,6 +30,21 @@
           {% endfor %}
         </div>
       </fieldset>
+      {# 119.2: threat intelligence switches (Phase 119), grouped. #}
+      <fieldset class="mb-3" id="intel-switches">
+        <legend class="h6">Threat intelligence</legend>
+        <p class="small text-muted">Every switch below needs "Threat intelligence" (and the module) to be on. All start off. Turning on feeds does not download anything until an administrator also enables each intelligence source. AI switches also need AI assistance and AI for the install; AI on public advisories sends public text only, never customer data.</p>
+        <div class="row row-cols-1 row-cols-md-2 g-1">
+          {% for f in settings_form.intel_switch_fields %}
+          <div class="col">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.value %} checked{% endif %}>
+              <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
       <fieldset>
         <legend class="h6">Scoring and evidence</legend>
         <div class="row g-3">

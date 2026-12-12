@@ -310,12 +310,16 @@ def correlate_org(org, now=None):
     items = inventory(org, now) if advisories else []
     for item in items:
         item['_norm'] = f' {norm(item["product"])} '
-    existing = {(m.advisory_id, m.match_key): m for m in AdvisoryMatch.objects.filter(organization=org)}
+    # 119.2: matches are keyed by threat (two advisories of one CVE never double-count); the first
+    # advisory of a threat that matches an item produces it (119.10 picks the strongest).
+    existing = {(m.threat_id, m.match_key): m for m in AdvisoryMatch.objects.filter(organization=org)}
     seen = set()
     created = updated = retired = 0
     changed = False
     with transaction.atomic():
         for adv in advisories:
+            if adv.threat_id is None:  # 119.2: every advisory belongs to a threat
+                adv.save(update_fields=['threat'])
             needle = f' {norm(adv.product)} '
             for item in items:
                 if needle not in item['_norm']:
@@ -324,7 +328,9 @@ def correlate_org(org, now=None):
                 if res is None:
                     continue
                 status, conf, evidence = res
-                key = (adv.pk, item['key'])
+                key = (adv.threat_id, item['key'][:80])
+                if key in seen:
+                    continue
                 seen.add(key)
                 version = (item.get('version') or '')[:120]
                 fields = dict(
@@ -338,7 +344,8 @@ def correlate_org(org, now=None):
                     last_correlated_at=now, is_current=True)
                 m = existing.get(key)
                 if m is None:
-                    m = AdvisoryMatch(organization=org, advisory=adv, match_key=item['key'][:80], **fields)
+                    m = AdvisoryMatch(organization=org, advisory=adv, threat_id=adv.threat_id,
+                                      match_key=item['key'][:80], **fields)
                     m.status = status
                     m.save()
                     created += 1
@@ -349,6 +356,7 @@ def correlate_org(org, now=None):
                     m.manual_status, m.manual_note = '', f'{m.manual_note} (cleared: version changed)'.strip()[:2000]
                 for k, v in fields.items():
                     setattr(m, k, v)
+                m.advisory_id = adv.pk  # 119.2: the advisory that produced the threat's match
                 m.status = m.manual_status or status
                 m.save()
                 updated += 1
@@ -584,7 +592,7 @@ def import_file(name, data, user):
             except ValidationError as exc:
                 errors.append(f'Row {i}: {" ".join(exc.messages)}')
                 continue
-            obj = Advisory.objects.filter(key=key).first()
+            obj = Advisory.objects.filter(key=key, intel_source__isnull=True).first()  # 119.2: local keys
             if obj is None:
                 Advisory.objects.create(key=key, source='import', created_by=user, updated_by=user, **values)
                 created += 1
@@ -623,7 +631,7 @@ def import_vulnerabilities(user=None):
         obj = Advisory.objects.filter(source='assets_vulnerability', source_ref=str(v.pk)).first()
         if obj is None:
             key = (v.cve_id or f'VULN-{v.pk}').strip()[:80]
-            if Advisory.objects.filter(key=key).exists():
+            if Advisory.objects.filter(key=key, intel_source__isnull=True).exists():  # 119.2: local keys
                 key = f'{key}-v{v.pk}'[:80]
             Advisory.objects.create(key=key, source='assets_vulnerability', source_ref=str(v.pk),
                                     created_by=user, updated_by=user, **values)
