@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}{{ control.title }} - {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title=control.title icon="fas "|add:area.icon %}
+{% ph_subtitle %}{{ org.name }} · {{ area.label }} · {{ control.group }}{% if scope.population %} · {{ scope.population }}{% elif scope.asset %} · Asset: {{ scope.asset.name }}{% else %} · Whole customer{% endif %}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:area' org.pk area.slug %}">Back to {{ area.label }}</a>
+{% endpage_header %}
+<div class="row g-3">
+  <div class="col-12 col-xl-8">
+    <div class="card">
+      <div class="card-body">
+        {% if control.guidance %}<p class="small text-muted">{{ control.guidance }}</p>{% endif %}
+        {% if row_view %}<p class="small">Current: <span class="ui-badge ui-badge--{{ row_view.tone }}">{{ row_view.state_label }}</span> · {{ row.get_provenance_display }}{% if row.observed_at %} · observed {{ row.observed_at|date:"Y-m-d H:i" }}{% endif %}{% if row_view.prefill %} · pre-filled: {{ row_view.prefill.note }}{% endif %}</p>{% endif %}
+        {% if can_edit %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="scope_kind" value="{{ scope.scope_kind }}">
+          {% if scope.population %}<input type="hidden" name="population" value="{{ scope.population }}">{% endif %}
+          {% if scope_asset_id %}<input type="hidden" name="asset" value="{{ scope_asset_id }}">{% endif %}
+          {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+          <div class="row g-3">
+            {% for f in form %}
+            {% if f.name == 'protection_states' %}
+            <fieldset class="col-12"><legend class="form-label fs-6">{{ f.label }}</legend>
+              <div class="row row-cols-1 row-cols-md-2 g-1">{% for cb in f %}<div class="col"><div class="form-check">{{ cb.tag }} <label class="form-check-label" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div></div>{% endfor %}</div>
+              <div class="form-text">Credit counts only up to the first missing step from "installed".</div>
+            </fieldset>
+            {% elif f.field.widget.input_type == 'checkbox' %}
+            <div class="col-12"><div class="form-check">
+              <input class="form-check-input" type="checkbox" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.value %} checked{% endif %}{% if f.name == 'verify' and not can_verify %} disabled{% endif %}>
+              <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}{% if f.name == 'verify' and not can_verify %} (needs "Verify controls"){% endif %}</label></div>
+              {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors|join:" " }}</div>{% endif %}</div>
+            {% else %}
+            <div class="col-12{% if f.name in 'coverage_numerator coverage_denominator freshness_limit_days observed_at evidence_source enforcement state application platform account_type' %} col-md-6{% endif %}">
+              <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+              {% if f.field.choices %}
+              <select class="form-select" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.errors %} aria-invalid="true"{% endif %}>{% for value, label in f.field.choices %}<option value="{{ value }}"{% if value|stringformat:'s' == f.value|stringformat:'s' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              {% else %}
+              {{ f }}
+              {% endif %}
+              {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+              {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors|join:" " }}</div>{% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+          <button class="btn btn-primary mt-3" type="submit">Save</button>
+        </form>
+        {% else %}
+        <p class="small mb-0">You can view this answer. Recording one needs the "Edit assessments" permission.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-4">
+    <div class="card">
+      <div class="card-header"><h2 class="h6 mb-0">Evidence history</h2></div>
+      <div class="card-body small">
+        {% if observations %}
+        <ul class="list-unstyled mb-0">
+          {% for o in observations %}
+          <li class="mb-2" data-observation="{{ o.pk }}"><strong>{{ o.get_source_display }}</strong> · {{ o.observed_at|date:"Y-m-d H:i" }} · {{ o.get_normalized_status_display }}{% if o.superseded_by_id %} <span class="text-muted">(superseded)</span>{% endif %}
+            {% if o.note %}<span class="d-block text-muted">{{ o.note|truncatechars:240 }}</span>{% endif %}
+            {% if can_sensitive and o.evidence_reference %}<span class="d-block text-muted">Records: {{ o.evidence_reference }}</span>{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="mb-0">No evidence is recorded yet.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

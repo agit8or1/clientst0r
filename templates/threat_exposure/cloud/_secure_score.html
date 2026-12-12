@@ -1,0 +1,16 @@
+<div class="card mb-3">
+  <div class="card-header"><h2 class="h6 mb-0">Microsoft Secure Score (shown separately)</h2></div>
+  <div class="card-body small">
+    <p class="text-muted">Secure Score is Microsoft's own measure of configured Microsoft controls, where higher is better. It is kept for reference and never replaces or feeds the Threat &amp; Exposure risk score, where higher means more risk.</p>
+    {% if secure_scores %}
+    <ul class="list-unstyled mb-0">
+      {% for s in secure_scores %}
+      <li data-secure-score="{{ s.pk }}">{% if s.is_stale %}<span class="ui-badge ui-badge--warn">Stale</span>{% else %}<span class="ui-badge ui-badge--info">Synced</span>{% endif %}
+        {{ s.connection_name|default:"Microsoft 365" }}: Secure Score {{ s.current_score|floatformat:0 }}{% if s.max_score %} of {{ s.max_score|floatformat:0 }}{% endif %}{% if s.percentage is not None %} ({{ s.percentage|floatformat:1 }}%){% endif %} <span class="text-muted">· Microsoft's date {{ s.score_date|default:"not given" }} · last sync {{ s.synced_at|date:"Y-m-d H:i"|default:"never" }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mb-0">No Secure Score is stored. It is copied from the last Microsoft 365 sync when you refresh from synced records.</p>
+    {% endif %}
+  </div>
+</div>

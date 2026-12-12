@@ -387,6 +387,7 @@ their expiry date to Expired, with audit. It does nothing while the module is of
 | `tech_access 0013_owners_group_threat_exposure` | Gives the default Owners access group the new keys its Owner role now grants (nothing is widened) |
 | `threat_exposure 0001_initial` | All tables, indexes and constraints |
 | `threat_exposure 0002_seed_catalog` | Controls, templates, overrides, weights and the settings row; idempotent; only creates missing rows |
+| `threat_exposure 0003_identity` | Endpoint protection states, endpoint freshness policy, e-mail profile, Secure Score records, category-level not applicable (118.7, 118.8, 118.10, 118.11) |
 
 Rollback options:
 - **Turn the module off.** This is the supported way to stop it. Everything stays.
@@ -439,3 +440,41 @@ Customer, asset, ticket and audit data outside the module is never touched by th
   enforced MFA sets "No public Remote Desktop without MFA" to Failed, which triggers the engine override
   `public_rdp_without_mfa`; when MFA or the source restriction is unknown the control stays Unknown.
 - `network.engine_controls` / `network.engine_scopes` give the engine inputs of both categories for 118.16.
+## 11. Identity, endpoint, email and cloud areas (118.7, 118.8, 118.10, 118.11)
+
+Pages: `/threat-exposure/<customer>/<area>/` with `area` = `identity`, `endpoint`, `email` or `cloud`
+(`threat_exposure/views_identity.py`, `urls_identity.py`, templates under `templates/threat_exposure/identity/`,
+`endpoint/`, `email/`, `cloud/`). Each page lists every control of its categories (cloud covers `cloud_saas` and
+`data_protection`), its rows per scope, the data sources with their last successful sync, and an edit page per
+control and scope. Reading needs `threat_view_details`; saving needs `threat_edit_assessments`; verifying (or
+recording *verified effective*) needs `threat_verify_controls`; record references in the evidence history need
+`threat_view_sensitive`. The endpoint freshness page is install-wide (`threat_manage_scoring`).
+
+Code: `threat_exposure/coverage/`.
+- `capture.save_answer` writes a technician's answer (provenance `manual` or `technician_verified`), appends an
+  observation and audits the change. Coverage numbers with state Unknown derive the state; a critical-override control
+  at 0 of N is Missing; "Privileged cloud accounts with MFA" with any account not covered is Missing, which maps
+  privileged cloud accounts without MFA to the `privileged_cloud_without_mfa` override. The per-population
+  administrative MFA row in identity keeps partial credit (4 of 5).
+- `capture.apply_proposals` writes pre-fill proposals. It fills rows nobody answered or that an earlier pre-fill wrote
+  (`detail.prefill`), never a technician's, customer's or AI-suggested answer; the observation is stored either way.
+  Unchanged data writes no new observation.
+- Category-level not applicable is a `CategoryNotApplicable` request with a justification; it counts only once a
+  holder of `threat_approve_exceptions` other than the requester (or a superuser) approves it. Revoking keeps the row.
+- `prefill_identity`, `prefill_endpoint`, `prefill_email`, `prefill_cloud` read only local records (the module
+  docstrings list them). "Refresh from synced records" (`refresh.run`) is the on-demand trigger; no outside call is
+  made. Sources that are inactive or whose last sync failed give `source_connected = False`; evidence older than its
+  limit is stale in the engine. A disconnected source's last data never becomes a confirmed failure either (Unknown).
+- Endpoint: `EndpointProtectionState` holds the ladder per product and endpoint (`observed_states` are the steps the
+  sync saw; the other steps are technician-set and survive a refresh). Finding candidates are `Observation` rows with
+  `adapter_key = 'endpoint_candidates'` and `raw_payload.finding_candidate = true` (reasons, severity, escalation,
+  `dedup_key = endpoint-protection:<endpoint>`); `prefill_endpoint.finding_candidates(org)` lists the live ones for
+  118.17. A cleared candidate is superseded by an observation with `cleared = true`. Servers always raise candidates;
+  workstations only with `EndpointFreshnessPolicy.flag_workstations`. Per-server rows (scope asset) carry the
+  product's own ladder, so one unhealthy server is not diluted by healthy workstations.
+- Email: SPF, DKIM, DMARC and DMARC enforcement come from the newest successful `DomainObservation` (source `dns`)
+  of the scheduled domain discovery job, else from the documented records (which never prove absence).
+- Cloud: Microsoft Secure Score is copied to `SecureScoreRecord` and shown on its own; it fills no answer and is no
+  engine input.
+- `engine_map.build_inputs(org, areas)` maps these rows (and approved category N/A) to engine inputs until the full
+  adapter (118.24) exists.

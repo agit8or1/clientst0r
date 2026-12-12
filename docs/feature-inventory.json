@@ -6609,29 +6609,45 @@
    "title": "Architecture review, design documents and requirement checklist"
   },
   "118.10": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/coverage/prefill_email.py",
+    "threat_exposure/models/coverage.py",
+    "templates/threat_exposure/email/_email.html",
+    "threat_exposure/views_identity.py"
+   ],
+   "implementation_note": "complete — every section 10 item plus e-mail provider and security provider (EmailSecurityProfile); SPF, DKIM, DMARC and enforcement per mail domain from stored DNS discovery observations or documented records, never a live lookup.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_email.py::EmailPrefillTests",
+    "threat_exposure/tests/test_email.py::EmailViewTests"
+   ],
+   "testing": "automated",
    "title": "Email security"
   },
   "118.11": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/coverage/prefill_cloud.py",
+    "threat_exposure/models/coverage.py",
+    "templates/threat_exposure/cloud/_secure_score.html",
+    "threat_exposure/views_identity.py"
+   ],
+   "implementation_note": "complete — every section 11 item (cloud_saas and data_protection categories); pre-fill from the Microsoft 365 sync and documentation; Microsoft Secure Score stored separately (SecureScoreRecord) and never used as an answer or the risk score.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_cloud.py::SecureScoreTests",
+    "threat_exposure/tests/test_cloud.py::CloudPrefillTests"
+   ],
+   "testing": "automated",
    "title": "Cloud, SaaS and data protection"
   },
   "118.12": {
@@ -7008,29 +7024,53 @@
    "title": "Internal network, content filtering, segmentation and the protection coverage matrix"
   },
   "118.7": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/coverage/capture.py",
+    "threat_exposure/coverage/m365.py",
+    "threat_exposure/coverage/prefill_identity.py",
+    "threat_exposure/coverage/engine_map.py",
+    "threat_exposure/views_identity.py",
+    "threat_exposure/urls_identity.py",
+    "templates/threat_exposure/identity/area.html",
+    "threat_exposure/migrations/0003_identity.py"
+   ],
+   "implementation_note": "complete — every section 7 item captured per application, platform, account type and population with coverage numbers and enforcement kept apart from enrollment; pre-fill from the stored Microsoft 365 sync and Phase 111 access reviews; privileged accounts without MFA map to the privileged_cloud_without_mfa override; audited saves with observations; category N/A with approval.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16. MFA registration and sign-in data are not synced by the Microsoft 365 integration.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_identity.py::IdentityCaptureTests",
+    "threat_exposure/tests/test_identity.py::IdentityPrefillTests",
+    "threat_exposure/tests/test_identity.py::CategoryNotApplicableTests",
+    "threat_exposure/tests/test_identity.py::IdentityViewTests"
+   ],
+   "testing": "automated",
    "title": "Identity and authentication coverage"
   },
   "118.8": {
-   "implementation": "not_started",
-   "implementation_evidence": [],
-   "implementation_note": "planned — Phase 118 requested 2026-12-11 (docs/threat_exposure/REQUIREMENTS.md).",
+   "implementation": "complete",
+   "implementation_evidence": [
+    "threat_exposure/models/coverage.py",
+    "threat_exposure/coverage/prefill_endpoint.py",
+    "threat_exposure/views_identity.py",
+    "templates/threat_exposure/endpoint/_protection.html",
+    "templates/threat_exposure/endpoint/freshness.html",
+    "threat_exposure/migrations/0003_identity.py"
+   ],
+   "implementation_note": "complete — every section 8 item; protection ladder per product and asset (EndpointProtectionState), freshness thresholds and escalation (EndpointFreshnessPolicy), pre-fill from RMM, asset, MDM, software inventory and security alert records, finding candidates stored as observations for 118.17, per-server rows so one server is not diluted.",
    "phase": "118",
    "readiness": "not_ready",
-   "readiness_gap": "Not started.",
-   "reviewed": "2026-12-11 v3.17.891",
+   "readiness_gap": "No recorded manual verification against a live synced tenant / RMM; pre-fill runs on demand (Refresh from synced records), with no scheduled refresh; Customer 360 links and background recalculation arrive with 118.16. Antivirus state is read only from Datto RMM payloads; findings from candidates are 118.17.",
+   "reviewed": "2026-12-12 v3.17.NEXT",
    "scope": "current",
-   "test_evidence": [],
-   "testing": "none",
+   "test_evidence": [
+    "threat_exposure/tests/test_endpoint.py::ProtectionLadderTests",
+    "threat_exposure/tests/test_endpoint.py::EndpointViewTests"
+   ],
+   "testing": "automated",
    "title": "Endpoint and server security with protection states"
   },
   "118.9": {

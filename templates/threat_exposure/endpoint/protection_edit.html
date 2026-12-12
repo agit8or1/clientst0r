@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load page_header %}
+{% block title %}Protection state - {{ org.name }}{% endblock %}
+{% block content %}
+{% page_header title="Protection state" icon="fas fa-laptop-code" %}
+{% ph_subtitle %}{{ org.name }} · {% if row %}{{ row }}{% else %}Record a security product on an asset{% endif %}{% end_ph_subtitle %}
+  <a class="btn btn-outline-secondary" href="{% url 'threat_exposure:area' org.pk 'endpoint' %}">Back to {{ area.label }}</a>
+{% endpage_header %}
+<div class="card"><div class="card-body">
+  {% if can_edit %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="row g-3">
+      {% for f in form %}
+      {% if f.name == 'protection_states' %}
+      <fieldset class="col-12"><legend class="form-label fs-6">{{ f.label }}</legend>
+        <div class="row row-cols-1 row-cols-md-2 g-1">{% for cb in f %}<div class="col"><div class="form-check">{{ cb.tag }} <label class="form-check-label" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div></div>{% endfor %}</div>
+        <div class="form-text">Installed, running, reporting and updated are overwritten by the next refresh when synced RMM data covers this endpoint.</div>
+      </fieldset>
+      {% elif f.field.widget.input_type == 'checkbox' %}
+      <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if not can_verify %} disabled{% endif %}>
+        <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}{% if not can_verify %} (needs "Verify controls"){% endif %}</label></div></div>
+      {% else %}
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+        {% if f.field.choices %}
+        <select class="form-select" name="{{ f.html_name }}" id="{{ f.id_for_label }}"{% if f.field.disabled %} disabled{% endif %}>{% for value, label in f.field.choices %}<option value="{{ value }}"{% if value|stringformat:'s' == f.value|stringformat:'s' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        {% else %}{{ f }}{% endif %}
+        {% if f.errors %}<div class="invalid-feedback d-block">{{ f.errors|join:" " }}</div>{% endif %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary mt-3" type="submit">Save</button>
+  </form>
+  {% else %}
+  <p class="small mb-0">Recording protection needs the "Edit assessments" permission.</p>
+  {% endif %}
+</div></div>
+{% endblock %}
